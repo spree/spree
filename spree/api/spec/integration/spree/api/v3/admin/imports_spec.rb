@@ -7,7 +7,21 @@ RSpec.describe 'Admin Imports API', type: :request, swagger_doc: 'api-reference/
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
-  let!(:product_import) { create(:product_import, store: store, user: admin_user) }
+  let(:row_data) { { 'slug' => 'denim-shirt', 'name' => 'Denim Shirt', 'price' => '10.00' }.to_json }
+  let!(:product_import) { create_product_import }
+
+  def create_product_import(**attributes)
+    Spree::Imports::Products.create!(
+      store: store,
+      user: admin_user,
+      attachment: {
+        io: Spree::Core::Engine.root.join('spec', 'fixtures', 'files', 'products_import.csv').open,
+        filename: 'products_import.csv',
+        content_type: 'text/csv'
+      },
+      **attributes
+    )
+  end
 
   def csv_blob(content)
     ActiveStorage::Blob.create_and_upload!(
@@ -235,7 +249,7 @@ RSpec.describe 'Admin Imports API', type: :request, swagger_doc: 'api-reference/
 
   path '/api/v3/admin/imports/{id}/complete_mapping' do
     let(:import_in_mapping) do
-      create(:product_import, store: store, user: admin_user).tap { |imp| Spree.import_start_mapping_workflow.call(import: imp) }
+      create_product_import.tap { |imp| Spree.import_start_mapping_workflow.call(import: imp) }
     end
     let(:id) { import_in_mapping.prefixed_id }
 
@@ -273,9 +287,9 @@ RSpec.describe 'Admin Imports API', type: :request, swagger_doc: 'api-reference/
 
   path '/api/v3/admin/imports/{id}/retry_failed_rows' do
     let(:completed_import) do
-      create(:product_import, store: store, user: admin_user).tap do |imp|
+      create_product_import.tap do |imp|
         imp.update_columns(status: 'completed')
-        create(:import_row, import: imp, row_number: 1, status: 'failed', validation_errors: 'boom')
+        imp.rows.create!(data: row_data, row_number: 1, status: 'failed', validation_errors: 'boom')
       end
     end
     let(:id) { completed_import.prefixed_id }
@@ -310,8 +324,8 @@ RSpec.describe 'Admin Imports API', type: :request, swagger_doc: 'api-reference/
     let(:import_id) { product_import.prefixed_id }
 
     before do
-      create(:import_row, import: product_import, row_number: 1, status: 'completed')
-      create(:import_row, import: product_import, row_number: 2, status: 'failed', validation_errors: 'boom')
+      product_import.rows.create!(data: row_data, row_number: 1, status: 'completed')
+      product_import.rows.create!(data: row_data, row_number: 2, status: 'failed', validation_errors: 'boom')
     end
 
     get 'List import rows' do

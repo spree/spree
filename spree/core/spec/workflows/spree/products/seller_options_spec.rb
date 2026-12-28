@@ -4,9 +4,11 @@ require 'spec_helper'
 # and a refused save leaves no new options behind
 # (docs/plans/6.2-seller-permissions.md).
 RSpec.describe 'Seller-added options on a product save', type: :model do
+  use_record_fixtures
+
   let(:store) { Spree::Store.default }
-  let(:seller) { create(:seller, :approved, store: store) }
-  let!(:colour) { create(:option_type, store: store, name: 'colour', label: 'Colour') }
+  let(:seller) { spree_sellers(:northwind) }
+  let!(:colour) { Spree::OptionType.create!(store: store, name: 'colour', label: 'Colour') }
 
   def create_product(name:, options:, seller: self.seller)
     Spree.product_create_workflow.call(
@@ -17,7 +19,7 @@ RSpec.describe 'Seller-added options on a product save', type: :model do
   end
 
   it 'refuses a value the marketplace lacks by default, on variants' do
-    result = create_product(name: 'Scarf', options: [{ name: 'colour', value: 'Navy blue' }])
+    result = create_product(name: 'Shawl', options: [{ name: 'colour', value: 'Navy blue' }])
 
     expect(result).to be_failure
     expect(result.value.errors.details[:variants].pluck(:error)).to eq([:unknown_option_value])
@@ -28,7 +30,7 @@ RSpec.describe 'Seller-added options on a product save', type: :model do
     before { allow_any_instance_of(Spree::Store).to receive(:preferred_seller_option_additions).and_return('types_and_values') }
 
     it 'adds the options, recording the seller, before the variant uses them' do
-      result = create_product(name: 'Scarf', options: [{ name: 'Material', value: 'Wool' }, { name: 'colour', value: 'Navy blue' }])
+      result = create_product(name: 'Shawl', options: [{ name: 'Material', value: 'Wool' }, { name: 'colour', value: 'Navy blue' }])
 
       expect(result).to be_success
       navy = colour.option_values.find_by!(name: 'navy-blue')
@@ -49,7 +51,7 @@ RSpec.describe 'Seller-added options on a product save', type: :model do
       stub_const('Spree::OptionAdditions::MAX_ADDED', 2)
 
       expect {
-        result = create_product(name: 'Scarf', options: [{ name: 'colour', value: 'Red' }, { name: 'Size', value: 'Small' },
+        result = create_product(name: 'Shawl', options: [{ name: 'colour', value: 'Red' }, { name: 'Size', value: 'Small' },
                                                          { name: 'Material', value: 'Wool' }])
         expect(result).to be_failure
         expect(result.value.errors.details[:variants].pluck(:error)).to eq([:too_many_new_options])
@@ -65,7 +67,7 @@ RSpec.describe 'Seller-added options on a product save', type: :model do
     end
 
     it 'leaves no new options behind when the update is refused' do
-      product = create(:product, store: store, seller: seller)
+      product = spree_products(:shirt).tap { |product| product.update!(seller: seller) }
 
       expect {
         result = Spree.product_update_workflow.call(product: product, seller: seller,
@@ -77,7 +79,7 @@ RSpec.describe 'Seller-added options on a product save', type: :model do
     it 'leaves staff saves unrestricted and unattributed' do
       allow_any_instance_of(Spree::Store).to receive(:preferred_seller_option_additions).and_return('none')
 
-      result = create_product(name: 'Scarf', options: [{ name: 'colour', value: 'Red' }], seller: nil)
+      result = create_product(name: 'Shawl', options: [{ name: 'colour', value: 'Red' }], seller: nil)
 
       expect(result).to be_success
       expect(colour.option_values.find_by!(name: 'red').added_by_seller_id).to be_nil

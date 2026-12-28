@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Seller::ExportsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller'
@@ -8,12 +10,12 @@ RSpec.describe Spree::Api::V3::Seller::ExportsController, type: :controller do
   # `read_orders` and `read_products` are what the export gate asks for, and
   # the ability resolves them from a role held on the seller.
   let(:seller_role) do
-    create(:role, name: 'Seller', resource: seller, permissions: %w[read_orders read_products])
+    Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[read_orders read_products])
   end
 
-  let!(:mine) { create(:completed_order_with_totals, store: store, seller: seller) }
-  let(:other_seller) { create(:seller, :approved, store: store) }
-  let!(:theirs) { create(:completed_order_with_totals, store: store, seller: other_seller) }
+  let!(:mine) { spree_orders(:placed).tap { |order| order.update!(seller: seller) } }
+  let(:other_seller) { spree_sellers(:northwind) }
+  let!(:theirs) { spree_orders(:other_placed).tap { |order| order.update!(seller: other_seller) } }
 
   before do
     request.headers['Authorization'] = "Bearer #{seller_jwt_token}"
@@ -50,7 +52,7 @@ RSpec.describe Spree::Api::V3::Seller::ExportsController, type: :controller do
     end
 
     it 'leaves drafts out' do
-      draft = create(:order, store: store, seller: seller, status: 'draft', cart: nil)
+      draft = spree_orders(:draft).tap { |order| order.update!(seller: seller) }
 
       post :create, params: { type: 'orders' }, as: :json
 
@@ -62,8 +64,8 @@ RSpec.describe Spree::Api::V3::Seller::ExportsController, type: :controller do
     # so a scope that raises there returns 201 here and only surfaces as a
     # download that never arrives.
     it 'accepts a products export and can actually generate it' do
-      mine = create(:product, store: store, seller: seller)
-      theirs = create(:product, store: store, seller: other_seller)
+      mine = spree_products(:shirt).tap { |product| product.update!(seller: seller) }
+      theirs = spree_products(:cap).tap { |product| product.update!(seller: other_seller) }
 
       post :create, params: { type: 'products' }, as: :json
 
@@ -91,7 +93,7 @@ RSpec.describe Spree::Api::V3::Seller::ExportsController, type: :controller do
     end
 
     it 'keeps a results_url the store allows' do
-      create(:allowed_origin, store: store, origin: 'https://shop.test')
+      Spree::AllowedOrigin.create!(store: store, origin: 'https://shop.test')
 
       post :create, params: { type: 'orders', results_url: 'https://shop.test/sellers' }, as: :json
 
@@ -108,9 +110,9 @@ RSpec.describe Spree::Api::V3::Seller::ExportsController, type: :controller do
   end
 
   describe 'GET #show' do
-    let!(:own_export) { create(:order_export, store: store, seller: seller, user: seller_user) }
+    let!(:own_export) { Spree::Exports::Orders.create!(format: 'csv', store: store, seller: seller, user: seller_user) }
     let!(:other_export) do
-      create(:order_export, store: store, seller: other_seller)
+      Spree::Exports::Orders.create!(user: spree_admin_users(:admin), format: 'csv', store: store, seller: other_seller)
     end
 
     it 'reads its own' do
@@ -130,7 +132,7 @@ RSpec.describe Spree::Api::V3::Seller::ExportsController, type: :controller do
   end
 
   describe 'GET #download' do
-    let(:export) { create(:order_export, store: store, seller: seller, user: seller_user) }
+    let(:export) { Spree::Exports::Orders.create!(format: 'csv', store: store, seller: seller, user: seller_user) }
 
     it 'refuses while the file is still being written' do
       get :download, params: { id: export.prefixed_id }, as: :json
@@ -162,7 +164,7 @@ RSpec.describe Spree::Api::V3::Seller::ExportsController, type: :controller do
     end
 
     it "cannot download another seller's" do
-      other = create(:order_export, store: store, seller: other_seller)
+      other = Spree::Exports::Orders.create!(user: spree_admin_users(:admin), format: 'csv', store: store, seller: other_seller)
 
       get :download, params: { id: other.prefixed_id }, as: :json
 

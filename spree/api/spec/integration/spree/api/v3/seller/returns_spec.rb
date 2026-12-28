@@ -3,15 +3,15 @@
 require 'swagger_helper'
 
 RSpec.describe 'Seller Returns API', type: :request, swagger_doc: 'api-reference/seller.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Seller'
 
   # Returns are a subject of the `orders` permission, so the seeded role
   # rather than the shared context's products-only one.
-  let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
-  end
+  let(:seller_role) { seller.default_user_role }
 
-  let!(:order) { create(:shipped_order, store: store, seller: seller, line_items_count: 1) }
+  let!(:order) { spree_orders(:shipped).tap { |order| order.update!(seller: seller) } }
   let(:fulfillment_item) { order.fulfillment_items.first }
 
   let(:return_record) do
@@ -303,7 +303,7 @@ RSpec.describe 'Seller Returns API', type: :request, swagger_doc: 'api-reference
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
 
-        before { create(:return_reason, store: store, name: 'Damaged in transit') }
+        before { Spree::ReturnReason.create!(store: store, name: 'Damaged in transit') }
 
         schema type: :object,
                properties: {

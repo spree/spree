@@ -439,6 +439,9 @@ ne:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (मूल्यमा समावेश)"
     adjustments_deleted: समायोजनहरू मेटाइयो
+    agent_payments:
+      amount_exceeds_owed: भुक्तानी रकम यो कार्टको तिर्न बाँकी रकमभन्दा बढी छ।
+      purchase_not_payable: AI एजेन्टहरूले यो कार्टको भुक्तानी गर्न सक्दैनन्। खरिदकर्ताले स्टोरको चेकआउटमा भुक्तानी गर्न सक्नुहुन्छ।
     all: सबै
     amount: रकम
     api_key_mailer:
@@ -489,6 +492,17 @@ ne:
     city: शहर / नगर
     color_code: रङ कोड
     company: कम्पनी
+    company_invitation_account_exists: को खाता पहिले नै छ। यो निमन्त्रणा स्वीकार गर्न त्यसमा लग इन गर्नुहोस् वा यसको पासवर्ड रिसेट गर्नुहोस्
+    company_member_already_member: पहिले नै यस कम्पनीको सदस्य हो
+    company_member_last_manager: यो सदस्य कम्पनीका सदस्यहरू व्यवस्थापन गर्न सक्ने अन्तिम व्यक्ति हो। पहिले त्यो भूमिका अरू कसैलाई दिनुहोस्।
+    company_member_not_permitted: तपाईं अब यो सदस्यलाई परिवर्तन गर्न सक्नुहुन्न।
+    company_member_tree_changed: यो परिवर्तन सुरक्षित गर्दा कम्पनी सारियो। फेरि प्रयास गर्नुहोस्।
+    company_role_cannot_be_deleted: यो भूमिका अझै सदस्य वा निमन्त्रणाहरूमा प्रयोग भइरहेको छ र मेटाउन सकिँदैन
+    company_role_name_cannot_be_changed: प्रत्येक कम्पनीमा हुने प्रशासक र खरिदकर्ता भूमिकाहरूमा परिवर्तन गर्न सकिँदैन
+    company_role_not_grantable: तपाईं आफूसँग नभएका अनुमतिहरू भएको भूमिका दिन सक्नुहुन्न
+    company_role_not_in_company: यस कम्पनीका भूमिकाहरूमध्ये एक हुनुपर्छ
+    company_role_permissions_invalid: 'कम्पनीका अनुमतिहरू होइनन्: %{keys}'
+    company_tree_changed: यो परिवर्तन सुरक्षित गर्दा अर्को परिवर्तनले यी कम्पनीहरू सार्‍यो। फेरि प्रयास गर्नुहोस्।
     compare_at_amount: तुलना रकम
     compare_at_price: तुलना मूल्य
     complete: पूर्ण
@@ -516,6 +530,8 @@ ne:
     default_stock_location_name: पसल स्थान
     default_wishlist_name: विशलिस्ट
     delivery: डेलिभरी
+    delivery_option_changed: डेलिभरी विकल्प, यसको मूल्य वा जम्मा रकम परिवर्तन भयो। भुक्तानी गर्नुअघि नयाँ जम्मा रकम जाँच्नुहोस्
+    delivery_rate_unavailable: यो डेलिभरी विकल्प अब उपलब्ध छैन। कार्ट फेरि पढ्नुहोस् र यसको डेलिभरी दरहरूमध्ये एउटा छान्नुहोस्
     depth: गहिराई
     description: वर्णन
     destination: गन्तव्य
@@ -554,6 +570,8 @@ ne:
         invalid_order_routing_strategy: दर्ता गरिएको अर्डर राउटिङ रणनीति होइन
         store_association_can_not_be_changed: स्टोर सम्बन्ध परिवर्तन गर्न सकिँदैन
         store_is_already_set: स्टोर पहिले नै सेट गरिएको छ
+        text_filter_on_non_text: "%{filter}: %{predicate} ले पाठ मिलाउँछ, तर %{attribute} पाठ होइन। eq, not_eq, gt, gteq, lt, lteq वा in प्रयोग गर्नुहोस्।"
+        unknown_row_attribute: "%{type} प्रकारले यसलाई स्वीकार गर्दैन"
     expired: म्याद सकिएको
     export_mailer:
       export_done:
@@ -590,6 +608,7 @@ ne:
     insufficient_stock_lines_present: अपर्याप्त स्टक लाइनहरू उपस्थित छन्
     internal_note: आन्तरिक टिप्पणी
     inventory: सूची
+    invitation_email_mismatch: यो निमन्त्रणा अर्को इमेल ठेगानामा पठाइएको थियो।
     invitation_mailer:
       greeting: नमस्ते %{user_name},
       invitation_accepted:
@@ -599,6 +618,9 @@ ne:
         body: "%{inviter_name} ले तपाईंलाई %{resource_name} मा सामेल हुन निमन्त्रणा गर्नुभएको छ"
         link_description: 'यो निमन्त्रणा स्वीकार गर्न, कृपया तलको लिंक क्लिक गर्नुहोस्:'
         subject: "%{resource_name} मा सामेल हुन निमन्त्रणा"
+    invitation_not_pending: यो निमन्त्रणा अब विचाराधीन छैन।
+    invitation_role_not_grantable: यो निमन्त्रणा पठाउने व्यक्तिले अब यसको भूमिका दिन सक्दैन।
+    invitation_tree_changed: यो निमन्त्रणा स्वीकार गर्दा कम्पनी सारियो। फेरि प्रयास गर्नुहोस्।
     iso: ISO Alpha-2
     item: वस्तु
     items_cannot_be_shipped: हामी तपाईंको शिपिंग ठेगानामा चयन गरिएका वस्तुहरू पठाउन असमर्थ छौं। कृपया अर्को शिपिंग ठेगाना छान्नुहोस्।

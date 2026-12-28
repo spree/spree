@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Imports::CreateCategoriesJob, type: :job do
+  use_record_fixtures :catalog
+
   let(:store) { @default_store }
-  let!(:product) { create(:product) }
+  let!(:product) { spree_products(:shirt) }
 
   describe '#perform' do
     it 'creates categories and assigns them to the product' do
@@ -78,9 +80,9 @@ RSpec.describe Spree::Imports::CreateCategoriesJob, type: :job do
     end
 
     context 'when categories already exist' do
-      let!(:men_category) { create(:category, name: 'Men', store: store, parent: nil) }
-      let!(:clothing_category) { create(:category, name: 'Clothing', store: store, parent: men_category) }
-      let!(:shirts_category) { create(:category, name: 'Shirts', store: store, parent: clothing_category) }
+      let!(:men_category) { Spree::Category.create!(name: 'Men', store: store, parent: nil) }
+      let!(:clothing_category) { Spree::Category.create!(name: 'Clothing', store: store, parent: men_category) }
+      let!(:shirts_category) { Spree::Category.create!(name: 'Shirts', store: store, parent: clothing_category) }
 
       it 'reuses existing categories' do
         expect {
@@ -117,7 +119,7 @@ RSpec.describe Spree::Imports::CreateCategoriesJob, type: :job do
     # Uniqueness is on the permalink, so two different names that normalize to
     # the same slug are the same category as far as the database is concerned.
     it 'reuses a category whose name differs but whose slug matches' do
-      existing = create(:category, name: 'Foo Bar', store: store)
+      existing = Spree::Category.create!(name: 'Foo Bar', store: store)
 
       expect {
         described_class.perform_now(product.id, store.id, ['Foo-Bar'])

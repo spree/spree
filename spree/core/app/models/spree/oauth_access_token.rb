@@ -14,5 +14,40 @@ module Spree
     belongs_to :application,
                class_name: 'Spree::OauthApplication',
                optional: true
+
+    # The store the token opens. A client read from its metadata document
+    # serves every store, so the client cannot answer this.
+    belongs_to :store, class_name: 'Spree::Store', optional: true
+
+    # Includes tokens written before they recorded a store, through their client.
+    scope :for_store, lambda { |store|
+      where(store_id: store.id).
+        or(where(store_id: nil, application_id: Spree::OauthApplication.where(store_id: store.id).select(:id)))
+    }
+
+    # Staff members' tokens that can still produce access. A customer's are
+    # left out: they connect an app to their own account, not to the store.
+    scope :live_for_staff, -> { where(revoked_at: nil, resource_owner_type: Spree.admin_user_class.polymorphic_name) }
+
+    before_create -> { self.store_id ||= application&.store_id }
+    before_create :refuse_refresh_of_revoked_token, if: :previous_refresh_token?
+
+    # A token written before it recorded a store takes its client's.
+    def store
+      store_id ? super : application&.store
+    end
+
+    private
+
+    # Doorkeeper checks a refresh token without locking it, so a refresh can
+    # pass that check, wait while a password change revokes the person's
+    # tokens (Spree::OauthResourceOwner), and then issue a token the sweep
+    # never saw. Locking the owner waits for that change to commit; the token
+    # being replaced is then read again.
+    def refuse_refresh_of_revoked_token
+      resource_owner_type.safe_constantize&.lock&.find_by(id: resource_owner_id)
+      replaced = self.class.find_by(refresh_token: previous_refresh_token)
+      raise ::Doorkeeper::Errors::InvalidGrantReuse if replaced.nil? || replaced.revoked?
+    end
   end
 end

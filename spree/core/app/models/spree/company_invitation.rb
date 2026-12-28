@@ -5,14 +5,14 @@ module Spree
   # the customer through the customer-creation workflow — or binds an
   # already-authenticated one — and lands as a {Spree::CompanyMembership}.
   #
-  # The token is plaintext, like the staff invitation and setup tokens. It
-  # grants exactly what a direct membership grants — OSS has no company roles;
-  # Enterprise attaches its role payload through +metadata+ and applies it on
-  # the +company_invitation.accepted+ event.
+  # The token is plaintext, like the staff invitation and setup tokens. A
+  # pending invitation carries the company role the membership will hold,
+  # Buyer unless another is given (docs/plans/6.2-company-member-roles.md).
   class CompanyInvitation < Spree.base_class
     has_prefix_id :cinv
 
     include Spree::Metadata
+    include Spree::CompanyRoleHolder
 
     publishes_lifecycle_events
     publishes_events :accepted, :revoked
@@ -26,12 +26,13 @@ module Spree
     belongs_to :inviter, class_name: Spree.customer_class.to_s, optional: true
     # Bound at acceptance.
     belongs_to :customer, class_name: Spree.customer_class.to_s, optional: true
+    belongs_to :role, class_name: 'Spree::CompanyRole', inverse_of: :invitations
 
     normalizes :email, with: ->(email) { email.strip.downcase }
 
     validates :email, presence: true, email: true
     validates :email, uniqueness: { scope: :company_id, conditions: -> { pending } }
-
+    validate :email_not_already_a_member, on: :create
     after_initialize :set_default_expiry, if: :new_record?
 
     # Re-inviting after expiry or revocation is allowed, which is why expired
@@ -66,14 +67,21 @@ module Spree
     #
     # @return [Boolean]
     def revoke!
-      return false unless pending?
+      # Locked, so an acceptance under way either finishes first or sees it.
+      revoked = with_lock { pending? && update!(revoked_at: Time.current) }
+      return false unless revoked
 
-      update!(revoked_at: Time.current)
       publish_event('company_invitation.revoked')
       true
     end
 
     private
+
+    def email_not_already_a_member
+      return if company.nil? || company.customers.lookup_by_email(email).nil?
+
+      errors.add(:email, :taken, message: I18n.t('spree.company_member_already_member'))
+    end
 
     def set_default_expiry
       self.expires_at ||= EXPIRY.from_now

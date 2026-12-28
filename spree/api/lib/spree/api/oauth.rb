@@ -54,6 +54,35 @@ module Spree
       # the host nor the scheme the Admin API answers on.
       mattr_accessor :resources, default: {}
 
+      # What a customer can let a shopping agent do on their account: the
+      # scopes the Universal Commerce Protocol names. No staff permission has
+      # these names, and a grant never carries both kinds.
+      UCP_SCOPES = %w[
+        dev.ucp.shopping.order:read
+        dev.ucp.shopping.order:manage
+        dev.ucp.shopping.checkout:manage
+        dev.ucp.shopping.cart:manage
+      ].freeze
+
+      # A code is exchanged only for the store it was approved for. Without one,
+      # deleted since or never recorded, its token would open nothing.
+      #
+      # Connecting a client again ends the person's earlier access through it,
+      # for the store they approved only. A client read from its metadata
+      # document serves every store, and Doorkeeper would end their access to
+      # the others too.
+      module ExchangeWithinStore
+        private
+
+        def validate_grant_accessible
+          super && grant.store.present?
+        end
+
+        def revoke_previous_tokens(application, resource_owner)
+          Spree::OauthAccessToken.for_store(grant.store).revoke_all_for(application.id, resource_owner)
+        end
+      end
+
       # Doorkeeper's scope vocabulary, read from the permission catalog when
       # asked rather than copied into the configuration at boot.
       #
@@ -71,11 +100,19 @@ module Spree
       # are kept beside the catalog's.
       module LiveScopes
         def optional_scopes
-          super + Spree::Api::Oauth.staff_scope_keys
+          super + Spree::Api::Oauth.staff_scope_keys + UCP_SCOPES
         end
 
         def scopes
           default_scopes + optional_scopes
+        end
+
+        # What a client known from its metadata document may ask for: every
+        # scope, unless the host names its own list. Doorkeeper refuses a
+        # document that names no scope when there is neither a list nor a
+        # default scope, and Claude's and ChatGPT's documents name none.
+        def client_id_metadata_document_scopes
+          super || scopes
         end
       end
 
@@ -95,21 +132,33 @@ module Spree
           resources.keys.filter_map { |key| resource_identifier(key) }
         end
 
-        # The resource at this installation's own address. A request's host is
-        # chosen by its sender, so it never becomes part of an identifier; the
-        # +origin+ argument is accepted for compatibility and ignored.
+        # The resource's address, on the origin {answering_origin} picks.
         #
         # @param key [Symbol]
+        # @param origin [String, nil] the request's origin
         # @return [String, nil] nil when the resource is unknown or no address
         #   is configured
-        def resource_identifier(key, _origin = nil)
+        def resource_identifier(key, origin = nil)
           path = resources[key.to_sym]
-          base = application_origin.presence
+          base = answering_origin(origin)
           "#{base}#{path}" if path && base
         end
 
-        # Whether a resource identifier names the resource +key+ at this
-        # installation's own address (its URL options, from `SPREE_HOST`).
+        # The origin discovery documents and challenges name: the request's
+        # when it is on the list ({application_origins}), and the configured
+        # one otherwise. A request's Host header is chosen by its sender, so
+        # an origin off the list is never echoed back.
+        #
+        # @param origin [String, nil]
+        # @return [String, nil]
+        def answering_origin(origin = nil)
+          origins = application_origins
+          requested = normalize_origin(origin)
+          origins.include?(requested) ? requested : origins.first
+        end
+
+        # Whether a resource identifier names the resource +key+ at an address
+        # this installation answers on.
         #
         # The whole address is compared, never the path alone: a client sent
         # to `https://attacker.example/api/v3/admin` would otherwise be handed
@@ -127,8 +176,7 @@ module Spree
           uri = URI.parse(indicator.to_s)
           return false if uri.query || uri.fragment || uri.userinfo
 
-          origin = normalize_origin(application_origin)
-          origin.present? && normalize_origin(indicator) == origin && uri.path == path
+          uri.path == path && application_origins.include?(normalize_origin(indicator))
         rescue URI::InvalidURIError
           false
         end
@@ -140,6 +188,43 @@ module Spree
         # @return [Boolean]
         def audience_matches?(token, key)
           token.resource.to_s.split.any? { |indicator| resource_matches?(key, indicator) }
+        end
+
+        # Every origin this installation answers on: the configured one
+        # ({application_origin}) first, then those the host app adds for a
+        # tunnel, a proxy or a custom domain (`Spree::Api::Config.oauth_additional_origins`).
+        # Never the request's own Host header.
+        #
+        # @return [Array<String>] normalized origins
+        def application_origins
+          [application_origin, *(additional_origins - invalid_additional_origins)].filter_map { |origin| normalize_origin(origin) }.uniq
+        end
+
+        # Additional origins that are not an origin a client can be pointed
+        # at, such as a bare host or one with a path. They are left off the
+        # list, and a warning at boot says so.
+        #
+        # @return [Array<String>]
+        def invalid_additional_origins
+          additional_origins.reject do |origin|
+            uri = URI.parse(origin)
+            normalize_origin(origin) && ['', '/'].include?(uri.path) && !uri.query && !uri.fragment && !uri.userinfo
+          rescue URI::InvalidURIError
+            false
+          end
+        end
+
+        def warn_about_invalid_additional_origins!
+          invalid = invalid_additional_origins
+          return if invalid.empty?
+
+          Rails.logger.warn('[Spree] Ignoring OAuth additional origins that are not an origin ' \
+                            "such as https://admin.example.com: #{invalid.join(', ')}")
+        end
+
+        # @return [Array<String>]
+        def additional_origins
+          Array(Spree::Api::Config[:oauth_additional_origins]).map { |origin| origin.to_s.strip }.reject(&:empty?)
         end
 
         # Scheme, host and port, lowercased and without the scheme's default
@@ -233,6 +318,8 @@ module Spree
         def configure!
           ::Doorkeeper::Config.prepend(LiveScopes) unless ::Doorkeeper::Config.include?(LiveScopes)
 
+          ::Doorkeeper::OAuth::AuthorizationCodeRequest.prepend(ExchangeWithinStore)
+
           ::Doorkeeper.configure do
             orm :active_record
 
@@ -285,6 +372,11 @@ module Spree
               !Spree::Api::Oauth.local_redirect_uri?(uri)
             end
 
+            # An assistant may use the https address of its metadata document
+            # as its client id, so nobody has to register it. Such a client is
+            # public: `private_key_jwt` is not offered.
+            use_client_id_metadata_documents
+
             # RFC 8707. Registering the validator is what binds an audience
             # into the token; left nil, the `resource` parameter is ignored
             # and a token minted for another service would be accepted.
@@ -301,6 +393,8 @@ module Spree
             # One live token per authorization, so re-consenting does not
             # leave the previous one usable.
             revoke_previous_authorization_code_token
+            # Copied from the grant to its token and on to each refreshed one.
+            custom_access_token_attributes [:store_id]
             # No `fallback: :plain`: every token this server writes is
             # hashed, so a plaintext lookup could never match and keeping
             # the path alive only invites a future migration to rely on it.

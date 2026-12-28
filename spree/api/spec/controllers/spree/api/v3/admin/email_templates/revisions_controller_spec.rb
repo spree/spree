@@ -1,21 +1,61 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::EmailTemplates::RevisionsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
   include_context 'with an editable email template'
 
   let(:id) { editable_key.tr('/', '.') }
-  let(:template) { create(:email_template, store: store, key: editable_key) }
+  let(:template) do
+    Spree::EmailTemplate.create!(
+      locale: 'any',
+      subject: 'Reset {{ store.name }}',
+      body: '<mj-section><mj-column><mj-text>Hello</mj-text></mj-column></mj-section>',
+      base_subject: 'Reset {{ store.name }}',
+      base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
+      published_at: Time.current,
+      store: store,
+      key: editable_key
+    )
+  end
 
   before { request.headers.merge!(headers) }
 
   it "lists the template's published versions in one language, newest first" do
-    older = create(:email_template_revision, email_template: template, created_at: 2.days.ago, published_by: admin_user)
-    newer = create(:email_template_revision, email_template: template, created_at: 1.day.ago)
-    create(:email_template_revision, email_template: create(:email_template, store: store, key: editable_key, locale: 'de'))
-    create(:email_template_revision, email_template: create(:email_template, store: create(:store), key: editable_key))
+    older = Spree::EmailTemplateRevision.create!(
+      subject: 'Reset {{ store.name }}',
+      body: '<mj-section><mj-column><mj-text>Hello</mj-text></mj-column></mj-section>',
+      email_template: template,
+      created_at: 2.days.ago,
+      published_by: admin_user
+    )
+    newer = Spree::EmailTemplateRevision.create!(
+      subject: 'Reset {{ store.name }}',
+      body: '<mj-section><mj-column><mj-text>Hello</mj-text></mj-column></mj-section>',
+      email_template: template,
+      created_at: 1.day.ago
+    )
+    Spree::EmailTemplateRevision.create!(
+      subject: 'Reset {{ store.name }}',
+      body: '<mj-section><mj-column><mj-text>Hello</mj-text></mj-column></mj-section>',
+      email_template: Spree::EmailTemplate.create!(subject: 'Reset {{ store.name }}',
+                                                   body: '<mj-section><mj-column><mj-text>Hello</mj-text></mj-column></mj-section>',
+                                                   base_subject: 'Reset {{ store.name }}',
+                                                   base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
+                                                   published_at: Time.current, store: store, key: editable_key, locale: 'de')
+    )
+    Spree::EmailTemplateRevision.create!(
+      subject: 'Reset {{ store.name }}',
+      body: '<mj-section><mj-column><mj-text>Hello</mj-text></mj-column></mj-section>',
+      email_template: Spree::EmailTemplate.create!(locale: 'any', subject: 'Reset {{ store.name }}',
+                                                   body: '<mj-section><mj-column><mj-text>Hello</mj-text></mj-column></mj-section>',
+                                                   base_subject: 'Reset {{ store.name }}',
+                                                   base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
+                                                   published_at: Time.current, store: spree_stores(:other), key: editable_key)
+    )
 
     get :index, params: { email_template_id: id }, as: :json
 
@@ -26,8 +66,11 @@ RSpec.describe Spree::Api::V3::Admin::EmailTemplates::RevisionsController, type:
 
   context 'as a staffer without the email templates permission' do
     let(:staffer) do
-      create(:admin_user, :without_admin_role).tap do |user|
-        create(:role_user, user: user, role: create(:role, name: 'orders_only', permissions: %w[write_orders]))
+      Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap do |user|
+        Spree::RoleUser.create!(
+          user: user,
+          role: Spree::Role.create!(resource: @default_store, name: 'orders_only', permissions: %w[write_orders])
+        )
       end
     end
     let(:headers) do
@@ -35,7 +78,11 @@ RSpec.describe Spree::Api::V3::Admin::EmailTemplates::RevisionsController, type:
     end
 
     it 'cannot read the history' do
-      create(:email_template_revision, email_template: template)
+      Spree::EmailTemplateRevision.create!(
+        subject: 'Reset {{ store.name }}',
+        body: '<mj-section><mj-column><mj-text>Hello</mj-text></mj-column></mj-section>',
+        email_template: template
+      )
 
       get :index, params: { email_template_id: id }, as: :json
 

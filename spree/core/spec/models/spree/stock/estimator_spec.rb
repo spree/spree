@@ -3,29 +3,31 @@ require 'spec_helper'
 module Spree
   module Stock
     describe Estimator, type: :model do
+      use_record_fixtures
+
       subject { Estimator.new(order) }
 
-      let!(:shipping_method) { create(:delivery_method) }
-      let(:package)          { build(:stock_package, contents: inventory_units.map { |_i| ContentItem.new(inventory_unit) }) }
-      let(:ship_address)     { create(:ship_address) }
-      let(:order)            { build(:order_with_line_items, ship_address: ship_address) }
-      let(:inventory_units)  { order.inventory_units }
+      let!(:shipping_method) { create_delivery_method(name: 'UPS Ground 1') }
+      let(:package)          { Package.new(spree_stock_locations(:warehouse)) }
+      let(:ship_address)     { spree_addresses(:home) }
+      let(:order)            { Spree::Order.new(currency: 'USD', ship_address: ship_address) }
 
       # On a marketplace, which methods quote a package is decided here and
       # nowhere else (docs/plans/6.0-multi-vendor-marketplace.md, Decision 13).
       describe 'seller-owned methods' do
-        let(:seller) { create(:seller, store: @default_store) }
-        let(:other_seller) { create(:seller, store: @default_store) }
-        let(:sellers_warehouse) { create(:stock_location, store: @default_store, seller: seller) }
-        let(:package) do
-          build(:stock_package, stock_location: sellers_warehouse,
-                                contents: inventory_units.map { |_i| ContentItem.new(inventory_unit) })
-        end
+        let(:seller) { spree_sellers(:newcomer) }
+        let(:other_seller) { spree_sellers(:other_newcomer) }
+        let(:sellers_warehouse) { create_stock_location(name: 'Location 1', store: @default_store, seller: seller) }
+        let(:package) { Package.new(sellers_warehouse) }
 
-        let!(:own_method) { create(:delivery_method, store: @default_store, seller: seller) }
-        let!(:shared_method) { create(:delivery_method, store: @default_store, available_to_sellers: true) }
-        let!(:unshared_method) { create(:delivery_method, store: @default_store) }
-        let!(:rivals_method) { create(:delivery_method, store: @default_store, seller: other_seller) }
+        let!(:own_method) { create_delivery_method(name: 'UPS Ground 2', store: @default_store, seller: seller) }
+        let!(:shared_method) do
+          create_delivery_method(name: 'UPS Ground 3', store: @default_store, available_to_sellers: true)
+        end
+        let!(:unshared_method) { create_delivery_method(name: 'UPS Ground 4', store: @default_store) }
+        let!(:rivals_method) do
+          create_delivery_method(name: 'UPS Ground 5', store: @default_store, seller: other_seller)
+        end
 
         before do
           allow(package).to receive_messages(
@@ -40,7 +42,7 @@ module Spree
         end
 
         context 'when the package comes out of the marketplace’s own warehouse' do
-          let(:sellers_warehouse) { create(:stock_location, store: @default_store) }
+          let(:sellers_warehouse) { create_stock_location(name: 'Location 2', store: @default_store) }
 
           it 'quotes the marketplace methods only' do
             quoted = subject.delivery_rates(package).map(&:delivery_method)
@@ -55,12 +57,15 @@ module Spree
       describe 'default rate selection' do
         # Pickup only quotes from a counter customers may collect at, and the
         # package's location must be the persisted one the method serves.
-        let(:counter) { create(:stock_location, pickup_enabled: true) }
-        let(:package) do
-          build(:stock_package, stock_location: counter,
-                                contents: inventory_units.map { |_i| ContentItem.new(inventory_unit) })
+        let(:counter) { create_stock_location(name: 'Location 3', pickup_enabled: true) }
+        let(:package) { Package.new(counter) }
+        let(:pickup) do
+          create_delivery_method(
+            fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+            calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0),
+            name: 'Store Pickup'
+          )
         end
-        let(:pickup) { create(:pickup_delivery_method, name: 'Store Pickup') }
 
         before do
           pickup.calculator.update!(preferences: { amount: 0, currency: 'USD' })
@@ -119,9 +124,9 @@ module Spree
 
         context "when the order's ship address is in a different zone" do
           before do
-            # Any real country the order doesn't ship to — the address factory
-            # ships to the US, and invented codes don't resolve any more.
-            zone = create(:delivery_zone)
+            # Any real country the order doesn't ship to — the order's address
+            # is in the US, and invented codes don't resolve any more.
+            zone = Spree::DeliveryZone.create!(name: 'Delivery Zone 1')
             zone.members.create!(member_type: 'country', country_code: 'JP')
             shipping_method.update!(delivery_zone: zone)
           end
@@ -130,7 +135,13 @@ module Spree
         end
 
         context 'pickup methods are gated on the package source location' do
-          let(:shipping_method) { create(:pickup_delivery_method) }
+          let(:shipping_method) do
+            create_delivery_method(
+              name: 'Store pickup 2',
+              fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+              calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+            )
+          end
 
           context 'when the package is sourced from a plain warehouse' do
             it_behaves_like "shipping rate doesn't match"
@@ -138,16 +149,16 @@ module Spree
 
           context 'when the package is sourced from a pickup-enabled location' do
             let(:package) do
-              build(:stock_package,
-                    stock_location: create(:stock_location, pickup_enabled: true),
-                    contents: inventory_units.map { |_i| ContentItem.new(inventory_unit) })
+              Package.new(create_stock_location(name: 'Location 4', pickup_enabled: true))
             end
 
             it_behaves_like 'shipping rate matches'
           end
 
           context 'when a ship-to-store counter accepts remote stock' do
-            let!(:any_policy_counter) { create(:stock_location, pickup_enabled: true, pickup_stock_policy: 'any') }
+            let!(:any_policy_counter) do
+              create_stock_location(name: 'Location 5', pickup_enabled: true, pickup_stock_policy: 'any')
+            end
 
             it_behaves_like 'shipping rate matches'
           end
@@ -178,7 +189,9 @@ module Spree
         end
 
         it 'sorts shipping rates by cost' do
-          shipping_methods = Array.new(3) { create(:delivery_method) }
+          shipping_methods = Array.new(3) do
+            create_delivery_method(name: "UPS Ground #{SecureRandom.hex(3)}")
+          end
           allow(shipping_methods[0]).to receive_message_chain(:calculator, :compute).and_return(5.00)
           allow(shipping_methods[1]).to receive_message_chain(:calculator, :compute).and_return(3.00)
           allow(shipping_methods[2]).to receive_message_chain(:calculator, :compute).and_return(4.00)
@@ -189,7 +202,11 @@ module Spree
         end
 
         context 'general shipping methods' do
-          let(:shipping_methods) { Array.new(2) { create(:delivery_method) } }
+          let(:shipping_methods) do
+            Array.new(2) do
+              create_delivery_method(name: "UPS Ground #{SecureRandom.hex(3)}")
+            end
+          end
 
           it 'selects the most affordable shipping rate' do
             allow(shipping_methods[0]).to receive_message_chain(:calculator, :compute).and_return(5.00)
@@ -211,8 +228,8 @@ module Spree
         end
 
         context 'involves backend only shipping methods' do
-          let(:backend_method) { create(:delivery_method, storefront_visible: false) }
-          let(:generic_method) { create(:delivery_method) }
+          let(:backend_method) { create_delivery_method(name: 'UPS Ground 8', storefront_visible: false) }
+          let(:generic_method) { create_delivery_method(name: 'UPS Ground 9') }
 
           before do
             allow(backend_method).to receive_message_chain(:calculator, :compute).and_return(0.00)
@@ -231,7 +248,14 @@ module Spree
         end
 
         context 'includes tax adjustments if applicable' do
-          let!(:tax_rate) { create(:tax_rate, country_code: order.tax_address.country&.iso) }
+          let!(:tax_rate) do
+            Spree::TaxRate.create!(
+              tax_category: Spree::TaxCategory.create!(name: 'Tax Category 1'),
+              name: 'Tax Rate 1',
+              amount: 0.1,
+              country_code: order.tax_address.country&.iso
+            )
+          end
 
           before do
             Spree::DeliveryMethod.all.each do |sm|
@@ -250,20 +274,32 @@ module Spree
         # The cost is charged as quoted wherever the parcel goes; whether its
         # tax sits inside it is the market's choice (DeliveryRate#tax_amount).
         context 'when the order ships to another country that charges VAT' do
-          let(:tax_category) { create :tax_category }
-          let!(:shipping_method) { create(:delivery_method, tax_category: tax_category) }
-          let(:other_country) { create(:country, iso: 'FR', name: 'France') }
+          let(:tax_category) { Spree::TaxCategory.create!(name: 'Tax Category 2') }
+          let!(:shipping_method) { create_delivery_method(name: 'UPS Ground 10', tax_category: tax_category) }
+          let(:other_country) { Spree::Country.by_iso('FR') }
           let!(:other_vat) do
-            create :tax_rate,
-                   country_code: other_country&.iso,
-                   amount: 0.3,
-                   tax_category: shipping_method.tax_category
+            Spree::TaxRate.create!(
+              name: 'Tax Rate 2',
+              country_code: other_country&.iso,
+              amount: 0.3,
+              tax_category: shipping_method.tax_category
+            )
           end
 
           before do
             allow(order).to receive(:tax_address).
-              and_return(create(:address, country: other_country, state: nil,
-                                          state_name: 'Paris', zipcode: '75001'))
+              and_return(Spree::Address.create!(
+                           first_name: 'John',
+                           last_name: 'Doe',
+                           address1: '1 Lovely Street',
+                           city: 'New York',
+                           company: 'Company',
+                           phone: '555-555-0199',
+                           country_code: other_country.iso,
+                           state_code: nil,
+                           state_name: 'Paris',
+                           zipcode: '75001'
+                         ))
           end
 
           it_behaves_like 'shipping rate matches'
@@ -274,15 +310,15 @@ module Spree
       # different buyers (docs/plans/6.0-channel-delivery.md).
       describe 'channel-restricted methods' do
         it 'quotes a channel-restricted method only to that channel' do
-          wholesale = create(:channel, store: @default_store, name: "Wholesale #{SecureRandom.hex(3)}")
-          retail = create(:channel, store: @default_store, name: "Retail #{SecureRandom.hex(3)}")
+          wholesale = Spree::Channel.create!(code: 'channel-1', store: @default_store, name: "Wholesale #{SecureRandom.hex(3)}")
+          retail = Spree::Channel.create!(code: 'channel-2', store: @default_store, name: "Retail #{SecureRandom.hex(3)}")
 
-          wholesale_rate = create(:delivery_method, store: @default_store, name: 'Wholesale Rate')
+          wholesale_rate = create_delivery_method(store: @default_store, name: 'Wholesale Rate')
           wholesale_rate.rules = [{ type: 'channel_rule', preferences: { channel_ids: [wholesale.prefixed_id] } }]
           wholesale_rate.save!
 
-          wholesale_order = create(:order_with_line_items, store: @default_store, channel: wholesale)
-          retail_order = create(:order_with_line_items, store: @default_store, channel: retail)
+          wholesale_order = spree_orders(:draft).tap { |order| order.update!(channel: wholesale) }
+          retail_order = spree_orders(:other_draft).tap { |order| order.update!(channel: retail) }
 
           wholesale_names = Spree::Stock::Coordinator.new(wholesale_order).packages.
             flat_map { |package| package.delivery_rates.map(&:name) }
@@ -298,7 +334,7 @@ module Spree
       # 6.0 rename must not silently skip overrides written against the old
       # name — that would quote rates the host meant to filter out.
       describe 'eligibility seam overrides' do
-        let(:package) { build(:stock_package, contents: inventory_units.map { |_i| ContentItem.new(inventory_unit) }) }
+        let(:package) { Package.new(spree_stock_locations(:warehouse)) }
 
         it 'still invokes a legacy #shipping_methods override' do
           called = false
@@ -325,8 +361,8 @@ module Spree
       # provider replaces calculator pricing while the surrounding filtering,
       # tax and sorting behavior stays identical.
       describe 'rate provider dispatch' do
-        let(:delivery_method) { create(:delivery_method) }
-        let(:package) { build(:stock_package, contents: inventory_units.map { |_i| ContentItem.new(inventory_unit) }) }
+        let(:delivery_method) { create_delivery_method(name: 'UPS Ground 12') }
+        let(:package) { Package.new(spree_stock_locations(:warehouse)) }
 
         before do
           allow(package).to receive_messages(eligible_delivery_methods: [delivery_method])
@@ -389,7 +425,7 @@ module Spree
         # leftover currency must not hide the method from foreign carts —
         # freight exists for exactly those.
         describe 'a freight method on a foreign-currency cart' do
-          let(:eur_order) { create(:order_with_line_items, currency: 'EUR') }
+          let(:eur_order) { spree_orders(:draft).tap { |order| order.update!(currency: 'EUR') } }
 
           before do
             # A relation, not the outer describe's array: an order with a
@@ -453,7 +489,7 @@ module Spree
         # A zero cost would otherwise sort first and be preselected, handing
         # every mixed offering to freight.
         describe 'unpriced rates beside priced ones' do
-          let(:priced_method) { create(:delivery_method) }
+          let(:priced_method) { create_delivery_method(name: 'UPS Ground 13') }
 
           before do
             allow(priced_method.calculator).to receive(:compute).and_return(BigDecimal('25'))
@@ -478,7 +514,7 @@ module Spree
           # rates are persisted and read back through the association, which
           # is what the storefront actually receives.
           it 'keeps the unpriced rate last when the rates are read back' do
-            fulfillment = create(:fulfillment)
+            fulfillment = spree_fulfillments(:empty_parcel)
             subject.delivery_rates(package).each do |rate|
               rate.update!(fulfillment: fulfillment)
             end

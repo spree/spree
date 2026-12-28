@@ -2,9 +2,11 @@ require 'spec_helper'
 
 module Spree
   RSpec.describe Collections::RemoveProducts do
+    use_record_fixtures :catalog
+
     let(:store) { @default_store }
-    let!(:collection) { create(:collection, store: store) }
-    let!(:products) { create_list(:product, 3) }
+    let!(:collection) { Spree::Collection.create!(name: 'Collection 1', store: store) }
+    let!(:products) { [spree_products(:shirt), spree_products(:cap), spree_products(:belt)] }
 
     def events_named(name)
       published = []
@@ -17,7 +19,7 @@ module Spree
     before { Spree::Collections::AddProducts.call(collections: [collection], products: products) }
 
     it 'regenerates a collection with rules, so products its rules match come back' do
-      create(:tag_collection_rule, collection: collection, value: 'sale')
+      Spree::CollectionRules::Tag.create!(collection: collection, value: 'sale')
 
       expect { described_class.call(collections: [collection], products: [products.second]) }.
         to have_enqueued_job(Spree::Collections::RegenerateProductsJob).with(collection.id)
@@ -31,8 +33,8 @@ module Spree
     end
 
     it 'leaves a product the rules matched, which only an exclusion keeps out' do
-      matched = create(:product)
-      create(:product_collection, :rule, collection: collection, product: matched, position: 4)
+      matched = spree_products(:scarf)
+      Spree::ProductCollection.create!(source: 'rule', collection: collection, product: matched, position: 4)
 
       described_class.call(collections: [collection], products: [matched, products.first])
 
@@ -40,8 +42,8 @@ module Spree
     end
 
     it 'removes what the rules matched when an exclusion asks for it' do
-      matched = create(:product)
-      create(:product_collection, :rule, collection: collection, product: matched, position: 4)
+      matched = spree_products(:scarf)
+      Spree::ProductCollection.create!(source: 'rule', collection: collection, product: matched, position: 4)
 
       described_class.call(collections: [collection], products: [matched, products.first], source: 'rule')
 
@@ -69,7 +71,7 @@ module Spree
       end
 
       it 'says nothing about a product that was in none of the collections' do
-        outsider = create(:product)
+        outsider = spree_products(:scarf)
 
         published = events_named('product_collection.deleted') do
           described_class.call(collections: [collection], products: [outsider])

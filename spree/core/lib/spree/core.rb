@@ -141,6 +141,8 @@ module Spree
       stock_reservations: :default,
       tax_identifiers: :default,
       data_requests: :default,
+      data_feeds: :default,
+      oauth: :default,
       payouts: :default,
       maintenance_tasks: :default
     ).tap do |queues|
@@ -675,7 +677,8 @@ module Spree
       Spree::Dependencies.injection_point?(name) ||
         Spree::Dependencies.class::LEGACY_WORKFLOW_KEYS.key?(name) ||
         Spree::Dependencies.class::LEGACY_SERVICE_KEYS.key?(name) ||
-        Spree::Dependencies.class::RENAMED_SERVICE_KEYS.key?(name)
+        Spree::Dependencies.class::RENAMED_SERVICE_KEYS.key?(name) ||
+        Spree::Dependencies.class::LEGACY_COMPANY_SERVICE_KEYS.key?(name)
     end
   end
 
@@ -718,6 +721,12 @@ module Spree
     # The gateway could not be reached. A definite failure, retried like any
     # other, but not a refusal: the gateway never answered.
     class GatewayConnectionError < GatewayError; end
+
+    # A new payment refused because an earlier one for the same purchase was
+    # accepted, is still being taken, or could not be looked up and so may
+    # have been. Nothing was charged by the refused call, but the buyer must
+    # not be asked to pay another way.
+    class PaymentInProgressError < GatewayError; end
 
     class DestroyWithOrdersError < StandardError; end
   end

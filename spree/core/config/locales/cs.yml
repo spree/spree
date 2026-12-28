@@ -467,6 +467,9 @@ cs:
         ignore_notice: Pokud jste o obnovení hesla nežádali, můžete tento e-mail bez obav ignorovat. Vaše heslo nebude změněno.
         instructions: Obdrželi jsme žádost o obnovení hesla k vašemu administrátorskému účtu %{store_name}. Kliknutím na tlačítko níže si zvolte nové heslo.
         subject: Pokyny k obnovení hesla
+    agent_payments:
+      amount_exceeds_owed: Platba je vyšší než částka, kterou u tohoto košíku zbývá zaplatit.
+      purchase_not_payable: Agenti AI nemohou tento košík zaplatit. Kupující může zaplatit v pokladně obchodu.
     all: Vše
     amount: Množství
     api_key_mailer:
@@ -517,6 +520,17 @@ cs:
     city: Město
     color_code: Kód barvy
     company: Společnost
+    company_invitation_account_exists: už má účet. Chcete-li tuto pozvánku přijmout, přihlaste se k němu nebo obnovte jeho heslo
+    company_member_already_member: už je členem této společnosti
+    company_member_last_manager: Tento člen je poslední, kdo může spravovat členy společnosti. Nejprve dejte tuto roli někomu jinému.
+    company_member_not_permitted: Tohoto člena už nemůžete změnit.
+    company_member_tree_changed: Společnost byla během ukládání této změny přesunuta. Zkuste to znovu.
+    company_role_cannot_be_deleted: Tuto roli stále mají členové nebo pozvánky a nelze ji smazat
+    company_role_name_cannot_be_changed: nelze změnit u rolí Správce a Kupující, které má každá společnost
+    company_role_not_grantable: Nemůžete udělit roli s oprávněními, která sami nemáte
+    company_role_not_in_company: musí být jednou z rolí této společnosti
+    company_role_permissions_invalid: 'nejsou oprávnění společnosti: %{keys}'
+    company_tree_changed: Jiná změna přesunula tyto společnosti během ukládání této změny. Zkuste to znovu.
     compare_at_amount: Srovnávací částka
     compare_at_price: Srovnávací cena
     complete: dokončit
@@ -544,6 +558,8 @@ cs:
     default_stock_location_name: Místo obchodu
     default_wishlist_name: Seznam přání
     delivery: Dodávka
+    delivery_option_changed: Způsob doručení, jeho cena nebo celková částka se změnily. Před zaplacením zkontrolujte novou celkovou částku
+    delivery_rate_unavailable: Tato možnost doručení již není nabízena. Načtěte košík znovu a vyberte jednu z jeho sazeb doručení
     depth: Hloubka
     description: Popis
     destination: Cíl
@@ -586,6 +602,8 @@ cs:
         invalid_order_routing_strategy: není registrovaná strategie směrování objednávek
         store_association_can_not_be_changed: Přiřazení k obchodu nelze změnit
         store_is_already_set: Obchod je již nastaven
+        text_filter_on_non_text: "%{filter}: %{predicate} hledá v textu, ale %{attribute} není text. Použijte eq, not_eq, gt, gteq, lt, lteq nebo in."
+        unknown_row_attribute: typ %{type} nepřijímá
     expired: Vypršela platnost
     export_mailer:
       export_done:
@@ -622,6 +640,7 @@ cs:
     insufficient_stock_lines_present: Některé položky nejsou na skladě v dostatečném množství.
     internal_note: Interní poznámka
     inventory: Inventář
+    invitation_email_mismatch: Tato pozvánka byla odeslána na jinou e-mailovou adresu.
     invitation_mailer:
       greeting: Dobrý den %{user_name},
       invitation_accepted:
@@ -631,6 +650,9 @@ cs:
         body: "%{inviter_name} vás pozval/a ke vstupu do %{resource_name}"
         link_description: 'Pro přijetí této pozvánky klikněte prosím na odkaz níže:'
         subject: Pozvánka ke vstupu do %{resource_name}
+    invitation_not_pending: Tato pozvánka už nečeká na přijetí.
+    invitation_role_not_grantable: Osoba, která tuto pozvánku odeslala, už nemůže udělit její roli.
+    invitation_tree_changed: Společnost byla během přijímání této pozvánky přesunuta. Zkuste to znovu.
     iso: ISO Alpha-2
     item: Položka
     items_cannot_be_shipped: Nelze spočítat cenu dopravy vybraných položek.

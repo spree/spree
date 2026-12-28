@@ -79,6 +79,8 @@ Apps created from an older `spree-starter` also need `config/application.rb` to 
 
 It is also the address your store gives as its own when an AI assistant signs in to the [MCP server](/developer/mcp/quick-start). Assistants such as Codex check every sign-in response against it, so set it to the address assistants connect to. To connect a hosted assistant to a store running on your machine through a tunnel, set it to the tunnel's host, and in development set `RAILS_PROTOCOL` to `https` as well.
 
+An assistant can sign in only at an address your store answers on: `SPREE_HOST`, and any address listed in `SPREE_OAUTH_ADDITIONAL_ORIGINS`. List one there when assistants reach the store at a second address, such as a custom domain or a proxy. Assistants still sign in at `SPREE_HOST`, so keep it as the main address and make sure assistants can reach it. A tunnel to a store on your machine goes in `SPREE_HOST` itself, as above. An assistant pointed at any other address is refused.
+
 <Note>
   This setting used to be called `RAILS_HOST`. That name still works, so an existing deployment needs no change — `SPREE_HOST` wins when both are set.
 </Note>
@@ -90,6 +92,7 @@ When neither `SPREE_HOST` nor `CDN_HOST` is configured, image and attachment URL
 | Variable | Default | Description |
 | --- | --- | --- |
 | `SPREE_HOST` | — | **Required in production.** Public host, optionally with a port — e.g. `store.example.com` or `203.0.113.7:8080`. Host only, no protocol. On [Render](/developer/deployment/render), falls back to the platform-provided `RENDER_EXTERNAL_HOSTNAME`. |
+| `SPREE_OAUTH_ADDITIONAL_ORIGINS` | — | Further addresses AI assistants may sign in at, beside `SPREE_HOST`: full origins with the protocol and no path, separated by commas — e.g. `https://admin.example.com,https://shop.example.net`. An entry that is not an origin is ignored, with a warning at boot. |
 | `CDN_HOST` | — | Optional host for serving static assets and images, e.g. a CDN distribution in front of your app — see [CDN](/developer/deployment/cdn). Host only, no protocol. Falls back to `SPREE_HOST`. When set, the Next.js storefront needs a matching [`SPREE_IMAGES_URL`](/developer/storefront/nextjs/environment-variables#image-host). |
 
 Generated URLs use `https` unless both `RAILS_FORCE_SSL` and `RAILS_ASSUME_SSL` are set to `false` (see [SSL](#ssl)).

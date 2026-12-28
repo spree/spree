@@ -8,18 +8,22 @@ module Spree
           described_class.new(packer).split(packages)
         end
 
-        let(:packer) { build(:stock_packer) }
+        let(:packer) { Packer.new(Spree::StockLocation.new(name: 'Warehouse'), []) }
         let(:packages) { [package] }
         let(:package) { Package.new(packer.stock_location) }
 
-        let(:heavy_variant) { build_stubbed(:base_variant, weight: 100) }
-        let(:variant) { build_stubbed(:base_variant, weight: 49) }
+        let(:heavy_variant) { Spree::Variant.new(weight: 100) }
+        let(:variant) { Spree::Variant.new(weight: 49) }
+
+        def build_units(count, variant)
+          Array.new(count) { Spree::FulfillmentItem.new(variant: variant, quantity: 1) }
+        end
 
         context 'with packages that can be reduced' do
           before do
-            package.add_multiple(build_stubbed_list(:fulfillment_item, 2, :without_assoc, variant: heavy_variant))
-            package.add_multiple(build_stubbed_list(:fulfillment_item, 4, :without_assoc, variant: variant))
-            package.add_multiple(build_stubbed_list(:fulfillment_item, 2, :without_assoc, variant: heavy_variant))
+            package.add_multiple(build_units(2, heavy_variant))
+            package.add_multiple(build_units(4, variant))
+            package.add_multiple(build_units(2, heavy_variant))
           end
 
           it 'splits and keeps splitting until all packages are underweight' do
@@ -32,10 +36,10 @@ module Spree
         end
 
         context 'with packages that can not be reduced' do
-          let(:variant) { build_stubbed(:base_variant, weight: 200) }
+          let(:variant) { Spree::Variant.new(weight: 200) }
 
           before do
-            package.add_multiple(build_stubbed_list(:fulfillment_item, 2, :without_assoc, variant: variant))
+            package.add_multiple(build_units(2, variant))
           end
 
           it 'handles packages that can not be reduced' do
@@ -49,11 +53,11 @@ module Spree
           let(:package1) { Package.new(packer.stock_location) }
 
           before do
-            package.add_multiple(build_stubbed_list(:fulfillment_item, 2, :without_assoc, variant: heavy_variant))
-            package.add_multiple(build_stubbed_list(:fulfillment_item, 4, :without_assoc, variant: variant))
+            package.add_multiple(build_units(2, heavy_variant))
+            package.add_multiple(build_units(4, variant))
 
-            package1.add_multiple(build_stubbed_list(:fulfillment_item, 2, :without_assoc, variant: variant))
-            package1.add_multiple(build_stubbed_list(:fulfillment_item, 4, :without_assoc, variant: heavy_variant))
+            package1.add_multiple(build_units(2, variant))
+            package1.add_multiple(build_units(4, heavy_variant))
           end
 
           it 'splits and keeps splitting until all packages are underweight' do

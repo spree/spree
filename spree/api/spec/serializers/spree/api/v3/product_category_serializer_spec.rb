@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::ProductCategorySerializer do
-  let(:product) { create(:product) }
-  let(:category) { create(:category) }
+  use_record_fixtures
+
+  let(:product) { spree_products(:shirt) }
+  let(:category) { Spree::Category.create!(name: 'Category 1') }
   let(:product_category) { Spree::ProductCategory.create!(product: product, category: category) }
 
   subject(:payload) { described_class.new(product_category).to_h }

@@ -3,6 +3,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::Customer::PasswordResetsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
@@ -37,7 +39,7 @@ RSpec.describe Spree::Api::V3::Store::Customer::PasswordResetsController, type: 
 
     context "with another store's customer" do
       it 'sends nothing' do
-        other = create(:user, store: create(:store))
+        other = create_customer(email: 'customer1@example.com', store: spree_stores(:other))
         expect_any_instance_of(Spree.customer_class).not_to receive(:publish_event)
 
         post :create, params: { email: other.email }
@@ -65,7 +67,7 @@ RSpec.describe Spree::Api::V3::Store::Customer::PasswordResetsController, type: 
 
     context 'with redirect_url' do
       context 'when store has allowed origins' do
-        let!(:allowed_origin) { create(:allowed_origin, store: store, origin: 'https://myshop.com') }
+        let!(:allowed_origin) { Spree::AllowedOrigin.create!(store: store, origin: 'https://myshop.com') }
 
         it 'returns 202 when redirect_url matches allowed origin' do
           post :create, params: { email: user.email, redirect_url: 'https://myshop.com/reset-password' }
@@ -190,7 +192,7 @@ RSpec.describe Spree::Api::V3::Store::Customer::PasswordResetsController, type: 
 
     context "with another store's customer's token" do
       it 'returns error' do
-        other = create(:user, store: create(:store))
+        other = create_customer(email: 'customer2@example.com', store: spree_stores(:other))
 
         patch :update, params: {
           id: other.generate_token_for(:password_reset),

@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::PaymentMethods::RulesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:payment_method) { create(:check_payment_method, store: store) }
-  let(:channel) { create(:channel, store: store) }
+  let!(:payment_method) { Spree::PaymentMethod::Check.create!(name: 'Check 1', store: store) }
+  let(:channel) { Spree::Channel.create!(name: 'Channel 1', code: 'channel-1', store: store) }
 
   before { request.headers.merge!(headers) }
 
@@ -28,12 +30,17 @@ RSpec.describe Spree::Api::V3::Admin::PaymentMethods::RulesController, type: :co
       subject { get :index, params: { payment_method_id: payment_method.prefixed_id }, as: :json }
 
       let!(:rules) do
-        [create(:company_payment_method_rule, payment_method: payment_method),
-         create(:market_payment_method_rule, payment_method: payment_method)]
+        [Spree::PaymentMethodRules::CompanyRule.create!(payment_method: payment_method),
+         Spree::PaymentMethodRules::MarketRule.create!(payment_method: payment_method)]
       end
     end
 
-    let!(:rule) { create(:channel_payment_method_rule, payment_method: payment_method, preferred_channel_ids: [channel.id]) }
+    let!(:rule) do
+      Spree::PaymentMethodRules::ChannelRule.create!(
+        payment_method: payment_method,
+        preferred_channel_ids: [channel.id]
+      )
+    end
 
     it 'lists the rules with prefixed ids in their preferences' do
       get :index, params: { payment_method_id: payment_method.prefixed_id }, as: :json
@@ -65,7 +72,7 @@ RSpec.describe Spree::Api::V3::Admin::PaymentMethods::RulesController, type: :co
     end
 
     it 'rejects a duplicate rule kind' do
-      create(:market_payment_method_rule, payment_method: payment_method)
+      Spree::PaymentMethodRules::MarketRule.create!(payment_method: payment_method)
 
       post :create, params: { payment_method_id: payment_method.prefixed_id, type: 'market_rule' }, as: :json
 
@@ -73,7 +80,7 @@ RSpec.describe Spree::Api::V3::Admin::PaymentMethods::RulesController, type: :co
     end
 
     it 'refuses a channel from another store' do
-      foreign = create(:channel, store: create(:store))
+      foreign = Spree::Channel.create!(name: 'Channel 2', code: 'channel-2', store: spree_stores(:other))
 
       post :create, params: {
         payment_method_id: payment_method.prefixed_id,
@@ -86,7 +93,7 @@ RSpec.describe Spree::Api::V3::Admin::PaymentMethods::RulesController, type: :co
     end
 
     it 'does not reach a payment method of another store' do
-      foreign = create(:check_payment_method, store: create(:store))
+      foreign = Spree::PaymentMethod::Check.create!(name: 'Check 2', store: spree_stores(:other))
 
       post :create, params: { payment_method_id: foreign.prefixed_id, type: 'market_rule' }, as: :json
 
@@ -95,7 +102,7 @@ RSpec.describe Spree::Api::V3::Admin::PaymentMethods::RulesController, type: :co
   end
 
   describe 'PATCH #update' do
-    let!(:rule) { create(:company_payment_method_rule, payment_method: payment_method) }
+    let!(:rule) { Spree::PaymentMethodRules::CompanyRule.create!(payment_method: payment_method) }
 
     it 'changes its preferences' do
       patch :update, params: {
@@ -110,7 +117,7 @@ RSpec.describe Spree::Api::V3::Admin::PaymentMethods::RulesController, type: :co
   end
 
   describe 'DELETE #destroy' do
-    let!(:rule) { create(:company_payment_method_rule, payment_method: payment_method) }
+    let!(:rule) { Spree::PaymentMethodRules::CompanyRule.create!(payment_method: payment_method) }
 
     it 'removes the rule' do
       delete :destroy, params: { payment_method_id: payment_method.prefixed_id, id: rule.prefixed_id }, as: :json

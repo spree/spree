@@ -3,10 +3,11 @@
 require 'swagger_helper'
 
 RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-reference/store.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Store'
 
-  let(:user) { create(:user_with_addresses) }
-  let(:company) { create(:company, store: store, name: 'Acme Industrial') }
+  let(:company) { Spree::Company.create!(store: store, name: 'Acme Industrial') }
 
   path '/api/v3/store/account/companies' do
     get 'List my company memberships' do
@@ -26,7 +27,7 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       filter_parameters_for
 
       response '200', 'memberships listed' do
-        let!(:membership) { create(:company_membership, company: company, customer: user) }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
 
@@ -47,6 +48,48 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
     end
   end
 
+  path '/api/v3/store/companies' do
+    get 'List my companies' do
+      tags 'Companies'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description <<~DESC
+        Every company node the customer may act for: the nodes of their memberships and every
+        node below them. Each carries `permissions`, the customer's company permission keys on
+        it, inherited ones included, so a storefront can show only what the customer may do.
+        Filter by `parent_id` to walk the tree one level at a time.
+      DESC
+
+      sdk_example 'companies/list'
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: 'Authorization', in: :header, type: :string, required: true
+      filter_parameters_for
+
+      response '200', 'companies listed' do
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user) }
+        let!(:division) { Spree::Company.create!(kind: 'division', store: store, parent: company, name: 'Berlin') }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:Authorization) { "Bearer #{jwt_token}" }
+
+        schema SwaggerSchemaHelpers.paginated('Company')
+
+        run_test! do |response|
+          data = JSON.parse(response.body)['data']
+          expect(data.pluck('name')).to contain_exactly('Acme Industrial', 'Berlin')
+          expect(data.first['permissions']).to include('write_company_carts')
+        end
+      end
+
+      response '401', 'not authenticated' do
+        let(:'x-spree-api-key') { api_key.token }
+        let(:Authorization) { nil }
+
+        run_test!
+      end
+    end
+  end
+
   path '/api/v3/store/companies/{id}' do
     parameter name: :id, in: :path, type: :string, required: true, description: 'Company node ID (comp_...)'
 
@@ -55,9 +98,10 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
       description <<~DESC
-        Returns one node of the buyer's organization. Requires standing — a membership on
-        the node or on one of its ancestors; any other node is not found rather than
-        refused, so its existence is not disclosed.
+        Returns one node of the buyer's organization, with `permissions`: the buyer's company
+        permission keys on it. Requires standing — a membership on the node or on one of its
+        ancestors; any other node is not found rather than refused, so its existence is not
+        disclosed. Reading needs `read_company_profile`.
       DESC
 
       sdk_example 'companies/get'
@@ -66,7 +110,7 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       parameter name: 'Authorization', in: :header, type: :string, required: true
 
       response '200', 'company found' do
-        let!(:membership) { create(:company_membership, company: company, customer: user) }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
         let(:id) { company.prefixed_id }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
@@ -90,14 +134,14 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       consumes 'application/json'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
-      description 'Renames the node. Structure — the parent and the kind — is managed by the merchant, not by buyers.'
+      description 'Renames the node. Needs `write_company_profile`. Structure — the parent and the kind — is managed by the merchant, not by buyers.'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: 'Authorization', in: :header, type: :string, required: true
       request_body_for
 
       response '200', 'company updated' do
-        let!(:membership) { create(:company_membership, company: company, customer: user) }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
         let(:id) { company.prefixed_id }
         let(:body) { { name: 'Acme Industrial Group' } }
         let(:'x-spree-api-key') { api_key.token }
@@ -117,14 +161,14 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       tags 'Companies'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
-      description 'The people with standing over this node. Within a company every member may read and manage the directory.'
+      description 'The members of this node, each with their company role. Needs `read_company_members`.'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: 'Authorization', in: :header, type: :string, required: true
       filter_parameters_for
 
       response '200', 'members listed' do
-        let!(:membership) { create(:company_membership, company: company, customer: user) }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
         let(:company_id) { company.prefixed_id }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
@@ -132,6 +176,15 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
         run_test! do |response|
           expect(JSON.parse(response.body)['data'].first['email']).to eq(user.email)
         end
+      end
+
+      response '403', 'the role cannot read members' do
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user) }
+        let(:company_id) { company.prefixed_id }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:Authorization) { "Bearer #{jwt_token}" }
+
+        run_test!
       end
     end
 
@@ -145,7 +198,8 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
         This is an invitation even when the email already belongs to a customer: they join
         by accepting the emailed token, which proves they own the address and agree to join.
         The response is the same either way, so it does not reveal whether the email has an
-        account.
+        account. Pass `role_id` to choose the role the member gets; without it they are a
+        Buyer. Needs `write_company_members`, and every key of the role given.
       DESC
 
       sdk_example 'companies/members-create'
@@ -155,8 +209,8 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       request_body_for
 
       response '201', 'invitation sent' do
-        let!(:membership) { create(:company_membership, company: company, customer: user) }
-        let!(:colleague) { create(:customer, email: 'colleague@acme.test') }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
+        let!(:colleague) { create_customer(email: 'colleague@acme.test') }
         let(:company_id) { company.prefixed_id }
         let(:body) { { customer_email: 'colleague@acme.test' } }
         let(:'x-spree-api-key') { api_key.token }
@@ -171,6 +225,114 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
     end
   end
 
+  path '/api/v3/store/companies/{company_id}/members/{id}' do
+    parameter name: :company_id, in: :path, type: :string, required: true, description: 'Company node ID (comp_...)'
+    parameter name: :id, in: :path, type: :string, required: true, description: 'Membership ID (cmem_...)'
+
+    patch 'Change a member role' do
+      tags 'Companies'
+      consumes 'application/json'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description <<~DESC
+        Gives a member another of the company's roles. Needs `write_company_members` and every
+        key both the member's current role and the new one hold. Refused when it would leave
+        nobody who can manage the company's members.
+      DESC
+
+      sdk_example 'companies/members-update'
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: 'Authorization', in: :header, type: :string, required: true
+      request_body_for
+
+      response '200', 'role changed' do
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
+        let(:colleague) { Spree::CompanyMembership.create!(customer: spree_customers(:jane), company: company) }
+        let(:company_id) { company.prefixed_id }
+        let(:id) { colleague.prefixed_id }
+        let(:body) { { role_id: company.admin_role.prefixed_id } }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:Authorization) { "Bearer #{jwt_token}" }
+
+        schema '$ref' => '#/components/schemas/CompanyMembership'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['role']['name']).to eq('admin')
+        end
+      end
+
+      response '422', 'the last member who can manage members' do
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
+        let(:company_id) { company.prefixed_id }
+        let(:id) { membership.prefixed_id }
+        let(:body) { { role_id: company.buyer_role.prefixed_id } }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:Authorization) { "Bearer #{jwt_token}" }
+
+        run_test!
+      end
+    end
+
+    delete 'Remove a member' do
+      tags 'Companies'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description <<~DESC
+        Removes a member, or lets the caller leave. Removing someone else needs
+        `write_company_members` and every key their role holds. Refused when it would leave
+        nobody who can manage the company's members. The customer account is untouched.
+      DESC
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: 'Authorization', in: :header, type: :string, required: true
+
+      response '204', 'member removed' do
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
+        let(:colleague) { Spree::CompanyMembership.create!(customer: spree_customers(:sam), company: company) }
+        let(:company_id) { company.prefixed_id }
+        let(:id) { colleague.prefixed_id }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:Authorization) { "Bearer #{jwt_token}" }
+
+        run_test!
+      end
+    end
+  end
+
+  path '/api/v3/store/companies/{company_id}/roles' do
+    parameter name: :company_id, in: :path, type: :string, required: true, description: 'Company node ID (comp_...)'
+
+    get 'List the roles I can give' do
+      tags 'Companies'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description <<~DESC
+        The node's member roles the caller may give: those holding no key the caller lacks.
+        Needs `write_company_members`. Roles are read only through the Store API.
+      DESC
+
+      sdk_example 'companies/roles-list'
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: 'Authorization', in: :header, type: :string, required: true
+      filter_parameters_for
+
+      response '200', 'roles listed' do
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
+        let(:company_id) { company.prefixed_id }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:Authorization) { "Bearer #{jwt_token}" }
+
+        schema SwaggerSchemaHelpers.paginated('CompanyRole')
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['data'].pluck('name')).to contain_exactly('admin', 'buyer')
+        end
+      end
+    end
+  end
+
   path '/api/v3/store/companies/{company_id}/invitations' do
     parameter name: :company_id, in: :path, type: :string, required: true, description: 'Company node ID (comp_...)'
 
@@ -178,15 +340,15 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       tags 'Companies'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
-      description 'The invitations to this node that nobody has accepted or revoked yet. Requires standing over the node.'
+      description 'The invitations to this node that nobody has accepted or revoked yet, each with the role it gives. Needs `read_company_members`.'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: 'Authorization', in: :header, type: :string, required: true
       filter_parameters_for
 
       response '200', 'invitations listed' do
-        let!(:membership) { create(:company_membership, company: company, customer: user) }
-        let!(:invitation) { create(:company_invitation, company: company, email: 'colleague@acme.test') }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
+        let!(:invitation) { Spree::CompanyInvitation.create!(company: company, email: 'colleague@acme.test') }
         let(:company_id) { company.prefixed_id }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
@@ -214,8 +376,20 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       filter_parameters_for
 
       response '200', 'addresses listed' do
-        let!(:membership) { create(:company_membership, company: company, customer: user) }
-        let!(:entry) { create(:company_address, owner: company, label: 'Headquarters') }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
+        let!(:entry) do
+          Spree::Address.create!(
+            address1: '10 Lovely Street',
+            city: 'New York',
+            country_code: 'US',
+            state_code: 'NY',
+            postal_code: '10118',
+            company: 'Company',
+            phone: '555-555-0199',
+            owner: company,
+            label: 'Headquarters'
+          )
+        end
         let(:company_id) { company.prefixed_id }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
@@ -238,8 +412,20 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       request_body_for
 
       response '201', 'address book entry created' do
-        let!(:membership) { create(:company_membership, company: company, customer: user) }
-        let(:existing) { create(:company_address, owner: company, label: 'Headquarters') }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
+        let(:existing) do
+          Spree::Address.create!(
+            address1: '10 Lovely Street',
+            city: 'New York',
+            country_code: 'US',
+            state_code: 'NY',
+            postal_code: '10118',
+            company: 'Company',
+            phone: '555-555-0199',
+            owner: company,
+            label: 'Headquarters'
+          )
+        end
         let(:company_id) { company.prefixed_id }
         let(:body) do
           {
@@ -277,8 +463,20 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       request_body_for
 
       response '200', 'address book entry updated' do
-        let!(:membership) { create(:company_membership, company: company, customer: user) }
-        let!(:entry) { create(:company_address, owner: company, label: 'Headquarters') }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
+        let!(:entry) do
+          Spree::Address.create!(
+            address1: '10 Lovely Street',
+            city: 'New York',
+            country_code: 'US',
+            state_code: 'NY',
+            postal_code: '10118',
+            company: 'Company',
+            phone: '555-555-0199',
+            owner: company,
+            label: 'Headquarters'
+          )
+        end
         let(:company_id) { company.prefixed_id }
         let(:id) { entry.prefixed_id }
         let(:body) { { label: 'Northern Warehouse', default_shipping: true } }
@@ -303,8 +501,20 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       parameter name: 'Authorization', in: :header, type: :string, required: true
 
       response '204', 'address book entry removed' do
-        let!(:membership) { create(:company_membership, company: company, customer: user) }
-        let!(:entry) { create(:company_address, owner: company, label: 'Headquarters') }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
+        let!(:entry) do
+          Spree::Address.create!(
+            address1: '10 Lovely Street',
+            city: 'New York',
+            country_code: 'US',
+            state_code: 'NY',
+            postal_code: '10118',
+            company: 'Company',
+            phone: '555-555-0199',
+            owner: company,
+            label: 'Headquarters'
+          )
+        end
         let(:company_id) { company.prefixed_id }
         let(:id) { entry.prefixed_id }
         let(:'x-spree-api-key') { api_key.token }
@@ -323,14 +533,14 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       tags 'Companies'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
-      description 'Withdraws a pending invitation, spending its token. Any member with standing over the node may revoke.'
+      description 'Withdraws a pending invitation, spending its token. Needs `write_company_members`.'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: 'Authorization', in: :header, type: :string, required: true
 
       response '204', 'invitation revoked' do
-        let!(:membership) { create(:company_membership, company: company, customer: user) }
-        let!(:invitation) { create(:company_invitation, company: company, email: 'pending@acme.test') }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
+        let!(:invitation) { Spree::CompanyInvitation.create!(company: company, email: 'pending@acme.test') }
         let(:company_id) { company.prefixed_id }
         let(:id) { invitation.prefixed_id }
         let(:'x-spree-api-key') { api_key.token }
@@ -348,16 +558,21 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       tags 'Companies'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
-      description 'Completed orders placed for this node and every node below it, so a parent sees what its divisions bought.'
+      description <<~DESC
+        Completed orders placed for this node and every node below it, so a parent sees what its
+        divisions bought. Without `read_company_orders` the list holds only the caller's own orders.
+      DESC
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: 'Authorization', in: :header, type: :string, required: true
       filter_parameters_for
 
       response '200', 'orders listed' do
-        let!(:membership) { create(:company_membership, company: company, customer: user) }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
         let!(:order) do
-          create(:completed_order_with_totals, store: store).tap { |o| o.update_columns(company_id: company.id) }
+          spree_products(:placed_goods).update_columns(name: 'Denim Shirt', slug: 'denim-shirt')
+          spree_fulfillments(:placed).update_columns(number: 'R123456789-F1')
+          spree_orders(:placed).tap { |o| o.update_columns(company_id: company.id, number: 'R123456789', email: 'jane@example.com') }
         end
         let(:company_id) { company.prefixed_id }
         let(:'x-spree-api-key') { api_key.token }
@@ -388,7 +603,7 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
                 description: 'Send `company` to include the company the invitation is to.'
 
       response '200', 'invitation found' do
-        let!(:invitation) { create(:company_invitation, company: company, email: 'new@acme.test') }
+        let!(:invitation) { Spree::CompanyInvitation.create!(company: company, email: 'new@acme.test') }
         let(:token) { invitation.token }
         let(:'x-spree-api-key') { api_key.token }
         let(:expand) { 'company' }
@@ -430,7 +645,7 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       request_body_for
 
       response '201', 'membership created' do
-        let!(:invitation) { create(:company_invitation, company: company, email: 'new@acme.test') }
+        let!(:invitation) { Spree::CompanyInvitation.create!(company: company, email: 'new@acme.test') }
         let(:token) { invitation.token }
         let(:body) do
           { first_name: 'Ada', password: 'a-strong-password', password_confirmation: 'a-strong-password' }

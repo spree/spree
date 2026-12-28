@@ -1,14 +1,23 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::OrderGroupsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let(:seller) { create(:seller, :approved, store: store, name: 'Sparks Audio') }
-  let!(:group) { create(:order_group, store: store) }
-  let!(:first_party_order) { create(:order, store: store, order_group: group, total: 30) }
-  let!(:seller_order) { create(:order, store: store, order_group: group, seller: seller, total: 20) }
+  let(:seller) { Spree::Seller.create!(status: 'approved', terms_accepted_at: Time.current, store: store, name: 'Sparks Audio') }
+  let!(:group) do
+    Spree::OrderGroup.create!(
+      customer: spree_customers(:jane),
+      currency: 'USD',
+      email: 'buyer@example.com',
+      store: store
+    )
+  end
+  let!(:first_party_order) { spree_orders(:empty).tap { |order| order.update!(order_group: group, total: 30) } }
+  let!(:seller_order) { spree_orders(:other_empty).tap { |order| order.update!(order_group: group, seller: seller, total: 20) } }
 
   before { request.headers.merge!(headers) }
 
@@ -22,7 +31,12 @@ RSpec.describe Spree::Api::V3::Admin::OrderGroupsController, type: :controller d
     end
 
     it 'does not list another store’s groups' do
-      create(:order_group, store: create(:store))
+      Spree::OrderGroup.create!(
+        customer: Spree.customer_class.create!(email: 'elsewhere@example.com', password: 'secret123', store: spree_stores(:other)),
+        currency: 'USD',
+        email: 'buyer@example.com',
+        store: spree_stores(:other)
+      )
 
       get :index
 
@@ -48,7 +62,7 @@ RSpec.describe Spree::Api::V3::Admin::OrderGroupsController, type: :controller d
     end
 
     it "expands each payment's method within a narrowed response" do
-      payment = create(:payment, order_group: group, amount: 50)
+      payment = create_payment(response_code: 'BGS-1', order_group: group, amount: 50)
 
       get :show, params: { id: group.prefixed_id, fields: 'payments,number', expand: 'payments.payment_method' }
 

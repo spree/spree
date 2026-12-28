@@ -11,6 +11,8 @@ class Spree::Api::V3::Seller::TestController < Spree::Api::V3::Seller::BaseContr
 end
 
 RSpec.describe Spree::Api::V3::Seller::BaseController, type: :controller do
+  use_record_fixtures
+
   controller(Spree::Api::V3::Seller::TestController) do
     skip_scope_check!
 
@@ -41,7 +43,7 @@ RSpec.describe Spree::Api::V3::Seller::BaseController, type: :controller do
   # never reach the membership lookup at all.
   describe 'tokens minted for another surface' do
     it 'refuses an admin token' do
-      admin = create(:admin_user)
+      admin = spree_admin_users(:admin)
       token = Spree::Api::V3::TestingSupport.generate_jwt(
         admin, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_ADMIN
       )
@@ -75,7 +77,7 @@ RSpec.describe Spree::Api::V3::Seller::BaseController, type: :controller do
   end
 
   describe 'acting as a seller the caller does not belong to' do
-    let(:other_seller) { create(:seller, :approved, store: store) }
+    let(:other_seller) { spree_sellers(:northwind) }
 
     it 'is forbidden' do
       request.headers['Authorization'] = "Bearer #{seller_jwt_token}"
@@ -89,7 +91,12 @@ RSpec.describe Spree::Api::V3::Seller::BaseController, type: :controller do
     # A seller on another store is no more reachable than one on this store —
     # the membership lookup never consults the store at all.
     it 'is forbidden across stores too' do
-      foreign = create(:seller, :approved, store: create(:store))
+      foreign = Spree::Seller.create!(
+        name: 'Seller 1',
+        status: 'approved',
+        terms_accepted_at: Time.current,
+        store: spree_stores(:other)
+      )
       request.headers['Authorization'] = "Bearer #{seller_jwt_token}"
       request.headers['X-Spree-Seller-Id'] = foreign.prefixed_id
 

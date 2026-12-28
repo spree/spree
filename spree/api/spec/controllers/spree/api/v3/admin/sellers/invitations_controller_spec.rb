@@ -1,13 +1,20 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Sellers::InvitationsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let(:seller) { create(:seller, store: store) }
+  let(:seller) { spree_sellers(:newcomer) }
   let(:invitation) do
-    create(:invitation, resource: seller, role: seller.default_user_role, inviter: admin_user)
+    Spree::Invitation.create!(
+      email: 'invitee1@example.com',
+      resource: seller,
+      role: seller.default_user_role,
+      inviter: admin_user
+    )
   end
 
   before { request.headers.merge!(headers) }
@@ -41,7 +48,7 @@ RSpec.describe Spree::Api::V3::Admin::Sellers::InvitationsController, type: :con
   end
 
   describe 'POST #create' do
-    let(:seller) { create(:seller, :approved, store: store) }
+    let(:seller) { spree_sellers(:northwind) }
 
     it "adds someone to a trading seller's team without changing its status" do
       post :create, params: { seller_id: seller.prefixed_id, email: 'teammate@example.com' }, as: :json
@@ -78,8 +85,13 @@ RSpec.describe Spree::Api::V3::Admin::Sellers::InvitationsController, type: :con
     end
 
     it 'refuses an invitation belonging to another seller' do
-      other = create(:seller, store: store)
-      stranger = create(:invitation, resource: other, role: other.default_user_role, inviter: admin_user)
+      other = spree_sellers(:other_newcomer)
+      stranger = Spree::Invitation.create!(
+        email: 'invitee2@example.com',
+        resource: other,
+        role: other.default_user_role,
+        inviter: admin_user
+      )
 
       delete :destroy, params: { seller_id: seller.prefixed_id, id: stranger.prefixed_id }, as: :json
 

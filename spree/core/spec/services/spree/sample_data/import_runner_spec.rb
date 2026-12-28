@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::SampleData::ImportRunner, type: :service do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let!(:admin) { create(:admin_user) }
+  let!(:admin) { spree_admin_users(:admin) }
   let(:csv_path) { Spree::Core::Engine.root.join('db', 'sample_data', 'customers.csv') }
 
   before { store.add_user(admin) }

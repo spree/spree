@@ -16,13 +16,13 @@ shared_examples_for 'an adjustment source' do
     before { source.destroy }
 
     context 'when order incomplete' do
-      let(:order) { create(:order_with_line_items) }
+      let(:order) { spree_orders(:draft) }
 
       it { expect(order.adjustments.count).to eq(0) }
     end
 
     context 'when order is complete' do
-      let(:order) { create(:completed_order_with_totals) }
+      let(:order) { spree_orders(:placed) }
 
       it { expect(order.adjustments.count).to eq(1) }
       it { expect(order.adjustments.reload.first.source).to be_nil }

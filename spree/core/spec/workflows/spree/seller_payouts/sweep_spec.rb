@@ -1,12 +1,26 @@
 require 'spec_helper'
 
 RSpec.describe Spree::SellerPayouts::Sweep do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:seller) { create(:seller, :approved, store: store) }
+  let(:seller) { spree_sellers(:northwind) }
 
   def earn(amount, currency: 'USD', status: 'completed', payout: nil)
-    create(:seller_transfer, seller: seller, currency: currency, amount: amount, status: status, payout: payout,
-                             order: create(:order, store: store, seller: seller, currency: currency))
+    transfer(currency: currency, amount: amount, status: status, payout: payout)
+  end
+
+  # One order's transfer to the seller.
+  def transfer(currency:, **attributes)
+    Spree::SellerTransfer.create!(
+      kind: 'earning',
+      provider: Spree::PayoutProvider::System.provider_key,
+      store: store,
+      seller: seller,
+      order: Spree::Order.create!(store: store, seller: seller, currency: currency),
+      currency: currency,
+      **attributes
+    )
   end
 
   describe 'what it settles' do
@@ -41,7 +55,12 @@ RSpec.describe Spree::SellerPayouts::Sweep do
     end
 
     it 'ignores earnings a previous settlement already took' do
-      earn(40, payout: create(:seller_payout, seller: seller))
+      earn(40, payout: Spree::SellerPayout.create!(
+        currency: 'USD',
+        amount: 20,
+        provider: 'Spree::PayoutProvider::System',
+        seller: seller
+      ))
       earn(30)
 
       expect(described_class.call(seller: seller, currency: 'USD').value.amount).to eq(30)
@@ -149,8 +168,14 @@ RSpec.describe Spree::SellerPayouts::Sweep do
     # settle earnings it cancels, paying the seller for a refunded sale.
     it 'always counts reversals, whatever is available' do
       earning = earn(40)
-      reversal = create(:seller_transfer, :reversal, :completed, seller: seller, currency: 'USD', amount: -10,
-                                                                 reversed_from: earning, order: earning.order)
+      reversal = create_seller_transfer(
+        kind: 'refund_reversal',
+        status: 'completed',
+        seller: seller,
+        amount: -10,
+        reversed_from: earning,
+        order: earning.order
+      )
       available(30)
 
       payout = described_class.call(seller: seller, currency: 'USD').value
@@ -208,9 +233,8 @@ RSpec.describe Spree::SellerPayouts::Sweep do
   # never send.
   describe 'when the seller banks in another currency' do
     def earn_converted(amount, settled, currency: 'USD', settled_currency: 'GBP', **attrs)
-      create(:seller_transfer, seller: seller, currency: currency, amount: amount, status: 'completed',
-                               settled_amount: settled, settled_currency: settled_currency,
-                               order: create(:order, store: store, seller: seller, currency: currency), **attrs)
+      transfer(currency: currency, amount: amount, status: 'completed',
+               settled_amount: settled, settled_currency: settled_currency, **attrs)
     end
 
     it 'settles in the currency the account holds' do

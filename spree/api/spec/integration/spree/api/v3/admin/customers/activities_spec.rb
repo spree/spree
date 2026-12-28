@@ -3,9 +3,11 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Customer Activities API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let(:customer) { create(:user) }
+  let(:customer) { spree_customers(:jane) }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let(:'x-spree-api-key') { secret_api_key.plaintext_token }
   let(:customer_id) { customer.prefixed_id }
@@ -34,10 +36,28 @@ RSpec.describe 'Admin Customer Activities API', type: :request, swagger_doc: 'ap
         let(:expand) { 'actor' }
 
         before do
-          create(:activity, subject: customer, kind: 'user.created', category: 'customer', body: nil, created_at: 2.hours.ago)
-          create(:activity, subject: customer, kind: 'order.placed', category: 'order', body: nil, created_at: 1.hour.ago,
-                            details: { 'order_id' => 'or_UkLWZg9DAJ', 'number' => 'R123456789', 'total' => '110.00', 'currency' => 'USD' })
-          create(:activity, subject: customer, actor: admin_user, body: 'Prefers calls after 5pm')
+          Spree::Activity.create!(
+            subject: customer,
+            kind: 'user.created',
+            category: 'customer',
+            body: nil,
+            created_at: 2.hours.ago
+          )
+          Spree::Activity.create!(
+            subject: customer,
+            kind: 'order.placed',
+            category: 'order',
+            body: nil,
+            created_at: 1.hour.ago,
+            details: { 'order_id' => 'or_UkLWZg9DAJ', 'number' => 'R123456789', 'total' => '110.00', 'currency' => 'USD' }
+          )
+          Spree::Activity.create!(
+            kind: 'comment',
+            category: 'comments',
+            subject: customer,
+            actor: admin_user,
+            body: 'Prefers calls after 5pm'
+          )
         end
 
         run_test! do |response|
@@ -98,7 +118,15 @@ RSpec.describe 'Admin Customer Activities API', type: :request, swagger_doc: 'ap
       parameter name: :Authorization, in: :header, type: :string, required: true
       request_body_for
 
-      let(:id) { create(:activity, subject: customer, actor: admin_user).prefixed_id }
+      let(:id) do
+        Spree::Activity.create!(
+          kind: 'comment',
+          category: 'comments',
+          body: 'Customer asked to hold the parcel until Monday.',
+          subject: customer,
+          actor: admin_user
+        ).prefixed_id
+      end
 
       response '200', 'comment edited' do
         let(:body) { { body: 'Prefers calls after 6pm.' } }
@@ -120,7 +148,15 @@ RSpec.describe 'Admin Customer Activities API', type: :request, swagger_doc: 'ap
       parameter name: :Authorization, in: :header, type: :string, required: true
 
       response '204', 'comment deleted' do
-        let(:id) { create(:activity, subject: customer, actor: admin_user).prefixed_id }
+        let(:id) do
+          Spree::Activity.create!(
+            kind: 'comment',
+            category: 'comments',
+            body: 'Customer asked to hold the parcel until Monday.',
+            subject: customer,
+            actor: admin_user
+          ).prefixed_id
+        end
 
         run_test!
       end

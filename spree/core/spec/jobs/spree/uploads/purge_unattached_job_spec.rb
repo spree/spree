@@ -11,7 +11,7 @@ RSpec.describe Spree::Uploads::PurgeUnattachedJob do
     stale = create_blob(created_at: 3.days.ago)
     fresh = create_blob(created_at: 1.day.ago)
     attached = create_blob(created_at: 3.days.ago)
-    ActiveStorage::Attachment.create!(name: 'image', record: create(:category), blob: attached)
+    ActiveStorage::Attachment.create!(name: 'image', record: Spree::Category.create!(name: 'Category 1'), blob: attached)
 
     described_class.perform_now
 

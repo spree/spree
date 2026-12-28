@@ -1,0 +1,6 @@
+<% { ups: 10, fedex: 10, dhl: 10 }.each do |method, amount| %>
+<%= method %>:
+  type: Spree::Calculator::Shipping::FlatRate
+  calculable: <%= method %> (Spree::DeliveryMethod)
+  preferences: { "amounts": {}, "amount": "<%= amount %>.0", "currency": "USD" }
+<% end %>

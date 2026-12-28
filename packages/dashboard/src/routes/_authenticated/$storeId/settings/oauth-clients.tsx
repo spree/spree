@@ -83,6 +83,7 @@ function OauthClientsSettingsPage() {
         queryKey="oauth-applications"
         hideHeader
         queryFn={(params) => adminClient.oauth.applications.list(params)}
+        defaultParams={{ registered: true }}
         searchParams={search}
         rowActions={(client) => (
           <RowActions

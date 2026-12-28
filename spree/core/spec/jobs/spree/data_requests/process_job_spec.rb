@@ -1,9 +1,11 @@
 require 'spec_helper'
 
 RSpec.describe Spree::DataRequests::ProcessJob do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:customer) { create(:customer) }
-  let(:data_request) { create(:data_request, store: store, customer: customer, email: customer.email) }
+  let(:customer) { spree_customers(:jane) }
+  let(:data_request) { Spree::DataRequest.create!(kind: 'access', store: store, customer: customer, email: customer.email) }
 
   # Named rather than left on the default: an export reads a person's whole
   # history and a statutory clock is running on it, so a shop with a long

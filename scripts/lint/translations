@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Checks that every translation key the Spree gems use exists in English, the
+# language all others fall back to. It scans all gems' code once, so it runs
+# here and as one CI step instead of in core's specs. spree/core/spec/i18n_spec.rb
+# holds the quick checks of the locale files themselves.
+set -euo pipefail
+
+if command -v mise >/dev/null; then
+  eval "$(mise activate bash --shims)"
+fi
+
+cd "$(dirname "${BASH_SOURCE[0]}")/../../spree/core"
+exec bundle exec i18n-tasks missing --locales en

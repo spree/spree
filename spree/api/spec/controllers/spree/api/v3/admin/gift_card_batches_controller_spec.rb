@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::GiftCardBatchesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
@@ -8,7 +10,7 @@ RSpec.describe Spree::Api::V3::Admin::GiftCardBatchesController, type: :controll
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
-    let!(:batch) { create(:gift_card_batch, store: store, prefix: 'WELCOME', amount: 50, currency: 'USD', codes_count: 3) }
+    let!(:batch) { Spree::GiftCardBatch.create!(store: store, prefix: 'WELCOME', amount: 50, currency: 'USD', codes_count: 3) }
 
     it 'returns batches scoped to the current store' do
       get :index, as: :json
@@ -19,7 +21,13 @@ RSpec.describe Spree::Api::V3::Admin::GiftCardBatchesController, type: :controll
     end
 
     it 'excludes batches from other stores' do
-      other = create(:gift_card_batch, store: create(:store), prefix: 'OTHER', amount: 5, currency: 'USD', codes_count: 1)
+      other = Spree::GiftCardBatch.create!(
+        store: spree_stores(:other),
+        prefix: 'OTHER',
+        amount: 5,
+        currency: 'USD',
+        codes_count: 1
+      )
 
       get :index, as: :json
       ids = json_response['data'].pluck('id')
@@ -76,7 +84,7 @@ RSpec.describe Spree::Api::V3::Admin::GiftCardBatchesController, type: :controll
 
       perform_enqueued_jobs { post :create, params: base_params.merge(codes_count: 1), as: :json }
       batch_card = Spree::GiftCardBatch.last.gift_cards.first
-      single_card = create(:gift_card, store: store, amount: 25)
+      single_card = Spree::GiftCard.create!(store: store, amount: 25)
 
       batch_payload = payloads.fetch(batch_card.prefixed_id)
       single_payload = payloads.fetch(single_card.prefixed_id)
@@ -110,7 +118,7 @@ RSpec.describe Spree::Api::V3::Admin::GiftCardBatchesController, type: :controll
   end
 
   describe 'GET #show' do
-    let!(:batch) { create(:gift_card_batch, store: store, prefix: 'WELCOME', amount: 50, currency: 'USD', codes_count: 2) }
+    let!(:batch) { Spree::GiftCardBatch.create!(store: store, prefix: 'WELCOME', amount: 50, currency: 'USD', codes_count: 2) }
 
     it 'returns the batch' do
       get :show, params: { id: batch.prefixed_id }, as: :json
@@ -122,7 +130,13 @@ RSpec.describe Spree::Api::V3::Admin::GiftCardBatchesController, type: :controll
     end
 
     it 'returns 404 for a batch from another store' do
-      other = create(:gift_card_batch, store: create(:store), prefix: 'OTHER', amount: 5, currency: 'USD', codes_count: 1)
+      other = Spree::GiftCardBatch.create!(
+        store: spree_stores(:other),
+        prefix: 'OTHER',
+        amount: 5,
+        currency: 'USD',
+        codes_count: 1
+      )
 
       get :show, params: { id: other.prefixed_id }, as: :json
       expect(response).to have_http_status(:not_found)

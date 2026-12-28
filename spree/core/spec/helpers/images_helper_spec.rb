@@ -1,10 +1,12 @@
 require 'spec_helper'
 
 describe Spree::ImagesHelper, type: :helper do
+  use_record_fixtures :catalog
+
   let(:store) { @default_store }
-  let(:product) { create(:product) }
+  let(:product) { spree_products(:shirt) }
   let(:image) do
-    product_image = create(:media, viewable: product)
+    product_image = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product)
     product_image.attachment.attach(
       io: File.open(Spree::Core::Engine.root.join('spec', 'fixtures', 'thinking-cat.jpg')),
       filename: 'thinking-cat.jpg',

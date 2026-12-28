@@ -1,7 +1,16 @@
 require 'spec_helper'
 
 RSpec.describe SpreeAvalara::Integration do
-  subject(:integration) { build(:avalara_integration) }
+  subject(:integration) { described_class.new(credentials) }
+
+  let(:credentials) do
+    {
+      store: @default_store,
+      preferred_account_number: '2000000000',
+      preferred_license_key: 'test_license_key',
+      preferred_company_code: 'DEFAULT'
+    }
+  end
 
   # The wire shorthand has to match the provider_id stamped on this gem's tax lines.
   it 'answers the provider id as its api type' do
@@ -29,7 +38,7 @@ RSpec.describe SpreeAvalara::Integration do
     end
 
     it 'offers the three ways of recording documents and accepts no other' do
-      integration = build(:avalara_integration, store: @default_store)
+      integration = described_class.new(credentials)
 
       %w[commit save none].each do |choice|
         integration.preferred_document_recording = choice
@@ -41,7 +50,7 @@ RSpec.describe SpreeAvalara::Integration do
     end
 
     it 'answers whether documents are recorded and committed' do
-      integration = build(:avalara_integration, store: @default_store)
+      integration = described_class.new(credentials)
 
       answers = %w[commit save none].to_h do |choice|
         integration.preferred_document_recording = choice
@@ -52,10 +61,10 @@ RSpec.describe SpreeAvalara::Integration do
     end
 
     it 'gives the client a log only while logging is on' do
-      integration = build(:avalara_integration, store: @default_store)
+      integration = described_class.new(credentials)
       expect(integration.client.log).to be_nil
 
-      integration = build(:avalara_integration, store: @default_store, preferred_logging_enabled: true)
+      integration = described_class.new(**credentials, preferred_logging_enabled: true)
       expect(integration.client.log).to respond_to(:call)
     end
 
@@ -64,7 +73,7 @@ RSpec.describe SpreeAvalara::Integration do
     end
 
     it "writes each logged call to the integration's log" do
-      integration = create(:avalara_integration, store: @default_store, preferred_logging_enabled: true)
+      integration = described_class.create!(**credentials, preferred_logging_enabled: true)
       stub_request(:get, %r{/api/v2/utilities/ping}).to_return(
         status: 200, headers: { 'Content-Type' => 'application/json' }, body: { authenticated: true }.to_json
       )
@@ -109,7 +118,7 @@ RSpec.describe SpreeAvalara::Integration do
     # credentials, at any host they liked and read the reply back through the
     # connection test.
     it 'refuses an endpoint that is not one of Avalara own hosts' do
-      integration = build(:avalara_integration, preferred_endpoint: 'http://169.254.169.254/latest/meta-data')
+      integration = described_class.new(**credentials, preferred_endpoint: 'http://169.254.169.254/latest/meta-data')
 
       expect(integration).not_to be_valid
       expect(integration.errors[:preferred_endpoint]).to be_present
@@ -117,7 +126,7 @@ RSpec.describe SpreeAvalara::Integration do
 
     it 'accepts either host Avalara publishes' do
       [described_class::SANDBOX_ENDPOINT, described_class::PRODUCTION_ENDPOINT].each do |endpoint|
-        expect(build(:avalara_integration, preferred_endpoint: endpoint)).to be_valid
+        expect(described_class.new(**credentials, preferred_endpoint: endpoint)).to be_valid
       end
     end
   end
@@ -135,13 +144,13 @@ RSpec.describe SpreeAvalara::Integration do
     let(:store) { @default_store }
 
     it 'gives the store a reason per entity use code, as the upgrade does' do
-      expect { perform_enqueued_jobs { create(:avalara_integration, store: store) } }.
+      expect { perform_enqueued_jobs { described_class.create!(credentials) } }.
         to change { store.tax_exemption_reasons.where(code: %w[A G M N W]).count }.from(0).to(5)
     end
 
     # A reason the merchant removed stays removed.
     it 'seeds once, not when it is switched off and on again' do
-      integration = create(:avalara_integration, store: store)
+      integration = described_class.create!(credentials)
       allow(integration).to receive(:can_connect?).and_return(true)
 
       expect do
@@ -249,7 +258,7 @@ RSpec.describe SpreeAvalara::Integration do
 
     context 'when the integration is active' do
       let(:connected) do
-        create(:avalara_integration).tap { |record| record.update_column(:active, true) }
+        described_class.create!(credentials).tap { |record| record.update_column(:active, true) }
       end
 
       it 'refuses a company code the account does not hold, keeping the stored one' do
@@ -290,13 +299,13 @@ RSpec.describe SpreeAvalara::Integration do
 
   describe '.active_for' do
     it 'finds the store\'s connected integration' do
-      connected = create(:avalara_integration, :active, store: @default_store)
+      connected = described_class.create!(credentials).tap { |record| record.update_column(:active, true) }
 
       expect(described_class.active_for(@default_store)).to eq(connected)
     end
 
     it 'ignores credentials that are on file but not connected' do
-      create(:avalara_integration, store: @default_store)
+      described_class.create!(credentials)
 
       expect(described_class.active_for(@default_store)).to be_nil
     end
@@ -308,7 +317,7 @@ RSpec.describe SpreeAvalara::Integration do
 
   describe '.active_for!' do
     it 'returns the connected integration' do
-      connected = create(:avalara_integration, :active, store: @default_store)
+      connected = described_class.create!(credentials).tap { |record| record.update_column(:active, true) }
 
       expect(described_class.active_for!(@default_store)).to eq(connected)
     end

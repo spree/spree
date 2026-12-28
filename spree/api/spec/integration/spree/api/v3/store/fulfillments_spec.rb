@@ -3,13 +3,15 @@
 require 'swagger_helper'
 
 RSpec.describe 'Cart Fulfillments API', type: :request, swagger_doc: 'api-reference/store.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Store'
 
-  let!(:shipping_method) { create(:delivery_method) }
+  let!(:shipping_method) { create_delivery_method(name: 'UPS Ground 1') }
   let(:cart_customer) { user }
   let!(:order) do
-    create(:cart_with_line_items, store: store, customer: cart_customer).tap do |o|
-      o.update!(email: user.email, ship_address: create(:address))
+    spree_carts(:filled).tap { |cart| cart.update!(customer: cart_customer) }.tap do |o|
+      o.update!(email: user.email, ship_address: spree_addresses(:home))
       o.rebuild_fulfillments!
       o.fulfillments.first.refresh_rates
       o.set_fulfillments_cost

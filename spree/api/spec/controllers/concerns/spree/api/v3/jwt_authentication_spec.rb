@@ -4,14 +4,20 @@ require 'spec_helper'
 # Token generation tested via AuthController (login).
 # Token verification/extraction tested via CustomersController (GET /customers/me requires JWT).
 RSpec.describe 'Spree::Api::V3::JwtAuthentication' do
+  use_record_fixtures
+
   describe 'token generation' do
     # Use AuthController for testing token generation (login creates JWT)
     let(:controller_class) { Spree::Api::V3::Store::AuthController }
 
     it 'includes jti, iss, and aud claims in generated token', type: :request do
-      store = Spree::Store.default || create(:store)
-      api_key = create(:api_key, :publishable, store: store)
-      existing_user = create(:user, password: 'password123', password_confirmation: 'password123')
+      store = Spree::Store.default || spree_stores(:other)
+      api_key = create_api_key(name: 'API key 1', key_type: 'publishable', store: store)
+      existing_user = create_customer(
+        email: 'customer1@example.com',
+        password: 'password123',
+        password_confirmation: 'password123'
+      )
 
       post '/api/v3/store/auth/login',
            params: { provider: 'email', email: existing_user.email, password: 'password123' }.to_json,
@@ -32,9 +38,11 @@ RSpec.describe 'Spree::Api::V3::JwtAuthentication' do
   end
 
   describe 'token verification and extraction' do
-    let!(:store) { Spree::Store.default || create(:store) }
-    let!(:api_key) { create(:api_key, :publishable, store: store) }
-    let!(:user) { create(:user, password: 'password123', password_confirmation: 'password123') }
+    let!(:store) { Spree::Store.default || spree_stores(:other) }
+    let!(:api_key) { create_api_key(name: 'API key 2', key_type: 'publishable', store: store) }
+    let!(:user) do
+      create_customer(email: 'customer2@example.com', password: 'password123', password_confirmation: 'password123')
+    end
     let(:headers) { { 'X-Spree-Api-Key' => api_key.token, 'Content-Type' => 'application/json' } }
 
     def generate_jwt(user, expiration: 3600)

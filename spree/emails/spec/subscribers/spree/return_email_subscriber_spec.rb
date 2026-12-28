@@ -1,8 +1,27 @@
 require 'spec_helper'
 
 describe Spree::ReturnEmailSubscriber do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:return_record) { create(:received_return, store: store) }
+  let(:return_record) do
+    fulfillment_item = spree_fulfillment_items(:shipped)
+    Spree::Return.create!(
+      order: spree_orders(:shipped),
+      store: store,
+      stock_location: spree_stock_locations(:warehouse),
+      status: 'received',
+      approved_at: 1.day.ago,
+      received_at: Time.current,
+      return_line_items: [Spree::ReturnLineItem.new(
+        fulfillment_item: fulfillment_item,
+        line_item: fulfillment_item.line_item,
+        variant: fulfillment_item.variant,
+        quantity: 1,
+        received_quantity: 1
+      )]
+    )
+  end
 
   def handle(prefixed_id)
     event = instance_double(Spree::Event, payload: { 'id' => prefixed_id })
@@ -10,7 +29,7 @@ describe Spree::ReturnEmailSubscriber do
   end
 
   it 'mails the customer when the refund is completed' do
-    create(:store_credit, originator: return_record, amount: 10)
+    create_store_credit(customer: spree_customers(:jane), originator: return_record, amount: 10)
 
     expect {
       handle(return_record.prefixed_id)
@@ -20,7 +39,14 @@ describe Spree::ReturnEmailSubscriber do
   end
 
   it 'sends nothing when the refund was reversed before the email went out' do
-    create(:refund, :failed, originator: return_record, payment: return_record.order.payments.completed.first, amount: 10)
+    create_refund(
+      transaction_id: 'refund-1',
+      status: 'failed',
+      failure_reason: 'Refused by the provider',
+      originator: return_record,
+      payment: return_record.order.payments.completed.first,
+      amount: 10
+    )
 
     expect { handle(return_record.prefixed_id) }.not_to have_enqueued_job(ActionMailer::MailDeliveryJob)
   end

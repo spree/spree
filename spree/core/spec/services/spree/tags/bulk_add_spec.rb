@@ -2,8 +2,10 @@ require 'spec_helper'
 
 module Spree
   describe Tags::BulkAdd do
+    use_record_fixtures
+
     let(:tag_names) { ['tag1', 'tag2', 'tag3'] }
-    let(:products) { create_list(:product, 3) }
+    let(:products) { [spree_products(:shirt), spree_products(:cap), spree_products(:belt)] }
     let(:context) { 'tags' }
 
     describe '#call' do
@@ -35,7 +37,7 @@ module Spree
       end
 
       context 'when the records have no tenant' do
-        let(:products) { create_list(:user, 2).each { |customer| customer.update_column(:store_id, nil) } }
+        let(:products) { [spree_customers(:jane), spree_customers(:sam)].each { |customer| customer.update_column(:store_id, nil) } }
 
         it 'leaves the tagging tenant empty' do
           subject
@@ -54,8 +56,8 @@ module Spree
       end
 
       context 'when a record already has one of the tags' do
-        let(:tagged_product) { create(:product, tag_list: ['tag1']) }
-        let(:products) { [tagged_product, create(:product)] }
+        let(:tagged_product) { spree_products(:shirt).tap { |product| product.update!(tag_list: ['tag1']) } }
+        let(:products) { [tagged_product, spree_products(:scarf)] }
         let(:tag_names) { ['tag1'] }
 
         it 'keeps a single tagging per record and tag, however often it runs' do

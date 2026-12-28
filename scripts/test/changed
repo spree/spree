@@ -134,15 +134,18 @@ if specs.key?('spree/core') && !specs.key?('spree/api')
   puts '▸ core changed: the api suite is affected too and runs on CI'
 end
 
+# A key removed from English can be used by any gem's code.
+locales_changed = changed_files.any? { |path| path.match?(%r{\Aspree/.+/config/locales/}) }
+puts '▸ locale files changed: scripts/lint/translations' if locales_changed
+
 exit if LIST_ONLY
 
 tree = working_tree_id
-if specs.empty?
-  record_tested(tree)
-  exit
-end
-
 failed = []
+if locales_changed
+  puts "\n▸ checking for missing translations"
+  system(File.join(ROOT, 'scripts', 'lint', 'translations')) || failed << 'translations'
+end
 specs.each do |engine, files|
   name = File.basename(engine)
   puts "\n▸ running #{name}"
@@ -151,7 +154,7 @@ end
 
 if failed.empty?
   record_tested(tree)
-  puts "\n✓ changed specs green"
+  puts "\n✓ changed specs green" if specs.any?
 else
   puts "\n✗ failures in: #{failed.join(', ')}"
   exit 1

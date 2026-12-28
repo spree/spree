@@ -12,6 +12,12 @@ module Spree
     include Spree::OrderRouting::HasStrategyPreference
     include Spree::Channel::Gating
 
+    # What product feeds regenerate on (docs/plans/6.2-product-feeds.md): a
+    # feed lists the default channel's catalog. No webhook endpoint receives
+    # them.
+    publishes_lifecycle_events
+    publishes_events :created, :updated, :deleted, webhook: false
+
     # Empty -> falls back to the Store-level preference.
     preference :order_routing_strategy, :string, default: nil,
                                                  parse_on_set: ->(value) { Spree::ApiTyped.class_name_for(Spree.order_routing.strategies, value) }

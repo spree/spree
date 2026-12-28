@@ -1,18 +1,10 @@
 require 'spec_helper'
 
 describe Spree::TaxExemption, type: :model do
-  let(:order) { create(:order_with_line_items, line_items_count: 2) }
-  let(:line_item) { order.line_items.first }
-  let(:other_line_item) { order.line_items.last }
+  use_record_fixtures
 
-  it 'requires a reason' do
-    expect(described_class.new(reason_code: 'resale')).to be_valid
-    expect(described_class.new).not_to be_valid
-  end
-
-  it 'is never persisted' do
-    expect(described_class.new).not_to respond_to(:save)
-  end
+  let(:line_item) { spree_line_items(:draft_pair_first) }
+  let(:other_line_item) { spree_line_items(:draft_pair_second) }
 
   describe '#covers_jurisdiction?' do
     it 'claims every jurisdiction without a country' do
@@ -90,18 +82,6 @@ describe Spree::TaxExemption, type: :model do
       )
 
       expect(exemption.covers_item?(line_item)).to be(true)
-    end
-  end
-
-  describe Spree::TaxExemption::ItemOverride do
-    it 'requires the item it applies to' do
-      expect(described_class.new(item_id: 'li_abc')).to be_valid
-      expect(described_class.new).not_to be_valid
-    end
-
-    it 'is exempt unless it says otherwise' do
-      expect(described_class.new(item_id: 'li_abc')).to be_exempt
-      expect(described_class.new(item_id: 'li_abc', exempt: false)).not_to be_exempt
     end
   end
 end

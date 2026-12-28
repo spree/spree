@@ -49,6 +49,7 @@ jobs:
             # loaded by the gems or their specs.
             backend:
               - "spree/**/!(*.md)"
+              - "scripts/lint/translations"
               - ".github/workflows/ci.yml"
               - ".github/workflows/backend.yml"
             mysql:

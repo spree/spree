@@ -110,7 +110,7 @@ module Spree
         catalog.register_scope(:customers, group: :customers, resources: -> {
           [Spree.customer_class, Spree::Address, Spree::CreditCard, Spree::PaymentSource, Spree::CustomerGroup,
            Spree::Company, Spree::CompanyMembership,
-           Spree::CompanyInvitation,
+           Spree::CompanyInvitation, Spree::CompanyRole,
            Spree::TaxIdentifier, Spree::TaxExemptionCertificate,
            # GDPR records are about a customer and read alongside one, so they
            # ride the same key rather than becoming a scope of their own.
@@ -171,7 +171,8 @@ module Spree
            Spree::Market, Spree::BusinessEntity, Spree::TaxCategory, Spree::TaxRate,
            Spree::RefundReason, Spree::ReturnReason, Spree::ClaimReason,
            Spree::OrderCancellationReason, Spree::TaxExemptionReason, Spree::Channel,
-           Spree::OrderRoutingRule, Spree::CustomFieldDefinition, Spree::CustomFieldChoice, Spree::Policy]
+           Spree::OrderRoutingRule, Spree::CustomFieldDefinition, Spree::CustomFieldChoice, Spree::Policy,
+           Spree::DataFeed, Spree::DataFeedFile]
         })
 
         # How goods actually get shipped and what that costs. Its own scope
@@ -262,6 +263,26 @@ module Spree
         # `current_seller` scope-fetching on their own branch.
         catalog.register_scope(:seller_earnings, group: :seller, resources: -> { [:seller_earnings] },
                                                  write: false, audiences: %i[seller])
+
+        # What a company member may do on the storefront, for their company
+        # and the companies below it (docs/plans/6.2-company-member-roles.md).
+        # Held by Spree::CompanyRole rows, never by staff roles, so the
+        # audience is the company alone. Symbols for the reason the seller
+        # scopes use them: a model class here would let `scope_for_resource`
+        # answer a staff question with a company key.
+        catalog.register_scope(:company_profile, group: :company, resources: -> { [:company_profile] },
+                                                 audiences: %i[company])
+        catalog.register_scope(:company_addresses, group: :company, resources: -> { [:company_addresses] },
+                                                   audiences: %i[company])
+        # Buying for the company. `read_company_carts` follows from the
+        # catalog's grammar and grants nothing in core.
+        catalog.register_scope(:company_carts, group: :company, resources: -> { [:company_carts] },
+                                               audiences: %i[company])
+        # Everyone's orders for the company, not only one's own.
+        catalog.register_scope(:company_orders, group: :company, resources: -> { [:company_orders] },
+                                                write: false, audiences: %i[company])
+        catalog.register_scope(:company_members, group: :company, resources: -> { [:company_members] },
+                                                 audiences: %i[company])
       end
       # rubocop:enable Metrics/MethodLength
     end

@@ -32,6 +32,9 @@ module Spree
                if: proc { expand?('memberships') }
 
           expandable_custom_fields admin: true
+
+          # A buyer's storefront keys would read as staff permissions here.
+          _attributes.delete_if { |key, _| key.to_sym == :permissions }
         end
       end
     end

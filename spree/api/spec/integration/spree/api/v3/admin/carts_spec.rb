@@ -3,12 +3,14 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Carts API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let(:'x-spree-api-key') { secret_api_key.plaintext_token }
   let!(:cart) do
-    create(:cart_with_line_items, store: store, email: 'buyer@example.com').tap do |cart|
+    spree_carts(:filled).tap { |cart| cart.update!(email: 'buyer@example.com') }.tap do |cart|
       cart.update_columns(created_at: 3.days.ago, updated_at: 2.days.ago)
     end
   end
@@ -40,6 +42,8 @@ RSpec.describe 'Admin Carts API', type: :request, swagger_doc: 'api-reference/ad
       filter_parameters_for
 
       response '200', 'carts found' do
+        before { Spree::Cart.where.not(id: cart.id).delete_all }
+
         run_test! do |response|
           data = JSON.parse(response.body)['data']
           expect(data.pluck('id')).to eq([cart.prefixed_id])
@@ -83,7 +87,12 @@ RSpec.describe 'Admin Carts API', type: :request, swagger_doc: 'api-reference/ad
       end
 
       response '404', 'a completed cart, read through its order instead' do
-        let(:id) { create(:cart, store: store).tap { |cart| cart.update_columns(completed_at: 1.day.ago) }.prefixed_id }
+        let(:id) do
+          Spree::Cart.create!(
+            currency: 'USD',
+            store: store
+          ).tap { |cart| cart.update_columns(completed_at: 1.day.ago) }.prefixed_id
+        end
 
         run_test!
       end

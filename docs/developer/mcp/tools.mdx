@@ -66,7 +66,7 @@ An assistant uses `send_feedback` to say that it is stuck, that a tool failed or
 ### Creating, changing and deleting records
 
 Three tools cover everything your store can write, rather than one tool each:
-48 kinds of record on their own, from products and orders to markets, tax rates
+more than 40 kinds of record on their own, from products and orders to markets, tax rates
 and delivery methods, plus the records that live inside another, described
 below. Creating an order through an assistant does exactly what creating one in
 the dashboard does.
@@ -211,6 +211,12 @@ Every Admin API action that is not a plain create, update or delete is a tool, n
 | `payments_capture` | `write_payments` |
 | `payments_void` | `write_payments` |
 | `payments_authorize` | `write_payments` |
+
+### Payment Methods
+
+| Tool | Permission |
+| --- | --- |
+| `payment_methods_test_agent_payment` | `write_settings` |
 
 ### Pricing
 

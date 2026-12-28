@@ -1,20 +1,32 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Orders::RefundsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:order) { create(:order_ready_to_ship, store: store) }
+  let!(:order) { spree_orders(:ready_to_ship) }
   let!(:payment) { order.payments.first }
-  let!(:refund_reason) { create(:refund_reason) }
+  let!(:refund_reason) { Spree::RefundReason.create!(name: 'Refund for return 1') }
+
+  def received_return(name)
+    Spree::Return.create!(
+      order: spree_orders(name), store: store, stock_location: spree_stock_locations(:warehouse),
+      status: 'received', approved_at: 1.day.ago, received_at: Time.current,
+      return_line_items_attributes: [{
+        fulfillment_item: spree_fulfillment_items(name), line_item: spree_line_items(name), quantity: 1, received_quantity: 1
+      }]
+    )
+  end
 
   before do
     request.headers.merge!(headers)
   end
 
   describe 'GET #index' do
-    let!(:refund) { create(:refund, payment: payment, amount: 10.0) }
+    let!(:refund) { create_refund(transaction_id: 'refund-1', payment: payment, amount: 10.0) }
 
     it 'returns refunds for the order' do
       get :index, params: { order_id: order.prefixed_id }, as: :json
@@ -50,8 +62,8 @@ RSpec.describe Spree::Api::V3::Admin::Orders::RefundsController, type: :controll
     end
 
     context 'for a return' do
-      let!(:order) { create(:shipped_order, store: store) }
-      let!(:return_record) { create(:received_return, store: store, order: order) }
+      let!(:order) { spree_orders(:shipped) }
+      let!(:return_record) { received_return(:shipped) }
 
       def refund_return(amount: return_record.refundable_total.to_s, originator_id: return_record.prefixed_id)
         post :create, params: {
@@ -88,7 +100,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::RefundsController, type: :controll
       end
 
       it 'takes the return-processing reason when none is named' do
-        create(:refund_reason, store: store, name: 'Damaged')
+        Spree::RefundReason.create!(store: store, name: 'Damaged')
         refund_return
 
         expect(return_record.refunds.sole.reason).to eq(Spree::RefundReason.return_processing_reason(store))
@@ -106,7 +118,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::RefundsController, type: :controll
       end
 
       it 'refuses a return from another order' do
-        other_return = create(:received_return, store: store)
+        other_return = received_return(:other_shipped)
 
         expect { refund_return(originator_id: other_return.prefixed_id) }.not_to change(Spree::Refund, :count)
 

@@ -1,8 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe SpreeKlaviyo::MetricEvent do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:order) { create(:completed_order_with_totals, store: store, customer: create(:customer, email: 'ada@example.com')) }
+  let(:order) do
+    spree_orders(:placed).tap do |order|
+      order.update!(customer: create_customer(email: 'ada@example.com'))
+    end
+  end
 
   def attributes(event)
     event.to_body.dig(:data, :attributes)
@@ -18,6 +24,15 @@ RSpec.describe SpreeKlaviyo::MetricEvent do
     end
   end
 
+  # A split checkout: one order per seller.
+  def split_purchase(**attributes)
+    group = Spree::OrderGroup.create!(store: store, customer: spree_customers(:jane), currency: 'USD', email: 'ada@example.com', **attributes)
+    { other_placed: :northwind, third_placed: :lakeside }.each do |order, seller|
+      spree_orders(order).update!(order_group: group, seller: spree_sellers(seller), customer: group.customer)
+    end
+    group
+  end
+
   describe '.placed_order' do
     subject(:event) { described_class.placed_order(order, notify_customer: true) }
 
@@ -30,7 +45,7 @@ RSpec.describe SpreeKlaviyo::MetricEvent do
     end
 
     it 'names a guest by the order email' do
-      guest_order = create(:completed_order_with_totals, store: store, customer: nil, email: 'guest@example.com')
+      guest_order = spree_orders(:other_placed).tap { |order| order.update!(customer: nil, email: 'guest@example.com') }
 
       expect(attributes(described_class.placed_order(guest_order, notify_customer: true)).dig(:profile, :data, :attributes, :email)).
         to eq('guest@example.com')
@@ -61,7 +76,7 @@ RSpec.describe SpreeKlaviyo::MetricEvent do
     end
 
     it "lists the product's categories" do
-      category = create(:category, name: 'Shirts')
+      category = Spree::Category.create!(name: 'Shirts')
       order.line_items.first.product.categories << category
 
       expect(attributes(event)[:properties][:Items].first[:Categories]).to eq(['Shirts'])
@@ -70,8 +85,7 @@ RSpec.describe SpreeKlaviyo::MetricEvent do
     context 'for a split checkout' do
       let(:completed_at) { Time.zone.parse('2026-11-01 10:00:00') }
       let(:group) do
-        create(:order_group, :with_parcels, store: store, email: 'ada@example.com',
-                                            cart: create(:cart, store: store, completed_at: completed_at))
+        split_purchase(cart: Spree::Cart.create!(currency: 'USD', store: store, completed_at: completed_at))
       end
 
       subject(:event) { described_class.placed_order(group, notify_customer: true) }
@@ -88,7 +102,7 @@ RSpec.describe SpreeKlaviyo::MetricEvent do
       end
 
       it "takes its first order's completion time when staff raised it without a cart" do
-        staff_group = create(:order_group, :with_parcels, store: store, email: 'ada@example.com')
+        staff_group = split_purchase
         first, second = staff_group.orders.to_a
         first.update_column(:completed_at, completed_at)
         second.update_column(:completed_at, completed_at + 1.hour)
@@ -156,10 +170,26 @@ RSpec.describe SpreeKlaviyo::MetricEvent do
   end
 
   describe '.return_refunded' do
-    let(:return_record) { create(:received_return, store: store, order: order) }
+    let(:return_record) do
+      Spree::Return.create!(
+        order: order,
+        store: store,
+        stock_location: spree_stock_locations(:warehouse),
+        status: 'received',
+        approved_at: 1.day.ago,
+        received_at: Time.current,
+        return_line_items: [Spree::ReturnLineItem.new(
+          fulfillment_item: spree_fulfillment_items(:placed),
+          line_item: spree_line_items(:placed),
+          variant: spree_line_items(:placed).variant,
+          quantity: 1,
+          received_quantity: 1
+        )]
+      )
+    end
     let(:published_at) { Time.zone.parse('2026-11-04 15:30:00') }
 
-    before { create(:store_credit, originator: return_record, amount: 10) }
+    before { create_store_credit(customer: spree_customers(:jane), originator: return_record, amount: 10) }
 
     subject(:event) { described_class.return_refunded(return_record, event_id: 'evt_123', published_at: published_at) }
 

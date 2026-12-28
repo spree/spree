@@ -305,6 +305,9 @@ ko:
         ignore_notice: 비밀번호 재설정을 요청하지 않으셨다면 이 이메일을 무시하셔도 됩니다. 비밀번호는 변경되지 않습니다.
         instructions: "%{store_name} 관리자 계정의 비밀번호 재설정 요청을 받았습니다. 아래 버튼을 클릭하여 새 비밀번호를 설정하세요."
         subject: 비밀번호 재설정 안내
+    agent_payments:
+      amount_exceeds_owed: 결제 금액이 이 장바구니의 남은 결제 금액보다 많습니다.
+      purchase_not_payable: AI 에이전트는 이 장바구니를 결제할 수 없습니다. 구매자는 스토어의 결제 페이지에서 결제할 수 있습니다.
     all: 전체
     amount: 액수
     api_key_mailer:
@@ -345,6 +348,17 @@ ko:
       payment_required: 결제 수단을 추가하세요
       ship_address_required: 배송 주소는 필수입니다
     color_code: 색상 코드
+    company_invitation_account_exists: 은(는) 이미 계정이 있습니다. 이 초대를 수락하려면 해당 계정에 로그인하거나 비밀번호를 재설정하세요
+    company_member_already_member: 은(는) 이미 이 회사의 구성원입니다
+    company_member_last_manager: 이 구성원은 회사 구성원을 관리할 수 있는 마지막 사람입니다. 먼저 다른 사람에게 이 역할을 부여하세요.
+    company_member_not_permitted: 더 이상 이 구성원을 변경할 수 없습니다.
+    company_member_tree_changed: 이 변경 사항을 저장하는 동안 회사가 이동되었습니다. 다시 시도하세요.
+    company_role_cannot_be_deleted: 이 역할은 아직 구성원이나 초대에 사용 중이므로 삭제할 수 없습니다
+    company_role_name_cannot_be_changed: 은(는) 모든 회사에 있는 관리자 및 구매자 역할에서 변경할 수 없습니다
+    company_role_not_grantable: 본인에게 없는 권한이 포함된 역할은 부여할 수 없습니다
+    company_role_not_in_company: 은(는) 이 회사의 역할 중 하나여야 합니다
+    company_role_permissions_invalid: '에 회사 권한이 아닌 항목이 있습니다: %{keys}'
+    company_tree_changed: 이 변경 사항을 저장하는 동안 다른 변경으로 이 회사들이 이동되었습니다. 다시 시도하세요.
     compare_at_amount: 비교 금액
     compare_at_price: 비교 가격
     complete: 완료
@@ -360,6 +374,8 @@ ko:
     default: 기본
     default_stock_location_name: 매장 위치
     default_wishlist_name: 위시리스트
+    delivery_option_changed: 배송 옵션, 요금 또는 합계가 변경되었습니다. 결제하기 전에 새 합계를 확인하세요
+    delivery_rate_unavailable: 이 배송 옵션은 더 이상 제공되지 않습니다. 장바구니를 다시 불러온 후 배송 요금 중 하나를 선택하세요
     depth: 높이
     description: 설명
     destroy: 삭제
@@ -387,6 +403,8 @@ ko:
         invalid_order_routing_strategy: 은(는) 등록된 주문 라우팅 전략이 아닙니다
         store_association_can_not_be_changed: 스토어 연결은 변경할 수 없습니다
         store_is_already_set: 스토어가 이미 설정되어 있습니다
+        text_filter_on_non_text: "%{filter}: %{predicate}은(는) 텍스트를 비교하지만 %{attribute}은(는) 텍스트가 아닙니다. eq, not_eq, gt, gteq, lt, lteq 또는 in을 사용하세요."
+        unknown_row_attribute: "%{type} 유형에서는 허용되지 않습니다"
     expired: 만료됨
     export_mailer:
       export_done:
@@ -417,6 +435,7 @@ ko:
     in_stock: 재고 있음
     internal_note: 내부 메모
     inventory: 인벤토리
+    invitation_email_mismatch: 이 초대는 다른 이메일 주소로 발송되었습니다.
     invitation_mailer:
       greeting: 안녕하세요 %{user_name}님,
       invitation_accepted:
@@ -426,6 +445,9 @@ ko:
         body: "%{inviter_name}님이 %{resource_name}에 참여하도록 귀하를 초대했습니다"
         link_description: '이 초대를 수락하려면 아래 링크를 클릭하세요:'
         subject: "%{resource_name} 참여 초대"
+    invitation_not_pending: 이 초대는 더 이상 대기 중이 아닙니다.
+    invitation_role_not_grantable: 이 초대를 보낸 사람은 더 이상 해당 역할을 부여할 수 없습니다.
+    invitation_tree_changed: 이 초대를 수락하는 동안 회사가 이동되었습니다. 다시 시도하세요.
     iso: ISO Alpha-2
     item: 아이템
     key: 키

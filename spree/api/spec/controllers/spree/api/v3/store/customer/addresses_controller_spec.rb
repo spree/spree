@@ -1,13 +1,17 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::Customer::AddressesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let(:country) { create(:country) }
-  let(:state) { create(:state, country: country) }
-  let!(:address) { create(:address, customer: user, country: country, state: state) }
+  let(:country) { Spree::Country.by_iso('FR') }
+  let(:state) { country.states.first }
+  let!(:address) do
+    create_address(address1: '1 Lovely Street', owner: user, country_code: country.iso, state_code: state.abbr)
+  end
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
@@ -30,8 +34,8 @@ RSpec.describe Spree::Api::V3::Store::Customer::AddressesController, type: :cont
     end
 
     it 'only returns addresses belonging to the current user' do
-      other_user = create(:user)
-      other_address = create(:address, customer: other_user)
+      other_user = spree_customers(:jane)
+      other_address = create_address(address1: '2 Lovely Street', owner: other_user)
 
       get :index
 
@@ -78,8 +82,8 @@ RSpec.describe Spree::Api::V3::Store::Customer::AddressesController, type: :cont
     end
 
     context 'when address belongs to another user' do
-      let(:other_user) { create(:user) }
-      let(:other_address) { create(:address, customer: other_user) }
+      let(:other_user) { spree_customers(:jane) }
+      let(:other_address) { create_address(address1: '3 Lovely Street', owner: other_user) }
 
       it 'returns not found' do
         get :show, params: { id: other_address.prefixed_id }
@@ -194,8 +198,8 @@ RSpec.describe Spree::Api::V3::Store::Customer::AddressesController, type: :cont
     end
 
     context 'when address belongs to another user' do
-      let(:other_user) { create(:user) }
-      let(:other_address) { create(:address, customer: other_user) }
+      let(:other_user) { spree_customers(:jane) }
+      let(:other_address) { create_address(address1: '4 Lovely Street', owner: other_user) }
 
       it 'returns not found' do
         patch :update, params: { id: other_address.prefixed_id, first_name: 'Hacker' }
@@ -332,7 +336,7 @@ RSpec.describe Spree::Api::V3::Store::Customer::AddressesController, type: :cont
     end
 
     context 'when the address is referenced by a shipment' do
-      let!(:shipment) { create(:fulfillment, address: address) }
+      let!(:shipment) { spree_fulfillments(:placed).tap { |fulfillment| fulfillment.update!(address: address) } }
 
       it 'soft-deletes the address, keeping the shipment association intact' do
         expect {
@@ -359,21 +363,21 @@ RSpec.describe Spree::Api::V3::Store::Customer::AddressesController, type: :cont
       end
 
       context 'as the ship address' do
-        let!(:order) { create(:completed_order_with_totals, customer: user, ship_address: address) }
+        let!(:order) { spree_orders(:placed).tap { |order| order.update!(customer: user, ship_address: address) } }
 
         it_behaves_like 'soft-deletes the referenced address', :ship_address
       end
 
       context 'as the bill address' do
-        let!(:order) { create(:completed_order_with_totals, customer: user, bill_address: address) }
+        let!(:order) { spree_orders(:placed).tap { |order| order.update!(customer: user, bill_address: address) } }
 
         it_behaves_like 'soft-deletes the referenced address', :bill_address
       end
     end
 
     context 'when address belongs to another user' do
-      let!(:other_user) { create(:user) }
-      let!(:other_address) { create(:address, customer: other_user) }
+      let!(:other_user) { spree_customers(:jane) }
+      let!(:other_address) { create_address(address1: '5 Lovely Street', owner: other_user) }
 
       it 'returns not found' do
         expect {

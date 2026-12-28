@@ -1,0 +1,23 @@
+DEFAULTS: &DEFAULTS
+  store_id: <%= Spree::Store.default.id %>
+  address1: 1600 Pennsylvania Ave NW
+  city: Washington
+  zipcode: "20500"
+  phone: (202) 456-1111
+  country_code: US
+  state_code: AL
+  active: true
+  backorderable_default: true
+  propagate_all_variants: false
+
+# Holds a level for everything the order fixtures sell, and gets one for every
+# variant a test creates, which can therefore be bought right away.
+warehouse:
+  <<: *DEFAULTS
+  name: Warehouse
+  propagate_all_variants: true
+
+# Holds the lamp and the chair only, both on the shelf.
+shop:
+  <<: *DEFAULTS
+  name: Shop

@@ -3,11 +3,13 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Stock Transfers API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:source) { create(:stock_location, store: store, name: 'Warehouse') }
-  let!(:destination) { create(:stock_location, store: store, name: 'Brooklyn shop') }
-  let!(:variant) { create(:variant) }
+  let!(:source) { spree_stock_locations(:warehouse) }
+  let!(:destination) { create_stock_location(store: store, name: 'Brooklyn shop') }
+  let!(:variant) { spree_variants(:large_mug) }
   let!(:transfer_record) do
     Spree::StockTransfers::Create.call(
       store: store, source_location: source, destination_location: destination,
@@ -126,7 +128,7 @@ RSpec.describe 'Admin Stock Transfers API', type: :request, swagger_doc: 'api-re
         let(:body) do
           {
             source_location_id: source.prefixed_id,
-            destination_location_id: create(:stock_location, store: create(:store)).prefixed_id,
+            destination_location_id: spree_stores(:other).stock_locations.create!(name: 'Elsewhere').prefixed_id,
             items: [{ variant_id: variant.prefixed_id, quantity_shipped: 1 }]
           }
         end

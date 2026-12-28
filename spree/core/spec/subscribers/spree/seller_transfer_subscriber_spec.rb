@@ -4,19 +4,17 @@ require 'spec_helper'
 # rather than by calling the workflow — the wiring is the thing most likely to
 # be wrong, and it fails silently when it is.
 RSpec.describe Spree::SellerTransferSubscriber, :events do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:seller) { create(:seller, :approved, store: store) }
+  let(:seller) { spree_sellers(:northwind) }
 
   def seller_order
-    order = create(:order, store: store, seller: seller)
-    create(:line_item, order: order)
-    order.update_columns(total: 100, status: 'placed', completed_at: Time.current)
-    order.reload
+    spree_orders(:shipped).tap { |order| order.update_columns(seller_id: seller.id, total: 100) }
   end
 
   it 'credits the seller when the order’s goods go out' do
     order = seller_order
-    create(:fulfillment, order: order, cart: nil, status: 'fulfilled')
 
     perform_enqueued_jobs(only: Spree::Events::SubscriberJob) { order.publish_event('order.fulfilled') }
 
@@ -28,7 +26,6 @@ RSpec.describe Spree::SellerTransferSubscriber, :events do
   # refuse the second, but relying on that is a rescue rather than a design.
   it 'does not credit again on the legacy event name' do
     order = seller_order
-    create(:fulfillment, order: order, cart: nil, status: 'fulfilled')
 
     perform_enqueued_jobs(only: Spree::Events::SubscriberJob) do
       order.publish_event('order.fulfilled')
@@ -39,9 +36,7 @@ RSpec.describe Spree::SellerTransferSubscriber, :events do
   end
 
   it 'leaves the operator’s own order alone' do
-    order = create(:order, store: store)
-    order.update_columns(status: 'placed', completed_at: Time.current)
-    create(:fulfillment, order: order, cart: nil, status: 'fulfilled')
+    order = spree_orders(:other_shipped)
 
     perform_enqueued_jobs(only: Spree::Events::SubscriberJob) { order.publish_event('order.fulfilled') }
 
@@ -51,12 +46,11 @@ RSpec.describe Spree::SellerTransferSubscriber, :events do
   describe 'a refund afterwards' do
     it 'takes back what it gave' do
       order = seller_order
-      create(:fulfillment, order: order, cart: nil, status: 'fulfilled')
-      payment = create(:payment, order: order, amount: 100, status: 'completed')
+      payment = order.payments.sole
 
       perform_enqueued_jobs(only: Spree::Events::SubscriberJob) do
         order.publish_event('order.fulfilled')
-        create(:refund, payment: payment, order: order, amount: 40)
+        create_refund(transaction_id: 'refund-1', payment: payment, order: order, amount: 40)
       end
 
       expect(seller.balance('USD')).to eq(60)

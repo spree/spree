@@ -34,7 +34,7 @@ describe Spree::Authentication::Strategies::BaseStrategy do
   end
 
   describe '#find_user_by_email' do
-    let!(:user) { create(:user, email: 'test@example.com') }
+    let!(:user) { create_customer(email: 'test@example.com') }
 
     it 'finds user by email' do
       result = strategy.send(:find_user_by_email, 'test@example.com')
@@ -54,7 +54,7 @@ describe Spree::Authentication::Strategies::BaseStrategy do
     # Email uniqueness is validated case-insensitively, so a differently-cased
     # address is the same account and must still log in.
     context 'when the stored email is capitalized' do
-      let!(:user) { create(:user, email: 'Ada@Example.com') }
+      let!(:user) { create_customer(email: 'Ada@Example.com') }
 
       it 'finds the user from a differently-cased email' do
         expect(strategy.send(:find_user_by_email, 'ada@example.com')).to eq(user)
@@ -65,14 +65,14 @@ describe Spree::Authentication::Strategies::BaseStrategy do
     # Older data can hold two accounts differing only in case; the casing
     # typed must not choose between them.
     context 'when two accounts differ only in case' do
-      let!(:user) { create(:user, email: 'ada@example.com') }
+      let!(:user) { create_customer(email: 'ada@example.com') }
 
       before do
         # MySQL's default collation compares case-insensitively, so its unique
         # index can't hold such accounts, and the case cannot arise there.
         skip 'the email index is case-insensitive on MySQL' if ActiveRecord::Base.connection.adapter_name.match?(/mysql/i)
 
-        other = create(:user, email: 'other@example.com')
+        other = create_customer(email: 'other@example.com')
         other.update_columns(email: 'Ada@Example.com')
       end
 

@@ -59,6 +59,14 @@
     collections whose publishing window opened or closed on schedule. No
     write happens at that moment, so nothing else sends them.
 
+- key: regenerate_data_feeds
+  class: Spree::DataFeeds::RegenerateAllJob
+  schedule: every 4 hours at minute 37
+  cron: "37 */4 * * *"
+  description: >-
+    Regenerate every active product feed, catching what no product change
+    announces, such as a sale price whose start time passes.
+
 - key: prune_price_history
   command: "require 'rake'; Rails.application.load_tasks unless Rake::Task.task_defined?('spree:price_history:prune'); Rake::Task['spree:price_history:prune'].tap(&:reenable).invoke"
   mentions: spree:price_history:prune
@@ -79,6 +87,15 @@
     Spree::Config.integration_log_retention_days (default 30). Their request
     bodies carry customer addresses, so they are kept only while a merchant
     may need them.
+
+- key: purge_unused_oauth_clients
+  class: Spree::Oauth::PurgeUnusedClientsJob
+  schedule: at 4:30am every day
+  cron: "30 4 * * *"
+  description: >-
+    Delete AI assistants that asked to connect more than a day ago and that
+    nobody approved. Opening the approval screen records the assistant, so
+    without this they pile up.
 
 - key: sweep_due_seller_payouts
   class: Spree::SellerPayouts::SweepDueJob

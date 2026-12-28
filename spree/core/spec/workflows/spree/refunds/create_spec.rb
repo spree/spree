@@ -1,7 +1,9 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Refunds::Create do
-  let(:payment) { create(:payment, status: 'completed', amount: 45.75) }
+  use_record_fixtures
+
+  let(:payment) { create_payment(order: spree_orders(:placed), response_code: 'BGS-1', status: 'completed', amount: 45.75) }
 
   before do
     Spree.hooks.clear!
@@ -41,7 +43,18 @@ RSpec.describe Spree::Refunds::Create do
     end
 
     it 'records the originator' do
-      originator = create(:return)
+      shipped = spree_orders(:shipped)
+      originator = Spree::Return.create!(
+        order: shipped,
+        store: shipped.store,
+        stock_location: spree_stock_locations(:warehouse),
+        return_line_items: [Spree::ReturnLineItem.new(
+          fulfillment_item: shipped.fulfillment_items.sole,
+          line_item: shipped.line_items.sole,
+          variant: shipped.line_items.sole.variant,
+          quantity: 1
+        )]
+      )
 
       result = described_class.call(payment: payment, originator: originator)
 
@@ -49,7 +62,7 @@ RSpec.describe Spree::Refunds::Create do
     end
 
     it 'refuses to refund a payment that was never captured' do
-      pending_payment = create(:payment, status: 'pending')
+      pending_payment = create_payment(order: spree_orders(:other_placed), response_code: 'BGS-2', status: 'pending', amount: 45.75)
 
       result = described_class.call(payment: pending_payment)
 
@@ -189,24 +202,50 @@ RSpec.describe Spree::Refunds::Create do
   # these cover.
   describe 'a payment shared by a split checkout' do
     let(:store) { @default_store }
-    let(:group) { create(:order_group, store: store) }
-    let!(:order) { grouped_order(1) }
-    let!(:sibling) { grouped_order(2) }
+    let(:group) do
+      Spree::OrderGroup.create!(
+        customer: spree_customers(:jane),
+        currency: 'USD',
+        email: 'buyer@example.com',
+        store: store
+      )
+    end
+    let!(:order) { grouped_order(spree_orders(:placed), 1) }
+    let!(:sibling) { grouped_order(spree_orders(:other_placed), 2) }
 
     let!(:shared_payment) do
-      create(:payment, order: nil, cart: nil, order_group: group, amount: 200, status: 'completed')
+      create_payment(
+        response_code: 'BGS-3',
+        order: nil,
+        cart: nil,
+        order_group: group,
+        amount: 200,
+        status: 'completed'
+      )
     end
     let!(:split) do
-      create(:payment_split, payment: shared_payment, order: order,
-                             authorized_amount: 100, captured_amount: 100)
+      Spree::PaymentSplit.create!(
+        currency: 'USD',
+        refunded_amount: 0,
+        payment: shared_payment,
+        order: order,
+        authorized_amount: 100,
+        captured_amount: 100
+      )
     end
     let!(:sibling_split) do
-      create(:payment_split, payment: shared_payment, order: sibling,
-                             authorized_amount: 100, captured_amount: 100)
+      Spree::PaymentSplit.create!(
+        currency: 'USD',
+        refunded_amount: 0,
+        payment: shared_payment,
+        order: sibling,
+        authorized_amount: 100,
+        captured_amount: 100
+      )
     end
 
-    def grouped_order(suffix)
-      create(:completed_order_with_totals, store: store).tap do |placed|
+    def grouped_order(order, suffix)
+      order.tap do |placed|
         placed.update_columns(order_group_id: group.id, number: "#{group.number}-#{suffix}")
         placed.reload
       end
@@ -233,7 +272,13 @@ RSpec.describe Spree::Refunds::Create do
     # validates `credit_allowed`, which is the whole payment's balance.
     it 'refuses when another refund claimed the share after the pre-flight check' do
       allow(shared_payment).to receive(:with_lock).and_wrap_original do |original, &block|
-        create(:refund, payment: shared_payment, order: order, amount: 100)
+        create_refund(
+          transaction_id: "refund-#{SecureRandom.hex(3)}",
+          reason: Spree::RefundReason.create!(name: "Goodwill #{SecureRandom.hex(3)}"),
+          payment: shared_payment,
+          order: order,
+          amount: 100
+        )
         original.call(&block)
       end
 

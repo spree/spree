@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::AgentTools::ResourceMap do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:admin) { create(:admin_user) }
+  let(:admin) { spree_admin_users(:admin) }
   let(:context) do
     Spree::AgentTools::Context.new(store: store, user: admin, ability: full_ability,
                                    request_headers: agent_headers_for(admin))
@@ -174,6 +176,8 @@ RSpec.describe Spree::AgentTools::ResourceMap do
 end
 
 RSpec.describe Spree::AgentTools::ResourceMap, 'permission alignment' do
+  use_record_fixtures
+
   # A resource must not be reachable through the assistant on a looser key than
   # the Admin API demands for the same records — otherwise an admin can ask the
   # assistant for something the dashboard would refuse them, and the permission

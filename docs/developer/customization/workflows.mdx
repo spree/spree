@@ -1,5 +1,6 @@
 ---
 title: Services & Workflows
+description: How Spree services and workflows run business logic, how to extend workflows with lifecycle, validation and context hooks, and how to write your own.
 section: customization
 ---
 
@@ -507,10 +508,18 @@ failed request when a merchant is editing.
 | `gift_cards.destroy` | `after_destroy` | lifecycle | After the card is taken off open carts and draft orders and deleted (in transaction) |
 | `gift_cards.issue_from_order` | `after_issue` | lifecycle | After the gift cards a paid order bought are issued (in transaction) |
 
-### Customers, staff and privacy
+### Customers, companies, staff and privacy
 
 | Workflow key | Hook | Kind | When it runs |
 |---|---|---|---|
+| `companies.add_member` | `validate` | validate | After the membership or invitation is built, before it is saved. `workflow.record` is the one being added |
+| `companies.add_member` | `after_add` | lifecycle | After the membership or invitation is saved (in transaction) |
+| `companies.change_member_role` | `validate` | validate | Before a member is given another of their company's roles |
+| `companies.change_member_role` | `after_change` | lifecycle | After the new role is saved (in transaction) |
+| `companies.remove_member` | `validate` | validate | Before a member is removed from a company |
+| `companies.remove_member` | `after_remove` | lifecycle | After the membership is deleted (in transaction) |
+| `company_invitations.accept` | `validate` | validate | After the invitation is checked as still pending, before a new customer is registered or any membership is created |
+| `company_invitations.accept` | `after_accept` | lifecycle | After the membership is created and the invitation marked accepted (in transaction). `workflow.membership` is the new membership |
 | `customers.create` | `validate` | validate | After the customer is built, before it is saved — the registration-policy veto (bot screening, B2B approval) |
 | `customers.create` | `after_create` | lifecycle | After the customer is created and the newsletter subscriber linked |
 | `customers.anonymize` | `validate` | validate | Before a customer's personal data is erased — reject for an open dispute, a fraud investigation or a legal hold |

@@ -173,6 +173,8 @@ curl -X POST 'https://api.mystore.com/api/v3/admin/companies/comp_xxx/membership
 
 **A membership covers the subtree.** A buyer added to *Acme Europe* can act for Sales and Operations beneath it, and a buyer added at the root covers the whole group. Add people at the level they buy for.
 
+**Every member has a role.** Without `role_id`, people join as **Buyers**: they buy for the company and see their own orders. Make at least one person per company an **Admin**, who can edit the company, manage its members and see everyone's orders. See [Roles and permissions](/developer/core-concepts/companies#roles-and-permissions).
+
 ### Fill the address book
 
 A company keeps its own labelled addresses, separate from any individual's. One ship-to address and one bill-to address can be the default. At checkout, buyers choose from this book instead of typing an address.
@@ -668,7 +670,7 @@ curl 'https://api.mystore.com/api/v3/store/companies/comp_xxx/orders' \
 
 </CodeGroup>
 
-This rollup is what a finance team asks for: one place that shows what the whole organization spent. Through the same Store API, members can also manage their colleagues, pending invitations and the address book.
+This rollup is what a finance team asks for: one place that shows what the whole organization spent. It needs the Admin role; a Buyer gets only their own orders from the same call. Through the same Store API, Admins also manage their colleagues, pending invitations and the address book. Show those pages from each company's `permissions`.
 
 ## Take orders on account
 
@@ -973,10 +975,10 @@ The B2B building blocks are ordinary Spree resources, so the usual customization
 
 ## What Spree Enterprise adds
 
-Open-source Spree trusts every member of a company equally. Each member can buy, see the subtree's orders, and manage addresses and colleagues. That is the right default for a company of five people, but not for one of five hundred.
+Open-source Spree gives every company two roles, Admin and Buyer. That is the right default for a company of five people, but not for one of five hundred.
 
 <Card title="Company governance requires a Spree Enterprise licence" icon="lock" href="https://spreecommerce.org/enterprise/">
-  Company roles built from capabilities (place orders, approve orders, view purchases, manage members and addresses), order approvals with an `approval_required` checkout response, spending limits per member or per node, and governance audit history. They work through the same endpoints and data, so a storefront built against open source keeps working when governance is switched on.
+  Custom company roles that a company's own Admins create from the same permission keys, order approvals with an `approval_required` checkout response, spending limits per member or per node, and governance audit history. They work through the same endpoints and data, so a storefront built against open source keeps working when governance is switched on.
 </Card>
 
 Payment terms and net invoicing, quotes, and a packaged buyer portal are on the Enterprise roadmap. See [Company governance](/developer/core-concepts/companies#company-governance).

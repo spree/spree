@@ -1,11 +1,20 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Collections::RegenerateProductsJob do
-  let(:other_store) { create(:store) }
-  let!(:collection) { create(:automatic_collection, store: other_store) }
+  use_record_fixtures
+
+  let(:other_store) { spree_stores(:other) }
+  let!(:collection) do
+    Spree::Collection.create!(
+      name: 'Automatic Collection 1',
+      automatic: true,
+      rules_match_policy: 'all',
+      store: other_store
+    )
+  end
 
   before do
-    create(:tag_collection_rule, :is_equal_to, collection: collection, value: 'sale')
+    Spree::CollectionRules::Tag.create!(match_policy: 'is_equal_to', collection: collection, value: 'sale')
     allow(Spree::Current).to receive(:with_store).and_call_original
   end
 

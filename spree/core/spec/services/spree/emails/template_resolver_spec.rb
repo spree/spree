@@ -47,22 +47,59 @@ describe Spree::Emails::TemplateResolver do
     let(:german) { described_class.new(views, store: store, locale: 'de') }
 
     it "puts the store's published version in front of the file" do
-      create(:email_template, store: store, key: editable_key, body: 'Stored')
+      Spree::EmailTemplate.create!(
+        locale: 'any',
+        subject: 'Reset {{ store.name }}',
+        base_subject: 'Reset {{ store.name }}',
+        base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
+        published_at: Time.current,
+        store: store,
+        key: editable_key,
+        body: 'Stored'
+      )
 
       expect(german.find(editable_key).body).to eq('Stored')
       expect(german.find_default(editable_key).path).to end_with("#{editable_key}.liquid")
     end
 
     it "prefers the email's language over the version for every language" do
-      create(:email_template, store: store, key: editable_key, body: 'Any')
-      create(:email_template, store: store, key: editable_key, locale: 'de', body: 'German')
+      Spree::EmailTemplate.create!(
+        locale: 'any',
+        subject: 'Reset {{ store.name }}',
+        base_subject: 'Reset {{ store.name }}',
+        base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
+        published_at: Time.current,
+        store: store,
+        key: editable_key,
+        body: 'Any'
+      )
+      Spree::EmailTemplate.create!(
+        subject: 'Reset {{ store.name }}',
+        base_subject: 'Reset {{ store.name }}',
+        base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
+        published_at: Time.current,
+        store: store,
+        key: editable_key,
+        locale: 'de',
+        body: 'German'
+      )
 
       expect(german.find(editable_key).body).to eq('German')
       expect(described_class.new(views, store: store, locale: 'fr').find(editable_key).body).to eq('Any')
     end
 
     it 'ignores a reverted version' do
-      create(:email_template, store: store, key: editable_key, body: 'Stored', status: :reverted)
+      Spree::EmailTemplate.create!(
+        locale: 'any',
+        subject: 'Reset {{ store.name }}',
+        base_subject: 'Reset {{ store.name }}',
+        base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
+        published_at: Time.current,
+        store: store,
+        key: editable_key,
+        body: 'Stored',
+        status: :reverted
+      )
 
       expect(german.find(editable_key).path).to end_with("#{editable_key}.liquid")
     end
@@ -72,7 +109,16 @@ describe Spree::Emails::TemplateResolver do
     end
 
     it 'puts an unsaved draft in front of everything' do
-      create(:email_template, store: store, key: editable_key, body: 'Stored')
+      Spree::EmailTemplate.create!(
+        locale: 'any',
+        subject: 'Reset {{ store.name }}',
+        base_subject: 'Reset {{ store.name }}',
+        base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
+        published_at: Time.current,
+        store: store,
+        key: editable_key,
+        body: 'Stored'
+      )
       draft = Spree::Emails::Template.new(key: editable_key, subject: 'S', body: 'Draft')
 
       expect(described_class.new(views, store: store, drafts: { editable_key => draft }).find(editable_key).body).to eq('Draft')

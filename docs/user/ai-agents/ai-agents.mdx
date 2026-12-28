@@ -9,6 +9,8 @@ A connection belongs to one person rather than to the store. It carries that per
 
 Agents are worth connecting when your team already asks the same questions of the dashboard every day, or when a job takes more clicks than it deserves. Asking an assistant which products are out of stock, or to cancel an order and tell the customer, is faster than finding the screens for it.
 
+<Note>This page is about assistants your own team connects to the back office. Shoppers' assistants, which search your catalog, check out and pay, use a separate address on your storefront and need no connection here. See [<u>getting your store ready for them</u>](/developer/mcp/store#get-your-store-ready).</Note>
+
 To manage AI agents, navigate to **Settings → AI Agents** in the admin dashboard.
 
 <Note>Connecting an agent needs permission to manage connected applications. A staff member without it sees **You do not have permission to connect an agent to this store** instead of the connection screen.</Note>
@@ -65,6 +67,13 @@ For anything else, paste **Your store's MCP address** into wherever that assista
 
 Signing in brings up an approval screen listing the permissions the agent has asked for. Tick the ones you want it to have and click **Allow access**. Approving fewer than it asked for is allowed, and the agent simply works without the rest.
 
+Above the permissions, the screen shows two addresses:
+
+- **Application address** - The website the agent comes from, such as `claude.ai`. It appears only for an agent that identifies itself by its own address instead of a Client ID from your store.
+- **Store address** - The store the agent wants to reach. It should be your own.
+
+<Warning>An agent chooses its own name, so check the **Application address** as well. If you do not recognize it, click **Cancel**.</Warning>
+
 Three limits apply to every connection, whoever makes it.
 
 **An agent never gets more permissions than the person connecting it.** The approval screen offers only the permissions you hold yourself. Anything the agent asked for that your role does not include is listed as withheld and cannot be approved. Someone on a merchandiser role connecting the same agent as an owner is offered a much shorter list.
@@ -90,6 +99,8 @@ That person loses access immediately and everyone else stays connected. The agen
 <Note>Approving more permissions for an agent you have already connected is done by revoking your own access and connecting again, because the approval screen appears only when a connection is made.</Note>
 
 ### Removing an Agent Entirely
+
+<Note>An agent that connected by its own address was never registered, so it has no entry under **OAuth clients**. Revoke the access of each person connected through it, and it leaves the list.</Note>
 
 Deleting the agent's registration disconnects everybody at once and leaves nothing for anyone to reconnect to.
 

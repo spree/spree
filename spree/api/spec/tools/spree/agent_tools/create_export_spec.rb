@@ -1,10 +1,12 @@
 require 'spec_helper'
 
 RSpec.describe Spree::AgentTools::CreateExport do
+  use_record_fixtures
+
   subject(:tool) { described_class.new(context) }
 
   let(:store) { @default_store }
-  let(:admin) { create(:admin_user) }
+  let(:admin) { spree_admin_users(:admin) }
   let(:context) { Spree::AgentTools::Context.new(store: store, user: admin, ability: ability,
                                    request_headers: agent_headers_for(admin)) }
   let(:ability) do

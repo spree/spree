@@ -2,7 +2,9 @@ import type { DeliveryZone, DeliveryZoneMember } from '@spree/admin-sdk'
 import { describe, expect, it } from 'vitest'
 import type { DeliveryZoneMemberValues } from '../../../schemas/delivery-zone'
 import {
+  type CountryRow,
   claimedByOtherZones,
+  postalRuleCountries,
   readSelection,
   supersedeCountry,
   writeSelection,
@@ -103,5 +105,50 @@ describe('claimedByOtherZones', () => {
 
   it('treats a zone with no expanded members as claiming nothing', () => {
     expect(claimedByOtherZones([{} as DeliveryZone]).countries.size).toBe(0)
+  })
+})
+
+describe('postalRuleCountries', () => {
+  const nameOf = (iso: string) => `Country ${iso}`
+
+  function row(iso: CountryRow['iso'], claimed = false): CountryRow {
+    return { iso, name: iso, statesRequired: false, offMarket: false, claimed }
+  }
+
+  it('offers a country another zone of the profile claims', () => {
+    const rows = [row('US', true)]
+
+    expect(postalRuleCountries(rows, readSelection([]), nameOf).map((each) => each.iso)).toEqual([
+      'US',
+    ])
+  })
+
+  it('leaves out a country this zone already covers in full', () => {
+    const rows = [row('US'), row('CA')]
+    const selection = readSelection([{ member_type: 'country', country_code: 'US' }])
+
+    expect(postalRuleCountries(rows, selection, nameOf).map((each) => each.iso)).toEqual(['CA'])
+  })
+
+  it('offers a country this zone covers only by some states', () => {
+    const rows = [row('US')]
+    const selection = readSelection([
+      { member_type: 'state', country_code: 'US', state_code: 'CA' },
+    ])
+
+    expect(postalRuleCountries(rows, selection, nameOf).map((each) => each.iso)).toEqual(['US'])
+  })
+
+  it('keeps an option for a saved rule whose country no market covers', () => {
+    const rows = [row('US')]
+    const selection = readSelection([
+      { member_type: 'postal_code', country_code: 'MX', postal_code_prefix: '01' },
+      { member_type: 'postal_code', country_code: 'MX', postal_code_prefix: '02' },
+    ])
+
+    const offered = postalRuleCountries(rows, selection, nameOf)
+
+    expect(offered.map((each) => each.iso)).toEqual(['US', 'MX'])
+    expect(offered[1]).toMatchObject({ name: 'Country MX', offMarket: true })
   })
 })

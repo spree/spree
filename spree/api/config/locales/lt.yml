@@ -4,6 +4,12 @@ lt:
     api:
       cannot_delete: "%{model} negalima ištrinti"
       current_password_invalid: Dabartinis slaptažodis neteisingas arba nenurodytas
+      errors:
+        data_feed_busy: Šiuo metu atsisiunčiama per daug srautų failų. Bandykite dar kartą po minutės.
+        data_feed_inactive: Šis srautas išjungtas. Įjunkite jį, kad būtų sugeneruoti jo failai.
+        data_feed_not_queued: Nepavyko pradėti failų generavimo. Bandykite dar kartą po kelių minučių.
+        data_feed_not_ready: Šis srautas dar neturi failo šiai šaliai ir kalbai. Jis generuojamas fone; bandykite dar kartą po kelių minučių.
+        data_feed_server_side_key_required: Produktų srautus galima skaityti tik su serverio viešuoju raktu.
       newsletter_verification_token_invalid: Naujienlaiškio patvirtinimo prieigos raktas neteisingas arba nustojo galioti.
       password_reset_requested: Jei tokiu el. paštu yra paskyra, slaptažodžio atstatymo instrukcijos buvo išsiųstos.
       password_reset_token_invalid: Slaptažodžio atstatymo prieigos raktas neteisingas arba nustojo galioti.

@@ -442,6 +442,8 @@ scripts/lint/rubocop --fix spree/core/app/models/spree/my_new_model.rb
 
 The lefthook pre-commit and pre-push hooks run the same check. CI does not run RuboCop.
 
+**Translations:** `scripts/lint/translations` checks that every translation key the code uses exists in English. CI runs it, and `pnpm test:changed` runs it when a locale file changed.
+
 **TypeScript:** We use [Biome](https://biomejs.dev/) for linting and formatting TypeScript code. Run it from the repository root:
 
 ```bash

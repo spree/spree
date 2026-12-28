@@ -19,6 +19,7 @@ Rails 8.1 engines, everything namespaced under `Spree::`. Follow Rails conventio
 - YARD comments (`@param`, `@return`) on classes and non-obvious public methods only; never on private helpers.
 - Descriptive variable names, no abbreviations.
 - Jobs that iterate over records use `ActiveJob::Continuable`.
+- Every job namespace has its own queue: jobs in `Spree::DataFeeds` declare `queue_as Spree.queues.data_feeds`. Add the key to `Spree.queues` in `spree/core/lib/spree/core.rb` with `:default` as its value, so an installation that does not list the queue still runs the jobs, and add the queue to the Sidekiq list in `docs/developer/deployment/background_jobs.mdx`.
 - Report errors with `Rails.error.report(error, source: 'spree.<area>')`, not `Rails.logger.error`, so they reach the diagnostics error log (`docs/plans/6.0-diagnostics-and-issue-reporting.md`).
 - **Imports:** platform-specific column names and values belong in an import preset, never in `Spree::ImportSchemas::*` or a row processor. Row processors read `attributes`, never `row.data_json`. Historical orders brought in from another system go through `Spree::Orders::ImportHistorical`, which moves no stock and sends no notifications. Orders Spree sells itself (admin orders, subscription renewals) keep using `Orders::Create` and `Orders::Complete` (`docs/plans/6.2-csv-import-presets-and-order-import.md`).
 - Apply YAGNI and DRY approaches
@@ -73,6 +74,7 @@ end
 - **Request bodies are flat and declared with `request_params`**, which drives permitting, OpenAPI and the SDK request types (`pnpm generate:params`). Never hand-write a request body in an rswag spec or a request type in an SDK. Money is `:decimal`, countries and currencies are `:country` / `:currency`. A shape used by two or more endpoints is a class in `app/request_schemas/`.
 - Extensions add writable attributes with `Spree::Product.additional_permitted_attributes += [...]` (always `+=`). Override `resource_permitted_attributes`, never `permitted_attributes`, or extension attributes are dropped. Seller controllers splat `additional_seller_permitted_attributes` instead.
 - `normalize_params` decodes anything shaped like a prefixed ID inside nested hashes — don't enable it on controllers that carry opaque provider values (see `Admin::PaymentMethodsController`).
+- Store API company endpoints (planned for 6.2) check a permission key through the storefront access policy (`storefront_access_policy.permitted?('write_company_members', on: company)`). Company keys are catalog scopes for the `company` audience, held by `Spree::CompanyRole` rows each company owns and inherited down the tree. Never a role name, never a `Spree::Role` or `RoleUser` row for a customer, and never a second key registry (`docs/plans/6.2-company-member-roles.md`).
 - Ransack allowlists are declared on models (`whitelisted_ransackable_attributes` / `_associations` / `_scopes`). Every entry is a filter any caller can run, so an association from a global model to store-owned rows is a cross-store leak.
 
 ## Typed values — never a Ruby class name on the wire
@@ -151,7 +153,7 @@ See `docs/plans/6.0-liquid-mjml-emails.md` and `docs/developer/customization/ema
 - New gateway code never assumes a buyer is present in `authorize` or `purchase`. A gateway says it can charge a saved source unattended with `unattended_payments_supported?`; never branch on a gateway's class to find out. One that answers true charges with `initiator: :merchant` and answers a `failure_kind` when a charge fails. No provider gem uses its provider's own subscription or billing product: Spree owns recurring payments (`docs/plans/6.2-subscriptions.md`).
 - Stripe Tax is not part of `spree_stripe`. It is a tax provider gem (`docs/plans/6.1-stripe-tax.md`): its own restricted key, calculation only. Do not read a payment method's secret key to price tax, and do not call Stripe's Tax Transactions API from the payment gem.
 - Store dates use the store's zone: `Time.find_zone(store.preferred_timezone) || Time.zone`. Never `Time.zone.parse` operator input meant as a fixed instant — use `iso8601`.
-- `I18n.t('spree.<key>')` with the full key (`Spree.t` is deprecated). Keys live in `config/locales/en.yml`. Before removing a key `i18n-tasks unused` reports, check it isn't built dynamically.
+- `I18n.t('spree.<key>')` with the full key (`Spree.t` is deprecated). Keys live in the gem's `config/locales/`, and a new or reworded key is translated in **every** language file there in the same pull request, not only `en.yml`; CI checks only that English is complete (`scripts/lint/translations`). Sort them with `cd spree/core && bundle exec i18n-tasks normalize`. Before removing a key `i18n-tasks unused` reports, check it isn't built dynamically.
 
 ## Third-party APIs
 
@@ -159,7 +161,7 @@ Use the official gem when one exists, record tests with VCR (filter secrets), an
 
 ## Tests
 
-- RSpec + FactoryBot (factories in `lib/spree/testing_support/factories/`)
+- RSpec with fixtures, no factories. `use_record_fixtures` in the outermost `describe` loads the shared records of `core/lib/spree/testing_support/record_fixtures/` once per file: `spree_products(:shirt)`, `spree_orders(:placed)`. Take products, orders, carts and stores from there and `update!` what the test is about; create cheap or test-specific records with `create!`, or with a helper of `record_helpers.rb` next to it (`create_payment`, `create_address`, `create_stock_location`), which fills in what the test is not about: state every value the test checks. Add a helper only for a record many specs create. `use_record_fixtures :catalog` loads no orders or carts, `without_record_fixtures` empties the tables for a nested group. The factories in `lib/spree/testing_support/factories/` are deprecated and kept for extensions only.
 - No tests for standard Rails validations, associations, etc
 - Fold new cases into existing `describe` blocks.
 - Controller specs (`render_views`) cover edge cases; rswag integration specs cover only the happy path and simple 422s that feed the OpenAPI examples.
@@ -167,4 +169,4 @@ Use the official gem when one exists, record tests with VCR (filter secrets), an
 - Never update or save the shared `@default_store`; stub what the code reads or build another store. Registries and hooks a spec changes must be restored afterwards.
 - A response block needs no `schema` when the action renders its controller's serializer: `run_test!` documents it as that schema (`index` as the paginated list) and checks the response against it. Declare `schema` only for a response of another shape — in every response block of that status. `spec/lib/spree/api/testing_support/response_schema_spec.rb` fails on a JSON response the reference publishes without one.
 - Every operation in core's OpenAPI files gets an `operationId` from its path and controller action (`orders_cancel`, `products_list`) unless its spec declares one. Only a declared one names an agent tool, so never declare the generated id.
-- OpenAPI files in `docs/api-reference/` are generated (`bundle exec rake rswag:specs:swaggerize`) and deterministic: the clock is frozen, so a factory whose record must already be active needs a start in the past. Never edit them by hand; a diff means the API changed. Generate them on the default SQLite test app, which the checked-in files come from: PostgreSQL gives the same ids, but orders the keys of JSON columns and a few unordered lists differently.
+- OpenAPI files in `docs/api-reference/` are generated (`bundle exec rake rswag:specs:swaggerize`) and deterministic: the clock is frozen, so a record that must already be active needs a start in the past. Never edit them by hand; a diff means the API changed. Generate them on the default SQLite test app, which the checked-in files come from: PostgreSQL gives the same ids, but orders the keys of JSON columns and a few unordered lists differently.

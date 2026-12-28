@@ -8,7 +8,8 @@ module Spree
       class CompanySerializer < BaseSerializer
         typelize name: :string,
                  kind: [:string, enum: Spree::Company::KINDS, enum_type_name: 'CompanyKind'], parent_id: [:string, nullable: true],
-                 po_number_required: :boolean
+                 po_number_required: :boolean,
+                 permissions: [:string, multi: true, optional: true]
 
         # `po_number_required` is buyer-facing by design: the checkout marks
         # the PO field required from it.
@@ -26,7 +27,26 @@ module Spree
           end
         end
 
-        expandable_custom_fields
+        # The signed-in buyer's company permission keys on this node,
+        # inherited ones included — what a storefront gates its pages on. Only
+        # Store API requests send it; event payloads have no buyer.
+        attribute :permissions, if: proc { params[:storefront_access_policy] } do |company|
+          params[:storefront_access_policy].permission_keys(on: company)
+        end
+
+        # Part of the profile, so a buyer without the key to read it gets the
+        # company without them.
+        many :storefront_custom_fields,
+             key: :custom_fields,
+             resource: proc { Spree.api.custom_field_serializer },
+             if: proc { |company| expand?('custom_fields') && profile_readable?(company) }
+
+        private
+
+        def profile_readable?(company)
+          policy = params[:storefront_access_policy]
+          policy.nil? || policy.readable?(company)
+        end
       end
     end
   end

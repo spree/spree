@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::DashboardController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
@@ -13,6 +15,7 @@ RSpec.describe Spree::Api::V3::Admin::DashboardController, type: :controller do
     let(:counter_keys) { json_response['counters'].map { |counter| counter['key'] } }
 
     it 'returns every registered counter as a key, a number and where it leads' do
+      store.orders.delete_all
       subject
 
       expect(response).to have_http_status(:ok)
@@ -32,9 +35,9 @@ RSpec.describe Spree::Api::V3::Admin::DashboardController, type: :controller do
     end
 
     it 'scopes order counts to the requested channel' do
-      channel = create(:channel, store: store)
-      create(:order_ready_to_ship, store: store)
-      create(:order_ready_to_ship, store: store, channel: channel)
+      channel = Spree::Channel.create!(name: 'Channel 1', code: 'channel-1', store: store)
+      spree_orders(:ready_to_ship)
+      spree_orders(:other_ready_to_ship).tap { |order| order.update!(channel: channel) }
 
       get :counters, params: { channel_id: channel.prefixed_id }, as: :json
 
@@ -50,7 +53,7 @@ RSpec.describe Spree::Api::V3::Admin::DashboardController, type: :controller do
     end
 
     it 'refuses a channel from another store' do
-      other_channel = create(:channel, store: create(:store))
+      other_channel = Spree::Channel.create!(name: 'Channel 2', code: 'channel-2', store: spree_stores(:other))
 
       get :counters, params: { channel_id: other_channel.prefixed_id }, as: :json
       expect(response).to have_http_status(:not_found)
@@ -58,7 +61,7 @@ RSpec.describe Spree::Api::V3::Admin::DashboardController, type: :controller do
 
     context 'via a secret key' do
       let(:headers) { { 'x-spree-api-key' => key.plaintext_token } }
-      let(:key) { create(:api_key, :secret, store: store, scopes: scopes) }
+      let(:key) { create_api_key(name: 'API key 1', store: store, scopes: scopes) }
 
       context 'with the dashboard scope alone' do
         let(:scopes) { %w[read_dashboard] }

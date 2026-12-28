@@ -101,6 +101,9 @@ es-EC:
     adjustment_labels:
       tax_rates:
         including_tax: "%{name}%{amount} (incluido en el precio)"
+    agent_payments:
+      amount_exceeds_owed: El pago supera el monto pendiente de este carrito.
+      purchase_not_payable: Los agentes de IA no pueden pagar este carrito. El comprador puede pagar en la página de pago de la tienda.
     api_key_mailer:
       secret_key_created:
         action: Revisar claves API
@@ -130,9 +133,22 @@ es-EC:
       line_items_required: Agrega al menos un artículo a tu carrito
       payment_required: Agrega un método de pago
     company: Compañia
+    company_invitation_account_exists: ya tiene una cuenta. Inicie sesión en ella, o restablezca su contraseña, para aceptar esta invitación
+    company_member_already_member: ya es miembro de esta empresa
+    company_member_last_manager: Este miembro es el último que puede gestionar los miembros de la empresa. Asigne antes ese rol a otra persona.
+    company_member_not_permitted: Ya no puede modificar este miembro.
+    company_member_tree_changed: La empresa se movió mientras se guardaba este cambio. Inténtelo de nuevo.
+    company_role_cannot_be_deleted: Este rol todavía lo tienen miembros o invitaciones y no se puede eliminar
+    company_role_name_cannot_be_changed: no se puede cambiar en los roles Administrador y Comprador que tiene cada empresa
+    company_role_not_grantable: No puede asignar un rol con permisos que usted no tiene
+    company_role_not_in_company: debe ser uno de los roles de esta empresa
+    company_role_permissions_invalid: 'no son permisos de empresa: %{keys}'
+    company_tree_changed: Otro cambio movió estas empresas mientras se guardaba este. Inténtelo de nuevo.
     compare_at_amount: Monto de comparación
     compare_at_price: Precio de comparación
     coupon_code_used: El código de cupón que ingresaste ya fue utilizado. Por favor, inténtalo de nuevo.
+    delivery_option_changed: La opción de entrega, su precio o el total cambió. Revisa el nuevo total antes de pagar
+    delivery_rate_unavailable: Esta opción de entrega ya no está disponible. Vuelve a leer el carrito y elige una de sus tarifas de entrega
     depth: Ancho
     discontinued: Descontinuado
     discontinued_variants_present: Algunos artículos de este pedido tienen productos que ya no están disponibles.
@@ -141,6 +157,8 @@ es-EC:
     errors:
       messages:
         cannot_delete_default_channel: No se puede eliminar el canal predeterminado. Primero promueve otro canal como predeterminado.
+        text_filter_on_non_text: "%{filter}: %{predicate} busca texto, y %{attribute} no es texto. Usa eq, not_eq, gt, gteq, lt, lteq o in."
+        unknown_row_attribute: no lo acepta el tipo %{type}
     expired: Vencido
     export_mailer:
       export_done:
@@ -152,10 +170,14 @@ es-EC:
     i18n:
       this_file_language: Español (es-EC)
     idempotency_key_reused: Esta Idempotency-Key ya fue utilizada con parámetros de solicitud diferentes.
+    invitation_email_mismatch: Esta invitación se envió a otra dirección de correo electrónico.
     invitation_mailer:
       greeting: Hola %{user_name},
       invitation_email:
         link_description: 'Para aceptar esta invitación, por favor haz clic en el enlace de abajo:'
+    invitation_not_pending: Esta invitación ya no está pendiente.
+    invitation_role_not_grantable: La persona que envió esta invitación ya no puede asignar su rol.
+    invitation_tree_changed: La empresa se movió mientras se aceptaba esta invitación. Inténtelo de nuevo.
     line_item: Artículo del pedido
     line_items: Artículos del pedido
     locale: Idioma

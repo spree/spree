@@ -3,10 +3,12 @@
 require 'spec_helper'
 
 RSpec.describe Spree::OrderPlacedSubscriber do
+  use_record_fixtures
+
   let(:store) { @default_store }
   let(:subscriber) { described_class.new }
-  let(:customer) { create(:user, email: 'buyer@example.com') }
-  let(:order) { create(:order, store: store, customer: customer, email: customer.email) }
+  let(:customer) { create_customer(email: 'buyer@example.com') }
+  let(:order) { spree_orders(:empty).tap { |order| order.update!(customer: customer, email: customer.email) } }
 
   def mock_event(record)
     double('Event', payload: { 'id' => record.prefixed_id })
@@ -44,7 +46,7 @@ RSpec.describe Spree::OrderPlacedSubscriber do
 
   describe '#handle account creation on order.placed' do
     let(:guest_order) do
-      create(:completed_order_with_totals, store: store, customer: nil, email: 'guest@example.com')
+      spree_orders(:placed).tap { |order| order.update!(customer: nil, email: 'guest@example.com') }
     end
 
     context 'when the order asked for an account' do

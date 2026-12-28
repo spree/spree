@@ -356,8 +356,10 @@
           "tab": "Tabulation"
         },
         "description": "Téléversez un fichier CSV. Vous associerez ses colonnes aux champs à l'étape suivante.",
+        "download_example": "Télécharger un exemple de CSV",
         "download_template": "Télécharger le modèle CSV",
         "drop_label": "Déposez un fichier CSV ici ou cliquez pour parcourir",
+        "example_failed": "Échec du téléchargement de l'exemple : {{message}}",
         "failed": "Échec de l'import : {{message}}",
         "submit": "Continuer",
         "template_failed": "Échec du téléchargement du modèle : {{message}}",

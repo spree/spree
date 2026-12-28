@@ -3,10 +3,12 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Categories API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
   # A top-level category — parentless, store-owned, no taxonomy.
-  let!(:category) { create(:category, name: 'Clothing', store: store) }
+  let!(:category) { Spree::Category.create!(name: 'Clothing', store: store, channels: [store.default_channel]) }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   path '/api/v3/admin/categories' do
@@ -187,7 +189,7 @@ RSpec.describe 'Admin Categories API', type: :request, swagger_doc: 'api-referen
       request_body_for
 
       response '200', 'category repositioned' do
-        let!(:other) { create(:category, name: 'Footwear', store: store) }
+        let!(:other) { Spree::Category.create!(name: 'Footwear', store: store, channels: [store.default_channel]) }
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:id) { other.prefixed_id }
         let(:body) { { new_parent_id: category.prefixed_id, new_position: 0 } }
@@ -243,7 +245,9 @@ RSpec.describe 'Admin Categories API', type: :request, swagger_doc: 'api-referen
       request_body_for
 
       response '201', 'products added' do
-        let!(:product) { create(:product, store: store) }
+        let!(:product) do
+          create_product(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", store: store)
+        end
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:category_id) { category.prefixed_id }
         let(:body) { { product_ids: [product.prefixed_id] } }
@@ -274,12 +278,14 @@ RSpec.describe 'Admin Categories API', type: :request, swagger_doc: 'api-referen
       request_body_for
 
       response '200', 'products removed' do
-        let!(:product) { create(:product, store: store) }
+        let!(:product) do
+          create_product(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", store: store)
+        end
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:category_id) { category.prefixed_id }
         let(:body) { { product_ids: [product.prefixed_id] } }
 
-        before { create(:product_category, category: category, product: product, position: 1) }
+        before { Spree::ProductCategory.create!(category: category, product: product, position: 1) }
 
         schema '$ref' => '#/components/schemas/ProductMembershipResult'
 
@@ -310,13 +316,15 @@ RSpec.describe 'Admin Categories API', type: :request, swagger_doc: 'api-referen
       request_body_for
 
       response '204', 'product repositioned' do
-        let!(:product) { create(:product, store: store) }
+        let!(:product) do
+          create_product(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", store: store)
+        end
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:category_id) { category.prefixed_id }
         let(:id) { product.prefixed_id }
         let(:body) { { new_position: 0 } }
 
-        before { create(:product_category, category: category, product: product, position: 1) }
+        before { Spree::ProductCategory.create!(category: category, product: product, position: 1) }
 
         run_test!
       end
@@ -379,7 +387,7 @@ RSpec.describe 'Admin Categories API', type: :request, swagger_doc: 'api-referen
       parameter name: :category_id, in: :path, type: :string, required: true, description: 'Category ID'
       request_body_for
 
-      let(:unpublished) { create(:category, :unpublished, store: store) }
+      let(:unpublished) { Spree::Category.create!(name: 'Outdoor', store: store) }
 
       response '201', 'category published' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }

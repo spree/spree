@@ -5,9 +5,11 @@ require 'spec_helper'
 # by the variant's backorder_limit: empty means unlimited, a value caps how many
 # units may be sold beyond available stock.
 RSpec.describe 'Pre-order', type: :model do
+  use_record_fixtures :catalog
+
   let(:store) { @default_store }
-  let(:product) { create(:product, status: 'active') }
-  let(:variant) { create(:variant, product: product, price: 20) }
+  let(:product) { spree_products(:shirt).tap { |product| product.update!(status: 'active') } }
+  let(:variant) { create_variant(sku: 'SKU-1', product: product, prices: [{ currency: 'USD', amount: 20 }]) }
   let(:stock_level) { variant.stock_levels.first }
 
   def quantifier
@@ -135,7 +137,13 @@ RSpec.describe 'Pre-order', type: :model do
 
     it '#preorder_ships_at returns the latest ships-by date among pre-order variants' do
       variant.update!(preorderable: true, preorder_ships_at: 1.month.from_now)
-      latest = create(:variant, product: product, price: 20, preorderable: true, preorder_ships_at: 3.months.from_now)
+      latest = create_variant(
+        sku: 'SKU-2',
+        product: product,
+        prices: [{ currency: 'USD', amount: 20 }],
+        preorderable: true,
+        preorder_ships_at: 3.months.from_now
+      )
       expect(product.reload.preorder_ships_at).to be_within(1.second).of(latest.preorder_ships_at)
     end
   end

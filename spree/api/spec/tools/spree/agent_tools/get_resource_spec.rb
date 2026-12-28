@@ -1,10 +1,12 @@
 require 'spec_helper'
 
 RSpec.describe Spree::AgentTools::GetResource do
+  use_record_fixtures
+
   subject(:tool) { described_class.new(context) }
 
   let(:store) { @default_store }
-  let(:admin) { create(:admin_user) }
+  let(:admin) { spree_admin_users(:admin) }
   let(:context) do
     Spree::AgentTools::Context.new(store: store, user: admin, ability: ability,
                                    request_headers: agent_headers_for(admin))
@@ -17,7 +19,7 @@ RSpec.describe Spree::AgentTools::GetResource do
       def permission_keys = Spree.permissions.catalog_keys
     end.new
   end
-  let(:order) { create(:completed_order_with_totals, store: store) }
+  let(:order) { spree_orders(:placed) }
 
   it 'fetches an order by its number' do
     result = tool.call(resource: 'orders', id: order.number)
@@ -25,8 +27,25 @@ RSpec.describe Spree::AgentTools::GetResource do
     expect(result.dig(:record, 'id')).to eq(order.prefixed_id)
   end
 
+  # The tool's description said "line items" and agents sent the list as one
+  # string; both were refused until the agent gave up.
+  it "expands an order's items and payments sent as one comma-separated string" do
+    result = tool.call(resource: 'orders', id: order.number, expand: ['items, payments'])
+
+    expect(result[:record]).to include('items', 'payments')
+  end
+
+  it 'names the expandable associations when one is unknown' do
+    result = tool.call(resource: 'orders', id: order.number, expand: ['line_items'])
+
+    expect(result[:error]).to include('line_items')
+    expect(result[:expandable]).to include('items', 'payments')
+  end
+
   it "fetches an order's change with the order's number as parent" do
-    change = create(:requested_order_change, order: order)
+    change = Spree::OrderChange.create!(order: order, status: 'requested', requested_at: Time.current)
+    line_item = order.line_items.first
+    Spree::OrderChangeAction.create!(order_change: change, kind: 'update_item', line_item: line_item, quantity: line_item.quantity + 1)
 
     result = tool.call(resource: 'order_changes', id: change.prefixed_id, parent_id: order.number)
 
@@ -34,14 +53,14 @@ RSpec.describe Spree::AgentTools::GetResource do
   end
 
   it 'fetches a product by a slug it has since replaced' do
-    product = create(:product, store: store, slug: 'linen-shirt')
+    product = spree_products(:shirt).tap { |product| product.update!(slug: 'linen-shirt') }
     product.update!(slug: 'linen-overshirt')
 
     expect(tool.call(resource: 'products', id: 'linen-shirt').dig(:record, 'id')).to eq(product.prefixed_id)
   end
 
   it "does not fetch another store's order by number" do
-    other = create(:completed_order_with_totals, store: create(:store, code: "other-#{SecureRandom.hex(4)}"))
+    other = spree_orders(:other_placed).tap { |order| order.update_columns(store_id: spree_stores(:other).id) }
 
     expect(tool.call(resource: 'orders', id: other.number)[:error]).to be_present
   end

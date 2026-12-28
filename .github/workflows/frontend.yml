@@ -205,7 +205,9 @@ jobs:
 
       # The steps above test the catalog's versions. Host apps may sit anywhere
       # in the dashboard packages' peer ranges and compile their source, so
-      # the oldest version each range allows must keep type checking too. Each
+      # the oldest version each range allows must keep type checking too. The
+      # build comes first: it writes each app's route tree, which names the
+      # installed copy of the dashboard, and so of the router. Each
       # app is restored afterwards so the TypeScript 6 check sees the catalog.
       - name: Check both apps on the oldest supported peer versions
         if: ${{ !cancelled() }}
@@ -220,8 +222,8 @@ jobs:
             (
               pnpm add --save-exact $FLOORS &&
                 pnpm dedupe &&
-                pnpm typecheck &&
-                pnpm build
+                pnpm build &&
+                pnpm typecheck
             ) || status=1
             mv package.json.orig package.json
             mv pnpm-lock.yaml.orig pnpm-lock.yaml
@@ -240,8 +242,8 @@ jobs:
             (
               cd "$RUNNER_TEMP/app/apps/$app" &&
                 pnpm add --save-dev typescript@~6.0.3 &&
-                pnpm typecheck &&
-                pnpm build
+                pnpm build &&
+                pnpm typecheck
             ) || status=1
           done
           exit "$status"

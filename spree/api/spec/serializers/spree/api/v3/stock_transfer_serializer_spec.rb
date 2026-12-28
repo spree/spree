@@ -3,8 +3,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::StockTransferSerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:stock_transfer) { create(:stock_transfer) }
+  let(:stock_transfer) do
+    Spree::StockTransfer.create!(
+      store: store, source_location: spree_stock_locations(:warehouse), destination_location: spree_stock_locations(:shop),
+      reference: 'Restocking the Brooklyn shop', items: [Spree::StockTransferItem.new(variant: spree_variants(:shirt), quantity_shipped: 5)]
+    )
+  end
   let(:base_params) { { store: store, currency: 'USD' } }
 
   subject { described_class.new(stock_transfer, params: base_params).to_h }

@@ -4,13 +4,26 @@ require 'swagger_helper'
 require 'spree/testing_support/label_provider'
 
 RSpec.describe 'Admin Returns API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:record) { create(:return, order: create(:shipped_order, store: store)) }
+  let!(:record) { create_return }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let(:'x-spree-api-key') { secret_api_key.plaintext_token }
   let(:order) { record.order }
   let(:order_id) { order.prefixed_id }
+
+  def create_return(**attributes)
+    fulfillment_item = spree_orders(:shipped).fulfillment_items.first
+    line = Spree::ReturnLineItem.new(
+      fulfillment_item: fulfillment_item, line_item: fulfillment_item.line_item, variant: fulfillment_item.variant, quantity: 1
+    )
+    Spree::Return.create!(
+      order: spree_orders(:shipped), store: store, stock_location: spree_stock_locations(:warehouse),
+      memo: 'Item did not fit', return_line_items: [line], **attributes
+    )
+  end
 
   path '/api/v3/admin/returns' do
     get 'List returns' do
@@ -82,7 +95,7 @@ RSpec.describe 'Admin Returns API', type: :request, swagger_doc: 'api-reference/
       request_body_for
 
       response '201', 'return opened' do
-        let(:order) { create(:shipped_order, store: store) }
+        let(:order) { spree_orders(:other_shipped) }
         let(:body) do
           { memo: 'Too small', items: [{ fulfillment_item_id: order.fulfillment_items.first.prefixed_id, quantity: 1 }] }
         end
@@ -97,7 +110,7 @@ RSpec.describe 'Admin Returns API', type: :request, swagger_doc: 'api-reference/
       end
 
       response '422', 'more returned than was fulfilled' do
-        let(:order) { create(:shipped_order, store: store) }
+        let(:order) { spree_orders(:other_shipped) }
         let(:body) { { items: [{ fulfillment_item_id: order.fulfillment_items.first.prefixed_id, quantity: 99 }] } }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
@@ -126,7 +139,7 @@ RSpec.describe 'Admin Returns API', type: :request, swagger_doc: 'api-reference/
 
       response '200', 'return updated' do
         let(:id) { record.prefixed_id }
-        let(:reason) { create(:return_reason, store: store) }
+        let(:reason) { Spree::ReturnReason.create!(name: 'Too small', store: store) }
         let(:body) { { memo: 'Customer shipped it back with a tracking number', reason_id: reason.prefixed_id } }
 
         schema '$ref' => '#/components/schemas/Return'
@@ -164,7 +177,7 @@ RSpec.describe 'Admin Returns API', type: :request, swagger_doc: 'api-reference/
       end
 
       response '422', 'the return is not requested' do
-        let!(:record) { create(:approved_return, order: create(:shipped_order, store: store)) }
+        let!(:record) { create_return(status: 'approved', approved_at: Time.current) }
         let(:id) { record.prefixed_id }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
@@ -194,7 +207,7 @@ RSpec.describe 'Admin Returns API', type: :request, swagger_doc: 'api-reference/
       request_body_for(required: false)
 
       response '200', 'return received' do
-        let!(:record) { create(:approved_return, order: create(:shipped_order, store: store)) }
+        let!(:record) { create_return(status: 'approved', approved_at: Time.current) }
         let(:id) { record.prefixed_id }
         let(:line) { record.return_line_items.first }
         let(:body) do
@@ -242,7 +255,11 @@ RSpec.describe 'Admin Returns API', type: :request, swagger_doc: 'api-reference/
       request_body_for(required: false)
 
       response '200', 'return refunded' do
-        let!(:record) { create(:received_return, order: create(:shipped_order, store: store)) }
+        let!(:record) do
+          create_return(status: 'received', approved_at: 1.day.ago, received_at: Time.current).tap do |record|
+            record.return_line_items.first.update!(received_quantity: 1)
+          end
+        end
         let(:id) { record.prefixed_id }
         let(:body) { { refund_method: 'store_credit' } }
 
@@ -304,7 +321,21 @@ RSpec.describe 'Admin Returns API', type: :request, swagger_doc: 'api-reference/
       filter_parameters_for
 
       response '200', 'labels listed' do
-        let!(:label) { create(:shipping_label, owner: record, store: store) }
+        let!(:label) do
+          Spree::ShippingLabel.create!(
+            source: 'purchased',
+            status: 'purchased',
+            carrier: 'ups',
+            service: 'Ground',
+            tracking_number: '1Z879E930346834440',
+            external_id: 'shp_1',
+            cost: 7.25,
+            currency: 'USD',
+            format: 'pdf',
+            owner: record,
+            store: store
+          )
+        end
         let(:order_id) { record.order.prefixed_id }
         let(:return_id) { record.prefixed_id }
 
@@ -338,7 +369,21 @@ RSpec.describe 'Admin Returns API', type: :request, swagger_doc: 'api-reference/
       let(:id) { label.prefixed_id }
 
       response '200', 'refund filed' do
-        let!(:label) { create(:shipping_label, owner: record, store: store) }
+        let!(:label) do
+          Spree::ShippingLabel.create!(
+            source: 'purchased',
+            status: 'purchased',
+            carrier: 'ups',
+            service: 'Ground',
+            tracking_number: '1Z879E930346834440',
+            external_id: 'shp_1',
+            cost: 7.25,
+            currency: 'USD',
+            format: 'pdf',
+            owner: record,
+            store: store
+          )
+        end
 
         # The carrier is the return's provider; the test double settles the
         # refund at once instead of calling a real carrier account.
@@ -355,7 +400,21 @@ RSpec.describe 'Admin Returns API', type: :request, swagger_doc: 'api-reference/
       end
 
       response '422', 'uploaded labels cannot be refunded' do
-        let!(:label) { create(:shipping_label, :uploaded, owner: record, store: store) }
+        let!(:label) do
+          Spree::ShippingLabel.create!(
+            status: 'purchased',
+            carrier: 'ups',
+            service: 'Ground',
+            tracking_number: '1Z879E930346834440',
+            cost: 7.25,
+            currency: 'USD',
+            format: 'pdf',
+            source: 'uploaded',
+            external_id: nil,
+            owner: record,
+            store: store
+          )
+        end
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
 

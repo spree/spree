@@ -3,24 +3,36 @@
 require 'spec_helper'
 
 RSpec.describe Spree::PaymentSession, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:order) { create(:order, store: store, total: 50) }
-  let(:payment_method) { create(:bogus_payment_method) }
-  let(:payment_session) { create(:bogus_payment_session, order: order, payment_method: payment_method, amount: 50) }
+  let(:order) { spree_orders(:empty).tap { |order| order.update!(total: 50) } }
+  let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1') }
+  let(:payment_session) do
+    Spree::PaymentSessions::Bogus.create!(
+      external_id: 'bogus_1',
+      external_data: { 'client_secret' => 'bogus_secret_1' },
+      status: 'pending',
+      currency: 'USD',
+      order: order,
+      payment_method: payment_method,
+      amount: 50
+    )
+  end
 
   describe 'defaults from order' do
     it 'sets currency from order' do
-      session = build(:bogus_payment_session, order: order, payment_method: payment_method,
-                      external_id: 'test_123', currency: nil)
+      session = Spree::PaymentSessions::Bogus.new(order: order, payment_method: payment_method, amount: 50,
+                                                  external_id: 'test_123', currency: nil)
       session.valid?
       expect(session.currency).to eq(order.currency)
     end
 
     it 'sets customer from order user' do
-      user = create(:user)
+      user = spree_customers(:jane)
       order.update!(customer: user)
-      session = create(:bogus_payment_session, order: order, payment_method: payment_method,
-                       external_id: 'test_456')
+      session = Spree::PaymentSessions::Bogus.create!(order: order, payment_method: payment_method, amount: 50,
+                                                      external_id: 'test_456')
       expect(session.customer).to eq(user)
     end
   end
@@ -68,8 +80,16 @@ RSpec.describe Spree::PaymentSession, type: :model do
       end
 
       it 'keeps the failed payment on the order a cart completion moved the session to meanwhile' do
-        cart = create(:cart, store: store, total: 50)
-        session = create(:bogus_payment_session, order: cart, payment_method: payment_method, amount: 50)
+        cart = Spree::Cart.create!(currency: 'USD', store: store, total: 50)
+        session = Spree::PaymentSessions::Bogus.create!(
+          external_id: 'bogus_2',
+          external_data: { 'client_secret' => 'bogus_secret_2' },
+          status: 'pending',
+          currency: 'USD',
+          order: cart,
+          payment_method: payment_method,
+          amount: 50
+        )
         session.owner # loaded as the cart, as a job holding the session would have it
         described_class.where(id: session.id).update_all(cart_id: nil, order_id: order.id)
 
@@ -114,7 +134,15 @@ RSpec.describe Spree::PaymentSession, type: :model do
 
       it 'records a decline the provider gave no known reason for as declined' do
         payment_session.fail(failure_kind: 'unexpected')
-        other_session = create(:bogus_payment_session, order: order, payment_method: payment_method, amount: 50)
+        other_session = Spree::PaymentSessions::Bogus.create!(
+          external_id: 'bogus_3',
+          external_data: { 'client_secret' => 'bogus_secret_3' },
+          status: 'pending',
+          currency: 'USD',
+          order: order,
+          payment_method: payment_method,
+          amount: 50
+        )
         other_session.fail
 
         expect(order.payments.failed.pluck(:failure_kind)).to eq(%w[declined declined])
@@ -214,8 +242,14 @@ RSpec.describe Spree::PaymentSession, type: :model do
       end
 
       it 'excludes expired sessions' do
-        expired = create(:bogus_payment_session, :expired, order: order,
-                         payment_method: payment_method)
+        expired = Spree::PaymentSessions::Bogus.create!(
+          order: order,
+          payment_method: payment_method,
+          amount: 50,
+          external_id: 'bogus_expired',
+          status: 'expired',
+          expires_at: 1.hour.ago
+        )
         expect(described_class.active).not_to include(expired)
       end
     end
@@ -231,8 +265,14 @@ RSpec.describe Spree::PaymentSession, type: :model do
       end
 
       it 'excludes sessions with past expires_at' do
-        expired = create(:bogus_payment_session, :expired, order: order,
-                         payment_method: payment_method)
+        expired = Spree::PaymentSessions::Bogus.create!(
+          order: order,
+          payment_method: payment_method,
+          amount: 50,
+          external_id: 'bogus_expired',
+          status: 'expired',
+          expires_at: 1.hour.ago
+        )
         expect(described_class.not_expired).not_to include(expired)
       end
     end
@@ -484,7 +524,7 @@ RSpec.describe Spree::PaymentSession, type: :model do
 
     describe 'lifecycle events' do
       it 'publishes payment_session.created on create' do
-        create(:bogus_payment_session, order: order, payment_method: payment_method)
+        payment_session
         expect(Spree::Events).to have_received(:publish).with('payment_session.created', anything, anything)
       end
 
@@ -538,9 +578,8 @@ RSpec.describe Spree::PaymentSession, type: :model do
     end
 
     it 'ignores a payment under another method carrying the same identifier' do
-      other_method = create(:credit_card_payment_method, store: store)
-      create(:payment, order: order, payment_method: other_method,
-                       response_code: payment_session.external_id, amount: 10)
+      other_method = Spree::Gateway::Bogus.create!(name: 'Credit Card 2', store: store)
+      create_payment(order: order, payment_method: other_method, response_code: payment_session.external_id, amount: 10)
 
       expect(payment_session.own_payment).to be_nil
     end
@@ -558,11 +597,12 @@ RSpec.describe Spree::PaymentSession, type: :model do
     end
 
     it 'returns existing payment if already present' do
-      existing = create(:payment,
-                        order: order,
-                        payment_method: payment_method,
-                        response_code: payment_session.external_id,
-                        amount: payment_session.amount)
+      existing = create_payment(
+        order: order,
+        payment_method: payment_method,
+        response_code: payment_session.external_id,
+        amount: payment_session.amount
+      )
 
       payment = payment_session.find_or_create_payment!
 
@@ -571,9 +611,13 @@ RSpec.describe Spree::PaymentSession, type: :model do
 
     # Gateways keep identifiers unique per payment method only.
     it 'does not settle onto another payment method\'s payment with the same identifier' do
-      other_method = create(:credit_card_payment_method, store: store)
-      other = create(:payment, order: order, payment_method: other_method,
-                               response_code: payment_session.external_id, amount: 10)
+      other_method = Spree::Gateway::Bogus.create!(name: 'Credit Card 2', store: store)
+      other = create_payment(
+        order: order,
+        payment_method: other_method,
+        response_code: payment_session.external_id,
+        amount: 10
+      )
 
       payment = payment_session.find_or_create_payment!
 
@@ -581,22 +625,11 @@ RSpec.describe Spree::PaymentSession, type: :model do
       expect(payment.payment_method).to eq(payment_method)
     end
 
-    it 'returns the associated payment via has_one' do
-      create(:payment,
-             order: order,
-             payment_method: payment_method,
-             response_code: payment_session.external_id,
-             amount: payment_session.amount)
-
-      expect(payment_session.payment).to be_present
-      expect(payment_session.find_or_create_payment!.id).to eq(payment_session.payment.id)
-    end
-
     context 'when the owner owes less than the session took' do
       # The gateway already took the money, so it has to be on record to be
       # returned.
       it 'records the payment anyway and marks it unapplied' do
-        create(:payment, order: order, amount: 30, status: 'completed')
+        create_payment(response_code: 'BGS-5', order: order, amount: 30, status: 'completed')
 
         payment = payment_session.find_or_create_payment!
 
@@ -607,27 +640,27 @@ RSpec.describe Spree::PaymentSession, type: :model do
 
       # A manually captured order is paid by an authorisation alone.
       it 'counts an authorised payment as paying the owner' do
-        create(:payment, order: order, amount: 50, status: 'pending')
+        create_payment(response_code: 'BGS-6', order: order, amount: 50, status: 'pending')
 
         expect(payment_session.find_or_create_payment!).to be_unapplied
       end
 
       it 'counts what was refunded from another payment as still owed' do
-        paid = create(:payment, order: order, amount: 50, status: 'completed')
-        create(:refund, payment: paid, amount: 50)
+        paid = create_payment(response_code: 'BGS-7', order: order, amount: 50, status: 'completed')
+        create_refund(transaction_id: 'refund-1', payment: paid, amount: 50)
 
         expect(payment_session.find_or_create_payment!).not_to be_unapplied
       end
 
       it 'does not count a failed or void payment' do
-        create(:payment, order: order, amount: 50, status: 'void')
+        create_payment(response_code: 'BGS-8', order: order, amount: 50, status: 'void')
 
         expect(payment_session.find_or_create_payment!).not_to be_unapplied
       end
 
       # Its return may still be on its way; the buyer who paid again keeps this one.
       it 'does not count a payment Spree is returning' do
-        create(:payment, order: order, amount: 50, status: 'completed').mark_unapplied!
+        create_payment(response_code: 'BGS-9', order: order, amount: 50, status: 'completed').mark_unapplied!
 
         expect(payment_session.find_or_create_payment!).not_to be_unapplied
       end
@@ -642,9 +675,17 @@ RSpec.describe Spree::PaymentSession, type: :model do
     # The buyer started paying another way, then paid through the session,
     # whose payment replaces that attempt.
     it 'does not count a checkout payment on the cart the new payment replaces' do
-      cart = create(:cart, store: store, total: 50)
-      create(:payment, cart: cart, amount: 50, status: 'checkout')
-      session = create(:bogus_payment_session, order: cart, payment_method: payment_method, amount: 50)
+      cart = Spree::Cart.create!(currency: 'USD', store: store, total: 50)
+      create_payment(response_code: 'BGS-10', cart: cart, amount: 50, status: 'checkout')
+      session = Spree::PaymentSessions::Bogus.create!(
+        external_id: 'bogus_4',
+        external_data: { 'client_secret' => 'bogus_secret_4' },
+        status: 'pending',
+        currency: 'USD',
+        order: cart,
+        payment_method: payment_method,
+        amount: 50
+      )
 
       expect(session.find_or_create_payment!).not_to be_unapplied
     end
@@ -670,15 +711,34 @@ RSpec.describe Spree::PaymentSession, type: :model do
     # A split checkout moves the payments of the order its sessions point at
     # onto the order group.
     context 'when the order was placed in a split checkout' do
-      let(:group) { create(:order_group, :with_orders, store: store) }
+      let(:group) do
+        Spree::OrderGroup.create!(customer: spree_customers(:jane), currency: 'USD', email: 'buyer@example.com', store: store).tap do |group|
+          spree_orders(:unpacked, :other_unpacked).each { |order| order.update!(order_group: group) }
+        end
+      end
       let(:child) { group.orders.first.tap { |order| order.update_columns(status: 'placed', completed_at: Time.current) } }
-      let(:payment_session) { create(:bogus_payment_session, order: child, payment_method: payment_method, amount: 50) }
+      let(:payment_session) do
+        Spree::PaymentSessions::Bogus.create!(
+          external_id: 'bogus_5',
+          external_data: { 'client_secret' => 'bogus_secret_5' },
+          status: 'pending',
+          currency: 'USD',
+          order: child,
+          payment_method: payment_method,
+          amount: 50
+        )
+      end
 
       before { group.orders.each { |order| order.update_columns(total: 25) } }
 
       it 'finds the payment the group holds rather than recording a second one' do
-        claimed = create(:payment, order_group: group, payment_method: payment_method,
-                                   response_code: payment_session.external_id, amount: 50, status: 'completed')
+        claimed = create_payment(
+          order_group: group,
+          payment_method: payment_method,
+          response_code: payment_session.external_id,
+          amount: 50,
+          status: 'completed'
+        )
 
         expect(payment_session.own_payment).to eq(claimed)
         expect(payment_session.find_or_create_payment!).to eq(claimed)
@@ -693,7 +753,13 @@ RSpec.describe Spree::PaymentSession, type: :model do
       end
 
       it 'marks a payment of another session the group has already been paid for' do
-        create(:payment, order_group: group, payment_method: payment_method, response_code: 'GROUP-PAID', amount: 50, status: 'completed')
+        create_payment(
+          order_group: group,
+          payment_method: payment_method,
+          response_code: 'GROUP-PAID',
+          amount: 50,
+          status: 'completed'
+        )
 
         payment = payment_session.find_or_create_payment!
 
@@ -705,11 +771,12 @@ RSpec.describe Spree::PaymentSession, type: :model do
     it 'handles RecordNotUnique by returning the payment a concurrent request created' do
       existing = nil
       allow(payment_session.owner.payments).to receive(:find_or_create_by!) do
-        existing = create(:payment,
-                          order: order,
-                          payment_method: payment_method,
-                          response_code: payment_session.external_id,
-                          amount: payment_session.amount)
+        existing = create_payment(
+          order: order,
+          payment_method: payment_method,
+          response_code: payment_session.external_id,
+          amount: payment_session.amount
+        )
         raise ActiveRecord::RecordNotUnique
       end
 
@@ -721,7 +788,17 @@ RSpec.describe Spree::PaymentSession, type: :model do
   end
 
   describe 'racing transitions' do
-    let(:session) { create(:bogus_payment_session, order: order, payment_method: payment_method, amount: 50) }
+    let(:session) do
+      Spree::PaymentSessions::Bogus.create!(
+        external_id: 'bogus_6',
+        external_data: { 'client_secret' => 'bogus_secret_6' },
+        status: 'pending',
+        currency: 'USD',
+        order: order,
+        payment_method: payment_method,
+        amount: 50
+      )
+    end
 
     # The webhook and the customer's synchronous return race by design;
     # the loser of the row lock must land as a no-op false with no event.

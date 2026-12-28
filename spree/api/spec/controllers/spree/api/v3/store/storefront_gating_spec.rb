@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let!(:product) { create(:product, status: 'active') }
+  let!(:product) { spree_products(:shirt).tap { |product| product.update!(status: 'active') } }
   let(:channel) { store.default_channel }
 
   before do
@@ -42,7 +44,14 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
     end
 
     context 'with price filters and sorts' do
-      let!(:expensive_product) { create(:product, status: 'active', price: 500) }
+      let!(:expensive_product) do
+        spree_products(:cap).tap do |product|
+          product.update!(status: 'active', prices: [{ currency: 'USD', amount: 500 }])
+        end
+      end
+
+      # Leaves two products to list.
+      before { Spree::Product.where.not(id: [product, expensive_product]).update_all(status: 'draft') }
 
       def listed_ids(params)
         get :index, params: params
@@ -88,13 +97,15 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
 end
 
 RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
   let(:channel) { store.default_channel }
-  let(:guest_cart) { create(:order, store: store, channel: channel, customer: nil, email: 'guest@example.com') }
-  let(:user_cart) { create(:order, store: store, channel: channel, customer: user) }
+  let(:guest_cart) { spree_orders(:empty).tap { |order| order.update!(channel: channel, customer: nil, email: 'guest@example.com') } }
+  let(:user_cart) { spree_orders(:other_empty).tap { |order| order.update!(channel: channel, customer: user) } }
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
@@ -151,6 +162,8 @@ end
 # OrdersController inherits Store::BaseController — proves the login gate now
 # covers the BaseController branch, not just Store::ResourceController.
 RSpec.describe Spree::Api::V3::Store::OrdersController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
@@ -185,6 +198,8 @@ end
 # CountriesController opts out via allow_guest_storefront_access! — reference
 # data must stay reachable so the login flow works on a login_required channel.
 RSpec.describe Spree::Api::V3::Store::CountriesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'

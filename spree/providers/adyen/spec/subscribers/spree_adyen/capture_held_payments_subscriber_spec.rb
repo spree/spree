@@ -1,10 +1,23 @@
 require 'spec_helper'
 
 RSpec.describe SpreeAdyen::CaptureHeldPaymentsSubscriber do
+  use_record_fixtures
+
   subject(:handle) { described_class.new.handle(event) }
 
   let(:store) { @default_store }
-  let(:gateway) { create(:adyen_gateway, :configured, store: store) }
+  let(:gateway) do
+    SpreeAdyen::Gateway.create!(
+      name: 'Adyen 1',
+      preferences: { api_key: ENV.fetch('ADYEN_API_KEY', 'adyen_api_key_test'),
+                     merchant_account: ENV.fetch('ADYEN_MERCHANT_ACCOUNT', 'SpreeTestECOM'),
+                     test_mode: true },
+      preferred_client_key: 'test_CLIENTKEY',
+      preferred_hmac_key: '44782DEF547AAA06C910C43932B1EB0C71FC68D9D0C057550C48EC2ACF6BA056',
+      preferred_webhook_id: 'WBHK00000000000000000000',
+      store: store
+    )
+  end
   let(:payment) { adyen_session_payment(gateway: gateway) }
   let(:event) { instance_double(Spree::Event, payload: { 'id' => payment.order.prefixed_id }) }
   let(:capture_workflow) { class_double(Spree::Payments::Capture, call: Spree::ServiceModule::Result.new(true, nil, nil)) }

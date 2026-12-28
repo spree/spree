@@ -25,12 +25,60 @@ function separatorsFor(locale: string): { decimal: string; group: string } {
 }
 
 /**
+ * The marks a locale reads ASCII input with: its own, or `.` and `,` in a
+ * locale that writes its own (`fa`: `٫` and `٬`), which takes ASCII input the
+ * `en` way.
+ */
+function asciiSeparatorsFor(locale: string): { decimal: string; group: string } {
+  const formats = separatorsFor(locale)
+  const native = formats.decimal === '.' || formats.decimal === ','
+  return native ? formats : { decimal: '.', group: ',' }
+}
+
+const DECIMAL_DIGIT = /\p{Nd}/u
+// Each non-ASCII digit's zero, found once per digit.
+const digitZeros = new Map<number, number>()
+
+// Unicode assigns decimal digits in runs of ten, from 0 to 9, so a digit's
+// value is its distance from the start of its run, modulo ten.
+function digitValue(code: number): number {
+  let zero = digitZeros.get(code)
+  if (zero === undefined) {
+    zero = code
+    while (DECIMAL_DIGIT.test(String.fromCodePoint(zero - 1))) zero--
+    digitZeros.set(code, zero)
+  }
+  return (code - zero) % 10
+}
+
+// Digits from other scripts (Arabic-Indic `١٢`, Persian `۱۲`, Devanagari
+// `१२`) and the full-width forms Japanese and Chinese input methods can type
+// (`１２．５`) read as the ASCII they stand for, and the Arabic decimal and
+// group marks `٫` and `٬` as the locale's. Dropped as stray characters
+// instead, `١٩` would read as blank and `19٫99` as 1999.
+function toAscii(value: string, locale: string): string {
+  // Most input is plain ASCII, with nothing to replace.
+  if (!/[\u0080-\uffff]/.test(value)) return value
+  let marks: { decimal: string; group: string } | undefined
+  return value.replace(/[\u066b\u066c\uff01-\uff5e]|(?![0-9])\p{Nd}/gu, (char) => {
+    if (char === '\u066b' || char === '\u066c') {
+      marks ??= asciiSeparatorsFor(locale)
+      return char === '\u066b' ? marks.decimal : marks.group
+    }
+    const code = char.codePointAt(0) as number
+    if (code >= 0xff01 && code <= 0xff5e) return String.fromCharCode(code - 0xfee0)
+    return String(digitValue(code))
+  })
+}
+
+/**
  * Converts a locale-formatted amount string to a canonical decimal string.
  *
  * - `"1.234,56"` under `de` → `"1234.56"`
  * - `"1 234,56"` under `fr` → `"1234.56"` (narrow-space grouping)
  * - `"19.99"` under `en` → `"19.99"`
  * - `"19.50"` under `de` → `"19.50"` (a period can't be grouping before two digits)
+ * - `"١٩٫٩٩"` under `ar`, `"１９．９９"` under `ja` → `"19.99"` (other scripts' digits)
  * - `""` / whitespace → `""`
  *
  * Strips the locale's group separator and any whitespace, standardizes the
@@ -43,7 +91,7 @@ function separatorsFor(locale: string): { decimal: string; group: string } {
  */
 export function normalizeMoneyInput(raw: string | null | undefined, locale: string): string {
   if (raw == null) return ''
-  const trimmed = raw.trim()
+  const trimmed = toAscii(raw, locale).trim()
   if (trimmed === '') return ''
 
   const { decimal, group } = separatorsFor(locale)
@@ -61,9 +109,9 @@ export function normalizeMoneyInput(raw: string | null | undefined, locale: stri
     out = groupParts.join(decimal)
   }
   // A comma in a locale that neither groups nor decimals with it (`de-CH`:
-  // `'` and `.`) is the other common mark, read by the same rule. Dropped as a
-  // stray character instead, `3,80` would read as 380.
-  if (decimal === '.' && group !== ',' && !out.includes('.')) {
+  // `'` and `.`, `fa`: `٬` and `٫`) is the other common mark, read by the same
+  // rule. Dropped as a stray character instead, `3,80` would read as 380.
+  if (decimal !== ',' && group !== ',' && !out.includes('.') && !out.includes(decimal)) {
     const commaParts = out.split(',')
     if (commaParts.length === 2 && commaParts[1].replace(/\D/g, '').length !== 3) {
       out = commaParts.join('.')
@@ -188,11 +236,8 @@ function isWellFormedNumber(body: string, locale: string): boolean {
   const seps = parts.filter((_, i) => i % 2 === 1).map(separatorClass)
   if (seps.length === 0) return true
 
-  const formats = separatorsFor(locale)
-  // A locale that writes its own marks (`٫`) takes ASCII input the `en` way.
-  const native = formats.decimal === '.' || formats.decimal === ','
-  const decimal = native ? formats.decimal : '.'
-  const group = native ? separatorClass(formats.group) : ','
+  const { decimal, group: groupMark } = asciiSeparatorsFor(locale)
+  const group = separatorClass(groupMark)
   // Spaces and apostrophes are always dropped, so they group in any locale.
   const canGroup = (cls: string) => cls !== decimal && (cls === group || cls === ' ' || cls === "'")
 
@@ -232,7 +277,7 @@ function isWellFormedNumber(body: string, locale: string): boolean {
  * treats a blank amount as "remove this price" must ask this first, or a typo
  * deletes or rewrites a price.
  *
- * - `"19,99"`, `"1.234,56 €"`, `"$19.99"`, `"-5"` → `true`
+ * - `"19,99"`, `"1.234,56 €"`, `"$19.99"`, `"-5"`, `"١٩٫٩٩"` → `true`
  * - `"12,50 zł"`, `"CHF 12.50"` → `true` when `currency` is given
  * - `"abc"`, `"12abc"`, `"1e3"`, `"€"`, `"1,234,56"`, `"1.2.3"` → `false`
  * - `""` / whitespace → `false` (blank is not an amount; check for it first)
@@ -249,7 +294,7 @@ export function isMoneyInput(
 ): boolean {
   if (raw == null) return false
   const markers = currency ? currencyMarkers(currency, locale) : []
-  let body = stripAffixes(raw, markers)
+  let body = stripAffixes(toAscii(raw, locale), markers)
   let sign = ''
   if (body.startsWith('-') || body.startsWith('+')) {
     sign = body.startsWith('-') ? '-' : ''

@@ -1,10 +1,12 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Exports::PriceListPrices, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:price_list) { create(:price_list, store: store) }
-  let(:other_list) { create(:price_list, store: store) }
-  let(:user) { create(:admin_user) }
+  let(:price_list) { Spree::PriceList.create!(name: 'Price List 1', store: store) }
+  let(:other_list) { Spree::PriceList.create!(name: 'Price List 2', store: store) }
+  let(:user) { spree_admin_users(:admin) }
 
   def build_export(search_params: { price_list_id_eq: price_list.prefixed_id }, record_selection: 'filtered')
     described_class.new(store: store, user: user, search_params: search_params, record_selection: record_selection)
@@ -16,26 +18,26 @@ RSpec.describe Spree::Exports::PriceListPrices, type: :model do
       expect(build_export(search_params: nil)).not_to be_valid
       expect(build_export(record_selection: 'all')).not_to be_valid
 
-      foreign = create(:price_list, store: create(:store))
+      foreign = Spree::PriceList.create!(name: 'Price List 3', store: spree_stores(:other))
       expect(build_export(search_params: { price_list_id_eq: foreign.prefixed_id })).not_to be_valid
     end
   end
 
   describe '#generate_csv' do
-    let(:product) { create(:product, name: 'Denim Shirt', store: store) }
-    let(:variant) { create(:variant, product: product, sku: 'DENIM-M') }
-    let(:other_variant) { create(:variant, product: product, sku: 'DENIM-L') }
+    let(:product) { spree_products(:shirt).tap { |product| product.update!(name: 'Denim Shirt') } }
+    let(:variant) { create_variant(product: product, sku: 'DENIM-M') }
+    let(:other_variant) { create_variant(product: product, sku: 'DENIM-L') }
 
     before do
-      create(:price, variant: variant, price_list: price_list, currency: 'USD', min_quantity: 96, amount: 15)
-      create(:price, variant: variant, price_list: price_list, currency: 'USD', min_quantity: 1, amount: 18)
-      create(:price, variant: variant, price_list: price_list, currency: 'USD', min_quantity: 24, amount: 16.5)
-      create(:price, variant: variant, price_list: price_list, currency: 'EUR', min_quantity: 1, amount: 17)
+      Spree::Price.create!(variant: variant, price_list: price_list, currency: 'USD', min_quantity: 96, amount: 15)
+      Spree::Price.create!(variant: variant, price_list: price_list, currency: 'USD', min_quantity: 1, amount: 18)
+      Spree::Price.create!(variant: variant, price_list: price_list, currency: 'USD', min_quantity: 24, amount: 16.5)
+      Spree::Price.create!(variant: variant, price_list: price_list, currency: 'EUR', min_quantity: 1, amount: 17)
       # A placeholder: on the list, not priced.
-      create(:price, variant: other_variant, price_list: price_list, currency: 'USD', min_quantity: 1, amount: nil)
+      Spree::Price.create!(variant: other_variant, price_list: price_list, currency: 'USD', min_quantity: 1, amount: nil)
       # Another list's row is not this list's, and neither is the variant's
-      # own base price (the factory already created one).
-      create(:price, variant: variant, price_list: other_list, currency: 'USD', min_quantity: 1, amount: 9)
+      # own base price (it already has one).
+      Spree::Price.create!(variant: variant, price_list: other_list, currency: 'USD', min_quantity: 1, amount: 9)
     end
 
     it 'writes the selected list\'s priced rungs, ladders in quantity order' do

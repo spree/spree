@@ -8,14 +8,14 @@ module Spree
       description 'Fetch one record in full by its id, e.g. prod_86Rf07xd4z, or by what the ' \
                   'merchant calls it: an order\'s number, a product\'s slug, a customer\'s email. ' \
                   'A record\'s associations are left out unless asked for: name them ' \
-                  'in expand to see a product\'s variants or an order\'s line items. ' \
+                  'in expand to see a product\'s variants or an order\'s items. ' \
                   'describe_resource lists which ones a resource offers.'
       permission nil
 
       param :resource, description: 'Resource key — call describe_resource for the list', required: true
       param :id, description: 'The record id as shown in search results, or its number, slug or email', required: true
       param :expand, type: :array, items: :string,
-                     description: "Associations to include, e.g. [\"variants\"] on a product"
+                     description: 'Associations to include, e.g. ["variants"] on a product or ["items", "payments"] on an order'
       param :parent_id, description: PARENT_ID_DESCRIPTION
 
       def call(resource:, id:, expand: nil, parent_id: nil)
@@ -60,7 +60,9 @@ module Spree
       # ignored, so a model that guessed learns the real list instead of
       # reading a record that silently lacks what it asked for.
       def expansions(entry, expand)
-        requested = Array(expand).map(&:to_s).reject(&:blank?)
+        # Agents often send the list as one comma-separated string, which read
+        # as a single unknown name and was refused every time.
+        requested = Array(expand).flat_map { |name| name.to_s.split(',') }.map(&:strip).compact_blank
         return [[], nil] if requested.empty?
 
         offered = entry.expandable_associations

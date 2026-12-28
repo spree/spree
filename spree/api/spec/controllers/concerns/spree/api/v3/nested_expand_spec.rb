@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let!(:product) { create(:product, status: 'active') }
+  let!(:product) { spree_products(:shirt).tap { |product| product.update!(status: 'active') } }
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
@@ -74,8 +76,8 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
     end
 
     describe 'nested expand on aliased associations (key differs from name)' do
-      let!(:parent_category) { create(:category) }
-      let!(:child_category) { create(:category, parent: parent_category) }
+      let!(:parent_category) { Spree::Category.create!(name: 'Category 1') }
+      let!(:child_category) { Spree::Category.create!(name: 'Category 2', parent: parent_category) }
 
       before do
         product.categories << child_category
@@ -105,6 +107,8 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
     end
 
     describe 'collection endpoint' do
+      before { Spree::Product.where.not(id: product.id).delete_all }
+
       it 'supports nested expand on index' do
         get :index, params: { expand: 'variants.media' }
 

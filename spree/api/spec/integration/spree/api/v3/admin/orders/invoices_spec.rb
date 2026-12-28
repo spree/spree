@@ -3,17 +3,35 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Order Invoices API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-  let!(:entity) { create(:business_entity, store: store) }
-  let(:order) { create(:completed_order_with_totals, store: store) }
+  let!(:entity) do
+    Spree::BusinessEntity.create!(
+      name: 'Acme Trading GmbH',
+      registration_number: 'HRB 123456',
+      address: Spree::Address.new(address1: '1 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+      store: store
+    )
+  end
+  let(:order) { spree_orders(:placed).tap { |order| order.update!(number: 'R123456789') } }
   let(:order_id) { order.prefixed_id }
   let(:pdf) do
     ActiveStorage::Blob.create_and_upload!(
       io: StringIO.new("%PDF-1.4\n%%EOF\n"), filename: 'FV-2026-11-42.pdf', content_type: 'application/pdf',
       service_name: Spree.private_storage_service_name
+    )
+  end
+
+  def create_invoice(**attributes)
+    Spree::Invoice.create!(
+      order: order, issuer: entity, store: store, kind: 'invoice', source: 'uploaded', number: 'INV-2026-0001',
+      issued_on: Date.current, currency: 'USD', total: 100, net_total: 81.30, tax_total: 18.70,
+      file: { io: StringIO.new("%PDF-1.4\n%invoice\n%%EOF\n"), filename: 'invoice.pdf', content_type: 'application/pdf' },
+      **attributes
     )
   end
 
@@ -33,7 +51,7 @@ RSpec.describe 'Admin Order Invoices API', type: :request, swagger_doc: 'api-ref
       filter_parameters_for
 
       response '200', 'invoices found' do
-        let!(:invoice) { create(:invoice, order: order) }
+        let!(:invoice) { create_invoice }
 
         schema SwaggerSchemaHelpers.paginated('Invoice')
 
@@ -90,7 +108,7 @@ RSpec.describe 'Admin Order Invoices API', type: :request, swagger_doc: 'api-ref
       end
 
       response '422', 'number already used by this issuer' do
-        before { create(:invoice, order: order, number: 'FV/2026/11/42') }
+        before { create_invoice(number: 'FV/2026/11/42') }
 
         let(:body) do
           { kind: 'invoice', number: 'FV/2026/11/42', issued_on: '2026-11-01', total: '10.00', file_signed_id: pdf.signed_id }
@@ -102,7 +120,7 @@ RSpec.describe 'Admin Order Invoices API', type: :request, swagger_doc: 'api-ref
       end
 
       response '422', 'order is still a draft' do
-        let(:order) { create(:order_with_line_items, store: store) }
+        let(:order) { spree_orders(:draft) }
         let(:body) { { kind: 'invoice', number: 'FV/2026/11/44', file_signed_id: pdf.signed_id } }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
@@ -116,7 +134,7 @@ RSpec.describe 'Admin Order Invoices API', type: :request, swagger_doc: 'api-ref
       response '422', "credit note pointing at another order's invoice" do
         let(:body) do
           { kind: 'credit_note', number: 'CN/1', issued_on: '2026-11-01', total: '-5.00', file_signed_id: pdf.signed_id,
-            original_invoice_id: create(:invoice).prefixed_id }
+            original_invoice_id: create_invoice(order: spree_orders(:other_placed)).prefixed_id }
         end
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
@@ -125,7 +143,7 @@ RSpec.describe 'Admin Order Invoices API', type: :request, swagger_doc: 'api-ref
       end
 
       response '422', 'credit note giving back more than is left of its original' do
-        let(:receipt) { create(:invoice, :receipt, order: order, total: 100, net_total: 100, tax_total: 0) }
+        let(:receipt) { create_invoice(kind: 'receipt', total: 100, net_total: 100, tax_total: 0) }
         let(:body) do
           { kind: 'credit_note', number: 'CN/1', issued_on: '2026-11-01', total: '-500.00', file_signed_id: pdf.signed_id,
             original_invoice_id: receipt.prefixed_id }
@@ -178,7 +196,7 @@ RSpec.describe 'Admin Order Invoices API', type: :request, swagger_doc: 'api-ref
       end
 
       response '422', 'order already has an invoice' do
-        before { create(:invoice, order: order) }
+        before { create_invoice }
 
         let(:body) { { kind: 'invoice' } }
 

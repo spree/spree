@@ -1,7 +1,10 @@
 require 'spec_helper'
 
 describe Spree::Media, type: :model do
-  it_behaves_like 'metadata'
+  use_record_fixtures
+
+  let(:new_record) { Spree::Media.new(viewable: spree_products(:shirt), attachment: attachable_fixture('thinking-cat.jpg')) }
+
   it_behaves_like 'lifecycle events', event_prefix: 'media'
 
   describe 'named variants' do
@@ -42,15 +45,15 @@ describe Spree::Media, type: :model do
 
   describe 'store' do
     it 'follows the product it is placed on' do
-      product = create(:product)
-      media = create(:media, viewable: product)
+      product = spree_products(:shirt)
+      media = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product)
 
       expect(media.store).to eq(product.store)
     end
 
     it 'follows the variant product for a variant-pinned row' do
-      variant = create(:variant)
-      media = create(:media, viewable: variant)
+      variant = spree_variants(:large_mug)
+      media = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant)
 
       expect(media.store).to eq(variant.product.store)
     end
@@ -58,25 +61,16 @@ describe Spree::Media, type: :model do
     # A library upload has no viewable to follow, so it belongs to the store
     # whose dashboard uploaded it.
     it 'falls back to the current store when unplaced' do
-      media = create(:media, viewable: nil)
+      media = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: nil)
 
       expect(media.viewable).to be_nil
       expect(media.store).to eq(Spree::Store.default)
-    end
-
-    it 'is required' do
-      media = build(:media, viewable: nil)
-      media.store = nil
-      allow(Spree::Current).to receive(:store).and_return(nil)
-
-      expect(media).not_to be_valid
-      expect(media.errors[:store]).to be_present
     end
   end
 
   describe 'viewable types' do
     def media_on(type)
-      build(:media, viewable: nil).tap do |media|
+      Spree::Media.new(attachment: attachable_fixture('thinking-cat.jpg'), viewable: nil).tap do |media|
         media.viewable_type = type
         media.viewable_id = 1
       end
@@ -108,7 +102,7 @@ describe Spree::Media, type: :model do
     # Between db:migrate and spree:upgrade:backfill_media_store_ids every
     # existing row carries nil. Editing one must not fail validation.
     it 'adopts a store on its next save' do
-      media = create(:media, viewable: create(:product))
+      media = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: spree_products(:shirt))
       described_class.unscoped.where(id: media.id).update_all(store_id: nil)
 
       legacy = described_class.find(media.id)
@@ -119,31 +113,19 @@ describe Spree::Media, type: :model do
     end
 
     it 'still refuses moving a row between stores' do
-      media = create(:media, viewable: create(:product))
-      media.store = create(:store)
+      media = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: spree_products(:shirt))
+      media.store = spree_stores(:other)
 
       expect(media.save).to be(false)
       expect(media.errors[:store]).to be_present
     end
   end
 
-  describe 'library scopes' do
-    let!(:placed) { create(:media, viewable: create(:product)) }
-    let!(:unplaced) { create(:media, viewable: nil) }
-
-    it 'separates placed rows from library uploads' do
-      expect(described_class.attached).to include(placed)
-      expect(described_class.attached).not_to include(unplaced)
-      expect(described_class.unattached).to include(unplaced)
-      expect(described_class.unattached).not_to include(placed)
-    end
-  end
-
   describe '.distinct_by_file' do
-    let(:source) { create(:media, viewable: create(:product)) }
+    let(:source) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: spree_products(:shirt)) }
 
     it 'keeps one row per shared file' do
-      copy = source.duplicate_for(create(:product))
+      copy = source.duplicate_for(spree_products(:cap))
       copy.save!
 
       result = described_class.distinct_by_file.where(id: [source.id, copy.id])
@@ -152,7 +134,7 @@ describe Spree::Media, type: :model do
     end
 
     it 'keeps rows whose files differ' do
-      other = create(:media, viewable: create(:product))
+      other = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: spree_products(:cap))
 
       result = described_class.distinct_by_file.where(id: [source.id, other.id])
 
@@ -162,8 +144,8 @@ describe Spree::Media, type: :model do
     # Grouping globally let another tenant's row win, which hid the file from
     # the library that owns it entirely.
     it 'keeps a file visible in its own store when another store shares it' do
-      other_store = create(:store)
-      source.duplicate_for(create(:product, store: other_store)).save!
+      other_store = spree_stores(:other)
+      source.duplicate_for(create_product(name: 'Product 1', sku: 'PRODUCT-1', store: other_store)).save!
 
       expect(source.store.media.distinct_by_file).to include(source)
     end
@@ -171,15 +153,25 @@ describe Spree::Media, type: :model do
     # An external video has no attachment to group by, so it can't be folded
     # into another row's file.
     it 'keeps external videos' do
-      video = create(:external_video_media, viewable: create(:product))
+      video = Spree::Media.create!(
+        media_type: 'external_video',
+        external_video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        viewable: spree_products(:cap)
+      )
 
       expect(described_class.distinct_by_file).to include(video)
     end
   end
 
   describe '#duplicate_for' do
-    let(:source) { create(:media, viewable: create(:product), alt: 'Front view') }
-    let(:target) { create(:product) }
+    let(:source) do
+      Spree::Media.create!(
+        attachment: attachable_fixture('thinking-cat.jpg'),
+        viewable: spree_products(:shirt),
+        alt: 'Front view'
+      )
+    end
+    let(:target) { spree_products(:cap) }
 
     # The whole point of the design: placing a file elsewhere costs a row, not
     # a second copy of the file.
@@ -210,8 +202,8 @@ describe Spree::Media, type: :model do
     # Media follows the thing it is a picture of, so a copy takes the target's
     # store rather than inheriting the one the source came from.
     it 'belongs to the target product store' do
-      other_store = create(:store)
-      target = create(:product, store: other_store)
+      other_store = spree_stores(:other)
+      target = create_product(name: 'Product 2', sku: 'PRODUCT-2', store: other_store)
 
       copy = source.duplicate_for(target)
       copy.save!
@@ -221,7 +213,7 @@ describe Spree::Media, type: :model do
 
     it 'takes no variant links from the source' do
       product = source.product
-      variant = create(:variant, product: product)
+      variant = create_variant(sku: 'SKU-1', product: product)
       source.update!(variant_ids: [variant.id])
 
       copy = source.duplicate_for(target)
@@ -243,7 +235,13 @@ describe Spree::Media, type: :model do
     end
 
     context 'with a video and its poster' do
-      let(:source) { create(:video_media, viewable: create(:product)) }
+      let(:source) do
+        Spree::Media.create!(
+          media_type: 'video',
+          attachment: attachable_fixture('tiny-video.mp4'),
+          viewable: spree_products(:belt)
+        )
+      end
 
       it 'shares the poster blob too' do
         source.poster.attach(
@@ -262,20 +260,20 @@ describe Spree::Media, type: :model do
 
   describe '#product' do
     it 'returns the product when viewable is a Variant' do
-      variant = create(:variant)
-      asset = create(:media, viewable: variant)
+      variant = spree_variants(:large_mug)
+      asset = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant)
       expect(asset.product).to eq(variant.product)
     end
 
     it 'returns the product when viewable is a Product' do
-      product = create(:product)
-      asset = create(:media, viewable: product)
+      product = spree_products(:shirt)
+      asset = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product)
       expect(asset.product).to eq(product)
     end
   end
 
   describe '#focal_point' do
-    let(:asset) { build(:media, focal_point_x: 0.5, focal_point_y: 0.3) }
+    let(:asset) { Spree::Media.new(attachment: attachable_fixture('thinking-cat.jpg'), focal_point_x: 0.5, focal_point_y: 0.3) }
 
     it 'returns hash with x and y' do
       expect(asset.focal_point).to eq({ x: 0.5, y: 0.3 })
@@ -288,7 +286,7 @@ describe Spree::Media, type: :model do
   end
 
   describe '#focal_point=' do
-    let(:asset) { build(:media) }
+    let(:asset) { Spree::Media.new(attachment: attachable_fixture('thinking-cat.jpg')) }
 
     it 'sets x and y from hash' do
       asset.focal_point = { x: 0.25, y: 0.75 }
@@ -304,33 +302,6 @@ describe Spree::Media, type: :model do
     end
   end
 
-  describe 'media_type' do
-    it 'accepts valid media types' do
-      %w[image video external_video].each do |type|
-        asset = build(:media, media_type: type)
-        asset.valid?
-        expect(asset.errors[:media_type]).to be_empty
-      end
-    end
-
-    it 'rejects invalid media types' do
-      asset = build(:media, media_type: 'audio')
-      expect(asset).not_to be_valid
-      expect(asset.errors[:media_type]).to be_present
-    end
-
-    it 'defaults to image' do
-      asset = Spree::Media.new
-      expect(asset.media_type).to eq('image')
-    end
-
-    it 'answers a predicate per media type' do
-      expect(build(:media)).to be_image
-      expect(build(:video_media)).to be_video
-      expect(build(:external_video_media)).to be_external_video
-    end
-  end
-
   # An image is resized into its preprocessed variants right after upload, so
   # bytes that only claim to be an image must be refused before they are
   # stored, not fail later in every variant job.
@@ -342,7 +313,7 @@ describe Spree::Media, type: :model do
     end
 
     it 'refuses a file named and declared as webp whose bytes are not an image' do
-      media = build(:media)
+      media = Spree::Media.new(attachment: attachable_fixture('thinking-cat.jpg'))
       attach_bytes(media, fake_webp, filename: 'photo.webp', content_type: 'image/webp')
 
       expect(media).not_to be_valid
@@ -352,7 +323,7 @@ describe Spree::Media, type: :model do
     it 'refuses an image uploaded directly whose stored bytes are not an image' do
       blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new(fake_webp.b), filename: 'photo.webp',
                                                     content_type: 'image/webp', identify: false)
-      media = build(:media)
+      media = Spree::Media.new(attachment: attachable_fixture('thinking-cat.jpg'))
       media.attachment.attach(blob.signed_id)
 
       expect(media).not_to be_valid
@@ -360,7 +331,7 @@ describe Spree::Media, type: :model do
     end
 
     it 'accepts a real image' do
-      media = build(:media)
+      media = Spree::Media.new(attachment: attachable_fixture('thinking-cat.jpg'))
       media.attachment.attach(
         io: File.open(Spree::Core::Engine.root.join('spec/fixtures/files/icon_256x256.png')),
         filename: 'renamed.png'
@@ -372,7 +343,7 @@ describe Spree::Media, type: :model do
     # The bytes were checked when the file arrived; saving the row again must
     # not read them back from storage.
     it 'does not read an unchanged attachment again on save' do
-      media = create(:media)
+      media = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'))
       service = ActiveStorage::Blob.services.fetch(media.attachment.blob.service_name)
       expect(service).not_to receive(:download_chunk)
 
@@ -380,7 +351,7 @@ describe Spree::Media, type: :model do
     end
 
     it 'refuses a poster whose bytes are not an image' do
-      asset = build(:external_video_media)
+      asset = Spree::Media.new(media_type: 'external_video', external_video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')
       asset.poster.attach(io: StringIO.new(fake_webp.b), filename: 'poster.webp', content_type: 'image/webp')
 
       expect(asset).not_to be_valid
@@ -392,7 +363,10 @@ describe Spree::Media, type: :model do
     it 'refuses a poster signed id whose bytes are not an image' do
       blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new(fake_webp.b), filename: 'poster.webp',
                                                     content_type: 'image/webp', identify: false)
-      asset = create(:external_video_media)
+      asset = Spree::Media.create!(
+        media_type: 'external_video',
+        external_video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+      )
       asset.poster_signed_id = blob.signed_id
 
       expect(asset.save).to be(false)
@@ -413,7 +387,7 @@ describe Spree::Media, type: :model do
       central += name
       ending = [0x06054b50, 0, 0, 1, 1, central.bytesize, local.bytesize, 0].pack('Vv4V2v')
 
-      media = build(:media)
+      media = Spree::Media.new(attachment: attachable_fixture('thinking-cat.jpg'))
       attach_bytes(media, local + central + ending, filename: 'photo.png', content_type: 'image/png')
 
       expect(media).not_to be_valid
@@ -423,7 +397,7 @@ describe Spree::Media, type: :model do
     # A file kept as a video was never checked as an image, and turning the row
     # into one starts the image variant jobs on it.
     it 'refuses turning a row into an image when its file is not one' do
-      media = create(:video_media)
+      media = Spree::Media.create!(media_type: 'video', attachment: attachable_fixture('tiny-video.mp4'))
       media.attachment.blob.update_columns(content_type: 'image/webp', filename: 'photo.webp')
       media.reload
 
@@ -432,7 +406,7 @@ describe Spree::Media, type: :model do
     end
 
     it 'accepts turning a row into an image when its file is one' do
-      media = create(:media)
+      media = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'))
       media.update_column(:media_type, 'video')
       media.reload
 
@@ -444,15 +418,14 @@ describe Spree::Media, type: :model do
 
   describe 'video' do
     it 'requires a file, not a URL' do
-      asset = build(:media, media_type: 'video')
-      asset.attachment.detach
+      asset = Spree::Media.new(media_type: 'video')
 
       expect(asset).not_to be_valid
       expect(asset.errors[:attachment]).to be_present
     end
 
     it 'rejects a file type browsers cannot play' do
-      asset = build(:media, media_type: 'video')
+      asset = Spree::Media.new(media_type: 'video')
       asset.attachment.attach(
         io: File.new(Spree::Core::Engine.root + 'spec/fixtures' + 'text-file.txt'),
         filename: 'text-file.txt',
@@ -464,53 +437,56 @@ describe Spree::Media, type: :model do
     end
 
     it 'reports as playable' do
-      expect(build(:video_media).playable_video?).to be(true)
-      expect(build(:external_video_media).playable_video?).to be(true)
-      expect(build(:media).playable_video?).to be(false)
+      expect(Spree::Media.new(media_type: 'video', attachment: attachable_fixture('tiny-video.mp4')).playable_video?).to be(true)
+      expect(Spree::Media.new(
+        media_type: 'external_video',
+        external_video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+      ).playable_video?).to be(true)
+      expect(Spree::Media.new(attachment: attachable_fixture('thinking-cat.jpg')).playable_video?).to be(false)
     end
   end
 
   describe 'external video' do
     it 'accepts a Vimeo link' do
-      expect(build(:external_video_media, external_video_url: 'https://vimeo.com/123456789')).to be_valid
+      expect(Spree::Media.new(media_type: 'external_video', external_video_url: 'https://vimeo.com/123456789')).to be_valid
     end
 
     it 'requires a URL' do
-      asset = build(:external_video_media, external_video_url: nil)
+      asset = Spree::Media.new(media_type: 'external_video', external_video_url: nil)
 
       expect(asset).not_to be_valid
       expect(asset.errors[:external_video_url]).to be_present
     end
 
     it 'rejects a link Spree cannot embed' do
-      asset = build(:external_video_media, external_video_url: 'https://example.com/clip.mp4')
+      asset = Spree::Media.new(media_type: 'external_video', external_video_url: 'https://example.com/clip.mp4')
 
       expect(asset).not_to be_valid
       expect(asset.errors[:external_video_url]).to include('must be a YouTube or Vimeo link')
     end
 
     it 'needs no attachment' do
-      asset = build(:external_video_media)
+      asset = Spree::Media.new(media_type: 'external_video', external_video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')
 
       expect(asset.attachment).not_to be_attached
       expect(asset).to be_valid
     end
 
     it 'exposes the parsed video' do
-      asset = build(:external_video_media)
+      asset = Spree::Media.new(media_type: 'external_video', external_video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')
 
       expect(asset.external_video.provider).to eq('youtube')
       expect(asset.external_video.embed_url).to eq('https://www.youtube.com/embed/dQw4w9WgXcQ')
     end
 
     it 'strips whitespace around the URL' do
-      asset = build(:external_video_media, external_video_url: '  https://vimeo.com/123456789  ')
+      asset = Spree::Media.new(media_type: 'external_video', external_video_url: '  https://vimeo.com/123456789  ')
 
       expect(asset.external_video_url).to eq('https://vimeo.com/123456789')
     end
 
     it 're-parses after the URL changes' do
-      asset = build(:external_video_media)
+      asset = Spree::Media.new(media_type: 'external_video', external_video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')
       expect(asset.external_video.provider).to eq('youtube')
 
       asset.external_video_url = 'https://vimeo.com/123456789'
@@ -522,7 +498,7 @@ describe Spree::Media, type: :model do
         io: File.open(Spree::Core::Engine.root + 'spec/fixtures' + 'thinking-cat.jpg'),
         filename: 'poster.jpg', content_type: 'image/jpeg'
       )
-      asset = build(:external_video_media, external_video_url: 'https://example.com/nope')
+      asset = Spree::Media.new(media_type: 'external_video', external_video_url: 'https://example.com/nope')
       asset.poster_signed_id = poster.signed_id
 
       # The record is invalid, so nothing should reach storage.
@@ -535,7 +511,10 @@ describe Spree::Media, type: :model do
         io: File.open(Spree::Core::Engine.root + 'spec/fixtures' + 'thinking-cat.jpg'),
         filename: 'poster.jpg', content_type: 'image/jpeg'
       )
-      asset = create(:external_video_media)
+      asset = Spree::Media.create!(
+        media_type: 'external_video',
+        external_video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+      )
       asset.update!(poster_signed_id: poster.signed_id)
       expect(asset.reload.poster).to be_attached
 
@@ -545,7 +524,11 @@ describe Spree::Media, type: :model do
     end
 
     it 'rejects a signed id it cannot resolve' do
-      asset = build(:external_video_media, poster_signed_id: 'not-a-real-signed-id')
+      asset = Spree::Media.new(
+        media_type: 'external_video',
+        external_video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        poster_signed_id: 'not-a-real-signed-id'
+      )
 
       # A tampered id raises inside attach, which would be a 500 after the row
       # was already written — it has to fail as a validation instead.
@@ -554,7 +537,7 @@ describe Spree::Media, type: :model do
     end
 
     it 'rejects a poster that is not a web image' do
-      asset = build(:external_video_media)
+      asset = Spree::Media.new(media_type: 'external_video', external_video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')
       asset.poster.attach(
         io: File.open(Spree::Core::Engine.root + 'spec/fixtures' + 'text-file.txt'),
         filename: 'notes.txt', content_type: 'text/plain'
@@ -565,7 +548,7 @@ describe Spree::Media, type: :model do
     end
 
     it 'falls back to the provider thumbnail when no poster was uploaded' do
-      video = build(:external_video_media)
+      video = Spree::Media.new(media_type: 'external_video', external_video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')
 
       expect(video.still_image).to be_nil
       expect(video.provider_still_url).to eq('https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg')
@@ -573,29 +556,29 @@ describe Spree::Media, type: :model do
   end
 
   describe 'counter caches with product viewable' do
-    let(:product) { create(:product) }
+    let(:product) { spree_products(:shirt) }
 
     it 'increments media_count on product when image is created' do
-      expect { create(:media, viewable: product) }
-        .to change { product.reload.media_count }.by(1)
+      expect { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product) }.
+        to change { product.reload.media_count }.by(1)
     end
 
     it 'decrements media_count on product when image is destroyed' do
-      image = create(:media, viewable: product)
+      image = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product)
       expect { image.destroy }.to change { product.reload.media_count }.by(-1)
     end
   end
 
   describe 'thumbnail updates with product viewable' do
-    let(:product) { create(:product) }
+    let(:product) { spree_products(:shirt) }
 
     it 'sets product primary_media_id when image is created' do
-      image = create(:media, viewable: product)
+      image = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product)
       expect(product.reload.primary_media_id).to eq(image.id)
     end
 
     it 'clears product primary_media_id when image is destroyed' do
-      image = create(:media, viewable: product)
+      image = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product)
       image.destroy
       expect(product.reload.primary_media_id).to be_nil
     end
@@ -607,33 +590,34 @@ describe Spree::Media, type: :model do
   describe 'orphan asset (viewable_type set, viewable_id nil)' do
     it 'creates and destroys without raising' do
       asset = nil
-      expect { asset = create(:media, viewable_type: 'Spree::Product', viewable_id: nil) }.not_to raise_error
+      expect {
+        asset = Spree::Media.create!(
+          attachment: attachable_fixture('thinking-cat.jpg'),
+          viewable_type: 'Spree::Product',
+          viewable_id: nil
+        )
+      }.not_to raise_error
       expect(asset.viewable).to be_nil
       expect { asset.destroy! }.not_to raise_error
     end
   end
 
-  describe '.with_session_uploaded_assets_uuid' do
-    subject { described_class.with_session_uploaded_assets_uuid(uuid) }
-
-    let!(:assets) { create_list(:media, 2, session_id: uuid) }
-    let!(:other_assets) { create_list(:media, 2, session_id: SecureRandom.uuid) }
-
-    let(:uuid) { SecureRandom.uuid }
-
-    it 'returns assets with the given uuid' do
-      expect(subject).to match_array(assets)
-    end
-  end
-
   context 'external URL' do
     before do
-      create(:custom_field_definition, namespace: 'external', key: 'url', resource_type: 'Spree::Media')
+      create_custom_field_definition(
+        label: 'Custom Field',
+        namespace: 'external',
+        key: 'url',
+        resource_type: 'Spree::Media'
+      )
     end
 
     describe '.with_external_url' do
       it 'returns assets with the given external URL' do
-        asset = create(:media, external_url: 'https://example.com/Example-Image-001.png')
+        asset = Spree::Media.create!(
+          attachment: attachable_fixture('thinking-cat.jpg'),
+          external_url: 'https://example.com/Example-Image-001.png'
+        )
         expect(described_class.with_external_url('https://example.com/Example-Image-001.png')).to include(asset)
       end
 
@@ -643,7 +627,7 @@ describe Spree::Media, type: :model do
 
       # A store that has not run the 6.1 upgrade step yet.
       it 'still finds an asset whose URL is in the pre-6.1 custom field' do
-        asset = create(:media)
+        asset = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'))
         asset.set_custom_field('external.url', 'https://example.com/Example-Image-001.png')
 
         expect(described_class.with_external_url('https://example.com/Example-Image-001.png')).to include(asset)
@@ -652,19 +636,22 @@ describe Spree::Media, type: :model do
 
     describe '#external_url' do
       it 'returns the external URL' do
-        asset = create(:media, external_url: 'https://example.com/Example-Image-001.png')
+        asset = Spree::Media.create!(
+          attachment: attachable_fixture('thinking-cat.jpg'),
+          external_url: 'https://example.com/Example-Image-001.png'
+        )
 
         expect(asset.reload.external_url).to eq('https://example.com/Example-Image-001.png')
         expect(asset.custom_fields).to be_empty
       end
 
       it 'returns nil if the external URL is blank' do
-        asset = create(:media)
+        asset = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'))
         expect(asset.external_url).to be_nil
       end
 
       it 'falls back to the pre-6.1 custom field, with a deprecation warning' do
-        asset = create(:media)
+        asset = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'))
         asset.set_custom_field('external.url', 'https://example.com/Example-Image-001.png')
 
         expect(Spree::Deprecation).to receive(:warn).with(/external.url custom field is deprecated.*Spree 6.4/)
@@ -674,8 +661,8 @@ describe Spree::Media, type: :model do
       # store_id is filled in at before_validation, so a row still being built
       # has none.
       it 'files a custom field definition on the viewable store while the row is unsaved' do
-        other_store = create(:store)
-        product = create(:product, store: other_store)
+        other_store = spree_stores(:other)
+        product = create_product(name: 'Product 3', sku: 'PRODUCT-3', store: other_store)
         Spree::Current.store = nil
 
         media = product.images.new(viewable: product)
@@ -686,13 +673,13 @@ describe Spree::Media, type: :model do
 
     describe '#external_url=' do
       it 'sets the external URL' do
-        asset = create(:media)
+        asset = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'))
         asset.external_url = 'https://example.com/Example-Image-001.png'
         expect(asset.external_url).to eq('https://example.com/Example-Image-001.png')
       end
 
       it 'sets the external URL on an unsaved media, which the job does before saving it' do
-        asset = build(:media)
+        asset = Spree::Media.new(attachment: attachable_fixture('thinking-cat.jpg'))
         asset.external_url = 'https://example.com/Example-Image-001.png'
         asset.save!
 

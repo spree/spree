@@ -3,9 +3,11 @@
 require 'swagger_helper'
 
 RSpec.describe 'Seller Products API', type: :request, swagger_doc: 'api-reference/seller.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Seller'
 
-  let!(:product) { create(:product, store: store, seller: seller) }
+  let!(:product) { spree_products(:shirt).tap { |product| product.update!(seller: seller) } }
 
   path '/api/v3/seller/products' do
     get 'List products' do
@@ -122,8 +124,22 @@ RSpec.describe 'Seller Products API', type: :request, swagger_doc: 'api-referenc
       response '404', "another seller's product" do
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
-        let(:other_seller) { create(:seller, :approved, store: store) }
-        let(:id) { create(:product, store: store, seller: other_seller).prefixed_id }
+        let(:other_seller) do
+          Spree::Seller.create!(
+            name: "Seller #{SecureRandom.hex(3)}",
+            status: 'approved',
+            terms_accepted_at: Time.current,
+            store: store
+          )
+        end
+        let(:id) do
+          create_product(
+            name: "Product #{SecureRandom.hex(3)}",
+            sku: "PRODUCT-#{SecureRandom.hex(3)}",
+            store: store,
+            seller: other_seller
+          ).prefixed_id
+        end
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
 
@@ -201,7 +217,15 @@ RSpec.describe 'Seller Products API', type: :request, swagger_doc: 'api-referenc
       response '200', 'product submitted' do
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
-        let(:id) { create(:product, store: store, seller: seller, status: 'draft').prefixed_id }
+        let(:id) do
+          create_product(
+            name: "Product #{SecureRandom.hex(3)}",
+            sku: "PRODUCT-#{SecureRandom.hex(3)}",
+            store: store,
+            seller: seller,
+            status: 'draft'
+          ).prefixed_id
+        end
 
         schema '$ref' => '#/components/schemas/Product'
 
@@ -300,7 +324,15 @@ RSpec.describe 'Seller Products API', type: :request, swagger_doc: 'api-referenc
       response '200', 'products submitted' do
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
-        let!(:draft) { create(:product, store: store, seller: seller, status: 'draft') }
+        let!(:draft) do
+          create_product(
+            name: "Product #{SecureRandom.hex(3)}",
+            sku: "PRODUCT-#{SecureRandom.hex(3)}",
+            store: store,
+            seller: seller,
+            status: 'draft'
+          )
+        end
         let(:body) { { ids: [draft.prefixed_id] } }
 
         schema '$ref' => '#/components/schemas/BulkProductResult'

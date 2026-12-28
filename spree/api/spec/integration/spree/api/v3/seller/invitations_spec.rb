@@ -3,16 +3,21 @@
 require 'swagger_helper'
 
 RSpec.describe 'Seller Invitations API', type: :request, swagger_doc: 'api-reference/seller.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Seller'
 
   # The seeded role rather than the shared context's products-only one — this
   # is what a member of a seller's team actually holds on their own seller.
-  let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
-  end
+  let(:seller_role) { seller.default_user_role }
 
   let(:pending_invitation) do
-    create(:invitation, resource: seller, inviter: seller_user, email: 'colleague@acme.test')
+    Spree::Invitation.create!(
+      role: seller.default_user_role,
+      resource: seller,
+      inviter: seller_user,
+      email: 'colleague@acme.test'
+    )
   end
 
   path '/api/v3/seller/invitations' do
@@ -89,8 +94,10 @@ RSpec.describe 'Seller Invitations API', type: :request, swagger_doc: 'api-refer
       end
 
       response '403', "the caller may not grant the invitation's role" do
-        let(:manager_role) { create(:role, name: 'Manager', resource: seller, permissions: %w[write_seller_team]) }
-        let(:manager) { create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user, manager_role) } }
+        let(:manager_role) { Spree::Role.create!(name: 'Manager', resource: seller, permissions: %w[write_seller_team]) }
+        let(:manager) do
+          Spree.admin_user_class.create!(email: 'manager@acme.test', password: 'secret123').tap { |user| seller.add_user(user, manager_role) }
+        end
         let(:Authorization) do
           "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(manager, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_SELLER)}"
         end
@@ -152,9 +159,14 @@ RSpec.describe 'Seller Invitations API', type: :request, swagger_doc: 'api-refer
       response '404', "another seller's invitation, or a revoked one" do
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
-        let(:other_seller) { create(:seller, :approved, store: store) }
+        let(:other_seller) { spree_sellers(:northwind) }
         let(:id) do
-          create(:invitation, resource: other_seller, inviter: seller_user, email: 'elsewhere@acme.test').prefixed_id
+          Spree::Invitation.create!(
+            role: other_seller.default_user_role,
+            resource: other_seller,
+            inviter: seller_user,
+            email: 'elsewhere@acme.test'
+          ).prefixed_id
         end
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
@@ -192,9 +204,14 @@ RSpec.describe 'Seller Invitations API', type: :request, swagger_doc: 'api-refer
       response '404', "another seller's invitation" do
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
-        let(:other_seller) { create(:seller, :approved, store: store) }
+        let(:other_seller) { spree_sellers(:northwind) }
         let(:id) do
-          create(:invitation, resource: other_seller, inviter: seller_user, email: 'elsewhere@acme.test').prefixed_id
+          Spree::Invitation.create!(
+            role: other_seller.default_user_role,
+            resource: other_seller,
+            inviter: seller_user,
+            email: 'elsewhere@acme.test'
+          ).prefixed_id
         end
 
         schema '$ref' => '#/components/schemas/ErrorResponse'

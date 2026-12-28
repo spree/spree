@@ -177,6 +177,8 @@
       "no_results": "結果がありません",
       "combobox_more_results_one": "ほかに 1 件の結果があります。入力して検索してください。",
       "combobox_more_results_other": "ほかに {{count}} 件の結果があります。入力して検索してください。",
+      "search_min_length_one": "検索するには1文字以上入力してください。",
+      "search_min_length_other": "検索するには{{count}}文字以上入力してください。",
       "none": "なし",
       "optional": "任意",
       "or": "または",

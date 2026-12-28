@@ -8,5 +8,7 @@ export type CompanyMembershipCreateParams = {
    * the response is an invitation instead of a membership. Send this or `customer_id`.
    */
   customer_email?: string
+  /** One of the company's roles, given to the member or invitation. Buyer when left out. */
+  role_id?: string
   metadata?: Record<string, unknown>
 }

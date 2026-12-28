@@ -3,6 +3,8 @@ require 'spec_helper'
 # Where authorization codes are delivered, and the one registration field a
 # merchant must not get wrong.
 RSpec.describe 'OAuth redirect URIs' do
+  use_record_fixtures
+
   let(:store) { @default_store }
 
   def build_with(redirect_uri)
@@ -15,7 +17,7 @@ RSpec.describe 'OAuth redirect URIs' do
       ::Doorkeeper.config,
       { client_id: application.uid, response_type: 'code', redirect_uri: redirect_uri,
         scope: 'read_products', code_challenge: 'c' * 43, code_challenge_method: 'S256' },
-      create(:admin_user)
+      spree_admin_users(:admin)
     ).authorizable?
   end
 

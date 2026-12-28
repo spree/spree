@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::Customer::GiftCardsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let!(:gift_card) { create(:gift_card, customer: user, store: store, amount: 100, amount_used: 25) }
+  let!(:gift_card) { Spree::GiftCard.create!(customer: user, store: store, amount: 100, amount_used: 25) }
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
@@ -51,8 +53,8 @@ RSpec.describe Spree::Api::V3::Store::Customer::GiftCardsController, type: :cont
     end
 
     it 'only returns gift cards belonging to the current user' do
-      other_user = create(:user)
-      other_card = create(:gift_card, customer: other_user, store: store)
+      other_user = spree_customers(:jane)
+      other_card = Spree::GiftCard.create!(amount: 10, customer: other_user, store: store)
 
       get :index
 
@@ -62,8 +64,8 @@ RSpec.describe Spree::Api::V3::Store::Customer::GiftCardsController, type: :cont
     end
 
     it 'returns gift cards ordered by created_at desc' do
-      older_card = create(:gift_card, customer: user, store: store, created_at: 1.day.ago)
-      newer_card = create(:gift_card, customer: user, store: store, created_at: 1.day.from_now)
+      older_card = Spree::GiftCard.create!(amount: 10, customer: user, store: store, created_at: 1.day.ago)
+      newer_card = Spree::GiftCard.create!(amount: 10, customer: user, store: store, created_at: 1.day.from_now)
 
       get :index
 
@@ -73,7 +75,7 @@ RSpec.describe Spree::Api::V3::Store::Customer::GiftCardsController, type: :cont
     end
 
     context 'with expired gift card' do
-      let!(:expired_card) { create(:gift_card, customer: user, store: store, expires_at: 1.day.ago) }
+      let!(:expired_card) { Spree::GiftCard.create!(amount: 10, customer: user, store: store, expires_at: 1.day.ago) }
 
       it 'includes expired gift cards' do
         get :index
@@ -93,7 +95,15 @@ RSpec.describe Spree::Api::V3::Store::Customer::GiftCardsController, type: :cont
     end
 
     context 'with partially redeemed gift card' do
-      let!(:partial_card) { create(:gift_card, customer: user, store: store, status: :partially_redeemed, amount: 50, amount_used: 20) }
+      let!(:partial_card) do
+        Spree::GiftCard.create!(
+          customer: user,
+          store: store,
+          status: :partially_redeemed,
+          amount: 50,
+          amount_used: 20
+        )
+      end
 
       it 'shows correct state and amounts' do
         get :index
@@ -134,8 +144,8 @@ RSpec.describe Spree::Api::V3::Store::Customer::GiftCardsController, type: :cont
     end
 
     context 'when gift card belongs to another user' do
-      let(:other_user) { create(:user) }
-      let(:other_card) { create(:gift_card, customer: other_user, store: store) }
+      let(:other_user) { spree_customers(:jane) }
+      let(:other_card) { Spree::GiftCard.create!(amount: 10, customer: other_user, store: store) }
 
       it 'returns not found' do
         get :show, params: { id: other_card.prefixed_id }

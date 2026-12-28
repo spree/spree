@@ -206,7 +206,7 @@ module Spree
     # @param notify [Boolean] whether to send an email notification (default: true)
     def disable!(reason: 'Automatically disabled after repeated delivery failures', notify: true)
       update!(active: false, disabled_reason: reason, disabled_at: Time.current)
-      Spree::WebhookMailer.endpoint_disabled(self).deliver_later if notify
+      notify_disabled if notify
     end
 
     # Re-enable a previously disabled endpoint.
@@ -244,6 +244,23 @@ module Spree
     end
 
     private
+
+    # Queued after the disable is committed, so the notice reads the state it
+    # announces. A notice that cannot be queued is reported rather than raised:
+    # the endpoint is disabled either way, and the caller (a webhook delivery)
+    # has nothing to retry.
+    def notify_disabled
+      # An adapter that refuses the job returns false instead of raising.
+      return if Spree::WebhookMailer.endpoint_disabled(self).deliver_later
+
+      report_notice_failure(RuntimeError.new('The endpoint disabled notice was not queued'))
+    rescue StandardError => e
+      report_notice_failure(e)
+    end
+
+    def report_notice_failure(error)
+      Rails.error.report(error, context: { webhook_endpoint_id: id }, source: 'spree.webhooks')
+    end
 
     def generate_secret_key
       self.secret_key ||= SecureRandom.hex(32)

@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::GiftCardsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:gift_card) { create(:gift_card, store: store, amount: 50, currency: 'USD') }
+  let!(:gift_card) { Spree::GiftCard.create!(store: store, amount: 50, currency: 'USD') }
 
   before { request.headers.merge!(headers) }
 
@@ -21,15 +23,29 @@ RSpec.describe Spree::Api::V3::Admin::GiftCardsController, type: :controller do
 
     # The issuer is an admin user, whose sessions and inviter are staff data.
     context 'when expanding the issuer\'s staff data without staff permission' do
-      let(:gift_cards_role) { create(:role, name: 'gift_cards_only', permissions: %w[read_gift_cards]) }
-      let(:caller) { create(:admin_user, :without_admin_role).tap { |u| create(:role_user, user: u, role: gift_cards_role) } }
+      let(:gift_cards_role) do
+        Spree::Role.create!(
+          resource: @default_store,
+          name: 'gift_cards_only',
+          permissions: %w[read_gift_cards]
+        )
+      end
+      let(:caller) do
+        Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap do |u|
+          Spree::RoleUser.create!(
+            user: u,
+            role: gift_cards_role
+          )
+        end
+      end
       let(:headers) do
         api_key_headers.merge('Authorization' => "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(caller, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_ADMIN)}")
       end
 
       before do
         gift_card.update!(created_by: admin_user)
-        create(:refresh_token, :for_admin, user: admin_user, ip_address: '203.0.113.7')
+        Spree::RefreshToken.create!(user: admin_user, audience: 'admin_api', expires_at: Spree::RefreshToken.default_expiry.from_now,
+                                    ip_address: '203.0.113.7')
       end
 
       it 'leaves the sessions out' do
@@ -40,8 +56,18 @@ RSpec.describe Spree::Api::V3::Admin::GiftCardsController, type: :controller do
       end
 
       it 'leaves the inviter out' do
-        inviter = create(:admin_user, first_name: 'Ada', last_name: 'Inviter')
-        create(:invitation, resource: store, inviter: inviter).
+        inviter = Spree.admin_user_class.create!(
+          email: 'admin1@example.com',
+          password: 'secret123',
+          first_name: 'Ada',
+          last_name: 'Inviter'
+        ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
+        Spree::Invitation.create!(
+          role: Spree::Role.create!(name: 'Role 2', resource: @default_store),
+          email: 'invitee1@example.com',
+          resource: store,
+          inviter: inviter
+        ).
           update_columns(invitee_type: admin_user.class.polymorphic_name, invitee_id: admin_user.id, status: 'accepted')
 
         get :index, params: { expand: 'created_by.inviter' }, as: :json
@@ -59,8 +85,8 @@ RSpec.describe Spree::Api::V3::Admin::GiftCardsController, type: :controller do
     end
 
     it 'excludes gift cards from other stores' do
-      other_store = create(:store)
-      other_card = create(:gift_card, store: other_store, amount: 25, currency: 'USD')
+      other_store = spree_stores(:other)
+      other_card = Spree::GiftCard.create!(store: other_store, amount: 25, currency: 'USD')
 
       subject
       ids = json_response['data'].map { |g| g['id'] }
@@ -77,7 +103,7 @@ RSpec.describe Spree::Api::V3::Admin::GiftCardsController, type: :controller do
     end
 
     it 'does not embed customer or created_by by default' do
-      gift_card.update!(customer: create(:user, email: 'vip@example.com'))
+      gift_card.update!(customer: create_customer(email: 'vip@example.com'))
 
       subject
       entry = json_response['data'].find { |g| g['id'] == gift_card.prefixed_id }
@@ -87,8 +113,8 @@ RSpec.describe Spree::Api::V3::Admin::GiftCardsController, type: :controller do
     end
 
     it 'exposes flat prefixed-ID references even without expand' do
-      customer = create(:user)
-      admin = create(:admin_user)
+      customer = spree_customers(:jane)
+      admin = spree_admin_users(:admin)
       gift_card.update!(customer: customer, created_by: admin)
 
       subject
@@ -98,15 +124,20 @@ RSpec.describe Spree::Api::V3::Admin::GiftCardsController, type: :controller do
     end
 
     it 'embeds customer + created_by when expand=customer,created_by is passed' do
-      customer = create(:user, email: 'vip@example.com')
-      admin = create(:admin_user, email: 'staff@example.com')
+      customer = create_customer(email: 'vip@example.com')
+      admin = Spree.admin_user_class.create!(
+        password: 'secret123',
+        first_name: 'Ada',
+        last_name: 'Admin',
+        email: 'ada@example.com'
+      ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
       gift_card.update!(customer: customer, created_by: admin)
 
       get :index, params: { expand: 'customer,created_by' }, as: :json
       entry = json_response['data'].find { |g| g['id'] == gift_card.prefixed_id }
       expect(entry['customer']['id']).to eq(customer.prefixed_id)
       expect(entry['customer']['email']).to eq('vip@example.com')
-      expect(entry['created_by']['email']).to eq('staff@example.com')
+      expect(entry['created_by']['email']).to eq('ada@example.com')
       expect(entry['created_by']['stores'].pluck('id')).to eq([store.prefixed_id])
     end
   end
@@ -123,14 +154,14 @@ RSpec.describe Spree::Api::V3::Admin::GiftCardsController, type: :controller do
     end
 
     it 'returns 404 for a gift card from another store' do
-      other_card = create(:gift_card, store: create(:store))
+      other_card = Spree::GiftCard.create!(amount: 10, store: spree_stores(:other))
 
       get :show, params: { id: other_card.prefixed_id }, as: :json
       expect(response).to have_http_status(:not_found)
     end
 
     it 'reports expired status when the card is past its expiration' do
-      expired = create(:gift_card, :expired, store: store, amount: 5, currency: 'USD')
+      expired = Spree::GiftCard.create!(expires_at: 1.day.ago, store: store, amount: 5, currency: 'USD')
       get :show, params: { id: expired.prefixed_id }, as: :json
       expect(json_response['status']).to eq('expired')
       expect(json_response['expired']).to be(true)
@@ -168,7 +199,7 @@ RSpec.describe Spree::Api::V3::Admin::GiftCardsController, type: :controller do
     end
 
     it 'attaches a customer when customer_id is passed as a prefixed ID' do
-      customer = create(:user, email: 'buyer@example.com')
+      customer = create_customer(email: 'buyer@example.com')
 
       post :create, params: create_params.merge(customer_id: customer.prefixed_id, expand: 'customer'), as: :json
 
@@ -180,7 +211,7 @@ RSpec.describe Spree::Api::V3::Admin::GiftCardsController, type: :controller do
     # The id is resolved through the caller's ability, never looked up raw
     # across every customer.
     it 'refuses a raw integer customer id' do
-      customer = create(:user)
+      customer = spree_customers(:jane)
 
       post :create, params: create_params.merge(customer_id: customer.id), as: :json
 
@@ -190,11 +221,11 @@ RSpec.describe Spree::Api::V3::Admin::GiftCardsController, type: :controller do
     # Attaching a customer embeds their record in the response, so a key
     # cleared only for gift cards must not be able to read customers this way.
     context 'with a key that holds gift cards but not customers' do
-      let(:gift_card_key) { create(:api_key, :secret, store: store, scopes: ['write_gift_cards']) }
+      let(:gift_card_key) { create_api_key(name: 'API key 1', store: store, scopes: ['write_gift_cards']) }
       let(:headers) { { 'x-spree-api-key' => gift_card_key.plaintext_token } }
 
       it 'refuses to attach a customer' do
-        customer = create(:user, email: 'secret@example.com')
+        customer = create_customer(email: 'secret@example.com')
 
         expect {
           post :create, params: create_params.merge(customer_id: customer.prefixed_id, expand: 'customer'), as: :json
@@ -205,7 +236,7 @@ RSpec.describe Spree::Api::V3::Admin::GiftCardsController, type: :controller do
       end
 
       it 'does not embed the customer through expand' do
-        gift_card.update!(customer: create(:user, email: 'secret@example.com'))
+        gift_card.update!(customer: create_customer(email: 'secret@example.com'))
 
         get :show, params: { id: gift_card.prefixed_id, expand: 'customer' }, as: :json
 
@@ -247,14 +278,14 @@ RSpec.describe Spree::Api::V3::Admin::GiftCardsController, type: :controller do
     end
 
     it 'returns 404 for a card from another store' do
-      other_card = create(:gift_card, store: create(:store))
+      other_card = Spree::GiftCard.create!(amount: 10, store: spree_stores(:other))
       patch :update, params: { id: other_card.prefixed_id, amount: '5.00' }, as: :json
       expect(response).to have_http_status(:not_found)
     end
 
     context 'when the card has been used' do
-      let!(:redeemed_card) { create(:gift_card, store: store, amount: 44, currency: 'USD') }
-      let!(:partly_used_card) { create(:gift_card, store: store, amount: 100, currency: 'USD') }
+      let!(:redeemed_card) { Spree::GiftCard.create!(store: store, amount: 44, currency: 'USD') }
+      let!(:partly_used_card) { Spree::GiftCard.create!(store: store, amount: 100, currency: 'USD') }
 
       before do
         redeemed_card.update_columns(amount_used: 44, status: 'redeemed')
@@ -299,7 +330,9 @@ RSpec.describe Spree::Api::V3::Admin::GiftCardsController, type: :controller do
     end
 
     it 'refuses to delete a redeemed gift card' do
-      redeemed = create(:gift_card, :redeemed, store: store, amount: 10, currency: 'USD')
+      redeemed = Spree::GiftCard.create!(
+        store: store, amount: 10, amount_used: 10, currency: 'USD', status: :redeemed, redeemed_at: Time.current
+      )
       delete :destroy, params: { id: redeemed.prefixed_id }, as: :json
       expect(response).to have_http_status(:unprocessable_content)
       expect(Spree::GiftCard.exists?(redeemed.id)).to be(true)
@@ -308,12 +341,12 @@ RSpec.describe Spree::Api::V3::Admin::GiftCardsController, type: :controller do
     # V-3836: deleting a card that an open cart or draft order holds takes it
     # off that record first, so no store credit or payment from it survives.
     context 'when a draft order holds the card' do
-      let(:customer) { create(:user) }
-      let!(:held_card) { create(:gift_card, store: store, amount: 30, currency: 'USD') }
-      let!(:draft) { create(:order_with_totals, store: store, customer: customer, line_items_price: 20) }
+      let!(:held_card) { Spree::GiftCard.create!(store: store, amount: 30, currency: 'USD') }
+      let!(:draft) { spree_orders(:unpacked) }
 
       before do
-        draft.update_columns(total: 20, currency: 'USD')
+        draft.line_items.first.update_columns(price: 20)
+        draft.update_columns(item_total: 20, total: 20)
         expect(Spree.gift_card_apply_workflow.call(gift_card: held_card, order: draft)).to be_success
         expect(draft.reload.payments.store_credits.checkout.sum(:amount)).to eq(20)
       end
@@ -331,11 +364,12 @@ RSpec.describe Spree::Api::V3::Admin::GiftCardsController, type: :controller do
     end
 
     context 'when an abandoned guest cart holds the card' do
-      let!(:held_card) { create(:gift_card, store: store, amount: 60, currency: 'USD') }
-      let!(:cart) { create(:cart_with_line_items, store: store, line_items_price: 60) }
+      let!(:held_card) { Spree::GiftCard.create!(store: store, amount: 60, currency: 'USD') }
+      let!(:cart) { spree_carts(:filled) }
 
       before do
-        cart.update_columns(total: 60, currency: 'USD')
+        cart.line_items.first.update_columns(price: 60)
+        cart.update_columns(item_total: 60, total: 60)
         expect(Spree.gift_card_apply_workflow.call(gift_card: held_card, order: cart)).to be_success
       end
 

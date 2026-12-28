@@ -358,8 +358,10 @@
           "tab": "مسافة جدولة"
         },
         "description": "قم برفع ملف CSV. ستقوم بمطابقة أعمدته مع الحقول في الخطوة التالية.",
+        "download_example": "تنزيل ملف CSV نموذجي",
         "download_template": "تنزيل قالب CSV",
         "drop_label": "أسقط ملف CSV هنا، أو انقر للاستعراض",
+        "example_failed": "فشل تنزيل الملف النموذجي: {{message}}",
         "failed": "فشل الاستيراد: {{message}}",
         "submit": "متابعة",
         "template_failed": "فشل تنزيل القالب: {{message}}",

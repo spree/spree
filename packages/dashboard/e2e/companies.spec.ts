@@ -123,6 +123,50 @@ test.describe('companies', () => {
     await expect(members.getByText(/no members yet/i)).toBeVisible()
   })
 
+  test('adds a member as a Buyer, promotes them to Admin and warns before losing the last manager', async ({
+    page,
+  }) => {
+    const creds = await login(page)
+    await createCompany(page, creds.store_id, `E2E Roles ${Date.now()}`)
+
+    const members = section(page, /^members/i)
+    await members.getByRole('button', { name: /add member/i }).click()
+    const addDialog = page.getByRole('dialog')
+    // Buyer is chosen until staff pick another role.
+    await expect(addDialog.locator('#member-new-role')).toHaveText(/buyer/i)
+    await page.locator('#member-email').fill(FIXTURE_PROMO_CUSTOMER_EMAIL)
+    await addDialog.getByRole('button', { name: /^add$/i }).click()
+
+    const member = members.getByRole('row', { name: new RegExp(FIXTURE_PROMO_CUSTOMER_FULL_NAME) })
+    await expect(member.getByText(/^buyer$/i)).toBeVisible({ timeout: 15_000 })
+    const notice = members.getByText(/no member of this company can manage its members/i)
+    await expect(notice).toBeVisible()
+
+    await member.getByRole('button', { name: /actions/i }).click()
+    await page.getByRole('menuitem', { name: /change role/i }).click()
+    const roleDialog = page.getByRole('dialog')
+    await roleDialog.locator('#member-role').click()
+    await page.getByRole('option', { name: /^admin$/i }).click()
+    await roleDialog.getByRole('button', { name: /^save$/i }).click()
+
+    await expect(member.getByText(/^admin$/i)).toBeVisible({ timeout: 15_000 })
+    await expect(notice).toHaveCount(0)
+
+    // Demoting the only member who can manage members warns first.
+    await member.getByRole('button', { name: /actions/i }).click()
+    await page.getByRole('menuitem', { name: /change role/i }).click()
+    await roleDialog.locator('#member-role').click()
+    await page.getByRole('option', { name: /^buyer$/i }).click()
+    await expect(roleDialog.getByText(/only one who can manage/i)).toBeVisible()
+    await roleDialog.getByRole('button', { name: /cancel/i }).click()
+
+    await member.getByRole('button', { name: /actions/i }).click()
+    await page.getByRole('menuitem', { name: /remove member/i }).click()
+    await expect(
+      page.getByRole('heading', { name: /remove the last member manager\?/i }),
+    ).toBeVisible()
+  })
+
   test('adds a member by picking an existing customer', async ({ page }) => {
     const creds = await login(page)
     await createCompany(page, creds.store_id, `E2E Picked Buyers ${Date.now()}`)

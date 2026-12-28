@@ -29,7 +29,7 @@ info:
 
     ## Response Format
 
-    All responses are JSON. List endpoints return paginated responses with `data` and `meta` keys.
+    All responses are JSON, except file downloads such as product feeds, whose errors are still JSON. List endpoints return paginated responses with `data` and `meta` keys.
 
     ## Error Handling
 
@@ -98,12 +98,12 @@ paths:
                 user:
                   id: cust_UkLWZg9DAJ
                   email: test@example.com
-                  first_name: Julie
-                  last_name: Bode
+                  first_name: Jane
+                  last_name: Doe
                   phone:
                   accepts_email_marketing: false
                   email_marketing_consent_updated_at: '2026-01-15T12:00:00Z'
-                  full_name: Julie Bode
+                  full_name: Jane Doe
                   available_store_credit_total: '0.00'
                   display_available_store_credit_total: "$0.00"
                   addresses: []
@@ -208,12 +208,12 @@ paths:
                 user:
                   id: cust_UkLWZg9DAJ
                   email: test@example.com
-                  first_name: Yuki
-                  last_name: Harvey
+                  first_name: Jane
+                  last_name: Doe
                   phone:
                   accepts_email_marketing: false
                   email_marketing_consent_updated_at: '2026-01-15T12:00:00Z'
-                  full_name: Yuki Harvey
+                  full_name: Jane Doe
                   available_store_credit_total: '0.00'
                   display_available_store_credit_total: "$0.00"
                   addresses: []
@@ -385,17 +385,17 @@ paths:
           content:
             application/json:
               example:
-                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoxLCJ1c2VyX3R5cGUiOiJjdXN0b21lciIsImp0aSI6IjdlOGI2Njc5LTBjNzYtNDQ1Mi1hMWMyLWJhY2U0MWNhN2IyMCIsImlzcyI6InNwcmVlIiwiYXVkIjoic3RvcmVfYXBpIiwiZXhwIjoxNzY4NDgyMDAwfQ.grC4diUECUp8b3p6jJBHAZp_MyiSUQwA4rdQLel_zuM
+                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoxLCJ1c2VyX3R5cGUiOiJjdXN0b21lciIsImp0aSI6IjdlOGI2Njc5LTBjNzYtNDQ1Mi1hMWMyLWJhY2U0MWNhN2IyMCIsImlzcyI6InNwcmVlIiwiYXVkIjoic3RvcmVfYXBpIiwicHd2IjoiMjAyNi0wMS0xNVQxMjowMDowMC4wMDAwMDBaIiwiZXhwIjoxNzY4NDgyMDAwfQ.wzx44Gi5DzGn25yI27cWpny9JsxTNYjDRBhmUd-vypw
                 refresh_token: JNJKeT5cELhdSfb2tWHj3ctp
                 user:
                   id: cust_UkLWZg9DAJ
                   email: customer@example.com
-                  first_name: Lucas
-                  last_name: Stiedemann
+                  first_name: Jane
+                  last_name: Doe
                   phone:
                   accepts_email_marketing: false
                   email_marketing_consent_updated_at: '2026-01-15T12:00:00Z'
-                  full_name: Lucas Stiedemann
+                  full_name: Jane Doe
                   available_store_credit_total: '0.00'
                   display_available_store_credit_total: "$0.00"
                   addresses: []
@@ -434,6 +434,79 @@ paths:
             schema:
               "$ref": "#/components/schemas/ResetPasswordParams"
         required: true
+  "/api/v3/store/agent_payment_methods":
+    get:
+      summary: List payment methods for AI agents
+      operationId: agent_payment_methods_list
+      tags:
+      - Carts
+      security:
+      - api_key: []
+      description: |
+        The payment methods a shopper's AI agent can pay with, each with the payment handlers it offers in agent_payment_handlers.
+        It needs no cart, so a store can list its handlers in its agent profile. A cart lists the handlers that apply to it on its own payment methods.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          const { data: paymentMethods } = await client.agentPaymentMethods.list()
+      x-spree-sdk-call: client.agentPaymentMethods.list
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: payment methods found
+          content:
+            application/json:
+              example:
+                data:
+                - id: pm_xpZKFpoCpe
+                  name: Card
+                  description:
+                  type: bogus
+                  session_required: true
+                  source_required: true
+                  public_preferences:
+                    dummy_key: PUBLICKEY123
+                  agent_payment_handlers:
+                  - name: com.example.payments
+                    id: example_pm_86Rf07xd4z
+                    version: '2026-08-25'
+                    spec: https://example.com/ucp/handler
+                    schema: https://example.com/ucp/handler.json
+                    config: {}
+                    instruments:
+                    - type: card
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/PaymentMethod"
+                required:
+                - data
+        '401':
+          description: unauthorized
+          content:
+            application/json:
+              example:
+                error:
+                  code: invalid_token
+                  message: Valid API key required
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
   "/api/v3/store/carts/{cart_id}/addresses":
     parameters:
     - name: cart_id
@@ -566,12 +639,12 @@ paths:
             application/json:
               example:
                 data:
-                - id: addr_UkLWZg9DAJ
+                - id: addr_Ej8qXHAhxL
                   label:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 607 Lovely Street
+                  address1: 10 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -588,15 +661,15 @@ paths:
                   country_iso: US
                   state_name: New York
                   owner:
-                    id: cust_UkLWZg9DAJ
+                    id: cust_uEKYihh2YK
                     type: customer
                     name:
-                - id: addr_gbHJdmfrXB
+                - id: addr_VZtDmIaXmZ
                   label:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 608 Lovely Street
+                  address1: 20 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -613,16 +686,16 @@ paths:
                   country_iso: US
                   state_name: New York
                   owner:
-                    id: cust_UkLWZg9DAJ
+                    id: cust_uEKYihh2YK
                     type: customer
                     name:
-                - id: addr_EfhxLZ9ck8
+                - id: addr_uEQZgeQ2YK
                   label:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 609 Lovely Street
-                  address2: Northwest
+                  address1: 1 Lovely Street
+                  address2:
                   postal_code: '10118'
                   city: New York
                   phone: 555-555-0199
@@ -638,7 +711,7 @@ paths:
                   country_iso: US
                   state_name: New York
                   owner:
-                    id: cust_UkLWZg9DAJ
+                    id: cust_uEKYihh2YK
                     type: customer
                     name:
                 meta:
@@ -735,7 +808,7 @@ paths:
                 expires_at: '2026-01-16T12:00:00.000Z'
                 upload:
                   method: PUT
-                  url: http://www.example.com/rails/active_storage/disk/eyJfcmFpbHMiOnsiZGF0YSI6eyJrZXkiOiIwc3NuNW5kM3RneWtwcWJndXdybGprZjNwbjc4IiwiY29udGVudF90eXBlIjoiYXBwbGljYXRpb24vcGRmIiwiY29udGVudF9sZW5ndGgiOjQ4MjEwLCJjaGVja3N1bSI6IjVXMjhrY2ZxcDlLMGY1djRZN2VyUkE9PSIsInNlcnZpY2VfbmFtZSI6InRlc3QifSwiZXhwIjoiMjAyNi0wMS0xNVQxMjowNTowMC4wMDBaIiwicHVyIjoiYmxvYl90b2tlbiJ9fQ==--cee9c4f609156bda814bc7f4b04f309a54974432
+                  url: http://www.example.com/rails/active_storage/disk/eyJfcmFpbHMiOnsiZGF0YSI6eyJrZXkiOiJxODd6MXd4NHBnanQzNGhvNGQzZzB4dnB6aGx3IiwiY29udGVudF90eXBlIjoiYXBwbGljYXRpb24vcGRmIiwiY29udGVudF9sZW5ndGgiOjQ4MjEwLCJjaGVja3N1bSI6IjVXMjhrY2ZxcDlLMGY1djRZN2VyUkE9PSIsInNlcnZpY2VfbmFtZSI6InRlc3QifSwiZXhwIjoiMjAyNi0wMS0xNVQxMjowNTowMC4wMDBaIiwicHVyIjoiYmxvYl90b2tlbiJ9fQ==--945b52f01ec22cd5ab6f80ec78c0c64a0e59da57
                   headers:
                     Content-Type: application/pdf
               schema:
@@ -1073,7 +1146,7 @@ paths:
             application/json:
               example:
                 data:
-                - id: cart_UkLWZg9DAJ
+                - id: cart_AvSiZSs1ig
                   market_id: mkt_UkLWZg9DAJ
                   channel_id: ch_UkLWZg9DAJ
                   preferred_stock_location_id:
@@ -1082,8 +1155,8 @@ paths:
                   po_number_required: false
                   po_document_filename:
                   po_document_byte_size:
-                  number: cart_UkLWZg9DAJ
-                  token: ckMf2iQ6r5adLceTPfKVH9BP
+                  number: cart_AvSiZSs1ig
+                  token: cart_token_filled
                   email:
                   customer_note:
                   po_number:
@@ -1092,6 +1165,9 @@ paths:
                   total_quantity: 1
                   warnings: []
                   coupon_code:
+                  agent_name:
+                  sign_in_required: false
+                  payment_in_progress: false
                   item_total: '10.00'
                   display_item_total: "$10.00"
                   discount_total: '0.00'
@@ -1145,15 +1221,15 @@ paths:
                   discounts: []
                   fees: []
                   items:
-                  - id: li_UkLWZg9DAJ
-                    variant_id: variant_UkLWZg9DAJ
+                  - id: li_iH31RODfaj
+                    variant_id: variant_99NKM6FqgR
                     seller_id:
                     preorder: false
                     preorder_ships_at:
                     quantity: 1
                     currency: USD
-                    name: Product 463715
-                    slug: product-463715
+                    name: Denim Shirt
+                    slug: denim-shirt
                     options_text: ''
                     gift_card: false
                     price: '10.00'
@@ -1181,7 +1257,24 @@ paths:
                   fulfillments: []
                   billing_address:
                   shipping_address:
-                  payment_methods: []
+                  payment_methods:
+                  - id: pm_iKRumyDfaj
+                    name: Check
+                    description:
+                    type: check
+                    session_required: false
+                    source_required: false
+                    public_preferences: {}
+                    agent_payment_handlers: []
+                  - id: pm_9nC3XMFqgR
+                    name: Credit Card
+                    description:
+                    type: bogus
+                    session_required: true
+                    source_required: true
+                    public_preferences:
+                      dummy_key: PUBLICKEY123
+                    agent_payment_handlers: []
                   gift_card:
                   market:
                     id: mkt_UkLWZg9DAJ
@@ -1196,7 +1289,7 @@ paths:
                     - US
                     supported_locales:
                     - en
-                - id: cart_gbHJdmfrXB
+                - id: cart_FzIiJLGX8N
                   market_id: mkt_UkLWZg9DAJ
                   channel_id: ch_UkLWZg9DAJ
                   preferred_stock_location_id:
@@ -1205,8 +1298,8 @@ paths:
                   po_number_required: false
                   po_document_filename:
                   po_document_byte_size:
-                  number: cart_gbHJdmfrXB
-                  token: pvLw1ZWLLQNxh1uvSPUCdSmt
+                  number: cart_FzIiJLGX8N
+                  token: cart_token_other_filled
                   email:
                   customer_note:
                   po_number:
@@ -1215,6 +1308,9 @@ paths:
                   total_quantity: 1
                   warnings: []
                   coupon_code:
+                  agent_name:
+                  sign_in_required: false
+                  payment_in_progress: false
                   item_total: '10.00'
                   display_item_total: "$10.00"
                   discount_total: '0.00'
@@ -1268,15 +1364,15 @@ paths:
                   discounts: []
                   fees: []
                   items:
-                  - id: li_gbHJdmfrXB
-                    variant_id: variant_gbHJdmfrXB
+                  - id: li_8r8X4aR0I7
+                    variant_id: variant_DdUohfPsx3
                     seller_id:
                     preorder: false
                     preorder_ships_at:
                     quantity: 1
                     currency: USD
-                    name: Product 4642171
-                    slug: product-4642171
+                    name: Canvas Tote
+                    slug: canvas-tote
                     options_text: ''
                     gift_card: false
                     price: '10.00'
@@ -1304,7 +1400,24 @@ paths:
                   fulfillments: []
                   billing_address:
                   shipping_address:
-                  payment_methods: []
+                  payment_methods:
+                  - id: pm_iKRumyDfaj
+                    name: Check
+                    description:
+                    type: check
+                    session_required: false
+                    source_required: false
+                    public_preferences: {}
+                    agent_payment_handlers: []
+                  - id: pm_9nC3XMFqgR
+                    name: Credit Card
+                    description:
+                    type: bogus
+                    session_required: true
+                    source_required: true
+                    public_preferences:
+                      dummy_key: PUBLICKEY123
+                    agent_payment_handlers: []
                   gift_card:
                   market:
                     id: mkt_UkLWZg9DAJ
@@ -1414,7 +1527,7 @@ paths:
           content:
             application/json:
               example:
-                id: cart_UkLWZg9DAJ
+                id: cart_KBJ6jH5Q8Y
                 market_id: mkt_UkLWZg9DAJ
                 channel_id: ch_UkLWZg9DAJ
                 preferred_stock_location_id:
@@ -1423,7 +1536,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
-                number: cart_UkLWZg9DAJ
+                number: cart_KBJ6jH5Q8Y
                 token: jBrNbC8FSNyavqebdqu7e3uL
                 email:
                 customer_note:
@@ -1433,6 +1546,9 @@ paths:
                 total_quantity: 0
                 warnings: []
                 coupon_code:
+                agent_name:
+                sign_in_required: false
+                payment_in_progress: false
                 item_total: '0.00'
                 display_item_total: "$0.00"
                 discount_total: '0.00'
@@ -1481,7 +1597,24 @@ paths:
                 fulfillments: []
                 billing_address:
                 shipping_address:
-                payment_methods: []
+                payment_methods:
+                - id: pm_iKRumyDfaj
+                  name: Check
+                  description:
+                  type: check
+                  session_required: false
+                  source_required: false
+                  public_preferences: {}
+                  agent_payment_handlers: []
+                - id: pm_9nC3XMFqgR
+                  name: Credit Card
+                  description:
+                  type: bogus
+                  session_required: true
+                  source_required: true
+                  public_preferences:
+                    dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
                 gift_card:
                 market:
                   id: mkt_UkLWZg9DAJ
@@ -1577,7 +1710,7 @@ paths:
           content:
             application/json:
               example:
-                id: cart_UkLWZg9DAJ
+                id: cart_AvSiZSs1ig
                 market_id: mkt_UkLWZg9DAJ
                 channel_id: ch_UkLWZg9DAJ
                 preferred_stock_location_id:
@@ -1586,8 +1719,8 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
-                number: cart_UkLWZg9DAJ
-                token: HnnryvFFwjfx9P6ykByF4Gg2
+                number: cart_AvSiZSs1ig
+                token: cart_token_filled
                 email:
                 customer_note:
                 po_number:
@@ -1596,10 +1729,13 @@ paths:
                 total_quantity: 0
                 warnings:
                 - code: line_item_removed
-                  message: Product 468307 was removed because it was sold out
-                  line_item_id: li_UkLWZg9DAJ
-                  variant_id: variant_UkLWZg9DAJ
+                  message: Denim Shirt was removed because it was sold out
+                  line_item_id: li_iH31RODfaj
+                  variant_id: variant_99NKM6FqgR
                 coupon_code:
+                agent_name:
+                sign_in_required: false
+                payment_in_progress: false
                 item_total: '0.00'
                 display_item_total: "$0.00"
                 discount_total: '0.00'
@@ -1666,7 +1802,24 @@ paths:
                 fulfillments: []
                 billing_address:
                 shipping_address:
-                payment_methods: []
+                payment_methods:
+                - id: pm_iKRumyDfaj
+                  name: Check
+                  description:
+                  type: check
+                  session_required: false
+                  source_required: false
+                  public_preferences: {}
+                  agent_payment_handlers: []
+                - id: pm_9nC3XMFqgR
+                  name: Credit Card
+                  description:
+                  type: bogus
+                  session_required: true
+                  source_required: true
+                  public_preferences:
+                    dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
                 gift_card:
                 market:
                   id: mkt_UkLWZg9DAJ
@@ -1773,7 +1926,7 @@ paths:
           content:
             application/json:
               example:
-                id: cart_UkLWZg9DAJ
+                id: cart_AvSiZSs1ig
                 market_id: mkt_UkLWZg9DAJ
                 channel_id: ch_UkLWZg9DAJ
                 preferred_stock_location_id:
@@ -1782,8 +1935,8 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
-                number: cart_UkLWZg9DAJ
-                token: PMVmxRAiLqMivU5QgJqfpQMD
+                number: cart_AvSiZSs1ig
+                token: cart_token_filled
                 email:
                 customer_note: Leave at door
                 po_number:
@@ -1792,6 +1945,9 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
+                agent_name:
+                sign_in_required: false
+                payment_in_progress: false
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -1825,6 +1981,10 @@ paths:
                   step: address
                   field: email
                   message: Email address is required
+                - code: ship_address_required
+                  step: address
+                  field: ship_address
+                  message: Shipping address is required
                 - code: delivery_method_required
                   step: delivery
                   field: shipping_method
@@ -1841,15 +2001,15 @@ paths:
                 discounts: []
                 fees: []
                 items:
-                - id: li_UkLWZg9DAJ
-                  variant_id: variant_UkLWZg9DAJ
+                - id: li_iH31RODfaj
+                  variant_id: variant_99NKM6FqgR
                   seller_id:
                   preorder: false
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4703263
-                  slug: product-4703263
+                  name: Denim Shirt
+                  slug: denim-shirt
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -1877,7 +2037,24 @@ paths:
                 fulfillments: []
                 billing_address:
                 shipping_address:
-                payment_methods: []
+                payment_methods:
+                - id: pm_iKRumyDfaj
+                  name: Check
+                  description:
+                  type: check
+                  session_required: false
+                  source_required: false
+                  public_preferences: {}
+                  agent_payment_handlers: []
+                - id: pm_9nC3XMFqgR
+                  name: Credit Card
+                  description:
+                  type: bogus
+                  session_required: true
+                  source_required: true
+                  public_preferences:
+                    dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
                 gift_card:
                 market:
                   id: mkt_UkLWZg9DAJ
@@ -2011,7 +2188,7 @@ paths:
           content:
             application/json:
               example:
-                id: cart_UkLWZg9DAJ
+                id: cart_AvSiZSs1ig
                 market_id: mkt_UkLWZg9DAJ
                 channel_id: ch_UkLWZg9DAJ
                 preferred_stock_location_id:
@@ -2020,9 +2197,9 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
-                number: cart_UkLWZg9DAJ
-                token: rrGvkDXx3KcQVwLVk8XiVCVk
-                email: steve@tromp.com
+                number: cart_AvSiZSs1ig
+                token: cart_token_filled
+                email: shopper@example.com
                 customer_note:
                 po_number:
                 currency: USD
@@ -2030,6 +2207,9 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
+                agent_name:
+                sign_in_required: false
+                payment_in_progress: false
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -2076,15 +2256,15 @@ paths:
                 discounts: []
                 fees: []
                 items:
-                - id: li_UkLWZg9DAJ
-                  variant_id: variant_UkLWZg9DAJ
+                - id: li_iH31RODfaj
+                  variant_id: variant_99NKM6FqgR
                   seller_id:
                   preorder: false
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4738992
-                  slug: product-4738992
+                  name: Denim Shirt
+                  slug: denim-shirt
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -2111,12 +2291,12 @@ paths:
                   recipient:
                 fulfillments: []
                 billing_address:
-                  id: addr_gbHJdmfrXB
+                  id: addr_VZtDmIaXmZ
                   label:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 639 Lovely Street
+                  address1: 20 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -2133,16 +2313,16 @@ paths:
                   country_iso: US
                   state_name: New York
                   owner:
-                    id: cust_UkLWZg9DAJ
+                    id: cust_uEKYihh2YK
                     type: customer
                     name:
                 shipping_address:
-                  id: addr_UkLWZg9DAJ
+                  id: addr_Ej8qXHAhxL
                   label:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 638 Lovely Street
+                  address1: 10 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -2159,10 +2339,27 @@ paths:
                   country_iso: US
                   state_name: New York
                   owner:
-                    id: cust_UkLWZg9DAJ
+                    id: cust_uEKYihh2YK
                     type: customer
                     name:
-                payment_methods: []
+                payment_methods:
+                - id: pm_iKRumyDfaj
+                  name: Check
+                  description:
+                  type: check
+                  session_required: false
+                  source_required: false
+                  public_preferences: {}
+                  agent_payment_handlers: []
+                - id: pm_9nC3XMFqgR
+                  name: Credit Card
+                  description:
+                  type: bogus
+                  session_required: true
+                  source_required: true
+                  public_preferences:
+                    dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
                 gift_card:
                 market:
                   id: mkt_UkLWZg9DAJ
@@ -2199,6 +2396,218 @@ paths:
                   message: You are not authorized to access this page.
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v3/store/carts/{cart_id}/token":
+    patch:
+      summary: Replace the cart token
+      operationId: carts_token_update
+      tags:
+      - Carts
+      security:
+      - api_key: []
+      description: |
+        Replaces a guest cart's token and returns the cart with the new one. Call it when a buyer
+        takes over a cart someone else built, such as when they continue from a shopping agent's
+        checkout link: whoever holds the old token loses access to the cart and to the order it
+        becomes. Requires the current token (x-spree-token).
+
+        Send an Idempotency-Key to make the call safe to retry: if the answer is lost, the same
+        request with the same key, publishable key and old token returns the same new token for
+        24 hours. Without that key, the old token is refused once it has been replaced.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          const cart = await client.carts.rotateToken('cart_abc123', {
+            spreeToken: '<cart-token>',
+            // Reuse this key when retrying: the retry gets the same new token
+            idempotencyKey: '<idempotency-key>',
+          })
+
+          // cart.token is the new token; the old one no longer opens the cart
+      x-spree-sdk-call: client.carts.rotateToken
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: true
+        description: Current cart token
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: false
+        description: Unique key for request idempotency. A retry with the same key
+          gets the same new token.
+        schema:
+          type: string
+      - name: cart_id
+        in: path
+        required: true
+        description: Cart prefixed ID
+        schema:
+          type: string
+      responses:
+        '200':
+          description: token replaced
+          content:
+            application/json:
+              example:
+                id: cart_AvSiZSs1ig
+                market_id: mkt_UkLWZg9DAJ
+                channel_id: ch_UkLWZg9DAJ
+                preferred_stock_location_id:
+                company_id:
+                company_name:
+                po_number_required: false
+                po_document_filename:
+                po_document_byte_size:
+                number: cart_AvSiZSs1ig
+                token: s1YJgwon8ycMUG9EDDHXECs8
+                email:
+                customer_note:
+                po_number:
+                currency: USD
+                locale: en
+                total_quantity: 1
+                warnings: []
+                coupon_code:
+                agent_name:
+                sign_in_required: false
+                payment_in_progress: false
+                item_total: '10.00'
+                display_item_total: "$10.00"
+                discount_total: '0.00'
+                display_discount_total: "$0.00"
+                tax_total: '0.00'
+                display_tax_total: "$0.00"
+                included_tax_total: '0.00'
+                display_included_tax_total: "$0.00"
+                additional_tax_total: '0.00'
+                display_additional_tax_total: "$0.00"
+                delivery_total: '0.00'
+                display_delivery_total: "$0.00"
+                fee_total: '0.00'
+                display_fee_total: "$0.00"
+                gift_card_total: '0.00'
+                display_gift_card_total: "$0.00"
+                store_credit_total: '0.00'
+                display_store_credit_total: "$0.00"
+                total: '10.00'
+                display_total: "$10.00"
+                amount_due: '10.00'
+                display_amount_due: "$10.00"
+                covered_by_store_credit: false
+                payments: []
+                adjustment_total: '0.00'
+                display_adjustment_total: "$0.00"
+                current_step: address
+                completed_steps: []
+                requirements:
+                - code: email_required
+                  step: address
+                  field: email
+                  message: Email address is required
+                - code: ship_address_required
+                  step: address
+                  field: ship_address
+                  message: Shipping address is required
+                - code: delivery_method_required
+                  step: delivery
+                  field: shipping_method
+                  message: Select a delivery method for all fulfillments
+                - code: payment_required
+                  step: payment
+                  field: payment
+                  message: Add a payment method
+                order_minimum:
+                order_minimum_shortfall:
+                below_order_minimum: false
+                freight_summary:
+                shipping_eq_billing_address: false
+                discounts: []
+                fees: []
+                items:
+                - id: li_iH31RODfaj
+                  variant_id: variant_99NKM6FqgR
+                  seller_id:
+                  preorder: false
+                  preorder_ships_at:
+                  quantity: 1
+                  currency: USD
+                  name: Denim Shirt
+                  slug: denim-shirt
+                  options_text: ''
+                  gift_card: false
+                  price: '10.00'
+                  display_price: "$10.00"
+                  total: '10.00'
+                  display_total: "$10.00"
+                  adjustment_total: '0.00'
+                  display_adjustment_total: "$0.00"
+                  additional_tax_total: '0.00'
+                  display_additional_tax_total: "$0.00"
+                  included_tax_total: '0.00'
+                  display_included_tax_total: "$0.00"
+                  discount_total: '0.00'
+                  display_discount_total: "$0.00"
+                  pre_tax_amount: '10.00'
+                  display_pre_tax_amount: "$10.00"
+                  discounted_amount: '10.00'
+                  display_discounted_amount: "$10.00"
+                  display_compare_at_amount: "$0.00"
+                  compare_at_amount:
+                  thumbnail_url:
+                  option_values: []
+                  digital_links: []
+                  recipient:
+                fulfillments: []
+                billing_address:
+                shipping_address:
+                payment_methods:
+                - id: pm_iKRumyDfaj
+                  name: Check
+                  description:
+                  type: check
+                  session_required: false
+                  source_required: false
+                  public_preferences: {}
+                  agent_payment_handlers: []
+                - id: pm_9nC3XMFqgR
+                  name: Credit Card
+                  description:
+                  type: bogus
+                  session_required: true
+                  source_required: true
+                  public_preferences:
+                    dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
+                gift_card:
+                market:
+                  id: mkt_UkLWZg9DAJ
+                  name: United States
+                  currency: USD
+                  default_locale: en
+                  tax_inclusive: false
+                  default: true
+                  country_codes:
+                  - US
+                  country_isos:
+                  - US
+                  supported_locales:
+                  - en
+              schema:
+                "$ref": "#/components/schemas/Cart"
   "/api/v3/store/carts/{id}/complete":
     post:
       summary: Complete cart
@@ -2256,19 +2665,19 @@ paths:
           content:
             application/json:
               example:
-                id: or_UkLWZg9DAJ
+                id: or_voh8JGvmzD
                 market_id: mkt_UkLWZg9DAJ
                 withdrawal_period_ends_at:
                 within_withdrawal_period: true
                 shipping_eq_billing_address: false
-                cart_id: cart_UkLWZg9DAJ
+                cart_id: cart_pshSwXklVe
                 channel_id: ch_UkLWZg9DAJ
                 company_id:
                 company_name:
                 po_document_filename:
                 po_document_byte_size:
                 number: R1001
-                email: marvel@bruen.com
+                email: shopper@example.com
                 customer_note:
                 po_number:
                 currency: USD
@@ -2302,18 +2711,18 @@ paths:
                 display_amount_due: "$20.00"
                 covered_by_store_credit: false
                 payments:
-                - id: py_UkLWZg9DAJ
-                  payment_method_id: pm_UkLWZg9DAJ
-                  response_code: BGS-518d4ef9738e
+                - id: py_IJXeN2vBlc
+                  payment_method_id: pm_iKRumyDfaj
+                  response_code: BGS-cart
                   number: R1001-P1
                   status: completed
                   failure_category:
                   amount: '20.00'
                   display_amount: "$20.00"
                   source_type: credit_card
-                  source_id: card_UkLWZg9DAJ
+                  source_id: card_IJXeN2vBlc
                   source:
-                    id: card_UkLWZg9DAJ
+                    id: card_IJXeN2vBlc
                     brand: visa
                     last4: '1111'
                     month: 12
@@ -2322,30 +2731,31 @@ paths:
                     default: false
                     gateway_payment_profile_id:
                     wallet_type:
-                    payment_method_id: pm_gbHJdmfrXB
+                    payment_method_id: pm_9nC3XMFqgR
                   payment_method:
-                    id: pm_UkLWZg9DAJ
-                    name: Check 23
+                    id: pm_iKRumyDfaj
+                    name: Check
                     description:
                     type: check
                     session_required: false
                     source_required: false
                     public_preferences: {}
+                    agent_payment_handlers: []
                 adjustment_total: '0.00'
                 display_adjustment_total: "$0.00"
                 discounts: []
                 manual_discounts: []
                 fees: []
                 items:
-                - id: li_gbHJdmfrXB
-                  variant_id: variant_UkLWZg9DAJ
+                - id: li_6VdlM9LgxZ
+                  variant_id: variant_uLRShq2YK1
                   seller_id:
                   preorder: false
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4774794
-                  slug: product-4774794
+                  name: Denim Jacket
+                  slug: denim-jacket
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -2372,12 +2782,12 @@ paths:
                   recipient:
                   gift_cards: []
                 fulfillments:
-                - id: ful_gbHJdmfrXB
+                - id: ful_voh8JGvmzD
                   number: R1001-F1
                   tracking:
                   tracking_url:
                   pickup_point_data:
-                  selected_delivery_rate_id: dr_gbHJdmfrXB
+                  selected_delivery_rate_id: dr_voh8JGvmzD
                   unpriced: false
                   cost: '10.00'
                   display_cost: "$10.00"
@@ -2396,22 +2806,22 @@ paths:
                   fulfilled_at:
                   delivered_at:
                   items:
-                  - item_id: li_gbHJdmfrXB
-                    variant_id: variant_UkLWZg9DAJ
+                  - item_id: li_6VdlM9LgxZ
+                    variant_id: variant_uLRShq2YK1
                     quantity: 1
                   deliveries: []
                   delivery_method:
-                    id: dm_UkLWZg9DAJ
-                    name: UPS Ground 275
-                    code: UPS_GROUND_293
+                    id: dm_ODR0XwJLhN
+                    name: UPS
+                    code: ups
                     estimated_transit_business_days_min:
                     estimated_transit_business_days_max:
                     digital: false
                     pickup: false
                     pickup_point: false
                   stock_location:
-                    id: sloc_UkLWZg9DAJ
-                    name: Deangelo Prosacco
+                    id: sloc_xrEzu6oCpe
+                    name: Warehouse
                     address1: 1600 Pennsylvania Ave NW
                     city: Washington
                     zipcode: '20500'
@@ -2425,9 +2835,9 @@ paths:
                     pickup_instructions:
                   pickup_location:
                   delivery_rates:
-                  - id: dr_gbHJdmfrXB
-                    delivery_method_id: dm_UkLWZg9DAJ
-                    name: UPS Ground 275
+                  - id: dr_voh8JGvmzD
+                    delivery_method_id: dm_ODR0XwJLhN
+                    name: UPS
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -2445,21 +2855,21 @@ paths:
                     display_included_tax_total: "$0.00"
                     display_tax_total: "$0.00"
                     delivery_method:
-                      id: dm_UkLWZg9DAJ
-                      name: UPS Ground 275
-                      code: UPS_GROUND_293
+                      id: dm_ODR0XwJLhN
+                      name: UPS
+                      code: ups
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
                       pickup: false
                       pickup_point: false
                 billing_address:
-                  id: addr_uw2YK1rnl0
+                  id: addr_uEQZgeQ2YK
                   label:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 647 Lovely Street
+                  address1: 8187 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -2477,12 +2887,12 @@ paths:
                   state_name: New York
                   owner:
                 shipping_address:
-                  id: addr_OIJLhNcSbf
+                  id: addr_OtzFBEcJLh
                   label:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 646 Lovely Street
+                  address1: 5674 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -2522,8 +2932,8 @@ paths:
               example:
                 error:
                   code: cart_cannot_complete
-                  message: Email address is required, Select a delivery method for
-                    all fulfillments, Add a payment method
+                  message: Email address is required, Shipping address is required,
+                    Select a delivery method for all fulfillments, Add a payment method
                   details:
                     code: validation_failed
                     errors:
@@ -2531,6 +2941,10 @@ paths:
                       step: address
                       field: email
                       message: Email address is required
+                    - code: ship_address_required
+                      step: address
+                      field: ship_address
+                      message: Shipping address is required
                     - code: delivery_method_required
                       step: delivery
                       field: delivery_method
@@ -2607,7 +3021,7 @@ paths:
           content:
             application/json:
               example:
-                id: cart_UkLWZg9DAJ
+                id: cart_AvSiZSs1ig
                 market_id: mkt_UkLWZg9DAJ
                 channel_id: ch_UkLWZg9DAJ
                 preferred_stock_location_id:
@@ -2616,8 +3030,8 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
-                number: cart_UkLWZg9DAJ
-                token: x1oKZCt9usDGTWQZZQiL1XQ1
+                number: cart_AvSiZSs1ig
+                token: cart_token_filled
                 email:
                 customer_note:
                 po_number:
@@ -2628,6 +3042,9 @@ paths:
                 - code: coupon_code_not_eligible
                   message: This coupon code can't be applied to orders less than $1,000,000.00.
                 coupon_code: big50
+                agent_name:
+                sign_in_required: false
+                payment_in_progress: false
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -2661,6 +3078,10 @@ paths:
                   step: address
                   field: email
                   message: Email address is required
+                - code: ship_address_required
+                  step: address
+                  field: ship_address
+                  message: Shipping address is required
                 - code: delivery_method_required
                   step: delivery
                   field: shipping_method
@@ -2677,15 +3098,15 @@ paths:
                 discounts: []
                 fees: []
                 items:
-                - id: li_UkLWZg9DAJ
-                  variant_id: variant_UkLWZg9DAJ
+                - id: li_iH31RODfaj
+                  variant_id: variant_99NKM6FqgR
                   seller_id:
                   preorder: false
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 5172614
-                  slug: product-5172614
+                  name: Candlestick
+                  slug: candlestick
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -2713,7 +3134,24 @@ paths:
                 fulfillments: []
                 billing_address:
                 shipping_address:
-                payment_methods: []
+                payment_methods:
+                - id: pm_iKRumyDfaj
+                  name: Check
+                  description:
+                  type: check
+                  session_required: false
+                  source_required: false
+                  public_preferences: {}
+                  agent_payment_handlers: []
+                - id: pm_9nC3XMFqgR
+                  name: Credit Card
+                  description:
+                  type: bogus
+                  session_required: true
+                  source_required: true
+                  public_preferences:
+                    dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
                 gift_card:
                 market:
                   id: mkt_UkLWZg9DAJ
@@ -2810,7 +3248,7 @@ paths:
           content:
             application/json:
               example:
-                id: cart_UkLWZg9DAJ
+                id: cart_AvSiZSs1ig
                 market_id: mkt_UkLWZg9DAJ
                 channel_id: ch_UkLWZg9DAJ
                 preferred_stock_location_id:
@@ -2819,8 +3257,8 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
-                number: cart_UkLWZg9DAJ
-                token: gvr8TwNVJpxWf27uUHDj5Lj4
+                number: cart_AvSiZSs1ig
+                token: cart_token_filled
                 email:
                 customer_note:
                 po_number:
@@ -2829,6 +3267,9 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
+                agent_name:
+                sign_in_required: false
+                payment_in_progress: false
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -2862,6 +3303,10 @@ paths:
                   step: address
                   field: email
                   message: Email address is required
+                - code: ship_address_required
+                  step: address
+                  field: ship_address
+                  message: Shipping address is required
                 - code: delivery_method_required
                   step: delivery
                   field: shipping_method
@@ -2878,15 +3323,15 @@ paths:
                 discounts: []
                 fees: []
                 items:
-                - id: li_UkLWZg9DAJ
-                  variant_id: variant_UkLWZg9DAJ
+                - id: li_iH31RODfaj
+                  variant_id: variant_99NKM6FqgR
                   seller_id:
                   preorder: false
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 5193461
-                  slug: product-5193461
+                  name: Candlestick
+                  slug: candlestick
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -2914,7 +3359,24 @@ paths:
                 fulfillments: []
                 billing_address:
                 shipping_address:
-                payment_methods: []
+                payment_methods:
+                - id: pm_iKRumyDfaj
+                  name: Check
+                  description:
+                  type: check
+                  session_required: false
+                  source_required: false
+                  public_preferences: {}
+                  agent_payment_handlers: []
+                - id: pm_9nC3XMFqgR
+                  name: Credit Card
+                  description:
+                  type: bogus
+                  session_required: true
+                  source_required: true
+                  public_preferences:
+                    dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
                 gift_card:
                 market:
                   id: mkt_UkLWZg9DAJ
@@ -3011,7 +3473,7 @@ paths:
           content:
             application/json:
               example:
-                id: cart_UkLWZg9DAJ
+                id: cart_AvSiZSs1ig
                 market_id: mkt_UkLWZg9DAJ
                 channel_id: ch_UkLWZg9DAJ
                 preferred_stock_location_id:
@@ -3020,9 +3482,9 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
-                number: cart_UkLWZg9DAJ
-                token: KLLfFWg9T6dGonBb65hHjaZr
-                email: donya@jacobsonkunze.biz
+                number: cart_AvSiZSs1ig
+                token: cart_token_filled
+                email: shopper@example.com
                 customer_note:
                 po_number:
                 currency: USD
@@ -3030,6 +3492,9 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
+                agent_name:
+                sign_in_required: false
+                payment_in_progress: false
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -3073,15 +3538,15 @@ paths:
                 discounts: []
                 fees: []
                 items:
-                - id: li_UkLWZg9DAJ
-                  variant_id: variant_UkLWZg9DAJ
+                - id: li_iH31RODfaj
+                  variant_id: variant_99NKM6FqgR
                   seller_id:
                   preorder: false
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 5228182
-                  slug: product-5228182
+                  name: Candlestick
+                  slug: candlestick
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -3107,12 +3572,12 @@ paths:
                   digital_links: []
                   recipient:
                 fulfillments:
-                - id: ful_UkLWZg9DAJ
-                  number: cart_UkLWZg9DAJ-F1
+                - id: ful_voh8JGvmzD
+                  number: cart_AvSiZSs1ig-F1
                   tracking:
                   tracking_url:
                   pickup_point_data:
-                  selected_delivery_rate_id: dr_gbHJdmfrXB
+                  selected_delivery_rate_id: dr_seWmUJg8ja
                   unpriced: false
                   cost: '10.00'
                   display_cost: "$10.00"
@@ -3131,22 +3596,22 @@ paths:
                   fulfilled_at:
                   delivered_at:
                   items:
-                  - item_id: li_UkLWZg9DAJ
-                    variant_id: variant_UkLWZg9DAJ
+                  - item_id: li_iH31RODfaj
+                    variant_id: variant_99NKM6FqgR
                     quantity: 1
                   deliveries: []
                   delivery_method:
-                    id: dm_UkLWZg9DAJ
-                    name: UPS Ground 302
-                    code: UPS_GROUND_321
+                    id: dm_ODR0XwJLhN
+                    name: UPS
+                    code: ups
                     estimated_transit_business_days_min:
                     estimated_transit_business_days_max:
                     digital: false
                     pickup: false
                     pickup_point: false
                   stock_location:
-                    id: sloc_UkLWZg9DAJ
-                    name: Monnie O'Keefe
+                    id: sloc_xrEzu6oCpe
+                    name: Warehouse
                     address1: 1600 Pennsylvania Ave NW
                     city: Washington
                     zipcode: '20500'
@@ -3160,9 +3625,9 @@ paths:
                     pickup_instructions:
                   pickup_location:
                   delivery_rates:
-                  - id: dr_gbHJdmfrXB
-                    delivery_method_id: dm_UkLWZg9DAJ
-                    name: UPS Ground 302
+                  - id: dr_seWmUJg8ja
+                    delivery_method_id: dm_ODR0XwJLhN
+                    name: UPS
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -3180,9 +3645,93 @@ paths:
                     display_included_tax_total: "$0.00"
                     display_tax_total: "$0.00"
                     delivery_method:
-                      id: dm_UkLWZg9DAJ
-                      name: UPS Ground 302
-                      code: UPS_GROUND_321
+                      id: dm_ODR0XwJLhN
+                      name: UPS
+                      code: ups
+                      estimated_transit_business_days_min:
+                      estimated_transit_business_days_max:
+                      digital: false
+                      pickup: false
+                      pickup_point: false
+                  - id: dr_GpHJE35Ucn
+                    delivery_method_id: dm_RScqBHeNhr
+                    name: FedEx
+                    selected: false
+                    cost: '10.00'
+                    total: '10.00'
+                    additional_tax_total: '0.00'
+                    included_tax_total: '0.00'
+                    tax_total: '0.00'
+                    carrier:
+                    service_level:
+                    estimated_delivery_date:
+                    unpriced: false
+                    freight_summary:
+                    display_cost: "$10.00"
+                    display_total: "$10.00"
+                    display_additional_tax_total: "$0.00"
+                    display_included_tax_total: "$0.00"
+                    display_tax_total: "$0.00"
+                    delivery_method:
+                      id: dm_RScqBHeNhr
+                      name: FedEx
+                      code: fedex
+                      estimated_transit_business_days_min:
+                      estimated_transit_business_days_max:
+                      digital: false
+                      pickup: false
+                      pickup_point: false
+                  - id: dr_RgToptbeNh
+                    delivery_method_id: dm_qhrJbJ31JY
+                    name: DHL
+                    selected: false
+                    cost: '10.00'
+                    total: '10.00'
+                    additional_tax_total: '0.00'
+                    included_tax_total: '0.00'
+                    tax_total: '0.00'
+                    carrier:
+                    service_level:
+                    estimated_delivery_date:
+                    unpriced: false
+                    freight_summary:
+                    display_cost: "$10.00"
+                    display_total: "$10.00"
+                    display_additional_tax_total: "$0.00"
+                    display_included_tax_total: "$0.00"
+                    display_tax_total: "$0.00"
+                    delivery_method:
+                      id: dm_qhrJbJ31JY
+                      name: DHL
+                      code: dhl
+                      estimated_transit_business_days_min:
+                      estimated_transit_business_days_max:
+                      digital: false
+                      pickup: false
+                      pickup_point: false
+                  - id: dr_LKXtB08pHO
+                    delivery_method_id: dm_JpDx7oaEBg
+                    name: UPS Ground 1
+                    selected: false
+                    cost: '10.00'
+                    total: '10.00'
+                    additional_tax_total: '0.00'
+                    included_tax_total: '0.00'
+                    tax_total: '0.00'
+                    carrier:
+                    service_level:
+                    estimated_delivery_date:
+                    unpriced: false
+                    freight_summary:
+                    display_cost: "$10.00"
+                    display_total: "$10.00"
+                    display_additional_tax_total: "$0.00"
+                    display_included_tax_total: "$0.00"
+                    display_tax_total: "$0.00"
+                    delivery_method:
+                      id: dm_JpDx7oaEBg
+                      name: UPS Ground 1
+                      code:
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
@@ -3190,12 +3739,12 @@ paths:
                       pickup_point: false
                 billing_address:
                 shipping_address:
-                  id: addr_EfhxLZ9ck8
+                  id: addr_55Oih8QZnC
                   label:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 783 Lovely Street
+                  address1: 2570 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -3212,7 +3761,24 @@ paths:
                   country_iso: US
                   state_name: New York
                   owner:
-                payment_methods: []
+                payment_methods:
+                - id: pm_iKRumyDfaj
+                  name: Check
+                  description:
+                  type: check
+                  session_required: false
+                  source_required: false
+                  public_preferences: {}
+                  agent_payment_handlers: []
+                - id: pm_9nC3XMFqgR
+                  name: Credit Card
+                  description:
+                  type: bogus
+                  session_required: true
+                  source_required: true
+                  public_preferences:
+                    dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
                 gift_card:
                 market:
                   id: mkt_UkLWZg9DAJ
@@ -3312,7 +3878,7 @@ paths:
           content:
             application/json:
               example:
-                id: cart_UkLWZg9DAJ
+                id: cart_AvSiZSs1ig
                 market_id: mkt_UkLWZg9DAJ
                 channel_id: ch_UkLWZg9DAJ
                 preferred_stock_location_id:
@@ -3321,8 +3887,8 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
-                number: cart_UkLWZg9DAJ
-                token: nZjAPYSKrNaHf2ZVT6eZfNJV
+                number: cart_AvSiZSs1ig
+                token: cart_token_filled
                 email:
                 customer_note:
                 po_number:
@@ -3331,6 +3897,9 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
+                agent_name:
+                sign_in_required: false
+                payment_in_progress: false
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -3355,10 +3924,10 @@ paths:
                 display_amount_due: "$0.00"
                 covered_by_store_credit: true
                 payments:
-                - id: py_UkLWZg9DAJ
-                  payment_method_id: pm_UkLWZg9DAJ
+                - id: py_mlhqtuBx3n
+                  payment_method_id: pm_xpZKFpoCpe
                   response_code: 1-SC-20260115120000000000
-                  number: cart_UkLWZg9DAJ-P1
+                  number: cart_AvSiZSs1ig-P1
                   status: checkout
                   failure_category:
                   amount: '10.00'
@@ -3375,13 +3944,14 @@ paths:
                     display_amount_remaining: "$10.00"
                     currency: USD
                   payment_method:
-                    id: pm_UkLWZg9DAJ
+                    id: pm_xpZKFpoCpe
                     name: Store Credit
                     description:
                     type: store_credit
                     session_required: false
                     source_required: true
                     public_preferences: {}
+                    agent_payment_handlers: []
                 adjustment_total: '0.00'
                 display_adjustment_total: "$0.00"
                 current_step: address
@@ -3391,6 +3961,10 @@ paths:
                   step: address
                   field: email
                   message: Email address is required
+                - code: ship_address_required
+                  step: address
+                  field: ship_address
+                  message: Shipping address is required
                 - code: delivery_method_required
                   step: delivery
                   field: shipping_method
@@ -3403,15 +3977,15 @@ paths:
                 discounts: []
                 fees: []
                 items:
-                - id: li_UkLWZg9DAJ
-                  variant_id: variant_UkLWZg9DAJ
+                - id: li_iH31RODfaj
+                  variant_id: variant_99NKM6FqgR
                   seller_id:
                   preorder: false
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 5255702
-                  slug: product-5255702
+                  name: Candlestick
+                  slug: candlestick
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -3560,7 +4134,7 @@ paths:
           content:
             application/json:
               example:
-                id: cart_UkLWZg9DAJ
+                id: cart_AvSiZSs1ig
                 market_id: mkt_UkLWZg9DAJ
                 channel_id: ch_UkLWZg9DAJ
                 preferred_stock_location_id:
@@ -3569,8 +4143,8 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
-                number: cart_UkLWZg9DAJ
-                token: Wgq8NrLX3TUQLroJRYWFdQd5
+                number: cart_AvSiZSs1ig
+                token: cart_token_filled
                 email:
                 customer_note:
                 po_number:
@@ -3579,6 +4153,9 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
+                agent_name:
+                sign_in_required: false
+                payment_in_progress: false
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -3603,10 +4180,10 @@ paths:
                 display_amount_due: "$10.00"
                 covered_by_store_credit: false
                 payments:
-                - id: py_UkLWZg9DAJ
-                  payment_method_id: pm_UkLWZg9DAJ
+                - id: py_mlhqtuBx3n
+                  payment_method_id: pm_xpZKFpoCpe
                   response_code: 1-SC-20260115120000000000
-                  number: cart_UkLWZg9DAJ-P1
+                  number: cart_AvSiZSs1ig-P1
                   status: invalid
                   failure_category:
                   amount: '10.00'
@@ -3623,13 +4200,14 @@ paths:
                     display_amount_remaining: "$10.00"
                     currency: USD
                   payment_method:
-                    id: pm_UkLWZg9DAJ
+                    id: pm_xpZKFpoCpe
                     name: Store Credit
                     description:
                     type: store_credit
                     session_required: false
                     source_required: true
                     public_preferences: {}
+                    agent_payment_handlers: []
                 adjustment_total: '0.00'
                 display_adjustment_total: "$0.00"
                 current_step: address
@@ -3639,6 +4217,10 @@ paths:
                   step: address
                   field: email
                   message: Email address is required
+                - code: ship_address_required
+                  step: address
+                  field: ship_address
+                  message: Shipping address is required
                 - code: delivery_method_required
                   step: delivery
                   field: shipping_method
@@ -3655,15 +4237,15 @@ paths:
                 discounts: []
                 fees: []
                 items:
-                - id: li_UkLWZg9DAJ
-                  variant_id: variant_UkLWZg9DAJ
+                - id: li_iH31RODfaj
+                  variant_id: variant_99NKM6FqgR
                   seller_id:
                   preorder: false
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 5309569
-                  slug: product-5309569
+                  name: Candlestick
+                  slug: candlestick
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -3691,7 +4273,24 @@ paths:
                 fulfillments: []
                 billing_address:
                 shipping_address:
-                payment_methods: []
+                payment_methods:
+                - id: pm_iKRumyDfaj
+                  name: Check
+                  description:
+                  type: check
+                  session_required: false
+                  source_required: false
+                  public_preferences: {}
+                  agent_payment_handlers: []
+                - id: pm_9nC3XMFqgR
+                  name: Credit Card
+                  description:
+                  type: bogus
+                  session_required: true
+                  source_required: true
+                  public_preferences:
+                    dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
                 gift_card:
                 market:
                   id: mkt_UkLWZg9DAJ
@@ -3782,7 +4381,7 @@ paths:
           content:
             application/json:
               example:
-                id: cart_UkLWZg9DAJ
+                id: cart_LYd8ERpHOn
                 market_id: mkt_UkLWZg9DAJ
                 channel_id: ch_UkLWZg9DAJ
                 preferred_stock_location_id:
@@ -3791,22 +4390,19 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
-                number: cart_UkLWZg9DAJ
-                token: d12LXVnL3KtzGjXePqRawnPc
+                number: cart_LYd8ERpHOn
+                token: cart_token_empty
                 email:
                 customer_note:
                 po_number:
                 currency: USD
                 locale: en
                 total_quantity: 2
-                warnings:
-                - code: delivery_unavailable
-                  message: Product 53763 cannot be delivered to the selected address
-                  line_item_id: li_UkLWZg9DAJ
-                - code: delivery_unavailable
-                  message: Product 538298 cannot be delivered to the selected address
-                  line_item_id: li_gbHJdmfrXB
+                warnings: []
                 coupon_code:
+                agent_name:
+                sign_in_required: false
+                payment_in_progress: false
                 item_total: '29.99'
                 display_item_total: "$29.99"
                 discount_total: '0.00'
@@ -3840,6 +4436,10 @@ paths:
                   step: address
                   field: email
                   message: Email address is required
+                - code: ship_address_required
+                  step: address
+                  field: ship_address
+                  message: Shipping address is required
                 - code: delivery_method_required
                   step: delivery
                   field: shipping_method
@@ -3856,15 +4456,15 @@ paths:
                 discounts: []
                 fees: []
                 items:
-                - id: li_UkLWZg9DAJ
-                  variant_id: variant_UkLWZg9DAJ
+                - id: li_6VdlM9LgxZ
+                  variant_id: variant_AWVQ8Fs1ig
                   seller_id:
                   preorder: false
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 53763
-                  slug: product-53763
+                  name: Shirt
+                  slug: shirt
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -3889,15 +4489,15 @@ paths:
                   option_values: []
                   digital_links: []
                   recipient:
-                - id: li_gbHJdmfrXB
-                  variant_id: variant_gbHJdmfrXB
+                - id: li_ARWIHh9s1i
+                  variant_id: variant_FLVApruGX8
                   seller_id:
                   preorder: false
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 538298
-                  slug: product-538298
+                  name: Wool Scarf
+                  slug: wool-scarf
                   options_text: ''
                   gift_card: false
                   price: '19.99'
@@ -3925,7 +4525,24 @@ paths:
                 fulfillments: []
                 billing_address:
                 shipping_address:
-                payment_methods: []
+                payment_methods:
+                - id: pm_iKRumyDfaj
+                  name: Check
+                  description:
+                  type: check
+                  session_required: false
+                  source_required: false
+                  public_preferences: {}
+                  agent_payment_handlers: []
+                - id: pm_9nC3XMFqgR
+                  name: Credit Card
+                  description:
+                  type: bogus
+                  session_required: true
+                  source_required: true
+                  public_preferences:
+                    dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
                 gift_card:
                 market:
                   id: mkt_UkLWZg9DAJ
@@ -4041,7 +4658,7 @@ paths:
           content:
             application/json:
               example:
-                id: cart_UkLWZg9DAJ
+                id: cart_LYd8ERpHOn
                 market_id: mkt_UkLWZg9DAJ
                 channel_id: ch_UkLWZg9DAJ
                 preferred_stock_location_id:
@@ -4050,8 +4667,8 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
-                number: cart_UkLWZg9DAJ
-                token: Yq5XuZqq7KS7y7n2dMsChnZM
+                number: cart_LYd8ERpHOn
+                token: cart_token_empty
                 email:
                 customer_note:
                 po_number:
@@ -4061,9 +4678,12 @@ paths:
                 warnings:
                 - code: purchase_limit_exceeded
                   message: Quantity You can order at most 10 of this item.
-                  variant_id: variant_UkLWZg9DAJ
+                  variant_id: variant_AWVQ8Fs1ig
                   item_index: 0
                 coupon_code:
+                agent_name:
+                sign_in_required: false
+                payment_in_progress: false
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -4097,6 +4717,10 @@ paths:
                   step: address
                   field: email
                   message: Email address is required
+                - code: ship_address_required
+                  step: address
+                  field: ship_address
+                  message: Shipping address is required
                 - code: delivery_method_required
                   step: delivery
                   field: shipping_method
@@ -4113,15 +4737,15 @@ paths:
                 discounts: []
                 fees: []
                 items:
-                - id: li_UkLWZg9DAJ
-                  variant_id: variant_UkLWZg9DAJ
+                - id: li_6VdlM9LgxZ
+                  variant_id: variant_AWVQ8Fs1ig
                   seller_id:
                   preorder: false
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 5459165
-                  slug: product-5459165
+                  name: Shirt
+                  slug: shirt
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -4149,7 +4773,24 @@ paths:
                 fulfillments: []
                 billing_address:
                 shipping_address:
-                payment_methods: []
+                payment_methods:
+                - id: pm_iKRumyDfaj
+                  name: Check
+                  description:
+                  type: check
+                  session_required: false
+                  source_required: false
+                  public_preferences: {}
+                  agent_payment_handlers: []
+                - id: pm_9nC3XMFqgR
+                  name: Credit Card
+                  description:
+                  type: bogus
+                  session_required: true
+                  source_required: true
+                  public_preferences:
+                    dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
                 gift_card:
                 market:
                   id: mkt_UkLWZg9DAJ
@@ -4231,7 +4872,7 @@ paths:
           content:
             application/json:
               example:
-                id: cart_UkLWZg9DAJ
+                id: cart_LYd8ERpHOn
                 market_id: mkt_UkLWZg9DAJ
                 channel_id: ch_UkLWZg9DAJ
                 preferred_stock_location_id:
@@ -4240,8 +4881,8 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
-                number: cart_UkLWZg9DAJ
-                token: arTvbVzmU1krWKLbRnWDZ3cL
+                number: cart_LYd8ERpHOn
+                token: cart_token_empty
                 email:
                 customer_note:
                 po_number:
@@ -4250,6 +4891,9 @@ paths:
                 total_quantity: 0
                 warnings: []
                 coupon_code:
+                agent_name:
+                sign_in_required: false
+                payment_in_progress: false
                 item_total: '0.00'
                 display_item_total: "$0.00"
                 discount_total: '0.00'
@@ -4298,7 +4942,24 @@ paths:
                 fulfillments: []
                 billing_address:
                 shipping_address:
-                payment_methods: []
+                payment_methods:
+                - id: pm_iKRumyDfaj
+                  name: Check
+                  description:
+                  type: check
+                  session_required: false
+                  source_required: false
+                  public_preferences: {}
+                  agent_payment_handlers: []
+                - id: pm_9nC3XMFqgR
+                  name: Credit Card
+                  description:
+                  type: bogus
+                  session_required: true
+                  source_required: true
+                  public_preferences:
+                    dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
                 gift_card:
                 market:
                   id: mkt_UkLWZg9DAJ
@@ -4399,24 +5060,25 @@ paths:
                 id: ps_gbHJdmfrXB
                 status: pending
                 currency: USD
-                external_id: bogus_208a8eb2883f955fd5c07616
+                external_id: bogus_204fffd589f57e0c03ebb885
                 external_data:
-                  client_secret: bogus_secret_a8b3afe691c933c1
+                  client_secret: bogus_secret_c13f29fa13a0d1ac
                 customer_external_id:
                 expires_at:
                 amount: '10.00'
-                payment_method_id: pm_UkLWZg9DAJ
-                order_id: cart_UkLWZg9DAJ
-                cart_id: cart_UkLWZg9DAJ
+                payment_method_id: pm_xpZKFpoCpe
+                order_id: cart_AvSiZSs1ig
+                cart_id: cart_AvSiZSs1ig
                 payment_method:
-                  id: pm_UkLWZg9DAJ
-                  name: Credit Card 333
+                  id: pm_xpZKFpoCpe
+                  name: Credit Card 1
                   description:
                   type: bogus
                   session_required: true
                   source_required: true
                   public_preferences:
                     dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
               schema:
                 "$ref": "#/components/schemas/PaymentSession"
         '401':
@@ -4504,24 +5166,25 @@ paths:
                 id: ps_UkLWZg9DAJ
                 status: pending
                 currency: USD
-                external_id: bogus_96d0ebf0a4300304c930f3c0
+                external_id: bogus_1
                 external_data:
                   client_secret: secret_123
                 customer_external_id:
                 expires_at:
                 amount: '10.00'
-                payment_method_id: pm_UkLWZg9DAJ
-                order_id: cart_UkLWZg9DAJ
-                cart_id: cart_UkLWZg9DAJ
+                payment_method_id: pm_xpZKFpoCpe
+                order_id: cart_AvSiZSs1ig
+                cart_id: cart_AvSiZSs1ig
                 payment_method:
-                  id: pm_UkLWZg9DAJ
-                  name: Credit Card 335
+                  id: pm_xpZKFpoCpe
+                  name: Credit Card 1
                   description:
                   type: bogus
                   session_required: true
                   source_required: true
                   public_preferences:
                     dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
               schema:
                 "$ref": "#/components/schemas/PaymentSession"
         '401':
@@ -4590,24 +5253,25 @@ paths:
                 id: ps_UkLWZg9DAJ
                 status: pending
                 currency: USD
-                external_id: bogus_8a53bedc6c12205d0e31f231
+                external_id: bogus_1
                 external_data:
                   client_secret: secret_123
                 customer_external_id:
                 expires_at:
                 amount: '50.00'
-                payment_method_id: pm_UkLWZg9DAJ
-                order_id: cart_UkLWZg9DAJ
-                cart_id: cart_UkLWZg9DAJ
+                payment_method_id: pm_xpZKFpoCpe
+                order_id: cart_AvSiZSs1ig
+                cart_id: cart_AvSiZSs1ig
                 payment_method:
-                  id: pm_UkLWZg9DAJ
-                  name: Credit Card 340
+                  id: pm_xpZKFpoCpe
+                  name: Credit Card 1
                   description:
                   type: bogus
                   session_required: true
                   source_required: true
                   public_preferences:
                     dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
               schema:
                 "$ref": "#/components/schemas/PaymentSession"
         '401':
@@ -4708,24 +5372,25 @@ paths:
                 id: ps_UkLWZg9DAJ
                 status: completed
                 currency: USD
-                external_id: bogus_f6de6a6c7dddf8f63c45a3f0
+                external_id: bogus_1
                 external_data:
                   client_secret: secret_123
                 customer_external_id:
                 expires_at:
                 amount: '10.00'
-                payment_method_id: pm_UkLWZg9DAJ
-                order_id: cart_UkLWZg9DAJ
-                cart_id: cart_UkLWZg9DAJ
+                payment_method_id: pm_xpZKFpoCpe
+                order_id: cart_AvSiZSs1ig
+                cart_id: cart_AvSiZSs1ig
                 payment_method:
-                  id: pm_UkLWZg9DAJ
-                  name: Credit Card 343
+                  id: pm_xpZKFpoCpe
+                  name: Credit Card 1
                   description:
                   type: bogus
                   session_required: true
                   source_required: true
                   public_preferences:
                     dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
               schema:
                 "$ref": "#/components/schemas/PaymentSession"
         '401':
@@ -4818,10 +5483,10 @@ paths:
           content:
             application/json:
               example:
-                id: py_UkLWZg9DAJ
-                payment_method_id: pm_UkLWZg9DAJ
+                id: py_mlhqtuBx3n
+                payment_method_id: pm_xpZKFpoCpe
                 response_code:
-                number: cart_UkLWZg9DAJ-P1
+                number: cart_AvSiZSs1ig-P1
                 status: checkout
                 failure_category:
                 amount: '10.00'
@@ -4830,13 +5495,14 @@ paths:
                 source_id:
                 source:
                 payment_method:
-                  id: pm_UkLWZg9DAJ
-                  name: Check 25
+                  id: pm_xpZKFpoCpe
+                  name: Bank Check
                   description:
                   type: check
                   session_required: false
                   source_required: false
                   public_preferences: {}
+                  agent_payment_handlers: []
               schema:
                 "$ref": "#/components/schemas/Payment"
         '422':
@@ -4911,7 +5577,7 @@ paths:
           content:
             application/json:
               example:
-                id: cart_UkLWZg9DAJ
+                id: cart_AvSiZSs1ig
                 market_id: mkt_UkLWZg9DAJ
                 channel_id: ch_UkLWZg9DAJ
                 preferred_stock_location_id:
@@ -4920,8 +5586,8 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
-                number: cart_UkLWZg9DAJ
-                token: acfBZtWemHae74Y3g18LQg1f
+                number: cart_AvSiZSs1ig
+                token: cart_token_filled
                 email:
                 customer_note:
                 po_number:
@@ -4930,6 +5596,9 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
+                agent_name:
+                sign_in_required: false
+                payment_in_progress: false
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -4954,10 +5623,10 @@ paths:
                 display_amount_due: "$0.00"
                 covered_by_store_credit: true
                 payments:
-                - id: py_UkLWZg9DAJ
-                  payment_method_id: pm_UkLWZg9DAJ
+                - id: py_mlhqtuBx3n
+                  payment_method_id: pm_xpZKFpoCpe
                   response_code: 1-SC-20260115120000000000
-                  number: cart_UkLWZg9DAJ-P1
+                  number: cart_AvSiZSs1ig-P1
                   status: checkout
                   failure_category:
                   amount: '10.00'
@@ -4974,13 +5643,14 @@ paths:
                     display_amount_remaining: "$50.00"
                     currency: USD
                   payment_method:
-                    id: pm_UkLWZg9DAJ
-                    name: Store Credit 5
-                    description: Store Credit
+                    id: pm_xpZKFpoCpe
+                    name: Store Credit
+                    description:
                     type: store_credit
                     session_required: false
                     source_required: true
                     public_preferences: {}
+                    agent_payment_handlers: []
                 adjustment_total: '0.00'
                 display_adjustment_total: "$0.00"
                 current_step: address
@@ -4990,6 +5660,10 @@ paths:
                   step: address
                   field: email
                   message: Email address is required
+                - code: ship_address_required
+                  step: address
+                  field: ship_address
+                  message: Shipping address is required
                 - code: delivery_method_required
                   step: delivery
                   field: shipping_method
@@ -5002,15 +5676,15 @@ paths:
                 discounts: []
                 fees: []
                 items:
-                - id: li_UkLWZg9DAJ
-                  variant_id: variant_UkLWZg9DAJ
+                - id: li_iH31RODfaj
+                  variant_id: variant_99NKM6FqgR
                   seller_id:
                   preorder: false
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 6529789
-                  slug: product-6529789
+                  name: Candlestick
+                  slug: candlestick
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -5119,7 +5793,7 @@ paths:
           content:
             application/json:
               example:
-                id: cart_UkLWZg9DAJ
+                id: cart_AvSiZSs1ig
                 market_id: mkt_UkLWZg9DAJ
                 channel_id: ch_UkLWZg9DAJ
                 preferred_stock_location_id:
@@ -5128,8 +5802,8 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
-                number: cart_UkLWZg9DAJ
-                token: BHWevnp2PQxC1jSWU3ZFLejT
+                number: cart_AvSiZSs1ig
+                token: cart_token_filled
                 email:
                 customer_note:
                 po_number:
@@ -5138,6 +5812,9 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
+                agent_name:
+                sign_in_required: false
+                payment_in_progress: false
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -5171,6 +5848,10 @@ paths:
                   step: address
                   field: email
                   message: Email address is required
+                - code: ship_address_required
+                  step: address
+                  field: ship_address
+                  message: Shipping address is required
                 - code: delivery_method_required
                   step: delivery
                   field: shipping_method
@@ -5187,15 +5868,15 @@ paths:
                 discounts: []
                 fees: []
                 items:
-                - id: li_UkLWZg9DAJ
-                  variant_id: variant_UkLWZg9DAJ
+                - id: li_iH31RODfaj
+                  variant_id: variant_99NKM6FqgR
                   seller_id:
                   preorder: false
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 654179
-                  slug: product-654179
+                  name: Candlestick
+                  slug: candlestick
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -5223,7 +5904,24 @@ paths:
                 fulfillments: []
                 billing_address:
                 shipping_address:
-                payment_methods: []
+                payment_methods:
+                - id: pm_iKRumyDfaj
+                  name: Check
+                  description:
+                  type: check
+                  session_required: false
+                  source_required: false
+                  public_preferences: {}
+                  agent_payment_handlers: []
+                - id: pm_9nC3XMFqgR
+                  name: Credit Card
+                  description:
+                  type: bogus
+                  session_required: true
+                  source_required: true
+                  public_preferences:
+                    dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
                 gift_card:
                 market:
                   id: mkt_UkLWZg9DAJ
@@ -5384,8 +6082,22 @@ paths:
                 data:
                 - id: cmem_UkLWZg9DAJ
                   company_id: comp_UkLWZg9DAJ
-                  customer_id: cust_UkLWZg9DAJ
-                  email: pasty.koepp@farrell.name
+                  customer_id: cust_uEKYihh2YK
+                  role_id: crole_UkLWZg9DAJ
+                  email: shopper@example.com
+                  role:
+                    id: crole_UkLWZg9DAJ
+                    name: admin
+                    permissions:
+                    - read_company_profile
+                    - write_company_profile
+                    - read_company_addresses
+                    - write_company_addresses
+                    - read_company_carts
+                    - write_company_carts
+                    - read_company_orders
+                    - read_company_members
+                    - write_company_members
                   company:
                     id: comp_UkLWZg9DAJ
                     name: Acme Industrial
@@ -5393,6 +6105,16 @@ paths:
                     po_number_required: false
                     parent_id:
                     ancestors: []
+                    permissions:
+                    - read_company_profile
+                    - write_company_profile
+                    - read_company_addresses
+                    - write_company_addresses
+                    - read_company_carts
+                    - write_company_carts
+                    - read_company_orders
+                    - read_company_members
+                    - write_company_members
               schema:
                 type: object
                 properties:
@@ -5402,6 +6124,152 @@ paths:
                       "$ref": "#/components/schemas/CompanyMembership"
                 required:
                 - data
+        '401':
+          description: not authenticated
+          content:
+            application/json:
+              example:
+                error:
+                  code: authentication_required
+                  message: Authentication required
+  "/api/v3/store/companies":
+    get:
+      summary: List my companies
+      operationId: companies_list
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |
+        Every company node the customer may act for: the nodes of their memberships and every
+        node below them. Each carries `permissions`, the customer's company permission keys on
+        it, inherited ones included, so a storefront can show only what the customer may do.
+        Filter by `parent_id` to walk the tree one level at a time.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          // Every company the buyer may act for, divisions included. Gate pages on
+          // `permissions`, never on a role name.
+          const { data: companies } = await client.companies.list({}, { token: '<token>' })
+          const canManageMembers = companies[0]?.permissions?.includes('write_company_members')
+      x-spree-sdk-call: client.companies.list
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: q[search]
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Matches any of name (partial, case-insensitive).
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[name_cont]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/store-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `kind` | One of `company`, `division` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `parent_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `po_number_required` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `id`, `kind`, `name`, `parent_id`, `po_number_required`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: Company
+        sortable:
+        - created_at
+        - id
+        - kind
+        - name
+        - parent_id
+        - po_number_required
+        - updated_at
+      responses:
+        '200':
+          description: companies listed
+          content:
+            application/json:
+              example:
+                data:
+                - id: comp_UkLWZg9DAJ
+                  name: Acme Industrial
+                  kind: company
+                  po_number_required: false
+                  parent_id:
+                  ancestors: []
+                  permissions:
+                  - read_company_profile
+                  - read_company_addresses
+                  - read_company_carts
+                  - write_company_carts
+                - id: comp_gbHJdmfrXB
+                  name: Berlin
+                  kind: division
+                  po_number_required: false
+                  parent_id: comp_UkLWZg9DAJ
+                  ancestors:
+                  - id: comp_UkLWZg9DAJ
+                    name: Acme Industrial
+                    kind: company
+                  permissions:
+                  - read_company_profile
+                  - read_company_addresses
+                  - read_company_carts
+                  - write_company_carts
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 2
+                  pages: 1
+                  from: 1
+                  to: 2
+                  in: 2
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/Company"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
         '401':
           description: not authenticated
           content:
@@ -5427,9 +6295,10 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |
-        Returns one node of the buyer's organization. Requires standing — a membership on
-        the node or on one of its ancestors; any other node is not found rather than
-        refused, so its existence is not disclosed.
+        Returns one node of the buyer's organization, with `permissions`: the buyer's company
+        permission keys on it. Requires standing — a membership on the node or on one of its
+        ancestors; any other node is not found rather than refused, so its existence is not
+        disclosed. Reading needs `read_company_profile`.
       x-codeSamples:
       - lang: javascript
         label: Spree SDK
@@ -5466,6 +6335,16 @@ paths:
                 po_number_required: false
                 parent_id:
                 ancestors: []
+                permissions:
+                - read_company_profile
+                - write_company_profile
+                - read_company_addresses
+                - write_company_addresses
+                - read_company_carts
+                - write_company_carts
+                - read_company_orders
+                - read_company_members
+                - write_company_members
               schema:
                 "$ref": "#/components/schemas/Company"
         '404':
@@ -5484,8 +6363,8 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
-      description: Renames the node. Structure — the parent and the kind — is managed
-        by the merchant, not by buyers.
+      description: Renames the node. Needs `write_company_profile`. Structure — the
+        parent and the kind — is managed by the merchant, not by buyers.
       parameters:
       - name: x-spree-api-key
         in: header
@@ -5509,6 +6388,16 @@ paths:
                 po_number_required: false
                 parent_id:
                 ancestors: []
+                permissions:
+                - read_company_profile
+                - write_company_profile
+                - read_company_addresses
+                - write_company_addresses
+                - read_company_carts
+                - write_company_carts
+                - read_company_orders
+                - read_company_members
+                - write_company_members
               schema:
                 "$ref": "#/components/schemas/Company"
       requestBody:
@@ -5533,8 +6422,7 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
-      description: The people with standing over this node. Within a company every
-        member may read and manage the directory.
+      description: The members of this node, each with their company role. Needs `read_company_members`.
       parameters:
       - name: x-spree-api-key
         in: header
@@ -5584,8 +6472,22 @@ paths:
                 data:
                 - id: cmem_UkLWZg9DAJ
                   company_id: comp_UkLWZg9DAJ
-                  customer_id: cust_UkLWZg9DAJ
-                  email: su_kuvalis@ward.biz
+                  customer_id: cust_uEKYihh2YK
+                  role_id: crole_UkLWZg9DAJ
+                  email: shopper@example.com
+                  role:
+                    id: crole_UkLWZg9DAJ
+                    name: admin
+                    permissions:
+                    - read_company_profile
+                    - write_company_profile
+                    - read_company_addresses
+                    - write_company_addresses
+                    - read_company_carts
+                    - write_company_carts
+                    - read_company_orders
+                    - read_company_members
+                    - write_company_members
                 meta:
                   page: 1
                   limit: 25
@@ -5608,6 +6510,14 @@ paths:
                 required:
                 - data
                 - meta
+        '403':
+          description: the role cannot read members
+          content:
+            application/json:
+              example:
+                error:
+                  code: access_denied
+                  message: You are not authorized to access this page.
     post:
       summary: Add a member by email
       operationId: companies_members_create
@@ -5621,7 +6531,8 @@ paths:
         This is an invitation even when the email already belongs to a customer: they join
         by accepting the emailed token, which proves they own the address and agree to join.
         The response is the same either way, so it does not reveal whether the email has an
-        account.
+        account. Pass `role_id` to choose the role the member gets; without it they are a
+        Buyer. Needs `write_company_members`, and every key of the role given.
       x-codeSamples:
       - lang: javascript
         label: Spree SDK
@@ -5661,7 +6572,15 @@ paths:
                 email: colleague@acme.test
                 expires_at: '2026-02-14T12:00:00.000Z'
                 company_id: comp_UkLWZg9DAJ
+                role_id: crole_gbHJdmfrXB
                 status: pending
+                role:
+                  id: crole_gbHJdmfrXB
+                  name: buyer
+                  permissions:
+                  - read_company_profile
+                  - read_company_addresses
+                  - write_company_carts
               schema:
                 "$ref": "#/components/schemas/CompanyInvitation"
       requestBody:
@@ -5670,6 +6589,258 @@ paths:
             schema:
               "$ref": "#/components/schemas/AddCompanyMemberParams"
         required: true
+  "/api/v3/store/companies/{company_id}/members/{id}":
+    parameters:
+    - name: company_id
+      in: path
+      required: true
+      description: Company node ID (comp_...)
+      schema:
+        type: string
+    - name: id
+      in: path
+      required: true
+      description: Membership ID (cmem_...)
+      schema:
+        type: string
+    patch:
+      summary: Change a member role
+      operationId: companies_members_update
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |
+        Gives a member another of the company's roles. Needs `write_company_members` and every
+        key both the member's current role and the new one hold. Refused when it would leave
+        nobody who can manage the company's members.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          const member = await client.companies.members.update(
+            'comp_86Rf07xd4z',
+            'cmem_UkLWZg9DAJ',
+            { role_id: 'crole_k5nR8xLq' },
+            { token: '<token>' },
+          )
+      x-spree-sdk-call: client.companies.members.update
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: role changed
+          content:
+            application/json:
+              example:
+                id: cmem_gbHJdmfrXB
+                company_id: comp_UkLWZg9DAJ
+                customer_id: cust_KAVhaLQ5Q8
+                role_id: crole_UkLWZg9DAJ
+                email: jane@example.com
+                role:
+                  id: crole_UkLWZg9DAJ
+                  name: admin
+                  permissions:
+                  - read_company_profile
+                  - write_company_profile
+                  - read_company_addresses
+                  - write_company_addresses
+                  - read_company_carts
+                  - write_company_carts
+                  - read_company_orders
+                  - read_company_members
+                  - write_company_members
+              schema:
+                "$ref": "#/components/schemas/CompanyMembership"
+        '422':
+          description: the last member who can manage members
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: This member is the last one who can manage the company's
+                    members. Give someone else that role first.
+                  details:
+                    base:
+                    - This member is the last one who can manage the company's members.
+                      Give someone else that role first.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/UpdateCompanyMemberParams"
+        required: true
+    delete:
+      summary: Remove a member
+      operationId: companies_members_delete
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |
+        Removes a member, or lets the caller leave. Removing someone else needs
+        `write_company_members` and every key their role holds. Refused when it would leave
+        nobody who can manage the company's members. The customer account is untouched.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: member removed
+  "/api/v3/store/companies/{company_id}/roles":
+    parameters:
+    - name: company_id
+      in: path
+      required: true
+      description: Company node ID (comp_...)
+      schema:
+        type: string
+    get:
+      summary: List the roles I can give
+      operationId: companies_roles_list
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |
+        The node's member roles the caller may give: those holding no key the caller lacks.
+        Needs `write_company_members`. Roles are read only through the Store API.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          // The roles the signed-in member may give, for a role picker.
+          const { data: roles } = await client.companies.roles.list(
+            'comp_86Rf07xd4z',
+            {},
+            { token: '<token>' },
+          )
+      x-spree-sdk-call: client.companies.roles.list
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[name_cont]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/store-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `id`, `name`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: CompanyRole
+        sortable:
+        - created_at
+        - id
+        - name
+        - updated_at
+      responses:
+        '200':
+          description: roles listed
+          content:
+            application/json:
+              example:
+                data:
+                - id: crole_UkLWZg9DAJ
+                  name: admin
+                  permissions:
+                  - read_company_profile
+                  - write_company_profile
+                  - read_company_addresses
+                  - write_company_addresses
+                  - read_company_carts
+                  - write_company_carts
+                  - read_company_orders
+                  - read_company_members
+                  - write_company_members
+                - id: crole_gbHJdmfrXB
+                  name: buyer
+                  permissions:
+                  - read_company_profile
+                  - read_company_addresses
+                  - write_company_carts
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 2
+                  pages: 1
+                  from: 1
+                  to: 2
+                  in: 2
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/CompanyRole"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
   "/api/v3/store/companies/{company_id}/invitations":
     parameters:
     - name: company_id
@@ -5687,7 +6858,7 @@ paths:
       - api_key: []
         bearer_auth: []
       description: The invitations to this node that nobody has accepted or revoked
-        yet. Requires standing over the node.
+        yet, each with the role it gives. Needs `read_company_members`.
       parameters:
       - name: x-spree-api-key
         in: header
@@ -5741,7 +6912,15 @@ paths:
                   email: colleague@acme.test
                   expires_at: '2026-02-14T12:00:00.000Z'
                   company_id: comp_UkLWZg9DAJ
+                  role_id: crole_gbHJdmfrXB
                   status: pending
+                  role:
+                    id: crole_gbHJdmfrXB
+                    name: buyer
+                    permissions:
+                    - read_company_profile
+                    - read_company_addresses
+                    - write_company_carts
                 meta:
                   page: 1
                   limit: 25
@@ -5849,13 +7028,13 @@ paths:
             application/json:
               example:
                 data:
-                - id: addr_EfhxLZ9ck8
+                - id: addr_uEQZgeQ2YK
                   label: Headquarters
                   first_name:
                   last_name:
                   full_name: ''
-                  address1: 690 Lovely Street
-                  address2: Northwest
+                  address1: 10 Lovely Street
+                  address2:
                   postal_code: '10118'
                   city: New York
                   phone: 555-555-0199
@@ -5923,7 +7102,7 @@ paths:
           content:
             application/json:
               example:
-                id: addr_VqXmZF31wY
+                id: addr_OtzFBEcJLh
                 label: Northern Warehouse
                 first_name: Ada
                 last_name: Lovelace
@@ -5997,13 +7176,13 @@ paths:
           content:
             application/json:
               example:
-                id: addr_EfhxLZ9ck8
+                id: addr_uEQZgeQ2YK
                 label: Northern Warehouse
                 first_name:
                 last_name:
                 full_name: ''
-                address1: 696 Lovely Street
-                address2: Northwest
+                address1: 10 Lovely Street
+                address2:
                 postal_code: '10118'
                 city: New York
                 phone: 555-555-0199
@@ -6076,8 +7255,7 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
-      description: Withdraws a pending invitation, spending its token. Any member
-        with standing over the node may revoke.
+      description: Withdraws a pending invitation, spending its token. Needs `write_company_members`.
       parameters:
       - name: x-spree-api-key
         in: header
@@ -6108,8 +7286,9 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
-      description: Completed orders placed for this node and every node below it,
-        so a parent sees what its divisions bought.
+      description: |
+        Completed orders placed for this node and every node below it, so a parent sees what its
+        divisions bought. Without `read_company_orders` the list holds only the caller's own orders.
       parameters:
       - name: x-spree-api-key
         in: header
@@ -6223,7 +7402,7 @@ paths:
             application/json:
               example:
                 data:
-                - id: or_UkLWZg9DAJ
+                - id: or_xijetLmoCp
                   market_id: mkt_UkLWZg9DAJ
                   withdrawal_period_ends_at:
                   within_withdrawal_period: true
@@ -6234,8 +7413,8 @@ paths:
                   company_name: Acme Industrial
                   po_document_filename:
                   po_document_byte_size:
-                  number: R1001
-                  email: chanell_langosh@schamberger.info
+                  number: R123456789
+                  email: jane@example.com
                   customer_note:
                   po_number:
                   currency: USD
@@ -6244,7 +7423,7 @@ paths:
                   coupon_code:
                   fulfillment_status:
                   payment_status:
-                  completed_at: '2026-01-15T12:00:00.000Z'
+                  completed_at: '2026-01-15T11:00:00.000Z'
                   item_total: '10.00'
                   display_item_total: "$10.00"
                   discount_total: '0.00'
@@ -6275,15 +7454,15 @@ paths:
                   manual_discounts: []
                   fees: []
                   items:
-                  - id: li_UkLWZg9DAJ
-                    variant_id: variant_UkLWZg9DAJ
+                  - id: li_xijetLmoCp
+                    variant_id: variant_m2ZYK2x3nO
                     seller_id:
                     preorder: false
                     preorder_ships_at:
                     quantity: 1
                     currency: USD
-                    name: Product 5015649
-                    slug: product-5015649
+                    name: Denim Shirt
+                    slug: denim-shirt
                     options_text: ''
                     gift_card: false
                     price: '10.00'
@@ -6309,12 +7488,12 @@ paths:
                     recipient:
                     gift_cards: []
                   fulfillments:
-                  - id: ful_UkLWZg9DAJ
-                    number: R1001-F1
+                  - id: ful_xijetLmoCp
+                    number: R123456789-F1
                     tracking: U10000
                     tracking_url:
                     pickup_point_data:
-                    selected_delivery_rate_id: dr_gbHJdmfrXB
+                    selected_delivery_rate_id: dr_xijetLmoCp
                     unpriced: false
                     cost: '100.00'
                     display_cost: "$100.00"
@@ -6333,11 +7512,11 @@ paths:
                     fulfilled_at:
                     delivered_at:
                     items:
-                    - item_id: li_UkLWZg9DAJ
-                      variant_id: variant_UkLWZg9DAJ
+                    - item_id: li_xijetLmoCp
+                      variant_id: variant_m2ZYK2x3nO
                       quantity: 1
                     deliveries:
-                    - id: dlv_UkLWZg9DAJ
+                    - id: dlv_xijetLmoCp
                       tracking_number: U10000
                       carrier:
                       carrier_name:
@@ -6347,17 +7526,17 @@ paths:
                       estimated_delivery_at:
                       delivered_at:
                     delivery_method:
-                      id: dm_UkLWZg9DAJ
-                      name: UPS Ground 284
-                      code: UPS_GROUND_302
+                      id: dm_ODR0XwJLhN
+                      name: UPS
+                      code: ups
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
                       pickup: false
                       pickup_point: false
                     stock_location:
-                      id: sloc_UkLWZg9DAJ
-                      name: Kali Pacocha
+                      id: sloc_xrEzu6oCpe
+                      name: Warehouse
                       address1: 1600 Pennsylvania Ave NW
                       city: Washington
                       zipcode: '20500'
@@ -6371,12 +7550,12 @@ paths:
                       pickup_instructions:
                     pickup_location:
                     delivery_rates:
-                    - id: dr_gbHJdmfrXB
-                      delivery_method_id: dm_UkLWZg9DAJ
-                      name: UPS Ground 284
+                    - id: dr_xijetLmoCp
+                      delivery_method_id: dm_ODR0XwJLhN
+                      name: UPS
                       selected: true
-                      cost: '10.00'
-                      total: '10.00'
+                      cost: '100.00'
+                      total: '100.00'
                       additional_tax_total: '0.00'
                       included_tax_total: '0.00'
                       tax_total: '0.00'
@@ -6385,27 +7564,27 @@ paths:
                       estimated_delivery_date:
                       unpriced: false
                       freight_summary:
-                      display_cost: "$10.00"
-                      display_total: "$10.00"
+                      display_cost: "$100.00"
+                      display_total: "$100.00"
                       display_additional_tax_total: "$0.00"
                       display_included_tax_total: "$0.00"
                       display_tax_total: "$0.00"
                       delivery_method:
-                        id: dm_UkLWZg9DAJ
-                        name: UPS Ground 284
-                        code: UPS_GROUND_302
+                        id: dm_ODR0XwJLhN
+                        name: UPS
+                        code: ups
                         estimated_transit_business_days_min:
                         estimated_transit_business_days_max:
                         digital: false
                         pickup: false
                         pickup_point: false
                   billing_address:
-                    id: addr_EfhxLZ9ck8
+                    id: addr_reqSuJClYt
                     label:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 704 Lovely Street
+                    address1: 5252 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -6423,12 +7602,12 @@ paths:
                     state_name: New York
                     owner:
                   shipping_address:
-                    id: addr_VqXmZF31wY
+                    id: addr_tngxASyJwv
                     label:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 705 Lovely Street
+                    address1: 5170 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -6522,7 +7701,15 @@ paths:
                 email: new@acme.test
                 expires_at: '2026-02-14T12:00:00.000Z'
                 company_id: comp_UkLWZg9DAJ
+                role_id: crole_gbHJdmfrXB
                 status: pending
+                role:
+                  id: crole_gbHJdmfrXB
+                  name: buyer
+                  permissions:
+                  - read_company_profile
+                  - read_company_addresses
+                  - write_company_carts
                 company:
                   id: comp_UkLWZg9DAJ
                   name: Acme Industrial
@@ -6530,6 +7717,7 @@ paths:
                   po_number_required: false
                   parent_id:
                   ancestors: []
+                  permissions: []
                 company_name: Acme Industrial
                 store_name: Spree Test Store
               schema:
@@ -6594,8 +7782,16 @@ paths:
               example:
                 id: cmem_UkLWZg9DAJ
                 company_id: comp_UkLWZg9DAJ
-                customer_id: cust_UkLWZg9DAJ
+                customer_id: cust_uEKYihh2YK
+                role_id: crole_gbHJdmfrXB
                 email: new@acme.test
+                role:
+                  id: crole_gbHJdmfrXB
+                  name: buyer
+                  permissions:
+                  - read_company_profile
+                  - read_company_addresses
+                  - write_company_carts
               schema:
                 "$ref": "#/components/schemas/CompanyMembership"
       requestBody:
@@ -6842,7 +8038,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 580 Lovely Street
+                  address1: 10 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -6867,7 +8063,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 581 Lovely Street
+                  address1: 20 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -6892,8 +8088,8 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 582 Lovely Street
-                  address2: Northwest
+                  address1: 1 Lovely Street
+                  address2:
                   postal_code: '10118'
                   city: New York
                   phone: 555-555-0199
@@ -7110,8 +8306,8 @@ paths:
                 first_name: John
                 last_name: Doe
                 full_name: John Doe
-                address1: 594 Lovely Street
-                address2: Northwest
+                address1: 1 Lovely Street
+                address2:
                 postal_code: '10118'
                 city: New York
                 phone: 555-555-0199
@@ -7198,8 +8394,8 @@ paths:
                 first_name: John
                 last_name: Doe
                 full_name: John Doe
-                address1: 600 Lovely Street
-                address2: Northwest
+                address1: 1 Lovely Street
+                address2:
                 postal_code: '10118'
                 city: Los Angeles
                 phone: 555-555-0199
@@ -7720,7 +8916,7 @@ paths:
             application/json:
               example:
                 data:
-                - id: or_UkLWZg9DAJ
+                - id: or_xijetLmoCp
                   market_id: mkt_UkLWZg9DAJ
                   withdrawal_period_ends_at:
                   within_withdrawal_period: true
@@ -7731,8 +8927,8 @@ paths:
                   company_name:
                   po_document_filename:
                   po_document_byte_size:
-                  number: R1001
-                  email: idella.ratke@runolfsdottir.us
+                  number: R123456789
+                  email: shopper@example.com
                   customer_note:
                   po_number:
                   currency: USD
@@ -7741,7 +8937,7 @@ paths:
                   coupon_code:
                   fulfillment_status:
                   payment_status:
-                  completed_at: '2026-01-15T12:00:00.000Z'
+                  completed_at: '2026-01-15T11:00:00.000Z'
                   item_total: '10.00'
                   display_item_total: "$10.00"
                   discount_total: '0.00'
@@ -7772,15 +8968,15 @@ paths:
                   manual_discounts: []
                   fees: []
                   items:
-                  - id: li_UkLWZg9DAJ
-                    variant_id: variant_UkLWZg9DAJ
+                  - id: li_xijetLmoCp
+                    variant_id: variant_m2ZYK2x3nO
                     seller_id:
                     preorder: false
                     preorder_ships_at:
                     quantity: 1
                     currency: USD
-                    name: Product 5025270
-                    slug: product-5025270
+                    name: Denim Shirt
+                    slug: denim-shirt
                     options_text: ''
                     gift_card: false
                     price: '10.00'
@@ -7807,12 +9003,12 @@ paths:
                     recipient:
                     gift_cards: []
                   fulfillments:
-                  - id: ful_UkLWZg9DAJ
-                    number: R1001-F1
+                  - id: ful_xijetLmoCp
+                    number: R123456789-F1
                     tracking: U10000
                     tracking_url:
                     pickup_point_data:
-                    selected_delivery_rate_id: dr_gbHJdmfrXB
+                    selected_delivery_rate_id: dr_xijetLmoCp
                     unpriced: false
                     cost: '100.00'
                     display_cost: "$100.00"
@@ -7831,11 +9027,11 @@ paths:
                     fulfilled_at:
                     delivered_at:
                     items:
-                    - item_id: li_UkLWZg9DAJ
-                      variant_id: variant_UkLWZg9DAJ
+                    - item_id: li_xijetLmoCp
+                      variant_id: variant_m2ZYK2x3nO
                       quantity: 1
                     deliveries:
-                    - id: dlv_UkLWZg9DAJ
+                    - id: dlv_xijetLmoCp
                       tracking_number: U10000
                       carrier:
                       carrier_name:
@@ -7845,17 +9041,17 @@ paths:
                       estimated_delivery_at:
                       delivered_at:
                     delivery_method:
-                      id: dm_UkLWZg9DAJ
-                      name: UPS Ground 293
-                      code: UPS_GROUND_311
+                      id: dm_ODR0XwJLhN
+                      name: UPS
+                      code: ups
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
                       pickup: false
                       pickup_point: false
                     stock_location:
-                      id: sloc_UkLWZg9DAJ
-                      name: Macy Goyette
+                      id: sloc_xrEzu6oCpe
+                      name: Warehouse
                       address1: 1600 Pennsylvania Ave NW
                       city: Washington
                       zipcode: '20500'
@@ -7869,12 +9065,12 @@ paths:
                       pickup_instructions:
                     pickup_location:
                     delivery_rates:
-                    - id: dr_gbHJdmfrXB
-                      delivery_method_id: dm_UkLWZg9DAJ
-                      name: UPS Ground 293
+                    - id: dr_xijetLmoCp
+                      delivery_method_id: dm_ODR0XwJLhN
+                      name: UPS
                       selected: true
-                      cost: '10.00'
-                      total: '10.00'
+                      cost: '100.00'
+                      total: '100.00'
                       additional_tax_total: '0.00'
                       included_tax_total: '0.00'
                       tax_total: '0.00'
@@ -7883,27 +9079,27 @@ paths:
                       estimated_delivery_date:
                       unpriced: false
                       freight_summary:
-                      display_cost: "$10.00"
-                      display_total: "$10.00"
+                      display_cost: "$100.00"
+                      display_total: "$100.00"
                       display_additional_tax_total: "$0.00"
                       display_included_tax_total: "$0.00"
                       display_tax_total: "$0.00"
                       delivery_method:
-                        id: dm_UkLWZg9DAJ
-                        name: UPS Ground 293
-                        code: UPS_GROUND_311
+                        id: dm_ODR0XwJLhN
+                        name: UPS
+                        code: ups
                         estimated_transit_business_days_min:
                         estimated_transit_business_days_max:
                         digital: false
                         pickup: false
                         pickup_point: false
                   billing_address:
-                    id: addr_EfhxLZ9ck8
+                    id: addr_reqSuJClYt
                     label:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 720 Lovely Street
+                    address1: 5252 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -7921,12 +9117,12 @@ paths:
                     state_name: New York
                     owner:
                   shipping_address:
-                    id: addr_VqXmZF31wY
+                    id: addr_tngxASyJwv
                     label:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 721 Lovely Street
+                    address1: 5170 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -8056,7 +9252,7 @@ paths:
           content:
             application/json:
               example:
-                id: or_UkLWZg9DAJ
+                id: or_xijetLmoCp
                 market_id: mkt_UkLWZg9DAJ
                 withdrawal_period_ends_at:
                 within_withdrawal_period: true
@@ -8067,8 +9263,8 @@ paths:
                 company_name:
                 po_document_filename:
                 po_document_byte_size:
-                number: R1001
-                email: whitney_homenick@leschwhite.co.uk
+                number: R123456789
+                email: shopper@example.com
                 customer_note:
                 po_number:
                 currency: USD
@@ -8077,7 +9273,7 @@ paths:
                 coupon_code:
                 fulfillment_status:
                 payment_status:
-                completed_at: '2026-01-15T12:00:00.000Z'
+                completed_at: '2026-01-15T11:00:00.000Z'
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -8108,15 +9304,15 @@ paths:
                 manual_discounts: []
                 fees: []
                 items:
-                - id: li_UkLWZg9DAJ
-                  variant_id: variant_UkLWZg9DAJ
+                - id: li_xijetLmoCp
+                  variant_id: variant_m2ZYK2x3nO
                   seller_id:
                   preorder: false
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 5045633
-                  slug: product-5045633
+                  name: Denim Shirt
+                  slug: denim-shirt
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -8143,12 +9339,12 @@ paths:
                   recipient:
                   gift_cards: []
                 fulfillments:
-                - id: ful_UkLWZg9DAJ
-                  number: R1001-F1
+                - id: ful_xijetLmoCp
+                  number: R123456789-F1
                   tracking: U10000
                   tracking_url:
                   pickup_point_data:
-                  selected_delivery_rate_id: dr_gbHJdmfrXB
+                  selected_delivery_rate_id: dr_xijetLmoCp
                   unpriced: false
                   cost: '100.00'
                   display_cost: "$100.00"
@@ -8167,11 +9363,11 @@ paths:
                   fulfilled_at:
                   delivered_at:
                   items:
-                  - item_id: li_UkLWZg9DAJ
-                    variant_id: variant_UkLWZg9DAJ
+                  - item_id: li_xijetLmoCp
+                    variant_id: variant_m2ZYK2x3nO
                     quantity: 1
                   deliveries:
-                  - id: dlv_UkLWZg9DAJ
+                  - id: dlv_xijetLmoCp
                     tracking_number: U10000
                     carrier:
                     carrier_name:
@@ -8181,17 +9377,17 @@ paths:
                     estimated_delivery_at:
                     delivered_at:
                   delivery_method:
-                    id: dm_UkLWZg9DAJ
-                    name: UPS Ground 295
-                    code: UPS_GROUND_313
+                    id: dm_ODR0XwJLhN
+                    name: UPS
+                    code: ups
                     estimated_transit_business_days_min:
                     estimated_transit_business_days_max:
                     digital: false
                     pickup: false
                     pickup_point: false
                   stock_location:
-                    id: sloc_UkLWZg9DAJ
-                    name: Sunny Bernier
+                    id: sloc_xrEzu6oCpe
+                    name: Warehouse
                     address1: 1600 Pennsylvania Ave NW
                     city: Washington
                     zipcode: '20500'
@@ -8205,12 +9401,12 @@ paths:
                     pickup_instructions:
                   pickup_location:
                   delivery_rates:
-                  - id: dr_gbHJdmfrXB
-                    delivery_method_id: dm_UkLWZg9DAJ
-                    name: UPS Ground 295
+                  - id: dr_xijetLmoCp
+                    delivery_method_id: dm_ODR0XwJLhN
+                    name: UPS
                     selected: true
-                    cost: '10.00'
-                    total: '10.00'
+                    cost: '100.00'
+                    total: '100.00'
                     additional_tax_total: '0.00'
                     included_tax_total: '0.00'
                     tax_total: '0.00'
@@ -8219,27 +9415,27 @@ paths:
                     estimated_delivery_date:
                     unpriced: false
                     freight_summary:
-                    display_cost: "$10.00"
-                    display_total: "$10.00"
+                    display_cost: "$100.00"
+                    display_total: "$100.00"
                     display_additional_tax_total: "$0.00"
                     display_included_tax_total: "$0.00"
                     display_tax_total: "$0.00"
                     delivery_method:
-                      id: dm_UkLWZg9DAJ
-                      name: UPS Ground 295
-                      code: UPS_GROUND_313
+                      id: dm_ODR0XwJLhN
+                      name: UPS
+                      code: ups
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
                       pickup: false
                       pickup_point: false
                 billing_address:
-                  id: addr_EfhxLZ9ck8
+                  id: addr_reqSuJClYt
                   label:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 726 Lovely Street
+                  address1: 5252 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8257,12 +9453,12 @@ paths:
                   state_name: New York
                   owner:
                 shipping_address:
-                  id: addr_VqXmZF31wY
+                  id: addr_tngxASyJwv
                   label:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 727 Lovely Street
+                  address1: 5170 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8451,13 +9647,13 @@ paths:
             application/json:
               example:
                 id: cust_UkLWZg9DAJ
-                email: rochell@schoen.name
-                first_name: Felix
-                last_name: Rowe
+                email: shopper@example.com
+                first_name: Olivia
+                last_name: Shopper
                 phone: 555-555-0199
                 accepts_email_marketing: false
                 email_marketing_consent_updated_at: '2026-01-15T12:00:00Z'
-                full_name: Felix Rowe
+                full_name: Olivia Shopper
                 available_store_credit_total: '0.00'
                 display_available_store_credit_total: "$0.00"
                 addresses:
@@ -8466,7 +9662,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 732 Lovely Street
+                  address1: 10 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8491,7 +9687,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 733 Lovely Street
+                  address1: 20 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8517,7 +9713,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 733 Lovely Street
+                  address1: 20 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8543,7 +9739,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 732 Lovely Street
+                  address1: 10 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8626,7 +9822,7 @@ paths:
             application/json:
               example:
                 id: cust_UkLWZg9DAJ
-                email: tabitha@ziemebogisich.info
+                email: shopper@example.com
                 first_name: Updated
                 last_name: Name
                 phone: 555-555-0199
@@ -8641,7 +9837,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 734 Lovely Street
+                  address1: 10 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8666,7 +9862,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 735 Lovely Street
+                  address1: 20 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8692,7 +9888,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 735 Lovely Street
+                  address1: 20 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8718,7 +9914,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 734 Lovely Street
+                  address1: 10 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -9422,8 +10618,8 @@ paths:
               example:
                 id: pss_gbHJdmfrXB
                 status: pending
-                external_id: bogus_seti_b0f840e3d99ea3a536ef5be0
-                external_client_secret: bogus_seti_secret_8fa01173ccc21ceb
+                external_id: bogus_seti_35661696fed2df58fa11cb93
+                external_client_secret: bogus_seti_secret_530647ed3d6373c4
                 external_data: {}
                 payment_method_id: pm_UkLWZg9DAJ
                 payment_source_id:
@@ -9431,13 +10627,14 @@ paths:
                 customer_id: cust_UkLWZg9DAJ
                 payment_method:
                   id: pm_UkLWZg9DAJ
-                  name: Credit Card 345
+                  name: Credit Card 1
                   description:
                   type: bogus
                   session_required: true
                   source_required: true
                   public_preferences:
                     dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
               schema:
                 "$ref": "#/components/schemas/PaymentSetupSession"
         '401':
@@ -9517,8 +10714,8 @@ paths:
               example:
                 id: pss_UkLWZg9DAJ
                 status: pending
-                external_id: seti_test_469ea499603a54b5a5f4b192
-                external_client_secret: seti_secret_ee50fe0dfcb78f21eabebb03
+                external_id: seti_test_1
+                external_client_secret: seti_secret_1
                 external_data:
                   client_secret: secret_123
                 payment_method_id: pm_UkLWZg9DAJ
@@ -9527,13 +10724,14 @@ paths:
                 customer_id: cust_UkLWZg9DAJ
                 payment_method:
                   id: pm_UkLWZg9DAJ
-                  name: Credit Card 348
+                  name: Credit Card 1
                   description:
                   type: bogus
                   session_required: true
                   source_required: true
                   public_preferences:
                     dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
               schema:
                 "$ref": "#/components/schemas/PaymentSetupSession"
         '404':
@@ -9602,8 +10800,8 @@ paths:
               example:
                 id: pss_UkLWZg9DAJ
                 status: completed
-                external_id: seti_test_d9e0e43453e8ba9aff74d4b9
-                external_client_secret: seti_secret_73ff06ddd3b1edb4c9b6db1c
+                external_id: seti_test_1
+                external_client_secret: seti_secret_1
                 external_data:
                   client_secret: secret_123
                 payment_method_id: pm_UkLWZg9DAJ
@@ -9612,13 +10810,14 @@ paths:
                 customer_id: cust_UkLWZg9DAJ
                 payment_method:
                   id: pm_UkLWZg9DAJ
-                  name: Credit Card 350
+                  name: Credit Card 1
                   description:
                   type: bogus
                   session_required: true
                   source_required: true
                   public_preferences:
                     dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
               schema:
                 "$ref": "#/components/schemas/PaymentSetupSession"
         '404':
@@ -9944,9 +11143,9 @@ paths:
             application/json:
               example:
                 data:
-                - id: dm_gbHJdmfrXB
+                - id: dm_tKNl4DyJwv
                   name: Store pickup
-                  code: PICKUP_1
+                  code:
                   estimated_transit_business_days_min:
                   estimated_transit_business_days_max:
                   digital: false
@@ -10041,17 +11240,17 @@ paths:
             application/json:
               example:
                 data:
-                - id: sloc_UkLWZg9DAJ
+                - id: sloc_vt2PzemzDo
                   name: Downtown
-                  address1: 1600 Pennsylvania Ave NW
-                  city: Washington
-                  zipcode: '20500'
+                  address1:
+                  city:
+                  zipcode:
                   country_code: US
                   country_name: United States
-                  state_code: AL
-                  state_text: AL
+                  state_code: NY
+                  state_text: NY
                   country_iso: US
-                  state_abbr: AL
+                  state_abbr: NY
                   pickup_ready_in_minutes:
                   pickup_instructions:
               schema:
@@ -10124,7 +11323,7 @@ paths:
                   access_counter: 0
                   filename: thinking-cat.jpg
                   content_type: image/jpeg
-                  download_url: "/api/v3/store/digital_links/PyFLkSrH72mE2GaBLUeZnXXF"
+                  download_url: "/api/v3/store/digital_links/BEyRFgagodfy7QDdESggoHTT"
                   expires_at: '2026-01-22T12:00:00Z'
                   authorizable: true
                   expired: false
@@ -10983,12 +12182,12 @@ paths:
             application/json:
               example:
                 id: sub_UkLWZg9DAJ
-                email: phung.sawayn@carterfunk.ca
+                email: shopper@example.com
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 verified: true
                 verified_at: '2026-01-15T12:00:00Z'
-                customer_id: cust_UkLWZg9DAJ
+                customer_id: cust_uEKYihh2YK
               schema:
                 "$ref": "#/components/schemas/NewsletterSubscriber"
         '422':
@@ -11251,7 +12450,7 @@ paths:
                   number: CLM1001
                   status: open
                   resolution:
-                  order_id: or_UkLWZg9DAJ
+                  order_id: or_5l0vKiQZnC
                   reason_id:
                   refund_total: '10.00'
                   display_refund_total: "$10.00"
@@ -11322,7 +12521,7 @@ paths:
                 number: CLM1002
                 status: open
                 resolution:
-                order_id: or_gbHJdmfrXB
+                order_id: or_k3EmhgKT9M
                 reason_id: clr_UkLWZg9DAJ
                 refund_total: '0.00'
                 display_refund_total: "$0.00"
@@ -11392,7 +12591,7 @@ paths:
                 number: CLM1001
                 status: open
                 resolution:
-                order_id: or_UkLWZg9DAJ
+                order_id: or_5l0vKiQZnC
                 reason_id:
                 refund_total: '10.00'
                 display_refund_total: "$10.00"
@@ -11520,7 +12719,7 @@ paths:
                 data:
                 - id: invc_UkLWZg9DAJ
                   kind: invoice
-                  number: INV-2026-0044
+                  number: INV-2026-0001
                   currency: USD
                   issued_on: '2026-01-15'
                   supplied_on:
@@ -11529,11 +12728,11 @@ paths:
                   tax_total: '18.70'
                   original_invoice_id:
                   issuer_type: business_entity
-                  issuer_name: Acme Trading 43 GmbH
-                  file_filename: INV-2026-0044.pdf
+                  issuer_name: Acme Trading GmbH
+                  file_filename: INV-2026-0001.pdf
                   file_byte_size: 24
                   file_content_type: application/pdf
-                  download_url: "/api/v3/store/orders/or_UkLWZg9DAJ/invoices/invc_UkLWZg9DAJ/download"
+                  download_url: "/api/v3/store/orders/or_xijetLmoCp/invoices/invc_UkLWZg9DAJ/download"
                 meta:
                   page: 1
                   limit: 25
@@ -11684,7 +12883,7 @@ paths:
                   status: open
                   company_name: Acme GmbH
                   tax_id: DE123456789
-                  order_id: or_UkLWZg9DAJ
+                  order_id: or_xijetLmoCp
                   invoice_id:
                 meta:
                   page: 1
@@ -11765,7 +12964,7 @@ paths:
                 status: open
                 company_name: Acme GmbH
                 tax_id: DE123456789
-                order_id: or_gbHJdmfrXB
+                order_id: or_pMeO2zklVe
                 invoice_id:
               schema:
                 "$ref": "#/components/schemas/InvoiceRequest"
@@ -11895,7 +13094,7 @@ paths:
                   file_filename: po.pdf
                   file_byte_size: 20
                   file_content_type: application/pdf
-                  download_url: "/api/v3/store/orders/or_UkLWZg9DAJ/documents/odoc_UkLWZg9DAJ/download"
+                  download_url: "/api/v3/store/orders/or_xijetLmoCp/documents/odoc_UkLWZg9DAJ/download"
                 meta:
                   page: 1
                   limit: 25
@@ -11978,7 +13177,7 @@ paths:
                 file_filename: po.pdf
                 file_byte_size: 15
                 file_content_type: application/pdf
-                download_url: "/api/v3/store/orders/or_UkLWZg9DAJ/documents/odoc_UkLWZg9DAJ/download"
+                download_url: "/api/v3/store/orders/or_xijetLmoCp/documents/odoc_UkLWZg9DAJ/download"
               schema:
                 "$ref": "#/components/schemas/OrderDocument"
       requestBody:
@@ -12094,7 +13293,7 @@ paths:
                 expires_at: '2026-01-16T12:00:00.000Z'
                 upload:
                   method: PUT
-                  url: http://www.example.com/rails/active_storage/disk/eyJfcmFpbHMiOnsiZGF0YSI6eyJrZXkiOiIxZnBpbmdkNzNkejV1MHp0dDBwdWoxdjVjZnBtIiwiY29udGVudF90eXBlIjoiYXBwbGljYXRpb24vcGRmIiwiY29udGVudF9sZW5ndGgiOjQ4MjEwLCJjaGVja3N1bSI6IjloSXNseHJyQTBkcjhCWWpzSjNmMUE9PSIsInNlcnZpY2VfbmFtZSI6InRlc3QifSwiZXhwIjoiMjAyNi0wMS0xNVQxMjowNTowMC4wMDBaIiwicHVyIjoiYmxvYl90b2tlbiJ9fQ==--b1240be07d5b954ddb50d9da4098c367fcf22fdd
+                  url: http://www.example.com/rails/active_storage/disk/eyJfcmFpbHMiOnsiZGF0YSI6eyJrZXkiOiJoOXQzc3p6NDA4MHd0ODF0b3BwZnpzcXRzb3QxIiwiY29udGVudF90eXBlIjoiYXBwbGljYXRpb24vcGRmIiwiY29udGVudF9sZW5ndGgiOjQ4MjEwLCJjaGVja3N1bSI6IjloSXNseHJyQTBkcjhCWWpzSjNmMUE9PSIsInNlcnZpY2VfbmFtZSI6InRlc3QifSwiZXhwIjoiMjAyNi0wMS0xNVQxMjowNTowMC4wMDBaIiwicHVyIjoiYmxvYl90b2tlbiJ9fQ==--3ba697669414db8ac34808058309e97a62eb2be7
                   headers:
                     Content-Type: application/pdf
               schema:
@@ -12203,7 +13402,7 @@ paths:
           content:
             application/json:
               example:
-                id: or_UkLWZg9DAJ
+                id: or_xijetLmoCp
                 market_id: mkt_UkLWZg9DAJ
                 withdrawal_period_ends_at:
                 within_withdrawal_period: true
@@ -12214,7 +13413,7 @@ paths:
                 company_name:
                 po_document_filename:
                 po_document_byte_size:
-                number: R1001
+                number: R123456789
                 email: guest@example.com
                 customer_note:
                 po_number:
@@ -12224,7 +13423,7 @@ paths:
                 coupon_code:
                 fulfillment_status:
                 payment_status:
-                completed_at: '2026-01-15T12:00:00.000Z'
+                completed_at: '2026-01-15T11:00:00.000Z'
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -12262,15 +13461,15 @@ paths:
                   amount: '12.00'
                   display_amount: "$12.00"
                 items:
-                - id: li_UkLWZg9DAJ
-                  variant_id: variant_UkLWZg9DAJ
+                - id: li_xijetLmoCp
+                  variant_id: variant_m2ZYK2x3nO
                   seller_id:
                   preorder: false
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 573496
-                  slug: product-573496
+                  name: Denim Shirt
+                  slug: denim-shirt
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -12297,12 +13496,12 @@ paths:
                   recipient:
                   gift_cards: []
                 fulfillments:
-                - id: ful_UkLWZg9DAJ
-                  number: R1001-F1
+                - id: ful_xijetLmoCp
+                  number: F031596435
                   tracking: U10000
                   tracking_url:
                   pickup_point_data:
-                  selected_delivery_rate_id: dr_gbHJdmfrXB
+                  selected_delivery_rate_id: dr_xijetLmoCp
                   unpriced: false
                   cost: '100.00'
                   display_cost: "$100.00"
@@ -12321,11 +13520,11 @@ paths:
                   fulfilled_at:
                   delivered_at:
                   items:
-                  - item_id: li_UkLWZg9DAJ
-                    variant_id: variant_UkLWZg9DAJ
+                  - item_id: li_xijetLmoCp
+                    variant_id: variant_m2ZYK2x3nO
                     quantity: 1
                   deliveries:
-                  - id: dlv_UkLWZg9DAJ
+                  - id: dlv_xijetLmoCp
                     tracking_number: U10000
                     carrier:
                     carrier_name:
@@ -12335,17 +13534,17 @@ paths:
                     estimated_delivery_at:
                     delivered_at:
                   delivery_method:
-                    id: dm_UkLWZg9DAJ
-                    name: UPS Ground 339
-                    code: UPS_GROUND_358
+                    id: dm_ODR0XwJLhN
+                    name: UPS
+                    code: ups
                     estimated_transit_business_days_min:
                     estimated_transit_business_days_max:
                     digital: false
                     pickup: false
                     pickup_point: false
                   stock_location:
-                    id: sloc_UkLWZg9DAJ
-                    name: Thomasine Armstrong
+                    id: sloc_xrEzu6oCpe
+                    name: Warehouse
                     address1: 1600 Pennsylvania Ave NW
                     city: Washington
                     zipcode: '20500'
@@ -12359,12 +13558,12 @@ paths:
                     pickup_instructions:
                   pickup_location:
                   delivery_rates:
-                  - id: dr_gbHJdmfrXB
-                    delivery_method_id: dm_UkLWZg9DAJ
-                    name: UPS Ground 339
+                  - id: dr_xijetLmoCp
+                    delivery_method_id: dm_ODR0XwJLhN
+                    name: UPS
                     selected: true
-                    cost: '10.00'
-                    total: '10.00'
+                    cost: '100.00'
+                    total: '100.00'
                     additional_tax_total: '0.00'
                     included_tax_total: '0.00'
                     tax_total: '0.00'
@@ -12373,27 +13572,27 @@ paths:
                     estimated_delivery_date:
                     unpriced: false
                     freight_summary:
-                    display_cost: "$10.00"
-                    display_total: "$10.00"
+                    display_cost: "$100.00"
+                    display_total: "$100.00"
                     display_additional_tax_total: "$0.00"
                     display_included_tax_total: "$0.00"
                     display_tax_total: "$0.00"
                     delivery_method:
-                      id: dm_UkLWZg9DAJ
-                      name: UPS Ground 339
-                      code: UPS_GROUND_358
+                      id: dm_ODR0XwJLhN
+                      name: UPS
+                      code: ups
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
                       pickup: false
                       pickup_point: false
                 billing_address:
-                  id: addr_UkLWZg9DAJ
+                  id: addr_reqSuJClYt
                   label:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 933 Lovely Street
+                  address1: 5252 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -12411,12 +13610,12 @@ paths:
                   state_name: New York
                   owner:
                 shipping_address:
-                  id: addr_gbHJdmfrXB
+                  id: addr_tngxASyJwv
                   label:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 934 Lovely Street
+                  address1: 5170 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -12596,7 +13795,7 @@ paths:
                 - id: ret_UkLWZg9DAJ
                   number: RET1001
                   status: requested
-                  order_id: or_UkLWZg9DAJ
+                  order_id: or_5l0vKiQZnC
                   reason_id:
                   refund_total: '10.00'
                   display_refund_total: "$10.00"
@@ -12668,7 +13867,7 @@ paths:
                 id: ret_gbHJdmfrXB
                 number: RET1002
                 status: requested
-                order_id: or_gbHJdmfrXB
+                order_id: or_k3EmhgKT9M
                 reason_id: rar_UkLWZg9DAJ
                 refund_total: '10.00'
                 display_refund_total: "$10.00"
@@ -12739,7 +13938,7 @@ paths:
                 id: ret_UkLWZg9DAJ
                 number: RET1001
                 status: requested
-                order_id: or_UkLWZg9DAJ
+                order_id: or_5l0vKiQZnC
                 reason_id:
                 refund_total: '10.00'
                 display_refund_total: "$10.00"
@@ -13157,8 +14356,8 @@ paths:
                   is_child: false
                   is_leaf: false
                 - id: ctg_gbHJdmfrXB
-                  name: category_7
-                  permalink: catalog/category-7
+                  name: Category 2
+                  permalink: catalog/category-2
                   position: 0
                   depth: 1
                   meta_title:
@@ -13174,8 +14373,8 @@ paths:
                   is_child: true
                   is_leaf: false
                 - id: ctg_EfhxLZ9ck8
-                  name: category_8
-                  permalink: catalog/category-7/category-8
+                  name: Category 3
+                  permalink: catalog/category-2/category-3
                   position: 0
                   depth: 2
                   meta_title:
@@ -13276,8 +14475,8 @@ paths:
             application/json:
               example:
                 id: ctg_gbHJdmfrXB
-                name: category_16
-                permalink: catalog/category-16
+                name: Category 2
+                permalink: catalog/category-2
                 position: 0
                 depth: 1
                 meta_title:
@@ -13719,9 +14918,9 @@ paths:
             application/json:
               example:
                 data:
-                - id: prod_UkLWZg9DAJ
-                  name: Product 5006979
-                  slug: product-5006979
+                - id: prod_AWVQ8Fs1ig
+                  name: Shirt
+                  slug: shirt
                   gift_card: false
                   meta_title:
                   meta_description:
@@ -13734,19 +14933,15 @@ paths:
                   in_stock: false
                   backorderable: true
                   available: true
-                  description: Accusantium ex dicta error nemo ipsa vel eaque porro.
-                    Laborum ipsam molestias iure aspernatur quos dolorem. Quia libero
-                    odio nesciunt debitis eaque.
-                  description_html: Accusantium ex dicta error nemo ipsa vel eaque
-                    porro. Laborum ipsam molestias iure aspernatur quos dolorem. Quia
-                    libero odio nesciunt debitis eaque.
-                  default_variant_id: variant_UkLWZg9DAJ
-                  buy_box_variant_id: variant_UkLWZg9DAJ
+                  description: The Shirt, made to last.
+                  description_html: The Shirt, made to last.
+                  default_variant_id: variant_AWVQ8Fs1ig
+                  buy_box_variant_id: variant_AWVQ8Fs1ig
                   thumbnail_url:
                   tags: []
                   storefront_url:
                   price:
-                    id: price_UkLWZg9DAJ
+                    id: price_AWVQ8Fs1ig
                     currency: USD
                     amount: '19.99'
                     compare_at_amount:
@@ -13944,8 +15139,8 @@ paths:
         description: Read up to 100 products at once, each by product ID, variant
           ID (finds its product) or slug, as Get a product takes them. Products come
           back in the order asked, each once; an ID that matches nothing is left out.
-          With `ids`, search, filters, sort and paging do not apply. More than 100
-          is refused with `parameter_invalid`.
+          `meta.ids` maps each ID that matched to its product's ID. With `ids`, search,
+          filters, sort and paging do not apply. More than 100 is refused with `parameter_invalid`.
       - name: q
         in: query
         required: false
@@ -14030,9 +15225,9 @@ paths:
             application/json:
               example:
                 data:
-                - id: prod_UkLWZg9DAJ
-                  name: Product 5949085
-                  slug: product-5949085
+                - id: prod_AWVQ8Fs1ig
+                  name: Shirt
+                  slug: shirt
                   gift_card: false
                   meta_title:
                   meta_description:
@@ -14047,13 +15242,13 @@ paths:
                   available: true
                   description: A comfortable cotton t-shirt.
                   description_html: "<p>A <strong>comfortable</strong> cotton t-shirt.</p>"
-                  default_variant_id: variant_UkLWZg9DAJ
-                  buy_box_variant_id: variant_UkLWZg9DAJ
+                  default_variant_id: variant_AWVQ8Fs1ig
+                  buy_box_variant_id: variant_AWVQ8Fs1ig
                   thumbnail_url:
                   tags: []
                   storefront_url:
                   price:
-                    id: price_UkLWZg9DAJ
+                    id: price_AWVQ8Fs1ig
                     currency: USD
                     amount: '19.99'
                     compare_at_amount:
@@ -14064,9 +15259,9 @@ paths:
                     price_list_id:
                   original_price:
                   seller_id:
-                - id: prod_gbHJdmfrXB
-                  name: Product 5958209
-                  slug: product-5958209
+                - id: prod_krSudRKT9M
+                  name: Cap
+                  slug: cap
                   gift_card: false
                   meta_title:
                   meta_description:
@@ -14079,24 +15274,15 @@ paths:
                   in_stock: false
                   backorderable: true
                   available: true
-                  description: Quasi nostrum error iste autem recusandae consequuntur
-                    consectetur. Dolorem ea officia rerum a. Asperiores et occaecati
-                    laudantium deserunt modi reiciendis rem. Iste soluta tempora odit
-                    voluptate cupiditate. Architecto nostrum aliquid est odit minima
-                    repudiandae. Doloribus quos est in illum. Occaecati vero soluta
-                    asperiores aliquam odio accusamus incidunt. Officia magnam fugiat
-                    sint optio ipsa. Deserunt reiciendis aliquid architecto occaecati
-                    rem maxime vero doloremque. Recusandae ipsum natus eius assumenda.
-                  description_html: |-
-                    Quasi nostrum error iste autem recusandae consequuntur consectetur. Dolorem ea officia rerum a. Asperiores et occaecati laudantium deserunt modi reiciendis rem. Iste soluta tempora odit voluptate cupiditate. Architecto nostrum aliquid est odit minima repudiandae.
-                    Doloribus quos est in illum. Occaecati vero soluta asperiores aliquam odio accusamus incidunt. Officia magnam fugiat sint optio ipsa. Deserunt reiciendis aliquid architecto occaecati rem maxime vero doloremque. Recusandae ipsum natus eius assumenda.
-                  default_variant_id: variant_EfhxLZ9ck8
-                  buy_box_variant_id: variant_EfhxLZ9ck8
+                  description: The Cap, made to last.
+                  description_html: The Cap, made to last.
+                  default_variant_id: variant_krSudRKT9M
+                  buy_box_variant_id: variant_krSudRKT9M
                   thumbnail_url:
                   tags: []
                   storefront_url:
                   price:
-                    id: price_EfhxLZ9ck8
+                    id: price_krSudRKT9M
                     currency: USD
                     amount: '19.99'
                     compare_at_amount:
@@ -14198,9 +15384,9 @@ paths:
           content:
             application/json:
               example:
-                id: prod_UkLWZg9DAJ
-                name: Product 6226885
-                slug: product-6226885
+                id: prod_AWVQ8Fs1ig
+                name: Shirt
+                slug: shirt
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -14215,13 +15401,13 @@ paths:
                 available: true
                 description: A comfortable cotton t-shirt.
                 description_html: "<p>A <strong>comfortable</strong> cotton t-shirt.</p>"
-                default_variant_id: variant_UkLWZg9DAJ
-                buy_box_variant_id: variant_UkLWZg9DAJ
+                default_variant_id: variant_AWVQ8Fs1ig
+                buy_box_variant_id: variant_AWVQ8Fs1ig
                 thumbnail_url:
                 tags: []
                 storefront_url:
                 price:
-                  id: price_UkLWZg9DAJ
+                  id: price_AWVQ8Fs1ig
                   currency: USD
                   amount: '19.99'
                   compare_at_amount:
@@ -14233,7 +15419,7 @@ paths:
                 original_price:
                 seller_id:
                 prior_price:
-                  id: pricehist_AXs1igzRC6
+                  id: pricehist_EfhxLZ9ck8
                   currency: USD
                   amount: '9.99'
                   amount_in_cents: 999
@@ -14477,13 +15663,13 @@ paths:
                     count: 2
                   - id: out_of_stock
                     count: 0
-                - id: opt_UkLWZg9DAJ
+                - id: opt_lPcpWUtiGA
                   type: option
                   name: size
                   label: Size
                   kind: dropdown
                   options:
-                  - id: optval_UkLWZg9DAJ
+                  - id: optval_RoFGT6eNhr
                     name: small
                     label: S
                     position: 1
@@ -14495,7 +15681,7 @@ paths:
                   options:
                   - id: ctg_gbHJdmfrXB
                     name: Shirts
-                    permalink: category-38/shirts
+                    permalink: clothing/shirts
                     count: 2
                 sort_options:
                 - id: manual
@@ -14554,6 +15740,78 @@ paths:
                   message: Valid API key required
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v3/store/data_feeds/{slug}":
+    parameters:
+    - name: slug
+      in: path
+      required: true
+      description: The feed's slug
+      schema:
+        type: string
+    get:
+      summary: Get a product feed file
+      operationId: data_feeds_get
+      tags:
+      - Product Feeds
+      security:
+      - api_key: []
+      description: |
+        Streams the stored file of a product feed for one market and language, as the storefront
+        serves it at `/{country}/{locale}/feeds/{slug}.xml`. The file of an `openai` feed, which ChatGPT
+        reads, is JSON Lines and ends in `.jsonl`. Feeds are generated in the background;
+        this endpoint never builds one. Only a server-side publishable key may read a feed: any other
+        key gets `403`. The country and locale must match one of the feed's files exactly, with no
+        fallback to the default market or language. Feeds list what the store's default channel sells,
+        whatever channel the key is bound to. Revalidate with `If-None-Match` or `If-Modified-Since`.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: country
+        in: query
+        required: true
+        description: A country of the market, as an ISO 3166-1 alpha-2 code
+        schema:
+          type: string
+      - name: locale
+        in: query
+        required: true
+        description: A language the market supports
+        schema:
+          type: string
+      responses:
+        '200':
+          description: the feed file
+          content:
+            application/xml:
+              schema:
+                type: string
+            application/jsonl:
+              schema:
+                type: string
+        '403':
+          description: a key that is not server-side
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+              example:
+                error:
+                  code: access_denied
+                  message: Product feeds are read only with a server-side publishable
+                    key.
+        '404':
+          description: an inactive feed
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+              example:
+                error:
+                  code: record_not_found
+                  message: Data feed not found
   "/api/v3/store/sellers":
     get:
       summary: List sellers
@@ -14812,6 +16070,14 @@ paths:
                 customer_support_email: support@example.com
                 logo_url:
                 storefront_url:
+                signing_jwk:
+                  kty: EC
+                  crv: P-256
+                  x: WKn-ZIGevcwGIyyrzFoZNBdaq9_TsqzGl96oc0CWuis
+                  "y": y77t-RvAHRKTsSGdIYUfweuOvwrvDD-Q3Hv5J0fSKbE
+                  kid: qT5yKRo0isoECLGe0-hJJux4iMROawVfs8LFcQ2Aveo
+                  use: sig
+                  alg: ES256
                 server_side_key: false
               schema:
                 "$ref": "#/components/schemas/Store"
@@ -15002,7 +16268,7 @@ paths:
               example:
                 id: wl_gbHJdmfrXB
                 name: Birthday Ideas
-                token: 9QwEwKPqhv9b6g6vN3mSu4Pm
+                token: u4M2xyDJXwJwAkVBm4dGhjvo
                 is_default: false
                 is_private: true
               schema:
@@ -15270,15 +16536,15 @@ paths:
             application/json:
               example:
                 id: wi_gbHJdmfrXB
-                variant_id: variant_gbHJdmfrXB
-                product_id: prod_gbHJdmfrXB
+                variant_id: variant_FLVApruGX8
+                product_id: prod_FLVApruGX8
                 wishlist_id: wl_UkLWZg9DAJ
                 quantity: 1
                 variant:
-                  id: variant_gbHJdmfrXB
-                  product_id: prod_gbHJdmfrXB
+                  id: variant_FLVApruGX8
+                  product_id: prod_FLVApruGX8
                   gift_card: false
-                  sku: SKU-765
+                  sku: LINEN-SHIRT
                   barcode:
                   options_text: ''
                   track_inventory: true
@@ -15300,7 +16566,7 @@ paths:
                   purchase_unit: unit
                   units_per_carton:
                   price:
-                    id: price_gbHJdmfrXB
+                    id: price_FLVApruGX8
                     currency: USD
                     amount: '19.99'
                     compare_at_amount:
@@ -15359,15 +16625,15 @@ paths:
             application/json:
               example:
                 id: wi_UkLWZg9DAJ
-                variant_id: variant_UkLWZg9DAJ
-                product_id: prod_UkLWZg9DAJ
+                variant_id: variant_AWVQ8Fs1ig
+                product_id: prod_AWVQ8Fs1ig
                 wishlist_id: wl_UkLWZg9DAJ
                 quantity: 2
                 variant:
-                  id: variant_UkLWZg9DAJ
-                  product_id: prod_UkLWZg9DAJ
+                  id: variant_AWVQ8Fs1ig
+                  product_id: prod_AWVQ8Fs1ig
                   gift_card: false
-                  sku: SKU-766
+                  sku: SHIRT
                   barcode:
                   options_text: ''
                   track_inventory: true
@@ -15389,7 +16655,7 @@ paths:
                   purchase_unit: unit
                   units_per_carton:
                   price:
-                    id: price_UkLWZg9DAJ
+                    id: price_AWVQ8Fs1ig
                     currency: USD
                     amount: '19.99'
                     compare_at_amount:
@@ -15500,6 +16766,9 @@ tags:
   description: Store policies (return policy, privacy policy, terms of service)
 - name: Product Catalog
   description: Products and categories
+- name: Product Feeds
+  description: The store's product feeds, which the storefront reads with a server-side
+    key
 - name: Sellers
 - name: Store
   description: The current store's name and default SEO metadata
@@ -16265,6 +17534,44 @@ components:
       - state_name
       - owner
       x-typelizer: true
+    AgentPaymentHandler:
+      type: object
+      properties:
+        name:
+          type: string
+          description: The handler name agents look for, such as com.example.payments
+        id:
+          type: string
+          description: The provider's short name and the payment method's id. An instrument
+            names it as handler_id.
+        version:
+          type: string
+        spec:
+          type: string
+          nullable: true
+          description: Address of the handler's specification
+        schema:
+          type: string
+          nullable: true
+          description: Address of the JSON Schema of config
+        config:
+          type: object
+          description: Public values the agent needs to issue a credential
+        instruments:
+          type: array
+          items:
+            type: object
+          description: 'The instruments the handler accepts, such as { type: ''card''
+            }'
+      required:
+      - name
+      - id
+      - version
+      - spec
+      - schema
+      - config
+      - instruments
+      x-typelizer: true
     AppliedPromotion:
       type: object
       properties:
@@ -16758,6 +18065,10 @@ components:
                 type: number
                 description: Position in the submitted items, for a warning raised
                   while applying a batch of item changes
+              discount_code:
+                type: string
+                description: The discount code the warning is about, for a full list
+                  of codes sent on update
             required:
             - code
             - message
@@ -16766,6 +18077,18 @@ components:
         coupon_code:
           type: string
           nullable: true
+        agent_name:
+          type: string
+          nullable: true
+          description: The shopping agent that started this cart. Null when none did
+        sign_in_required:
+          type: boolean
+          description: Whether the shopper must sign in before this cart can be completed
+        payment_in_progress:
+          type: boolean
+          description: Whether a payment provider has accepted a payment for this
+            cart and the order is not placed yet. The cart cannot be changed or paid
+            again meanwhile
         item_total:
           type: string
           nullable: true
@@ -17019,6 +18342,9 @@ components:
       - total_quantity
       - warnings
       - coupon_code
+      - agent_name
+      - sign_in_required
+      - payment_in_progress
       - item_total
       - display_item_total
       - discount_total
@@ -17461,6 +18787,8 @@ components:
           nullable: true
         company_id:
           type: string
+        role_id:
+          type: string
         status:
           type: string
           enum:
@@ -17468,6 +18796,8 @@ components:
           - accepted
           - revoked
           - expired
+        role:
+          "$ref": "#/components/schemas/CompanyRole"
         company:
           "$ref": "#/components/schemas/Company"
         company_name:
@@ -17481,7 +18811,9 @@ components:
       - email
       - expires_at
       - company_id
+      - role_id
       - status
+      - role
       x-typelizer: true
     CompanyMembership:
       type: object
@@ -17492,16 +18824,38 @@ components:
           type: string
         customer_id:
           type: string
+        role_id:
+          type: string
         email:
           type: string
           nullable: true
+        role:
+          "$ref": "#/components/schemas/CompanyRole"
         company:
           "$ref": "#/components/schemas/Company"
       required:
       - id
       - company_id
       - customer_id
+      - role_id
       - email
+      - role
+      x-typelizer: true
+    CompanyRole:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        permissions:
+          type: array
+          items:
+            type: string
+      required:
+      - id
+      - name
+      - permissions
       x-typelizer: true
     Company:
       type: object
@@ -17535,6 +18889,10 @@ components:
             - id
             - name
             - kind
+        permissions:
+          type: array
+          items:
+            type: string
         custom_fields:
           type: array
           items:
@@ -23872,6 +25230,10 @@ components:
           description: Configuration the storefront needs to load this method, such
             as a Stripe publishable key. Each provider decides which of its preferences
             are public; most have none.
+        agent_payment_handlers:
+          type: array
+          items:
+            "$ref": "#/components/schemas/AgentPaymentHandler"
         custom_fields:
           type: array
           items:
@@ -23884,6 +25246,7 @@ components:
       - session_required
       - source_required
       - public_preferences
+      - agent_payment_handlers
       x-typelizer: true
     Payment:
       type: object
@@ -26981,6 +28344,34 @@ components:
           nullable: true
           description: Where shoppers buy from this store, as the merchant set it.
             Null when it is not set.
+        signing_jwk:
+          type: object
+          properties:
+            kty:
+              type: string
+            crv:
+              type: string
+            x:
+              type: string
+            "y":
+              type: string
+            kid:
+              type: string
+            use:
+              type: string
+            alg:
+              type: string
+          required:
+          - kty
+          - crv
+          - x
+          - "y"
+          - kid
+          - use
+          - alg
+          nullable: true
+          description: The public key agents check this store's signed requests with,
+            as a JSON Web Key. Null when the store cannot sign. Only on GET /store.
         server_side_key:
           type: boolean
           description: Whether the request's publishable key is a server-side one,
@@ -27937,6 +29328,10 @@ components:
         customer_email:
           type: string
           example: colleague@acme.test
+        role_id:
+          type: string
+          description: One of the company's roles. Buyer when left out.
+          example: crole_UkLWZg9DAJ
       required:
       - customer_email
     AddLineItemParams:
@@ -28862,6 +30257,49 @@ components:
             "$ref": "#/components/schemas/LineItemInputParams"
           description: 'Items to upsert: sets the quantity of a variant already in
             the cart, adds the others.'
+        replace_items:
+          type: boolean
+          description: 'When true, `items` is the whole cart: every line it does not
+            list is removed, and an empty list empties the cart. Requires `items`.
+            When false or absent, `items` only adds lines and changes quantities.'
+        discount_codes:
+          type: array
+          items:
+            type: string
+          description: The full list of discount codes the cart should hold. A code
+            the cart holds that is not listed is taken off, and a listed code is applied.
+            A code the store refuses is reported in `warnings` with the code under
+            `discount_code`; the rest still apply.
+          example:
+          - SAVE10
+        fulfillments:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                example: ful_abc123
+              selected_delivery_rate_id:
+                type: string
+                example: dr_abc123
+            required:
+            - id
+            - selected_delivery_rate_id
+          description: 'Delivery choices, saved together: each fulfillment of the
+            cart with the delivery rate to select. Fulfillments not listed keep their
+            rate. Changing the items or the address in the same request gives fulfillments
+            new ids; the choice is kept unless the cart now ships to another address.
+            A fulfillment or rate the cart no longer has refuses the whole request.'
+    UpdateCompanyMemberParams:
+      type: object
+      properties:
+        role_id:
+          type: string
+          description: One of the company's roles.
+          example: crole_UkLWZg9DAJ
+      required:
+      - role_id
     UpdateCompanyParams:
       type: object
       properties:
@@ -29070,6 +30508,21 @@ components:
       associations: {}
       scopes:
         search: text
+    Company:
+      attributes:
+        created_at: datetime
+        id: id
+        kind:
+          enum:
+          - company
+          - division
+        name: text
+        parent_id: id
+        po_number_required: boolean
+        updated_at: datetime
+      associations: {}
+      scopes:
+        search: text
     CompanyInvitation:
       attributes:
         created_at: datetime
@@ -29082,6 +30535,14 @@ components:
       attributes:
         created_at: datetime
         id: id
+        updated_at: datetime
+      associations: {}
+      scopes: {}
+    CompanyRole:
+      attributes:
+        created_at: datetime
+        id: id
+        name: text
         updated_at: datetime
       associations: {}
       scopes: {}

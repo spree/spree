@@ -9,6 +9,7 @@ import { CurrencyLabel, RelativeTime, StatusBadge, TagList } from '@spree/dashbo
 import { ShoppingCartIcon } from '@spree/dashboard-ui/icons'
 import { Link } from '@tanstack/react-router'
 import i18n from 'i18next'
+import { AgentUserAgentCell } from '../components/spree/orders/agent-user-agent-cell'
 import { channelAutocompleteProps } from '../hooks/use-channels'
 import { customerAutocompleteProps } from '../hooks/use-customers'
 import { marketAutocompleteProps } from '../hooks/use-markets'
@@ -164,6 +165,16 @@ defineTable('orders', {
       default: false,
       className: 'text-base text-muted-foreground',
       render: (order) => order.po_number ?? '—',
+    },
+    // Shows what the agent sent, the value the filter and sort work on.
+    {
+      key: 'agent_user_agent',
+      label: i18n.t('admin.orders.columns.agent'),
+      sortable: true,
+      filterable: true,
+      default: false,
+      className: 'text-base text-muted-foreground',
+      render: (order) => <AgentUserAgentCell value={order.agent_user_agent} />,
     },
     {
       key: 'currency',

@@ -130,6 +130,10 @@ module Spree
       true
     end
 
+    def agent_payments_supported?
+      true
+    end
+
     def test?
       # Test mode is not really relevant with bogus gateway (no such thing as live server)
       true

@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe SpreeMeilisearch::ProductPresenter do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:product) { create(:product, name: 'Test Shirt') }
+  let(:product) { spree_products(:shirt).tap { |product| product.update!(name: 'Test Shirt') } }
   let(:presenter) { described_class.new(product, store) }
 
   describe '#call' do
@@ -27,7 +29,7 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
       end
 
       it 'indexes the mode and the markets it names' do
-        market = create(:market, store: store)
+        market = create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store)
         product.update!(market_availability: 'only', market_ids: [market.prefixed_id])
 
         expect(doc[:market_availability]).to eq('only')
@@ -54,7 +56,7 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
 
       # As Spree::Product.in_stock reads it, so both providers agree.
       it 'is not in stock on a discontinued variant\'s stock' do
-        variant = create(:variant, product: product)
+        variant = create_variant(sku: 'SKU-1', product: product)
         Spree::StockLevel.where(variant: Spree::Variant.where(product: product)).update_all(count_on_hand: 0, backorderable: false)
         variant.stock_levels.update_all(count_on_hand: 5)
         expect(described_class.new(product.reload, store).call.first[:in_stock]).to be(true)
@@ -82,8 +84,8 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
 
       # available_on decides whether search lists the product; the sort date must not change that.
       it 'keeps a product scheduled on the default channel listable from a channel where it is live' do
-        other_channel = create(:channel, store: store, code: 'pos', name: 'POS')
-        create(:product_publication, product: product, channel: other_channel)
+        other_channel = Spree::Channel.create!(store: store, code: 'pos', name: 'POS')
+        Spree::ProductPublication.create!(product: product, channel: other_channel)
         scheduled_at = 1.day.from_now.change(usec: 0)
         product.product_publications.where(channel: store.default_channel).update_all(published_at: scheduled_at)
         Spree::Current.channel = other_channel
@@ -104,7 +106,7 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
       end
 
       it "names a seller's product by the seller's prefixed id" do
-        seller = create(:seller, store: store)
+        seller = spree_sellers(:newcomer)
         product.update!(seller: seller)
 
         expect(doc[:seller_id]).to eq(seller.prefixed_id)
@@ -116,8 +118,17 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
     end
 
     context 'with custom fields' do
-      let(:visible) { create(:custom_field_definition, :short_text_field, :searchable, namespace: 'custom', key: 'label') }
-      let(:hidden) { create(:custom_field_definition, :number_field, :admin_only, :sortable, namespace: 'internal', key: 'margin') }
+      let(:visible) { create_custom_field_definition(label: 'Title', searchable: true, key: 'label') }
+      let(:hidden) do
+        create_custom_field_definition(
+          field_type: 'Spree::CustomFields::Number',
+          label: 'Priority',
+          storefront_visible: false,
+          sortable: true,
+          namespace: 'internal',
+          key: 'margin'
+        )
+      end
 
       before do
         product.set_custom_field(visible, 'wool')
@@ -141,9 +152,9 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
     end
 
     context 'with categories' do
-      let(:root_category) { create(:category, store: store, name: 'Apparel') }
-      let(:category) { create(:category, store: store, parent: root_category) }
-      let(:product) { create(:product, name: 'Test Shirt', categories: [category]) }
+      let(:root_category) { Spree::Category.create!(store: store, name: 'Apparel') }
+      let(:category) { Spree::Category.create!(name: 'Category 2', store: store, parent: root_category) }
+      let(:product) { spree_products(:cap).tap { |product| product.update!(name: 'Test Shirt', categories: [category]) } }
 
       it 'indexes category_ids as prefixed IDs including ancestors' do
         doc = documents.first
@@ -154,10 +165,12 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
     end
 
     context 'with nested categories' do
-      let(:root_category) { create(:category, store: store, name: 'Apparel') }
-      let(:parent) { create(:category, store: store, parent: root_category, name: 'Men') }
-      let(:child) { create(:category, store: store, parent: parent, name: 'Jackets') }
-      let(:product) { create(:product, name: 'Test Jacket', channels: [store.default_channel], categories: [child]) }
+      let(:root_category) { Spree::Category.create!(store: store, name: 'Apparel') }
+      let(:parent) { Spree::Category.create!(store: store, parent: root_category, name: 'Men') }
+      let(:child) { Spree::Category.create!(store: store, parent: parent, name: 'Jackets') }
+      let(:product) do
+        create_product(sku: 'PRODUCT-1', name: 'Test Jacket', channels: [store.default_channel], categories: [child])
+      end
 
       it 'indexes all ancestor category IDs so parent-level filtering works' do
         doc = documents.first
@@ -168,9 +181,9 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
     end
 
     context 'with collections' do
-      let(:collection) { create(:collection, store: store) }
+      let(:collection) { Spree::Collection.create!(name: 'Collection 1', store: store) }
 
-      before { create(:product_collection, collection: collection, product: product) }
+      before { Spree::ProductCollection.create!(source: 'manual', collection: collection, product: product) }
 
       it 'indexes collection_ids as flat prefixed IDs (no ancestors)' do
         doc = documents.first
@@ -181,10 +194,10 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
 
     context 'with catalogs' do
       it 'lists every catalog the product is in, active or not' do
-        active = create(:catalog, store: store)
-        inactive = create(:catalog, :inactive, store: store)
+        active = Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store)
+        inactive = Spree::Catalog.create!(name: 'Wholesale Catalog 2', active: false, store: store)
         [active, inactive].each { |catalog| catalog.add_products([product.id]) }
-        create(:catalog, store: store)
+        Spree::Catalog.create!(name: 'Wholesale Catalog 3', active: true, store: store)
 
         doc = described_class.new(product.reload, store).call.first
 
@@ -197,9 +210,9 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
     end
 
     context 'membership documents (manual sort)' do
-      let(:collection) { create(:collection, store: store) }
+      let(:collection) { Spree::Collection.create!(name: 'Collection 2', store: store) }
 
-      before { create(:product_collection, collection: collection, product: product, position: 4) }
+      before { Spree::ProductCollection.create!(source: 'manual', collection: collection, product: product, position: 4) }
 
       it 'emits a collection membership doc carrying position + full base payload' do
         member = documents.find { |d| d[:grouping_id] == collection.prefixed_id }
@@ -220,10 +233,17 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
     end
 
     context 'category membership positions (subtree-MIN)' do
-      let(:parent) { create(:category, store: store, name: 'Men') }
-      let(:jackets) { create(:category, store: store, parent: parent, name: 'Jackets') }
-      let(:coats) { create(:category, store: store, parent: parent, name: 'Coats') }
-      let(:product) { create(:product, name: 'Test Jacket', channels: [store.default_channel], categories: [jackets, coats]) }
+      let(:parent) { Spree::Category.create!(store: store, name: 'Men') }
+      let(:jackets) { Spree::Category.create!(store: store, parent: parent, name: 'Jackets') }
+      let(:coats) { Spree::Category.create!(store: store, parent: parent, name: 'Coats') }
+      let(:product) do
+        create_product(
+          sku: 'PRODUCT-2',
+          name: 'Test Jacket',
+          channels: [store.default_channel],
+          categories: [jackets, coats]
+        )
+      end
 
       before do
         Spree::ProductCategory.where(product: product, category: jackets).update_all(position: 5)
@@ -243,12 +263,21 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
 
     context 'with multiple markets' do
       let!(:us_market) { store.default_market }
-      let!(:eu_market) { create(:market, store: store, name: 'EU', currency: 'EUR', default_locale: 'de', supported_locales: 'de,fr') }
+      let!(:eu_market) do
+        create_market(
+          countries: [Spree::Country.by_iso('DE')],
+          store: store,
+          name: 'EU',
+          currency: 'EUR',
+          default_locale: 'de',
+          supported_locales: 'de,fr'
+        )
+      end
 
       # Product with prices in both currencies
       let(:product) do
-        p = create(:product, name: 'Test Shirt')
-        create(:price, variant: p.default_variant, amount: 29.99, currency: 'EUR')
+        p = spree_products(:cap).tap { |product| product.update!(name: 'Test Shirt') }
+        Spree::Price.create!(variant: p.default_variant, amount: 29.99, currency: 'EUR')
         p
       end
 
@@ -297,10 +326,18 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
 
     context 'with market but product has no price in that currency' do
       let!(:us_market) { store.default_market }
-      let!(:eu_market) { create(:market, store: store, name: 'EU', currency: 'EUR', default_locale: 'de') }
+      let!(:eu_market) do
+        create_market(
+          countries: [Spree::Country.by_iso('IT')],
+          store: store,
+          name: 'EU',
+          currency: 'EUR',
+          default_locale: 'de'
+        )
+      end
 
       # Product with USD price only — no EUR price
-      let(:product) { create(:product, name: 'USD Only Product') }
+      let(:product) { spree_products(:cap).tap { |product| product.update!(name: 'USD Only Product') } }
       let(:presenter) { described_class.new(product, store.reload) }
 
       it 'skips markets where product has no price' do
@@ -316,12 +353,20 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
     end
 
     context 'translation fallback' do
-      let!(:us_market) { create(:market, store: store, name: 'US', currency: 'USD', default_locale: 'en') }
-      let!(:eu_market) { create(:market, store: store, name: 'EU', currency: 'EUR', default_locale: 'de') }
+      let!(:us_market) { create_market(countries: [Spree::Country.by_iso('ES')], store: store, name: 'US') }
+      let!(:eu_market) do
+        create_market(
+          countries: [Spree::Country.by_iso('NL')],
+          store: store,
+          name: 'EU',
+          currency: 'EUR',
+          default_locale: 'de'
+        )
+      end
 
       let(:product) do
-        p = create(:product, name: 'English Name')
-        create(:price, variant: p.default_variant, amount: 19.99, currency: 'EUR')
+        p = spree_products(:cap).tap { |product| product.update!(name: 'English Name') }
+        Spree::Price.create!(variant: p.default_variant, amount: 19.99, currency: 'EUR')
         p
       end
 
@@ -334,8 +379,8 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
     end
 
     context "when the store's default locale is not the application's" do
-      let(:dutch_store) { create(:store) }
-      let(:product) { create(:product, name: 'Fiets', store: dutch_store) }
+      let(:dutch_store) { spree_stores(:other) }
+      let(:product) { spree_products(:elsewhere).tap { |product| product.update!(name: 'Fiets') } }
       let(:presenter) { described_class.new(product, dutch_store.reload) }
 
       before do
@@ -365,7 +410,7 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
     end
 
     context 'with option values' do
-      let(:product) { create(:product_with_option_types) }
+      let(:product) { spree_products(:mug) }
 
       it 'includes option value prefixed IDs' do
         doc = documents.first
@@ -378,16 +423,16 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
     # Mirrors Spree::Variant.for_option_filters, so both providers count the
     # same products for a value.
     context 'with variants a shopper cannot buy' do
-      let(:grade) { create(:option_type, name: 'grade', label: 'Grade', filterable: true) }
-      let(:in_stock_value) { create(:option_value, option_type: grade, name: 'mint', label: 'Mint') }
-      let(:sold_out_value) { create(:option_value, option_type: grade, name: 'good', label: 'Good') }
-      let(:backorder_value) { create(:option_value, option_type: grade, name: 'played', label: 'Played') }
-      let(:unpriced_value) { create(:option_value, option_type: grade, name: 'poor', label: 'Poor') }
+      let(:grade) { Spree::OptionType.create!(name: 'grade', label: 'Grade', filterable: true) }
+      let(:in_stock_value) { Spree::OptionValue.create!(option_type: grade, name: 'mint', label: 'Mint') }
+      let(:sold_out_value) { Spree::OptionValue.create!(option_type: grade, name: 'good', label: 'Good') }
+      let(:backorder_value) { Spree::OptionValue.create!(option_type: grade, name: 'played', label: 'Played') }
+      let(:unpriced_value) { Spree::OptionValue.create!(option_type: grade, name: 'poor', label: 'Poor') }
 
-      let!(:in_stock_variant) { create(:variant, product: product, option_values: [in_stock_value]) }
-      let!(:sold_out_variant) { create(:variant, product: product, option_values: [sold_out_value]) }
-      let!(:backorder_variant) { create(:variant, product: product, option_values: [backorder_value]) }
-      let!(:unpriced_variant) { create(:variant, product: product, option_values: [unpriced_value], price: nil) }
+      let!(:in_stock_variant) { create_variant(sku: 'SKU-2', product: product, option_values: [in_stock_value]) }
+      let!(:sold_out_variant) { create_variant(sku: 'SKU-3', product: product, option_values: [sold_out_value]) }
+      let!(:backorder_variant) { create_variant(sku: 'SKU-4', product: product, option_values: [backorder_value]) }
+      let!(:unpriced_variant) { Spree::Variant.create!(sku: 'SKU-5', product: product, option_values: [unpriced_value]) }
 
       let(:doc) { described_class.new(product.reload, store).call.first }
 
@@ -432,18 +477,16 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
     end
 
     context 'with searchable / sortable custom_fields' do
-      let!(:searchable_def) do
-        create(:custom_field_definition, :short_text_field, :searchable,
-               namespace: 'custom', key: 'pinyin_name', label: 'Pinyin')
-      end
+      let!(:searchable_def) { create_custom_field_definition(searchable: true, key: 'pinyin_name', label: 'Pinyin') }
       let!(:sortable_def) do
-        create(:custom_field_definition, :number_field, :sortable,
-               namespace: 'custom', key: 'priority', label: 'Priority')
+        create_custom_field_definition(
+          field_type: 'Spree::CustomFields::Number',
+          sortable: true,
+          key: 'priority',
+          label: 'Priority'
+        )
       end
-      let!(:ignored_def) do
-        create(:custom_field_definition, :short_text_field,
-               namespace: 'custom', key: 'internal_note', label: 'Note')
-      end
+      let!(:ignored_def) { create_custom_field_definition(key: 'internal_note', label: 'Note') }
 
       before do
         product.set_custom_field(searchable_def, 'mao-tai')
@@ -459,8 +502,20 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
       end
 
       it 'indexes dates as ISO 8601 strings and several choices as a list' do
-        launch = create(:custom_field_definition, :date_field, :sortable, namespace: 'custom', key: 'launch')
-        zones = create(:custom_field_definition, :multiple_choice_field, :searchable, namespace: 'custom', key: 'zones')
+        launch = create_custom_field_definition(
+          field_type: 'Spree::CustomFields::Date',
+          label: 'Delivery date',
+          sortable: true,
+          key: 'launch'
+        )
+        zones = create_custom_field_definition(
+          field_type: 'Spree::CustomFields::Choice',
+          label: 'Zone',
+          validations: { choices: [{ value: 'a', label: 'Zone A' }, { value: 'b', label: 'Zone B' }, { value: 'c', label: 'Zone C' }],
+                         multiple: true },
+          searchable: true,
+          key: 'zones'
+        )
         product.set_custom_field(launch, '2026-10-12')
         product.set_custom_field(zones, %w[a c])
 
@@ -470,9 +525,15 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
       end
 
       it 'uses the same cf_* attributes on every market/locale document' do
-        create(:market, store: store, name: 'US', currency: 'USD', default_locale: 'en')
-        create(:market, store: store, name: 'EU', currency: 'EUR', default_locale: 'de')
-        create(:price, variant: product.default_variant, amount: 9.99, currency: 'EUR')
+        create_market(countries: [Spree::Country.by_iso('SE')], store: store, name: 'US')
+        create_market(
+          countries: [Spree::Country.by_iso('DE')],
+          store: store,
+          name: 'EU',
+          currency: 'EUR',
+          default_locale: 'de'
+        )
+        Spree::Price.create!(variant: product.default_variant, amount: 9.99, currency: 'EUR')
 
         docs = described_class.new(product.reload, store.reload).call
         expect(docs.size).to be > 1
@@ -484,8 +545,12 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
       end
 
       it 'casts number custom_field values to Float' do
-        decimal_def = create(:custom_field_definition, :number_field, :sortable,
-                             namespace: 'custom', key: 'rating', label: 'Rating')
+        decimal_def = create_custom_field_definition(
+          field_type: 'Spree::CustomFields::Number',
+          sortable: true,
+          key: 'rating',
+          label: 'Rating'
+        )
         product.set_custom_field(decimal_def, '42.5')
 
         doc = described_class.new(product.reload, store).call.first
@@ -493,8 +558,7 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
       end
 
       it 'omits registered keys when the product has no value' do
-        create(:custom_field_definition, :short_text_field, :searchable,
-               namespace: 'custom', key: 'origin', label: 'Origin')
+        create_custom_field_definition(searchable: true, key: 'origin', label: 'Origin')
 
         doc = described_class.new(product.reload, store).call.first
         expect(doc).not_to have_key('cf_custom_origin')

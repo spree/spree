@@ -58,6 +58,7 @@ module Spree
       config.after_initialize do
         Spree::Api::Oauth.refresh_scopes!
         Spree::Api::Oauth.assign_default_issuer!
+        Spree::Api::Oauth.warn_about_invalid_additional_origins!
       end
 
       initializer 'spree.api.request_size_limit' do |app|

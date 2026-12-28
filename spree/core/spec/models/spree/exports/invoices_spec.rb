@@ -1,15 +1,27 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Exports::Invoices, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:user) { create(:admin_user) }
-  let(:order) { create(:completed_order_with_totals, store: store) }
+  let(:user) { spree_admin_users(:admin) }
+  let(:order) { spree_orders(:placed) }
+  let(:entity) { store.business_entities.create!(name: 'Acme Trading GmbH') }
+
+  def create_invoice(**attributes)
+    Spree::Invoice.create!(
+      store: store, issuer: entity, kind: 'invoice', source: 'uploaded', issued_on: Date.current, currency: 'USD', total: 100,
+      file: { io: StringIO.new("%PDF-1.4\n%invoice\n%%EOF\n"), filename: 'invoice.pdf', content_type: 'application/pdf' },
+      **attributes
+    )
+  end
+
   let!(:invoice) do
-    create(:invoice, order: order, number: 'FV/2026/11/42', total: 123, net_total: 100, tax_total: 23,
-                     issuer_tax_identifiers: [{ 'kind' => 'eu_vat', 'value' => 'PL5252344078' }])
+    create_invoice(order: order, number: 'FV/2026/11/42', total: 123, net_total: 100, tax_total: 23,
+                   issuer_tax_identifiers: [{ 'kind' => 'eu_vat', 'value' => 'PL5252344078' }])
   end
   let!(:credit_note) do
-    create(:invoice, :credit_note, order: order, original_invoice: invoice, number: 'CN/1', total: -10, net_total: -8.13, tax_total: -1.87)
+    create_invoice(kind: 'credit_note', order: order, original_invoice: invoice, number: 'CN/1', total: -10, net_total: -8.13, tax_total: -1.87)
   end
 
   def export_rows(search_params: nil)
@@ -45,7 +57,13 @@ RSpec.describe Spree::Exports::Invoices, type: :model do
   end
 
   it 'includes commission invoices only when its creator reads payouts, and says so' do
-    create(:invoice, :commission, seller_payout: create(:seller_payout, store: store), number: 'COM/1')
+    create_invoice(seller_payout: Spree::SellerPayout.create!(
+      seller: spree_sellers(:newcomer),
+      currency: 'USD',
+      amount: 20,
+      provider: 'Spree::PayoutProvider::System',
+      store: store
+    ), number: 'COM/1')
     export = described_class.create!(store: store, user: user, record_selection: 'all')
     keyless = described_class.create!(store: store, record_selection: 'all')
 
@@ -56,7 +74,12 @@ RSpec.describe Spree::Exports::Invoices, type: :model do
   end
 
   it "never includes another store's invoices" do
-    create(:invoice, order: create(:completed_order_with_totals, store: create(:store)), number: 'OTHER-1')
+    other_store = spree_stores(:other)
+    create_invoice(
+      store: other_store, order: Spree::Order.create!(store: other_store, email: 'buyer@example.com', currency: 'USD', status: 'placed',
+                                                      completed_at: Time.current),
+      issuer: other_store.business_entities.create!(name: 'Other Trading GmbH'), number: 'OTHER-1'
+    )
 
     expect(export_rows.pluck('Number')).not_to include('OTHER-1')
   end

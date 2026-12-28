@@ -1,15 +1,21 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Orders::DocumentsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let(:order) { create(:completed_order_with_totals, store: store) }
+  let(:order) { spree_orders(:placed) }
 
   before do
     request.headers.merge!(headers)
-    create_list(:order_document, 2, order: order)
+    ['Signed purchase order', 'Packing list'].each do |label|
+      order.order_documents.create!(
+        label: label, store: store, file: { io: StringIO.new("%PDF-1.4\n%%EOF\n"), filename: 'po.pdf', content_type: 'application/pdf' }
+      )
+    end
   end
 
   describe 'GET #index' do
@@ -18,7 +24,9 @@ RSpec.describe Spree::Api::V3::Admin::Orders::DocumentsController, type: :contro
     end
 
     it "is a 404 for another store's order" do
-      get :index, params: { order_id: create(:completed_order_with_totals, store: create(:store)).prefixed_id }, as: :json
+      foreign = Spree::Order.create!(email: 'buyer@example.com', store: spree_stores(:other), status: 'placed', completed_at: Time.current)
+
+      get :index, params: { order_id: foreign.prefixed_id }, as: :json
 
       expect(response).to have_http_status(:not_found)
     end

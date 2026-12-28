@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Seller::Orders::LabelsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller'
 
   let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
+    Spree.admin_user_class.create!(email: 'seller-staffer@example.com', password: 'secret123').tap { |user| seller.add_user(user) }
   end
   let(:token) do
     Spree::Api::V3::TestingSupport.generate_jwt(
@@ -14,7 +16,7 @@ RSpec.describe Spree::Api::V3::Seller::Orders::LabelsController, type: :controll
     )
   end
 
-  let!(:order) { create(:order_ready_to_ship, store: store, seller: seller) }
+  let!(:order) { spree_orders(:ready_to_ship).tap { |order| order.update!(seller: seller) } }
   let(:fulfillment) { order.fulfillments.first }
   let(:signed_file) do
     ActiveStorage::Blob.create_and_upload!(
@@ -57,7 +59,9 @@ RSpec.describe Spree::Api::V3::Seller::Orders::LabelsController, type: :controll
   end
 
   it 'streams the label back' do
-    label = create(:shipping_label, :uploaded, :with_file, owner: fulfillment)
+    label = Spree::ShippingLabel.create!(
+      owner: fulfillment, store: store, source: 'uploaded', status: 'purchased', file: signed_file
+    )
 
     get :download, params: {
       order_id: order.prefixed_id, fulfillment_id: fulfillment.prefixed_id, id: label.prefixed_id

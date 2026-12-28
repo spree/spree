@@ -4,8 +4,10 @@ require 'spec_helper'
 # rather than through Internal#price_for so a failure names the rule that
 # broke; the provider's own contract is covered in pricing_provider_spec.rb.
 describe Spree::PricingProvider::Internal::Resolution do
-  let(:variant) { create(:variant) }
-  let(:store) { create(:store) }
+  use_record_fixtures
+
+  let(:variant) { spree_variants(:large_mug) }
+  let(:store) { @default_store }
   let(:currency) { 'USD' }
   let(:context) { Spree::Pricing::Context.new(variant: variant, currency: currency, store: store) }
   let(:resolver) { described_class.new(context) }
@@ -22,8 +24,8 @@ describe Spree::PricingProvider::Internal::Resolution do
     end
 
     context 'when no matching price list exists' do
-      let!(:price_list) { create(:price_list, :inactive, store: store) }
-      let!(:list_price) { create(:price, variant: variant, currency: currency, amount: 15.99, price_list: price_list) }
+      let!(:price_list) { Spree::PriceList.create!(name: 'Price List 1', status: 'inactive', store: store) }
+      let!(:list_price) { Spree::Price.create!(variant: variant, currency: currency, amount: 15.99, price_list: price_list) }
 
       it 'falls back to base price' do
         base_price = variant.prices.base_prices.with_currency(currency).first
@@ -34,8 +36,8 @@ describe Spree::PricingProvider::Internal::Resolution do
     end
 
     context 'with applicable price list' do
-      let!(:price_list) { create(:price_list, :active, store: store) }
-      let!(:list_price) { create(:price, variant: variant, currency: currency, amount: 15.99, price_list: price_list) }
+      let!(:price_list) { Spree::PriceList.create!(name: 'Price List 2', status: 'active', store: store) }
+      let!(:list_price) { Spree::Price.create!(variant: variant, currency: currency, amount: 15.99, price_list: price_list) }
 
       it 'returns the price list price' do
         price = resolver.resolve
@@ -46,8 +48,8 @@ describe Spree::PricingProvider::Internal::Resolution do
     end
 
     context 'when the variant is a gift card denomination' do
-      let!(:price_list) { create(:price_list, :active, store: store) }
-      let!(:list_price) { create(:price, variant: variant, currency: currency, amount: 15.99, price_list: price_list) }
+      let!(:price_list) { Spree::PriceList.create!(name: 'Price List 3', status: 'active', store: store) }
+      let!(:list_price) { Spree::Price.create!(variant: variant, currency: currency, amount: 15.99, price_list: price_list) }
 
       before { variant.product.update_column(:gift_card, true) }
 
@@ -57,8 +59,8 @@ describe Spree::PricingProvider::Internal::Resolution do
     end
 
     context 'with a zero-amount price list price' do
-      let!(:price_list) { create(:price_list, :active, store: store) }
-      let!(:list_price) { create(:price, variant: variant, currency: currency, amount: 0, price_list: price_list) }
+      let!(:price_list) { Spree::PriceList.create!(name: 'Price List 4', status: 'active', store: store) }
+      let!(:list_price) { Spree::Price.create!(variant: variant, currency: currency, amount: 0, price_list: price_list) }
 
       it 'returns the free price list price instead of the base price' do
         price = resolver.resolve
@@ -76,8 +78,8 @@ describe Spree::PricingProvider::Internal::Resolution do
     end
 
     context 'with a placeholder (nil amount) price list price' do
-      let!(:price_list) { create(:price_list, :active, store: store) }
-      let!(:list_price) { create(:price, variant: variant, currency: currency, amount: nil, price_list: price_list) }
+      let!(:price_list) { Spree::PriceList.create!(name: 'Price List 5', status: 'active', store: store) }
+      let!(:list_price) { Spree::Price.create!(variant: variant, currency: currency, amount: nil, price_list: price_list) }
 
       it 'falls back to the base price' do
         base_price = variant.prices.base_prices.with_currency(currency).first
@@ -95,11 +97,25 @@ describe Spree::PricingProvider::Internal::Resolution do
     end
 
     context 'with multiple applicable price lists' do
-      let!(:second_position_list) { create(:price_list, :active, store: store, position: 2) }
-      let!(:second_position_price) { create(:price, variant: variant, currency: currency, amount: 17.99, price_list: second_position_list) }
+      let!(:second_position_list) { Spree::PriceList.create!(name: 'Price List 6', status: 'active', store: store, position: 2) }
+      let!(:second_position_price) do
+        Spree::Price.create!(
+          variant: variant,
+          currency: currency,
+          amount: 17.99,
+          price_list: second_position_list
+        )
+      end
 
-      let!(:first_position_list) { create(:price_list, :active, store: store, position: 1) }
-      let!(:first_position_price) { create(:price, variant: variant, currency: currency, amount: 15.99, price_list: first_position_list) }
+      let!(:first_position_list) { Spree::PriceList.create!(name: 'Price List 7', status: 'active', store: store, position: 1) }
+      let!(:first_position_price) do
+        Spree::Price.create!(
+          variant: variant,
+          currency: currency,
+          amount: 15.99,
+          price_list: first_position_list
+        )
+      end
 
       it 'returns the first position price list price' do
         price = resolver.resolve
@@ -111,12 +127,15 @@ describe Spree::PricingProvider::Internal::Resolution do
 
     context 'with date range price list' do
       let!(:price_list) do
-        create(:price_list, :active,
-               store: store,
-               starts_at: 1.day.ago,
-               ends_at: 1.day.from_now)
+        Spree::PriceList.create!(
+          name: 'Price List 8',
+          status: 'active',
+          store: store,
+          starts_at: 1.day.ago,
+          ends_at: 1.day.from_now
+        )
       end
-      let!(:list_price) { create(:price, variant: variant, currency: currency, amount: 15.99, price_list: price_list) }
+      let!(:list_price) { Spree::Price.create!(variant: variant, currency: currency, amount: 15.99, price_list: price_list) }
 
       it 'returns price list price when within date range' do
         price = resolver.resolve
@@ -133,13 +152,13 @@ describe Spree::PricingProvider::Internal::Resolution do
     end
 
     context 'with volume-based pricing' do
-      let!(:bulk_list) { create(:price_list, :active, store: store) }
-      let!(:bulk_price) { create(:price, variant: variant, currency: currency, amount: 8.00, price_list: bulk_list) }
+      let!(:bulk_list) { Spree::PriceList.create!(name: 'Price List 9', status: 'active', store: store) }
+      let!(:bulk_price) { Spree::Price.create!(variant: variant, currency: currency, amount: 8.00, price_list: bulk_list) }
 
       before do
         # Update the base price to 10.00 for this test
         variant.prices.base_prices.with_currency(currency).update_all(amount: 10.00)
-        create(:volume_price_rule, price_list: bulk_list, min_quantity: 10)
+        Spree::PriceRules::VolumeRule.create!(price_list: bulk_list, preferred_min_quantity: 10)
       end
 
       it 'returns bulk price when quantity threshold met' do
@@ -192,14 +211,20 @@ describe Spree::PricingProvider::Internal::Resolution do
     # products — so the buyer here is a member of the catalog's audience
     # (docs/plans/6.0-price-list-automatic-pricing.md).
     context 'with an automatic (percentage adjustment) price list' do
-      let(:company) { create(:company, store: store) }
+      let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
       let(:catalog) do
-        create(:catalog, store: store).tap do |owner|
-          create(:catalog_assignment, catalog: owner, assignable: company)
+        Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store).tap do |owner|
+          Spree::CatalogAssignment.create!(catalog: owner, assignable: company)
         end
       end
       let!(:price_list) do
-        create(:price_list, :active, store: store, catalog: catalog, price_adjustment_percentage: -15)
+        Spree::PriceList.create!(
+          name: 'Price List 10',
+          status: 'active',
+          store: store,
+          catalog: catalog,
+          price_adjustment_percentage: -15
+        )
       end
       let(:context) do
         Spree::Pricing::Context.new(variant: variant, currency: currency, store: store, company: company)
@@ -235,7 +260,7 @@ describe Spree::PricingProvider::Internal::Resolution do
       end
 
       it 'lets an explicit row override the adjustment' do
-        create(:price, variant: variant, currency: currency, amount: 12.34, price_list: price_list)
+        Spree::Price.create!(variant: variant, currency: currency, amount: 12.34, price_list: price_list)
 
         expect(resolver.resolve.amount).to eq(12.34)
       end
@@ -243,7 +268,7 @@ describe Spree::PricingProvider::Internal::Resolution do
       # `add_products` materializes nil-amount rows; those mean "in the list,
       # not priced", so they must not block the derived amount.
       it 'derives through a nil-amount placeholder row' do
-        create(:price, variant: variant, currency: currency, amount: nil, price_list: price_list)
+        Spree::Price.create!(variant: variant, currency: currency, amount: nil, price_list: price_list)
 
         expect(resolver.resolve.amount).to eq(17.00)
       end
@@ -281,7 +306,7 @@ describe Spree::PricingProvider::Internal::Resolution do
       # The adjustment is a property of the list, not of a currency: it
       # applies to whatever base price the buyer's currency has.
       it 'applies to every currency the variant is priced in' do
-        create(:price, variant: variant, currency: 'EUR', amount: 50.00)
+        Spree::Price.create!(variant: variant, currency: 'EUR', amount: 50.00)
         eur_context = Spree::Pricing::Context.new(
           variant: variant, currency: 'EUR', store: store, company: company
         )
@@ -308,19 +333,25 @@ describe Spree::PricingProvider::Internal::Resolution do
     # volume discount, with no rows to maintain
     # (docs/plans/6.0-price-list-automatic-pricing.md).
     context 'with an automatic price list carrying a contextual rule' do
-      let(:company) { create(:company, store: store) }
+      let(:company) { Spree::Company.create!(name: 'Acme Corp 2', store: store) }
       let(:catalog) do
-        create(:catalog, store: store).tap do |owner|
-          create(:catalog_assignment, catalog: owner, assignable: company)
+        Spree::Catalog.create!(name: 'Wholesale Catalog 2', active: true, store: store).tap do |owner|
+          Spree::CatalogAssignment.create!(catalog: owner, assignable: company)
         end
       end
       let!(:price_list) do
-        create(:price_list, :active, store: store, catalog: catalog, price_adjustment_percentage: -10)
+        Spree::PriceList.create!(
+          name: 'Price List 11',
+          status: 'active',
+          store: store,
+          catalog: catalog,
+          price_adjustment_percentage: -10
+        )
       end
 
       before do
         variant.prices.base_prices.with_currency(currency).update_all(amount: 20.00)
-        create(:volume_price_rule, price_list: price_list, min_quantity: 10)
+        Spree::PriceRules::VolumeRule.create!(price_list: price_list, preferred_min_quantity: 10)
       end
 
       def price_at(quantity)
@@ -356,8 +387,8 @@ describe Spree::PricingProvider::Internal::Resolution do
       # already answered that question, and re-asking it here would let a
       # stale rule switch off a price the agreement grants.
       it 'ignores an audience rule the buyer does not satisfy' do
-        create(:customer_group_price_rule, price_list: price_list,
-                                          customer_group_ids: [create(:customer_group, store: store).id])
+        customer_group = Spree::CustomerGroup.create!(name: 'Customer Group 1', store: store)
+        Spree::PriceRules::CustomerGroupRule.create!(price_list: price_list, preferred_customer_group_ids: [customer_group.id])
 
         expect(price_at(10).amount).to eq(18.00)
       end
@@ -365,7 +396,7 @@ describe Spree::PricingProvider::Internal::Resolution do
       # An explicit row is a deliberate override and beats the derived
       # amount, but only once the rule lets the list apply at all.
       it 'still prefers an explicit row over the derived amount' do
-        create(:price, variant: variant, currency: currency, amount: 15.00, price_list: price_list)
+        Spree::Price.create!(variant: variant, currency: currency, amount: 15.00, price_list: price_list)
 
         expect(price_at(10).amount).to eq(15.00)
         expect(price_at(5).amount).to eq(20.00)
@@ -375,13 +406,13 @@ describe Spree::PricingProvider::Internal::Resolution do
     # Fixed contracted ladders: a variant's rows on one list, each carrying
     # the quantity from which it applies (docs/plans/6.0-volume-pricing.md).
     context 'with a quantity break ladder on a price list' do
-      let!(:price_list) { create(:price_list, :active, store: store) }
+      let!(:price_list) { Spree::PriceList.create!(name: 'Price List 12', status: 'active', store: store) }
 
       before do
         variant.prices.base_prices.with_currency(currency).update_all(amount: 20.00)
-        create(:price, variant: variant, currency: currency, amount: 10.00, price_list: price_list, min_quantity: 1)
-        create(:price, variant: variant, currency: currency, amount: 9.00, price_list: price_list, min_quantity: 24)
-        create(:price, variant: variant, currency: currency, amount: 8.00, price_list: price_list, min_quantity: 96)
+        Spree::Price.create!(variant: variant, currency: currency, amount: 10.00, price_list: price_list, min_quantity: 1)
+        Spree::Price.create!(variant: variant, currency: currency, amount: 9.00, price_list: price_list, min_quantity: 24)
+        Spree::Price.create!(variant: variant, currency: currency, amount: 8.00, price_list: price_list, min_quantity: 96)
       end
 
       def price_at(quantity)
@@ -455,19 +486,25 @@ describe Spree::PricingProvider::Internal::Resolution do
     # percentage, written for everything else, must not undercut it
     # (docs/plans/6.0-volume-pricing.md).
     context 'with a break ladder on an automatic price list' do
-      let(:company) { create(:company, store: store) }
+      let(:company) { Spree::Company.create!(name: 'Acme Corp 3', store: store) }
       let(:catalog) do
-        create(:catalog, store: store).tap do |owner|
-          create(:catalog_assignment, catalog: owner, assignable: company)
+        Spree::Catalog.create!(name: 'Wholesale Catalog 3', active: true, store: store).tap do |owner|
+          Spree::CatalogAssignment.create!(catalog: owner, assignable: company)
         end
       end
       let!(:price_list) do
-        create(:price_list, :active, store: store, catalog: catalog, price_adjustment_percentage: -10)
+        Spree::PriceList.create!(
+          name: 'Price List 13',
+          status: 'active',
+          store: store,
+          catalog: catalog,
+          price_adjustment_percentage: -10
+        )
       end
 
       before do
         variant.prices.base_prices.with_currency(currency).update_all(amount: 20.00)
-        create(:price, variant: variant, currency: currency, amount: 9.00, price_list: price_list, min_quantity: 24)
+        Spree::Price.create!(variant: variant, currency: currency, amount: 9.00, price_list: price_list, min_quantity: 24)
       end
 
       def price_at(quantity)
@@ -492,7 +529,7 @@ describe Spree::PricingProvider::Internal::Resolution do
       # Only the laddered variant is exempt: everything else on the list is
       # still priced by the percentage.
       it 'still applies the percentage to a variant with no ladder' do
-        other = create(:variant)
+        other = spree_variants(:cap)
         other.prices.base_prices.with_currency(currency).update_all(amount: 50.00)
 
         price = described_class.new(
@@ -508,20 +545,26 @@ describe Spree::PricingProvider::Internal::Resolution do
     # Percentage ladders: bands on the list's own adjustment
     # (docs/plans/6.0-volume-pricing.md).
     context 'with quantity bands on an automatic price list' do
-      let(:company) { create(:company, store: store) }
+      let(:company) { Spree::Company.create!(name: 'Acme Corp 4', store: store) }
       let(:catalog) do
-        create(:catalog, store: store).tap do |owner|
-          create(:catalog_assignment, catalog: owner, assignable: company)
+        Spree::Catalog.create!(name: 'Wholesale Catalog 4', active: true, store: store).tap do |owner|
+          Spree::CatalogAssignment.create!(catalog: owner, assignable: company)
         end
       end
       let!(:price_list) do
-        create(:price_list, :active, store: store, catalog: catalog, price_adjustment_percentage: -5)
+        Spree::PriceList.create!(
+          name: 'Price List 14',
+          status: 'active',
+          store: store,
+          catalog: catalog,
+          price_adjustment_percentage: -5
+        )
       end
 
       before do
         variant.prices.base_prices.with_currency(currency).update_all(amount: 100.00)
-        create(:price_adjustment_tier, price_list: price_list, min_quantity: 10, percentage: -10)
-        create(:price_adjustment_tier, price_list: price_list, min_quantity: 50, percentage: -20)
+        Spree::PriceAdjustmentTier.create!(price_list: price_list, min_quantity: 10, percentage: -10)
+        Spree::PriceAdjustmentTier.create!(price_list: price_list, min_quantity: 50, percentage: -20)
       end
 
       def price_at(quantity)
@@ -549,7 +592,7 @@ describe Spree::PricingProvider::Internal::Resolution do
       # A signed row is what someone agreed to; a band is what the list does
       # to everything else.
       it 'still prefers an explicit row over every band' do
-        create(:price, variant: variant, currency: currency, amount: 42.00, price_list: price_list)
+        Spree::Price.create!(variant: variant, currency: currency, amount: 42.00, price_list: price_list)
 
         expect(price_at(50).amount).to eq(42.00)
       end
@@ -573,9 +616,16 @@ describe Spree::PricingProvider::Internal::Resolution do
     end
 
     context 'with price list from different store' do
-      let(:other_store) { create(:store) }
-      let!(:other_store_list) { create(:price_list, :active, store: other_store) }
-      let!(:other_store_price) { create(:price, variant: variant, currency: currency, amount: 5.00, price_list: other_store_list) }
+      let(:other_store) { spree_stores(:other) }
+      let!(:other_store_list) { Spree::PriceList.create!(name: 'Price List 15', status: 'active', store: other_store) }
+      let!(:other_store_price) do
+        Spree::Price.create!(
+          variant: variant,
+          currency: currency,
+          amount: 5.00,
+          price_list: other_store_list
+        )
+      end
 
       it 'does not return price from other store price list' do
         base_price = variant.prices.base_prices.with_currency(currency).first

@@ -51,6 +51,8 @@ class Spree::Api::V3::Store::ValidationProbeController < Spree::Api::V3::Store::
 end
 
 RSpec.describe Spree::Api::V3::Admin::ValidationDetails, type: :controller do
+  use_record_fixtures
+
   render_views
 
   describe 'the Admin API' do
@@ -150,8 +152,15 @@ RSpec.describe Spree::Api::V3::Admin::ValidationDetails, type: :controller do
     end
 
     describe 'the rejected value' do
-      let(:definition) { create(:custom_field_definition, :short_text_field) }
-      let(:custom_field) { create(:custom_field, resource: create(:product), custom_field_definition: definition, value: 'wool') }
+      let(:definition) { create_custom_field_definition(key: 'title', label: 'Title') }
+      let(:custom_field) do
+        Spree::CustomField.create!(
+          type: 'Spree::CustomFields::ShortText',
+          resource: spree_products(:shirt),
+          custom_field_definition: definition,
+          value: 'wool'
+        )
+      end
 
       def details_of(record)
         allow(controller).to receive(:probe_errors).and_return(record.errors)
@@ -167,10 +176,17 @@ RSpec.describe Spree::Api::V3::Admin::ValidationDetails, type: :controller do
       end
 
       it "keeps a custom field value's code when its error is reported on the record that owns it" do
-        length = create(:custom_field_definition, :short_text_field, key: 'code', validations: { max: 3 })
-        choice = create(:custom_field_definition, :choice_field, key: 'grade')
+        length = create_custom_field_definition(label: 'Title', key: 'code', validations: { max: 3 })
+        choice = Spree::CustomFieldDefinition.create!(
+          namespace: 'custom',
+          resource_type: 'Spree::Product',
+          field_type: 'Spree::CustomFields::Choice',
+          label: 'Grade',
+          key: 'grade',
+          validations: { choices: [{ value: 'a', label: 'Grade A' }] }
+        )
         refused = lambda do |definition, value|
-          product = create(:product)
+          product = create_product(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}")
           expect { product.update(custom_fields: [{ custom_field_definition_id: definition.prefixed_id, value: value }]) }.
             to raise_error(ActiveRecord::RecordInvalid)
           details_of(product)
@@ -197,7 +213,10 @@ RSpec.describe Spree::Api::V3::Admin::ValidationDetails, type: :controller do
       it 'reports a record as its prefixed id rather than its columns' do
         # `validates :variant, uniqueness:` records the variant itself, which
         # would otherwise be rendered as every column the row has.
-        taken = create(:wishlist_item)
+        taken = Spree::WishlistItem.create!(
+          variant: spree_variants(:cap),
+          wishlist: Spree::Wishlist.create!(customer: spree_customers(:jane), name: 'Wishlist 1')
+        )
         duplicate = Spree::WishlistItem.new(wishlist: taken.wishlist, variant: taken.variant, quantity: 1)
         duplicate.validate
 
@@ -205,7 +224,9 @@ RSpec.describe Spree::Api::V3::Admin::ValidationDetails, type: :controller do
       end
 
       it 'reports a taken type as its short name, never the class name' do
-        taken = create(:promotion_rule, type: 'Spree::Promotion::Rules::Currency')
+        taken = Spree::Promotion::Rules::Currency.create!(
+          promotion: Spree::Promotion.create!(name: 'Promo', code: 'SAVE10', starts_at: 1.hour.ago)
+        )
         duplicate = Spree::Promotion::Rules::Currency.new(promotion: taken.promotion)
         duplicate.validate
 

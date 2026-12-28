@@ -38,7 +38,7 @@
       "created_from_ip": "từ IP {{ip}}",
       "delete_confirm": {
         "message": "Điều này sẽ xóa vĩnh viễn {{name}}. Hãy ưu tiên thu hồi nếu bạn có thể cần khôi phục quyền truy cập sau này.",
-        "title": "Xóa chìa khóa?"
+        "title": "Xóa khóa?"
       },
       "dropdown": {
         "copy_token_aria": "Sao chép mã thông báo",
@@ -60,7 +60,7 @@
       },
       "revoke_confirm": {
         "message": "Mọi tích hợp sử dụng {{name}} sẽ ngừng hoạt động ngay lập tức.",
-        "title": "Thu hồi chìa khóa?"
+        "title": "Thu hồi khóa?"
       },
       "scope_picker": {
         "full_access_hint": "- đọc + ghi trên mọi tài nguyên",
@@ -157,7 +157,7 @@
       },
       "activate_confirm": {
         "title": "Kích hoạt danh mục này?",
-        "message": "{{name}} bắt đầu đăng ký: khán giả sẽ nhìn thấy chủng loại sản phẩm và nhận được mức giá."
+        "message": "{{name}} bắt đầu được áp dụng: đối tượng của danh mục sẽ thấy các sản phẩm và nhận mức giá trong đó."
       },
       "add_cta": "Thêm danh mục",
       "add_sheet_title": "Danh mục mới",
@@ -170,19 +170,19 @@
         "add_title": "Chỉ định danh mục này",
         "already_assigned": "Đối tượng đó đã có trong danh mục này.",
         "audience_empty": "Không tìm thấy gì",
-        "audience_label": "Khán giả",
+        "audience_label": "Đối tượng",
         "audience_placeholder": "Tìm kiếm…",
         "company_subtree_help": "Việc gán cho một công ty bao gồm toàn bộ cây con của nó.",
         "customer_group_help": "Danh mục nhóm khách hàng chỉ tiếp cận những người mua mà công ty không có danh mục riêng.",
-        "customer_group_precedence": "Nhiệm vụ của công ty giành chiến thắng. Người mua có công ty - hoặc công ty cấp cao hơn - có bất kỳ danh mục nào sẽ nhận được các danh mục đó và nhóm khách hàng của họ không được tư vấn. Để cung cấp mức giá cho người mua của công ty, thay vào đó hãy chỉ định danh mục này cho các công ty hoặc bộ phận của họ.",
-        "dialog_description": "Ai nhìn thấy danh mục này. Nhiệm vụ của công ty bao gồm nút và mọi thứ bên dưới nó.",
+        "customer_group_precedence": "Chỉ định cho công ty được ưu tiên. Nếu công ty của người mua, hoặc công ty cấp trên, có bất kỳ danh mục nào thì người mua nhận các danh mục đó và nhóm khách hàng của họ không được xét đến. Để áp dụng giá theo bậc cho người mua thuộc công ty, hãy chỉ định danh mục này cho công ty hoặc bộ phận của họ.",
+        "dialog_description": "Ai nhìn thấy danh mục này. Khi chỉ định cho một công ty, danh mục áp dụng cho công ty đó và mọi đơn vị bên dưới.",
         "empty": "Chưa được chỉ định cho bất kỳ đối tượng nào - không ai nhìn thấy danh mục này.",
         "empty_description": "Chỉ định một công ty hoặc nhóm khách hàng để quyết định danh mục này dành cho ai.",
         "remove_confirm": {
           "message": "{{name}} sẽ ngừng xem danh mục này.",
-          "title": "Xóa bài tập này?"
+          "title": "Xóa chỉ định này?"
         },
-        "title": "Khán giả",
+        "title": "Đối tượng",
         "type_label": "Loại đối tượng"
       },
       "create_description": "Danh mục thu hẹp những gì khán giả nhìn thấy và thông qua bảng giá, những gì họ phải trả. Thêm sản phẩm và chỉ định đối tượng khi nó tồn tại.",
@@ -192,7 +192,7 @@
         "message": "{{name}} ngừng áp dụng ngay lập tức, không đợi đến khi bạn lưu. Nhóm khách hàng của danh mục quay lại giá cửa hàng và mọi thứ trong danh mục đều được giữ lại. Các thay đổi chưa lưu trên trang này vẫn chưa được lưu."
       },
       "delete_confirm": {
-        "message": "Thao tác này sẽ xóa {{name}}, các bài tập và bảng giá cùng với các mức giá trong đó. Các sản phẩm vẫn còn trong cửa hàng của bạn. Điều này không thể hoàn tác được.",
+        "message": "Thao tác này sẽ xóa {{name}}, các chỉ định và bảng giá cùng với các mức giá trong đó. Các sản phẩm vẫn còn trong cửa hàng của bạn. Điều này không thể hoàn tác được.",
         "title": "Xóa danh mục?"
       },
       "detach_warning": "Việc lưu sẽ xóa bảng giá của danh mục này và các mức giá trong đó. Khán giả này sẽ trả giá bình thường.",
@@ -218,8 +218,8 @@
         "created": "Đã tạo danh mục",
         "deactivated": "Danh mục đã bị vô hiệu hóa",
         "deleted": "Đã xóa danh mục",
-        "products_imported": "Sản phẩm nhập khẩu",
-        "unassigned": "Đã xóa bài tập",
+        "products_imported": "Đã nhập sản phẩm",
+        "unassigned": "Đã xóa chỉ định",
         "updated": "Đã cập nhật danh mục"
       },
       "prices": {
@@ -320,7 +320,7 @@
         },
         "steps": {
           "details": "Chi tiết",
-          "audience": "Khán giả",
+          "audience": "Đối tượng",
           "products": "Sản phẩm",
           "pricing": "Định giá",
           "review": "Xem lại"
@@ -380,8 +380,8 @@
         "search_placeholder": "Tìm kiếm sản phẩm…",
         "select_all": "Chọn tất cả",
         "select_row": "Chọn sản phẩm",
-        "selected_count_one": "{{count}} đã chọn",
-        "selected_count_other": "{{count}} đã chọn",
+        "selected_count_one": "Đã chọn {{count}}",
+        "selected_count_other": "Đã chọn {{count}}",
         "title": "Sản phẩm"
       },
       "products_count_one": "{{count}} sản phẩm",
@@ -464,7 +464,7 @@
       "load_failed": "Không tải được bộ sưu tập. Vui lòng thử lại.",
       "membership": {
         "automatic": "Tự động",
-        "manual": "Hướng dẫn sử dụng"
+        "manual": "Thủ công"
       },
       "messages": {
         "created": "Đã tạo bộ sưu tập",
@@ -542,7 +542,7 @@
         "available_on_asc": "Ngày: cũ nhất đầu tiên",
         "available_on_desc": "Ngày: mới nhất đầu tiên",
         "best_selling": "Bán chạy nhất",
-        "manual": "Hướng dẫn sử dụng",
+        "manual": "Thủ công",
         "name_asc": "Tên: A–Z",
         "name_desc": "Tên: Z–A",
         "price_asc": "Giá: thấp đến cao",
@@ -599,7 +599,7 @@
       "empty": "Chưa có công ty nào",
       "kind": {
         "company": "Công ty",
-        "division": "Phân chia"
+        "division": "Bộ phận"
       },
       "members_column": "Thành viên",
       "members_count_one": "{{count}} thành viên",
@@ -656,18 +656,34 @@
       "empty": "Chưa có thành viên nào",
       "messages": {
         "added": "Đã thêm thành viên",
-        "removed": "Thành viên đã bị xóa"
+        "removed": "Thành viên đã bị xóa",
+        "role_changed": "Đã đổi vai trò"
       },
       "remove_action": "Xóa thành viên",
       "remove_confirm": {
         "message": "{{email}} sẽ không mua hàng cho công ty này nữa. Tài khoản khách hàng của họ không bị ảnh hưởng.",
         "title": "Xóa thành viên này?"
       },
-      "roles_enterprise_help": "Các thành viên bạn thêm vào đây có thể mua cho công ty này và quản lý thư mục của công ty. Vai trò, quy trình phê duyệt và giới hạn chi tiêu đi kèm với Spree Enterprise.",
-      "roles_enterprise_title": "Vai trò và phê duyệt là một tính năng của Doanh nghiệp",
       "title": "Thành viên",
       "columns": {
-        "member": "Thành viên"
+        "member": "Thành viên",
+        "role": "Vai trò"
+      },
+      "change_role_action": "Đổi vai trò",
+      "change_role_description": "Chọn những gì {{email}} có thể làm cho công ty này trên cửa hàng.",
+      "change_role_title": "Đổi vai trò",
+      "last_manager_confirm": {
+        "message": "{{email}} là thành viên duy nhất của công ty này có thể quản lý thành viên trên cửa hàng. Sau đó chỉ nhân viên hoặc Quản trị của công ty cấp trên mới làm được.",
+        "title": "Xóa người cuối cùng quản lý thành viên?"
+      },
+      "last_manager_warning": "Thành viên này là người duy nhất có thể quản lý thành viên của công ty trên cửa hàng. Sau thay đổi này chỉ nhân viên hoặc Quản trị của công ty cấp trên mới làm được.",
+      "no_manager_notice": "Không thành viên nào của công ty này có thể quản lý thành viên trên cửa hàng. Hãy giao vai trò Quản trị cho ai đó, trừ khi Quản trị của một công ty cấp trên đã đảm nhận."
+    },
+    "company_roles": {
+      "load_failed": "Không thể tải các vai trò.",
+      "names": {
+        "admin": "Quản trị",
+        "buyer": "Người mua"
       }
     },
     "components": {
@@ -685,11 +701,11 @@
         "unnamed": "Chưa đặt tên"
       },
       "adjustment_action_editor": {
-        "calculator_label": "Máy tính",
-        "loading_calculators": "Đang tải máy tính…",
-        "no_extra_settings": "Máy tính này không có cài đặt bổ sung.",
-        "select_calculator": "Chọn một máy tính",
-        "settings_label": "Cài đặt máy tính"
+        "calculator_label": "Cách tính",
+        "loading_calculators": "Đang tải các cách tính…",
+        "no_extra_settings": "Cách tính này không có cài đặt bổ sung.",
+        "select_calculator": "Chọn một cách tính",
+        "settings_label": "Cài đặt cách tính"
       },
       "create_line_items_action_editor": {
         "description": "Khi chương trình khuyến mãi đủ điều kiện, các mặt hàng này sẽ được thêm vào giỏ hàng miễn phí.",
@@ -803,7 +819,7 @@
         "not_subscribed_to_marketing": "Không đăng ký tiếp thị",
         "orders_table": {
           "date": "Ngày",
-          "order": "Đặt hàng"
+          "order": "Đơn hàng"
         },
         "payment_methods": {
           "default": "Mặc định",
@@ -822,9 +838,9 @@
           "table": {
             "memo": "Bản ghi nhớ",
             "remaining": "Còn lại",
-            "used": "Đã qua sử dụng"
+            "used": "Đã dùng"
           },
-          "title": "Lưu trữ tín dụng"
+          "title": "Tín dụng cửa hàng"
         },
         "subscribed_to_marketing": "Đã đăng ký tiếp thị"
       },
@@ -895,7 +911,7 @@
         "anonymize_confirm_message": "Tên, email, số điện thoại và địa chỉ của {{name}} sẽ được thay thế ở mọi nơi và họ sẽ bị đăng xuất. Đơn đặt hàng và hồ sơ thanh toán được giữ lại, nhưng thông tin cá nhân sẽ bị xóa. Không thể hoàn tác thao tác này.",
         "anonymize_confirm_title": "Xóa dữ liệu cá nhân của khách hàng này?",
         "consent_updated": "Sự đồng ý tiếp thị được thay đổi lần cuối {{date}}",
-        "description": "Trả lời yêu cầu bảo vệ dữ liệu. Lệnh và số dư của khách hàng được lưu giữ; thông tin cá nhân của họ sẽ bị xóa ở mọi nơi cửa hàng lưu giữ chúng.",
+        "description": "Trả lời yêu cầu bảo vệ dữ liệu. Đơn hàng và số dư của khách hàng được giữ lại; thông tin cá nhân của họ bị xóa ở mọi nơi cửa hàng lưu giữ.",
         "export": "Xuất dữ liệu",
         "export_failed": "Không thể xuất dữ liệu",
         "messages": {
@@ -921,6 +937,54 @@
           "remove_description": "Chọn thẻ để xóa khỏi những khách hàng này.",
           "remove_title": "Xóa thẻ"
         }
+      }
+    },
+    "data_feeds": {
+      "description": "Danh mục của bạn dưới dạng các tệp mà những dịch vụ mua sắm như Google Merchant Center và ChatGPT đọc.",
+      "details_title": "Chi tiết",
+      "edit_title": "Chỉnh sửa nguồn cấp sản phẩm",
+      "enable": "Bật",
+      "files": {
+        "copy_address_aria": "Sao chép địa chỉ cho {{market}}, {{language}}",
+        "empty": "Chưa có tệp",
+        "empty_generating": "Đang tạo tệp. Quá trình này có thể mất vài phút.",
+        "empty_inactive": "Nguồn cấp này đang tắt nên không có tệp nào.",
+        "empty_no_market": "Chọn một thị trường cho nguồn cấp này để có tệp.",
+        "generated_at": "Lần tạo gần nhất",
+        "items": "Mục",
+        "market": "Thị trường và ngôn ngữ",
+        "title": "Tệp"
+      },
+      "inactive": "Không hoạt động",
+      "load_failed": "Không thể tải nguồn cấp sản phẩm này",
+      "manage": "Xem tệp",
+      "messages": {
+        "regenerate_failed": "Không thể tạo lại nguồn cấp",
+        "regenerating": "Đang tạo tệp mới",
+        "updated": "Đã cập nhật nguồn cấp sản phẩm",
+        "enabled": "Đã bật nguồn cấp sản phẩm"
+      },
+      "not_enabled": "Chưa bật",
+      "regenerate": "Tạo lại ngay",
+      "state_help": {
+        "generation_failed": "Lần chạy gần nhất đã thất bại. Nếu có tệp trước đó, tệp vẫn có tại địa chỉ này.",
+        "storefront_url_missing": "Các liên kết trong tệp cần URL cửa hàng của bạn. Hãy nhập URL trong cài đặt cửa hàng rồi tạo lại nguồn cấp."
+      },
+      "states": {
+        "generating": "Đang tạo",
+        "generation_failed": "Thất bại",
+        "pending": "Chưa được tạo",
+        "ready": "Sẵn sàng",
+        "storefront_url_missing": "Chưa có URL cửa hàng"
+      },
+      "storefront_url_notice": {
+        "link": "Cài đặt cửa hàng",
+        "text": "Nguồn cấp này chưa có địa chỉ cho đến khi bạn nhập URL cửa hàng."
+      },
+      "title": "Nguồn cấp sản phẩm",
+      "turn_off_confirm": {
+        "title": "Tắt {{name}}?",
+        "confirm": "Tắt"
       }
     },
     "delivery_methods": {
@@ -975,7 +1039,7 @@
         "total_between": "{{min}}–{{max}}",
         "total_max": "Dưới {{max}}",
         "total_min": "{{min}} trở lên",
-        "weight_between": "{{min}}–{{max}}_{{unit}}",
+        "weight_between": "{{min}}–{{max}}{{unit}}",
         "weight_max": "Dưới {{max}}{{unit}}",
         "weight_min": "{{min}}{{unit}} trở lên"
       },
@@ -1008,7 +1072,7 @@
       "capabilities": {
         "digital": "Kỹ thuật số",
         "pickup": "Nhận hàng",
-        "ships": "Tàu"
+        "ships": "Vận chuyển"
       },
       "create_description": "Nhóm các sản phẩm vận chuyển theo cùng một cách, có địa điểm, khu vực và phương thức giao hàng riêng.",
       "create_label": "Tạo hồ sơ",
@@ -1038,7 +1102,7 @@
         "no_zone_hint": "Những phương pháp này được cung cấp bất cứ nơi nào hồ sơ này đạt tới.",
         "no_zone_title": "Không giới hạn vùng",
         "no_zones": "Chưa có khu vực nào - hãy thêm một khu vực để bắt đầu cung cấp các phương thức giao hàng.",
-        "offer_pickup": "Ưu đãi nhận hàng",
+        "offer_pickup": "Cho phép nhận hàng tại chỗ",
         "origins_title": "Vận chuyển từ",
         "pickup_empty": "Chưa có phương thức nhận hàng - khách hàng không thể nhận đơn hàng trên hồ sơ này.",
         "pickup_hint": "Khách hàng trực tiếp thu thập các đơn đặt hàng này. Điểm đón không có điểm đến nên không áp dụng khu vực.",
@@ -1046,7 +1110,7 @@
         "zones_title": "Khu vực và phương thức giao hàng"
       },
       "empty": "Chưa có hồ sơ giao hàng.",
-      "is_default_hint": "Sản phẩm không có hồ sơ tàu riêng của họ trên này.",
+      "is_default_hint": "Sản phẩm không có hồ sơ riêng sẽ được vận chuyển theo hồ sơ này.",
       "kind_immutable_hint": "Loại được cố định khi hồ sơ được tạo.",
       "kinds": {
         "digital": "Kỹ thuật số",
@@ -1090,7 +1154,7 @@
       "no_regions_found": "Không có quốc gia nào phù hợp với tìm kiếm của bạn.",
       "no_states": "Đất nước này không có bang.",
       "not_in_any_market": "Không có ở bất kỳ thị trường nào",
-      "postal_rules_count_one": "quy tắc {{count}}",
+      "postal_rules_count_one": "{{count}} quy tắc",
       "postal_rules_count_other": "{{count}} quy tắc",
       "postal_rules_title": "Quy định về mã bưu chính",
       "prefix_placeholder": "Tiền tố",
@@ -1099,7 +1163,7 @@
       "remove_postal_rule": "Xóa quy tắc",
       "select_country": "Chọn quốc gia",
       "selection_summary": "{{countries}} quốc gia, {{states}} tiểu bang, {{rules}} quy tắc mã bưu chính",
-      "states_selected_one": "trạng thái {{count}}",
+      "states_selected_one": "{{count}} tiểu bang",
       "states_selected_other": "{{count}} tiểu bang",
       "states_summary": "{{selected}} trong số {{total}} tiểu bang",
       "to_placeholder": "Đến",
@@ -1130,7 +1194,7 @@
     "enterprise": {
       "available_in": "Có sẵn trong Spree Enterprise",
       "badge": "Doanh nghiệp",
-      "cta": "Nhận doanh nghiệp Spree",
+      "cta": "Dùng Spree Enterprise",
       "footer": "Spree Enterprise bổ sung tính năng này vào Spree nguồn mở mà bạn đã chạy. Dữ liệu, cửa hàng trực tuyến và tiện ích tích hợp của bạn vẫn giữ nguyên như cũ.",
       "how_it_works": "Nó hoạt động như thế nào",
       "learn_more": "Tìm hiểu về Spree Enterprise",
@@ -1193,7 +1257,7 @@
             },
             "import": {
               "description": "Sản phẩm của người bán đến kèm danh mục riêng của họ.",
-              "title": "Nhập"
+              "title": "Nhập dữ liệu"
             },
             "map": {
               "description": "Bạn ánh xạ từng danh mục của người bán sang một danh mục của bạn.",
@@ -1261,19 +1325,19 @@
             }
           },
           "intro": "Người bán thực phẩm, mỹ phẩm, sản phẩm y tế và các hàng hóa được quản lý khác cần biết lô hàng nào đã đi đâu. Spree Enterprise lưu kho theo lô, có số lượng và ngày hết hạn, đồng thời chọn đúng lô cho mỗi lô hàng.",
-          "nav": "Rất nhiều",
+          "nav": "Lô tồn kho",
           "steps": {
             "allocate": {
               "description": "Spree chọn lô cho mỗi lô hàng theo quy tắc của bạn.",
               "title": "Phân bổ"
             },
             "receive": {
-              "description": "Ghi lại lô hàng khi có đơn đặt hàng hoặc chuyển khoản đến.",
+              "description": "Ghi lại số lô khi có đơn đặt hàng hoặc hàng chuyển kho đến.",
               "title": "Nhận"
             },
             "ship": {
               "description": "Mỗi lô hàng ghi lại lô hàng chứa trong đó.",
-              "title": "Tàu"
+              "title": "Gửi hàng"
             },
             "trace": {
               "description": "Tìm kiếm rất nhiều để tìm thấy đơn đặt hàng và khách hàng của mình.",
@@ -1537,7 +1601,7 @@
           "inherit": "Kế thừa từ cửa hàng",
           "label": "Chiến lược định tuyến đơn hàng",
           "options": {
-            "rules": "Quy tắc (đặt hàng)"
+            "rules": "Quy tắc (theo thứ tự)"
           }
         },
         "storefront_access": {
@@ -1557,8 +1621,8 @@
           "label": "Phí cố định"
         },
         "bounds": {
-          "help": "Không bao giờ sạc ít hơn lần đầu tiên hoặc nhiều hơn lần thứ hai. Mỗi cái chỉ áp dụng cho việc bán hàng bằng loại tiền riêng của nó; để trống một loại tiền tệ để tính phí không giới hạn.",
-          "label": "Sàn và nắp (tùy chọn)"
+          "help": "Không bao giờ thu ít hơn mức thứ nhất hoặc nhiều hơn mức thứ hai. Mỗi mức chỉ áp dụng cho giao dịch bằng loại tiền của nó; để trống một loại tiền nếu không muốn giới hạn.",
+          "label": "Mức sàn và mức trần (tùy chọn)"
         },
         "code": {
           "help": "Định danh riêng của bạn cho tỷ lệ này.",
@@ -1638,7 +1702,11 @@
         "email": {
           "label": "Hoặc mời qua email",
           "help": "Người chưa là khách hàng sẽ nhận được lời mời qua email.",
-          "placeholder": "người mua@example.com"
+          "placeholder": "buyer@example.com"
+        },
+        "role_id": {
+          "help": "Quản trị quản lý công ty và thành viên, và xem mọi đơn hàng của công ty. Người mua mua hàng cho công ty.",
+          "label": "Vai trò"
         }
       },
       "country": {
@@ -1666,7 +1734,7 @@
         },
         "key": {
           "invalid_format": "Chỉ chữ cái, số, dấu gạch dưới",
-          "label": "Chìa khóa",
+          "label": "Khóa",
           "placeholder": "ví dụ: vật chất"
         },
         "label": {
@@ -1690,7 +1758,7 @@
             "collection": "Bộ sưu tập",
             "promotion": "Khuyến mãi",
             "gift_card": "Thẻ quà tặng",
-            "store_credit": "Lưu trữ tín dụng",
+            "store_credit": "Tín dụng cửa hàng",
             "stock_transfer": "Chuyển kho",
             "purchase_order": "Đơn đặt hàng",
             "company": "Công ty",
@@ -1702,7 +1770,7 @@
             "store": "Cửa hàng",
             "line_item": "Mục đơn hàng",
             "return": "Trả lại",
-            "exchange": "Trao đổi",
+            "exchange": "Đổi hàng",
             "claim": "Khiếu nại",
             "fulfillment": "Phiếu xử lý đơn hàng",
             "option_value": "Giá trị tùy chọn",
@@ -1795,6 +1863,18 @@
       "customer_id": {
         "label": "Khách hàng"
       },
+      "data_feed": {
+        "active": {
+          "help": "Tắt nguồn cấp sẽ xóa các tệp của nó."
+        },
+        "market_id": {
+          "help": "Nguồn cấp liệt kê sản phẩm và giá của thị trường này. Nếu bạn thay đổi, hãy đăng ký địa chỉ mới với dịch vụ mua sắm.",
+          "label": "Thị trường"
+        },
+        "slug": {
+          "help": "Phần cuối trong địa chỉ của mỗi tệp. Nếu bạn thay đổi, hãy đăng ký các địa chỉ mới với dịch vụ mua sắm."
+        }
+      },
       "delivery_method": {
         "admin_name": {
           "label": "Tên nội bộ"
@@ -1804,7 +1884,7 @@
           "label": "Có sẵn cho người bán"
         },
         "calculator": {
-          "label": "Máy tính tỷ lệ"
+          "label": "Cách tính phí"
         },
         "code": {
           "label": "Mã"
@@ -1818,14 +1898,14 @@
           "label": "Đơn vị xử lý đơn hàng"
         },
         "markup_flat": {
-          "label": "Đánh dấu (phẳng)"
+          "label": "Phụ thu (cố định)"
         },
         "markup_percent": {
           "help": "Phí xử lý được cộng thêm vào phí vận chuyển. Giá trị trên mỗi dịch vụ ghi đè các giá trị mặc định này.",
-          "label": "Đánh dấu %"
+          "label": "Phụ thu %"
         },
         "rate_provider": {
-          "help": "Giá của phương pháp này đến từ đâu. Giá nhà cung cấp tích hợp với máy tính bên dưới; nhà cung cấp dịch vụ vận chuyển báo giá trực tiếp.",
+          "help": "Nguồn giá của phương thức này. Nhà cung cấp tích hợp sẵn tính giá bằng cách tính bên dưới; hãng vận chuyển báo giá trực tiếp.",
           "label": "Nhà cung cấp giá"
         },
         "service_label": {
@@ -1844,7 +1924,7 @@
           "label": "Số ngày vận chuyển (tối đa)"
         },
         "transit_days_min": {
-          "label": "Số ngày vận chuyển (phút)"
+          "label": "Số ngày vận chuyển (tối thiểu)"
         }
       },
       "delivery_origin_group": {
@@ -1945,7 +2025,7 @@
         },
         "tax_provider": {
           "help": "Máy nào tính thuế cho đơn hàng ở thị trường này.",
-          "label": "Động cơ thuế"
+          "label": "Công cụ tính thuế"
         }
       },
       "match_policy": {
@@ -1983,7 +2063,7 @@
         "name": {
           "help": "Mã định danh chữ thường. Phải là duy nhất trong toàn bộ cửa hàng.",
           "label": "Tên nội bộ",
-          "placeholder": "ví dụ. cỡ áo sơ mi"
+          "placeholder": "ví dụ: shirt-size"
         }
       },
       "option_value": {
@@ -2021,7 +2101,7 @@
         },
         "email": {
           "label": "Hoặc sử dụng email của khách",
-          "placeholder": "khách hàng@example.com"
+          "placeholder": "customer@example.com"
         },
         "internal_note": {
           "label": "Ghi chú nội bộ (chỉ dành cho nhân viên)"
@@ -2031,7 +2111,7 @@
           "help": "Được sử dụng cho các email và tài liệu mà khách hàng nhận được."
         },
         "market": {
-          "label": "Chợ",
+          "label": "Thị trường",
           "help": "Đặt giá và thuế của đơn hàng cũng như đơn vị tiền tệ và địa phương có thể sử dụng."
         },
         "order_group": {
@@ -2063,7 +2143,7 @@
           "placeholder": "Mô tả hướng tới khách hàng được hiển thị khi thanh toán"
         },
         "name": {
-          "placeholder": "ví dụ: Thẻ tín dụng (Sọc)"
+          "placeholder": "ví dụ: Thẻ tín dụng (Stripe)"
         },
         "storefront_visible": {
           "label": "Hiển thị trên cửa hàng trực tuyến"
@@ -2082,7 +2162,7 @@
         },
         "slug": {
           "help": "Đường dẫn của chính sách trên cửa hàng trực tuyến. Để trống để tự tạo theo tên.",
-          "placeholder": "chính sách hoàn trả"
+          "placeholder": "chinh-sach-hoan-tra"
         }
       },
       "postal_code": {
@@ -2175,7 +2255,7 @@
       },
       "product": {
         "available_on": {
-          "label": "Có sẵn trên"
+          "label": "Mở bán vào"
         },
         "category_ids": {
           "label": "Danh mục"
@@ -2196,10 +2276,10 @@
           "placeholder": "Viết mô tả sản phẩm…"
         },
         "discontinue_on": {
-          "label": "Ngừng bật"
+          "label": "Ngừng bán vào"
         },
         "make_active_at": {
-          "label": "Hãy hoạt động tại"
+          "label": "Kích hoạt vào"
         },
         "name": {
           "label": "Tên",
@@ -2218,13 +2298,13 @@
       },
       "product_publication": {
         "published_at": {
-          "help": "Để trống để phát trực tiếp ngay lập tức.",
+          "help": "Để trống để hiển thị ngay lập tức.",
           "label": "Xuất bản từ",
-          "placeholder": "Sống ngay lập tức"
+          "placeholder": "Hiển thị ngay lập tức"
         },
         "unpublished_at": {
           "help": "Để trống để giữ danh sách vô thời hạn.",
-          "label": "Hủy xuất bản trên",
+          "label": "Hủy xuất bản vào",
           "placeholder": "Không bao giờ"
         }
       },
@@ -2281,7 +2361,7 @@
       },
       "promotion": {
         "code": {
-          "placeholder": "MÙA HÈ2026"
+          "placeholder": "SUMMER2026"
         },
         "code_prefix": {
           "help": "Mỗi mã được tạo sẽ bắt đầu bằng tiền tố này.",
@@ -2337,14 +2417,14 @@
       },
       "seller": {
         "contact_email": {
-          "placeholder": "xin chào@sparks.example"
+          "placeholder": "hello@sparks.example"
         },
         "minimum_payout_amount": {
           "help": "Số dư dưới mức này sẽ được chuyển sang khoản thanh toán tiếp theo.",
           "label": "Thanh toán tối thiểu"
         },
         "name": {
-          "placeholder": "Âm thanh tia lửa"
+          "placeholder": "Sparks Audio"
         },
         "payouts_schedule_interval": {
           "help": "Tần suất người bán này được thanh toán.",
@@ -2371,8 +2451,8 @@
           "placeholder": "Tùy chọn - chỉ hiển thị trong quản trị viên"
         },
         "backorderable_default": {
-          "help": "Mức tồn kho mới mặc định cho phép đặt hàng trước khi hết hàng.",
-          "label": "Có thể đặt hàng trước theo mặc định"
+          "help": "Mức tồn kho mới mặc định cho phép đặt hàng khi hết hàng.",
+          "label": "Mặc định cho phép đặt khi hết hàng"
         },
         "default": {
           "help": "Các mức tồn kho mới được tạo tại đây. Chỉ một địa điểm có thể được đặt làm mặc định.",
@@ -2386,7 +2466,7 @@
         },
         "pickup_enabled": {
           "help": "Khách hàng có thể nhận đơn đặt hàng từ vị trí này khi thanh toán.",
-          "label": "Cho phép đón khách hàng"
+          "label": "Cho phép khách đến nhận hàng"
         },
         "pickup_instructions": {
           "label": "Hướng dẫn nhận hàng",
@@ -2433,7 +2513,7 @@
         },
         "company_field_enabled": {
           "help": "Hiển thị trường công ty trên biểu mẫu địa chỉ trong quá trình thanh toán.",
-          "label": "Lĩnh vực công ty"
+          "label": "Trường công ty"
         },
         "customer_support_email": {
           "help": "Địa chỉ trả lời được hiển thị cho khách hàng trong email của cửa hàng.",
@@ -2474,7 +2554,7 @@
           },
           "pricing_provider": {
             "docs_link": "Xây dựng nhà cung cấp giá",
-            "help": "Thay đổi giá từ danh mục và bảng giá của bạn trừ khi hệ thống bên ngoài phản hồi.",
+            "help": "Spree định giá theo danh mục và bảng giá của bạn, trừ khi có hệ thống bên ngoài trả lời thay.",
             "label": "Giá đến từ"
           }
         },
@@ -2526,7 +2606,7 @@
           "locked": "Việc đánh số đã bắt đầu nên điều này không còn áp dụng nữa. Số đơn đặt hàng hiện tại không bao giờ thay đổi."
         },
         "order_number_suffix": {
-          "help": "Kết thúc mỗi số thứ tự.",
+          "help": "Nằm ở cuối mỗi số đơn hàng.",
           "invalid": "Chỉ sử dụng chữ in hoa, chữ số, dấu gạch ngang và #.",
           "label": "Hậu tố"
         },
@@ -2587,10 +2667,10 @@
             "help": "Ai chuyển tiền. Giữ sổ sách của riêng bạn có nghĩa là bạn tự gửi các khoản chuyển khoản và đánh dấu mỗi khoản đã thanh toán.",
             "requires_account": "Người bán phải thiết lập một tài khoản với nhà cung cấp này trước khi họ thanh toán cho họ."
           },
-          "provider_none": "Sách của riêng bạn",
+          "provider_none": "Sổ sách của riêng bạn",
           "provider_unavailable": "Kết nối nhà cung cấp này trước khi bạn có thể thanh toán qua nhà cung cấp đó",
           "schedule": {
-            "label": "Giải quyết người bán",
+            "label": "Quyết toán cho người bán",
             "help": "Tần suất thu nhập được gộp vào một khoản thanh toán. Thay vào đó, người bán có thể thực hiện lịch trình riêng của họ."
           },
           "schedule_intervals": {
@@ -2649,8 +2729,8 @@
           "families": {
             "audio": "Bất kỳ tập tin âm thanh · audio/*",
             "video": "Bất kỳ tập tin video nào · video/*",
-            "image": "Bất kỳ tập tin hình ảnh · hình ảnh/*",
-            "text": "Bất kỳ tệp văn bản nào · văn bản/*"
+            "image": "Bất kỳ tập tin hình ảnh nào · image/*",
+            "text": "Bất kỳ tệp văn bản nào · text/*"
           }
         },
         "review_seller_digital_asset_changes": {
@@ -2756,7 +2836,7 @@
           "label": "Mặc định"
         },
         "name": {
-          "placeholder": "ví dụ. Tỷ lệ giảm"
+          "placeholder": "ví dụ: Thuế suất giảm"
         },
         "tax_code": {
           "label": "Mã số thuế",
@@ -2804,21 +2884,21 @@
           "placeholder": "VAT tiêu chuẩn"
         },
         "show_rate_in_label": {
-          "help": "Adds the percentage to the tax line the customer sees.",
+          "help": "Thêm phần trăm vào dòng thuế mà khách hàng nhìn thấy.",
           "label": "Hiển thị thuế suất trên nhãn thuế"
         },
         "state_code": {
           "help": "Để trống để đánh thuế cả nước."
         },
         "tax_category_id": {
-          "help": "Những sản phẩm này đánh thuế.",
+          "help": "Những sản phẩm chịu thuế suất này.",
           "label": "Danh mục thuế"
         }
       },
       "variant": {
         "backorder_limit": {
-          "help": "Số lượng đơn vị tối đa được bán vượt quá lượng hàng sẵn có - giới hạn số lượng đặt hàng trước và đặt hàng trước. Để trống không giới hạn.",
-          "label": "Giới hạn đặt hàng trước",
+          "help": "Số lượng đơn vị tối đa được bán vượt quá lượng hàng sẵn có, tính cả đặt khi hết hàng và đặt hàng trước. Để trống nếu không giới hạn.",
+          "label": "Giới hạn đặt khi hết hàng",
           "placeholder": "Không giới hạn"
         },
         "barcode": {
@@ -2846,7 +2926,7 @@
         },
         "preorder_ships_at": {
           "help": "Khi bạn dự kiến gửi đơn đặt hàng trước. Hiển thị cho khách hàng như lời hứa giao hàng; đơn đặt hàng trước sẽ kết thúc sau khi ngày này trôi qua.",
-          "label": "Vận chuyển bằng",
+          "label": "Gửi hàng trước ngày",
           "placeholder": "Chọn một ngày"
         },
         "preorderable": {
@@ -2872,7 +2952,7 @@
           "help": "Ít nhất người mua có thể đặt hàng. Để trống không có mức tối thiểu."
         },
         "order_multiple": {
-          "label": "Đặt hàng nhiều",
+          "label": "Bội số đặt hàng",
           "placeholder": "Không có bội số",
           "help": "Mỗi bước tăng lên từ mức tối thiểu. Để trống cho bất kỳ số lượng nào."
         },
@@ -2902,7 +2982,7 @@
       },
       "webhook_endpoint": {
         "active": {
-          "help": "Điểm cuối không hoạt động sẽ không nhận được hàng.",
+          "help": "Điểm cuối không hoạt động sẽ không nhận được dữ liệu webhook.",
           "label": "Đang hoạt động"
         },
         "name": {
@@ -2912,9 +2992,9 @@
         },
         "subscriptions": {
           "help": "Chọn sự kiện nào sẽ kích hoạt webhook. Chọn không có gì để nhận mọi sự kiện.",
-          "invalid": "Use event names, or patterns with * in place of a segment, such as order.* or *.created.",
+          "invalid": "Dùng tên sự kiện, hoặc mẫu có * thay cho một phần, chẳng hạn order.* hoặc *.created.",
           "label": "Sự kiện",
-          "too_many": "Có thể tổ chức tối đa {{count}} sự kiện."
+          "too_many": "Có thể chứa tối đa {{count}} sự kiện."
         },
         "url": {
           "label": "URL đích",
@@ -2926,7 +3006,7 @@
         "help": "Ít nhất người mua có thể đặt hàng. Để trống không có mức tối thiểu."
       },
       "order_multiple": {
-        "label": "Đặt hàng nhiều",
+        "label": "Bội số đặt hàng",
         "help": "Mỗi bước tăng lên từ mức tối thiểu. Để trống cho bất kỳ số lượng nào."
       },
       "package_type": {
@@ -2969,7 +3049,7 @@
         }
       },
       "tax_exemption_reason_id": {
-        "help": "Manage the reasons offered here in Settings → Taxes → Exemption reasons.",
+        "help": "Quản lý các lý do hiển thị ở đây trong Cài đặt → Thuế → Lý do miễn trừ.",
         "label": "Lý do"
       },
       "oauth_application": {
@@ -2979,7 +3059,7 @@
         },
         "redirect_uri": {
           "label": "URL gọi lại",
-          "help": "Từ tài liệu riêng của khách hàng. Authorization codes are delivered here, so it must be the address the client publishes."
+          "help": "Lấy từ tài liệu của ứng dụng khách. Mã ủy quyền được gửi đến đây, nên phải đúng là địa chỉ mà ứng dụng khách công bố."
         }
       }
     },
@@ -2993,7 +3073,7 @@
         "customer": "Khách hàng",
         "issued_by": "Phát hành bởi",
         "remaining": "Còn lại",
-        "used": "Đã qua sử dụng"
+        "used": "Đã dùng"
       },
       "messages": {
         "batch_create_failed": "Không thể tạo lô thẻ quà tặng",
@@ -3010,7 +3090,7 @@
         "canceled": "Đã hủy",
         "expired": "Đã hết hạn",
         "partially_redeemed": "Đã đổi một phần",
-        "redeemed": "Đã chuộc"
+        "redeemed": "Đã đổi"
       },
       "table": {
         "empty": "Chưa có thẻ quà tặng",
@@ -3024,16 +3104,16 @@
       },
       "configure_cta": "Cấu hình",
       "connect_cta": "Kết nối",
-      "connect_description": "Nhập thông tin xác thực cho nhà cung cấp này. Saving stores them; chuyển nó hoạt động sẽ xác minh kết nối.",
+      "connect_description": "Nhập thông tin xác thực cho nhà cung cấp này. Khi lưu, thông tin được lưu trữ; khi chuyển sang hoạt động, kết nối được xác minh.",
       "description": "Kết nối các nhà cung cấp thanh toán và các dịch vụ khác với cửa hàng này. Thông tin xác thực được lưu trữ trên mỗi cửa hàng và được sử dụng bởi các nhà cung cấp dịch vụ thanh toán, giao hàng, thuế và các nhà cung cấp khác.",
       "disconnect": "Ngắt kết nối",
       "disconnect_confirm": {
-        "message": "Disconnect {{name}}? Thông tin đăng nhập được lưu trữ của nó sẽ bị xóa và các nhà cung cấp sử dụng nó sẽ ngừng hoạt động.",
-        "title": "Disconnect integration"
+        "message": "Ngắt kết nối {{name}}? Thông tin xác thực đã lưu sẽ bị xóa và các nhà cung cấp đang dùng kết nối này sẽ ngừng hoạt động.",
+        "title": "Ngắt kết nối tích hợp"
       },
       "edit_description": "Cập nhật thông tin đăng nhập hoặc kích hoạt. Những giá trị bí mật bị che giấu; để chúng không thay đổi để giữ bí mật được lưu trữ.",
       "empty": {
-        "description": "Tích hợp đi kèm với phần mở rộng của nhà cung cấp. Cài đặt đá quý của nhà cung cấp và các tiện ích tích hợp của nó xuất hiện ở đây.",
+        "description": "Các tích hợp đi kèm với tiện ích mở rộng của nhà cung cấp. Hãy cài đặt gem của nhà cung cấp và các tích hợp của gem đó sẽ xuất hiện ở đây.",
         "title": "Không có tích hợp nào được cài đặt"
       },
       "groups": {
@@ -3075,14 +3155,14 @@
       },
       "manage_payment_methods": "Quản lý thanh toán",
       "messages": {
-        "connected": "Integration connected",
-        "disconnected": "Integration disconnected",
-        "updated": "Integration updated"
+        "connected": "Đã kết nối tích hợp",
+        "disconnected": "Đã ngắt kết nối tích hợp",
+        "updated": "Đã cập nhật tích hợp"
       },
       "setup_guide": "Hướng dẫn thiết lập",
       "status": {
         "active": "Đang hoạt động",
-        "connected_inactive": "Connected (inactive)",
+        "connected_inactive": "Đã kết nối (không hoạt động)",
         "not_connected": "Không được kết nối"
       },
       "tabs": {
@@ -3090,14 +3170,14 @@
       },
       "test": {
         "failure": "Kết nối không thành công.",
-        "label": "Connection",
-        "run": "Test connection",
+        "label": "Kết nối",
+        "run": "Kiểm tra kết nối",
         "success": "Kết nối thành công.",
         "testing": "Đang thử nghiệm…"
       },
       "test_mode": "Chế độ kiểm tra",
       "title": "Tích hợp",
-      "toggle_label": "Turn {{name}} on or off",
+      "toggle_label": "Bật hoặc tắt {{name}}",
       "view_cta": "Xem"
     },
     "jurisdiction": {
@@ -3109,23 +3189,23 @@
       },
       "cancel_confirm": {
         "message": "{{name}} dừng lại ở điểm kiểm tra tiếp theo. Công việc đã hoàn thành vẫn được giữ nguyên — việc hủy không hoàn tác chúng.",
-        "title": "Cancel this run?"
+        "title": "Hủy lần chạy này?"
       },
-      "description": "Chạy các bước dữ liệu của bản nâng cấp Spree và theo dõi tiến trình của chúng. Every run is recorded.",
+      "description": "Chạy các bước dữ liệu của bản nâng cấp Spree và theo dõi tiến trình. Mọi lần chạy đều được ghi lại.",
       "dry_run_badge": "Xem trước",
       "history": {
-        "empty_title": "No runs yet",
-        "search_placeholder": "Search by task name…",
+        "empty_title": "Chưa có lần chạy nào",
+        "search_placeholder": "Tìm kiếm theo tên nhiệm vụ…",
         "table": {
-          "initiated_by": "Started by",
+          "initiated_by": "Bắt đầu bởi",
           "processed": "Đã xử lý",
           "status": "Trạng thái",
           "task": "Nhiệm vụ"
         },
-        "title": "Run history"
+        "title": "Lịch sử chạy"
       },
       "initiated_via": {
-        "api": "Started through the API",
+        "api": "Bắt đầu qua API",
         "cli": "Bắt đầu từ dòng lệnh",
         "dashboard": "Bắt đầu từ bảng điều khiển"
       },
@@ -3139,7 +3219,7 @@
         "duration": "Thời lượng",
         "ended": "Đã kết thúc",
         "error": "Lỗi",
-        "initiated_by": "Started by",
+        "initiated_by": "Bắt đầu bởi",
         "loading": "Đang tải lần chạy…",
         "processed_count": "{{count}} đã xử lý",
         "progress_label": "Tiến độ",
@@ -3165,7 +3245,7 @@
       "unavailable": "Nhiệm vụ bảo trì không có sẵn cho bạn. Trên một số cài đặt, chúng bị tắt và các bước nâng cấp được chạy từ dòng lệnh bởi bất kỳ ai vận hành cài đặt.",
       "upgrade": {
         "already_completed": "Đã hoàn thành",
-        "boundary": "Vui chơi {{from}} → {{to}}",
+        "boundary": "Spree {{from}} → {{to}}",
         "confirm": {
           "title": "Chạy “{{name}}”?",
           "message": "Các bước đều có thứ tự - hãy chạy những bước trước nó trước. Thao tác này ghi vào dữ liệu của bạn và không thể hoàn tác."
@@ -3213,8 +3293,8 @@
       "regions_count_other": "{{count}} khu vực",
       "search_placeholder": "Tìm kiếm theo tên…",
       "search_regions": "Tìm khu vực",
-      "tax_exclusive": "Độc quyền",
-      "tax_inclusive": "Bao gồm"
+      "tax_exclusive": "Chưa gồm thuế",
+      "tax_inclusive": "Đã gồm thuế"
     },
     "media_library": {
       "delete_confirm": {
@@ -3281,8 +3361,8 @@
       "companies": "Công ty",
       "customer_groups": "Nhóm",
       "customers": "Khách hàng",
-      "draft_orders": "Lệnh nháp",
-      "exchanges": "Trao đổi",
+      "draft_orders": "Đơn hàng nháp",
+      "exchanges": "Đổi hàng",
       "getting_started": "Bắt đầu",
       "gift_cards": "Thẻ quà tặng",
       "home": "Trang chủ",
@@ -3303,7 +3383,7 @@
       "purchase_orders": "Đơn đặt hàng",
       "inventory": "Hàng tồn kho",
       "suppliers": "Nhà cung cấp",
-      "loyalty": "Lòng trung thành",
+      "loyalty": "Khách hàng thân thiết",
       "store_credits": "Tín dụng cửa hàng",
       "commission_rates": "Tỷ lệ hoa hồng",
       "invoices": "Hóa đơn",
@@ -3327,8 +3407,8 @@
         "empty": "Chưa có loại tùy chọn nào",
         "search_placeholder": "Tìm kiếm theo tên…"
       },
-      "value_count_one": "Giá trị {{count}}",
-      "value_count_other": "giá trị {{count}}",
+      "value_count_one": "{{count}} giá trị",
+      "value_count_other": "{{count}} giá trị",
       "seller_additions": {
         "label": "Bổ sung từ người bán",
         "true": "Có bổ sung từ người bán",
@@ -3343,6 +3423,7 @@
     },
     "orders": {
       "columns": {
+        "agent": "Tác nhân mua sắm",
         "customer": "Khách hàng",
         "date": "Ngày",
         "fulfillment": "Xử lý đơn hàng",
@@ -3381,8 +3462,8 @@
           "discounts": "Giảm giá",
           "discounts_empty": "Chưa có giảm giá cho đơn hàng này.",
           "fee_kind_cod": "Tiền mặt khi giao hàng",
-          "fee_kind_duty": "Nhiệm vụ",
-          "fee_kind_exchange": "Trao đổi",
+          "fee_kind_duty": "Thuế nhập khẩu",
+          "fee_kind_exchange": "Đổi hàng",
           "fee_kind_gift_wrap": "Gói quà",
           "fee_kind_handling": "Xử lý",
           "fee_kind_payment": "Phí thanh toán",
@@ -3390,7 +3471,7 @@
           "fees": "Phí",
           "fees_empty": "Chưa có phí cho đơn hàng này.",
           "kind_field": "Loại",
-          "kind_manual": "Hướng dẫn sử dụng",
+          "kind_manual": "Thủ công",
           "kind_promotion": "Khuyến mãi",
           "label_field": "Nhãn",
           "percent_preview": "Mức giảm giá ước tính: {{amount}}",
@@ -3401,14 +3482,14 @@
           "taxability_reason": {
             "customer_exempt": "Người mua được miễn",
             "export": "Xuất khẩu",
-            "intra_community_supply": "Nguồn cung nội cộng đồng",
+            "intra_community_supply": "Cung cấp nội khối EU",
             "not_collecting": "Không thu thập",
             "not_subject_to_tax": "Không phải chịu thuế",
             "product_exempt": "Miễn trừ sản phẩm",
-            "reduced_rated": "Tỷ lệ giảm",
-            "reverse_charge": "Sạc ngược",
-            "standard_rated": "Tỷ lệ tiêu chuẩn",
-            "zero_rated": "Không được xếp hạng"
+            "reduced_rated": "Thuế suất giảm",
+            "reverse_charge": "Cơ chế tính thuế ngược (reverse charge)",
+            "standard_rated": "Thuế suất tiêu chuẩn",
+            "zero_rated": "Thuế suất 0%"
           },
           "taxes": "Thuế",
           "taxes_empty": "Chưa có thuế cho đơn đặt hàng này.",
@@ -3420,7 +3501,7 @@
         },
         "cancel": {
           "description": "Lý do và ghi chú được ghi lại trong đơn đặt hàng và mọi khoản thanh toán sẽ được giải quyết.",
-          "keep_order": "Giữ trật tự",
+          "keep_order": "Giữ đơn hàng",
           "no_reason": "Không có lý do nào được đưa ra",
           "note_label": "Lưu ý",
           "note_placeholder": "Chỉ nhân viên mới thấy ghi chú này",
@@ -3453,7 +3534,7 @@
           "cancel_shipment_confirm": "Hủy xử lý đơn hàng",
           "cancel_shipment_dismiss": "Giữ phiếu xử lý đơn hàng",
           "cancel_shipment_message": "Hủy phiếu xử lý đơn hàng {{number}}?",
-          "capture_message": "Nắm bắt khoản thanh toán này?",
+          "capture_message": "Thu khoản thanh toán này?",
           "complete_message": "Hoàn tất đơn đặt hàng dự thảo này ngay bây giờ?",
           "delete_message": "Xóa đơn hàng nháp {{number}}? Điều này không thể hoàn tác được.",
           "delete_title": "Xóa đơn hàng nháp?",
@@ -3469,7 +3550,7 @@
         "discount_section": {
           "apply_dialog_description": "Nhập mã hoặc chọn một trong các chương trình khuyến mãi phiếu giảm giá.",
           "apply_dialog_title": "Áp dụng mã giảm giá",
-          "code_placeholder": "MÙA HÈ10",
+          "code_placeholder": "SUMMER10",
           "label": "Mã giảm giá",
           "pending_hint": "áp dụng khi đơn hàng đủ điều kiện",
           "promotions_label": "Phiếu khuyến mãi",
@@ -3481,7 +3562,7 @@
           "edit_quantity": "Chỉnh sửa số lượng",
           "preview_order": "Xem trước đơn hàng",
           "resend_confirmation": "Gửi lại xác nhận",
-          "void_payment": "Thanh toán vô hiệu"
+          "void_payment": "Hủy khoản thanh toán"
         },
         "errors": {
           "approve_failed": "Không thể phê duyệt đơn đặt hàng",
@@ -3501,15 +3582,15 @@
           "buy_label": "Mua nhãn",
           "buy_label_confirm": "Mua nhãn vận chuyển cho lần thực hiện này? Tài khoản nhà cung cấp dịch vụ của bạn sẽ bị tính phí ngay khi nhãn được phát hành.",
           "buy_label_confirm_rate": "Mua nhãn {{rate}} với giá {{cost}}? Tài khoản nhà cung cấp dịch vụ của bạn sẽ bị tính phí ngay khi nhãn được phát hành.",
-          "buy_label_pending_file": "Bản sao của nhà mạng vẫn đang được tải xuống; in ấn sẽ mở ra liên kết riêng của nhà cung cấp dịch vụ.",
+          "buy_label_pending_file": "Bản sao từ hãng vận chuyển vẫn đang được tải xuống; khi in, liên kết riêng của hãng sẽ được mở.",
           "carrier_auto": "Tự động phát hiện",
           "carrier_label": "Hãng vận chuyển",
-          "carrier_search": "Tìm kiếm nhà mạng",
+          "carrier_search": "Tìm kiếm hãng vận chuyển",
           "carrier_status_available_for_pickup": "Có sẵn để đón",
           "carrier_status_delivered": "Đã giao",
           "carrier_status_failure": "Giao hàng không thành công",
           "carrier_status_in_transit": "Đang chuyển tiếp",
-          "carrier_status_out_for_delivery": "Ra ngoài để giao hàng",
+          "carrier_status_out_for_delivery": "Đang giao hàng",
           "carrier_status_pending": "Đang chờ hãng vận chuyển",
           "carrier_status_pre_transit": "Đã tạo nhãn",
           "carrier_status_return_to_sender": "Trả lại người gửi",
@@ -3547,7 +3628,7 @@
           "mark_delivered_description": "Dùng khi bạn biết kiện hàng đã đến tay khách hàng.",
           "mark_delivered_notify": "Gửi email cho khách hàng rằng đơn hàng đã được giao",
           "mark_delivered_title": "Đánh dấu đã giao?",
-          "mark_delivery_delivered": "Mark đã đến",
+          "mark_delivery_delivered": "Đánh dấu đã đến",
           "move_and_requote": "Di chuyển và báo giá lại",
           "no_rates": "Không có phương thức giao hàng nào được trích dẫn cho việc thực hiện này.",
           "out_of_stock": "Hết hàng",
@@ -3562,7 +3643,7 @@
           "packing_slip_total": "Tổng cộng",
           "print_label": "In nhãn",
           "print_packing_slip": "In phiếu đóng gói",
-          "quoted_after_review": "Trích dẫn sau khi xem xét",
+          "quoted_after_review": "Báo giá sau khi xem xét",
           "rates_pending_origin": "Lưu nguồn gốc mới để xem các phương thức phân phối mà nó cung cấp.",
           "refund_label": "Nhãn hoàn tiền",
           "retry_refund_label": "Thử hoàn tiền lại",
@@ -3590,18 +3671,18 @@
           "apply_balance": "Áp dụng số dư khả dụng của khách hàng",
           "apply_dialog_description": "Nhập mã thẻ quà tặng để áp dụng cho đơn hàng này.",
           "apply_dialog_title": "Áp dụng thẻ quà tặng",
-          "code_placeholder": "QUÀ TẶNG-XXXX-YYYY",
+          "code_placeholder": "GIFT-XXXX-YYYY",
           "gift_card_label": "Thẻ quà tặng",
           "none_applied": "Không áp dụng",
           "requires_customer": "Yêu cầu một khách hàng",
-          "store_credit_label": "Lưu trữ tín dụng",
+          "store_credit_label": "Tín dụng cửa hàng",
           "title": "Giảm giá & Tín dụng"
         },
         "load_failed_message": "Chúng tôi không thể tải đơn hàng {{orderId}}.",
         "messages": {
           "approved": "Đơn hàng đã được phê duyệt",
           "canceled": "Đơn hàng bị hủy",
-          "captured": "Đã thu hồi thanh toán",
+          "captured": "Đã thu tiền thanh toán",
           "completed": "Đơn hàng đã hoàn thành",
           "completed_as_group_one": "Đơn hàng được hoàn thành dưới dạng đơn hàng {{count}} riêng biệt",
           "completed_as_group_other": "Đơn hàng được hoàn thành dưới dạng {{count}} đơn hàng riêng biệt",
@@ -3639,7 +3720,7 @@
         },
         "payment_form": {
           "amount_help": "Để trống để mặc định số dư chưa thanh toán.",
-          "capture_immediately": "Chụp ngay lập tức",
+          "capture_immediately": "Thu tiền ngay",
           "description": "Tính phí phương thức thanh toán đối với đơn đặt hàng này.",
           "method_label": "Phương thức thanh toán",
           "method_placeholder": "Chọn phương thức thanh toán",
@@ -3652,8 +3733,8 @@
         "payments_table": {
           "method": "Phương pháp",
           "state": "Tiểu bang",
-          "this_order": "Lệnh này",
-          "shared_help": "Được trả tiền một lần cho một giỏ hàng gồm nhiều người bán. Lệnh này có một phần của nó.",
+          "this_order": "Đơn hàng này",
+          "shared_help": "Được thanh toán một lần cho giỏ hàng gồm nhiều người bán. Đơn hàng này chiếm một phần trong đó.",
           "load_error": "Không thể tải các khoản thanh toán cho đơn đặt hàng này.",
           "view_at_gateway": "Xem tại {{gateway}}",
           "view_details": "Xem chi tiết",
@@ -3709,7 +3790,7 @@
           "units": "Đơn vị",
           "cartons": "Thùng carton",
           "pallets": "Pallet",
-          "volume": "Khối lượng",
+          "volume": "Thể tích",
           "weight": "Tổng trọng lượng",
           "cbm": "{{value}} CBM",
           "kg": "{{value}}kg",
@@ -3723,7 +3804,7 @@
           "security_code_check": "Kiểm tra mã bảo mật",
           "code": "Mã {{code}}",
           "check": {
-            "passed": "Đã đậu",
+            "passed": "Đạt",
             "failed": "Không vượt qua",
             "unavailable": "Không khả dụng",
             "not_checked": "Chưa được kiểm tra"
@@ -3772,7 +3853,7 @@
             "unavailable": "Kiểm tra này chưa được thực hiện đầy đủ nên không nói lên nhiều điều. Nếu đơn hàng có điểm bất thường khác, hãy xác nhận với khách hàng trước khi giao."
           },
           "date": "Ngày",
-          "captures": "Ảnh chụp",
+          "captures": "Các lần thu tiền",
           "captures_empty": "Vẫn chưa có gì bị bắt.",
           "refunds": "Hoàn tiền",
           "refunds_empty": "Chưa có khoản hoàn tiền nào.",
@@ -3798,7 +3879,7 @@
           "title": "Chỉnh sửa khách hàng",
           "customer_help": "Xóa khách hàng để biến đây thành một đơn đặt hàng của khách.",
           "confirm_detach": "Gỡ {{name}} khỏi đơn hàng này? Đơn hàng sẽ không còn xuất hiện trong lịch sử đặt hàng hoặc tài khoản của khách hàng đó.",
-          "detach": "Xóa khách hàng",
+          "detach": "Gỡ khách hàng",
           "confirm_change": "Đơn hàng này sẽ được chuyển sang khách hàng mới.",
           "confirm_change_to_guest": "Đơn hàng này sẽ trở thành đơn hàng của khách vãng lai và rời khỏi lịch sử đặt hàng của khách hàng.",
           "confirm_change_releases_balance": "Tín dụng cửa hàng và thẻ quà tặng mà khách hàng trước đã áp dụng sẽ bị gỡ bỏ và hoàn lại cho họ, vì vậy số tiền phải trả sẽ tăng trở lại.",
@@ -3832,6 +3913,14 @@
           "submitting": "Đang hoàn tiền…",
           "created": "Đã hoàn tiền",
           "failed": "Không thể hoàn tiền."
+        },
+        "agent": {
+          "title": "Tác nhân mua sắm",
+          "verified": "Đã xác minh",
+          "unverified": "Chưa xác minh",
+          "verified_help": "Tác nhân đã ký lệnh gọi tạo giỏ hàng này và chữ ký hợp lệ.",
+          "unverified_help": "Lệnh gọi của tác nhân tạo giỏ hàng này không được ký hoặc không xác minh được chữ ký, nên tên chỉ là do tác nhân tự khai.",
+          "handed_off": "Người mua đã tiếp quản giỏ hàng này từ liên kết thanh toán của tác nhân."
         }
       },
       "edit": {
@@ -3858,15 +3947,15 @@
         "balance_refund_hint": "Sau khi lưu, khách hàng cần được hoàn tiền. Hãy hoàn tiền từ các khoản thanh toán của đơn hàng.",
         "catalog_price_unknown": "giá danh mục",
         "columns": {
-          "line_total": "Tổng số dòng",
+          "line_total": "Thành tiền",
           "product": "Sản phẩm",
           "unit_price": "Đơn giá"
         },
         "empty": "Đơn hàng này không có mặt hàng nào.",
-        "fully_fulfilled": "Lệnh này đã được thực hiện đầy đủ và không thể chỉnh sửa được nữa.",
+        "fully_fulfilled": "Đơn hàng này đã được xử lý xong và không thể chỉnh sửa được nữa.",
         "items_title": "Mặt hàng",
         "saved_not_reloaded": "Đã lưu, nhưng không thể tải lại đơn hàng. Hãy làm mới trang để xem tổng mới nhất.",
-        "subtitle": "Đặt hàng {{number}}",
+        "subtitle": "Đơn hàng {{number}}",
         "title": "Chỉnh sửa đơn hàng",
         "totals_hint": "Tổng số được máy chủ tính toán lại sau khi bạn lưu.",
         "totals_preview_confirm_hint": "Được máy chủ xác nhận khi bạn lưu.",
@@ -3887,7 +3976,7 @@
       "fulfill": {
         "action": "Đánh dấu đã xử lý",
         "empty": "Việc thực hiện này không có mục nào có thể được thực hiện.",
-        "include_item": "Tàu {{name}}",
+        "include_item": "Gửi {{name}}",
         "notify_customer": "Gửi thông báo lô hàng cho khách hàng",
         "of_units": "của {{count}}",
         "partial_hint": "Các đơn vị bạn đã chọn sẽ chuyển sang đơn hàng mới được vận chuyển ngay bây giờ. Phần còn lại ở trên cái này, vẫn mở.",
@@ -3895,13 +3984,13 @@
         "submit": "Xử lý sản phẩm",
         "tracking_label": "Số theo dõi",
         "tracking_placeholder": "Số theo dõi hoặc liên kết",
-        "units_selected": "Đơn vị vận chuyển",
+        "units_selected": "Số đơn vị cần gửi",
         "validation": {
           "quantity_invalid": "Nhập toàn bộ số đơn vị."
         }
       },
       "fulfillment_statuses": {
-        "backorder": "Đặt hàng trước",
+        "backorder": "Chờ bổ sung hàng",
         "canceled": "Đã hủy",
         "delivered": "Đã giao",
         "fulfilled": "Đã xử lý",
@@ -3928,7 +4017,7 @@
         "paid": "Đã trả tiền",
         "partially_refunded": "Đã hoàn lại một phần",
         "refunded": "Đã hoàn tiền",
-        "overcharged": "Quá tải",
+        "overcharged": "Thu quá mức",
         "voided": "Vô hiệu",
         "balance_due": "Số dư đến hạn",
         "credit_owed": "Nợ tín dụng",
@@ -4059,7 +4148,7 @@
           "section_internal_note": "Ghi chú nội bộ",
           "section_orders": "Đơn đặt hàng",
           "section_profile": "Hồ sơ",
-          "section_store_credit": "Lưu trữ tín dụng",
+          "section_store_credit": "Tín dụng cửa hàng",
           "section_tags": "Thẻ",
           "stat_avg_order_value": "Giá trị đơn đặt hàng trung bình",
           "stat_orders": "Đơn đặt hàng",
@@ -4084,7 +4173,7 @@
         "description": "Hãy hoàn tất các bước này để ra mắt cửa hàng của bạn.",
         "progress": "{{done}} trong số {{total}} đã hoàn thành",
         "storefront_sheet": {
-          "api_url_label": "URL API lưu trữ",
+          "api_url_label": "URL của Store API",
           "deploy_button": "Triển khai tới Vercel",
           "deploy_copy": "Việc triển khai sẽ sao chép cửa hàng trực tuyến nguồn mở vào tài khoản Git của bạn và xây dựng nó trên Vercel với thông tin đăng nhập được điền sẵn của bạn. Sau khi hoàn tất, hãy sao chép URL của nó vào trường bên dưới.",
           "deploy_title": "Khuyến nghị: triển khai cửa hàng Next.js chính thức",
@@ -4193,15 +4282,15 @@
               "hint_other": "≤ {{count}}"
             },
             "open_claims": {
-              "label": "Yêu cầu mở",
+              "label": "Khiếu nại đang mở",
               "description": "Khiếu nại vẫn mở hoặc được phê duyệt và chưa được giải quyết."
             },
             "open_exchanges": {
-              "label": "Trao đổi mở",
+              "label": "Yêu cầu đổi hàng đang mở",
               "description": "Các yêu cầu đổi hàng chưa được xử lý."
             },
             "open_returns": {
-              "label": "Trả lại mở",
+              "label": "Yêu cầu trả hàng đang mở",
               "description": "Trả lại chưa được hoàn trả."
             },
             "orders_to_fulfill": {
@@ -4213,7 +4302,7 @@
               "description": "Không còn gì để bán tại bất kỳ địa điểm nào."
             },
             "payments_to_collect": {
-              "label": "Các khoản thanh toán để thu thập",
+              "label": "Khoản thanh toán cần thu",
               "description": "Đặt hàng vẫn còn nợ tiền."
             }
           },
@@ -4262,7 +4351,7 @@
             "approve": "Chấp thuận",
             "authorize": "Ủy quyền",
             "cancel": "Hủy đơn hàng",
-            "capture": "Chụp",
+            "capture": "Thu tiền",
             "mark_paid": "Đánh dấu là đã thanh toán",
             "refund": "Hoàn tiền",
             "retry_capture": "Thử thu lại",
@@ -4270,19 +4359,19 @@
           },
           "claims": {
             "actions": {
-              "create": "Xác nhận quyền sở hữu mới",
+              "create": "Khiếu nại mới",
               "deny": "Từ chối",
               "resolve": "Giải quyết",
               "resolve_refund": "Giải quyết bằng cách hoàn lại tiền",
               "resolve_replacement": "Giải quyết bằng cách thay thế"
             },
             "confirm": {
-              "cancel_confirm": "Hủy yêu cầu",
-              "cancel_dismiss": "Giữ yêu cầu",
+              "cancel_confirm": "Hủy khiếu nại",
+              "cancel_dismiss": "Giữ khiếu nại",
               "deny": "Từ chối yêu cầu {{number}}? Khách hàng sẽ không nhận được tiền hoàn lại hoặc hàng thay thế.",
               "cancel": "Hủy yêu cầu {{number}}? Không có hàng nào được nhập lại kho và không có khoản tiền nào được chuyển."
             },
-            "create_title": "Xác nhận quyền sở hữu mới",
+            "create_title": "Khiếu nại mới",
             "empty": "Không có khiếu nại cho đơn đặt hàng này.",
             "refund_amount": "Số tiền hoàn lại",
             "replacement_items": "Gửi một sự thay thế cho",
@@ -4304,16 +4393,16 @@
           "empty_shipments": "Chưa có lô hàng nào.",
           "exchanges": {
             "actions": {
-              "create": "Trao đổi mới",
-              "fulfill": "Thay tàu"
+              "create": "Yêu cầu đổi hàng mới",
+              "fulfill": "Gửi hàng thay thế"
             },
             "confirm": {
-              "cancel_confirm": "Hủy trao đổi",
-              "cancel_dismiss": "Giữ trao đổi",
+              "cancel_confirm": "Hủy đổi hàng",
+              "cancel_dismiss": "Giữ yêu cầu đổi hàng",
               "balance_due": "Chi phí thay thế cao hơn những gì nhận lại. Khi vận chuyển, nó sẽ cộng thêm phần chênh lệch vào đơn hàng dưới dạng số dư đến hạn để bạn thu thập. Không có gì được tính phí tự động.",
               "cancel": "Hủy trao đổi {{number}}? Không có hàng nào được nhập lại kho và không có khoản tiền nào được chuyển."
             },
-            "create_title": "Trao đổi mới",
+            "create_title": "Yêu cầu đổi hàng mới",
             "empty": "Không có trao đổi cho đơn đặt hàng này.",
             "price_difference": "Chênh lệch giá",
             "replacement_variant": "Biến thể thay thế"
@@ -4322,22 +4411,22 @@
           "returns": {
             "actions": {
               "approve": "Chấp thuận",
-              "create": "Sự trở lại mới",
+              "create": "Yêu cầu trả hàng mới",
               "receive": "Nhận vật phẩm",
               "refund": "Hoàn tiền",
-              "complete": "Hoàn trả đầy đủ"
+              "complete": "Hoàn tất trả hàng"
             },
             "buy_label": "Mua nhãn trả lại",
             "buy_label_confirm": "Mua nhãn trả lại trả trước? Tài khoản nhà cung cấp dịch vụ của bạn sẽ bị tính phí ngay khi nhãn được phát hành.",
             "confirm": {
               "cancel": "Hủy trả lại {{number}}? Không có hàng nào được nhập lại kho và không có khoản tiền nào được chuyển.",
               "cancel_confirm": "Hủy trả lại",
-              "cancel_dismiss": "Tiếp tục quay trở lại"
+              "cancel_dismiss": "Giữ yêu cầu trả hàng"
             },
-            "create_title": "Sự trở lại mới",
+            "create_title": "Yêu cầu trả hàng mới",
             "empty": "Không có lợi nhuận cho đơn đặt hàng này.",
             "empty_no_units": "Đơn đặt hàng này không có hồ sơ thực hiện để trả lại.",
-            "location": "Quay lại",
+            "location": "Trả hàng về",
             "location_default": "Vị trí trả về mặc định",
             "location_no_returns": "{{name}} (không chấp nhận trả lại)",
             "memo": "Lưu ý",
@@ -4353,22 +4442,22 @@
             "refund_method": "Hoàn tiền vào",
             "refund_methods": {
               "original_payment": "Thanh toán gốc",
-              "store_credit": "Lưu trữ tín dụng"
+              "store_credit": "Tín dụng cửa hàng"
             },
             "refund_title": "Hoàn tiền",
-            "complete_title": "Hoàn trả đầy đủ",
+            "complete_title": "Hoàn tất trả hàng",
             "nothing_owed": "Không có khoản nợ nào trong lần hoàn trả này nên không có tiền được trả lại. Hoàn thành nó sẽ đóng lại.",
             "refund_total": "Tổng số tiền hoàn lại",
             "refunded": "Đã hoàn tiền",
             "refunded_of": "{{amount}} trong số {{total}}",
             "resellable": "Có thể bán lại",
-            "returning_to": "Đang quay lại {{name}}"
+            "returning_to": "Trả hàng về {{name}}"
           },
           "section_billing_address": "Địa chỉ thanh toán",
           "section_claims": "Khiếu nại",
           "section_customer": "Khách hàng",
           "section_customer_note": "Ghi chú của khách hàng",
-          "section_exchanges": "Trao đổi",
+          "section_exchanges": "Đổi hàng",
           "section_fulfillments": "Phiếu xử lý đơn hàng",
           "section_history": "Lịch sử",
           "section_internal_note": "Ghi chú nội bộ",
@@ -4381,10 +4470,10 @@
             "created_by": "Tạo bởi",
             "ip_address": "Địa chỉ IP",
             "locale": "Ngôn ngữ",
-            "market": "Chợ"
+            "market": "Thị trường"
           }
         },
-        "drafts_title": "Lệnh nháp",
+        "drafts_title": "Đơn hàng nháp",
         "new": {
           "add_line_item": "Thêm mục hàng",
           "address_help": "Để lại một địa chỉ không được chọn để nhập địa chỉ đó vào đơn đặt hàng khi địa chỉ đó tồn tại. Đơn đặt hàng của công ty có thể sử dụng các trang web của công ty đó và những trang web được kế thừa.",
@@ -4433,11 +4522,11 @@
           "channels_add_description": "Chọn các kênh bán hàng để liệt kê các sản phẩm này.",
           "channels_add_failed": "Không đăng được sản phẩm trên các kênh bán hàng",
           "channels_add_title": "Thêm vào kênh bán hàng",
-          "channels_added": "Liệt kê {n} sản phẩm trên các kênh bán hàng",
+          "channels_added": "Đã đăng {n} sản phẩm lên các kênh bán hàng",
           "channels_remove_description": "Chọn các kênh bán hàng để hủy niêm yết các sản phẩm này.",
           "channels_remove_failed": "Không thể hủy niêm yết sản phẩm khỏi kênh bán hàng",
           "channels_remove_title": "Loại khỏi kênh bán hàng",
-          "channels_removed": "{n} sản phẩm chưa được niêm yết từ các kênh bán hàng",
+          "channels_removed": "Đã gỡ {n} sản phẩm khỏi các kênh bán hàng",
           "collections_add_description": "Các sản phẩm đã chọn sẽ được thêm vào mọi bộ sưu tập bạn chọn.",
           "collections_add_failed": "Không thể thêm sản phẩm vào bộ sưu tập",
           "collections_add_title": "Thêm vào bộ sưu tập",
@@ -4470,8 +4559,8 @@
           "tags_remove_title": "Xóa thẻ",
           "tags_removed": "Đã xóa thẻ khỏi {n} sản phẩm"
         },
-        "clone_failed": "Không thể sao chép sản phẩm",
-        "clone_succeeded": "Sản phẩm bị trùng lặp",
+        "clone_failed": "Không thể nhân bản sản phẩm",
+        "clone_succeeded": "Đã nhân bản sản phẩm",
         "delete_failed": "Không thể xóa sản phẩm",
         "delete_succeeded": "Đã xóa sản phẩm",
         "edit": {
@@ -4524,13 +4613,13 @@
           "edit_prices": {
             "add_products_link": "Thêm sản phẩm",
             "columns": {
-              "compare_at_price": "So sánh theo giá",
+              "compare_at_price": "Giá so sánh",
               "price": "Giá",
               "product": "Sản phẩm",
               "sku": "Mã hàng",
               "variant": "Biến thể"
             },
-            "compare_at_aria": "So sánh với mức giá {{label}}",
+            "compare_at_aria": "Giá so sánh của {{label}}",
             "count_summary_one": "{{count}} giá bằng {{currency}}",
             "count_summary_other": "{{count}} giá ở {{currency}}",
             "currency_label": "Tiền tệ",
@@ -4551,9 +4640,9 @@
             "no_matches_for_filters": "Không có giá phù hợp với các bộ lọc hiện tại.",
             "no_matches_for_search": "Không có giá nào khớp với \"{{search}}\".",
             "price_aria": "Giá {{label}}",
-            "save_cta": "Tiết kiệm giá",
+            "save_cta": "Lưu giá",
             "save_failed": "Không thể lưu giá",
-            "save_success_one": "Đã lưu giá {{count}}",
+            "save_success_one": "Đã lưu {{count}} giá",
             "save_success_other": "Đã lưu {{count}} giá",
             "search_placeholder": "Tìm kiếm theo sản phẩm, SKU hoặc tùy chọn…",
             "tier_needs_price": "Nhập giá cho mức giảm số lượng bắt đầu từ {{quantity}} hoặc xóa số lượng để xóa.",
@@ -4619,7 +4708,7 @@
           "sheet_title_edit": "Chỉnh sửa bảng giá",
           "subtitle": "Định giá mục tiêu cho các nhóm khách hàng, khu vực hoặc cấp số lượng.",
           "tiers": {
-            "add": "Thêm ngắt số lượng",
+            "add": "Thêm mức số lượng",
             "from": "Từ số lượng",
             "quantity": "Từ số lượng",
             "remove_short": "Xóa phần giới hạn số lượng này"
@@ -4628,16 +4717,16 @@
           "unschedule": "Hủy lịch",
           "unschedule_confirm": {
             "message": "\"{{name}}\" sẽ bị hủy lịch ngay lập tức, không đợi đến khi bạn lưu, và sẽ không còn kích hoạt vào ngày đã lên lịch. Các thay đổi chưa lưu trên trang này vẫn chưa được lưu. Bạn có thể lên lịch lại hoặc kích hoạt thủ công sau.",
-            "title": "Bảng giá đột xuất?"
+            "title": "Hủy lịch bảng giá?"
           }
         },
         "publishing": {
-          "caption_hidden_after": "Đi xuống {{date}}",
+          "caption_hidden_after": "Ngừng hiển thị {{date}}",
           "caption_live": "Hiển thị cho khách hàng ngay bây giờ",
           "caption_not_available": "Ẩn — sản phẩm là {{product_status}}",
-          "caption_scheduled": "Phát trực tiếp {{date}}",
-          "caption_unpublished": "Đã bị ẩn trên {{date}}",
-          "caption_window": "Trực tiếp {{start}} → {{end}}",
+          "caption_scheduled": "Hiển thị từ {{date}}",
+          "caption_unpublished": "Đã bị ẩn vào {{date}}",
+          "caption_window": "Hiển thị {{start}} → {{end}}",
           "empty": "Chưa được liệt kê trên bất kỳ kênh bán hàng nào.",
           "inactive_marker": "Không hoạt động",
           "manage_cta": "Quản lý",
@@ -4647,7 +4736,7 @@
           "missing_price_title": "Ẩn với khách hàng thanh toán bằng {{currencies}}",
           "no_channels": "Không có kênh bán hàng nào. Tạo một kênh trong Cài đặt → Kênh bán hàng.",
           "status_hidden": "Ẩn giấu",
-          "status_live": "Trực tiếp",
+          "status_live": "Đang hiển thị",
           "status_not_available": "Không có sẵn",
           "status_scheduled": "Đã lên lịch",
           "title": "Xuất bản"
@@ -4671,7 +4760,7 @@
         "transfers": {
           "description_external": "Nhận bên ngoài vào <strong>{{destination}}</strong>.",
           "description_internal": "Khoảng không quảng cáo được chuyển từ <strong>{{source}}</strong> sang <strong>_{{destination}}</strong>.",
-          "edit_sheet_title": "Chuyển khoản {{number}}",
+          "edit_sheet_title": "Phiếu chuyển kho {{number}}",
           "items_empty": "Chưa có mục nào.",
           "section_from": "Từ",
           "section_items": "Mặt hàng",
@@ -4712,14 +4801,14 @@
           },
           "status_options": {
             "expired": "Đã hết hạn",
-            "redeemed": "Đã chuộc",
+            "redeemed": "Đã đổi",
             "void": "Vô hiệu"
           },
           "usage": {
             "issued_by": "Phát hành bởi",
             "remaining": "Còn lại",
             "title": "Cách sử dụng",
-            "used": "Đã qua sử dụng"
+            "used": "Đã dùng"
           },
           "validation": {
             "amount_positive": "Số tiền phải lớn hơn 0",
@@ -4753,7 +4842,7 @@
         "api_keys": {
           "empty_publishable": "Chưa có khóa nào có thể xuất bản.",
           "empty_secret": "Chưa có khóa bí mật.",
-          "new_cta": "Chìa khóa mới",
+          "new_cta": "Khóa mới",
           "publishable_help": "Được sử dụng bởi cửa hàng trực tuyến của bạn. An toàn để hiển thị trong mã phía máy khách.",
           "publishable_section": "Khóa có thể xuất bản",
           "save_secret_description": "Sao chép giá trị này ngay bây giờ — chúng tôi sẽ không hiển thị lại.",
@@ -4763,12 +4852,12 @@
             "read_all": "Đọc tất cả"
           },
           "secret_help": "Chỉ từ máy chủ đến máy chủ. Phạm vi từng phím cho các hoạt động mà nó cần.",
-          "secret_section": "Chìa khóa bí mật",
+          "secret_section": "Khóa bí mật",
           "subtitle": "Cho phép các tiện ích tích hợp và ứng dụng gọi API quản trị.",
           "table": {
             "all_channels": "Tất cả các kênh",
             "channel": "Kênh",
-            "key": "Chìa khóa",
+            "key": "Khóa",
             "last_used_at": "Lần sử dụng cuối cùng",
             "scopes": "Phạm vi"
           },
@@ -4794,11 +4883,11 @@
             "description": "Màu sắc và phông chữ cho mọi email của khách hàng. Để trống một màu để giữ mặc định.",
             "default_color": "Mặc định",
             "fonts": {
-              "inter": "Liên (mặc định)",
+              "inter": "Inter (mặc định)",
               "system": "Phông chữ hệ thống",
               "helvetica": "Helvetica",
               "georgia": "Gruzia",
-              "roboto": "Người máy",
+              "roboto": "Roboto",
               "lato": "Lato",
               "merriweather": "Merriweather"
             }
@@ -4811,9 +4900,9 @@
         "imports": {
           "delete_confirm": {
             "message": "Thao tác này sẽ xóa {{number}}, các hàng của nó và tệp đã tải lên.",
-            "title": "Xóa nhập?"
+            "title": "Xóa lần nhập này?"
           },
-          "empty_title": "Chưa có hàng nhập khẩu",
+          "empty_title": "Chưa có lần nhập nào",
           "search_placeholder": "Tìm theo số…",
           "table": {
             "failed_count": "{{failed}} không thành công",
@@ -4824,7 +4913,7 @@
             "status": "Trạng thái",
             "type": "Loại"
           },
-          "title": "Nhập khẩu"
+          "title": "Nhập dữ liệu"
         },
         "markets": {
           "add_sheet_title": "Thêm thị trường",
@@ -4871,7 +4960,7 @@
             "disable": "Vô hiệu hóa",
             "enable": "Kích hoạt lại",
             "redeliver": "Giao lại",
-            "send_test": "Gửi bài kiểm tra",
+            "send_test": "Gửi thử",
             "view_deliveries": "Xem giao hàng"
           },
           "add_sheet_title": "Thêm điểm cuối webhook",
@@ -4887,15 +4976,15 @@
               "error_type": "Loại lỗi",
               "event": "Sự kiện",
               "execution_time": "Thời gian thực hiện",
-              "request_errors": "Lỗi vận chuyển",
-              "request_payload": "Yêu cầu tải trọng",
+              "request_errors": "Lỗi kết nối",
+              "request_payload": "Nội dung yêu cầu",
               "response_body": "Nội dung phản hồi",
               "response_body_truncated": "Nội dung phản hồi đã bị cắt ngắn thành {{limit}} ký tự.",
               "response_code": "Mã phản hồi",
               "url": "URL đích"
             },
             "detail_sheet_title": "Chi tiết giao hàng",
-            "empty": "Chưa có giao hàng nào - hãy gửi bài kiểm tra để xác minh điểm cuối của bạn.",
+            "empty": "Chưa có lần gửi nào — hãy gửi thử để xác minh điểm cuối của bạn.",
             "redeliver_queued": "Đã xếp hàng đợi giao lại.",
             "search_placeholder": "Tìm kiếm theo tên sự kiện…",
             "status": {
@@ -4931,10 +5020,11 @@
             "catalog": "Danh mục",
             "catalog_product": "Sản phẩm danh mục",
             "category": "Danh mục",
-            "claim": "Yêu cầu",
+            "claim": "Khiếu nại",
             "collection": "Bộ sưu tập",
             "company": "Công ty",
             "company_invitation": "Lời mời của công ty",
+            "company_membership": "Thành viên công ty",
             "custom": "Tùy chỉnh",
             "customer": "Khách hàng",
             "data_request": "Yêu cầu dữ liệu",
@@ -4943,20 +5033,20 @@
             "digital_asset": "Tài sản kỹ thuật số",
             "digital_link": "Liên kết kỹ thuật số",
             "email_template": "Mẫu email",
-            "exchange": "Trao đổi",
-            "export": "Xuất khẩu",
+            "exchange": "Đổi hàng",
+            "export": "Xuất dữ liệu",
             "fulfillment": "Xử lý đơn hàng",
             "gift_card": "Thẻ quà tặng",
             "gift_card_batch": "Lô thẻ quà tặng",
-            "import": "Nhập khẩu",
-            "import_row": "Nhập hàng",
+            "import": "Nhập dữ liệu",
+            "import_row": "Dòng nhập",
             "invitation": "Lời mời",
             "invoice": "Hóa đơn",
             "line_item": "Mục hàng",
             "maintenance_task_run": "Chạy nhiệm vụ bảo trì",
             "media": "Phương tiện truyền thông",
             "newsletter_subscriber": "Người đăng ký nhận bản tin",
-            "order": "Đặt hàng",
+            "order": "Đơn hàng",
             "order_change": "Thay đổi đơn hàng",
             "order_document": "Tài liệu đơn hàng",
             "order_group": "Nhóm đặt hàng",
@@ -4973,7 +5063,7 @@
             "promotion": "Khuyến mãi",
             "purchase_order": "Đơn đặt hàng",
             "refund": "Hoàn tiền",
-            "return": "Trở lại",
+            "return": "Trả hàng",
             "saved_report": "Báo cáo đã lưu",
             "seller": "Người bán",
             "seller_payout": "Khoản thanh toán của người bán",
@@ -4988,7 +5078,7 @@
             "stock_reservation": "Đặt kho hàng",
             "stock_transfer": "Chuyển kho",
             "store": "Cửa hàng",
-            "store_credit": "Lưu trữ tín dụng",
+            "store_credit": "Tín dụng cửa hàng",
             "supplier": "Nhà cung cấp",
             "tax_exemption_certificate": "Giấy chứng nhận miễn thuế",
             "tax_identifier": "Mã định danh thuế",
@@ -5053,7 +5143,7 @@
           "subtitle": "Thị trường này trả tiền cho người bán như thế nào, người bán tham gia như thế nào, họ nghe được gì từ bạn và thuế hoa hồng của bạn.",
           "payouts_title": "Xuất chi",
           "payouts_description": "Thị trường này trả tiền cho người bán như thế nào và khi nào. Thay vào đó, người bán có thể thực hiện lịch trình và mức tối thiểu của riêng mình.",
-          "admission_title": "Người bán thừa nhận",
+          "admission_title": "Duyệt người bán",
           "admission_description": "Bật một trong hai tùy chọn này sẽ loại bỏ quyết định của con người. Tốt cho một thị trường chỉ dành cho người được mời nơi bạn đã biết mọi người bán; rủi ro cho một ai đó có thể tham gia.",
           "seller_options_title": "Tùy chọn của người bán",
           "seller_options_description": "Người bán có được thêm vào các loại tùy chọn và giá trị mà mọi sản phẩm trong sàn dùng chung hay không. Chỉ người bán đã được duyệt mới được thêm, và họ không bao giờ sửa hay xóa một tùy chọn.",
@@ -5063,9 +5153,9 @@
           "commission_tax_title": "Thuế hoa hồng"
         },
         "ai_agents": {
-          "title": "Đại lý AI",
-          "subtitle": "Đại lý AI được kết nối với cửa hàng của bạn. Kết nối Claude, ChatGPT và những người khác để quản lý cửa hàng của bạn",
-          "empty": "Chưa có đại lý nào được kết nối.",
+          "title": "Tác nhân AI",
+          "subtitle": "Các tác nhân AI được kết nối với cửa hàng của bạn. Kết nối Claude, ChatGPT và các tác nhân khác để quản lý cửa hàng",
+          "empty": "Chưa có tác nhân nào được kết nối.",
           "revoke": "Thu hồi quyền truy cập",
           "table": {
             "access": "Truy cập",
@@ -5078,7 +5168,7 @@
           "manage_connections": "Quản lý kết nối",
           "connections": {
             "person": "Người",
-            "empty": "Không ai được kết nối thông qua đại lý này.",
+            "empty": "Không ai được kết nối thông qua tác nhân này.",
             "unknown_person": "Không xác định",
             "count_one": "{{count}} người được kết nối",
             "count_other": "{{count}} người đã kết nối",
@@ -5089,21 +5179,21 @@
           "title": "Ứng dụng khách OAuth",
           "subtitle": "Các khách hàng OAuth đã đăng ký với cửa hàng này",
           "empty": "Chưa có khách hàng nào đăng ký.",
-          "register": "Đăng ký khách hàng",
+          "register": "Đăng ký ứng dụng khách",
           "table": {
-            "client_id": "ID khách hàng",
+            "client_id": "Client ID",
             "created": "Đã đăng ký"
           },
           "delete_confirm": {
-            "title": "Xóa khách hàng này?",
+            "title": "Xóa ứng dụng khách này?",
             "message": "{{name}} sẽ ngừng hoạt động ngay lập tức và việc đăng ký sẽ bị xóa."
           },
           "form": {
-            "create_title": "Đăng ký khách hàng",
-            "edit_title": "Chỉnh sửa khách hàng",
+            "create_title": "Đăng ký ứng dụng khách",
+            "edit_title": "Chỉnh sửa ứng dụng khách",
             "description": "Đăng ký ứng dụng khách OAuth để có thể kết nối với cửa hàng này."
           },
-          "copy_client_id": "Sao chép ID khách hàng"
+          "copy_client_id": "Sao chép client ID"
         },
         "payments": {
           "title": "Thanh toán",
@@ -5152,6 +5242,52 @@
             "connect": "Kết nối",
             "change": "Thay đổi",
             "help": "Nơi khách hàng mua sắm. Spree liên kết đến đây từ email và bảng điều khiển, và cho phép nó gọi Store API."
+          },
+          "sync": {
+            "title": "Đồng bộ cửa hàng",
+            "description": "Cửa hàng của bạn lưu các trang trong bộ nhớ đệm để tải nhanh. Đồng bộ cửa hàng xóa bộ nhớ đệm đó mỗi khi bạn thay đổi sản phẩm, bộ sưu tập, danh mục, người bán hoặc thông tin cửa hàng, để khách hàng thấy thay đổi ngay lập tức.",
+            "status": {
+              "off": "Tắt",
+              "needs_update": "Cần cập nhật",
+              "paused": "Tạm dừng",
+              "checking": "Đang kiểm tra…",
+              "unknown": "Chưa kiểm tra",
+              "working": "Đang hoạt động",
+              "key_missing": "Không hoạt động",
+              "key_mismatch": "Không hoạt động",
+              "unsupported": "Không hỗ trợ",
+              "unreachable": "Không hoạt động"
+            },
+            "help": {
+              "off": "Bật để thay đổi hiển thị ngay. Trước đó, thay đổi chỉ hiển thị khi bộ nhớ đệm hết hạn.",
+              "needs_update": "Địa chỉ cửa hàng hoặc các thay đổi mà cửa hàng lắng nghe đã thay đổi. Hãy cập nhật đồng bộ để tiếp tục xóa bộ nhớ đệm.",
+              "paused": "Đồng bộ cửa hàng đang tạm dừng, nên thay đổi chỉ hiển thị khi bộ nhớ đệm hết hạn.",
+              "unknown": "Hãy kiểm tra xem cửa hàng có phản hồi không.",
+              "key_missing": "Cửa hàng chưa có khóa đồng bộ. Hãy thêm khóa vào biến môi trường của cửa hàng với tên SPREE_WEBHOOK_SECRET, triển khai lại rồi kiểm tra lại.",
+              "key_mismatch": "Cửa hàng đang dùng khóa đồng bộ khác. Hãy đặt SPREE_WEBHOOK_SECRET trong biến môi trường thành khóa hiện tại, triển khai lại rồi kiểm tra lại.",
+              "unsupported": "Cửa hàng của bạn không hỗ trợ đồng bộ cửa hàng. Cửa hàng Spree Next.js có hỗ trợ.",
+              "unreachable": "Spree không kết nối được với cửa hàng. Hãy kiểm tra cửa hàng đang trực tuyến rồi kiểm tra lại."
+            },
+            "key": {
+              "label": "Khóa đồng bộ",
+              "help": "Chỉ hiển thị một lần. Hãy sao chép ngay, thêm vào biến môi trường của cửa hàng với tên SPREE_WEBHOOK_SECRET và triển khai lại."
+            },
+            "actions": {
+              "turn_on": "Bật",
+              "update": "Cập nhật",
+              "resume": "Tiếp tục",
+              "check": "Kiểm tra lại",
+              "new_key": "Lấy khóa mới"
+            },
+            "errors": {
+              "turn_on_failed": "Không thể bật đồng bộ cửa hàng.",
+              "check_failed": "Không thể kiểm tra đồng bộ cửa hàng.",
+              "new_key_failed": "Không thể tạo khóa đồng bộ mới."
+            },
+            "new_key_confirm": {
+              "title": "Lấy khóa đồng bộ mới?",
+              "message": "Khóa hiện tại sẽ ngừng hoạt động. Spree chỉ hiển thị khóa mới một lần: hãy đặt nó làm SPREE_WEBHOOK_SECRET trong cửa hàng và triển khai lại."
+            }
           }
         }
       },
@@ -5181,9 +5317,26 @@
         "table": {
           "member": "Thành viên",
           "role": "Vai trò",
-          "roles": "Vai trò"
+          "roles": "Vai trò",
+          "status": "Trạng thái",
+          "last_active": "Hoạt động gần nhất"
         },
-        "title": "Nhân viên"
+        "title": "Nhân viên",
+        "status": {
+          "active": "Đang hoạt động",
+          "locked": "Đã khóa",
+          "deactivated": "Đã vô hiệu hóa"
+        },
+        "details": {
+          "joined": "Ngày tham gia",
+          "invited_by": "Người mời",
+          "load_failed": "Không tải được các thông tin này. Hãy đóng bảng này và thử lại."
+        },
+        "sessions": {
+          "title": "Phiên đăng nhập",
+          "empty": "Không có phiên đăng nhập nào đang hoạt động.",
+          "unknown_device": "Thiết bị không xác định"
+        }
       },
       "translations": {
         "complete": "Đã dịch đầy đủ",
@@ -5210,6 +5363,8 @@
           "title": "Ủy quyền ứng dụng",
           "subtitle": "Xem lại những gì ứng dụng này yêu cầu trước khi bạn cho phép.",
           "intro": "{{client}} muốn thay mặt bạn truy cập vào cửa hàng này. Nó sẽ chỉ có thể thực hiện những gì bạn cho phép bên dưới và không bao giờ làm nhiều hơn mức mà quyền của bạn cho phép.",
+          "client_host": "Địa chỉ ứng dụng",
+          "resource_host": "Địa chỉ cửa hàng",
           "permissions_heading": "Quyền",
           "revoke_hint": "Bạn có thể thu hồi quyền này bất kỳ lúc nào trong Cài đặt → Ứng dụng được kết nối.",
           "approve": "Cho phép truy cập",
@@ -5217,6 +5372,10 @@
           "invalid_request": "Yêu cầu ủy quyền này không hợp lệ. Bắt đầu lại từ ứng dụng đã gửi bạn đến đây.",
           "decision_failed": "Quyết định không thể được ghi lại. Hãy thử lại.",
           "withheld": "Không được cung cấp, vì vai trò của bạn không bao gồm: {{permissions}}"
+        },
+        "connect": {
+          "title": "Chọn cửa hàng",
+          "subtitle": "Kết nối này chỉ cấp quyền truy cập vào cửa hàng bạn chọn."
         }
       }
     },
@@ -5305,7 +5464,7 @@
         "analytics": "Phân tích",
         "catalog": "Danh mục",
         "customers": "Khách hàng",
-        "loyalty": "Lòng trung thành",
+        "loyalty": "Khách hàng thân thiết",
         "marketing": "Tiếp thị",
         "orders": "Đơn đặt hàng",
         "sellers": "Người bán",
@@ -5343,7 +5502,7 @@
         "settings": "Cài đặt",
         "staff": "Nhân viên & vai trò",
         "stock": "Kho",
-        "store_credits": "Lưu trữ tín dụng",
+        "store_credits": "Tín dụng cửa hàng",
         "webhooks": "Webhook",
         "oauth_applications": "Ứng dụng OAuth"
       }
@@ -5368,8 +5527,8 @@
     },
     "post_sale": {
       "claims_empty": "Chưa có khiếu nại nào.",
-      "exchanges_empty": "Chưa có trao đổi nào.",
-      "returns_empty": "Chưa có sự trở lại nào.",
+      "exchanges_empty": "Chưa có yêu cầu đổi hàng nào.",
+      "returns_empty": "Chưa có yêu cầu trả hàng nào.",
       "search_placeholder": "Tìm theo số…",
       "statuses": {
         "approved": "Đã được phê duyệt",
@@ -5414,15 +5573,15 @@
       "customs_signer_description": "Người tại công ty của bạn chịu trách nhiệm pháp lý về nội dung khai báo của bưu kiện quốc tế.",
       "discount_amount": "Số tiền chiết khấu",
       "first_item": "Chi phí hạng mục đầu tiên",
-      "flat_percent": "Phần trăm phẳng",
-      "incoterm": "Nhiệm vụ và thuế (Incoterm)",
+      "flat_percent": "Phần trăm cố định",
+      "incoterm": "Thuế nhập khẩu và các loại thuế (Incoterm)",
       "incoterm_description": "Ai trả thuế khi đến nơi. DAP gửi hóa đơn cho người nhận; DDP gửi hóa đơn cho bạn, vì vậy chỉ chọn nó nếu bạn thu thuế khi thanh toán.",
       "incoterm_options": {
         "CFR": "CFR",
         "CIF": "CIF",
         "CIP": "CIP",
         "CPT": "CPT",
-        "DAT": "ĐẠT",
+        "DAT": "DAT",
         "DAP": "DAP",
         "DDP": "DDP",
         "EXW": "EXW",
@@ -5463,7 +5622,23 @@
       "use_database_ids_as_external_ids": "Khớp hồ sơ theo ID cơ sở dữ liệu",
       "use_database_ids_as_external_ids_description": "Gửi ID cơ sở dữ liệu của từng khách hàng làm ID ngoài của Klaviyo, như tiện ích Klaviyo 1.x đã làm, để các hồ sơ do nó tạo vẫn khớp. Hãy để tắt với tài khoản Klaviyo mới: khi đó hồ sơ mang ID Spree của khách hàng. Khi tắt, Klaviyo tạo hồ sơ thứ hai có cùng email cho mỗi khách hàng mà tiện ích 1.x đã đồng bộ. Các cửa hàng dùng chung một tài khoản Klaviyo nên dùng cùng một cài đặt.",
       "webhook_secret": "Bí mật ký Webhook",
-      "webhook_secret_description": "Bí mật bạn đặt trên webhook EasyPost. Cập nhật nhà cung cấp dịch vụ bị từ chối nếu không có nó."
+      "webhook_secret_description": "Bí mật bạn đặt trên webhook EasyPost. Cập nhật nhà cung cấp dịch vụ bị từ chối nếu không có nó.",
+      "operator_max": "Cách so sánh mức tối đa",
+      "operator_max_description": "Chọn xem đơn hàng có giá trị đúng bằng mức tối đa có đủ điều kiện hay không.",
+      "operator_max_options": {
+        "lt": "Nhỏ hơn (không bao gồm mức tối đa)",
+        "lte": "Nhỏ hơn hoặc bằng (bao gồm mức tối đa)"
+      },
+      "operator_min": "Cách so sánh mức tối thiểu",
+      "operator_min_description": "Ví dụ: để miễn phí vận chuyển cho tổng tiền hàng từ 150 trở lên, hãy đặt Tổng tiền hàng tối thiểu là 150 và chọn “Lớn hơn hoặc bằng”.",
+      "operator_min_options": {
+        "gt": "Lớn hơn (không bao gồm mức tối thiểu)",
+        "gte": "Lớn hơn hoặc bằng (bao gồm mức tối thiểu)"
+      },
+      "amount_min": "Tổng tiền hàng tối thiểu",
+      "amount_min_description": "Tổng tiền hàng của đơn phải đạt mức này để đủ điều kiện.",
+      "amount_max": "Tổng tiền hàng tối đa",
+      "amount_max_description": "Giới hạn trên, không bắt buộc. Để trống nếu không có mức tối đa."
     },
     "product_types": {
       "add_cta": "Thêm loại sản phẩm",
@@ -5483,7 +5658,7 @@
       "create_description": "Nhóm các sản phẩm và xác định cách chúng có thể được phân phối.",
       "create_label": "Tạo loại sản phẩm",
       "custom_delivery_profile": "Tùy chỉnh",
-      "default_delivery_profile": "Lưu trữ hồ sơ mặc định",
+      "default_delivery_profile": "Hồ sơ mặc định của cửa hàng",
       "delete_confirm": {
         "message": "Bạn có chắc chắn muốn xóa “{{name}}” không? Không thể xóa các loại sản phẩm vẫn được sử dụng.",
         "title": "Xóa loại sản phẩm"
@@ -5499,7 +5674,7 @@
       },
       "no_categories": "Chưa có danh mục nào",
       "no_option_types": "Chưa có loại tùy chọn nào",
-      "option_type_search_placeholder": "Các loại tùy chọn tìm kiếm",
+      "option_type_search_placeholder": "Tìm kiếm loại tùy chọn",
       "search_placeholder": "Tìm kiếm loại sản phẩm"
     },
     "products": {
@@ -5517,11 +5692,11 @@
       "delete_confirm": "Xóa sản phẩm \"{{name}}\"?",
       "delete_label": "Xóa sản phẩm",
       "inventory": {
-        "backorder_aria": "Cho phép giao hàng tại {{location}}",
+        "backorder_aria": "Cho phép đặt khi hết hàng tại {{location}}",
         "columns": {
-          "backorder": "Đặt hàng trước",
+          "backorder": "Đặt khi hết hàng",
           "location": "Vị trí",
-          "on_hand": "Trên tay"
+          "on_hand": "Hiện có"
         },
         "empty_no_locations": "Thêm vị trí kho trong Cài đặt để bắt đầu theo dõi hàng tồn kho.",
         "empty_no_variants": "Mức tồn kho được quản lý theo từng vị trí tồn kho. Thêm một mẫu mã để bắt đầu theo dõi hàng tồn kho.",
@@ -5552,8 +5727,8 @@
       "no_collections_found": "Không tìm thấy bộ sưu tập nào",
       "options": {
         "add_cta": "Thêm loại tùy chọn",
-        "count_one": "Giá trị {{count}}",
-        "count_other": "giá trị {{count}}",
+        "count_one": "{{count}} giá trị",
+        "count_other": "{{count}} giá trị",
         "create_description": "Xác định tùy chọn mà biến thể có thể sử dụng (ví dụ: kích thước, màu sắc).",
         "create_label": "Tạo loại tùy chọn",
         "delete_confirm": {
@@ -5651,7 +5826,7 @@
         "add_option": "Thêm tùy chọn",
         "bulk_edit": {
           "grid_aria": "Bảng tính chỉnh sửa hàng loạt biến thể",
-          "title": "Các biến thể chỉnh sửa hàng loạt",
+          "title": "Chỉnh sửa hàng loạt biến thể",
           "trigger": "Chỉnh sửa hàng loạt",
           "unset": "Không có"
         },
@@ -5721,11 +5896,11 @@
         "export_csv": "Xuất CSV",
         "states": {
           "partially_used": "Được sử dụng một phần",
-          "used": "Đã qua sử dụng"
+          "used": "Đã dùng"
         },
         "title": "Mã phiếu giảm giá",
         "unused": "Chưa sử dụng",
-        "used": "Đã qua sử dụng"
+        "used": "Đã dùng"
       },
       "delete_confirm": {
         "default_name": "Khuyến mãi này",
@@ -5925,11 +6100,11 @@
       "add_sheet_title": "Thêm lý do",
       "claim": {
         "help": "Đã xảy ra sự cố khi giao hàng - mặt hàng bị hư hỏng, thiếu hoặc sai.",
-        "title": "Lý do yêu cầu"
+        "title": "Lý do khiếu nại"
       },
       "code_engine_help": "Công cụ thuế của bạn quyết định miễn trừ bằng mã này, vì vậy hãy chọn mã mà nó xác định vì lý do này.",
       "code_help": "Một bản ghi chứng chỉ định danh ngắn. Duy nhất trong cửa hàng của bạn.",
-      "code_placeholder": "ví dụ. BÁN LẠI",
+      "code_placeholder": "ví dụ: RESALE",
       "create_description": "Các lý do xuất hiện trong danh sách thả xuống khi nhân viên mở đơn trả lại, yêu cầu hoặc hoàn tiền.",
       "delete_confirm": {
         "message": "{{name}} sẽ không còn được cung cấp nữa. Hồ sơ đã sử dụng nó giữ nó.",
@@ -5978,7 +6153,7 @@
         "delete_message": "Xóa vai trò \"{{name}}\"? Không thể hoàn tác hành động này.",
         "delete_title": "Xóa vai trò"
       },
-      "duplicate_name": "{{name}} sao chép",
+      "duplicate_name": "Bản sao của {{name}}",
       "errors": {
         "failed_to_delete": "Không xóa được vai trò",
         "failed_to_save": "Không lưu được vai trò"
@@ -6067,7 +6242,7 @@
         "no": "Được đề xuất",
         "yes": "Bắt buộc"
       },
-      "search_placeholder": "Yêu cầu tìm kiếm",
+      "search_placeholder": "Tìm kiếm yêu cầu",
       "status": {
         "disabled": "Tắt"
       },
@@ -6110,7 +6285,7 @@
         "edit_settlement": "Chỉnh sửa khoản thanh toán và thuế",
         "joined": "Tham gia",
         "load_error": "Không thể tải người bán này",
-        "returns_address": "Trả về địa chỉ",
+        "returns_address": "Địa chỉ nhận hàng trả",
         "settlement": "Các khoản thanh toán và thuế",
         "edit_cover": "Sửa ảnh bìa",
         "edit_logo": "Sửa logo",
@@ -6183,7 +6358,7 @@
         "biweekly": "Hai tuần một lần",
         "daily": "Hàng ngày",
         "inherit": "Sử dụng mặc định của cửa hàng",
-        "manual": "Hướng dẫn sử dụng",
+        "manual": "Thủ công",
         "monthly": "Hàng tháng",
         "weekly": "Hàng tuần"
       },
@@ -6292,6 +6467,7 @@
         "markets": "Các quốc gia bạn bán hàng và đơn vị tiền tệ của họ",
         "payment_methods": "Nhà cung cấp thanh toán, phương thức thủ công và thời điểm thu tiền",
         "policies": "Điều khoản, quyền riêng tư, tài liệu trả lại và vận chuyển",
+        "product_feeds": "Danh mục của bạn dưới dạng tệp cho các dịch vụ mua sắm",
         "product_types": "Mẫu điền sẵn sản phẩm mới",
         "reasons": "Lý do đưa ra để trả lại, hoàn tiền và yêu cầu bồi thường",
         "roles": "Bộ quyền bạn gán cho nhân viên",
@@ -6304,7 +6480,7 @@
         "suppliers": "Nhà cung cấp hàng hóa và thông tin liên hệ",
         "marketplace": "Các khoản thanh toán của người bán, sự chấp thuận của người bán, email của người bán và thuế hoa hồng",
         "taxes": "Các loại thuế, thuế suất và lý do miễn thuế",
-        "ai_agents": "Đại lý AI có quyền truy cập vào cửa hàng này",
+        "ai_agents": "Tác nhân AI có quyền truy cập vào cửa hàng này",
         "oauth_clients": "Đăng ký và định cấu hình ứng dụng khách OAuth",
         "storefront": "URL cửa hàng, ai được xem, thanh toán và trường địa chỉ",
         "system_info": "Phiên bản và cấu hình để đính kèm vào báo cáo lỗi"
@@ -6328,12 +6504,13 @@
         "custom_field_definitions": "Trường tùy chỉnh",
         "delivery_profiles": "Hồ sơ giao hàng",
         "emails": "Email",
-        "imports": "Nhập khẩu",
+        "imports": "Nhập dữ liệu",
         "integrations": "Tích hợp",
         "maintenance_tasks": "Nhiệm vụ bảo trì",
         "markets": "Thị trường",
         "payment_methods": "Thanh toán",
         "policies": "Chính sách",
+        "product_feeds": "Nguồn cấp sản phẩm",
         "product_types": "Các loại sản phẩm",
         "profile": "Hồ sơ",
         "reasons": "Trả lại & lý do",
@@ -6349,7 +6526,7 @@
         "suppliers": "Nhà cung cấp",
         "marketplace": "Cài đặt",
         "taxes": "Thuế",
-        "ai_agents": "Đại lý AI",
+        "ai_agents": "Tác nhân AI",
         "oauth_clients": "Ứng dụng khách OAuth",
         "storefront": "Cửa hàng & thanh toán",
         "system_info": "Thông tin hệ thống"
@@ -6389,7 +6566,7 @@
       "actions_aria": "Thao tác",
       "autocomplete": {
         "empty": "Không có nhân viên phù hợp",
-        "placeholder": "Nhân viên tìm kiếm…"
+        "placeholder": "Tìm kiếm nhân viên…"
       },
       "confirm": {
         "remove_message": "{{name}} sẽ mất quyền truy cập vào cửa hàng này.",
@@ -6408,7 +6585,7 @@
         "failed_to_copy_link": "Không sao chép được liên kết lời mời"
       },
       "invite": {
-        "email_placeholder": "đồng đội@example.com",
+        "email_placeholder": "teammate@example.com",
         "no_roles": "Không có vai trò nào có sẵn.",
         "roles_loading": "Đang tải vai trò…",
         "roles_placeholder": "Chọn một vai trò"
@@ -6431,7 +6608,7 @@
         "available": "Có sẵn",
         "incoming": "Đang đến",
         "location": "Vị trí",
-        "on_hand": "Trên tay",
+        "on_hand": "Hiện có",
         "product": "Sản phẩm",
         "reserved": "Đã đặt trước",
         "sku": "Mã hàng",
@@ -6448,7 +6625,7 @@
       },
       "incoming": {
         "open_aria": "Thêm hàng vào",
-        "create_transfer": "Tạo chuyển khoản",
+        "create_transfer": "Tạo phiếu chuyển kho",
         "create_purchase_order": "Tạo đơn đặt hàng"
       },
       "location_filter": {
@@ -6475,7 +6652,7 @@
         "correction": "Sửa chữa",
         "count": "Đếm",
         "received": "Đã nhận",
-        "return_restock": "Trả lại hàng",
+        "return_restock": "Nhập lại hàng trả",
         "damaged": "Hư hỏng",
         "theft_or_loss": "Trộm cắp hoặc mất mát",
         "promotion_or_donation": "Khuyến mãi hoặc quyên góp"
@@ -6508,7 +6685,7 @@
         "title": "Xóa vị trí kho hàng?"
       },
       "edit_description": "Cập nhật chính sách về tên, địa chỉ, nhận hàng hoặc tồn kho.",
-      "empty": "Chưa có địa điểm còn hàng",
+      "empty": "Chưa có địa điểm lưu kho",
       "kinds": {
         "fulfillment_center": "Trung tâm xử lý đơn hàng",
         "store": "Cửa hàng",
@@ -6525,12 +6702,12 @@
       "stock_levels": {
         "empty": "Chưa có mức tồn kho tại địa điểm này.",
         "empty_search": "Không có mức tồn kho phù hợp với tìm kiếm của bạn.",
-        "help": "Điều chỉnh số lượng có sẵn và có thể đặt hàng trước cho mỗi biến thể.",
+        "help": "Điều chỉnh số lượng có sẵn và việc cho phép đặt khi hết hàng của mỗi biến thể.",
         "low_stock_marker": "Sắp hết hàng",
         "search_placeholder": "Tìm kiếm SKU hoặc sản phẩm…",
         "table": {
-          "backorder": "Đặt hàng trước",
-          "on_hand": "Trên tay",
+          "backorder": "Đặt khi hết hàng",
+          "on_hand": "Hiện có",
           "variant": "Biến thể"
         },
         "title": "Kho hàng tại địa điểm này",
@@ -6551,10 +6728,10 @@
         "units": "Đã nhận/vận chuyển",
         "shipped": "Đã vận chuyển",
         "quantity_shipped": "Đã vận chuyển",
-        "quantity_to_ship": "Gửi hàng",
+        "quantity_to_ship": "Cần gửi",
         "quantity_received": "Đã nhận",
         "quantity_rejected": "Bị từ chối",
-        "quantity_over": "Kết thúc"
+        "quantity_over": "Vượt mức"
       },
       "direction": {
         "external_receive": "Nhận bên ngoài",
@@ -6568,24 +6745,24 @@
         "failed_to_save": "Không lưu được lệnh chuyển",
         "failed_to_mark_ready": "Không thể đánh dấu quá trình chuyển đã sẵn sàng",
         "failed_to_mark_in_transit": "Không thể đánh dấu quá trình chuyển tiền trong quá trình vận chuyển",
-        "failed_to_receive": "Không thể nhận được chuyển khoản",
+        "failed_to_receive": "Không thể nhận hàng chuyển kho",
         "failed_to_cancel": "Không thể hủy quá trình chuyển",
         "not_editable": "Việc chuyển tiền này đã được đóng gói nên những gì trong đó hiện chỉ được ghi lại. Hủy nó nếu nó không nên đi.",
         "failed_to_load": "Không thể tải quá trình chuyển này.",
         "failed_to_mark_draft": "Không thể đưa nó về bản nháp",
-        "failed_to_close": "Không thể đóng nó ngắn"
+        "failed_to_close": "Không thể đóng khi nhận thiếu"
       },
       "messages": {
-        "deleted": "Đã xóa chuyển khoản",
+        "deleted": "Đã xóa phiếu chuyển kho",
         "recorded": "Đã ghi nhận chuyển kho",
-        "created": "Đã tạo chuyển khoản",
-        "saved": "Đã lưu chuyển khoản",
-        "marked_ready": "Chuyển khoản đã sẵn sàng để vận chuyển",
+        "created": "Đã tạo phiếu chuyển kho",
+        "saved": "Đã lưu phiếu chuyển kho",
+        "marked_ready": "Phiếu chuyển kho đã sẵn sàng vận chuyển",
         "marked_in_transit": "Đang chuyển - đơn vị đã rời khỏi nguồn",
-        "received": "Đã nhận được chuyển khoản",
-        "canceled": "Đã hủy chuyển khoản",
+        "received": "Đã nhận hàng chuyển kho",
+        "canceled": "Đã hủy phiếu chuyển kho",
         "marked_draft": "Quay lại bản nháp",
-        "closed": "Đóng ngắn - những gì đến vẫn còn, phần còn lại sẽ bị xóa"
+        "closed": "Đã đóng khi nhận thiếu — hàng đã đến được giữ lại, phần còn lại bị xóa sổ"
       },
       "table": {
         "empty": "Chưa có phiếu chuyển kho",
@@ -6626,7 +6803,7 @@
         "received_at": "Đã nhận",
         "in_transit_resolution": "Các đơn vị đã rời đi. Chuyện gì đã xảy ra với họ?",
         "source_locked": "Đã sửa lỗi khi quá trình chuyển có dòng: chúng đã được chọn cho kho này. Loại bỏ chúng để thay đổi nó.",
-        "closed_short": "Đóng ngắn",
+        "closed_short": "Đã đóng khi nhận thiếu",
         "close_reason": "Lý do"
       },
       "actions": {
@@ -6634,41 +6811,41 @@
         "mark_ready": "Đánh dấu là đã sẵn sàng vận chuyển",
         "mark_in_transit": "Đánh dấu trong quá trình vận chuyển",
         "receive": "Nhận",
-        "cancel_transfer": "Hủy chuyển khoản",
+        "cancel_transfer": "Hủy phiếu chuyển kho",
         "mark_draft": "Quay lại bản nháp",
-        "close_short": "Đóng ngắn"
+        "close_short": "Đóng khi nhận thiếu"
       },
       "delete_confirm": {
         "title": "Xóa đợt chuyển này?",
-        "message": "Chuyển khoản {{number}} vẫn là bản nháp nên chưa có hàng nào được chuyển đi. Điều này không thể hoàn tác được."
+        "message": "Phiếu chuyển kho {{number}} vẫn là bản nháp nên chưa có hàng nào được chuyển đi. Điều này không thể hoàn tác được."
       },
       "ship_confirm": {
-        "title": "Gửi chuyển khoản này?",
+        "title": "Gửi phiếu chuyển kho này?",
         "message_one": "Đơn vị {{count}} hiện đang rời khỏi kho nguồn và sẽ không có sẵn ở đó cho đến khi hàng đến.",
         "message_other": "Các đơn vị {{count}} hiện đang rời khỏi kho nguồn và sẽ không có sẵn ở đó cho đến khi chúng đến nơi."
       },
       "cancel_confirm": {
-        "title": "Hủy quá trình chuyển này?",
+        "title": "Hủy phiếu chuyển kho này?",
         "message": "Chưa có hàng hóa nào được chuyển nên không cần hoàn tác tồn kho.",
         "in_flight_restock": "Các đơn vị sẽ quay trở lại kệ của kho nguồn, như thể đợt vận chuyển chưa bao giờ được vận chuyển.",
         "in_flight_write_off": "Các đơn vị ở ngoài sổ sách coi như bị mất. Không có gì được thêm vào bất cứ nơi nào."
       },
-      "edit_title": "Chỉnh sửa chuyển khoản {{number}}",
+      "edit_title": "Chỉnh sửa phiếu chuyển kho {{number}}",
       "close_confirm": {
-        "title": "Đóng giao dịch chuyển khoản ngắn này?",
+        "title": "Đóng phiếu chuyển này dù nhận thiếu hàng?",
         "message": "Điểm đến được tính là gì trong thời gian lưu trú. Các đơn vị {{outstanding}} vẫn còn trên đường được coi là bị mất và việc chuyển giao được đánh dấu là đã nhận."
       }
     },
     "store": {
       "load_failed_title": "Không tải được cài đặt cửa hàng",
       "unit_systems": {
-        "imperial": "Hoàng gia",
-        "metric": "Số liệu"
+        "imperial": "Hệ Anh",
+        "metric": "Hệ mét"
       },
       "weight_units": {
         "g": "Gam (g)",
         "kg": "Kilôgam (kg)",
-        "lb": "Bảng Anh (lb)",
+        "lb": "Pound (lb)",
         "oz": "Ounce (oz)"
       },
       "seo": {
@@ -6812,7 +6989,7 @@
       "validate_action": "Kiểm tra với sổ đăng ký",
       "validation_status": {
         "not_checked": "Chưa được kiểm tra",
-        "pending": "Kiểm tra",
+        "pending": "Đang kiểm tra",
         "unavailable": "Sổ đăng ký không có sẵn",
         "unsupported": "Không thể kiểm tra được",
         "unverified": "Không hợp lệ",
@@ -6946,7 +7123,7 @@
       "create_description": "Hàng hóa được đóng thành hộp, thùng carton, pallet hoặc container.",
       "edit_description": "Sản phẩm được đóng gói trong thùng carton này tuân theo số đo của nó nên chỉ cần chỉnh sửa một lần là có thể chỉnh sửa tất cả.",
       "dimensions_column": "Kích thước",
-      "volume_column": "Khối lượng",
+      "volume_column": "Thể tích",
       "kinds": {
         "box": "Hộp",
         "envelope": "Phong bì",
@@ -6982,7 +7159,7 @@
       "marked_paid": "Khoản thanh toán được đánh dấu là đã thanh toán",
       "columns": {
         "date": "Ngày",
-        "order": "Đặt hàng",
+        "order": "Đơn hàng",
         "kind": "Loại",
         "reference": "Tài liệu tham khảo",
         "provider": "Nhà cung cấp",
@@ -7016,7 +7193,7 @@
         "action": "Đánh dấu là đã thanh toán"
       },
       "detail": {
-        "covers_one": "Bao gồm thu nhập {{count}}",
+        "covers_one": "Bao gồm {{count}} khoản thu nhập",
         "covers_other": "Bao gồm thu nhập {{count}}",
         "covers_empty": "Khoản thanh toán này không bao gồm thu nhập.",
         "settlement": "Thanh toán",
@@ -7029,10 +7206,10 @@
         "not_settled": "Chưa thanh toán"
       },
       "search_placeholder": "Tìm kiếm theo tham chiếu",
-      "settle": "Giải quyết ngay bây giờ",
+      "settle": "Quyết toán ngay",
       "settled": "Đã tạo khoản thanh toán",
       "settle_confirm": {
-        "title": "Giải quyết người bán này bây giờ?",
+        "title": "Quyết toán cho người bán này ngay?",
         "message": "Gom toàn bộ số tiền còn nợ {{name}} thành một khoản thanh toán cho mỗi loại tiền tệ. Thao tác này không gửi tiền — hãy đánh dấu khoản thanh toán là đã thanh toán sau khi chuyển khoản.",
         "message_provider": "Gom số tiền còn nợ {{name}}, trong phạm vi {{provider}} có thể chi trả ngay, thành một khoản thanh toán cho mỗi loại tiền tệ và gửi vào tài khoản ngân hàng của họ. Khoản thanh toán hoàn tất khi {{provider}} xác nhận tiền đã đến."
       },
@@ -7070,16 +7247,16 @@
         "received": "Đã nhận",
         "allocated": "Đã phân bổ",
         "shipped": "Đã vận chuyển",
-        "released": "Đã phát hành",
+        "released": "Đã giải phóng",
         "adjusted": "Đã điều chỉnh"
       },
       "causes": {
         "purchase_order": "Đơn đặt hàng",
         "stock_transfer": "Chuyển kho",
-        "return": "Trở lại",
-        "exchange": "Trao đổi",
+        "return": "Trả hàng",
+        "exchange": "Đổi hàng",
         "fulfillment": "Xử lý đơn hàng",
-        "order": "Đặt hàng",
+        "order": "Đơn hàng",
         "manual": "Điều chỉnh thủ công"
       },
       "description": "Các thay đổi tồn kho và nguyên nhân, sắp xếp từ mới nhất."
@@ -7106,12 +7283,12 @@
         "expected": "Dự kiến",
         "quantity_ordered": "Đã đặt hàng",
         "quantity_received": "Đã nhận",
-        "line_total": "Tổng số dòng",
+        "line_total": "Thành tiền",
         "quantity_rejected": "Bị từ chối",
-        "quantity_over": "Kết thúc",
-        "cancel_by": "Hủy bởi",
+        "quantity_over": "Vượt mức",
+        "cancel_by": "Hủy trước ngày",
         "overdue": "Quá hạn",
-        "past_cancel_by": "Hủy bỏ trước đây"
+        "past_cancel_by": "Đã quá hạn hủy"
       },
       "statuses": {
         "draft": "Bản nháp",
@@ -7136,10 +7313,10 @@
         "subtotal": "Tổng cộng",
         "ordered_at": "Đã đặt hàng",
         "received_at": "Đã nhận",
-        "currency_locked": "Đã sửa lỗi sau khi mở lệnh: mọi chi phí của dòng đều được định giá trong đó.",
-        "closed_short": "Đóng ngắn",
+        "currency_locked": "Không thể thay đổi sau khi mở đơn: chi phí của mọi dòng đều tính bằng loại tiền này.",
+        "closed_short": "Đã đóng khi nhận thiếu",
         "close_reason": "Lý do",
-        "cancel_by": "Hủy bởi",
+        "cancel_by": "Hủy trước ngày",
         "cancel_by_placeholder": "Ngày sau đó bạn không còn muốn nhận hàng nữa"
       },
       "actions": {
@@ -7148,7 +7325,7 @@
         "receive": "Nhận",
         "cancel_order": "Hủy đơn hàng",
         "mark_draft": "Quay lại bản nháp",
-        "close_short": "Đóng ngắn"
+        "close_short": "Đóng khi nhận thiếu"
       },
       "messages": {
         "created": "Đơn đặt hàng đã được tạo",
@@ -7158,7 +7335,7 @@
         "received": "Giao hàng đã đặt trước",
         "canceled": "Đơn đặt hàng bị hủy",
         "marked_draft": "Quay lại bản nháp",
-        "closed": "Đóng ngắn - những gì đến vẫn còn, phần còn lại sẽ bị xóa"
+        "closed": "Đã đóng khi nhận thiếu — hàng đã đến được giữ lại, phần còn lại bị xóa sổ"
       },
       "errors": {
         "failed_to_create": "Không tạo được đơn đặt hàng",
@@ -7170,7 +7347,7 @@
         "not_editable": "Đơn đặt hàng này đã đến tay nhà cung cấp nên đường dây của nó là vấn đề được ghi nhận giữa hai doanh nghiệp. Hủy bỏ nó nếu nó không nên đứng.",
         "failed_to_load": "Không thể tải đơn đặt hàng này.",
         "failed_to_mark_draft": "Không thể đưa nó về bản nháp",
-        "failed_to_close": "Không thể đóng nó ngắn"
+        "failed_to_close": "Không thể đóng khi nhận thiếu"
       },
       "delete_confirm": {
         "title": "Xóa đơn đặt hàng này?",
@@ -7186,14 +7363,14 @@
       },
       "edit_title": "Chỉnh sửa đơn hàng {{number}}",
       "close_confirm": {
-        "title": "Đóng lệnh này trong thời gian ngắn?",
+        "title": "Đóng đơn này dù nhận thiếu hàng?",
         "message": "Những gì đến vẫn còn trên kệ. Các đơn vị {{outstanding}} còn nợ sẽ được xóa và đơn hàng được đánh dấu là đã nhận."
       },
       "filters": {
         "overdue": "Quá hạn",
         "not_overdue": "Đúng giờ",
-        "past_cancel_by": "Hủy bỏ trước đây",
-        "not_past_cancel_by": "Trong vòng hủy trước"
+        "past_cancel_by": "Đã quá hạn hủy",
+        "not_past_cancel_by": "Còn trong hạn hủy"
       }
     },
     "suppliers": {
@@ -7267,7 +7444,7 @@
       "reason_placeholder": "Tại sao từ chối",
       "rejection_reasons": {
         "damaged": "Hư hỏng",
-        "wrong_item": "Mục sai",
+        "wrong_item": "Sai mặt hàng",
         "expired": "Đã hết hạn",
         "other": "Khác"
       },
@@ -7277,7 +7454,7 @@
       "close_short": {
         "reason_label": "Lý do",
         "reason_placeholder": "Điều gì đã xảy ra với phần còn lại",
-        "confirm": "Đóng ngắn"
+        "confirm": "Đóng khi nhận thiếu"
       },
       "load_failed": "Việc giao hàng không thể được tải."
     },
@@ -7288,7 +7465,7 @@
       "new_title": "Báo cáo mới",
       "copy_name": "Bản sao của {{name}}",
       "table": {
-        "search_placeholder": "Báo cáo tìm kiếm…",
+        "search_placeholder": "Tìm kiếm báo cáo…",
         "empty": "Chưa có báo cáo nào. Tạo một cái để bắt đầu.",
         "columns": {
           "name": "Tên",
@@ -7315,7 +7492,7 @@
         "add_filter": "Thêm bộ lọc",
         "remove_filter": "Xóa bộ lọc",
         "sort": "Sắp xếp theo",
-        "direction": "Đặt hàng",
+        "direction": "Thứ tự",
         "sort_desc": "Cao nhất đầu tiên",
         "sort_asc": "Thấp nhất đầu tiên",
         "limit": "Hàng",
@@ -7361,30 +7538,30 @@
     "store_credits": {
       "columns": {
         "customer": "Khách hàng",
-        "used": "Đã qua sử dụng",
+        "used": "Đã dùng",
         "remaining": "Còn lại",
         "authorized": "Đang chờ",
-        "standing": "Đứng",
+        "standing": "Tình trạng",
         "origin": "Xuất xứ",
         "issued_by": "Phát hành bởi"
       },
       "origins": {
         "manual": "Phát hành bằng tay",
         "gift_card": "Thẻ quà tặng",
-        "return": "Trở lại",
-        "exchange": "Trao đổi",
-        "claim": "Yêu cầu",
+        "return": "Trả hàng",
+        "exchange": "Đổi hàng",
+        "claim": "Khiếu nại",
         "refund": "Hoàn tiền"
       },
       "filters": {
-        "outstanding": "Nổi bật",
+        "outstanding": "Còn lại",
         "spent": "Đã chi tiêu",
         "not_from_gift_card": "Mọi thứ khác"
       },
       "totals": {
-        "outstanding": "Nổi bật",
+        "outstanding": "Còn lại",
         "issued": "Đã phát hành",
-        "used": "Đã qua sử dụng"
+        "used": "Đã dùng"
       },
       "ledger": {
         "title": "Sổ cái",
@@ -7529,7 +7706,7 @@
         "title": "Ai đó đã lưu bản nháp này",
         "keep_editing": "Tiếp tục chỉnh sửa",
         "reload": "Tải phiên bản của họ",
-        "overwrite": "Lưu của tôi trên của họ"
+        "overwrite": "Ghi đè bằng bản của tôi"
       },
       "variables": {
         "title": "Biến",
@@ -7539,7 +7716,7 @@
         "payment_url": "Liên kết nơi khách hàng thanh toán.",
         "order_group": "Một đơn đặt hàng được chia cho nhiều người bán.",
         "fulfillment": "Lô hàng, với sự theo dõi của nó.",
-        "return": "Sự trở lại và những gì đã được hoàn trả.",
+        "return": "Đơn trả hàng và khoản đã hoàn.",
         "downloads": "Các tập tin khách hàng có thể tải về.",
         "customer": "Khách hàng nhận email.",
         "reset_url": "Link chọn mật khẩu mới.",
@@ -7604,21 +7781,21 @@
       }
     },
     "mcp_connect": {
-      "open_cta": "Kết nối đại lý",
-      "title": "Kết nối đại lý",
+      "open_cta": "Kết nối tác nhân",
+      "title": "Kết nối tác nhân",
       "subtitle": "Chọn trợ lý bạn muốn cấp quyền truy cập vào cửa hàng này.",
       "step_paste": "Dán địa chỉ này vào trình kết nối hoặc cài đặt MCP của máy khách của bạn.",
       "step_sign_in": "Nó sẽ gửi bạn đến đây để đăng nhập.",
-      "step_approve": "Phê duyệt những gì đại lý có thể làm. Bạn có thể lấy lại nó bất cứ lúc nào trên trang này.",
-      "client_id_label": "ID khách hàng",
+      "step_approve": "Phê duyệt những gì tác nhân được làm. Bạn có thể thu hồi bất cứ lúc nào trên trang này.",
+      "client_id_label": "Client ID",
       "client_id_help": "Một số khách hàng yêu cầu điều này trước khi họ bắt đầu.",
       "ready_title": "{{client}} đã sẵn sàng kết nối",
       "ready_subtitle": "Dán chúng vào ứng dụng khách, sau đó phê duyệt những gì nó có thể làm.",
       "endpoint_label": "Địa chỉ MCP của cửa hàng của bạn",
       "copy_endpoint": "Sao chép địa chỉ",
-      "copy_client_id": "Sao chép ID khách hàng",
+      "copy_client_id": "Sao chép client ID",
       "other_title": "Cái gì khác",
-      "bounded_note": "Một đại lý không bao giờ nhận được nhiều hơn những gì bạn có mà chỉ nhận được những gì bạn chấp thuận.",
+      "bounded_note": "Tác nhân không bao giờ có nhiều quyền hơn bạn và chỉ có những quyền bạn phê duyệt.",
       "clients": {
         "claude": "Claude.ai, Claude Desktop và Claude Code",
         "chatgpt": "ChatGPT và Codex"
@@ -7626,10 +7803,10 @@
       "surfaces": {
         "claude": {
           "app": "Claude.ai & Máy tính để bàn",
-          "cli": "Mã Claude"
+          "cli": "Claude Code"
         },
         "chatgpt": {
-          "app": "Trò chuyệnGPT",
+          "app": "ChatGPT",
           "cli": "Codex"
         }
       },
@@ -7637,7 +7814,7 @@
       "continue": "Tiếp tục",
       "run_label": "Chạy cái này",
       "copy_command": "Sao chép lệnh",
-      "cli_then_sign_in": "Nó sẽ mở trình duyệt của bạn để đăng nhập và phê duyệt những gì đại lý có thể làm."
+      "cli_then_sign_in": "Lệnh này sẽ mở trình duyệt để bạn đăng nhập và phê duyệt những gì tác nhân được làm."
     },
     "system_info": {
       "title": "Thông tin hệ thống",

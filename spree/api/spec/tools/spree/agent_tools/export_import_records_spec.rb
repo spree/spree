@@ -4,12 +4,22 @@ require 'spec_helper'
 # exports and imports have to answer the generic read, list and delete tools
 # like any other resource.
 RSpec.describe 'agent tools on exports and imports' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:admin) { create(:admin_user) }
+  let(:admin) { spree_admin_users(:admin) }
   let(:context) do
     Spree::AgentTools::Context.new(store: store, user: admin, ability: ability,
                                    request_headers: agent_headers_for(admin))
   end
+
+  def create_import
+    Spree::Imports::Products.create!(
+      store: store, user: admin,
+      attachment: Rack::Test::UploadedFile.new(Spree::Core::Engine.root.join('spec/fixtures/files/products_import.csv'), 'text/csv')
+    )
+  end
+
   let(:ability) do
     Class.new do
       include CanCan::Ability
@@ -24,7 +34,7 @@ RSpec.describe 'agent tools on exports and imports' do
   end
 
   describe 'exports' do
-    let!(:export) { create(:product_export, store: store, user: admin) }
+    let!(:export) { Spree::Exports::Products.create!(format: 'csv', store: store, user: admin) }
 
     it 'fetches the export create_export just made, with its state' do
       created = tool('create_export').call(resource: 'products', filters: { 'out_of_stock' => true })
@@ -52,7 +62,7 @@ RSpec.describe 'agent tools on exports and imports' do
   end
 
   describe 'imports' do
-    let!(:import) { create(:product_import, store: store, user: admin) }
+    let!(:import) { create_import }
 
     it 'fetches an import' do
       result = tool('get_resource').call(resource: 'imports', id: import.prefixed_id)
@@ -79,6 +89,13 @@ RSpec.describe 'agent tools on exports and imports' do
   # Each export and import is gated by the scope of the resource it carries,
   # so that scope is what opens them to the tools, not `read_settings`.
   context 'when the caller may read products and nothing else' do
+    def create_import
+      Spree::Imports::Products.create!(
+        store: store, user: admin,
+        attachment: Rack::Test::UploadedFile.new(Spree::Core::Engine.root.join('spec/fixtures/files/products_import.csv'), 'text/csv')
+      )
+    end
+
     let(:ability) do
       Class.new do
         include CanCan::Ability
@@ -98,7 +115,7 @@ RSpec.describe 'agent tools on exports and imports' do
     end
 
     it 'cannot open imports, which take a write scope' do
-      import = create(:product_import, store: store, user: admin)
+      import = create_import
 
       result = tool('get_resource').call(resource: 'imports', id: import.prefixed_id)
 
@@ -107,6 +124,13 @@ RSpec.describe 'agent tools on exports and imports' do
   end
 
   context 'when the caller holds only the settings scopes' do
+    def create_import
+      Spree::Imports::Products.create!(
+        store: store, user: admin,
+        attachment: Rack::Test::UploadedFile.new(Spree::Core::Engine.root.join('spec/fixtures/files/products_import.csv'), 'text/csv')
+      )
+    end
+
     let(:ability) do
       Class.new do
         include CanCan::Ability

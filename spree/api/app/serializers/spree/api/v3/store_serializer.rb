@@ -34,6 +34,15 @@ module Spree
           store.preferred_storefront_url.presence
         end
 
+        # The public half of the store's signing key, which `@spree/mcp`
+        # publishes in the store's profile. The first read creates the key, so
+        # only the store endpoint renders it.
+        typelize({ kty: :string, crv: :string, x: :string, y: :string, kid: :string, use: :string, alg: :string },
+                 nullable: true, optional: true,
+                 comment: "The public key agents check this store's signed requests with, as a JSON Web Key. " \
+                          'Null when the store cannot sign. Only on GET /store.')
+        attribute :signing_jwk, if: proc { params.key?(:server_side_key) }, &:published_signing_jwk
+
         # Describes the request's key, so only the store endpoint renders it,
         # never a webhook payload.
         attribute :server_side_key, if: proc { params.key?(:server_side_key) } do

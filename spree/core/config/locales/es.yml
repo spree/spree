@@ -444,6 +444,9 @@ es:
         ignore_notice: Si no solicitaste restablecer tu contraseña, puedes ignorar este correo electrónico sin problema. Tu contraseña no se cambiará.
         instructions: Hemos recibido una solicitud para restablecer la contraseña de tu cuenta de administrador de %{store_name}. Haz clic en el botón de abajo para elegir una nueva contraseña.
         subject: Instrucciones para restablecer la contraseña
+    agent_payments:
+      amount_exceeds_owed: El pago supera el importe pendiente de este carrito.
+      purchase_not_payable: Los agentes de IA no pueden pagar este carrito. El comprador puede pagar en la página de pago de la tienda.
     all: Todos
     amount: Cuantía
     api_key_mailer:
@@ -494,6 +497,17 @@ es:
     city: Ciudad
     color_code: Código de color
     company: Empresa
+    company_invitation_account_exists: ya tiene una cuenta. Inicie sesión en ella, o restablezca su contraseña, para aceptar esta invitación
+    company_member_already_member: ya es miembro de esta empresa
+    company_member_last_manager: Este miembro es el último que puede gestionar los miembros de la empresa. Asigne antes ese rol a otra persona.
+    company_member_not_permitted: Ya no puede modificar este miembro.
+    company_member_tree_changed: La empresa se movió mientras se guardaba este cambio. Inténtelo de nuevo.
+    company_role_cannot_be_deleted: Este rol todavía lo tienen miembros o invitaciones y no se puede eliminar
+    company_role_name_cannot_be_changed: no se puede cambiar en los roles Administrador y Comprador que tiene cada empresa
+    company_role_not_grantable: No puede asignar un rol con permisos que usted no tiene
+    company_role_not_in_company: debe ser uno de los roles de esta empresa
+    company_role_permissions_invalid: 'no son permisos de empresa: %{keys}'
+    company_tree_changed: Otro cambio movió estas empresas mientras se guardaba este. Inténtelo de nuevo.
     compare_at_amount: Precio comparativo
     compare_at_price: Comparar precios
     complete: Completar
@@ -521,6 +535,8 @@ es:
     default_stock_location_name: Ubicación de la tienda
     default_wishlist_name: Lista de deseos
     delivery: Entregar
+    delivery_option_changed: La opción de entrega, su precio o el total ha cambiado. Revisa el nuevo total antes de pagar
+    delivery_rate_unavailable: Esta opción de entrega ya no está disponible. Vuelve a leer el carrito y elige una de sus tarifas de entrega
     depth: Profundidad
     description: Descripción
     destination: Destino
@@ -563,6 +579,8 @@ es:
         invalid_order_routing_strategy: no es una estrategia de enrutamiento de pedidos registrada
         store_association_can_not_be_changed: La asociación con la tienda no se puede cambiar
         store_is_already_set: La tienda ya está establecida
+        text_filter_on_non_text: "%{filter}: %{predicate} busca texto, y %{attribute} no es texto. Usa eq, not_eq, gt, gteq, lt, lteq o in."
+        unknown_row_attribute: no lo acepta el tipo %{type}
     expired: Caducado
     export_mailer:
       export_done:
@@ -599,6 +617,7 @@ es:
     insufficient_stock_lines_present: Insuficientes lineas de inventario presentes
     internal_note: Nota interna
     inventory: Inventario
+    invitation_email_mismatch: Esta invitación se envió a otra dirección de correo electrónico.
     invitation_mailer:
       greeting: 'Hola %{user_name}:'
       invitation_accepted:
@@ -608,6 +627,9 @@ es:
         body: "%{inviter_name} te ha invitado a unirte a %{resource_name}"
         link_description: 'Para aceptar esta invitación, haz clic en el enlace de abajo:'
         subject: Invitación para unirte a %{resource_name}
+    invitation_not_pending: Esta invitación ya no está pendiente.
+    invitation_role_not_grantable: La persona que envió esta invitación ya no puede asignar su rol.
+    invitation_tree_changed: La empresa se movió mientras se aceptaba esta invitación. Inténtelo de nuevo.
     iso: ISO Alpha-2
     item: Artículo
     items_cannot_be_shipped: No es posible enviar los elementos seleccionados a su dirección de entrega. Por favor indica otra dirección de entrega.

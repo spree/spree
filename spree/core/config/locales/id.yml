@@ -410,6 +410,9 @@ id:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (Termasuk dalam Harga)"
     adjustments_deleted: Penyesuaian Dihapus
+    agent_payments:
+      amount_exceeds_owed: Pembayaran melebihi jumlah yang masih harus dibayar untuk keranjang ini.
+      purchase_not_payable: Agen AI tidak dapat membayar keranjang ini. Pembeli dapat membayar di halaman checkout toko.
     all: Semua
     amount: Jumlah
     api_key_mailer:
@@ -458,6 +461,17 @@ id:
     city: Kota
     color_code: Kode Warna
     company: Perusahaan
+    company_invitation_account_exists: sudah memiliki akun. Masuk ke akun tersebut, atau atur ulang kata sandinya, untuk menerima undangan ini
+    company_member_already_member: sudah menjadi anggota perusahaan ini
+    company_member_last_manager: Anggota ini adalah yang terakhir yang dapat mengelola anggota perusahaan. Berikan peran itu kepada orang lain terlebih dahulu.
+    company_member_not_permitted: Anda tidak dapat lagi mengubah anggota ini.
+    company_member_tree_changed: Perusahaan dipindahkan saat perubahan ini disimpan. Coba lagi.
+    company_role_cannot_be_deleted: Peran ini masih dimiliki anggota atau undangan dan tidak dapat dihapus
+    company_role_name_cannot_be_changed: tidak dapat diubah pada peran Admin dan Pembeli yang dimiliki setiap perusahaan
+    company_role_not_grantable: Anda tidak dapat memberikan peran dengan izin yang tidak Anda miliki
+    company_role_not_in_company: harus salah satu peran perusahaan ini
+    company_role_permissions_invalid: 'bukan izin perusahaan: %{keys}'
+    company_tree_changed: Perubahan lain memindahkan perusahaan-perusahaan ini saat perubahan ini disimpan. Coba lagi.
     compare_at_amount: Bandingkan dengan jumlah
     compare_at_price: Bandingkan dengan harga
     complete: Selesai
@@ -483,6 +497,8 @@ id:
     default_stock_location_name: Lokasi toko
     default_wishlist_name: Daftar Keinginan
     delivery: Pengiriman
+    delivery_option_changed: Opsi pengiriman, harganya, atau totalnya berubah. Periksa total baru sebelum membayar
+    delivery_rate_unavailable: Opsi pengiriman ini tidak lagi ditawarkan. Baca ulang keranjang dan pilih salah satu tarif pengirimannya
     depth: Kedalaman
     description: Deskripsi
     destination: Tujuan
@@ -512,6 +528,8 @@ id:
         invalid_order_routing_strategy: bukan strategi perutean pesanan yang terdaftar
         store_association_can_not_be_changed: Asosiasi toko tidak dapat diubah
         store_is_already_set: Toko sudah ditetapkan
+        text_filter_on_non_text: "%{filter}: %{predicate} mencocokkan teks, dan %{attribute} bukan teks. Gunakan eq, not_eq, gt, gteq, lt, lteq, atau in."
+        unknown_row_attribute: tidak diterima oleh tipe %{type}
     expired: Kedaluwarsa
     export_mailer:
       export_done:
@@ -545,6 +563,7 @@ id:
     in_stock: Tersedia
     internal_note: Catatan Internal
     inventory: Inventori
+    invitation_email_mismatch: Undangan ini dikirim ke alamat email lain.
     invitation_mailer:
       greeting: Hai %{user_name},
       invitation_accepted:
@@ -554,6 +573,9 @@ id:
         body: "%{inviter_name} telah mengundang Anda untuk bergabung dengan %{resource_name}"
         link_description: 'Untuk menerima undangan ini, silakan klik tautan di bawah ini:'
         subject: Undangan untuk bergabung dengan %{resource_name}
+    invitation_not_pending: Undangan ini tidak lagi tertunda.
+    invitation_role_not_grantable: Orang yang mengirim undangan ini tidak dapat lagi memberikan perannya.
+    invitation_tree_changed: Perusahaan dipindahkan saat undangan ini diterima. Coba lagi.
     iso: ISO Alpha-2
     item: Barang
     key: Kunci

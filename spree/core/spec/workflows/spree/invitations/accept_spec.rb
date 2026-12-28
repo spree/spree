@@ -1,10 +1,19 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Invitations::Accept do
+  use_record_fixtures
+
   subject { described_class.call(invitation: invitation) }
 
-  let(:invitation) { create(:invitation, invitee: invitee) }
-  let(:invitee) { create(:admin_user, :without_admin_role) }
+  let(:invitation) do
+    Spree::Invitation.create!(
+      role: Spree::Role.create!(name: 'Role 1', resource: @default_store),
+      email: 'invitee1@example.com',
+      inviter: spree_admin_users(:admin),
+      invitee: invitee
+    )
+  end
+  let(:invitee) { Spree.admin_user_class.create!(email: 'invitee1@example.com', password: 'secret123') }
 
   it 'marks the invitation accepted and stamps the time' do
     expect { subject }.to change { invitation.reload.status }.from('pending').to('accepted')

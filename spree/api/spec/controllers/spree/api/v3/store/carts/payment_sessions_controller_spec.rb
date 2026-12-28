@@ -1,18 +1,25 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let(:order) { create(:cart_with_line_items, customer: user, store: store) }
-  let(:payment_method) { create(:bogus_payment_method) }
+  let(:order) { spree_carts(:filled).tap { |cart| cart.update!(customer: user) } }
+  let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1') }
   let!(:payment_session) do
-    create(:bogus_payment_session,
-           cart: order, order: nil,
-           payment_method: payment_method,
-           amount: order.total,
-           external_data: { 'client_secret' => 'secret_123' })
+    Spree::PaymentSessions::Bogus.create!(
+      external_id: 'bogus_1',
+      status: 'pending',
+      currency: 'USD',
+      cart: order,
+      order: nil,
+      payment_method: payment_method,
+      amount: order.total,
+      external_data: { 'client_secret' => 'secret_123' }
+    )
   end
 
   before do
@@ -49,7 +56,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
     end
 
     it 'rejects a payment method a rule excludes from the cart' do
-      create(:company_payment_method_rule, payment_method: payment_method)
+      Spree::PaymentMethodRules::CompanyRule.create!(payment_method: payment_method)
 
       post :create, params: { cart_id: order.prefixed_id, payment_method_id: payment_method.prefixed_id }
 
@@ -59,8 +66,8 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
 
     # Checkout would refuse the cart, and the money would be stranded on it.
     it 'refuses a cart naming a company its buyer has left' do
-      company = create(:company, store: store)
-      membership = create(:company_membership, company: company, customer: user)
+      company = Spree::Company.create!(name: 'Acme Corp 1', store: store)
+      membership = Spree::CompanyMembership.create!(company: company, customer: user)
       order.update!(company: company)
       membership.destroy!
 
@@ -84,7 +91,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
     end
 
     context 'with spree token (guest)' do
-      let(:guest_order) { create(:cart_with_line_items, customer: nil, store: store) }
+      let(:guest_order) { spree_carts(:other_filled).tap { |cart| cart.update!(customer: nil) } }
 
       before { request.headers['Authorization'] = nil }
 
@@ -141,7 +148,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
     end
 
     it "refuses another signed-in customer holding the cart's token" do
-      request.headers['Authorization'] = "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(create(:user))}"
+      request.headers['Authorization'] = "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(spree_customers(:jane))}"
       request.headers['x-spree-token'] = order.token
 
       post :create, params: { cart_id: order.prefixed_id, payment_method_id: payment_method.prefixed_id }
@@ -165,6 +172,60 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
 
         expect(response).to have_http_status(:not_found)
       end
+    end
+  end
+
+  # Any caller can send external_data, so a method that offers agents no
+  # handler takes no agent instrument on any call.
+  describe 'an agent instrument' do
+    let(:agent_instrument) { { handler_id: "example_#{payment_method.prefixed_id}", credential: { token: 'tok_123' } } }
+
+    it 'is refused on every call to a method that offers agents nothing' do
+      post :create, params: { cart_id: order.prefixed_id, payment_method_id: payment_method.prefixed_id,
+                              external_data: { agent_instrument: agent_instrument } }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['code']).to eq('agent_instrument_not_accepted')
+
+      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, external_data: { agent_instrument: agent_instrument } }
+
+      expect(json_response['error']['code']).to eq('agent_instrument_not_accepted')
+
+      patch :complete, params: { cart_id: order.prefixed_id, id: payment_session.to_param, external_data: { agent_instrument: agent_instrument } }
+
+      expect(json_response['error']['code']).to eq('agent_instrument_not_accepted')
+      expect(payment_session.reload).to be_pending
+    end
+
+    context 'when the method offers agents a handler' do
+      let(:handler) do
+        Spree::AgentPayments::Handler.new(name: 'com.example.payments', id: "example_#{payment_method.prefixed_id}", version: '2026-08-25')
+      end
+
+      before { allow_any_instance_of(payment_method.class).to receive(:offered_agent_payment_handlers).and_return([handler]) }
+
+      it 'passes on an instrument for that handler' do
+        post :create, params: { cart_id: order.prefixed_id, payment_method_id: payment_method.prefixed_id,
+                                external_data: { agent_instrument: agent_instrument } }
+
+        expect(response).to have_http_status(:created)
+      end
+
+      it "refuses an instrument naming another method's handler" do
+        post :create, params: { cart_id: order.prefixed_id, payment_method_id: payment_method.prefixed_id,
+                                external_data: { agent_instrument: agent_instrument.merge(handler_id: 'example_pm_other') } }
+
+        expect(json_response['error']['code']).to eq('agent_instrument_not_accepted')
+      end
+    end
+
+    it 'answers a replay on a paid session with its result' do
+      payment_session.update_column(:status, 'completed')
+
+      patch :complete, params: { cart_id: order.prefixed_id, id: payment_session.to_param, external_data: { agent_instrument: agent_instrument } }
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['status']).to eq('completed')
     end
   end
 
@@ -194,11 +255,12 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
       end
 
       it 'returns not found for payment session from another order' do
-        other_user = create(:user)
-        other_order = create(:cart_with_line_items, customer: other_user, store: store)
-        other_session = create(:bogus_payment_session,
-                               cart: other_order, order: nil,
-                               payment_method: payment_method)
+        other_user = spree_customers(:jane)
+        other_order = spree_carts(:other_filled).tap { |cart| cart.update!(customer: other_user) }
+        other_session = Spree::PaymentSessions::Bogus.create!(
+          cart: other_order, payment_method: payment_method, external_id: 'bogus_2', status: 'pending',
+          currency: 'USD', amount: other_order.total
+        )
 
         get :show, params: { cart_id: order.prefixed_id, id: other_session.to_param }
 
@@ -206,11 +268,12 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
       end
 
       it 'returns not found for external_id from another order' do
-        other_user = create(:user)
-        other_order = create(:cart_with_line_items, customer: other_user, store: store)
-        other_session = create(:bogus_payment_session,
-                               cart: other_order, order: nil,
-                               payment_method: payment_method)
+        other_user = spree_customers(:jane)
+        other_order = spree_carts(:other_filled).tap { |cart| cart.update!(customer: other_user) }
+        other_session = Spree::PaymentSessions::Bogus.create!(
+          cart: other_order, payment_method: payment_method, external_id: 'bogus_2', status: 'pending',
+          currency: 'USD', amount: other_order.total
+        )
 
         get :show, params: { cart_id: order.prefixed_id, id: other_session.external_id }
 
@@ -229,7 +292,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
     end
 
     it 'rejects the update once a rule excludes the method from the cart' do
-      create(:company_payment_method_rule, payment_method: payment_method)
+      Spree::PaymentMethodRules::CompanyRule.create!(payment_method: payment_method)
 
       patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: 50.00 }
 
@@ -250,8 +313,8 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
     end
 
     it 'refuses the update once the buyer has left the company the cart names' do
-      company = create(:company, store: store)
-      membership = create(:company_membership, company: company, customer: user)
+      company = Spree::Company.create!(name: 'Acme Corp 2', store: store)
+      membership = Spree::CompanyMembership.create!(company: company, customer: user)
       order.update!(company: company)
       membership.destroy!
 
@@ -277,8 +340,8 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
     # A session opened before the membership ended must not take the money
     # for a cart checkout will refuse.
     it 'refuses a pending session once the buyer has left the company the cart names' do
-      company = create(:company, store: store)
-      membership = create(:company_membership, company: company, customer: user)
+      company = Spree::Company.create!(name: 'Acme Corp 3', store: store)
+      membership = Spree::CompanyMembership.create!(company: company, customer: user)
       order.update!(company: company)
       membership.destroy!
       expect(Spree.payment_session_complete_workflow).not_to receive(:call)
@@ -319,7 +382,9 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
 
       expect(response).to have_http_status(:unprocessable_content)
       # Staff refund it by hand, so it is not on its way back yet.
-      expect(json_response['error']['message']).to eq(I18n.t('spree.payment_return_pending'))
+      expect(json_response['error']).to include(
+        'code' => 'processing_error', 'message' => I18n.t('spree.payment_return_pending'), 'details' => { 'code' => 'payment_return_pending' }
+      )
       payment = payment_session.reload.own_payment
       expect(payment).to be_unapplied
       expect(order.reload.payments.valid.reject(&:unapplied?)).to be_empty

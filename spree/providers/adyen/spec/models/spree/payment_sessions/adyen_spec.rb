@@ -1,8 +1,30 @@
 require 'spec_helper'
 
 RSpec.describe Spree::PaymentSessions::Adyen do
-  let(:gateway) { create(:adyen_gateway, :configured) }
-  let(:session) { create(:adyen_payment_session, payment_method: gateway) }
+  use_record_fixtures
+
+  let(:gateway) do
+    SpreeAdyen::Gateway.create!(
+      name: 'Adyen 1',
+      preferences: { api_key: ENV.fetch('ADYEN_API_KEY', 'adyen_api_key_test'),
+                     merchant_account: ENV.fetch('ADYEN_MERCHANT_ACCOUNT', 'SpreeTestECOM'),
+                     test_mode: true },
+      preferred_client_key: 'test_CLIENTKEY',
+      preferred_hmac_key: '44782DEF547AAA06C910C43932B1EB0C71FC68D9D0C057550C48EC2ACF6BA056',
+      preferred_webhook_id: 'WBHK00000000000000000000'
+    )
+  end
+  let(:order) { spree_orders(:draft) }
+  let(:session) do
+    Spree::PaymentSessions::Adyen.create!(
+      order: order,
+      payment_method: gateway,
+      amount: order.total,
+      currency: order.currency,
+      external_id: 'CS0000000000SESSION',
+      external_data: { 'session_data' => 'Ab02b4c0!SESSIONDATA', 'manual_capture' => false, 'payable' => false }
+    )
+  end
   let(:result) do
     SpreeAdyen::Result.new(psp_reference: 'PSP0000000000009', result_code: 'Authorised', variant: 'klarna_paynow',
                            amount: session.amount, currency: session.currency, payments_count: 1)

@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::SuppliersController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
@@ -10,7 +12,15 @@ RSpec.describe Spree::Api::V3::Admin::SuppliersController, type: :controller do
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
-    let!(:supplier) { create(:supplier, store: store, name: 'Acme Wholesale') }
+    let!(:supplier) do
+      Spree::Supplier.create!(
+        contact_name: 'Dana Okafor',
+        email: 'supplier1@example.com',
+        phone: '555-0100',
+        store: store,
+        name: 'Acme Wholesale'
+      )
+    end
 
     it 'returns the store’s suppliers' do
       get :index, as: :json
@@ -20,7 +30,13 @@ RSpec.describe Spree::Api::V3::Admin::SuppliersController, type: :controller do
     end
 
     it "never lists another store's suppliers" do
-      foreign = create(:supplier, store: create(:store))
+      foreign = Spree::Supplier.create!(
+        name: 'Supplier 2',
+        contact_name: 'Dana Okafor',
+        email: 'supplier2@example.com',
+        phone: '555-0100',
+        store: spree_stores(:other)
+      )
 
       get :index, as: :json
 
@@ -67,7 +83,13 @@ RSpec.describe Spree::Api::V3::Admin::SuppliersController, type: :controller do
     end
 
     it 'returns 422 for a name already in use in this store' do
-      create(:supplier, store: store, name: 'Acme Wholesale')
+      Spree::Supplier.create!(
+        contact_name: 'Dana Okafor',
+        email: 'supplier3@example.com',
+        phone: '555-0100',
+        store: store,
+        name: 'Acme Wholesale'
+      )
 
       post :create, params: params, as: :json
 
@@ -76,7 +98,15 @@ RSpec.describe Spree::Api::V3::Admin::SuppliersController, type: :controller do
   end
 
   describe 'PATCH #update' do
-    let!(:supplier) { create(:supplier, store: store) }
+    let!(:supplier) do
+      Spree::Supplier.create!(
+        name: 'Supplier 4',
+        contact_name: 'Dana Okafor',
+        email: 'supplier4@example.com',
+        phone: '555-0100',
+        store: store
+      )
+    end
 
     it 'edits the supplier' do
       patch :update, params: { id: supplier.prefixed_id, contact_name: 'Sam Reyes' }, as: :json
@@ -86,7 +116,13 @@ RSpec.describe Spree::Api::V3::Admin::SuppliersController, type: :controller do
     end
 
     it "returns 404 for another store's supplier" do
-      foreign = create(:supplier, store: create(:store))
+      foreign = Spree::Supplier.create!(
+        name: 'Supplier 5',
+        contact_name: 'Dana Okafor',
+        email: 'supplier5@example.com',
+        phone: '555-0100',
+        store: spree_stores(:other)
+      )
 
       patch :update, params: { id: foreign.prefixed_id, contact_name: 'Sam Reyes' }, as: :json
 
@@ -95,7 +131,15 @@ RSpec.describe Spree::Api::V3::Admin::SuppliersController, type: :controller do
   end
 
   describe 'DELETE #destroy' do
-    let!(:supplier) { create(:supplier, store: store) }
+    let!(:supplier) do
+      Spree::Supplier.create!(
+        name: 'Supplier 6',
+        contact_name: 'Dana Okafor',
+        email: 'supplier6@example.com',
+        phone: '555-0100',
+        store: store
+      )
+    end
 
     it 'soft-deletes the supplier' do
       delete :destroy, params: { id: supplier.prefixed_id }, as: :json
@@ -106,7 +150,7 @@ RSpec.describe Spree::Api::V3::Admin::SuppliersController, type: :controller do
 
     # The purchasing history has to keep naming who it was with.
     it 'refuses while purchase orders still point at it' do
-      create(:purchase_order, store: store, supplier: supplier)
+      Spree::PurchaseOrder.create!(store: store, supplier: supplier, destination_location: spree_stock_locations(:warehouse))
 
       delete :destroy, params: { id: supplier.prefixed_id }, as: :json
 

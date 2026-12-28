@@ -409,9 +409,11 @@ module Spree
       end
 
       # Refresh tokens carry an IP and a user agent, and an anonymized account
-      # should not stay signed in anywhere.
+      # should not stay signed in anywhere — nor keep apps it connected over
+      # OAuth, which the password column cleared above no longer revokes.
       def anonymize_sessions
         Spree::RefreshToken.where(user_type: customer.class.base_class.to_s, user_id: customer.id).delete_all
+        customer.revoke_oauth_access!
       end
 
       # Merchant-defined data about the person: custom field values, the tags

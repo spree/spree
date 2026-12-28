@@ -2,21 +2,43 @@ require 'spec_helper'
 
 module Spree
   describe ShippingCalculator, type: :model do
+    use_record_fixtures
+
     subject { ShippingCalculator.new }
 
-    let(:variant1) { create(:variant, price: 10) }
-    let(:variant2) { create(:variant, price: 20) }
-    let(:shipment) { build(:fulfillment) }
+    let(:variant1) { spree_variants(:large_poster) }
+    let(:variant2) { spree_variants(:large_mug).tap { |variant| variant.update!(prices: [{ currency: 'USD', amount: 20 }]) } }
+    let(:shipment) { spree_fulfillments(:empty_parcel) }
 
-    let(:inventory_unit1) { build(:fulfillment_item, quantity: 2, variant: variant1, line_item: line_item1) }
-    let(:inventory_unit2) { build(:fulfillment_item, quantity: 1, variant: variant2, line_item: line_item2) }
+    let(:inventory_unit1) do
+      Spree::FulfillmentItem.new(
+        order: spree_orders(:empty),
+        fulfillment: spree_fulfillments(:empty_parcel),
+        status: 'on_hand',
+        quantity: 2,
+        variant: variant1,
+        line_item: line_item1
+      )
+    end
+    let(:inventory_unit2) do
+      Spree::FulfillmentItem.new(
+        order: spree_orders(:empty),
+        fulfillment: spree_fulfillments(:empty_parcel),
+        status: 'on_hand',
+        quantity: 1,
+        variant: variant2,
+        line_item: line_item2
+      )
+    end
     let(:inventory_units) { [inventory_unit1, inventory_unit2] }
 
-    let(:line_item1) { build(:line_item, variant: variant1, price: 10) }
-    let(:line_item2) { build(:line_item, variant: variant2, price: 20) }
+    let(:line_item1) { Spree::LineItem.new(order: spree_orders(:other_empty), quantity: 1, variant: variant1, price: 10) }
+    let(:line_item2) { Spree::LineItem.new(order: spree_orders(:third_empty), quantity: 1, variant: variant2, price: 20) }
 
     let(:package) do
-      build(:stock_package, contents: inventory_units.map { |iu| ::Spree::Stock::ContentItem.new(iu) })
+      ::Spree::Stock::Package.new(
+        spree_stock_locations(:warehouse), inventory_units.map { |iu| ::Spree::Stock::ContentItem.new(iu) }
+      )
     end
 
     it 'computes with a shipment' do

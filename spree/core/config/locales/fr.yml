@@ -447,6 +447,9 @@ fr:
         ignore_notice: Si vous n'avez pas demandé de réinitialisation de mot de passe, vous pouvez ignorer cet e-mail en toute sécurité. Votre mot de passe ne sera pas modifié.
         instructions: Nous avons reçu une demande de réinitialisation du mot de passe de votre compte administrateur %{store_name}. Cliquez sur le bouton ci-dessous pour choisir un nouveau mot de passe.
         subject: Instructions de réinitialisation du mot de passe
+    agent_payments:
+      amount_exceeds_owed: Le paiement dépasse le montant restant dû pour ce panier.
+      purchase_not_payable: Les agents IA ne peuvent pas payer ce panier. L'acheteur peut payer sur la page de paiement de la boutique.
     all: Tous
     amount: Montant
     api_key_mailer:
@@ -497,6 +500,17 @@ fr:
     city: Ville
     color_code: Code couleur
     company: Entreprise
+    company_invitation_account_exists: a déjà un compte. Connectez-vous à ce compte, ou réinitialisez son mot de passe, pour accepter cette invitation
+    company_member_already_member: est déjà membre de cette entreprise
+    company_member_last_manager: Ce membre est le dernier à pouvoir gérer les membres de l'entreprise. Donnez d'abord ce rôle à quelqu'un d'autre.
+    company_member_not_permitted: Vous ne pouvez plus modifier ce membre.
+    company_member_tree_changed: L'entreprise a été déplacée pendant l'enregistrement de cette modification. Réessayez.
+    company_role_cannot_be_deleted: Ce rôle est encore attribué à des membres ou à des invitations et ne peut pas être supprimé
+    company_role_name_cannot_be_changed: ne peut pas être modifié pour les rôles Administrateur et Acheteur, présents dans chaque entreprise
+    company_role_not_grantable: Vous ne pouvez pas donner un rôle comportant des autorisations que vous n'avez pas
+    company_role_not_in_company: doit être l'un des rôles de cette entreprise
+    company_role_permissions_invalid: 'ne sont pas des autorisations d''entreprise : %{keys}'
+    company_tree_changed: Une autre modification a déplacé ces entreprises pendant l'enregistrement de celle-ci. Réessayez.
     compare_at_amount: Montant de comparaison
     compare_at_price: Comparer au prix
     complete: Terminé
@@ -524,6 +538,8 @@ fr:
     default_stock_location_name: Emplacement de la boutique
     default_wishlist_name: Liste de souhaits
     delivery: Livraison
+    delivery_option_changed: L'option de livraison, son prix ou le total a changé. Vérifiez le nouveau total avant de payer
+    delivery_rate_unavailable: Cette option de livraison n'est plus proposée. Relisez le panier et choisissez l'un de ses tarifs de livraison
     depth: Profondeur
     description: Description
     destination: Destination
@@ -566,6 +582,8 @@ fr:
         invalid_order_routing_strategy: n'est pas une stratégie de routage de commande enregistrée
         store_association_can_not_be_changed: L'association de boutique ne peut pas être modifiée
         store_is_already_set: La boutique est déjà définie
+        text_filter_on_non_text: "%{filter} : %{predicate} recherche du texte, et %{attribute} n'est pas du texte. Utilisez eq, not_eq, gt, gteq, lt, lteq ou in."
+        unknown_row_attribute: n'est pas accepté par le type %{type}
     expired: Expiré
     export_mailer:
       export_done:
@@ -602,6 +620,7 @@ fr:
     insufficient_stock_lines_present: Nous n'avons pas tous les articles de votre commande dans notre inventaire.
     internal_note: Note interne
     inventory: Inventaire
+    invitation_email_mismatch: Cette invitation a été envoyée à une autre adresse e-mail.
     invitation_mailer:
       greeting: Bonjour %{user_name},
       invitation_accepted:
@@ -611,6 +630,9 @@ fr:
         body: "%{inviter_name} vous a invité à rejoindre %{resource_name}"
         link_description: 'Pour accepter cette invitation, veuillez cliquer sur le lien ci-dessous :'
         subject: Invitation à rejoindre %{resource_name}
+    invitation_not_pending: Cette invitation n'est plus en attente.
+    invitation_role_not_grantable: La personne qui a envoyé cette invitation ne peut plus attribuer son rôle.
+    invitation_tree_changed: L'entreprise a été déplacée pendant l'acceptation de cette invitation. Réessayez.
     iso: ISO Alpha-2
     item: Article
     items_cannot_be_shipped: Il nous est impossible de livrer l'article sélectionné à votre adresse de livraison. Veuillez choisir une autre adresse de livraison.

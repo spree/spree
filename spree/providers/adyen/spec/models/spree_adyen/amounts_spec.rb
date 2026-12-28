@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe SpreeAdyen::Amounts do
+  use_record_fixtures
+
   it 'converts two-decimal currencies to minor units' do
     expect(described_class.to_adyen(BigDecimal('10.99'), 'EUR')).to eq(1099)
   end
@@ -38,10 +40,16 @@ RSpec.describe SpreeAdyen::Amounts do
   end
 
   describe 'the gateway' do
-    let(:gateway) { create(:adyen_gateway) }
+    let(:gateway) do
+      SpreeAdyen::Gateway.create!(
+        name: 'Adyen 1',
+        preferences: { api_key: ENV.fetch('ADYEN_API_KEY', 'adyen_api_key_test'),
+                       merchant_account: ENV.fetch('ADYEN_MERCHANT_ACCOUNT', 'SpreeTestECOM'), test_mode: true }
+      )
+    end
 
     it 'is not offered for a currency missing from the table' do
-      order = build(:order, currency: 'XXX')
+      order = Spree::Order.new(customer: spree_customers(:jane), currency: 'XXX')
       allow(gateway).to receive(:available?).and_return(true)
 
       expect(gateway.available_for_order?(order)).to be(false)

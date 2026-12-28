@@ -1,11 +1,19 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Payments::HandleModificationWebhook do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:order) { create(:completed_order_with_totals, store: store) }
-  let(:payment_method) { create(:credit_card_payment_method, store: store, preferred_requested_mode: true) }
+  let(:order) { spree_orders(:placed) }
+  let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1', store: store, preferred_requested_mode: true) }
   let(:payment) do
-    create(:payment, order: order, payment_method: payment_method, amount: order.total, status: 'pending', response_code: 'BGS-PAY')
+    create_payment(
+      order: order,
+      payment_method: payment_method,
+      amount: order.total,
+      status: 'pending',
+      response_code: 'BGS-PAY'
+    )
   end
 
   before do
@@ -107,6 +115,16 @@ RSpec.describe Spree::Payments::HandleModificationWebhook do
       remainder = order.payments.where.not(id: payment.id).sole
       expect(remainder).to have_attributes(amount: order.total - 10, status: 'pending')
     end
+
+    it 'reports an event that cannot be published and still authorizes the remainder' do
+      allow_any_instance_of(Spree::Payment).to receive(:publish_event).and_call_original
+      allow_any_instance_of(Spree::Payment).to receive(:publish_event).with('payment.captured', any_args).and_raise(IOError, 'queue down')
+      expect(Rails.error).to receive(:unexpected).with(kind_of(IOError), hash_including(context: hash_including(event_name: 'payment.captured')))
+
+      outcome(:capture_succeeded, capture_event)
+
+      expect(order.payments.where.not(id: payment.id).sole.response_code).to eq('BGS-REMAINDER')
+    end
   end
 
   describe 'a partial capture after the order total came down' do
@@ -143,7 +161,7 @@ RSpec.describe Spree::Payments::HandleModificationWebhook do
 
     it 'puts a captured payment back to completed when its void fails' do
       payment.update_columns(status: 'requested')
-      create(:payment_capture_event, payment: payment, amount: payment.amount)
+      Spree::PaymentCaptureEvent.create!(payment: payment, amount: payment.amount)
 
       outcome(:void_failed, payment.reload)
 
@@ -159,8 +177,13 @@ RSpec.describe Spree::Payments::HandleModificationWebhook do
     end
 
     it 'ignores a void outcome for a payment waiting on a capture' do
-      waiting = create(:payment, order: order, payment_method: payment_method, status: 'requested')
-      create(:payment_capture_event, :requested, payment: waiting)
+      waiting = create_payment(
+        response_code: 'BGS-2',
+        order: order,
+        payment_method: payment_method,
+        status: 'requested'
+      )
+      Spree::PaymentCaptureEvent.create!(payment: waiting, amount: 10, status: 'requested', transaction_id: 'capture-1')
 
       outcome(:void_succeeded, waiting)
 
@@ -170,7 +193,13 @@ RSpec.describe Spree::Payments::HandleModificationWebhook do
 
   describe 'a refund' do
     let(:payment) do
-      create(:payment, order: order, payment_method: payment_method, amount: order.total, status: 'completed', response_code: 'BGS-PAY')
+      create_payment(
+        order: order,
+        payment_method: payment_method,
+        amount: order.total,
+        status: 'completed',
+        response_code: 'BGS-PAY'
+      )
     end
     let(:refund) { Spree::Refunds::Create.call(payment: payment, amount: 10).value }
 
@@ -212,12 +241,28 @@ RSpec.describe Spree::Payments::HandleModificationWebhook do
       outcome(:refund_succeeded, refund)
 
       expect(order.reload.payment_total).to eq(order.total - 10)
+      expect(Spree::Events).to have_received(:publish).with('payment.refunded', anything, anything).once
+      expect(Spree::Events).to have_received(:publish).with('refund.completed', anything, anything).once
     end
 
     # V-3909: return.refund_completed is published from the outcome, not
     # from whether this delivery moved the refund, so a retry still sends it.
     it "completes the return's refund on a retry after a failed refresh" do
-      return_record = create(:received_return, store: store, order: order)
+      return_record = Spree::Return.create!(
+        store: store,
+        order: order,
+        stock_location: spree_stock_locations(:warehouse),
+        status: 'received',
+        approved_at: 1.day.ago,
+        received_at: Time.current,
+        return_line_items: [Spree::ReturnLineItem.new(
+          fulfillment_item: order.fulfillment_items.sole,
+          line_item: order.line_items.sole,
+          variant: order.line_items.sole.variant,
+          quantity: 1,
+          received_quantity: 1
+        )]
+      )
       refund.update_columns(originator_type: 'Spree::Return', originator_id: return_record.id)
       return_record.update_columns(refund_completion: 'awaiting')
       allow_any_instance_of(Spree::Order).to receive(:recalculate_totals!).and_raise(ActiveRecord::StatementInvalid, 'lost connection')
@@ -295,7 +340,7 @@ RSpec.describe Spree::Payments::HandleModificationWebhook do
     end
 
     it "reports an outcome for another method's payment and acts on nothing" do
-      other = create(:payment, order: order, status: 'requested')
+      other = create_payment(response_code: 'BGS-4', order: order, status: 'requested')
 
       expect(outcome(:void_succeeded, other)).to be_success
       expect(other.reload).to be_requested

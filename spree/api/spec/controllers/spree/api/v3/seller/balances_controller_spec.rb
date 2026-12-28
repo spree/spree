@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Seller::BalancesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller'
 
   let(:seller_role) do
-    create(:role, name: 'Seller', resource: seller, permissions: %w[read_seller_earnings])
+    Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[read_seller_earnings])
   end
   let(:token) do
     Spree::Api::V3::TestingSupport.generate_jwt(
@@ -20,8 +22,16 @@ RSpec.describe Spree::Api::V3::Seller::BalancesController, type: :controller do
   end
 
   def earn(amount, currency: 'USD', status: 'completed')
-    create(:seller_transfer, seller: seller, currency: currency, amount: amount, status: status,
-                             order: create(:completed_order_with_totals, store: store, seller: seller, currency: currency))
+    create_seller_transfer(
+      seller: seller,
+      store: store,
+      currency: currency,
+      amount: amount,
+      status: status,
+      order: Spree::Order.create!(
+        email: 'buyer@example.com', store: store, seller: seller, currency: currency, status: 'placed', completed_at: Time.current
+      )
+    )
   end
 
   describe 'GET #index' do
@@ -31,10 +41,21 @@ RSpec.describe Spree::Api::V3::Seller::BalancesController, type: :controller do
       earn(30, currency: 'EUR')
       # A settlement claims the earnings it covers; one claiming none is not
       # something the sweep can produce.
-      settled = create(:seller_payout, :completed, seller: seller, amount: 15)
+      settled = Spree::SellerPayout.create!(
+        currency: 'USD',
+        provider: 'Spree::PayoutProvider::System',
+        status: 'completed',
+        seller: seller,
+        amount: 15
+      )
       earn(15).update!(payout: settled)
       # Another seller's ledger must not bleed in.
-      create(:seller_transfer, :completed, seller: create(:seller, :approved, store: store), amount: 999)
+      create_seller_transfer(
+        order: spree_orders(:empty),
+        status: 'completed',
+        seller: spree_sellers(:northwind),
+        amount: 999
+      )
 
       get :index, as: :json
 
@@ -53,7 +74,7 @@ RSpec.describe Spree::Api::V3::Seller::BalancesController, type: :controller do
 
     context 'without the ledger key' do
       let(:seller_role) do
-        create(:role, name: 'Seller', resource: seller, permissions: %w[write_seller_profile])
+        Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[write_seller_profile])
       end
 
       it 'is refused' do

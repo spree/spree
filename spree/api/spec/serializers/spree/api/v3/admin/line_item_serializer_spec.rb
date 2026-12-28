@@ -1,9 +1,11 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::LineItemSerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:order) { create(:order, store: store) }
-  let(:line_item) { create(:line_item, order: order) }
+  let(:order) { spree_orders(:empty) }
+  let(:line_item) { Spree::LineItem.create!(variant: spree_variants(:shirt), quantity: 1, price: 10, order: order) }
   let(:base_params) { { store: store, currency: 'USD' } }
 
   subject { described_class.new(line_item, params: base_params).to_h }
@@ -62,8 +64,8 @@ RSpec.describe Spree::Api::V3::Admin::LineItemSerializer do
   # open it rather than guessing which of a company's catalogs applied
   # (V-3635).
   describe 'the agreement that priced the line' do
-    let(:catalog) { create(:catalog, store: store, name: 'Wholesale tier 2') }
-    let(:price_list) { create(:price_list, store: store, name: 'Tier 2 prices', catalog: catalog) }
+    let(:catalog) { Spree::Catalog.create!(active: true, store: store, name: 'Wholesale tier 2') }
+    let(:price_list) { Spree::PriceList.create!(store: store, name: 'Tier 2 prices', catalog: catalog) }
 
     it 'names the catalog and its list, with prefixed ids' do
       line_item.update_columns(price_list_id: price_list.id)
@@ -75,7 +77,7 @@ RSpec.describe Spree::Api::V3::Admin::LineItemSerializer do
     end
 
     it 'names only the list when it belongs to no catalog' do
-      standalone = create(:price_list, store: store, name: 'Clearance')
+      standalone = Spree::PriceList.create!(store: store, name: 'Clearance')
       line_item.update_columns(price_list_id: standalone.id)
 
       expect(subject['price_list_name']).to eq('Clearance')
@@ -112,7 +114,7 @@ RSpec.describe Spree::Api::V3::Admin::LineItemSerializer do
   # `seller_id` itself is covered on the store serializer this one extends.
   describe 'seller expand' do
     it 'resolves the operator view rather than the public profile' do
-      seller = create(:seller, store: store)
+      seller = spree_sellers(:newcomer)
       line_item.variant.product.update!(seller: seller)
       line_item.reload.save!
 

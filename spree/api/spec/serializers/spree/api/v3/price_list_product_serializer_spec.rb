@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::PriceListProductSerializer do
-  let(:price_list) { create(:price_list) }
-  let(:product) { create(:product) }
+  use_record_fixtures
+
+  let(:price_list) { Spree::PriceList.create!(name: 'Price List 1') }
+  let(:product) { spree_products(:shirt) }
 
   subject(:payload) { described_class.new(price_list, params: { product_id: product.id }).to_h }
 

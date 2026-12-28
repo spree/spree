@@ -2,8 +2,16 @@ require 'spec_helper'
 
 RSpec.describe SpreeAdyen::MaintenanceTasks::MigratePayments do
   let(:store) { @default_store }
-  let(:gateway) { create(:adyen_gateway, store: store) }
-  let(:order) { create(:order, store: store, total: 10) }
+  let(:gateway) do
+    SpreeAdyen::Gateway.create!(
+      name: 'Adyen 1',
+      preferences: { api_key: ENV.fetch('ADYEN_API_KEY', 'adyen_api_key_test'),
+                     merchant_account: ENV.fetch('ADYEN_MERCHANT_ACCOUNT', 'SpreeTestECOM'),
+                     test_mode: true },
+      store: store
+    )
+  end
+  let(:order) { Spree::Order.create!(store: store, currency: 'USD', email: 'buyer@example.com', total: 10) }
 
   def run_task(dry_run: false)
     result = Spree::MaintenanceTasks::Start.call(task_name: described_class.name, initiated_via: 'cli', dry_run: dry_run)
@@ -12,8 +20,14 @@ RSpec.describe SpreeAdyen::MaintenanceTasks::MigratePayments do
   end
 
   def legacy_payment(response_code: 'PSPLEGACY0000001', status: 'completed')
-    create(:payment, order: order, payment_method: gateway, amount: 10, response_code: response_code,
-                     source: nil, skip_source_requirement: true).tap { |payment| payment.update_columns(status: status) }
+    create_payment(
+      order: order,
+      payment_method: gateway,
+      amount: 10,
+      response_code: response_code,
+      source: nil,
+      skip_source_requirement: true
+    ).tap { |payment| payment.update_columns(status: status) }
   end
 
   def custom_field_definition(key)
@@ -34,7 +48,14 @@ RSpec.describe SpreeAdyen::MaintenanceTasks::MigratePayments do
   end
 
   it 'counts a payment-session payment without a PSP reference as unrecoverable' do
-    create(:adyen_payment_session, owner: order, payment_method: gateway, external_id: 'CSSESSIONLEGACY1', status: 'completed')
+    Spree::PaymentSessions::Adyen.create!(
+      order: order,
+      payment_method: gateway,
+      amount: order.total,
+      currency: order.currency,
+      external_id: 'CSSESSIONLEGACY1',
+      status: 'completed'
+    )
     payment = legacy_payment(response_code: 'CSSESSIONLEGACY1')
     allow(Rails.logger).to receive(:warn)
 
@@ -47,7 +68,7 @@ RSpec.describe SpreeAdyen::MaintenanceTasks::MigratePayments do
 
   it 'moves the 5.x custom field references and removes the values and their definitions' do
     payment = legacy_payment
-    capture_event = create(:payment_capture_event, payment: payment, amount: 10)
+    capture_event = Spree::PaymentCaptureEvent.create!(payment: payment, amount: 10)
     payment.set_custom_field(custom_field_definition('capture_psp_reference'), 'PSPCAPTURE000001')
     payment.set_custom_field(custom_field_definition('cancellation_psp_reference'), 'PSPCANCEL0000001')
     payment.save!

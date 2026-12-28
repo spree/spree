@@ -3,9 +3,11 @@ require 'spec_helper'
 # A product links to the storefront, which can be connected or moved without
 # touching the product: a guest's cached answer must not survive that.
 RSpec.describe 'Store API product caching and the storefront address', type: :request do
+  use_record_fixtures
+
   include_context 'API v3 Store'
 
-  let!(:product) { create(:product, status: 'active') }
+  let!(:product) { spree_products(:shirt).tap { |product| product.update!(status: 'active') } }
   let(:headers) { { 'X-Spree-Api-Key' => api_key.token } }
 
   it 'answers a revalidation in full once the storefront address changes' do

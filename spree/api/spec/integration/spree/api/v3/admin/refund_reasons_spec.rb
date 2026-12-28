@@ -6,7 +6,7 @@ RSpec.describe 'Admin Refund Reasons API', type: :request, swagger_doc: 'api-ref
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
-  let!(:reason) { create(:refund_reason, store: store, name: 'Goodwill gesture') }
+  let!(:reason) { Spree::RefundReason.create!(store: store, name: 'Goodwill gesture') }
 
   path '/api/v3/admin/refund_reasons' do
     get 'List refund reasons' do

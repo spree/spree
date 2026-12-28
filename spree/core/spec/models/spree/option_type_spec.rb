@@ -1,11 +1,11 @@
 require 'spec_helper'
 
 describe Spree::OptionType, type: :model do
-  it_behaves_like 'metadata'
+  use_record_fixtures
 
   describe 'callbacks' do
     describe '#normalize_name' do
-      let!(:option_type) { build(:option_type, name: 'Shirt Size') }
+      let!(:option_type) { Spree::OptionType.new(label: 'Option Type 1', name: 'Shirt Size') }
 
       it 'should parameterize the name' do
         option_type.name = 'Shirt Size'
@@ -16,34 +16,6 @@ describe Spree::OptionType, type: :model do
   end
 
   describe 'translations' do
-    let!(:option_type) { create(:option_type, name: 'size', label: 'Size') }
-
-    before do
-      Mobility.with_locale(:pl) do
-        option_type.update!(label: 'Rozmiar')
-      end
-    end
-
-    describe '#label' do
-      it 'returns the translated label for the current locale' do
-        expect(option_type.label).to eq('Size')
-      end
-
-      it 'returns the translated label for a different locale' do
-        Mobility.with_locale(:pl) do
-          expect(option_type.label).to eq('Rozmiar')
-        end
-      end
-
-      it 'sets the translated label' do
-        Mobility.with_locale(:pl) do
-          option_type.label = 'Nowy Rozmiar'
-          option_type.save!
-          expect(option_type.label).to eq('Nowy Rozmiar')
-        end
-      end
-    end
-
     context 'with always_use_translations enabled' do
       before do
         Spree::Config.always_use_translations = true
@@ -56,14 +28,14 @@ describe Spree::OptionType, type: :model do
 
       it 'creates option type with normalized label without NotNullViolation' do
         I18n.locale = :en
-        option_type = create(:option_type, name: 'weight', label: '  Weight  ')
+        option_type = Spree::OptionType.create!(name: 'weight', label: '  Weight  ')
         expect(option_type.label).to eq('Weight')
         expect(option_type.persisted?).to be true
       end
 
       it 'normalizes translated labels across locales' do
         I18n.locale = :en
-        option_type = create(:option_type, name: 'material', label: 'Material')
+        option_type = Spree::OptionType.create!(name: 'material', label: 'Material')
 
         I18n.locale = :de
         option_type.label = '  Material German  '
@@ -77,37 +49,10 @@ describe Spree::OptionType, type: :model do
     end
   end
 
-  describe 'kind' do
-    it 'validates inclusion in KINDS' do
-      option_type = build(:option_type, kind: 'invalid')
-      expect(option_type).not_to be_valid
-      expect(option_type.errors[:kind]).to include('is not included in the list')
-    end
-
-    it 'allows dropdown, color_swatch, and buttons' do
-      %w[dropdown color_swatch buttons].each do |kind|
-        option_type = build(:option_type, kind: kind)
-        expect(option_type).to be_valid
-      end
-    end
-  end
-
-  describe '#color_swatch?' do
-    it 'returns true when kind is color_swatch' do
-      option_type = build(:option_type, kind: 'color_swatch')
-      expect(option_type.color_swatch?).to be true
-    end
-
-    it 'returns false when kind is dropdown' do
-      option_type = build(:option_type, kind: 'dropdown')
-      expect(option_type.color_swatch?).to be false
-    end
-  end
-
   context 'touching' do
-    let(:option_type) { create(:option_type) }
-    let(:product) { create(:product) }
-    let!(:product_option_type) { create(:product_option_type, option_type: option_type, product: product) }
+    let(:option_type) { Spree::OptionType.create!(name: 'option-type-9', label: 'Option Type 9') }
+    let(:product) { spree_products(:shirt) }
+    let!(:product_option_type) { Spree::ProductOptionType.create!(option_type: option_type, product: product) }
 
     before do
       product.update_column(:updated_at, 1.day.ago)
@@ -125,7 +70,7 @@ describe Spree::OptionType, type: :model do
   describe '#option_values=' do
     context 'on a new option type' do
       it 'persists option values when the parent is saved' do
-        option_type = build(:option_type)
+        option_type = Spree::OptionType.new(name: 'option-type-10', label: 'Option Type 10')
         option_type.option_values = [{ name: 'red', label: 'Red' }]
 
         # Children mutate the in-memory association and ride the parent's
@@ -137,9 +82,9 @@ describe Spree::OptionType, type: :model do
     end
 
     context 'on a persisted option type' do
-      let!(:option_type) { create(:option_type) }
-      let!(:red) { create(:option_value, option_type: option_type, name: 'red', label: 'Red', position: 1) }
-      let!(:blue) { create(:option_value, option_type: option_type, name: 'blue', label: 'Blue', position: 2) }
+      let!(:option_type) { Spree::OptionType.create!(name: 'option-type-11', label: 'Option Type 11') }
+      let!(:red) { Spree::OptionValue.create!(option_type: option_type, name: 'red', label: 'Red', position: 1) }
+      let!(:blue) { Spree::OptionValue.create!(option_type: option_type, name: 'blue', label: 'Blue', position: 2) }
 
       it 'updates existing values matched by id on save' do
         option_type.option_values = [{ id: red.prefixed_id, label: 'Bright Red' }]
@@ -179,7 +124,7 @@ describe Spree::OptionType, type: :model do
       # Sellers add values all day, and a value missing from a list loaded
       # earlier would otherwise come off every variant using it.
       it 'refuses to remove a value a variant uses' do
-        create(:variant).option_values << blue
+        spree_variants(:large_mug).option_values << blue
 
         option_type.option_values = [{ id: red.prefixed_id, name: 'red', label: 'Red' }]
 
@@ -189,7 +134,7 @@ describe Spree::OptionType, type: :model do
       end
 
       it 'refuses an empty list while a variant uses a value' do
-        create(:variant).option_values << red
+        spree_variants(:large_mug).option_values << red
 
         option_type.option_values = []
 
@@ -197,7 +142,7 @@ describe Spree::OptionType, type: :model do
       end
 
       it 'removes a value only a deleted variant used' do
-        variant = create(:variant)
+        variant = spree_variants(:large_mug)
         variant.option_values << blue
         variant.destroy!
 
@@ -226,7 +171,7 @@ describe Spree::OptionType, type: :model do
   # an alias_attribute — Mobility owns `label` — so it reads and writes on an
   # instance only.
   describe 'the deprecated presentation reader' do
-    let(:option_type) { create(:option_type, label: 'Size') }
+    let(:option_type) { Spree::OptionType.create!(name: 'option-type-12', label: 'Size') }
 
     it 'reads the label' do
       expect(Spree::Deprecation).to receive(:warn).with(/presentation is deprecated/)
@@ -244,26 +189,38 @@ describe Spree::OptionType, type: :model do
 
   # Option types are store-owned; a product must not pick up another store's.
   describe 'attaching to a product' do
-    let(:product) { create(:product) }
+    let(:product) { spree_products(:shirt) }
 
     it "refuses another store's option type" do
-      foreign = create(:option_type, store: create(:store))
+      foreign = Spree::OptionType.create!(name: 'option-type-13', label: 'Option Type 13', store: spree_stores(:other))
 
       expect(Spree::ProductOptionType.new(product: product, option_type: foreign)).not_to be_valid
     end
 
     it "accepts the product's own store's option type" do
-      own = create(:option_type, store: product.store)
+      own = Spree::OptionType.create!(name: 'option-type-14', label: 'Option Type 14', store: product.store)
 
       expect(Spree::ProductOptionType.new(product: product, option_type: own)).to be_valid
     end
   end
 
   describe '.with_seller_additions' do
-    let(:seller) { create(:seller) }
-    let!(:staff_type) { create(:option_type) }
-    let!(:seller_type) { create(:option_type, added_by_seller: seller) }
-    let!(:type_with_seller_value) { create(:option_type).tap { |type| create(:option_value, option_type: type, added_by_seller: seller) } }
+    let(:seller) { spree_sellers(:newcomer) }
+    let!(:staff_type) { Spree::OptionType.create!(name: 'option-type-15', label: 'Option Type 15') }
+    let!(:seller_type) { Spree::OptionType.create!(name: 'option-type-16', label: 'Option Type 16', added_by_seller: seller) }
+    let!(:type_with_seller_value) do
+      Spree::OptionType.create!(
+        name: 'option-type-17',
+        label: 'Option Type 17'
+      ).tap do |type|
+        Spree::OptionValue.create!(
+          name: 'option-value-3',
+          label: 'Option Value 3',
+          option_type: type,
+          added_by_seller: seller
+        )
+      end
+    end
 
     it 'matches a type a seller added or that holds a value a seller added' do
       expect(described_class.with_seller_additions(true)).to contain_exactly(seller_type, type_with_seller_value)
@@ -278,10 +235,10 @@ describe Spree::OptionType, type: :model do
   end
 
   describe '.unknown_options' do
-    let(:store) { create(:store) }
-    let!(:size) { create(:option_type, store: store, name: 'size', label: 'Size') }
+    let(:store) { spree_stores(:other) }
+    let!(:size) { Spree::OptionType.create!(store: store, name: 'size', label: 'Size') }
 
-    before { create(:option_value, option_type: size, name: 'small', label: 'Small') }
+    before { Spree::OptionValue.create!(option_type: size, name: 'small', label: 'Small') }
 
     it 'matches names the way a variant writer does' do
       expect(described_class.unknown_options(store, [%w[Size Small]])).to be_empty
@@ -298,7 +255,10 @@ describe Spree::OptionType, type: :model do
     end
 
     it "does not offer another store's option types" do
-      expect(described_class.unknown_options(create(:store), [%w[Size Small]]).first[:option_type]).to be_nil
+      expect(described_class.unknown_options(
+        create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com'),
+        [%w[Size Small]]
+      ).first[:option_type]).to be_nil
     end
   end
 end

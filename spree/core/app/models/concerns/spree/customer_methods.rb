@@ -14,6 +14,7 @@ module Spree
     include Spree::Searchable
     include Spree::Publishable
     include Spree::SanitizableRichText
+    include Spree::OauthResourceOwner
 
     included do
       has_prefix_id :cust  # Stripe: cus_

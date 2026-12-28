@@ -23,16 +23,25 @@ module Spree
                              description: 'An existing customer becomes a member immediately; an unknown ' \
                                           'email becomes an invitation, and the response is an invitation ' \
                                           'instead of a membership. Send this or `customer_id`.'
+              body.attribute :role_id, :string,
+                             example: 'crole_UkLWZg9DAJ',
+                             description: "One of the company's roles, given to the member or invitation. Buyer when left out."
               body.attribute :metadata, :hash
+            end
+
+            request_params 'UpdateCompanyMembershipParams', action: :update do |body|
+              body.attribute :role_id, :string, required: true, example: 'crole_UkLWZg9DAJ',
+                                                description: "One of the company's roles."
             end
 
             # POST /api/v3/admin/companies/:company_id/memberships
             def create
               customer = member_customer
-              result = Spree.company_add_member_service.call(
+              result = Spree.company_add_member_workflow.call(
                 company: @parent,
                 customer: customer,
                 email: customer ? nil : params.require(:customer_email),
+                role: company_role,
                 metadata: permitted_params[:metadata]
               )
 
@@ -44,11 +53,29 @@ module Spree
                              end
                 render json: serializer.new(result.value, params: serializer_params).to_h, status: :created
               else
-                render_validation_error(result.value.errors)
+                render_result_error(result)
               end
             end
 
             protected
+
+            # Staff may give any of the company's roles, including taking the
+            # last manager's away.
+            def update_workflow
+              Spree.company_change_member_role_workflow
+            end
+
+            def update_workflow_arguments
+              params.require(:role_id)
+              { membership: @resource, role: company_role }
+            end
+
+            # A role id from another company is not found here.
+            def company_role
+              return if params[:role_id].blank?
+
+              @parent.roles.find_by_prefix_id!(params[:role_id])
+            end
 
             # Through the ability, like every customer lookup here: a customer
             # this role cannot see 404s rather than joining the company.
@@ -73,7 +100,7 @@ module Spree
             end
 
             def collection_includes
-              [:customer]
+              [:customer, :role]
             end
 
             def permitted_params

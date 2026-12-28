@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Seller::Orders::NotesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller'
 
   let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
+    Spree.admin_user_class.create!(email: 'seller-staffer@example.com', password: 'secret123').tap { |user| seller.add_user(user) }
   end
   let(:token) do
     Spree::Api::V3::TestingSupport.generate_jwt(
@@ -14,9 +16,9 @@ RSpec.describe Spree::Api::V3::Seller::Orders::NotesController, type: :controlle
     )
   end
 
-  let(:other_seller) { create(:seller, :approved, store: store) }
-  let!(:mine) { create(:completed_order_with_totals, store: store, seller: seller) }
-  let!(:theirs) { create(:completed_order_with_totals, store: store, seller: other_seller) }
+  let(:other_seller) { spree_sellers(:northwind) }
+  let!(:mine) { spree_orders(:placed).tap { |order| order.update!(seller: seller) } }
+  let!(:theirs) { spree_orders(:other_placed).tap { |order| order.update!(seller: other_seller) } }
 
   before do
     request.headers['Authorization'] = "Bearer #{token}"

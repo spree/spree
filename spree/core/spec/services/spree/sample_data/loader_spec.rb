@@ -18,7 +18,7 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
     # Loaded into a store that is not the default one, so the default store
     # has to stay empty. It exists before the seeds so they provision it too.
     Spree::Seeds::Stores.call
-    @store = create(:store, default: false)
+    @store = create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com', default: false)
     Spree::Seeds::All.call
     @store.add_user(Spree.admin_user_class.first)
 
@@ -30,6 +30,19 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
 
   after(:all) do
     ActiveRecord::Base.lease_connection.rollback_transaction
+  end
+
+  # A store that sells in euros only.
+  let(:euro_store) do
+    create_store(
+      name: 'Euro Store',
+      code: 'euro',
+      url: 'euro.example.com'
+    ).tap { |store| store.default_market.update!(currency: 'EUR') }
+  end
+
+  def coffee_maker(name, currency:)
+    create_product(name: name, sku: name.parameterize, store: euro_store, prices: [{ currency: currency, amount: 19.99 }])
   end
 
   it 'creates products' do
@@ -170,9 +183,7 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
   end
 
   it 'leaves out a sample cart whose items the store cannot price, rather than keeping it empty' do
-    euro_store = create(:store)
-    euro_store.default_market.update!(currency: 'EUR')
-    product = create(:product, name: 'Automatic Espresso Machine', store: euro_store, currency: 'USD')
+    product = coffee_maker('Automatic Espresso Machine', currency: 'USD')
     product.default_variant.prices.where.not(currency: 'USD').delete_all
 
     expect { Spree::Current.set(store: euro_store) { load Spree::Core::Engine.root.join('db/sample_data/carts.rb').to_s } }.
@@ -180,10 +191,8 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
   end
 
   it 'places the sample orders in the currency of a store that does not sell USD' do
-    euro_store = create(:store)
-    euro_store.default_market.update!(currency: 'EUR')
     ['Automatic Espresso Machine', 'Drip Coffee Maker 1.5L'].each do |name|
-      create(:product, name: name, store: euro_store, currency: 'EUR').default_variant.update!(track_inventory: false)
+      coffee_maker(name, currency: 'EUR').default_variant.update!(track_inventory: false)
     end
 
     Spree::Current.set(store: euro_store) { load Spree::Core::Engine.root.join('db/sample_data/orders.rb').to_s }
@@ -202,10 +211,8 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
   end
 
   it 'skips the sample orders when the products have no price in the store currency' do
-    euro_store = create(:store)
-    euro_store.default_market.update!(currency: 'EUR')
     ['Automatic Espresso Machine', 'Drip Coffee Maker 1.5L'].each do |name|
-      product = create(:product, name: name, store: euro_store, currency: 'USD')
+      product = coffee_maker(name, currency: 'USD')
       product.default_variant.prices.where.not(currency: 'USD').delete_all
     end
 

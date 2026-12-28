@@ -132,6 +132,10 @@ module Spree
 
     after_commit -> { resource.auto_match_collections(changed: [:custom_fields]) },
                  if: -> { resource.is_a?(Spree::Product) && custom_field_definition&.collection_condition? }
+    # A feed writes these fields as item attributes, and saving one only
+    # touches its product or variant, which publishes no event.
+    after_commit -> { Spree::DataFeed.mark_stale(resource.store) if resource.store },
+                 if: -> { Spree::Events.enabled? && (resource.is_a?(Spree::Product) || resource.is_a?(Spree::Variant)) }
 
     # API-facing form of the STI `type` column. Returns the token
     # (`short_text`) when the row's type is a registered built-in; falls

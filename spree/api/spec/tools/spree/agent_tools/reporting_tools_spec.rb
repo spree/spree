@@ -5,8 +5,10 @@ require 'spec_helper'
 # what a number means. What matters here is that the tools reach the registry,
 # stay compact, and refuse a member the caller may not reference.
 RSpec.describe 'agent reporting tools' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:api_key) { create(:api_key, :secret, store: store, scopes: scopes) }
+  let(:api_key) { create_api_key(name: 'API key 1', store: store, scopes: scopes) }
   let(:scopes) { ['read_all'] }
   let(:context) { Spree::AgentTools::Context.new(store: store, api_key: api_key, request_headers: agent_headers_for_key(api_key)) }
 
@@ -44,8 +46,8 @@ RSpec.describe 'agent reporting tools' do
     # cannot read, so the key is resolved the same way the Admin API
     # resolves it.
     it 'names what a dimension grouped by' do
-      product = create(:product, store: store, name: 'Rotary Shaver 9000')
-      order = create(:completed_order_with_totals, store: store)
+      product = spree_products(:shirt).tap { |product| product.update!(name: 'Rotary Shaver 9000') }
+      order = spree_orders(:placed)
       order.line_items.first.update!(variant: product.default_variant)
 
       result = tool('query_report').call(metrics: ['units_sold'], dimensions: ['product'])
@@ -54,7 +56,7 @@ RSpec.describe 'agent reporting tools' do
       expect(result[:rows].map { |row| row[:dimensions][:product] }).to include('Rotary Shaver 9000')
     end
 
-    before { create(:completed_order_with_totals, store: store) }
+    before { spree_orders(:other_placed) }
 
     it 'answers with totals' do
       result = tool('query_report').call(metrics: ['orders'])
@@ -115,7 +117,7 @@ RSpec.describe 'agent reporting tools' do
   # it with its own scopes rather than its owner's whole role — otherwise a
   # grant for reports and orders could group by products too.
   describe 'a dimension the grant does not cover' do
-    let(:staff) { create(:admin_user) }
+    let(:staff) { spree_admin_users(:admin) }
     let(:narrow) do
       Spree::AgentTools::Context.new(
         store: store, user: staff, granted_scopes: %w[read_reports read_orders],

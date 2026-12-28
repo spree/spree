@@ -7,8 +7,8 @@ RSpec.describe Spree::Api::V3::Admin::PaymentMethodSerializer do
   let(:base_params) { { store: store, currency: 'USD' } }
 
   it 'says whether the method can charge a saved source with no buyer present' do
-    bogus = described_class.new(create(:bogus_payment_method), params: base_params).to_h
-    check = described_class.new(create(:check_payment_method), params: base_params).to_h
+    bogus = described_class.new(Spree::Gateway::Bogus.create!(name: 'Credit Card 1'), params: base_params).to_h
+    check = described_class.new(Spree::PaymentMethod::Check.create!(name: 'Check 1'), params: base_params).to_h
 
     expect(bogus['unattended_payments_supported']).to be(true)
     expect(check['unattended_payments_supported']).to be(false)
@@ -16,7 +16,7 @@ RSpec.describe Spree::Api::V3::Admin::PaymentMethodSerializer do
 
   describe 'preferences masking' do
     let(:payment_method) do
-      pm = create(:bogus_payment_method)
+      pm = Spree::Gateway::Bogus.create!(name: 'Credit Card 2')
       pm.set_preference(:dummy_secret_key, 'sk_live_super_secret_value')
       pm.set_preference(:dummy_key, 'pk_live_visible_key')
       pm.save!
@@ -48,13 +48,13 @@ RSpec.describe Spree::Api::V3::Admin::PaymentMethodSerializer do
 
   describe 'third_party' do
     it 'is true for a gateway backed by an external provider' do
-      payload = described_class.new(create(:bogus_payment_method), params: base_params).to_h
+      payload = described_class.new(Spree::Gateway::Bogus.create!(name: 'Credit Card 3'), params: base_params).to_h
 
       expect(payload['third_party']).to be(true)
     end
 
     it 'is false for a method the store handles itself' do
-      payload = described_class.new(create(:check_payment_method), params: base_params).to_h
+      payload = described_class.new(Spree::PaymentMethod::Check.create!(name: 'Check 2'), params: base_params).to_h
 
       expect(payload['third_party']).to be(false)
     end

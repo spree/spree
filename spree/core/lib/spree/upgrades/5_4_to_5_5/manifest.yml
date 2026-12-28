@@ -24,10 +24,11 @@ steps:
     name: "Migrate legacy variant-pinned images to product-level media"
     task: "spree:media:migrate_master_images_to_product_media"
     notes: |
-      Enqueues one `Spree::Images::MigrateProductMediaJob` per product onto
-      the `images` queue — confirm your job runner is processing that queue.
-      Storefront keeps working while jobs drain (old assets stay variant-pinned
-      until each job finishes). For large catalogs, tune with BATCH_SIZE=1000.
+      Runs `Spree::Images::MigrateProductMediaJob` inline for every product
+      with variant-pinned images, so no job runner is needed and every image
+      has moved before the step finishes. A product whose images fail to move
+      is named with its error and the step stops. For large catalogs, tune
+      with BATCH_SIZE=1000.
 
   - id: channels
     name: "Run the Channels upgrade (creates default channels, publications, order channel ids)"

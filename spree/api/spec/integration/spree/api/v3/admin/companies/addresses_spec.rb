@@ -6,8 +6,20 @@ RSpec.describe 'Admin Company Addresses API', type: :request, swagger_doc: 'api-
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
-  let!(:company) { create(:company, store: store) }
-  let!(:address) { create(:company_address, owner: company, label: 'Head office') }
+  let!(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
+  let!(:address) do
+    Spree::Address.create!(
+      address1: '1 Lovely Street',
+      city: 'New York',
+      country_code: 'US',
+      state_code: 'NY',
+      postal_code: '10118',
+      company: 'Company',
+      phone: '555-555-0199',
+      owner: company,
+      label: 'Head office'
+    )
+  end
 
   path '/api/v3/admin/companies/{company_id}/addresses' do
     let(:company_id) { company.prefixed_id }

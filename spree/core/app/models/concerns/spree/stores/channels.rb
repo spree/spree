@@ -22,8 +22,10 @@ module Spree
       def ensure_default_channel
         return if default_channel
 
+        # Not through +channels+: the new store's save would save the channel
+        # again, outside the block, and announce it.
         Spree::Events.disable do
-          channels.create!(name: 'Online Store', code: Spree::Channel::DEFAULT_CODE)
+          Spree::Channel.create!(store: self, name: 'Online Store', code: Spree::Channel::DEFAULT_CODE)
         end
       end
     end

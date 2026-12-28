@@ -2,11 +2,11 @@ module Spree
   module Api
     module V3
       module Store
-        # A company node, self-served by its members. Authorization is
-        # standing plus the storefront access policy — never CanCanCan, never
-        # roles: OSS lets any member act within their subtree, and Enterprise
-        # narrows through the policy class
-        # (docs/plans/6.0-b2b-companies-and-catalogs.md).
+        # A company node, self-served by its members. The list holds every
+        # node the caller has standing over, divisions below their own
+        # companies included; reading and editing one needs the profile keys
+        # of their company role, through the storefront access policy
+        # (docs/plans/6.2-company-member-roles.md).
         class CompaniesController < ResourceController
           prepend_before_action :require_authentication!
 
@@ -16,8 +16,6 @@ module Spree
 
           # PATCH /api/v3/store/companies/:id
           def update
-            authorize_storefront_write!(@resource)
-
             if @resource.update(permitted_params)
               render json: serialize_resource(@resource)
             else
@@ -26,6 +24,14 @@ module Spree
           end
 
           protected
+
+          def authorize_resource!(resource = @resource, action = action_name.to_sym)
+            action == :show ? authorize_storefront_read!(resource) : authorize_storefront_write!(resource)
+          end
+
+          def collection_includes
+            [:parent]
+          end
 
           def model_class
             Spree::Company

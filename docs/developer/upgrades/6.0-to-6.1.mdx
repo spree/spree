@@ -246,6 +246,8 @@ A channel created after the upgrade starts with none. Publish them from the chan
 
 `category.published`, `category.unpublished`, `collection.published` and `collection.unpublished` are new events. They are sent when a record becomes visible on a channel or stops being visible there, so a publication scheduled for next week sends `published` next week. Publishing in bulk (`add_products`, `bulk_add_to_channels`, the create workflows) sends them from a background job. Products gain `product.published` and `product.unpublished` on the same terms.
 
+Categories and collections now also announce their own lifecycle: `category.created`, `category.updated`, `category.deleted`, `collection.created`, `collection.updated` and `collection.deleted`. Adding a product to a collection doesn't send `collection.updated`; it sends `product_collection.created`.
+
 The Store API also stops filtering products by a hidden category: `q[in_category]` and `q[in_categories]` skip categories that are not published on the channel, a product's `categories` leave them out, and conditions on the `categories` association (`q[categories_name_cont]` and similar) match only the categories the channel shows.
 
 ### Publications are saved with the record
@@ -446,6 +448,12 @@ Saving a shipping address in a country the cart's market does not sell to now fa
 - **An integration that creates orders through the Admin API** must create each order in the market that sells to its shipping country (`market_id`). Completing a draft order with a shipping address outside its market is refused.
 
 See [Shipping addresses stay inside the market](/developer/core-concepts/markets#shipping-addresses-stay-inside-the-market).
+
+### A cart asks the tax provider once per change
+
+Adding, changing or removing items now asks the tax provider once, after delivery and promotions are settled. In 6.0 a new line was quoted on its own, and a cart change asked again before delivery was rebuilt. Adding 80 items in one request used to send Stripe Tax or Avalara more than 80 tax requests. It now sends one quote: a single request to Avalara, and one per warehouse to Stripe Tax. The tax and totals are the same.
+
+If your application replaces `Spree.cart_recalculate_totals_workflow`, it now runs once per cart change, after delivery and promotions, instead of before and after them. A custom delivery rate calculator or promotion rule that read the cart's `total` or tax to decide sees the previous change's figures. Read the package or the cart's `item_total` instead.
 
 ### An order's market, channel and currency are set when it is created
 

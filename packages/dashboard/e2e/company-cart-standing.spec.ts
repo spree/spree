@@ -18,38 +18,42 @@ function bootstrapCart(stamp: number, named: boolean) {
   return JSON.parse(
     runRailsBootstrap(
       `
-      require 'factory_bot'
-      require 'spree/testing_support/factories'
       require 'spree/api/testing_support/v3/base'
       Spree::Events.disable!
-      include FactoryBot::Syntax::Methods
-      store = create(:store, name: 'ZZ Company standing ${stamp}')
+      store = Spree::Store.create!(name: 'ZZ Company standing ${stamp}', code: 'standing-${stamp}', url: 'www.example.com',
+                                   mail_from_address: 'no-reply@example.com', default_currency: 'USD')
       admin = Spree.admin_user_class.first!
       store.add_user(admin, Spree::Role.default_admin_role(store))
       Spree::Current.store = store
-      create(:stock_location, store: store)
-      create(:delivery_method, store: store)
-      method = create(:check_payment_method, store: store)
-      customer = create(:customer)
-      company = create(:company, store: store)
-      membership = create(:company_membership, company: company, customer: customer)
-      product = create(:product, store: store, name: 'Standing check ${stamp}', price: 50, sku: 'STANDING-${stamp}')
-      price_list = create(:price_list, store: store, status: 'active')
-      create(:price, variant: product.default_variant, currency: store.default_currency, amount: 5, price_list: price_list)
-      create(:catalog_assignment, catalog: create(:catalog, store: store, price_list: price_list), assignable: company)
-      cart = create(:cart_ready_for_delivery, store: store, line_items_count: 0, customer: customer, email: customer.email)
+      store.stock_locations.create!(name: 'Warehouse', country_code: 'US', state_code: 'NY',
+                                    backorderable_default: true, propagate_all_variants: true)
+      Spree::DeliveryMethod.create!(store: store, name: 'UPS Ground', calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10))
+      method = Spree::PaymentMethod::Check.create!(store: store, name: 'Check')
+      customer = Spree.customer_class.create!(store: store, email: 'standing-${stamp}@example.com', password: 'secret123')
+      company = Spree::Company.create!(store: store, name: 'Acme ${stamp}')
+      membership = Spree::CompanyMembership.create!(company: company, customer: customer)
+      product = Spree::Product.create!(store: store, channels: [store.default_channel], name: 'Standing check ${stamp}', sku: 'STANDING-${stamp}', status: 'active',
+                                       prices: [{ currency: 'USD', amount: 50 }])
+      price_list = Spree::PriceList.create!(store: store, name: 'Wholesale', status: 'active')
+      Spree::Price.create!(variant: product.default_variant, currency: store.default_currency, amount: 5, price_list: price_list)
+      catalog = Spree::Catalog.create!(store: store, name: 'Wholesale', active: true, price_list: price_list)
+      Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
+      address = { first_name: 'John', last_name: 'Doe', address1: '10 Lovely Street', city: 'New York',
+                  country_code: 'US', state_code: 'NY', postal_code: '10118', phone: '555-555-0199' }
+      cart = Spree::Cart.create!(store: store, currency: 'USD', customer: customer, email: customer.email,
+                                 ship_address: Spree::Address.new(address), bill_address: Spree::Address.new(address))
       cart.update!(company: company) if ${named}
-      line = create(:line_item, cart: cart, order: nil, variant: product.default_variant)
+      line = cart.line_items.create!(variant: product.default_variant, quantity: 1, price: 50, currency: 'USD')
       line.update_columns(price: 50)
       cart.rebuild_fulfillments!
       cart.set_fulfillments_cost
       cart.recalculate_totals!
-      create(:payment, cart: cart, order: nil, payment_method: method, source: nil, amount: cart.reload.total)
+      cart.payments.create!(payment_method: method, amount: cart.reload.total)
       line.update_columns(price: 5, price_list_id: price_list.id)
       cart.recalculate_totals!
       membership.destroy!
-      create(:company_membership, company: create(:company, store: store), customer: customer) if ${named}
-      key = create(:api_key, :publishable, store: store)
+      Spree::CompanyMembership.create!(company: Spree::Company.create!(store: store, name: 'Next employer'), customer: customer) if ${named}
+      key = Spree::ApiKey.create!(store: store, name: 'Storefront', key_type: 'publishable', server_side: false)
       puts({store: store.prefixed_id, cart: cart.prefixed_id, key: key.plaintext_token, method: method.prefixed_id,
             jwt: Spree::Api::V3::TestingSupport.generate_jwt(customer)}.to_json)
     `,

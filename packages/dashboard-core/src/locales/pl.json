@@ -359,8 +359,10 @@
           "tab": "Tabulator"
         },
         "description": "Prześlij plik CSV. W następnym kroku dopasujesz jego kolumny do pól.",
+        "download_example": "Pobierz przykładowy plik CSV",
         "download_template": "Pobierz szablon CSV",
         "drop_label": "Upuść plik CSV tutaj lub kliknij, aby przeglądać",
+        "example_failed": "Pobieranie przykładu nie powiodło się: {{message}}",
         "failed": "Import nie powiódł się: {{message}}",
         "submit": "Kontynuuj",
         "template_failed": "Pobieranie szablonu nie powiodło się: {{message}}",

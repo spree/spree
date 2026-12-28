@@ -104,15 +104,15 @@ paths:
                 user:
                   id: adm_UkLWZg9DAJ
                   email: seller@example.com
-                  first_name: Jan
-                  last_name: Cummerata
-                  full_name: Jan Cummerata
+                  first_name: Sam
+                  last_name: Seller
+                  full_name: Sam Seller
                   created_at: '2026-01-15T12:00:00.000Z'
                   avatar_url:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 10
+                  name: Acme Outlet
                   status: approved
               schema:
                 "$ref": "#/components/schemas/AuthResponse"
@@ -169,15 +169,15 @@ paths:
                 user:
                   id: adm_UkLWZg9DAJ
                   email: seller@example.com
-                  first_name: Magdalen
-                  last_name: Hayes
-                  full_name: Magdalen Hayes
+                  first_name: Sam
+                  last_name: Seller
+                  full_name: Sam Seller
                   created_at: '2026-01-15T12:00:00.000Z'
                   avatar_url:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 12
+                  name: Acme Outlet
                   status: approved
               schema:
                 "$ref": "#/components/schemas/AuthResponse"
@@ -301,11 +301,11 @@ paths:
                 expires_at: '2026-01-29T12:00:00.000Z'
                 accepted_at:
                 status: pending
-                inviter_email: cathy@framioreilly.co.uk
+                inviter_email: owner@acme.test
                 invitee_exists: false
                 seller:
                   id: sel_UkLWZg9DAJ
-                  name: Seller 82
+                  name: Acme Outlet
               schema:
                 "$ref": "#/components/schemas/Invitation"
         '404':
@@ -385,7 +385,7 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 84
+                  name: Acme Outlet
                   status: approved
               schema:
                 "$ref": "#/components/schemas/AuthResponse"
@@ -501,19 +501,19 @@ paths:
           content:
             application/json:
               example:
-                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoxLCJ1c2VyX3R5cGUiOiJhZG1pbiIsImp0aSI6ImJjMDM3NTNhLTEzN2MtNGM1Zi1hMzM2LWUzMjBlZTNiMjQ5YyIsImlzcyI6InNwcmVlIiwiYXVkIjoic2VsbGVyX2FwaSIsImV4cCI6MTc2ODQ3ODcwMH0.EASrzbGpJVyAl10SJyzs8na68Wmvedkm7G66wTBq_0k
+                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoxLCJ1c2VyX3R5cGUiOiJhZG1pbiIsImp0aSI6ImJjMDM3NTNhLTEzN2MtNGM1Zi1hMzM2LWUzMjBlZTNiMjQ5YyIsImlzcyI6InNwcmVlIiwiYXVkIjoic2VsbGVyX2FwaSIsInB3diI6IjIwMjYtMDEtMTVUMTI6MDA6MDAuMDAwMDAwWiIsImV4cCI6MTc2ODQ3ODcwMH0.Cgi1Esxb7-X-RMH7UDJCkRot7h_1-Qq24o5dSFiXcdY
                 user:
                   id: adm_UkLWZg9DAJ
-                  email: lon@veum.us
-                  first_name: Ariana
-                  last_name: Wiza
-                  full_name: Ariana Wiza
+                  email: seller-staff@example.com
+                  first_name: Sam
+                  last_name: Seller
+                  full_name: Sam Seller
                   created_at: '2026-01-15T12:00:00.000Z'
                   avatar_url:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 166
+                  name: Acme Outlet
                   status: approved
               schema:
                 "$ref": "#/components/schemas/AuthResponse"
@@ -579,17 +579,17 @@ paths:
               example:
                 user:
                   id: adm_UkLWZg9DAJ
-                  email: johnny_feest@hodkiewicz.ca
-                  first_name: Nadia
-                  last_name: Effertz
-                  full_name: Nadia Effertz
+                  email: seller-staff@example.com
+                  first_name: Sam
+                  last_name: Seller
+                  full_name: Sam Seller
                   created_at: '2026-01-15T12:00:00.000Z'
                   avatar_url:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 119
-                  slug: seller-119
+                  name: Acme Outlet
+                  slug: acme-outlet
                   status: approved
                 store:
                   id: store_UkLWZg9DAJ
@@ -889,7 +889,7 @@ paths:
               example:
                 user:
                   id: adm_UkLWZg9DAJ
-                  email: kala@rosenbaummoen.info
+                  email: seller-staff@example.com
                   first_name: Ada
                   last_name: Lovelace
                   full_name: Ada Lovelace
@@ -898,8 +898,8 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 121
-                  slug: seller-121
+                  name: Acme Outlet
+                  slug: acme-outlet
                   status: approved
                 store:
                   id: store_UkLWZg9DAJ
@@ -1053,7 +1053,7 @@ paths:
                   number: CLM1001
                   status: open
                   resolution:
-                  order_id: or_UkLWZg9DAJ
+                  order_id: or_5l0vKiQZnC
                   reason_id:
                   refund_total: '0.00'
                   approved_at:
@@ -1126,7 +1126,7 @@ paths:
                 number: CLM1001
                 status: open
                 resolution:
-                order_id: or_UkLWZg9DAJ
+                order_id: or_5l0vKiQZnC
                 reason_id:
                 refund_total: '0.00'
                 approved_at:
@@ -1195,7 +1195,7 @@ paths:
                 number: CLM1001
                 status: open
                 resolution:
-                order_id: or_UkLWZg9DAJ
+                order_id: or_5l0vKiQZnC
                 reason_id:
                 refund_total: '0.00'
                 approved_at:
@@ -1255,7 +1255,7 @@ paths:
                 number: CLM1001
                 status: approved
                 resolution:
-                order_id: or_UkLWZg9DAJ
+                order_id: or_5l0vKiQZnC
                 reason_id:
                 refund_total: '0.00'
                 approved_at: '2026-01-15T12:00:00Z'
@@ -1323,7 +1323,7 @@ paths:
                 number: CLM1001
                 status: resolved
                 resolution: refund
-                order_id: or_UkLWZg9DAJ
+                order_id: or_5l0vKiQZnC
                 reason_id:
                 refund_total: '0.00'
                 approved_at: '2026-01-15T12:00:00Z'
@@ -1391,7 +1391,7 @@ paths:
                 number: CLM1001
                 status: denied
                 resolution:
-                order_id: or_UkLWZg9DAJ
+                order_id: or_5l0vKiQZnC
                 reason_id:
                 refund_total: '0.00'
                 approved_at:
@@ -1458,7 +1458,7 @@ paths:
                 number: CLM1001
                 status: canceled
                 resolution:
-                order_id: or_UkLWZg9DAJ
+                order_id: or_5l0vKiQZnC
                 reason_id:
                 refund_total: '0.00'
                 approved_at:
@@ -1867,7 +1867,7 @@ paths:
                     name: Entre Ríos
                   - abbr: P
                     name: Formosa
-                  - abbr: "Y"
+                  - abbr: Y
                     name: Jujuy
                   - abbr: L
                     name: La Pampa
@@ -1875,7 +1875,7 @@ paths:
                     name: La Rioja
                   - abbr: M
                     name: Mendoza
-                  - abbr: "N"
+                  - abbr: N
                     name: Misiones
                   - abbr: Q
                     name: Neuquén
@@ -2635,7 +2635,7 @@ paths:
                     name: La Paz
                   - abbr: O
                     name: Oruro
-                  - abbr: "N"
+                  - abbr: N
                     name: Pando
                   - abbr: P
                     name: Potosí
@@ -4000,11 +4000,11 @@ paths:
                     name: Manabí
                   - abbr: S
                     name: Morona-Santiago
-                  - abbr: "N"
+                  - abbr: N
                     name: Napo
                   - abbr: D
                     name: Orellana
-                  - abbr: "Y"
+                  - abbr: Y
                     name: Pastaza
                   - abbr: P
                     name: Pichincha
@@ -4529,7 +4529,7 @@ paths:
                     name: Naitasiri
                   - abbr: '10'
                     name: Namosi
-                  - abbr: "N"
+                  - abbr: N
                     name: Northern
                   - abbr: '11'
                     name: Ra
@@ -5413,7 +5413,7 @@ paths:
                     name: Lower River
                   - abbr: M
                     name: MacCarthy Island
-                  - abbr: "N"
+                  - abbr: N
                     name: North Bank
                   - abbr: U
                     name: Upper River
@@ -5496,7 +5496,7 @@ paths:
                     name: Région de Labé
                   - abbr: M
                     name: Région de Mamou
-                  - abbr: "N"
+                  - abbr: N
                     name: Région de Nzérékoré
                   - abbr: SI
                     name: Siguiri
@@ -5642,7 +5642,7 @@ paths:
                     name: Gabú
                   - abbr: L
                     name: Leste
-                  - abbr: "N"
+                  - abbr: N
                     name: Norte
                   - abbr: OI
                     name: Oio
@@ -6951,13 +6951,13 @@ paths:
                     name: Chü
                   - abbr: J
                     name: Jalal-Abad
-                  - abbr: "N"
+                  - abbr: N
                     name: Naryn
                   - abbr: O
                     name: Osh
                   - abbr: T
                     name: Talas
-                  - abbr: "Y"
+                  - abbr: Y
                     name: Ysyk-Köl
                   - abbr: GO
                     name: Ош
@@ -7045,7 +7045,7 @@ paths:
                   states:
                   - abbr: '01'
                     name: Christ Church Nichola Town
-                  - abbr: "N"
+                  - abbr: N
                     name: Nevis
                   - abbr: '02'
                     name: Saint Anne Sandy Point
@@ -8807,7 +8807,7 @@ paths:
                     name: Nkhata Bay
                   - abbr: NK
                     name: Nkhotakota
-                  - abbr: "N"
+                  - abbr: N
                     name: Northern
                   - abbr: NS
                     name: Nsanje
@@ -8950,7 +8950,7 @@ paths:
                     name: Maputo
                   - abbr: MPM
                     name: Maputo City
-                  - abbr: "N"
+                  - abbr: N
                     name: Nampula
                   - abbr: A
                     name: Niassa
@@ -10489,7 +10489,7 @@ paths:
                     name: Gotlands län
                   - abbr: X
                     name: Gävleborgs län
-                  - abbr: "N"
+                  - abbr: N
                     name: Hallands län
                   - abbr: Z
                     name: Jämtlands län
@@ -10513,7 +10513,7 @@ paths:
                     name: Värmlands län
                   - abbr: AC
                     name: Västerbottens län
-                  - abbr: "Y"
+                  - abbr: Y
                     name: Västernorrlands län
                   - abbr: U
                     name: Västmanlands län
@@ -11013,7 +11013,7 @@ paths:
                     name: Eastern
                   - abbr: NW
                     name: North Western
-                  - abbr: "N"
+                  - abbr: N
                     name: Northern
                   - abbr: S
                     name: Southern
@@ -12264,7 +12264,7 @@ paths:
                     name: Nebbi
                   - abbr: '231'
                     name: Ngora
-                  - abbr: "N"
+                  - abbr: N
                     name: Northern
                   - abbr: '424'
                     name: Ntoroko
@@ -12550,7 +12550,7 @@ paths:
                     name: Carabobo
                   - abbr: H
                     name: Cojedes
-                  - abbr: "Y"
+                  - abbr: Y
                     name: Delta Amacuro
                   - abbr: W
                     name: Dependencias Federales
@@ -12564,7 +12564,7 @@ paths:
                     name: Lara
                   - abbr: M
                     name: Miranda
-                  - abbr: "N"
+                  - abbr: N
                     name: Monagas
                   - abbr: L
                     name: Mérida
@@ -13026,7 +13026,7 @@ paths:
                 data:
                 - id: dm_UkLWZg9DAJ
                   name: My courier
-                  code: UPS_GROUND_182
+                  code:
                   estimated_transit_business_days_min:
                   estimated_transit_business_days_max:
                   digital: false
@@ -13049,7 +13049,7 @@ paths:
                       currency: USD
                 - id: dm_gbHJdmfrXB
                   name: Marketplace post
-                  code: UPS_GROUND_183
+                  code:
                   estimated_transit_business_days_min:
                   estimated_transit_business_days_max:
                   digital: false
@@ -13222,7 +13222,7 @@ paths:
               example:
                 id: dm_UkLWZg9DAJ
                 name: My courier
-                code: UPS_GROUND_188
+                code:
                 estimated_transit_business_days_min:
                 estimated_transit_business_days_max:
                 digital: false
@@ -13281,7 +13281,7 @@ paths:
               example:
                 id: dm_UkLWZg9DAJ
                 name: My express courier
-                code: UPS_GROUND_190
+                code:
                 estimated_transit_business_days_min:
                 estimated_transit_business_days_max:
                 digital: false
@@ -13872,8 +13872,7 @@ paths:
                 data:
                 - id: dz_UkLWZg9DAJ
                   name: Domestic
-                  description: Maxime illum debitis veritatis porro accusantium laudantium
-                    omnis.
+                  description:
                   delivery_profile_id: fp_gbHJdmfrXB
                 meta:
                   page: 1
@@ -14289,10 +14288,10 @@ paths:
                   settled_amount: '42.00'
                   settled_currency: USD
                   converted: false
-                  order_id: or_UkLWZg9DAJ
+                  order_id: or_xijetLmoCp
                   payout_id:
                   reversed_from_id:
-                  order_number: R1001
+                  order_number: R031596435
                   provider: system
                 meta:
                   page: 1
@@ -14370,10 +14369,10 @@ paths:
                 settled_amount: '42.00'
                 settled_currency: USD
                 converted: false
-                order_id: or_UkLWZg9DAJ
+                order_id: or_xijetLmoCp
                 payout_id:
                 reversed_from_id:
-                order_number: R1001
+                order_number: R031596435
                 provider: system
               schema:
                 "$ref": "#/components/schemas/Transfer"
@@ -14472,7 +14471,7 @@ paths:
                 - id: exch_UkLWZg9DAJ
                   number: EX1001
                   status: requested
-                  order_id: or_UkLWZg9DAJ
+                  order_id: or_5l0vKiQZnC
                   reason_id:
                   price_difference: '9.99'
                   approved_at:
@@ -14480,7 +14479,7 @@ paths:
                   fulfilled_at:
                   canceled_at:
                   memo:
-                  stock_location_id: sloc_UkLWZg9DAJ
+                  stock_location_id: sloc_xrEzu6oCpe
                 meta:
                   page: 1
                   limit: 25
@@ -14547,7 +14546,7 @@ paths:
                 id: exch_UkLWZg9DAJ
                 number: EX1001
                 status: requested
-                order_id: or_UkLWZg9DAJ
+                order_id: or_5l0vKiQZnC
                 reason_id:
                 price_difference: '9.99'
                 approved_at:
@@ -14555,7 +14554,7 @@ paths:
                 fulfilled_at:
                 canceled_at:
                 memo:
-                stock_location_id: sloc_UkLWZg9DAJ
+                stock_location_id: sloc_xrEzu6oCpe
               schema:
                 "$ref": "#/components/schemas/Exchange"
       requestBody:
@@ -14616,7 +14615,7 @@ paths:
                 id: exch_UkLWZg9DAJ
                 number: EX1001
                 status: requested
-                order_id: or_UkLWZg9DAJ
+                order_id: or_5l0vKiQZnC
                 reason_id:
                 price_difference: '9.99'
                 approved_at:
@@ -14624,7 +14623,7 @@ paths:
                 fulfilled_at:
                 canceled_at:
                 memo:
-                stock_location_id: sloc_UkLWZg9DAJ
+                stock_location_id: sloc_xrEzu6oCpe
               schema:
                 "$ref": "#/components/schemas/Exchange"
   "/api/v3/seller/orders/{order_id}/exchanges/{id}/approve":
@@ -14677,7 +14676,7 @@ paths:
                 id: exch_UkLWZg9DAJ
                 number: EX1001
                 status: approved
-                order_id: or_UkLWZg9DAJ
+                order_id: or_5l0vKiQZnC
                 reason_id:
                 price_difference: '9.99'
                 approved_at: '2026-01-15T12:00:00Z'
@@ -14685,7 +14684,7 @@ paths:
                 fulfilled_at:
                 canceled_at:
                 memo:
-                stock_location_id: sloc_UkLWZg9DAJ
+                stock_location_id: sloc_xrEzu6oCpe
               schema:
                 "$ref": "#/components/schemas/Exchange"
   "/api/v3/seller/orders/{order_id}/exchanges/{id}/receive":
@@ -14741,7 +14740,7 @@ paths:
                 id: exch_UkLWZg9DAJ
                 number: EX1001
                 status: received
-                order_id: or_UkLWZg9DAJ
+                order_id: or_5l0vKiQZnC
                 reason_id:
                 price_difference: '9.99'
                 approved_at: '2026-01-15T12:00:00Z'
@@ -14749,7 +14748,7 @@ paths:
                 fulfilled_at:
                 canceled_at:
                 memo:
-                stock_location_id: sloc_UkLWZg9DAJ
+                stock_location_id: sloc_xrEzu6oCpe
               schema:
                 "$ref": "#/components/schemas/Exchange"
       requestBody:
@@ -14808,7 +14807,7 @@ paths:
                 id: exch_UkLWZg9DAJ
                 number: EX1001
                 status: fulfilled
-                order_id: or_UkLWZg9DAJ
+                order_id: or_5l0vKiQZnC
                 reason_id:
                 price_difference: '9.99'
                 approved_at: '2026-01-15T12:00:00Z'
@@ -14816,7 +14815,7 @@ paths:
                 fulfilled_at: '2026-01-15T12:00:00Z'
                 canceled_at:
                 memo:
-                stock_location_id: sloc_UkLWZg9DAJ
+                stock_location_id: sloc_xrEzu6oCpe
               schema:
                 "$ref": "#/components/schemas/Exchange"
       requestBody:
@@ -14875,7 +14874,7 @@ paths:
                 id: exch_UkLWZg9DAJ
                 number: EX1001
                 status: canceled
-                order_id: or_UkLWZg9DAJ
+                order_id: or_5l0vKiQZnC
                 reason_id:
                 price_difference: '9.99'
                 approved_at:
@@ -14883,7 +14882,7 @@ paths:
                 fulfilled_at:
                 canceled_at: '2026-01-15T12:00:00Z'
                 memo: Customer kept the original
-                stock_location_id: sloc_UkLWZg9DAJ
+                stock_location_id: sloc_xrEzu6oCpe
               schema:
                 "$ref": "#/components/schemas/Exchange"
       requestBody:
@@ -14944,7 +14943,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 type: orders
-                user_id: adm_UkLWZg9DAJ
+                user_id: adm_VjwacvXmZF
                 done: false
                 filename:
                 byte_size:
@@ -15017,7 +15016,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 type: orders
-                user_id: adm_UkLWZg9DAJ
+                user_id: adm_VjwacvXmZF
                 done: false
                 filename:
                 byte_size:
@@ -15272,8 +15271,8 @@ paths:
             application/json:
               example:
                 data:
-                - id: ful_UkLWZg9DAJ
-                  number: R1001-F1
+                - id: ful_Dz91IB9Psx
+                  number: R123456789-F1
                   status: unfulfilled
                   tracking: U10000
                   tracking_url:
@@ -15282,21 +15281,21 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 193
-                  stock_location_name: Vernie Lehner
-                  stock_location_id: sloc_UkLWZg9DAJ
+                  delivery_method_name: UPS
+                  stock_location_name: Warehouse
+                  stock_location_id: sloc_xrEzu6oCpe
                   fulfillment_items:
-                  - id: fi_UkLWZg9DAJ
+                  - id: fi_Dz91IB9Psx
                     quantity: 1
-                    line_item_id: li_UkLWZg9DAJ
-                    variant_id: variant_UkLWZg9DAJ
-                    name: Product 3409315
-                    sku: SKU-429
+                    line_item_id: li_Dz91IB9Psx
+                    variant_id: variant_IZ3FTGvBlc
+                    name: Denim Shirt
+                    sku: DENIM-SHIRT
                     options_text: ''
-                  selected_delivery_rate_id: dr_gbHJdmfrXB
+                  selected_delivery_rate_id: dr_Dz91IB9Psx
                   delivery_rates:
-                  - id: dr_gbHJdmfrXB
-                    name: UPS Ground 193
+                  - id: dr_Dz91IB9Psx
+                    name: UPS
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -15305,7 +15304,7 @@ paths:
                     estimated_delivery_date:
                     unpriced: false
                   deliveries:
-                  - id: dlv_UkLWZg9DAJ
+                  - id: dlv_Dz91IB9Psx
                     tracking_number: U10000
                     carrier:
                     carrier_name:
@@ -15397,8 +15396,8 @@ paths:
           content:
             application/json:
               example:
-                id: ful_UkLWZg9DAJ
-                number: R1001-F1
+                id: ful_Dz91IB9Psx
+                number: R123456789-F1
                 status: fulfilled
                 tracking: TRACK-1
                 tracking_url:
@@ -15407,21 +15406,21 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 fulfillment_type: shipping
-                delivery_method_name: UPS Ground 194
-                stock_location_name: Mirta Herman
-                stock_location_id: sloc_UkLWZg9DAJ
+                delivery_method_name: UPS
+                stock_location_name: Warehouse
+                stock_location_id: sloc_xrEzu6oCpe
                 fulfillment_items:
-                - id: fi_UkLWZg9DAJ
+                - id: fi_Dz91IB9Psx
                   quantity: 1
-                  line_item_id: li_UkLWZg9DAJ
-                  variant_id: variant_UkLWZg9DAJ
-                  name: Product 341961
-                  sku: SKU-430
+                  line_item_id: li_Dz91IB9Psx
+                  variant_id: variant_IZ3FTGvBlc
+                  name: Denim Shirt
+                  sku: DENIM-SHIRT
                   options_text: ''
-                selected_delivery_rate_id: dr_gbHJdmfrXB
+                selected_delivery_rate_id: dr_Dz91IB9Psx
                 delivery_rates:
-                - id: dr_gbHJdmfrXB
-                  name: UPS Ground 194
+                - id: dr_Dz91IB9Psx
+                  name: UPS
                   selected: true
                   cost: '10.00'
                   total: '10.00'
@@ -15430,7 +15429,7 @@ paths:
                   estimated_delivery_date:
                   unpriced: false
                 deliveries:
-                - id: dlv_UkLWZg9DAJ
+                - id: dlv_Dz91IB9Psx
                   tracking_number: TRACK-1
                   carrier:
                   carrier_name:
@@ -15497,8 +15496,8 @@ paths:
           content:
             application/json:
               example:
-                id: ful_UkLWZg9DAJ
-                number: R1001-F1
+                id: ful_Dz91IB9Psx
+                number: R123456789-F1
                 status: unfulfilled
                 tracking: U10000
                 tracking_url:
@@ -15507,21 +15506,21 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 fulfillment_type: shipping
-                delivery_method_name: UPS Ground 195
-                stock_location_name: Melony Block
-                stock_location_id: sloc_UkLWZg9DAJ
+                delivery_method_name: UPS
+                stock_location_name: Warehouse
+                stock_location_id: sloc_xrEzu6oCpe
                 fulfillment_items:
-                - id: fi_UkLWZg9DAJ
+                - id: fi_Dz91IB9Psx
                   quantity: 1
-                  line_item_id: li_UkLWZg9DAJ
-                  variant_id: variant_UkLWZg9DAJ
-                  name: Product 3422065
-                  sku: SKU-431
+                  line_item_id: li_Dz91IB9Psx
+                  variant_id: variant_IZ3FTGvBlc
+                  name: Denim Shirt
+                  sku: DENIM-SHIRT
                   options_text: ''
-                selected_delivery_rate_id: dr_gbHJdmfrXB
+                selected_delivery_rate_id: dr_Dz91IB9Psx
                 delivery_rates:
-                - id: dr_gbHJdmfrXB
-                  name: UPS Ground 195
+                - id: dr_Dz91IB9Psx
+                  name: UPS
                   selected: true
                   cost: '10.00'
                   total: '10.00'
@@ -15530,7 +15529,7 @@ paths:
                   estimated_delivery_date:
                   unpriced: false
                 deliveries:
-                - id: dlv_UkLWZg9DAJ
+                - id: dlv_Dz91IB9Psx
                   tracking_number: U10000
                   carrier:
                   carrier_name:
@@ -15585,8 +15584,8 @@ paths:
           content:
             application/json:
               example:
-                id: ful_UkLWZg9DAJ
-                number: R1001-F1
+                id: ful_Dz91IB9Psx
+                number: R123456789-F1
                 status: unfulfilled
                 tracking: TRACK-2
                 tracking_url: https://www.ups.com/track?tracknum=TRACK-2
@@ -15595,21 +15594,21 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 fulfillment_type: shipping
-                delivery_method_name: UPS Ground 196
-                stock_location_name: Eugena Schultz
-                stock_location_id: sloc_UkLWZg9DAJ
+                delivery_method_name: UPS
+                stock_location_name: Warehouse
+                stock_location_id: sloc_xrEzu6oCpe
                 fulfillment_items:
-                - id: fi_UkLWZg9DAJ
+                - id: fi_Dz91IB9Psx
                   quantity: 1
-                  line_item_id: li_UkLWZg9DAJ
-                  variant_id: variant_UkLWZg9DAJ
-                  name: Product 3433170
-                  sku: SKU-432
+                  line_item_id: li_Dz91IB9Psx
+                  variant_id: variant_IZ3FTGvBlc
+                  name: Denim Shirt
+                  sku: DENIM-SHIRT
                   options_text: ''
-                selected_delivery_rate_id: dr_gbHJdmfrXB
+                selected_delivery_rate_id: dr_Dz91IB9Psx
                 delivery_rates:
-                - id: dr_gbHJdmfrXB
-                  name: UPS Ground 196
+                - id: dr_Dz91IB9Psx
+                  name: UPS
                   selected: true
                   cost: '10.00'
                   total: '10.00'
@@ -15618,7 +15617,7 @@ paths:
                   estimated_delivery_date:
                   unpriced: false
                 deliveries:
-                - id: dlv_UkLWZg9DAJ
+                - id: dlv_Dz91IB9Psx
                   tracking_number: TRACK-2
                   carrier: ups
                   carrier_name: UPS
@@ -15687,8 +15686,8 @@ paths:
           content:
             application/json:
               example:
-                id: ful_UkLWZg9DAJ
-                number: R1001-F1
+                id: ful_Dz91IB9Psx
+                number: R123456789-F1
                 status: canceled
                 tracking: U10000
                 tracking_url:
@@ -15697,21 +15696,21 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 fulfillment_type: shipping
-                delivery_method_name: UPS Ground 197
-                stock_location_name: Karyn Moore
-                stock_location_id: sloc_UkLWZg9DAJ
+                delivery_method_name: UPS
+                stock_location_name: Warehouse
+                stock_location_id: sloc_xrEzu6oCpe
                 fulfillment_items:
-                - id: fi_UkLWZg9DAJ
+                - id: fi_Dz91IB9Psx
                   quantity: 1
-                  line_item_id: li_UkLWZg9DAJ
-                  variant_id: variant_UkLWZg9DAJ
-                  name: Product 3447276
-                  sku: SKU-433
+                  line_item_id: li_Dz91IB9Psx
+                  variant_id: variant_IZ3FTGvBlc
+                  name: Denim Shirt
+                  sku: DENIM-SHIRT
                   options_text: ''
-                selected_delivery_rate_id: dr_gbHJdmfrXB
+                selected_delivery_rate_id: dr_Dz91IB9Psx
                 delivery_rates:
-                - id: dr_gbHJdmfrXB
-                  name: UPS Ground 197
+                - id: dr_Dz91IB9Psx
+                  name: UPS
                   selected: true
                   cost: '10.00'
                   total: '10.00'
@@ -15720,7 +15719,7 @@ paths:
                   estimated_delivery_date:
                   unpriced: false
                 deliveries:
-                - id: dlv_UkLWZg9DAJ
+                - id: dlv_Dz91IB9Psx
                   tracking_number: U10000
                   carrier:
                   carrier_name:
@@ -15793,8 +15792,8 @@ paths:
             application/json:
               example:
                 data:
-                - id: ful_UkLWZg9DAJ
-                  number: R1001-F1
+                - id: ful_bn1JQSjZn4
+                  number: R123456789-F1
                   status: unfulfilled
                   tracking: U10000
                   tracking_url:
@@ -15803,21 +15802,21 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 198
-                  stock_location_name: Fred Hand
-                  stock_location_id: sloc_UkLWZg9DAJ
+                  delivery_method_name: UPS
+                  stock_location_name: Warehouse
+                  stock_location_id: sloc_xrEzu6oCpe
                   fulfillment_items:
-                  - id: fi_gbHJdmfrXB
+                  - id: fi_mIe3ikx3nO
                     quantity: 1
-                    line_item_id: li_gbHJdmfrXB
-                    variant_id: variant_gbHJdmfrXB
-                    name: Product 3461765
-                    sku: SKU-435
+                    line_item_id: li_mIe3ikx3nO
+                    variant_id: variant_EOZENmhxLZ
+                    name: Denim Jacket
+                    sku: DENIM-JACKET
                     options_text: ''
-                  selected_delivery_rate_id: dr_EfhxLZ9ck8
+                  selected_delivery_rate_id: dr_voh8JGvmzD
                   delivery_rates:
-                  - id: dr_EfhxLZ9ck8
-                    name: UPS Ground 198
+                  - id: dr_voh8JGvmzD
+                    name: UPS
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -15825,8 +15824,26 @@ paths:
                     service_level:
                     estimated_delivery_date:
                     unpriced: false
+                  - id: dr_2hKql6EY5X
+                    name: FedEx
+                    selected: false
+                    cost: '10.00'
+                    total: '10.00'
+                    carrier:
+                    service_level:
+                    estimated_delivery_date:
+                    unpriced: false
+                  - id: dr_Hb4PQSbVtl
+                    name: DHL
+                    selected: false
+                    cost: '10.00'
+                    total: '10.00'
+                    carrier:
+                    service_level:
+                    estimated_delivery_date:
+                    unpriced: false
                   deliveries:
-                  - id: dlv_UkLWZg9DAJ
+                  - id: dlv_bn1JQSjZn4
                     tracking_number: U10000
                     carrier:
                     carrier_name:
@@ -15839,8 +15856,8 @@ paths:
                     updated_at: '2026-01-15T12:00:00.000Z'
                     shipping_label_id:
                   labels: []
-                - id: ful_gbHJdmfrXB
-                  number: R1001-F2
+                - id: ful_voh8JGvmzD
+                  number: R123456789-F2
                   status: unfulfilled
                   tracking:
                   tracking_url:
@@ -15849,22 +15866,40 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 198
-                  stock_location_name: Fred Hand
-                  stock_location_id: sloc_UkLWZg9DAJ
+                  delivery_method_name: UPS
+                  stock_location_name: Warehouse
+                  stock_location_id: sloc_xrEzu6oCpe
                   fulfillment_items:
-                  - id: fi_EfhxLZ9ck8
+                  - id: fi_6VdlM9LgxZ
                     quantity: 1
-                    line_item_id: li_UkLWZg9DAJ
-                    variant_id: variant_UkLWZg9DAJ
-                    name: Product 3453520
-                    sku: SKU-434
+                    line_item_id: li_UZFFflLWZg
+                    variant_id: variant_uJeLnj2YK1
+                    name: Canvas Tote
+                    sku: CANVAS-TOTE
                     options_text: ''
-                  selected_delivery_rate_id: dr_VqXmZF31wY
+                  selected_delivery_rate_id: dr_eH1lkyV6l8
                   delivery_rates:
-                  - id: dr_VqXmZF31wY
-                    name: UPS Ground 198
+                  - id: dr_eH1lkyV6l8
+                    name: UPS
                     selected: true
+                    cost: '10.00'
+                    total: '10.00'
+                    carrier:
+                    service_level:
+                    estimated_delivery_date:
+                    unpriced: false
+                  - id: dr_seWmUJg8ja
+                    name: FedEx
+                    selected: false
+                    cost: '10.00'
+                    total: '10.00'
+                    carrier:
+                    service_level:
+                    estimated_delivery_date:
+                    unpriced: false
+                  - id: dr_GpHJE35Ucn
+                    name: DHL
+                    selected: false
                     cost: '10.00'
                     total: '10.00'
                     carrier:
@@ -16002,7 +16037,7 @@ paths:
             application/json:
               example:
                 data:
-                - id: dlv_UkLWZg9DAJ
+                - id: dlv_Dz91IB9Psx
                   tracking_number: U10000
                   carrier:
                   carrier_name:
@@ -16078,7 +16113,7 @@ paths:
           content:
             application/json:
               example:
-                id: dlv_gbHJdmfrXB
+                id: dlv_voh8JGvmzD
                 tracking_number: 1Z879E930346834440
                 carrier: ups
                 carrier_name: UPS
@@ -16157,7 +16192,7 @@ paths:
           content:
             application/json:
               example:
-                id: dlv_UkLWZg9DAJ
+                id: dlv_Dz91IB9Psx
                 tracking_number: U10000
                 carrier:
                 carrier_name:
@@ -16211,7 +16246,7 @@ paths:
           content:
             application/json:
               example:
-                id: dlv_UkLWZg9DAJ
+                id: dlv_Dz91IB9Psx
                 tracking_number: CORRECTED-1
                 carrier:
                 carrier_name:
@@ -16375,15 +16410,15 @@ paths:
                   carrier: ups
                   carrier_name: UPS
                   service: Ground
-                  tracking_number: 1Z879E930346830009
+                  tracking_number: 1Z879E930346834440
                   currency: USD
                   format: pdf
-                  external_id: shp_5
+                  external_id: shp_1
                   metadata: {}
                   refunded_at:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
-                  owner_id: ful_UkLWZg9DAJ
+                  owner_id: ful_Dz91IB9Psx
                   owner_type: fulfillment
                   cost: '7.25'
                   integration_id:
@@ -16468,12 +16503,12 @@ paths:
                 refunded_at:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
-                owner_id: ful_UkLWZg9DAJ
+                owner_id: ful_Dz91IB9Psx
                 owner_type: fulfillment
                 cost: '4.20'
                 integration_id:
                 file_pending: false
-                download_url: "/api/v3/seller/orders/or_UkLWZg9DAJ/fulfillments/ful_UkLWZg9DAJ/labels/lbl_UkLWZg9DAJ/download"
+                download_url: "/api/v3/seller/orders/or_Dz91IB9Psx/fulfillments/ful_Dz91IB9Psx/labels/lbl_UkLWZg9DAJ/download"
               schema:
                 "$ref": "#/components/schemas/ShippingLabel"
       requestBody:
@@ -16547,7 +16582,7 @@ paths:
                 carrier: ups
                 carrier_name: UPS
                 service: Ground
-                tracking_number: 1Z879E930346830010
+                tracking_number: 1Z879E930346834440
                 currency: USD
                 format: pdf
                 external_id:
@@ -16555,12 +16590,12 @@ paths:
                 refunded_at:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
-                owner_id: ful_UkLWZg9DAJ
+                owner_id: ful_Dz91IB9Psx
                 owner_type: fulfillment
                 cost: '7.25'
                 integration_id:
                 file_pending: false
-                download_url: "/api/v3/seller/orders/or_UkLWZg9DAJ/fulfillments/ful_UkLWZg9DAJ/labels/lbl_UkLWZg9DAJ/download"
+                download_url: "/api/v3/seller/orders/or_Dz91IB9Psx/fulfillments/ful_Dz91IB9Psx/labels/lbl_UkLWZg9DAJ/download"
               schema:
                 "$ref": "#/components/schemas/ShippingLabel"
     delete:
@@ -17754,8 +17789,8 @@ paths:
                   item_type:
                   item_id:
                   data:
-                    slug: test-product
-                    name: Test Product
+                    slug: denim-shirt
+                    name: Denim Shirt
                     price: '10.00'
                 meta:
                   page: 1
@@ -18461,7 +18496,7 @@ paths:
                 data:
                 - id: invc_UkLWZg9DAJ
                   kind: invoice
-                  number: INV-2026-0008
+                  number: INV-2026-0001
                   currency: USD
                   issued_on: '2026-01-15'
                   supplied_on:
@@ -18470,8 +18505,8 @@ paths:
                   tax_total: '18.70'
                   original_invoice_id:
                   issuer_type: seller
-                  issuer_name: Seller 96
-                  file_filename: INV-2026-0008.pdf
+                  issuer_name: Acme Outlet
+                  file_filename: invoice.pdf
                   file_byte_size: 24
                   file_content_type: application/pdf
                   download_url: "/api/v3/seller/invoices/invc_UkLWZg9DAJ/download"
@@ -18481,15 +18516,15 @@ paths:
                   sent_at:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
-                  order_id: or_UkLWZg9DAJ
+                  order_id: or_5l0vKiQZnC
                   seller_payout_id:
-                  issuer_id: sel_UkLWZg9DAJ
-                  order_number: R1001
+                  issuer_id: sel_ARWhwjNs1i
+                  order_number: R502431661
                   can_be_deleted: true
                   can_be_resent: true
                 - id: invc_gbHJdmfrXB
                   kind: invoice
-                  number: INV-2026-0009
+                  number: COM-2026-0001
                   currency: USD
                   issued_on: '2026-01-15'
                   supplied_on:
@@ -18498,8 +18533,8 @@ paths:
                   tax_total: '18.70'
                   original_invoice_id:
                   issuer_type: business_entity
-                  issuer_name: Acme Trading 31 GmbH
-                  file_filename: INV-2026-0009.pdf
+                  issuer_name: Acme Trading GmbH
+                  file_filename: invoice.pdf
                   file_byte_size: 24
                   file_content_type: application/pdf
                   download_url: "/api/v3/seller/invoices/invc_gbHJdmfrXB/download"
@@ -18579,7 +18614,7 @@ paths:
               example:
                 id: invc_UkLWZg9DAJ
                 kind: invoice
-                number: INV-2026-0011
+                number: INV-2026-0001
                 currency: USD
                 issued_on: '2026-01-15'
                 supplied_on:
@@ -18588,8 +18623,8 @@ paths:
                 tax_total: '18.70'
                 original_invoice_id:
                 issuer_type: seller
-                issuer_name: Seller 98
-                file_filename: INV-2026-0011.pdf
+                issuer_name: Acme Outlet
+                file_filename: invoice.pdf
                 file_byte_size: 24
                 file_content_type: application/pdf
                 download_url: "/api/v3/seller/invoices/invc_UkLWZg9DAJ/download"
@@ -18599,10 +18634,10 @@ paths:
                 sent_at:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
-                order_id: or_UkLWZg9DAJ
+                order_id: or_5l0vKiQZnC
                 seller_payout_id:
-                issuer_id: sel_UkLWZg9DAJ
-                order_number: R1001
+                issuer_id: sel_ARWhwjNs1i
+                order_number: R502431661
                 can_be_deleted: true
                 can_be_resent: true
               schema:
@@ -18766,7 +18801,7 @@ paths:
               example:
                 id: invc_UkLWZg9DAJ
                 kind: invoice
-                number: INV-2026-0037
+                number: INV-2026-0001
                 currency: USD
                 issued_on: '2026-01-15'
                 supplied_on:
@@ -18775,8 +18810,8 @@ paths:
                 tax_total: '18.70'
                 original_invoice_id:
                 issuer_type: seller
-                issuer_name: Seller 114
-                file_filename: INV-2026-0037.pdf
+                issuer_name: Acme Outlet
+                file_filename: invoice.pdf
                 file_byte_size: 24
                 file_content_type: application/pdf
                 download_url: "/api/v3/seller/invoices/invc_UkLWZg9DAJ/download"
@@ -18786,10 +18821,10 @@ paths:
                 sent_at:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
-                order_id: or_UkLWZg9DAJ
+                order_id: or_5l0vKiQZnC
                 seller_payout_id:
-                issuer_id: sel_UkLWZg9DAJ
-                order_number: R1001
+                issuer_id: sel_ARWhwjNs1i
+                order_number: R502431661
                 can_be_deleted: true
                 can_be_resent: true
               schema:
@@ -18894,7 +18929,7 @@ paths:
                   status: open
                   company_name: Acme GmbH
                   tax_id: DE123456789
-                  order_id: or_UkLWZg9DAJ
+                  order_id: or_5l0vKiQZnC
                   invoice_id:
                   created_at: '2026-01-15T12:00:00.000Z'
                   billing_address:
@@ -18983,7 +19018,7 @@ paths:
                 tax_total:
                 original_invoice_id:
                 issuer_type: seller
-                issuer_name: Seller 143
+                issuer_name: Acme Outlet
                 file_filename: fv.pdf
                 file_byte_size: 15
                 file_content_type: application/pdf
@@ -18994,10 +19029,10 @@ paths:
                 sent_at:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
-                order_id: or_UkLWZg9DAJ
+                order_id: or_5l0vKiQZnC
                 seller_payout_id:
-                issuer_id: sel_UkLWZg9DAJ
-                order_number: R1001
+                issuer_id: sel_ARWhwjNs1i
+                order_number: R502431661
                 can_be_deleted: true
                 can_be_resent: true
               schema:
@@ -19104,7 +19139,7 @@ paths:
                   tax_inclusive: false
                   default: false
                   country_codes:
-                  - NL
+                  - FR
                   supported_locales:
                   - en
                 meta:
@@ -19912,13 +19947,13 @@ paths:
                 file_filename: po.pdf
                 file_byte_size: 20
                 file_content_type: application/pdf
-                download_url: "/api/v3/seller/orders/or_UkLWZg9DAJ/documents/odoc_gbHJdmfrXB/download"
+                download_url: "/api/v3/seller/orders/or_5l0vKiQZnC/documents/odoc_gbHJdmfrXB/download"
                 customer_visible: true
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 can_be_changed: true
-                order_id: or_UkLWZg9DAJ
+                order_id: or_5l0vKiQZnC
               schema:
                 "$ref": "#/components/schemas/OrderDocument"
         '404':
@@ -20067,13 +20102,13 @@ paths:
                   file_filename: po.pdf
                   file_byte_size: 20
                   file_content_type: application/pdf
-                  download_url: "/api/v3/seller/orders/or_UkLWZg9DAJ/documents/odoc_UkLWZg9DAJ/download"
+                  download_url: "/api/v3/seller/orders/or_5l0vKiQZnC/documents/odoc_UkLWZg9DAJ/download"
                   customer_visible: false
                   metadata: {}
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   can_be_changed: false
-                  order_id: or_UkLWZg9DAJ
+                  order_id: or_5l0vKiQZnC
                 meta:
                   page: 1
                   limit: 25
@@ -20141,13 +20176,13 @@ paths:
                 file_filename: cmr.pdf
                 file_byte_size: 15
                 file_content_type: application/pdf
-                download_url: "/api/v3/seller/orders/or_UkLWZg9DAJ/documents/odoc_gbHJdmfrXB/download"
+                download_url: "/api/v3/seller/orders/or_5l0vKiQZnC/documents/odoc_gbHJdmfrXB/download"
                 customer_visible: false
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 can_be_changed: true
-                order_id: or_UkLWZg9DAJ
+                order_id: or_5l0vKiQZnC
               schema:
                 "$ref": "#/components/schemas/OrderDocument"
       requestBody:
@@ -20383,15 +20418,15 @@ paths:
             application/json:
               example:
                 data:
-                - id: or_UkLWZg9DAJ
-                  number: R1001
+                - id: or_xijetLmoCp
+                  number: R123456789
                   customer_note:
                   currency: USD
                   total_quantity: 1
                   status: placed
                   fulfillment_status:
                   payment_status:
-                  completed_at: '2026-01-15T12:00:00.000Z'
+                  completed_at: '2026-01-15T11:00:00.000Z'
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   internal_note:
@@ -20413,8 +20448,8 @@ paths:
                   cancel_reason_name:
                   cancel_note:
                   items:
-                  - id: li_UkLWZg9DAJ
-                    name: Product 39395
+                  - id: li_xijetLmoCp
+                    name: Denim Shirt
                     options_text: ''
                     quantity: 1
                     currency: USD
@@ -20422,13 +20457,13 @@ paths:
                     discounted_amount: '10.00'
                     additional_tax_total: '0.00'
                     total: '10.00'
-                    variant_id: variant_UkLWZg9DAJ
-                    product_id: prod_UkLWZg9DAJ
-                    sku: SKU-482
+                    variant_id: variant_m2ZYK2x3nO
+                    product_id: prod_m2ZYK2x3nO
+                    sku: DENIM-SHIRT
                     thumbnail_url:
                   fulfillments:
-                  - id: ful_UkLWZg9DAJ
-                    number: R1001-F1
+                  - id: ful_xijetLmoCp
+                    number: R123456789-F1
                     status: unfulfilled
                     tracking: U10000
                     tracking_url:
@@ -20437,30 +20472,30 @@ paths:
                     created_at: '2026-01-15T12:00:00.000Z'
                     updated_at: '2026-01-15T12:00:00.000Z'
                     fulfillment_type: shipping
-                    delivery_method_name: UPS Ground 246
-                    stock_location_name: Roseline Roberts
-                    stock_location_id: sloc_UkLWZg9DAJ
+                    delivery_method_name: UPS
+                    stock_location_name: Warehouse
+                    stock_location_id: sloc_xrEzu6oCpe
                     fulfillment_items:
-                    - id: fi_UkLWZg9DAJ
+                    - id: fi_xijetLmoCp
                       quantity: 1
-                      line_item_id: li_UkLWZg9DAJ
-                      variant_id: variant_UkLWZg9DAJ
-                      name: Product 39395
-                      sku: SKU-482
+                      line_item_id: li_xijetLmoCp
+                      variant_id: variant_m2ZYK2x3nO
+                      name: Denim Shirt
+                      sku: DENIM-SHIRT
                       options_text: ''
-                    selected_delivery_rate_id: dr_gbHJdmfrXB
+                    selected_delivery_rate_id: dr_xijetLmoCp
                     delivery_rates:
-                    - id: dr_gbHJdmfrXB
-                      name: UPS Ground 246
+                    - id: dr_xijetLmoCp
+                      name: UPS
                       selected: true
-                      cost: '10.00'
-                      total: '10.00'
+                      cost: '100.00'
+                      total: '100.00'
                       carrier:
                       service_level:
                       estimated_delivery_date:
                       unpriced: false
                     deliveries:
-                    - id: dlv_UkLWZg9DAJ
+                    - id: dlv_xijetLmoCp
                       tracking_number: U10000
                       carrier:
                       carrier_name:
@@ -20474,12 +20509,12 @@ paths:
                       shipping_label_id:
                     labels: []
                   shipping_address:
-                    id: addr_gbHJdmfrXB
+                    id: addr_tngxASyJwv
                     label:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 527 Lovely Street
+                    address1: 5170 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -20494,12 +20529,12 @@ paths:
                     is_default_shipping: false
                     state_name: New York
                   billing_address:
-                    id: addr_UkLWZg9DAJ
+                    id: addr_reqSuJClYt
                     label:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 526 Lovely Street
+                    address1: 5252 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -20582,15 +20617,15 @@ paths:
           content:
             application/json:
               example:
-                id: or_UkLWZg9DAJ
-                number: R1001
+                id: or_xijetLmoCp
+                number: R123456789
                 customer_note:
                 currency: USD
                 total_quantity: 1
                 status: placed
                 fulfillment_status:
                 payment_status:
-                completed_at: '2026-01-15T12:00:00.000Z'
+                completed_at: '2026-01-15T11:00:00.000Z'
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 internal_note:
@@ -20612,8 +20647,8 @@ paths:
                 cancel_reason_name:
                 cancel_note:
                 items:
-                - id: li_UkLWZg9DAJ
-                  name: Product 3949755
+                - id: li_xijetLmoCp
+                  name: Denim Shirt
                   options_text: ''
                   quantity: 1
                   currency: USD
@@ -20621,13 +20656,13 @@ paths:
                   discounted_amount: '10.00'
                   additional_tax_total: '0.00'
                   total: '10.00'
-                  variant_id: variant_UkLWZg9DAJ
-                  product_id: prod_UkLWZg9DAJ
-                  sku: SKU-483
+                  variant_id: variant_m2ZYK2x3nO
+                  product_id: prod_m2ZYK2x3nO
+                  sku: DENIM-SHIRT
                   thumbnail_url:
                 fulfillments:
-                - id: ful_UkLWZg9DAJ
-                  number: R1001-F1
+                - id: ful_xijetLmoCp
+                  number: R123456789-F1
                   status: unfulfilled
                   tracking: U10000
                   tracking_url:
@@ -20636,30 +20671,30 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 247
-                  stock_location_name: Woodrow Hand
-                  stock_location_id: sloc_UkLWZg9DAJ
+                  delivery_method_name: UPS
+                  stock_location_name: Warehouse
+                  stock_location_id: sloc_xrEzu6oCpe
                   fulfillment_items:
-                  - id: fi_UkLWZg9DAJ
+                  - id: fi_xijetLmoCp
                     quantity: 1
-                    line_item_id: li_UkLWZg9DAJ
-                    variant_id: variant_UkLWZg9DAJ
-                    name: Product 3949755
-                    sku: SKU-483
+                    line_item_id: li_xijetLmoCp
+                    variant_id: variant_m2ZYK2x3nO
+                    name: Denim Shirt
+                    sku: DENIM-SHIRT
                     options_text: ''
-                  selected_delivery_rate_id: dr_gbHJdmfrXB
+                  selected_delivery_rate_id: dr_xijetLmoCp
                   delivery_rates:
-                  - id: dr_gbHJdmfrXB
-                    name: UPS Ground 247
+                  - id: dr_xijetLmoCp
+                    name: UPS
                     selected: true
-                    cost: '10.00'
-                    total: '10.00'
+                    cost: '100.00'
+                    total: '100.00'
                     carrier:
                     service_level:
                     estimated_delivery_date:
                     unpriced: false
                   deliveries:
-                  - id: dlv_UkLWZg9DAJ
+                  - id: dlv_xijetLmoCp
                     tracking_number: U10000
                     carrier:
                     carrier_name:
@@ -20673,12 +20708,12 @@ paths:
                     shipping_label_id:
                   labels: []
                 shipping_address:
-                  id: addr_gbHJdmfrXB
+                  id: addr_tngxASyJwv
                   label:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 529 Lovely Street
+                  address1: 5170 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -20693,12 +20728,12 @@ paths:
                   is_default_shipping: false
                   state_name: New York
                 billing_address:
-                  id: addr_UkLWZg9DAJ
+                  id: addr_reqSuJClYt
                   label:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 528 Lovely Street
+                  address1: 5252 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -20781,15 +20816,15 @@ paths:
           content:
             application/json:
               example:
-                id: or_UkLWZg9DAJ
-                number: R1001
+                id: or_xijetLmoCp
+                number: R123456789
                 customer_note:
                 currency: USD
                 total_quantity: 1
                 status: canceled
                 fulfillment_status: canceled
                 payment_status: none
-                completed_at: '2026-01-15T12:00:00.000Z'
+                completed_at: '2026-01-15T11:00:00.000Z'
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 internal_note:
@@ -20811,8 +20846,8 @@ paths:
                 cancel_reason_name:
                 cancel_note:
                 items:
-                - id: li_UkLWZg9DAJ
-                  name: Product 3976554
+                - id: li_xijetLmoCp
+                  name: Denim Shirt
                   options_text: ''
                   quantity: 1
                   currency: USD
@@ -20820,13 +20855,13 @@ paths:
                   discounted_amount: '10.00'
                   additional_tax_total: '0.00'
                   total: '10.00'
-                  variant_id: variant_UkLWZg9DAJ
-                  product_id: prod_UkLWZg9DAJ
-                  sku: SKU-486
+                  variant_id: variant_m2ZYK2x3nO
+                  product_id: prod_m2ZYK2x3nO
+                  sku: DENIM-SHIRT
                   thumbnail_url:
                 fulfillments:
-                - id: ful_UkLWZg9DAJ
-                  number: R1001-F1
+                - id: ful_xijetLmoCp
+                  number: R123456789-F1
                   status: canceled
                   tracking: U10000
                   tracking_url:
@@ -20835,30 +20870,30 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 250
-                  stock_location_name: Savanna Hills
-                  stock_location_id: sloc_UkLWZg9DAJ
+                  delivery_method_name: UPS
+                  stock_location_name: Warehouse
+                  stock_location_id: sloc_xrEzu6oCpe
                   fulfillment_items:
-                  - id: fi_UkLWZg9DAJ
+                  - id: fi_xijetLmoCp
                     quantity: 1
-                    line_item_id: li_UkLWZg9DAJ
-                    variant_id: variant_UkLWZg9DAJ
-                    name: Product 3976554
-                    sku: SKU-486
+                    line_item_id: li_xijetLmoCp
+                    variant_id: variant_m2ZYK2x3nO
+                    name: Denim Shirt
+                    sku: DENIM-SHIRT
                     options_text: ''
-                  selected_delivery_rate_id: dr_gbHJdmfrXB
+                  selected_delivery_rate_id: dr_xijetLmoCp
                   delivery_rates:
-                  - id: dr_gbHJdmfrXB
-                    name: UPS Ground 250
+                  - id: dr_xijetLmoCp
+                    name: UPS
                     selected: true
-                    cost: '10.00'
-                    total: '10.00'
+                    cost: '100.00'
+                    total: '100.00'
                     carrier:
                     service_level:
                     estimated_delivery_date:
                     unpriced: false
                   deliveries:
-                  - id: dlv_UkLWZg9DAJ
+                  - id: dlv_xijetLmoCp
                     tracking_number: U10000
                     carrier:
                     carrier_name:
@@ -20872,12 +20907,12 @@ paths:
                     shipping_label_id:
                   labels: []
                 shipping_address:
-                  id: addr_gbHJdmfrXB
+                  id: addr_tngxASyJwv
                   label:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 535 Lovely Street
+                  address1: 5170 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -20892,12 +20927,12 @@ paths:
                   is_default_shipping: false
                   state_name: New York
                 billing_address:
-                  id: addr_UkLWZg9DAJ
+                  id: addr_reqSuJClYt
                   label:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 534 Lovely Street
+                  address1: 5252 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -20970,15 +21005,15 @@ paths:
           content:
             application/json:
               example:
-                id: or_UkLWZg9DAJ
-                number: R1001
+                id: or_xijetLmoCp
+                number: R123456789
                 customer_note:
                 currency: USD
                 total_quantity: 1
                 status: placed
                 fulfillment_status:
                 payment_status:
-                completed_at: '2026-01-15T12:00:00.000Z'
+                completed_at: '2026-01-15T11:00:00.000Z'
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 internal_note:
@@ -21000,8 +21035,8 @@ paths:
                 cancel_reason_name:
                 cancel_note:
                 items:
-                - id: li_UkLWZg9DAJ
-                  name: Product 3985038
+                - id: li_xijetLmoCp
+                  name: Denim Shirt
                   options_text: ''
                   quantity: 1
                   currency: USD
@@ -21009,13 +21044,13 @@ paths:
                   discounted_amount: '10.00'
                   additional_tax_total: '0.00'
                   total: '10.00'
-                  variant_id: variant_UkLWZg9DAJ
-                  product_id: prod_UkLWZg9DAJ
-                  sku: SKU-487
+                  variant_id: variant_m2ZYK2x3nO
+                  product_id: prod_m2ZYK2x3nO
+                  sku: DENIM-SHIRT
                   thumbnail_url:
                 fulfillments:
-                - id: ful_UkLWZg9DAJ
-                  number: R1001-F1
+                - id: ful_xijetLmoCp
+                  number: R123456789-F1
                   status: unfulfilled
                   tracking: U10000
                   tracking_url:
@@ -21024,30 +21059,30 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 251
-                  stock_location_name: Rudy Mosciski
-                  stock_location_id: sloc_UkLWZg9DAJ
+                  delivery_method_name: UPS
+                  stock_location_name: Warehouse
+                  stock_location_id: sloc_xrEzu6oCpe
                   fulfillment_items:
-                  - id: fi_UkLWZg9DAJ
+                  - id: fi_xijetLmoCp
                     quantity: 1
-                    line_item_id: li_UkLWZg9DAJ
-                    variant_id: variant_UkLWZg9DAJ
-                    name: Product 3985038
-                    sku: SKU-487
+                    line_item_id: li_xijetLmoCp
+                    variant_id: variant_m2ZYK2x3nO
+                    name: Denim Shirt
+                    sku: DENIM-SHIRT
                     options_text: ''
-                  selected_delivery_rate_id: dr_gbHJdmfrXB
+                  selected_delivery_rate_id: dr_xijetLmoCp
                   delivery_rates:
-                  - id: dr_gbHJdmfrXB
-                    name: UPS Ground 251
+                  - id: dr_xijetLmoCp
+                    name: UPS
                     selected: true
-                    cost: '10.00'
-                    total: '10.00'
+                    cost: '100.00'
+                    total: '100.00'
                     carrier:
                     service_level:
                     estimated_delivery_date:
                     unpriced: false
                   deliveries:
-                  - id: dlv_UkLWZg9DAJ
+                  - id: dlv_xijetLmoCp
                     tracking_number: U10000
                     carrier:
                     carrier_name:
@@ -21061,7 +21096,7 @@ paths:
                     shipping_label_id:
                   labels: []
                 shipping_address:
-                  id: addr_EfhxLZ9ck8
+                  id: addr_Ej8qXHAhxL
                   label:
                   first_name: John
                   last_name: Doe
@@ -21081,12 +21116,12 @@ paths:
                   is_default_shipping: false
                   state_name: New York
                 billing_address:
-                  id: addr_UkLWZg9DAJ
+                  id: addr_reqSuJClYt
                   label:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 536 Lovely Street
+                  address1: 5252 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -21166,15 +21201,15 @@ paths:
           content:
             application/json:
               example:
-                id: or_UkLWZg9DAJ
-                number: R1001
+                id: or_xijetLmoCp
+                number: R123456789
                 customer_note:
                 currency: USD
                 total_quantity: 1
                 status: placed
                 fulfillment_status:
                 payment_status:
-                completed_at: '2026-01-15T12:00:00.000Z'
+                completed_at: '2026-01-15T11:00:00.000Z'
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 internal_note:
@@ -21196,8 +21231,8 @@ paths:
                 cancel_reason_name:
                 cancel_note:
                 items:
-                - id: li_UkLWZg9DAJ
-                  name: Product 4003962
+                - id: li_xijetLmoCp
+                  name: Denim Shirt
                   options_text: ''
                   quantity: 1
                   currency: USD
@@ -21205,13 +21240,13 @@ paths:
                   discounted_amount: '10.00'
                   additional_tax_total: '0.00'
                   total: '10.00'
-                  variant_id: variant_UkLWZg9DAJ
-                  product_id: prod_UkLWZg9DAJ
-                  sku: SKU-489
+                  variant_id: variant_m2ZYK2x3nO
+                  product_id: prod_m2ZYK2x3nO
+                  sku: DENIM-SHIRT
                   thumbnail_url:
                 fulfillments:
-                - id: ful_UkLWZg9DAJ
-                  number: R1001-F1
+                - id: ful_xijetLmoCp
+                  number: R123456789-F1
                   status: unfulfilled
                   tracking: U10000
                   tracking_url:
@@ -21220,30 +21255,30 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 253
-                  stock_location_name: Kecia Pollich
-                  stock_location_id: sloc_UkLWZg9DAJ
+                  delivery_method_name: UPS
+                  stock_location_name: Warehouse
+                  stock_location_id: sloc_xrEzu6oCpe
                   fulfillment_items:
-                  - id: fi_UkLWZg9DAJ
+                  - id: fi_xijetLmoCp
                     quantity: 1
-                    line_item_id: li_UkLWZg9DAJ
-                    variant_id: variant_UkLWZg9DAJ
-                    name: Product 4003962
-                    sku: SKU-489
+                    line_item_id: li_xijetLmoCp
+                    variant_id: variant_m2ZYK2x3nO
+                    name: Denim Shirt
+                    sku: DENIM-SHIRT
                     options_text: ''
-                  selected_delivery_rate_id: dr_gbHJdmfrXB
+                  selected_delivery_rate_id: dr_xijetLmoCp
                   delivery_rates:
-                  - id: dr_gbHJdmfrXB
-                    name: UPS Ground 253
+                  - id: dr_xijetLmoCp
+                    name: UPS
                     selected: true
-                    cost: '10.00'
-                    total: '10.00'
+                    cost: '100.00'
+                    total: '100.00'
                     carrier:
                     service_level:
                     estimated_delivery_date:
                     unpriced: false
                   deliveries:
-                  - id: dlv_UkLWZg9DAJ
+                  - id: dlv_xijetLmoCp
                     tracking_number: U10000
                     carrier:
                     carrier_name:
@@ -21257,12 +21292,12 @@ paths:
                     shipping_label_id:
                   labels: []
                 shipping_address:
-                  id: addr_gbHJdmfrXB
+                  id: addr_tngxASyJwv
                   label:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 541 Lovely Street
+                  address1: 5170 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -21277,12 +21312,12 @@ paths:
                   is_default_shipping: false
                   state_name: New York
                 billing_address:
-                  id: addr_UkLWZg9DAJ
+                  id: addr_reqSuJClYt
                   label:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 540 Lovely Street
+                  address1: 5252 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -21339,15 +21374,15 @@ paths:
           content:
             application/json:
               example:
-                id: or_UkLWZg9DAJ
-                number: R1001
+                id: or_xijetLmoCp
+                number: R123456789
                 customer_note:
                 currency: USD
                 total_quantity: 1
                 status: placed
                 fulfillment_status:
                 payment_status:
-                completed_at: '2026-01-15T12:00:00.000Z'
+                completed_at: '2026-01-15T11:00:00.000Z'
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 internal_note: Packed with the fragile insert.
@@ -21369,8 +21404,8 @@ paths:
                 cancel_reason_name:
                 cancel_note:
                 items:
-                - id: li_UkLWZg9DAJ
-                  name: Product 4015749
+                - id: li_xijetLmoCp
+                  name: Denim Shirt
                   options_text: ''
                   quantity: 1
                   currency: USD
@@ -21378,13 +21413,13 @@ paths:
                   discounted_amount: '10.00'
                   additional_tax_total: '0.00'
                   total: '10.00'
-                  variant_id: variant_UkLWZg9DAJ
-                  product_id: prod_UkLWZg9DAJ
-                  sku: SKU-490
+                  variant_id: variant_m2ZYK2x3nO
+                  product_id: prod_m2ZYK2x3nO
+                  sku: DENIM-SHIRT
                   thumbnail_url:
                 fulfillments:
-                - id: ful_UkLWZg9DAJ
-                  number: R1001-F1
+                - id: ful_xijetLmoCp
+                  number: R123456789-F1
                   status: unfulfilled
                   tracking: U10000
                   tracking_url:
@@ -21393,30 +21428,30 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 254
-                  stock_location_name: Ophelia Hartmann
-                  stock_location_id: sloc_UkLWZg9DAJ
+                  delivery_method_name: UPS
+                  stock_location_name: Warehouse
+                  stock_location_id: sloc_xrEzu6oCpe
                   fulfillment_items:
-                  - id: fi_UkLWZg9DAJ
+                  - id: fi_xijetLmoCp
                     quantity: 1
-                    line_item_id: li_UkLWZg9DAJ
-                    variant_id: variant_UkLWZg9DAJ
-                    name: Product 4015749
-                    sku: SKU-490
+                    line_item_id: li_xijetLmoCp
+                    variant_id: variant_m2ZYK2x3nO
+                    name: Denim Shirt
+                    sku: DENIM-SHIRT
                     options_text: ''
-                  selected_delivery_rate_id: dr_gbHJdmfrXB
+                  selected_delivery_rate_id: dr_xijetLmoCp
                   delivery_rates:
-                  - id: dr_gbHJdmfrXB
-                    name: UPS Ground 254
+                  - id: dr_xijetLmoCp
+                    name: UPS
                     selected: true
-                    cost: '10.00'
-                    total: '10.00'
+                    cost: '100.00'
+                    total: '100.00'
                     carrier:
                     service_level:
                     estimated_delivery_date:
                     unpriced: false
                   deliveries:
-                  - id: dlv_UkLWZg9DAJ
+                  - id: dlv_xijetLmoCp
                     tracking_number: U10000
                     carrier:
                     carrier_name:
@@ -21430,12 +21465,12 @@ paths:
                     shipping_label_id:
                   labels: []
                 shipping_address:
-                  id: addr_gbHJdmfrXB
+                  id: addr_tngxASyJwv
                   label:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 543 Lovely Street
+                  address1: 5170 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -21450,12 +21485,12 @@ paths:
                   is_default_shipping: false
                   state_name: New York
                 billing_address:
-                  id: addr_UkLWZg9DAJ
+                  id: addr_reqSuJClYt
                   label:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 542 Lovely Street
+                  address1: 5252 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -21706,9 +21741,9 @@ paths:
                   metadata: {}
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
-                  dimensions_unit: cm
-                  weight_unit: kg
-                  volume: '0.009'
+                  dimensions_unit: in
+                  weight_unit: lb
+                  volume: '0.147483576'
                   editable: true
                 - id: pkgtype_gbHJdmfrXB
                   name: Marketplace carton
@@ -21888,9 +21923,9 @@ paths:
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
-                dimensions_unit: cm
-                weight_unit: kg
-                volume: '0.009'
+                dimensions_unit: in
+                weight_unit: lb
+                volume: '0.147483576'
                 editable: true
               schema:
                 "$ref": "#/components/schemas/PackageType"
@@ -21954,9 +21989,9 @@ paths:
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
-                dimensions_unit: cm
-                weight_unit: kg
-                volume: '0.009'
+                dimensions_unit: in
+                weight_unit: lb
+                volume: '0.147483576'
                 editable: true
               schema:
                 "$ref": "#/components/schemas/PackageType"
@@ -22576,7 +22611,7 @@ paths:
               example:
                 data:
                 - id: dig_UkLWZg9DAJ
-                  variant_id: variant_UkLWZg9DAJ
+                  variant_id: variant_AWVQ8Fs1ig
                   filename: thinking-cat.jpg
                   content_type: image/jpeg
                   authorized_clicks:
@@ -22586,7 +22621,7 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                   provider_type:
                   provider_name: File
-                  download_url: http://www.example.com/rails/active_storage/disk/eyJfcmFpbHMiOnsiZGF0YSI6eyJrZXkiOiI1Z28wOGZsYWtwNXYyeG4yMGlueHZvbWwyZmRzIiwiZGlzcG9zaXRpb24iOiJhdHRhY2htZW50OyBmaWxlbmFtZT1cInRoaW5raW5nLWNhdC5qcGdcIjsgZmlsZW5hbWUqPVVURi04Jyd0aGlua2luZy1jYXQuanBnIiwiY29udGVudF90eXBlIjoiaW1hZ2UvanBlZyIsInNlcnZpY2VfbmFtZSI6InRlc3QifSwiZXhwIjoiMjAyNi0wMS0xNVQxMjowNTowMC4wMDBaIiwicHVyIjoiYmxvYl9rZXkifX0=--5468350793518b4de9ba16fb26b1e41aae55044f/thinking-cat.jpg
+                  download_url: http://www.example.com/rails/active_storage/disk/eyJfcmFpbHMiOnsiZGF0YSI6eyJrZXkiOiJycTU4emVrNGJwZnltY2ZwYm9hdHBybGh2a3c4IiwiZGlzcG9zaXRpb24iOiJhdHRhY2htZW50OyBmaWxlbmFtZT1cInRoaW5raW5nLWNhdC5qcGdcIjsgZmlsZW5hbWUqPVVURi04Jyd0aGlua2luZy1jYXQuanBnIiwiY29udGVudF90eXBlIjoiaW1hZ2UvanBlZyIsInNlcnZpY2VfbmFtZSI6InRlc3QifSwiZXhwIjoiMjAyNi0wMS0xNVQxMjowNTowMC4wMDBaIiwicHVyIjoiYmxvYl9rZXkifX0=--8d52af81531dc427d999b2106ec7bec2a3e4a3b9/thinking-cat.jpg
                   effective_authorized_clicks: 5
                   effective_authorized_days: 7
                 meta:
@@ -22666,7 +22701,7 @@ paths:
             application/json:
               example:
                 id: dig_gbHJdmfrXB
-                variant_id: variant_UkLWZg9DAJ
+                variant_id: variant_AWVQ8Fs1ig
                 filename: manual.pdf
                 content_type: image/jpeg
                 authorized_clicks: 5
@@ -22676,7 +22711,7 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 provider_type:
                 provider_name: File
-                download_url: http://www.example.com/rails/active_storage/disk/eyJfcmFpbHMiOnsiZGF0YSI6eyJrZXkiOiJmZ201b2ZidHBzbWhpYnB1cXY1YndjcHZvbXR4IiwiZGlzcG9zaXRpb24iOiJhdHRhY2htZW50OyBmaWxlbmFtZT1cIm1hbnVhbC5wZGZcIjsgZmlsZW5hbWUqPVVURi04JydtYW51YWwucGRmIiwiY29udGVudF90eXBlIjoiaW1hZ2UvanBlZyIsInNlcnZpY2VfbmFtZSI6InRlc3QifSwiZXhwIjoiMjAyNi0wMS0xNVQxMjowNTowMC4wMDBaIiwicHVyIjoiYmxvYl9rZXkifX0=--e5df1f4dd0b0fc50f05a5eb7a7ea8419f0a34bd5/manual.pdf
+                download_url: http://www.example.com/rails/active_storage/disk/eyJfcmFpbHMiOnsiZGF0YSI6eyJrZXkiOiI5MnRkZHhtbjVuajl3M2Q3enk2N3dpZzZsa2ptIiwiZGlzcG9zaXRpb24iOiJhdHRhY2htZW50OyBmaWxlbmFtZT1cIm1hbnVhbC5wZGZcIjsgZmlsZW5hbWUqPVVURi04JydtYW51YWwucGRmIiwiY29udGVudF90eXBlIjoiaW1hZ2UvanBlZyIsInNlcnZpY2VfbmFtZSI6InRlc3QifSwiZXhwIjoiMjAyNi0wMS0xNVQxMjowNTowMC4wMDBaIiwicHVyIjoiYmxvYl9rZXkifX0=--0765e4d9649d7f529e3ffb2c0e913ce124af062b/manual.pdf
                 effective_authorized_clicks: 5
                 effective_authorized_days: 30
               schema:
@@ -22748,7 +22783,7 @@ paths:
             application/json:
               example:
                 id: dig_UkLWZg9DAJ
-                variant_id: variant_UkLWZg9DAJ
+                variant_id: variant_AWVQ8Fs1ig
                 filename: thinking-cat.jpg
                 content_type: image/jpeg
                 authorized_clicks:
@@ -22758,7 +22793,7 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 provider_type:
                 provider_name: File
-                download_url: http://www.example.com/rails/active_storage/disk/eyJfcmFpbHMiOnsiZGF0YSI6eyJrZXkiOiIydGZoM2pnZnBnMGwwemF4NjU2OW0xd3Jud2lhIiwiZGlzcG9zaXRpb24iOiJhdHRhY2htZW50OyBmaWxlbmFtZT1cInRoaW5raW5nLWNhdC5qcGdcIjsgZmlsZW5hbWUqPVVURi04Jyd0aGlua2luZy1jYXQuanBnIiwiY29udGVudF90eXBlIjoiaW1hZ2UvanBlZyIsInNlcnZpY2VfbmFtZSI6InRlc3QifSwiZXhwIjoiMjAyNi0wMS0xNVQxMjowNTowMC4wMDBaIiwicHVyIjoiYmxvYl9rZXkifX0=--c653d79010c7181ae7bb43a2b61882b444596f57/thinking-cat.jpg
+                download_url: http://www.example.com/rails/active_storage/disk/eyJfcmFpbHMiOnsiZGF0YSI6eyJrZXkiOiJhdGVmcmljbHNtcGJ6Z3FlZHZuaWRjcHRsMXZiIiwiZGlzcG9zaXRpb24iOiJhdHRhY2htZW50OyBmaWxlbmFtZT1cInRoaW5raW5nLWNhdC5qcGdcIjsgZmlsZW5hbWUqPVVURi04Jyd0aGlua2luZy1jYXQuanBnIiwiY29udGVudF90eXBlIjoiaW1hZ2UvanBlZyIsInNlcnZpY2VfbmFtZSI6InRlc3QifSwiZXhwIjoiMjAyNi0wMS0xNVQxMjowNTowMC4wMDBaIiwicHVyIjoiYmxvYl9rZXkifX0=--eb9d34f38a44d10903839ff372f140cf7989c1d8/thinking-cat.jpg
                 effective_authorized_clicks: 5
                 effective_authorized_days: 7
               schema:
@@ -22806,7 +22841,7 @@ paths:
             application/json:
               example:
                 id: dig_UkLWZg9DAJ
-                variant_id: variant_UkLWZg9DAJ
+                variant_id: variant_AWVQ8Fs1ig
                 filename: thinking-cat.jpg
                 content_type: image/jpeg
                 authorized_clicks: 10
@@ -22816,7 +22851,7 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 provider_type:
                 provider_name: File
-                download_url: http://www.example.com/rails/active_storage/disk/eyJfcmFpbHMiOnsiZGF0YSI6eyJrZXkiOiJmbHRwbWl6azhucWZlb2JjY2EyNzM2N2EzdDV1IiwiZGlzcG9zaXRpb24iOiJhdHRhY2htZW50OyBmaWxlbmFtZT1cInRoaW5raW5nLWNhdC5qcGdcIjsgZmlsZW5hbWUqPVVURi04Jyd0aGlua2luZy1jYXQuanBnIiwiY29udGVudF90eXBlIjoiaW1hZ2UvanBlZyIsInNlcnZpY2VfbmFtZSI6InRlc3QifSwiZXhwIjoiMjAyNi0wMS0xNVQxMjowNTowMC4wMDBaIiwicHVyIjoiYmxvYl9rZXkifX0=--7315d39877bf25b722f3db498187e585de07593d/thinking-cat.jpg
+                download_url: http://www.example.com/rails/active_storage/disk/eyJfcmFpbHMiOnsiZGF0YSI6eyJrZXkiOiJ6b3lpaGkwMWNkaXFpN2Q2OWw2M2xhM2FjMHlkIiwiZGlzcG9zaXRpb24iOiJhdHRhY2htZW50OyBmaWxlbmFtZT1cInRoaW5raW5nLWNhdC5qcGdcIjsgZmlsZW5hbWUqPVVURi04Jyd0aGlua2luZy1jYXQuanBnIiwiY29udGVudF90eXBlIjoiaW1hZ2UvanBlZyIsInNlcnZpY2VfbmFtZSI6InRlc3QifSwiZXhwIjoiMjAyNi0wMS0xNVQxMjowNTowMC4wMDBaIiwicHVyIjoiYmxvYl9rZXkifX0=--0ccd7894cd953610913dab8e54f1dc602c832f41/thinking-cat.jpg
                 effective_authorized_clicks: 10
                 effective_authorized_days: 7
               schema:
@@ -23123,9 +23158,9 @@ paths:
             application/json:
               example:
                 data:
-                - id: prod_UkLWZg9DAJ
-                  name: Product 4183250
-                  slug: product-4183250
+                - id: prod_AWVQ8Fs1ig
+                  name: Shirt
+                  slug: shirt
                   gift_card: false
                   meta_title:
                   meta_description:
@@ -23138,36 +23173,21 @@ paths:
                   in_stock: false
                   backorderable: true
                   available: true
-                  description: Maiores ut qui dolores ab autem. Architecto quos sequi
-                    minus debitis tempora molestiae. Quasi officiis minus voluptatum
-                    eveniet incidunt. Nisi laboriosam a aliquam eveniet occaecati
-                    ducimus. Provident quo amet nostrum sed assumenda cum odio. Distinctio
-                    perferendis quasi nisi exercitationem veritatis minima esse. In
-                    velit at corporis nobis. Voluptate mollitia nam pariatur enim.
-                    Recusandae necessitatibus earum deserunt sapiente eveniet quidem
-                    unde. Consectetur ab perspiciatis veniam dolor tempora. Omnis
-                    odit autem quae repellat. Delectus corrupti ea nisi reiciendis
-                    atque iure a molestias. Repellendus laboriosam sint molestias
-                    debitis in. Minima omnis accusantium modi accusamus doloribus
-                    fugit. Accusamus autem sequi perferendis saepe quos perspiciatis.
-                  description_html: |-
-                    Maiores ut qui dolores ab autem. Architecto quos sequi minus debitis tempora molestiae. Quasi officiis minus voluptatum eveniet incidunt. Nisi laboriosam a aliquam eveniet occaecati ducimus. Provident quo amet nostrum sed assumenda cum odio.
-                    Distinctio perferendis quasi nisi exercitationem veritatis minima esse. In velit at corporis nobis. Voluptate mollitia nam pariatur enim. Recusandae necessitatibus earum deserunt sapiente eveniet quidem unde.
-                    Consectetur ab perspiciatis veniam dolor tempora. Omnis odit autem quae repellat. Delectus corrupti ea nisi reiciendis atque iure a molestias.
-                    Repellendus laboriosam sint molestias debitis in. Minima omnis accusantium modi accusamus doloribus fugit. Accusamus autem sequi perferendis saepe quos perspiciatis.
-                  default_variant_id: variant_UkLWZg9DAJ
-                  buy_box_variant_id: variant_UkLWZg9DAJ
+                  description: The Shirt, made to last.
+                  description_html: The Shirt, made to last.
+                  default_variant_id: variant_AWVQ8Fs1ig
+                  buy_box_variant_id: variant_AWVQ8Fs1ig
                   thumbnail_url:
                   tags: []
                   storefront_url:
                   price:
-                    id: price_UkLWZg9DAJ
+                    id: price_AWVQ8Fs1ig
                     currency: USD
                     amount: '19.99'
                     compare_at_amount:
                     price_list_id:
                   original_price:
-                  seller_id: sel_UkLWZg9DAJ
+                  seller_id: sel_ARWhwjNs1i
                   status: active
                   metadata: {}
                   created_at: '2026-01-15T12:00:00.000Z'
@@ -23245,7 +23265,7 @@ paths:
           content:
             application/json:
               example:
-                id: prod_gbHJdmfrXB
+                id: prod_FLVApruGX8
                 name: Hand-thrown mug
                 slug: hand-thrown-mug
                 gift_card: false
@@ -23255,26 +23275,26 @@ paths:
                 variant_count: 0
                 available_on:
                 preorder_ships_at:
-                purchasable: false
+                purchasable: true
                 preorder: false
                 in_stock: false
-                backorderable: false
+                backorderable: true
                 available: false
                 description:
                 description_html:
-                default_variant_id: variant_gbHJdmfrXB
-                buy_box_variant_id: variant_gbHJdmfrXB
+                default_variant_id: variant_FLVApruGX8
+                buy_box_variant_id: variant_FLVApruGX8
                 thumbnail_url:
                 tags: []
                 storefront_url:
                 price:
-                  id: price_gbHJdmfrXB
+                  id: price_FLVApruGX8
                   currency: USD
                   amount: '24.00'
                   compare_at_amount:
                   price_list_id:
                 original_price:
-                seller_id: sel_UkLWZg9DAJ
+                seller_id: sel_ARWhwjNs1i
                 status: draft
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -23351,9 +23371,9 @@ paths:
           content:
             application/json:
               example:
-                id: prod_UkLWZg9DAJ
-                name: Product 4216710
-                slug: product-4216710
+                id: prod_AWVQ8Fs1ig
+                name: Shirt
+                slug: shirt
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -23366,31 +23386,21 @@ paths:
                 in_stock: false
                 backorderable: true
                 available: true
-                description: Aliquid voluptate laudantium necessitatibus quidem eaque.
-                  Sapiente at autem eveniet exercitationem odio in dolores. Laborum
-                  accusantium nulla autem tempora qui inventore assumenda molestiae.
-                  Quisquam voluptas delectus ipsum totam ab incidunt. Sunt excepturi
-                  eius provident unde neque in. Earum pariatur enim odit delectus
-                  accusamus recusandae. Dolorem eligendi debitis iste voluptate laboriosam
-                  ab. Ab aut suscipit illo occaecati. Dolores libero cupiditate provident
-                  at itaque temporibus. Adipisci iste beatae quibusdam perferendis
-                  ea blanditiis saepe facilis.
-                description_html: |-
-                  Aliquid voluptate laudantium necessitatibus quidem eaque. Sapiente at autem eveniet exercitationem odio in dolores. Laborum accusantium nulla autem tempora qui inventore assumenda molestiae. Quisquam voluptas delectus ipsum totam ab incidunt. Sunt excepturi eius provident unde neque in.
-                  Earum pariatur enim odit delectus accusamus recusandae. Dolorem eligendi debitis iste voluptate laboriosam ab. Ab aut suscipit illo occaecati. Dolores libero cupiditate provident at itaque temporibus. Adipisci iste beatae quibusdam perferendis ea blanditiis saepe facilis.
-                default_variant_id: variant_UkLWZg9DAJ
-                buy_box_variant_id: variant_UkLWZg9DAJ
+                description: The Shirt, made to last.
+                description_html: The Shirt, made to last.
+                default_variant_id: variant_AWVQ8Fs1ig
+                buy_box_variant_id: variant_AWVQ8Fs1ig
                 thumbnail_url:
                 tags: []
                 storefront_url:
                 price:
-                  id: price_UkLWZg9DAJ
+                  id: price_AWVQ8Fs1ig
                   currency: USD
                   amount: '19.99'
                   compare_at_amount:
                   price_list_id:
                 original_price:
-                seller_id: sel_UkLWZg9DAJ
+                seller_id: sel_ARWhwjNs1i
                 status: active
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -23448,9 +23458,9 @@ paths:
           content:
             application/json:
               example:
-                id: prod_UkLWZg9DAJ
+                id: prod_AWVQ8Fs1ig
                 name: Hand-thrown mug, large
-                slug: product-4248212
+                slug: shirt
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -23463,27 +23473,21 @@ paths:
                 in_stock: false
                 backorderable: true
                 available: true
-                description: Vel minima recusandae iure deserunt non. Corrupti soluta
-                  pariatur recusandae saepe eveniet. Sequi deserunt fugiat architecto
-                  animi. Eum facilis veniam a consequatur minus. Dolor iure facilis
-                  repellendus tenetur. Nobis harum perferendis ab maiores labore eius
-                  eum quo.
-                description_html: |-
-                  Vel minima recusandae iure deserunt non. Corrupti soluta pariatur recusandae saepe eveniet. Sequi deserunt fugiat architecto animi.
-                  Eum facilis veniam a consequatur minus. Dolor iure facilis repellendus tenetur. Nobis harum perferendis ab maiores labore eius eum quo.
-                default_variant_id: variant_UkLWZg9DAJ
-                buy_box_variant_id: variant_UkLWZg9DAJ
+                description: The Shirt, made to last.
+                description_html: The Shirt, made to last.
+                default_variant_id: variant_AWVQ8Fs1ig
+                buy_box_variant_id: variant_AWVQ8Fs1ig
                 thumbnail_url:
                 tags: []
                 storefront_url:
                 price:
-                  id: price_UkLWZg9DAJ
+                  id: price_AWVQ8Fs1ig
                   currency: USD
                   amount: '19.99'
                   compare_at_amount:
                   price_list_id:
                 original_price:
-                seller_id: sel_UkLWZg9DAJ
+                seller_id: sel_ARWhwjNs1i
                 status: active
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -23581,9 +23585,9 @@ paths:
           content:
             application/json:
               example:
-                id: prod_gbHJdmfrXB
-                name: Product 4277816
-                slug: product-4277816
+                id: prod_FLVApruGX8
+                name: Product 7548cc
+                slug: product-7548cc
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -23596,43 +23600,21 @@ paths:
                 in_stock: false
                 backorderable: true
                 available: false
-                description: Enim soluta recusandae id ea incidunt. Sed enim odit
-                  ullam fugit exercitationem reiciendis ipsam voluptates. Numquam
-                  consequuntur inventore quisquam libero dignissimos cum consectetur
-                  distinctio. A praesentium voluptate autem minus officia harum. Repellendus
-                  reiciendis aperiam inventore aliquam nulla incidunt laudantium.
-                  Placeat esse quaerat corrupti adipisci enim. Quam sapiente aperiam
-                  officia ea. Aperiam qui quibusdam dolorem sapiente fuga nemo vitae.
-                  Esse tenetur consequatur ut cumque in placeat impedit atque. Molestiae
-                  id animi nemo illum laborum rem. Voluptatibus quaerat laborum amet
-                  deserunt repellendus sapiente corporis. Distinctio nesciunt voluptates
-                  corrupti animi quae magni. Quod iusto necessitatibus dignissimos
-                  est voluptate quo voluptatum ab. Hic ad atque cum dolore exercitationem
-                  blanditiis accusamus. Ipsam eos sequi mollitia ea quibusdam ut excepturi
-                  officiis. Facilis reprehenderit quos odio commodi. Quo praesentium
-                  doloremque tempora ducimus magni dignissimos delectus distinctio.
-                  Facere totam officiis recusandae eaque illum. Porro facilis ducimus
-                  blanditiis voluptas occaecati quaerat voluptates. Architecto assumenda
-                  omnis recusandae eius atque temporibus.
-                description_html: |-
-                  Enim soluta recusandae id ea incidunt. Sed enim odit ullam fugit exercitationem reiciendis ipsam voluptates. Numquam consequuntur inventore quisquam libero dignissimos cum consectetur distinctio. A praesentium voluptate autem minus officia harum.
-                  Repellendus reiciendis aperiam inventore aliquam nulla incidunt laudantium. Placeat esse quaerat corrupti adipisci enim. Quam sapiente aperiam officia ea.
-                  Aperiam qui quibusdam dolorem sapiente fuga nemo vitae. Esse tenetur consequatur ut cumque in placeat impedit atque. Molestiae id animi nemo illum laborum rem.
-                  Voluptatibus quaerat laborum amet deserunt repellendus sapiente corporis. Distinctio nesciunt voluptates corrupti animi quae magni. Quod iusto necessitatibus dignissimos est voluptate quo voluptatum ab. Hic ad atque cum dolore exercitationem blanditiis accusamus. Ipsam eos sequi mollitia ea quibusdam ut excepturi officiis.
-                  Facilis reprehenderit quos odio commodi. Quo praesentium doloremque tempora ducimus magni dignissimos delectus distinctio. Facere totam officiis recusandae eaque illum. Porro facilis ducimus blanditiis voluptas occaecati quaerat voluptates. Architecto assumenda omnis recusandae eius atque temporibus.
-                default_variant_id: variant_gbHJdmfrXB
-                buy_box_variant_id: variant_gbHJdmfrXB
+                description:
+                description_html:
+                default_variant_id: variant_FLVApruGX8
+                buy_box_variant_id: variant_FLVApruGX8
                 thumbnail_url:
                 tags: []
                 storefront_url:
                 price:
-                  id: price_gbHJdmfrXB
+                  id: price_FLVApruGX8
                   currency: USD
                   amount: '19.99'
                   compare_at_amount:
                   price_list_id:
                 original_price:
-                seller_id: sel_UkLWZg9DAJ
+                seller_id: sel_ARWhwjNs1i
                 status: proposed
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -23703,9 +23685,9 @@ paths:
           content:
             application/json:
               example:
-                id: prod_UkLWZg9DAJ
-                name: Product 429209
-                slug: product-429209
+                id: prod_AWVQ8Fs1ig
+                name: Shirt
+                slug: shirt
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -23718,34 +23700,21 @@ paths:
                 in_stock: false
                 backorderable: true
                 available: false
-                description: Pariatur quod numquam similique dicta excepturi inventore.
-                  Quia sapiente iure rerum voluptatem velit totam. Vero aperiam laborum
-                  mollitia voluptatum expedita impedit modi vel. Impedit nulla dolores
-                  natus ea doloremque minima consectetur consequuntur. Mollitia recusandae
-                  architecto quaerat quos quod dolor. Illo non officiis voluptatem
-                  voluptas eos itaque. Doloribus nostrum corporis reiciendis reprehenderit
-                  odit minus. Nostrum ullam aperiam dolor ipsa. Maxime officiis excepturi
-                  aspernatur delectus quos temporibus. Exercitationem a amet soluta
-                  harum aperiam neque corrupti doloremque. Culpa modi quibusdam assumenda
-                  voluptatibus ea distinctio porro unde. Distinctio expedita unde
-                  asperiores nihil debitis.
-                description_html: |-
-                  Pariatur quod numquam similique dicta excepturi inventore. Quia sapiente iure rerum voluptatem velit totam. Vero aperiam laborum mollitia voluptatum expedita impedit modi vel. Impedit nulla dolores natus ea doloremque minima consectetur consequuntur.
-                  Mollitia recusandae architecto quaerat quos quod dolor. Illo non officiis voluptatem voluptas eos itaque. Doloribus nostrum corporis reiciendis reprehenderit odit minus. Nostrum ullam aperiam dolor ipsa.
-                  Maxime officiis excepturi aspernatur delectus quos temporibus. Exercitationem a amet soluta harum aperiam neque corrupti doloremque. Culpa modi quibusdam assumenda voluptatibus ea distinctio porro unde. Distinctio expedita unde asperiores nihil debitis.
-                default_variant_id: variant_UkLWZg9DAJ
-                buy_box_variant_id: variant_UkLWZg9DAJ
+                description: The Shirt, made to last.
+                description_html: The Shirt, made to last.
+                default_variant_id: variant_AWVQ8Fs1ig
+                buy_box_variant_id: variant_AWVQ8Fs1ig
                 thumbnail_url:
                 tags: []
                 storefront_url:
                 price:
-                  id: price_UkLWZg9DAJ
+                  id: price_AWVQ8Fs1ig
                   currency: USD
                   amount: '19.99'
                   compare_at_amount:
                   price_list_id:
                 original_price:
-                seller_id: sel_UkLWZg9DAJ
+                seller_id: sel_ARWhwjNs1i
                 status: draft
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -23800,9 +23769,9 @@ paths:
           content:
             application/json:
               example:
-                id: prod_UkLWZg9DAJ
-                name: Product 4309405
-                slug: product-4309405
+                id: prod_AWVQ8Fs1ig
+                name: Shirt
+                slug: shirt
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -23815,29 +23784,21 @@ paths:
                 in_stock: false
                 backorderable: true
                 available: false
-                description: Incidunt mollitia fugiat doloremque amet suscipit. Voluptatem
-                  quidem ratione consequuntur ad fugiat sit. Quisquam libero officiis
-                  aliquam tempore adipisci eos neque quis. Consequuntur consectetur
-                  repudiandae nam modi amet neque. Alias iure amet cupiditate similique
-                  autem ea sed praesentium. Numquam consequuntur similique doloribus
-                  perferendis alias necessitatibus. Optio ratione delectus dolor laudantium
-                  similique. Eos itaque esse sint sed quaerat reprehenderit amet odit.
-                description_html: |-
-                  Incidunt mollitia fugiat doloremque amet suscipit. Voluptatem quidem ratione consequuntur ad fugiat sit. Quisquam libero officiis aliquam tempore adipisci eos neque quis. Consequuntur consectetur repudiandae nam modi amet neque.
-                  Alias iure amet cupiditate similique autem ea sed praesentium. Numquam consequuntur similique doloribus perferendis alias necessitatibus. Optio ratione delectus dolor laudantium similique. Eos itaque esse sint sed quaerat reprehenderit amet odit.
-                default_variant_id: variant_UkLWZg9DAJ
-                buy_box_variant_id: variant_UkLWZg9DAJ
+                description: The Shirt, made to last.
+                description_html: The Shirt, made to last.
+                default_variant_id: variant_AWVQ8Fs1ig
+                buy_box_variant_id: variant_AWVQ8Fs1ig
                 thumbnail_url:
                 tags: []
                 storefront_url:
                 price:
-                  id: price_UkLWZg9DAJ
+                  id: price_AWVQ8Fs1ig
                   currency: USD
                   amount: '19.99'
                   compare_at_amount:
                   price_list_id:
                 original_price:
-                seller_id: sel_UkLWZg9DAJ
+                seller_id: sel_ARWhwjNs1i
                 status: archived
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -24039,8 +24000,8 @@ paths:
             application/json:
               example:
                 id: sel_UkLWZg9DAJ
-                name: Seller 204
-                slug: seller-204
+                name: Acme Outlet
+                slug: acme-outlet
                 about: ''
                 about_html: ''
                 logo_url:
@@ -24132,7 +24093,7 @@ paths:
               example:
                 id: sel_UkLWZg9DAJ
                 name: Acme Supplies
-                slug: seller-206
+                slug: acme-outlet
                 about: ''
                 about_html: ''
                 logo_url:
@@ -24269,7 +24230,7 @@ paths:
                 - id: ret_UkLWZg9DAJ
                   number: RET1001
                   status: requested
-                  order_id: or_UkLWZg9DAJ
+                  order_id: or_5l0vKiQZnC
                   reason_id:
                   refund_total: '10.00'
                   refund_tax_total: '0.00'
@@ -24278,7 +24239,7 @@ paths:
                   refunded_at:
                   canceled_at:
                   memo:
-                  stock_location_id: sloc_UkLWZg9DAJ
+                  stock_location_id: sloc_xrEzu6oCpe
                   refunded_total: '0.00'
                   refundable_total: '10.00'
                 meta:
@@ -24346,7 +24307,7 @@ paths:
                 id: ret_UkLWZg9DAJ
                 number: RET1001
                 status: requested
-                order_id: or_UkLWZg9DAJ
+                order_id: or_5l0vKiQZnC
                 reason_id:
                 refund_total: '10.00'
                 refund_tax_total: '0.00'
@@ -24355,7 +24316,7 @@ paths:
                 refunded_at:
                 canceled_at:
                 memo:
-                stock_location_id: sloc_UkLWZg9DAJ
+                stock_location_id: sloc_xrEzu6oCpe
                 refunded_total: '0.00'
                 refundable_total: '10.00'
               schema:
@@ -24367,7 +24328,7 @@ paths:
               example:
                 error:
                   code: processing_error
-                  message: Only 1 of Product 4377120 can be returned
+                  message: Only 1 of Saucer can be returned
       requestBody:
         content:
           application/json:
@@ -24426,7 +24387,7 @@ paths:
                 id: ret_UkLWZg9DAJ
                 number: RET1001
                 status: requested
-                order_id: or_UkLWZg9DAJ
+                order_id: or_5l0vKiQZnC
                 reason_id:
                 refund_total: '10.00'
                 refund_tax_total: '0.00'
@@ -24435,7 +24396,7 @@ paths:
                 refunded_at:
                 canceled_at:
                 memo:
-                stock_location_id: sloc_UkLWZg9DAJ
+                stock_location_id: sloc_xrEzu6oCpe
                 refunded_total: '0.00'
                 refundable_total: '10.00'
               schema:
@@ -24489,7 +24450,7 @@ paths:
                 id: ret_UkLWZg9DAJ
                 number: RET1001
                 status: approved
-                order_id: or_UkLWZg9DAJ
+                order_id: or_5l0vKiQZnC
                 reason_id:
                 refund_total: '10.00'
                 refund_tax_total: '0.00'
@@ -24498,7 +24459,7 @@ paths:
                 refunded_at:
                 canceled_at:
                 memo:
-                stock_location_id: sloc_UkLWZg9DAJ
+                stock_location_id: sloc_xrEzu6oCpe
                 refunded_total: '0.00'
                 refundable_total: '10.00'
               schema:
@@ -24557,7 +24518,7 @@ paths:
                 id: ret_UkLWZg9DAJ
                 number: RET1001
                 status: received
-                order_id: or_UkLWZg9DAJ
+                order_id: or_5l0vKiQZnC
                 reason_id:
                 refund_total: '10.00'
                 refund_tax_total: '0.00'
@@ -24566,7 +24527,7 @@ paths:
                 refunded_at:
                 canceled_at:
                 memo:
-                stock_location_id: sloc_UkLWZg9DAJ
+                stock_location_id: sloc_xrEzu6oCpe
                 refunded_total: '0.00'
                 refundable_total: '10.00'
               schema:
@@ -24633,7 +24594,7 @@ paths:
                 id: ret_UkLWZg9DAJ
                 number: RET1001
                 status: refunded
-                order_id: or_UkLWZg9DAJ
+                order_id: or_5l0vKiQZnC
                 reason_id:
                 refund_total: '10.00'
                 refund_tax_total: '0.00'
@@ -24642,7 +24603,7 @@ paths:
                 refunded_at: '2026-01-15T12:00:00Z'
                 canceled_at:
                 memo:
-                stock_location_id: sloc_UkLWZg9DAJ
+                stock_location_id: sloc_xrEzu6oCpe
                 refunded_total: '10.00'
                 refundable_total: '0.00'
               schema:
@@ -24711,7 +24672,7 @@ paths:
                 id: ret_UkLWZg9DAJ
                 number: RET1001
                 status: canceled
-                order_id: or_UkLWZg9DAJ
+                order_id: or_5l0vKiQZnC
                 reason_id:
                 refund_total: '10.00'
                 refund_tax_total: '0.00'
@@ -24720,7 +24681,7 @@ paths:
                 refunded_at:
                 canceled_at: '2026-01-15T12:00:00Z'
                 memo: Customer decided to keep the goods
-                stock_location_id: sloc_UkLWZg9DAJ
+                stock_location_id: sloc_xrEzu6oCpe
                 refunded_total: '0.00'
                 refundable_total: '10.00'
               schema:
@@ -24936,21 +24897,21 @@ paths:
             application/json:
               example:
                 data:
-                - id: sloc_UkLWZg9DAJ
-                  name: Lesha Stroman
-                  address1: 1600 Pennsylvania Ave NW
-                  city: Washington
-                  zipcode: '20500'
+                - id: sloc_vt2PzemzDo
+                  name: Brooklyn warehouse
+                  address1:
+                  city:
+                  zipcode:
                   country_code: US
                   country_name: United States
-                  state_code: AL
-                  state_text: AL
+                  state_code: NY
+                  state_text: NY
                   pickup_ready_in_minutes:
                   pickup_instructions:
                   admin_name:
                   address2:
                   state_name:
-                  phone: "(202) 456-1111"
+                  phone:
                   company:
                   active: true
                   default: false
@@ -25029,7 +24990,7 @@ paths:
           content:
             application/json:
               example:
-                id: sloc_gbHJdmfrXB
+                id: sloc_2DLfF0Y5XM
                 name: Main warehouse
                 address1:
                 city: Portland
@@ -25120,21 +25081,21 @@ paths:
           content:
             application/json:
               example:
-                id: sloc_UkLWZg9DAJ
-                name: Marsha Turner
-                address1: 1600 Pennsylvania Ave NW
-                city: Washington
-                zipcode: '20500'
+                id: sloc_vt2PzemzDo
+                name: Brooklyn warehouse
+                address1:
+                city:
+                zipcode:
                 country_code: US
                 country_name: United States
-                state_code: AL
-                state_text: AL
+                state_code: NY
+                state_text: NY
                 pickup_ready_in_minutes:
                 pickup_instructions:
                 admin_name:
                 address2:
                 state_name:
-                phone: "(202) 456-1111"
+                phone:
                 company:
                 active: true
                 default: false
@@ -25200,21 +25161,21 @@ paths:
           content:
             application/json:
               example:
-                id: sloc_UkLWZg9DAJ
+                id: sloc_vt2PzemzDo
                 name: Kiln Lane warehouse
-                address1: 1600 Pennsylvania Ave NW
-                city: Washington
-                zipcode: '20500'
+                address1:
+                city:
+                zipcode:
                 country_code: US
                 country_name: United States
-                state_code: AL
-                state_text: AL
+                state_code: NY
+                state_text: NY
                 pickup_ready_in_minutes:
                 pickup_instructions:
                 admin_name:
                 address2:
                 state_name:
-                phone: "(202) 456-1111"
+                phone:
                 company:
                 active: true
                 default: false
@@ -25591,10 +25552,10 @@ paths:
                   expires_at: '2026-01-29T12:00:00.000Z'
                   accepted_at:
                   status: pending
-                  inviter_email: jayna_leuschke@hirtheschinner.info
+                  inviter_email: seller-staff@example.com
                   seller:
-                    id: sel_UkLWZg9DAJ
-                    name: Seller 86
+                    id: sel_ARWhwjNs1i
+                    name: Acme Outlet
               schema:
                 type: object
                 properties:
@@ -25723,10 +25684,10 @@ paths:
                 expires_at: '2026-01-29T12:00:00.000Z'
                 accepted_at:
                 status: pending
-                inviter_email: carmelia_hodkiewicz@donnelly.us
+                inviter_email: seller-staff@example.com
                 seller:
-                  id: sel_UkLWZg9DAJ
-                  name: Seller 89
+                  id: sel_ARWhwjNs1i
+                  name: Acme Outlet
               schema:
                 "$ref": "#/components/schemas/Invitation"
         '422':
@@ -25843,10 +25804,10 @@ paths:
               example:
                 data:
                 - id: adm_UkLWZg9DAJ
-                  email: twyla_haley@nikolaus.ca
-                  first_name: Bill
-                  last_name: Towne
-                  full_name: Bill Towne
+                  email: seller-staff@example.com
+                  first_name: Sam
+                  last_name: Seller
+                  full_name: Sam Seller
                   created_at: '2026-01-15T12:00:00.000Z'
                   avatar_url:
               schema:
@@ -25909,10 +25870,10 @@ paths:
                 expires_at: '2026-01-29T12:00:00.000Z'
                 accepted_at:
                 status: pending
-                inviter_email: hal_kiehn@herman.biz
+                inviter_email: seller-staff@example.com
                 seller:
                   id: sel_UkLWZg9DAJ
-                  name: Seller 236
+                  name: Acme Outlet
               schema:
                 "$ref": "#/components/schemas/Invitation"
         '422':

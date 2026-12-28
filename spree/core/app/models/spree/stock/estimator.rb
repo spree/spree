@@ -187,14 +187,8 @@ module Spree
         end
       end
 
-      # A seller's package is quoted by that seller's own methods plus the
-      # marketplace ones the operator shares; a first-party package sees the
-      # marketplace's methods only.
       def offered_to_seller?(delivery_method, package_seller_id)
-        return delivery_method.seller_id.nil? if package_seller_id.nil?
-        return true if delivery_method.seller_id == package_seller_id
-
-        delivery_method.seller_id.nil? && delivery_method.available_to_sellers?
+        delivery_method.offered_to_seller?(package_seller_id)
       end
 
       # The calculator's say in eligibility.

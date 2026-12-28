@@ -14,6 +14,7 @@ import {
   PlugIcon,
   RadioTowerIcon,
   ReturnRequestIcon,
+  RssIcon,
   ScrollTextIcon,
   ShapesIcon,
   ShieldCheckIcon,
@@ -222,6 +223,18 @@ settingsNav.add({
   group: 'selling',
   position: 200,
   subject: Subject.PaymentMethod,
+})
+
+settingsNav.add({
+  key: 'settings.product-feeds',
+  labelKey: 'admin.settings_nav.items.product_feeds',
+  descriptionKey: 'admin.settings_nav.descriptions.product_feeds',
+  keywords: ['google', 'merchant center', 'shopping', 'catalog', 'xml', 'feed'],
+  path: '/product-feeds',
+  icon: RssIcon,
+  group: 'selling',
+  position: 260,
+  subject: Subject.DataFeed,
 })
 
 // Categories, rates and exemption reasons share one page, so a merchant

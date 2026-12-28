@@ -47,8 +47,11 @@ RSpec.describe Spree::Api::V3::Admin::DiagnosticsController, type: :controller d
 
     context 'as a staffer who cannot manage the store' do
       let(:staffer) do
-        create(:admin_user, :without_admin_role).tap do |user|
-          create(:role_user, user: user, role: create(:role, name: 'orders_only', permissions: %w[write_orders]))
+        Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap do |user|
+          Spree::RoleUser.create!(
+            user: user,
+            role: Spree::Role.create!(resource: @default_store, name: 'orders_only', permissions: %w[write_orders])
+          )
         end
       end
       let(:headers) do

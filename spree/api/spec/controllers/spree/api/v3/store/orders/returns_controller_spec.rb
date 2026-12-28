@@ -1,16 +1,38 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::Orders::ReturnsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let(:order) { create(:shipped_order, customer: user, store: store) }
+  let(:order) { spree_orders(:shipped).tap { |order| order.update!(customer: user) } }
   let(:fulfillment_item) { order.fulfillment_items.first }
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
     request.headers['Authorization'] = "Bearer #{jwt_token}"
+  end
+
+  def create_return(order)
+    fulfillment_item = order.fulfillment_items.first
+    Spree::Return.create!(
+      order: order, store: store, stock_location: spree_stock_locations(:warehouse), memo: 'Item did not fit',
+      return_line_items: [
+        Spree::ReturnLineItem.new(
+          fulfillment_item: fulfillment_item, line_item: fulfillment_item.line_item, variant: fulfillment_item.variant, quantity: 1
+        )
+      ]
+    )
+  end
+
+  def create_label(return_record)
+    Spree::ShippingLabel.create!(
+      owner: return_record, store: store, source: 'purchased', status: 'purchased', carrier: 'ups', service: 'Ground',
+      tracking_number: '1Z879E930346830001', external_id: 'shp_1', cost: 7.25, currency: 'USD', format: 'pdf',
+      file: { io: StringIO.new("%PDF-1.4\n%label\n"), filename: 'label.pdf', content_type: 'application/pdf' }
+    )
   end
 
   describe 'POST #create' do
@@ -47,7 +69,7 @@ RSpec.describe Spree::Api::V3::Store::Orders::ReturnsController, type: :controll
     end
 
     it 'refuses to return an item that has not shipped' do
-      unshipped_order = create(:order_ready_to_ship, customer: user, store: store)
+      unshipped_order = spree_orders(:ready_to_ship).tap { |order| order.update!(customer: user) }
 
       expect do
         post :create, params: {
@@ -78,7 +100,7 @@ RSpec.describe Spree::Api::V3::Store::Orders::ReturnsController, type: :controll
 
   describe 'GET #index' do
     it 'lists the customer own returns' do
-      create(:return, store: store, order: order)
+      create_return(order)
 
       get :index, params: { order_id: order.to_param }, as: :json
 
@@ -89,7 +111,7 @@ RSpec.describe Spree::Api::V3::Store::Orders::ReturnsController, type: :controll
 
   describe 'GET #show' do
     it 'returns one record' do
-      return_record = create(:return, store: store, order: order)
+      return_record = create_return(order)
 
       get :show, params: { order_id: order.to_param, id: return_record.prefixed_id }, as: :json
 
@@ -100,7 +122,7 @@ RSpec.describe Spree::Api::V3::Store::Orders::ReturnsController, type: :controll
 
   describe 'authorization' do
     it 'does not expose another customer order' do
-      other_order = create(:shipped_order, store: store, customer: create(:user))
+      other_order = spree_orders(:other_shipped).tap { |order| order.update!(customer: spree_customers(:jane)) }
 
       get :index, params: { order_id: other_order.to_param }, as: :json
 
@@ -108,10 +130,10 @@ RSpec.describe Spree::Api::V3::Store::Orders::ReturnsController, type: :controll
     end
   end
   describe 'GET #label' do
-    let(:return_record) { create(:return, order: order) }
+    let(:return_record) { create_return(order) }
 
     it 'streams the return label to the order customer' do
-      create(:shipping_label, :with_file, owner: return_record, store: store)
+      create_label(return_record)
 
       get :label, params: { order_id: order.to_param, id: return_record.prefixed_id }
 
@@ -129,7 +151,7 @@ RSpec.describe Spree::Api::V3::Store::Orders::ReturnsController, type: :controll
     # The label row is merchant data — cost, provider ids — so only the file
     # is ever reachable from the storefront.
     it 'never serializes the label onto the return' do
-      create(:shipping_label, :with_file, owner: return_record, store: store)
+      create_label(return_record)
 
       get :show, params: { order_id: order.to_param, id: return_record.prefixed_id }, as: :json
 

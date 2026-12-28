@@ -4,6 +4,8 @@ require 'spec_helper'
 # cache key reads the provider's custom field schema, so the provider must
 # expose it like the base provider does.
 RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :controller do
+  use_record_fixtures
+
   controller(Spree::Api::V3::Store::Products::FiltersController) do
     # The dummy app mounts only spree_core's routes, so drive the real
     # controller through an anonymous subclass rather than the named route.
@@ -13,7 +15,7 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
 
   include_context 'API v3 Store'
 
-  let!(:product) { create(:product, status: 'active') }
+  let!(:product) { spree_products(:shirt).tap { |product| product.update!(status: 'active') } }
   let(:mock_client) { instance_double(Meilisearch::Client) }
   let(:mock_index) { double('Meilisearch::Index') }
 
@@ -54,12 +56,12 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
     # A catalog buyer must not learn how many products outside their catalog
     # match a filter, nor their prices.
     it 'counts and prices only the products a catalog buyer may see' do
-      company = create(:company, store: store)
-      catalog = create(:catalog, store: store)
-      create(:catalog_assignment, catalog: catalog, assignable: company)
+      company = Spree::Company.create!(name: 'Acme Corp 1', store: store)
+      catalog = Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store)
+      Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
       catalog.add_products([product.id])
-      create(:product, status: 'active')
-      create(:company_membership, company: company, customer: user)
+      spree_products(:cap).tap { |product| product.update!(status: 'active') }
+      Spree::CompanyMembership.create!(company: company, customer: user)
       request.headers['Authorization'] = "Bearer #{jwt_token}"
 
       get :index, params: { q: { price_gte: '1' } }
@@ -70,7 +72,7 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
     end
 
     it "counts a seller's page rather than the whole store" do
-      seller = create(:seller, store: store)
+      seller = spree_sellers(:newcomer)
 
       get :index, params: { q: { seller_id_eq: seller.prefixed_id } }
 
@@ -79,7 +81,8 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
     end
 
     it 'counts a category page rather than the whole store' do
-      category = create(:category)
+      category = Spree::Category.create!(name: 'Category 1')
+      store.default_channel.publish_records(Spree::Category, category.id)
       product.categories << category
 
       get :index, params: { category_id: category.prefixed_id }
@@ -90,7 +93,8 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
     end
 
     it 'counts a collection page rather than the whole store' do
-      collection = create(:collection, store: store)
+      collection = Spree::Collection.create!(name: 'Collection 1', store: store)
+      store.default_channel.publish_records(Spree::Collection, collection.id)
 
       get :index, params: { collection_id: collection.prefixed_id }
 
@@ -99,7 +103,7 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
     end
 
     it 'counts nothing for a category this channel does not show' do
-      category = create(:category)
+      category = Spree::Category.create!(name: 'Category 2')
       category.publications.delete_all
 
       get :index, params: { category_id: category.prefixed_id }
@@ -109,7 +113,7 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
     end
 
     it 'counts nothing for a collection this channel does not show' do
-      collection = create(:collection, store: store)
+      collection = Spree::Collection.create!(name: 'Collection 2', store: store)
       collection.publications.delete_all
 
       get :index, params: { collection_id: collection.prefixed_id }

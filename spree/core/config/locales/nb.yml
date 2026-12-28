@@ -439,6 +439,9 @@ nb:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (Inkludert i prisen) "
     adjustments_deleted: Justeringer slettet
+    agent_payments:
+      amount_exceeds_owed: Betalingen er på mer enn det som gjenstår å betale for denne handlekurven.
+      purchase_not_payable: KI-agenter kan ikke betale for denne handlekurven. Kjøperen kan betale i butikkens kasse.
     all: Alle
     amount: Beløp
     api_key_mailer:
@@ -489,6 +492,17 @@ nb:
     city: Sted
     color_code: Fargekode
     company: Firma
+    company_invitation_account_exists: har allerede en konto. Logg inn på den, eller tilbakestill passordet, for å godta denne invitasjonen
+    company_member_already_member: er allerede medlem av dette firmaet
+    company_member_last_manager: Dette medlemmet er det siste som kan administrere firmaets medlemmer. Gi først noen andre den rollen.
+    company_member_not_permitted: Du kan ikke lenger endre dette medlemmet.
+    company_member_tree_changed: Firmaet ble flyttet mens denne endringen ble lagret. Prøv igjen.
+    company_role_cannot_be_deleted: Denne rollen brukes fortsatt av medlemmer eller invitasjoner og kan ikke slettes
+    company_role_name_cannot_be_changed: kan ikke endres for rollene Administrator og Kjøper, som alle firmaer har
+    company_role_not_grantable: Du kan ikke gi en rolle med tillatelser du ikke har selv
+    company_role_not_in_company: må være en av rollene i dette firmaet
+    company_role_permissions_invalid: 'er ikke firmatillatelser: %{keys}'
+    company_tree_changed: En annen endring flyttet disse firmaene mens denne ble lagret. Prøv igjen.
     compare_at_amount: Sammenlign med beløp
     compare_at_price: Sammenlign til pris
     complete: Fullført
@@ -516,6 +530,8 @@ nb:
     default_stock_location_name: Butikkplassering
     default_wishlist_name: Ønskeliste
     delivery: Levering
+    delivery_option_changed: Leveringsalternativet, prisen eller totalsummen er endret. Sjekk den nye totalsummen før du betaler
+    delivery_rate_unavailable: Dette leveringsalternativet tilbys ikke lenger. Hent handlekurven på nytt og velg en av leveringsprisene
     depth: Dybde
     description: Beskrivelse
     destination: Destinasjon
@@ -555,6 +571,8 @@ nb:
         invalid_order_routing_strategy: er ikke en registrert strategi for ordreruting
         store_association_can_not_be_changed: Butikktilknytningen kan ikke endres
         store_is_already_set: Butikk er allerede angitt
+        text_filter_on_non_text: "%{filter}: %{predicate} sammenligner tekst, og %{attribute} er ikke tekst. Bruk eq, not_eq, gt, gteq, lt, lteq eller in."
+        unknown_row_attribute: godtas ikke av typen %{type}
     expired: Utløpt
     export_mailer:
       export_done:
@@ -591,6 +609,7 @@ nb:
     insufficient_stock_lines_present: Noen ordrelinjer i denne bestillingen har ikke tilstrekkelig antall.
     internal_note: Intern merknad
     inventory: Varelager
+    invitation_email_mismatch: Denne invitasjonen ble sendt til en annen e-postadresse.
     invitation_mailer:
       greeting: Hei %{user_name},
       invitation_accepted:
@@ -600,6 +619,9 @@ nb:
         body: "%{inviter_name} har invitert deg til å bli med i %{resource_name}"
         link_description: 'Klikk på lenken nedenfor for å godta denne invitasjonen:'
         subject: Invitasjon til å bli med i %{resource_name}
+    invitation_not_pending: Denne invitasjonen venter ikke lenger på svar.
+    invitation_role_not_grantable: Personen som sendte denne invitasjonen, kan ikke lenger gi rollen i den.
+    invitation_tree_changed: Firmaet ble flyttet mens denne invitasjonen ble godtatt. Prøv igjen.
     iso: ISO Alpha-2
     item: Artikkel
     items_cannot_be_shipped: Varene kan ikke sendes!

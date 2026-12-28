@@ -22,6 +22,7 @@ module Spree
     include Spree::Purchase::Freight
     include Spree::Purchase::QuantityRules
     include Spree::Purchase::PurchaseOrder
+    include Spree::Purchase::Agent
     include Spree::Purchase::Market
     # A deleted market reads as none, so ensure_market_presence resolves a live one.
     belongs_to :market, class_name: 'Spree::Market'
@@ -150,11 +151,13 @@ module Spree
     # The draft order list's filters, through the associations orders open:
     # the billing name and the items' SKU and seller.
     self.whitelisted_ransackable_attributes = %w[email created_at updated_at total total_quantity customer_id channel_id
-                                                 market_id po_number currency locale]
+                                                 market_id po_number currency locale agent_user_agent]
     self.whitelisted_ransackable_associations = %w[bill_address line_items]
     self.whitelisted_ransackable_scopes = %w[with_status contactable search]
     self.ransackable_scope_types = { 'with_status' => { 'list' => 'text' }, 'contactable' => 'boolean' }
-    self.private_ransackable_attributes = { store: %w[total total_quantity customer_id channel_id market_id po_number currency locale] }
+    self.private_ransackable_attributes = {
+      store: %w[total total_quantity customer_id channel_id market_id po_number currency locale agent_user_agent]
+    }
     self.private_ransackable_scopes = { store: %w[with_status contactable search] }
 
     def self.ransackable_scopes_skip_sanitize_args
@@ -250,6 +253,48 @@ module Spree
       Spree::CSV::CartPresenter.new(self, store || self.store).call
     end
 
+    # Replaces the token, revoking whoever held the old one. The first
+    # rotation of a cart an agent created records that the buyer took it
+    # over. A completion interrupted after its draft order was created leaves
+    # that order (and a multi-seller group with its orders) holding the old
+    # token, which is what the orders lookup matches on, so the purchase
+    # moves with the cart.
+    #
+    # @return [String] the new token
+    def rotate_token!
+      old_token = token
+      self.token = self.class.generate_unique_secure_token
+      self.agent_handed_off_at ||= Time.current if agent?
+      save!(validate: false)
+
+      moved = { token: token, agent_handed_off_at: agent_handed_off_at, updated_at: Time.current }
+      orders = Spree::Order.where(cart_id: id)
+      orders = orders.or(Spree::Order.where(order_group_id: order_group.id)) if order_group
+      orders.where(token: old_token).update_all(moved)
+      order_group.update_columns(moved.slice(:token, :updated_at)) if order_group&.token == old_token
+
+      token
+    end
+
+    # Enters a discount code. A code that applies, or is real but waits for
+    # the cart to qualify, is kept: recalculation activates it later. Any
+    # other code is never kept.
+    #
+    # @param code [String]
+    # @return [Spree::PromotionHandler::Coupon] the handler, for its status
+    def apply_discount_code(code)
+      self.coupon_code = code
+      handler = Spree.coupon_handler.new(self, enable_gift_cards: false).apply
+
+      if handler.successful? || handler.status_code == :coupon_code_not_eligible
+        save!(validate: false) if changed?
+      elsif self[:coupon_code].present?
+        update_column(:coupon_code, nil)
+      end
+
+      handler
+    end
+
     # A completed cart is an immutable audit record — post-checkout life
     # belongs to the order. Blocks save/update_columns/touch/destroy at the
     # model level; the completion write itself passes because it fires while
@@ -327,15 +372,23 @@ module Spree
     def payment_session_settled?
       return false unless persisted?
 
-      accepted = payment_sessions.where(status: %w[processing completed])
-      voided = payments.where(status: Spree::Payment::INVALID_STATUSES).where(session_payment_match)
-      live = payments.valid.where(session_payment_match)
+      # Queried rather than read from loaded associations: callers decide on
+      # it under the cart's lock, where another request may just have paid.
+      # Only the columns, so a session left by an uninstalled provider, whose
+      # class no longer loads, cannot break the cart.
+      accepted_money?(payment_sessions.scope.pluck(:status, :external_id, :payment_method_id),
+                      payments.scope.pluck(:status, :response_code, :payment_method_id))
+    end
 
-      # An accepted session holds the cart while it has no void or failed
-      # payment, or while a payment settled from it is still valid.
-      accepted.where.not(voided.arel.exists).exists? ||
-        accepted.where(live.arel.exists).exists? ||
-        payments.valid.where.not(status: 'checkout').where(payment_sessions.where(session_payment_match).arel.exists).exists?
+    # The same answer from the loaded payments and sessions, for showing it:
+    # a list of carts then reads them once for the whole list.
+    #
+    # @return [Boolean]
+    def payment_in_progress?
+      accepted_money?(payment_sessions.map { |session| [session.status, session.external_id, session.payment_method_id] },
+                      payments.map { |payment| [payment.status, payment.response_code, payment.payment_method_id] })
+    rescue ActiveRecord::SubclassNotFound
+      payment_session_settled?
     end
 
     # Sessions whose payment still holds money on this cart: recorded, past
@@ -465,8 +518,9 @@ module Spree
 
     # Quotes the delivery options again when {#delivery_rates_stale?}. The
     # customer's choice is kept while its method is still offered; otherwise
-    # the default rate takes its place and the totals follow. Callers hold the
-    # cart's lock.
+    # the default rate takes its place and the totals follow. A choice, a
+    # price or a total that moved is recorded in +warnings+, so nobody pays a
+    # total the customer has not seen. Callers hold the cart's lock.
     #
     # @return [Boolean] whether the options were quoted again
     def refresh_stale_delivery_rates!
@@ -475,11 +529,27 @@ module Spree
       pickup_points = fulfillments.where.not(pickup_point_data: nil).map do |fulfillment|
         [fulfillment.stock_location_id, fulfillment.delivery_method&.id, fulfillment.pickup_point_data]
       end
+      quoted = [total, chosen_deliveries]
 
       rebuild_fulfillments!
       restore_pickup_points(pickup_points)
       recalculate_totals!
+      return true if [total, chosen_deliveries] == quoted
+
+      self.warnings |= [{ code: 'delivery_option_changed', message: I18n.t('spree.delivery_option_changed') }]
       true
+    end
+
+    # What the customer chose for delivery and what it costs them: per origin,
+    # since each ships its own parcel, and with the service, since a carrier
+    # method quotes one rate per service.
+    #
+    # @return [Array<Array>] the origin, delivery method, carrier, service and cost of each selected rate
+    def chosen_deliveries
+      Spree::DeliveryRate.joins(:fulfillment).
+        where(Spree::Fulfillment.table_name => { cart_id: id }, selected: true).
+        pluck(Spree::Fulfillment.arel_table[:stock_location_id], :delivery_method_id, :carrier, :service_level, :cost).
+        sort_by { |row| row.map(&:to_s) }
     end
 
     # Drops proposals that found no delivery rates and surfaces a
@@ -600,6 +670,17 @@ module Spree
       record.present? && record.cart_id != id
     end
 
+    # The discount codes this cart holds: the codes of its promotions, the
+    # batch codes it claimed, and an entered code still waiting to qualify.
+    #
+    # @return [Array<String>] lowercased
+    def discount_codes
+      codes = promotions.where.not(code: [nil, '']).pluck(:code) +
+              Spree::CouponCode.held_by(self).pluck(:code) +
+              [self[:coupon_code]]
+      codes.compact_blank.map(&:downcase).uniq
+    end
+
     # Drops an entered batch coupon code this cart no longer holds, and warns
     # the shopper, who otherwise sees the discount vanish.
     #
@@ -646,16 +727,23 @@ module Spree
       false
     end
 
-    # Correlates a payment with the payment session it was settled from, for
-    # the EXISTS subqueries in +payment_session_settled?+.
-    def session_payment_match
-      payments_table = Spree::Payment.arel_table
-      sessions_table = Spree::PaymentSession.arel_table
+    # See +payment_session_settled?+.
+    #
+    # @param sessions [Array<Array>] each session's status, external id and payment method id
+    # @param all_payments [Array<Array>] each payment's status, response code and payment method id
+    def accepted_money?(sessions, all_payments)
+      statuses = all_payments.select { |_, response_code, _| response_code.present? }.
+                 group_by { |_, response_code, payment_method_id| [response_code, payment_method_id] }.
+                 transform_values { |rows| rows.map(&:first) }
 
-      same_identifier = payments_table[:response_code].eq(sessions_table[:external_id])
-      same_method = payments_table[:payment_method_id].eq(sessions_table[:payment_method_id])
+      sessions.any? do |status, external_id, payment_method_id|
+        own = statuses.fetch([external_id, payment_method_id], [])
+        live = own - Spree::Payment::INVALID_STATUSES
 
-      same_identifier.and(same_method)
+        # An accepted session holds the cart while it has no void or failed
+        # payment, or while a payment settled from it is still valid.
+        (status.in?(%w[processing completed]) && (live.any? || own.empty?)) || (live - ['checkout']).any?
+      end
     end
   end
 end

@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Customers::Create do
+  use_record_fixtures
+
   let(:store) { @default_store }
 
   before { Spree.hooks.clear! }
@@ -50,14 +52,14 @@ RSpec.describe Spree::Customers::Create do
     end
 
     it 'links a pre-existing newsletter subscriber to the new account' do
-      subscriber = create(:newsletter_subscriber, email: 'new@customer.com', store: store)
+      subscriber = Spree::NewsletterSubscriber.create!(email: 'new@customer.com', store: store)
 
       expect(result).to be_success
       expect(subscriber.reload.customer_id).to eq(result.value.id)
     end
 
     it 'propagates verified newsletter opt-in onto the customer' do
-      create(:newsletter_subscriber, :verified, email: 'new@customer.com', store: store)
+      Spree::NewsletterSubscriber.create!(email: 'new@customer.com', store: store, verified_at: Time.current)
 
       expect(result.value.accepts_email_marketing).to be(true)
     end
@@ -84,8 +86,15 @@ RSpec.describe Spree::Customers::Create do
 
   describe 'custom fields at registration' do
     let!(:definition) do
-      create(:custom_field_definition, :for_user, store: store, namespace: 'profile', key: 'gender', storefront_writable: true,
-                                                  validations: { required: true })
+      create_custom_field_definition(
+        resource_type: Spree.customer_class.name,
+        label: 'User Preference',
+        store: store,
+        namespace: 'profile',
+        key: 'gender',
+        storefront_writable: true,
+        validations: { required: true }
+      )
     end
 
     def register(custom_fields)
@@ -108,8 +117,16 @@ RSpec.describe Spree::Customers::Create do
     end
 
     it 'leaves no account behind when a value is refused' do
-      create(:custom_field_definition, :for_user, :number_field, store: store, namespace: 'profile', storefront_writable: true,
-                                                                 validations: { max: 10 })
+      create_custom_field_definition(
+        resource_type: Spree.customer_class.name,
+        field_type: 'Spree::CustomFields::Number',
+        key: 'priority',
+        label: 'Priority',
+        store: store,
+        namespace: 'profile',
+        storefront_writable: true,
+        validations: { max: 10 }
+      )
 
       expect { register([{ key: 'profile.gender', value: 'female' }, { key: 'profile.priority', value: '11' }]) }.
         not_to change(Spree.customer_class, :count)
@@ -123,9 +140,9 @@ RSpec.describe Spree::Customers::Create do
   describe 'checkout account creation (order:)' do
     subject(:result) { described_class.call(store: store, order: order) }
 
-    let(:address) { create(:address, country: store.default_country, firstname: 'John', lastname: 'Snow') }
+    let(:address) { spree_addresses(:home).tap { |address| address.update!(firstname: 'John', lastname: 'Snow') } }
     let(:order) do
-      create(:completed_order_with_totals, bill_address: address, ship_address: address, store: store, customer: nil, email: 'new@customer.com')
+      spree_orders(:placed).tap { |order| order.update!(bill_address: address, ship_address: address, customer: nil, email: 'new@customer.com') }
     end
 
     it 'creates the customer from the order' do
@@ -156,7 +173,7 @@ RSpec.describe Spree::Customers::Create do
     end
 
     it 'does not adopt an address that belongs to another customer' do
-      other_customer = create(:user)
+      other_customer = spree_customers(:jane)
       address.update_columns(owner_type: Spree.customer_class.to_s, owner_id: other_customer.id)
 
       customer = result.value
@@ -173,7 +190,7 @@ RSpec.describe Spree::Customers::Create do
     end
 
     context "when only another store's customer has the order email" do
-      before { create(:user, email: 'new@customer.com', store: create(:store)) }
+      before { create_customer(email: 'new@customer.com', store: spree_stores(:other)) }
 
       it "registers a customer in the order's store" do
         expect(result).to be_success
@@ -183,7 +200,7 @@ RSpec.describe Spree::Customers::Create do
     end
 
     context 'when a customer with the order email already exists' do
-      let!(:existing_customer) { create(:user, email: 'new@customer.com') }
+      let!(:existing_customer) { create_customer(email: 'new@customer.com') }
 
       it 'links the order to the existing account instead of registering' do
         expect { result }.not_to change { Spree.customer_class.count }
@@ -202,7 +219,7 @@ RSpec.describe Spree::Customers::Create do
       # The order is already placed — adopting it must never rewrite what
       # the buyer actually checked out with.
       it 'does not backfill order addresses from the adopting account' do
-        existing_customer.update!(bill_address: create(:address, country: store.default_country))
+        existing_customer.update!(bill_address: spree_addresses(:office))
         order.update_columns(bill_address_id: nil)
 
         expect(result).to be_success
@@ -230,7 +247,7 @@ RSpec.describe Spree::Customers::Create do
     # shipping policies beside it would be evidence of an agreement the
     # checkbox never asked for.
     it 'snapshots the terms document alone, not every policy the store keeps' do
-      create(:policy, owner: store, name: 'Returns Policy', body: 'Send it back within 30 days.')
+      Spree::Policy.create!(owner: store, name: 'Returns Policy', body: 'Send it back within 30 days.')
 
       record = Spree::ConsentRecord.find_by(owner: result.value,
                                             purpose: Spree::ConsentRecord::TERMS_OF_SERVICE)

@@ -1,15 +1,29 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Invitation, type: :model do
-  let!(:store) { create(:store, default: true) }
-  let(:invitation) { create(:invitation) }
+  use_record_fixtures
+
+  let!(:store) { create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com', default: true) }
+  let(:invitation) do
+    Spree::Invitation.create!(
+      role: store.default_user_role,
+      email: 'invitee1@example.com',
+      inviter: spree_admin_users(:admin)
+    )
+  end
 
   before do
     clear_enqueued_jobs
   end
 
   describe 'Validations' do
-    let(:invitation) { build(:invitation) }
+    let(:invitation) do
+      Spree::Invitation.new(
+        role: store.default_user_role,
+        email: 'invitee2@example.com',
+        inviter: spree_admin_users(:admin)
+      )
+    end
 
     context 'when invitee is the same as inviter' do
       it 'is invalid' do
@@ -21,7 +35,12 @@ RSpec.describe Spree::Invitation, type: :model do
 
     context 'when invitee already exists in the store' do
       it 'is invalid' do
-        create(:admin_user, email: 'existing@example.com')
+        Spree.admin_user_class.create!(
+          password: 'secret123',
+          first_name: 'Ada',
+          last_name: 'Admin',
+          email: 'existing@example.com'
+        ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
         invitation.email = 'existing@example.com'
 
         expect(invitation).not_to be_valid
@@ -32,14 +51,22 @@ RSpec.describe Spree::Invitation, type: :model do
 
   describe 'Callbacks' do
     it 'sets defaults on initialization' do
-      invitation = build(:invitation)
+      invitation = Spree::Invitation.new(
+        role: store.default_user_role,
+        email: 'invitee3@example.com',
+        inviter: spree_admin_users(:admin)
+      )
       expect(invitation.expires_at).to be_present
     end
 
     # Resolved at validation, not on initialize: the caller's own resource is
     # not assigned yet when the record is instantiated.
     it 'defaults the resource before validation' do
-      invitation = build(:invitation)
+      invitation = Spree::Invitation.new(
+        role: store.default_user_role,
+        email: 'invitee4@example.com',
+        inviter: spree_admin_users(:admin)
+      )
       invitation.valid?
 
       expect(invitation.resource).to eq(Spree::Store.current)
@@ -48,7 +75,7 @@ RSpec.describe Spree::Invitation, type: :model do
     # Defaulting to the admin role let anyone allowed to invite staff hand out
     # admin by leaving the role out.
     it 'never defaults the role' do
-      invitation = build(:invitation, role: nil)
+      invitation = Spree::Invitation.new(email: 'invitee5@example.com', inviter: spree_admin_users(:admin), role: nil)
 
       expect(invitation).not_to be_valid
       expect(invitation.role).to be_nil
@@ -56,17 +83,26 @@ RSpec.describe Spree::Invitation, type: :model do
     end
 
     it 'follows an explicitly assigned resource' do
-      other_store = create(:store)
-      invitation = build(:invitation, resource: other_store)
+      other_store = spree_stores(:other)
+      invitation = Spree::Invitation.new(
+        role: other_store.default_user_role,
+        email: 'invitee6@example.com',
+        inviter: spree_admin_users(:admin),
+        resource: other_store
+      )
       invitation.valid?
 
       expect(invitation.role).to eq(Spree::Role.default_admin_role(other_store))
     end
 
     it 'sets invitee from email before validation' do
-      create(:admin_user, :without_admin_role, email: 'test@example.com')
+      Spree.admin_user_class.create!(email: 'test@example.com', password: 'secret123')
 
-      invitation = build(:invitation, email: 'test@example.com')
+      invitation = Spree::Invitation.new(
+        role: store.default_user_role,
+        inviter: spree_admin_users(:admin),
+        email: 'test@example.com'
+      )
       expect(invitation.invitee).to be_nil
       invitation.save
       expect(invitation.invitee).to be_present
@@ -76,7 +112,7 @@ RSpec.describe Spree::Invitation, type: :model do
   describe 'State Machine' do
     context 'when accepting an invitation' do
       it 'creates a resource user' do
-        invitation.invitee = create(:admin_user, :without_admin_role)
+        invitation.invitee = Spree.admin_user_class.create!(email: 'invitee@example.com', password: 'secret123')
         expect { Spree.invitation_accept_workflow.call(invitation: invitation) }.to change(invitation, :role_user).from(nil).to(Spree::RoleUser)
         expect(invitation.role_user.user).to eq(invitation.invitee)
         expect(invitation.role_user.resource).to eq(invitation.resource)
@@ -134,7 +170,7 @@ RSpec.describe Spree::Invitation, type: :model do
     end
 
     it 'does not publish event if invitation is accepted', events: true do
-      invitation.invitee = create(:admin_user, :without_admin_role)
+      invitation.invitee = Spree.admin_user_class.create!(email: 'invitee@example.com', password: 'secret123')
       expect(invitation).to receive(:publish_event).with('invitation.accepted')
       Spree.invitation_accept_workflow.call(invitation: invitation)
 
@@ -243,16 +279,31 @@ RSpec.describe Spree::Invitation, type: :model do
   end
 
   describe '#invitee_account' do
-    let!(:account) { create(:admin_user, email: 'pat@example.com') }
+    let!(:account) do
+      Spree.admin_user_class.create!(
+        password: 'secret123',
+        first_name: 'Ada',
+        last_name: 'Admin',
+        email: 'pat@example.com'
+      ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
+    end
 
     it 'finds the account for a differently cased address' do
-      invitation = build(:invitation, email: 'Pat@Example.com')
+      invitation = Spree::Invitation.new(
+        role: store.default_user_role,
+        inviter: spree_admin_users(:admin),
+        email: 'Pat@Example.com'
+      )
 
       expect(invitation.invitee_account).to eq(account)
     end
 
     it 'is nil when no account holds the address' do
-      expect(build(:invitation, email: 'nobody@example.com').invitee_account).to be_nil
+      expect(Spree::Invitation.new(
+        role: store.default_user_role,
+        inviter: spree_admin_users(:admin),
+        email: 'nobody@example.com'
+      ).invitee_account).to be_nil
     end
 
     # An app may encrypt the column, deterministically so it can still be
@@ -264,7 +315,7 @@ RSpec.describe Spree::Invitation, type: :model do
           encrypts :email, deterministic: true, downcase: true
         end)
       end
-      let!(:account) { account_class.find(create(:admin_user).id).tap { |user| user.update_columns(email: 'pat@example.com') } }
+      let!(:account) { account_class.find(spree_admin_users(:admin).id).tap { |user| user.update_columns(email: 'pat@example.com') } }
 
       before { allow(Spree).to receive(:admin_user_class).and_return(account_class) }
 
@@ -272,7 +323,11 @@ RSpec.describe Spree::Invitation, type: :model do
         stored = account_class.connection.select_value(account_class.unscoped.where(id: account.id).select(:email).to_sql)
         expect(stored).not_to include('example.com')
 
-        expect(build(:invitation, email: 'Pat@Example.com').invitee_account).to eq(account)
+        expect(Spree::Invitation.new(
+          role: store.default_user_role,
+          inviter: spree_admin_users(:admin),
+          email: 'Pat@Example.com'
+        ).invitee_account).to eq(account)
       end
     end
   end

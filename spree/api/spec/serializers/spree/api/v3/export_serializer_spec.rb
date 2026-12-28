@@ -3,8 +3,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::ExportSerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:export) { create(:export) }
+  let(:export) { Spree::Export.create!(type: 'Spree::Exports::Products', user: spree_admin_users(:admin), format: 'csv') }
   let(:base_params) { { store: store, currency: 'USD' } }
 
   subject { described_class.new(export, params: base_params).to_h }
@@ -24,14 +26,13 @@ RSpec.describe Spree::Api::V3::ExportSerializer do
   end
 
   # The API shorthand, not the STI class name. Derived from the `type` column,
-  # so a row read through the base class still reports its real type — which is
-  # exactly what the `:export` factory builds.
+  # so a row read through the base class still reports its real type.
   it 'returns the export type' do
     expect(subject['type']).to eq('products')
   end
 
   it 'returns the export type for a record loaded as its subclass' do
-    order_export = create(:order_export)
+    order_export = Spree::Exports::Orders.create!(user: spree_admin_users(:admin), format: 'csv')
 
     expect(described_class.new(order_export, params: base_params).to_h['type']).to eq('orders')
   end

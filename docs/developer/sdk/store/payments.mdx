@@ -3,11 +3,11 @@ title: Payments & Delivery
 description: Handle payments, payment sessions, and delivery with the Spree SDK
 ---
 
-All payment and delivery endpoints require a `cartId` as the first argument.
+All payment and delivery endpoints require a `cartId` as the first argument, except `agentPaymentMethods.list()`.
 
 ## Payment Methods
 
-Payment methods, payments, and fulfillments are included in the cart response -- there are no separate list or get endpoints for these resources.
+Payment methods, payments, and fulfillments are included in the cart response. There are no separate list or get endpoints for these resources, except the list of payment methods AI agents can pay with.
 
 ```typescript
 const options = { spreeToken: cart.token };
@@ -21,6 +21,14 @@ const fulfillments = cart.fulfillments;
 // Each payment method includes a `session_required` flag:
 // - true  → use Payment Sessions (Stripe, Adyen, PayPal, etc.)
 // - false → use direct payment creation (Check, Cash on Delivery, Bank Transfer, etc.)
+```
+
+### Payment methods for AI agents
+
+`agentPaymentMethods.list()` returns the active payment methods a shopper's AI agent can pay with, each with the handlers it offers in `agent_payment_handlers`. It needs no cart, so your storefront can publish them before anyone shops. A payment method is listed once its provider supports agent payments and the merchant turns them on, as with [Stripe](/integrations/payments/stripe).
+
+```typescript
+const { data: paymentMethods } = await client.agentPaymentMethods.list();
 ```
 
 ## Payments

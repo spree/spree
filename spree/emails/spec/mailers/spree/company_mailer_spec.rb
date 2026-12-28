@@ -6,8 +6,8 @@ describe Spree::CompanyMailer, type: :mailer do
   include EmailSpec::Matchers
 
   let(:store) { @default_store }
-  let(:company) { create(:company, store: store, name: 'Acme Industrial') }
-  let(:invitation) { create(:company_invitation, company: company, email: 'new@example.com') }
+  let(:company) { Spree::Company.create!(store: store, name: 'Acme Industrial') }
+  let(:invitation) { Spree::CompanyInvitation.create!(company: company, email: 'new@example.com') }
 
   describe '#invitation_email' do
     it 'sends to the invited email with the store-prefixed subject' do

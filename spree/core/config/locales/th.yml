@@ -404,6 +404,9 @@ th:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (รวมในราคาแล้ว)"
     adjustments_deleted: ลบรายการปรับปรุงแล้ว
+    agent_payments:
+      amount_exceeds_owed: ยอดชำระเงินมากกว่ายอดค้างชำระของตะกร้านี้
+      purchase_not_payable: เอเจนต์ AI ไม่สามารถชำระเงินสำหรับตะกร้านี้ได้ ผู้ซื้อสามารถชำระเงินที่หน้าชำระเงินของร้านค้า
     all: ทั้งหมด
     amount: รวม
     api_key_mailer:
@@ -450,6 +453,17 @@ th:
     city: เขต หรือ อำเภอ
     color_code: รหัสสี
     company: บริษัท
+    company_invitation_account_exists: มีบัญชีอยู่แล้ว โปรดเข้าสู่ระบบบัญชีนั้นหรือรีเซ็ตรหัสผ่านเพื่อตอบรับคำเชิญนี้
+    company_member_already_member: เป็นสมาชิกของบริษัทนี้อยู่แล้ว
+    company_member_last_manager: สมาชิกคนนี้เป็นคนสุดท้ายที่จัดการสมาชิกของบริษัทได้ โปรดมอบบทบาทนี้ให้ผู้อื่นก่อน
+    company_member_not_permitted: คุณไม่สามารถเปลี่ยนแปลงสมาชิกคนนี้ได้อีกต่อไป
+    company_member_tree_changed: บริษัทถูกย้ายขณะบันทึกการเปลี่ยนแปลงนี้ โปรดลองอีกครั้ง
+    company_role_cannot_be_deleted: บทบาทนี้ยังมีสมาชิกหรือคำเชิญใช้อยู่ จึงลบไม่ได้
+    company_role_name_cannot_be_changed: ไม่สามารถเปลี่ยนได้สำหรับบทบาทผู้ดูแลและผู้ซื้อที่ทุกบริษัทมี
+    company_role_not_grantable: คุณไม่สามารถมอบบทบาทที่มีสิทธิ์ซึ่งคุณไม่มีได้
+    company_role_not_in_company: ต้องเป็นหนึ่งในบทบาทของบริษัทนี้
+    company_role_permissions_invalid: 'ไม่ใช่สิทธิ์ของบริษัท: %{keys}'
+    company_tree_changed: การเปลี่ยนแปลงอื่นได้ย้ายบริษัทเหล่านี้ขณะบันทึกการเปลี่ยนแปลงนี้ โปรดลองอีกครั้ง
     compare_at_amount: จำนวนเงินเปรียบเทียบ
     compare_at_price: ราคาเปรียบเทียบ
     complete: เสร็จสิ้น
@@ -476,6 +490,8 @@ th:
     default_stock_location_name: ที่ตั้งร้านค้า
     default_wishlist_name: รายการสิ่งที่อยากได้
     delivery: จัดส่ง
+    delivery_option_changed: ตัวเลือกการจัดส่ง ราคา หรือยอดรวมมีการเปลี่ยนแปลง โปรดตรวจสอบยอดรวมใหม่ก่อนชำระเงิน
+    delivery_rate_unavailable: ตัวเลือกการจัดส่งนี้ไม่มีให้บริการแล้ว โปรดอ่านตะกร้าสินค้าอีกครั้งและเลือกอัตราค่าจัดส่งรายการใดรายการหนึ่ง
     depth: ลึก
     description: รายละเอียด
     destination: จุดหมาย
@@ -504,6 +520,8 @@ th:
         invalid_order_routing_strategy: ไม่ใช่กลยุทธ์การกำหนดเส้นทางคำสั่งซื้อที่ลงทะเบียนไว้
         store_association_can_not_be_changed: ไม่สามารถเปลี่ยนแปลงการเชื่อมโยงร้านค้าได้
         store_is_already_set: มีการตั้งค่าร้านค้าไว้แล้ว
+        text_filter_on_non_text: "%{filter}: %{predicate} ใช้จับคู่ข้อความ แต่ %{attribute} ไม่ใช่ข้อความ ใช้ eq, not_eq, gt, gteq, lt, lteq หรือ in แทน"
+        unknown_row_attribute: ไม่รองรับในประเภท %{type}
     expired: หมดอายุแล้ว
     export_mailer:
       export_done:
@@ -537,6 +555,7 @@ th:
     in_stock: มีสินค้าในสต็อก
     internal_note: หมายเหตุภายใน
     inventory: คลัง
+    invitation_email_mismatch: คำเชิญนี้ถูกส่งไปยังที่อยู่อีเมลอื่น
     invitation_mailer:
       greeting: สวัสดีคุณ %{user_name},
       invitation_accepted:
@@ -546,6 +565,9 @@ th:
         body: "%{inviter_name} ได้เชิญคุณให้เข้าร่วม %{resource_name}"
         link_description: 'ในการยอมรับคำเชิญนี้ กรุณาคลิกที่ลิงก์ด้านล่าง:'
         subject: คำเชิญให้เข้าร่วม %{resource_name}
+    invitation_not_pending: คำเชิญนี้ไม่ได้รอการตอบรับอีกต่อไป
+    invitation_role_not_grantable: ผู้ที่ส่งคำเชิญนี้ไม่สามารถมอบบทบาทในคำเชิญได้อีกต่อไป
+    invitation_tree_changed: บริษัทถูกย้ายขณะตอบรับคำเชิญนี้ โปรดลองอีกครั้ง
     iso: ISO Alpha-2
     item: สินค้า
     items_cannot_be_shipped: เราไม่สามารถส่งสินค้าดังกล่าวไปยังสถานที่ของคุณได้ กรุณาเลือกสถานที่จัดส่งอื่น

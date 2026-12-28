@@ -3,11 +3,13 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Customer Credit Cards API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:customer) { create(:user) }
-  let!(:payment_method) { create(:credit_card_payment_method) }
-  let!(:credit_card) { create(:credit_card, customer: customer, payment_method: payment_method) }
+  let!(:customer) { spree_customers(:jane) }
+  let!(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1') }
+  let!(:credit_card) { create_credit_card(customer: customer, payment_method: payment_method) }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   path '/api/v3/admin/customers/{customer_id}/credit_cards' do

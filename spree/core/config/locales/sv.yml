@@ -732,6 +732,9 @@ sv:
         ignore_notice: Om du inte begärde en återställning av lösenordet kan du ignorera det här e-postmeddelandet. Ditt lösenord ändras inte.
         instructions: Vi har tagit emot en begäran om att återställa lösenordet för ditt administratörskonto i %{store_name}. Klicka på knappen nedan för att välja ett nytt lösenord.
         subject: Instruktioner för återställning av lösenord
+    agent_payments:
+      amount_exceeds_owed: Betalningen är på mer än vad som återstår att betala för den här varukorgen.
+      purchase_not_payable: AI-agenter kan inte betala för den här varukorgen. Köparen kan betala i butikens kassa.
     all: Alla
     amount: Belopp
     any: Valfri
@@ -870,8 +873,19 @@ sv:
         description: Tillämpar den här satsen endast när säljaren är en av de valda
         name: Säljare
     company: Företag
+    company_invitation_account_exists: har redan ett konto. Logga in på det, eller återställ lösenordet, för att acceptera inbjudan
     company_invitations:
       not_pending: Den här inbjudan är inte längre väntande och kan inte återkallas.
+    company_member_already_member: är redan medlem i det här företaget
+    company_member_last_manager: Den här medlemmen är den sista som kan hantera företagets medlemmar. Ge först någon annan den rollen.
+    company_member_not_permitted: Du kan inte längre ändra den här medlemmen.
+    company_member_tree_changed: Företaget flyttades medan ändringen sparades. Försök igen.
+    company_role_cannot_be_deleted: Den här rollen används fortfarande av medlemmar eller inbjudningar och kan inte tas bort
+    company_role_name_cannot_be_changed: kan inte ändras för rollerna Administratör och Köpare som varje företag har
+    company_role_not_grantable: Du kan inte ge en roll med behörigheter som du inte själv har
+    company_role_not_in_company: måste vara en av det här företagets roller
+    company_role_permissions_invalid: 'är inte företagsbehörigheter: %{keys}'
+    company_tree_changed: En annan ändring flyttade de här företagen medan den här sparades. Försök igen.
     compare_at_amount: Jämförelsebelopp
     compare_at_price: Jämförelsepris
     complete: slutförd
@@ -934,6 +948,8 @@ sv:
       weight_rule:
         description: Begränsar leveransmetoden till paket inom ett viktintervall
         name: Vikt
+    delivery_option_changed: Leveransalternativet, dess pris eller totalsumman har ändrats. Kontrollera den nya totalsumman innan du betalar
+    delivery_rate_unavailable: Det här leveransalternativet erbjuds inte längre. Läs in varukorgen igen och välj ett av dess leveranspriser
     delivery_rates:
       quoted_after_review: Offereras efter granskning
     depth: Djup
@@ -1095,11 +1111,13 @@ sv:
         stock_level_immutable: kan inte ändras efter att reservationen har gjorts — släpp reservationen och gör om den
         store_association_can_not_be_changed: Butikskopplingen kan inte ändras
         store_is_already_set: Butiken är redan angiven
+        text_filter_on_non_text: "%{filter}: %{predicate} matchar text, och %{attribute} är inte text. Använd eq, not_eq, gt, gteq, lt, lteq eller in."
         too_many_new_options: lägger till %{count} nya tillval; en sparning kan lägga till högst %{max}
         unknown_calculator_type: "%{type} är inte en kalkylator som erbjuds här"
         unknown_custom_field_type: 'är inte en känd typ av anpassat fält (förväntade något av: %{types})'
         unknown_option_type: anger %{name}, som inte är en av marknadsplatsens tillvalstyper. Marknadsplatsen hanterar sina tillvalstyper
         unknown_option_value: anger %{value}, som inte är ett av värdena för %{option_type}. Marknadsplatsen hanterar sina tillvalsvärden
+        unknown_row_attribute: accepteras inte av typen %{type}
         unknown_row_type: "%{type} är inte en giltig typ av %{family} här (förväntade något av: %{types})"
         unknown_scopes: 'innehåller okända behörigheter: %{scopes}'
         unregistered_actor: är inte en registrerad aktörsklass
@@ -1185,6 +1203,7 @@ sv:
     invalid_password: Ogiltigt lösenord.
     inventory: Lager
     invitation_already_accepted: Den här inbjudan har redan accepterats.
+    invitation_email_mismatch: Inbjudan skickades till en annan e-postadress.
     invitation_expired: Den här inbjudan har gått ut. Bjud in personen igen för att skicka en ny.
     invitation_invitee_missing: Den här inbjudan saknar en inbjuden person.
     invitation_mailer:
@@ -1197,9 +1216,12 @@ sv:
         link_description: 'Klicka på länken nedan för att acceptera den här inbjudan:'
         subject: Inbjudan att gå med i %{resource_name}
     invitation_not_acceptable: Inbjudan hittades inte, har gått ut eller har redan accepterats.
+    invitation_not_pending: Inbjudan väntar inte längre på svar.
     invitation_revoked: Den här inbjudan har återkallats. Bjud in personen igen för att skicka en ny.
+    invitation_role_not_grantable: Personen som skickade inbjudan kan inte längre ge dess roll.
     invitation_role_resource_mismatch: måste tillhöra samma butik eller säljare som inbjudan
     invitation_seller_rejected: Den här säljaren har avvisats, så ingen kan gå med i dess team.
+    invitation_tree_changed: Företaget flyttades medan inbjudan accepterades. Försök igen.
     invoice_requests:
       errors:
         already_invoiced: Den här ordern har redan en faktura.

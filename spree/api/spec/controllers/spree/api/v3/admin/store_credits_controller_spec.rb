@@ -1,12 +1,18 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::StoreCreditsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let(:customer) { create(:user, email: 'holder@example.com') }
-  let!(:store_credit) { create(:store_credit, store: store, customer: customer, amount: 50, currency: 'USD') }
+  let(:customer) { create_customer(email: 'holder@example.com') }
+  let!(:store_credit) { create_store_credit(store: store, customer: customer, amount: 50) }
+
+  let(:other_store_customer) do
+    Spree.customer_class.create!(email: 'elsewhere@example.com', password: 'secret123', store: spree_stores(:other))
+  end
 
   before { request.headers.merge!(headers) }
 
@@ -20,7 +26,7 @@ RSpec.describe Spree::Api::V3::Admin::StoreCreditsController, type: :controller 
     end
 
     it 'excludes store credits from other stores' do
-      other = create(:store_credit, store: create(:store), amount: 25, currency: 'USD')
+      other = create_store_credit(customer: other_store_customer, store: spree_stores(:other), amount: 25)
 
       subject
       expect(json_response['data'].map { |c| c['id'] }).not_to include(other.prefixed_id)
@@ -35,7 +41,7 @@ RSpec.describe Spree::Api::V3::Admin::StoreCreditsController, type: :controller 
     end
 
     it 'reports the originator as a polymorphic shorthand with a prefixed id' do
-      gift_card = create(:gift_card, store: store, amount: 50, currency: 'USD')
+      gift_card = Spree::GiftCard.create!(store: store, amount: 50, currency: 'USD')
       store_credit.update!(originator: gift_card)
 
       subject
@@ -48,7 +54,12 @@ RSpec.describe Spree::Api::V3::Admin::StoreCreditsController, type: :controller 
     # association, so a type and an id are always reported together — and the
     # list does not fetch one originator per row to re-encode an id it holds.
     it 'reports the originator id without loading the originator' do
-      returned = create(:return, store: store)
+      returned = Spree::Return.create!(
+        order: spree_orders(:shipped), store: store, stock_location: spree_stock_locations(:warehouse),
+        return_line_items_attributes: [{
+          fulfillment_item: spree_fulfillment_items(:shipped), line_item: spree_line_items(:shipped), quantity: 1
+        }]
+      )
       store_credit.update!(originator: returned)
 
       subject
@@ -65,7 +76,7 @@ RSpec.describe Spree::Api::V3::Admin::StoreCreditsController, type: :controller 
     end
 
     describe 'meta.totals' do
-      let!(:other_currency) { create(:store_credit, store: store, customer: customer, amount: 30, currency: 'EUR') }
+      let!(:other_currency) { create_store_credit(store: store, customer: customer, amount: 30, currency: 'EUR') }
 
       it 'sums one row per currency over the whole scope' do
         store_credit.update_columns(amount_used: 20, amount_authorized: 5)
@@ -116,7 +127,7 @@ RSpec.describe Spree::Api::V3::Admin::StoreCreditsController, type: :controller 
 
     describe 'filters' do
       let!(:spent) do
-        create(:store_credit, store: store, customer: customer, amount: 40, currency: 'USD').
+        create_store_credit(store: store, customer: customer, amount: 40).
           tap { |credit| credit.update_columns(amount_used: 40) }
       end
 
@@ -137,7 +148,7 @@ RSpec.describe Spree::Api::V3::Admin::StoreCreditsController, type: :controller 
       end
 
       it 'filters by the customer email through the association' do
-        elsewhere = create(:store_credit, store: store, customer: create(:user, email: 'someone@else.test'), amount: 5)
+        elsewhere = create_store_credit(store: store, customer: create_customer(email: 'someone@else.test'), amount: 5)
 
         get :index, params: { q: { customer_email_cont: 'holder@' } }, as: :json
 
@@ -147,8 +158,8 @@ RSpec.describe Spree::Api::V3::Admin::StoreCreditsController, type: :controller 
       end
 
       it 'filters by whether a gift card issued the credit' do
-        gift_card = create(:gift_card, store: store, amount: 50, currency: 'USD')
-        from_card = create(:store_credit, store: store, customer: customer, amount: 15, originator: gift_card)
+        gift_card = Spree::GiftCard.create!(store: store, amount: 50, currency: 'USD')
+        from_card = create_store_credit(store: store, customer: customer, amount: 15, originator: gift_card)
 
         get :index, params: { q: { from_gift_card: 'true' } }, as: :json
 
@@ -156,7 +167,7 @@ RSpec.describe Spree::Api::V3::Admin::StoreCreditsController, type: :controller 
       end
 
       it 'filters by the memo' do
-        tagged = create(:store_credit, store: store, customer: customer, amount: 5, memo: 'goodwill for late delivery')
+        tagged = create_store_credit(store: store, customer: customer, amount: 5, memo: 'goodwill for late delivery')
 
         get :index, params: { q: { memo_cont: 'goodwill' } }, as: :json
 
@@ -175,7 +186,7 @@ RSpec.describe Spree::Api::V3::Admin::StoreCreditsController, type: :controller 
     end
 
     it '404s for a credit in another store' do
-      other = create(:store_credit, store: create(:store), amount: 25)
+      other = create_store_credit(customer: other_store_customer, store: spree_stores(:other), amount: 25)
 
       get :show, params: { id: other.prefixed_id }, as: :json
 

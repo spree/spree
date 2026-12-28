@@ -4,7 +4,7 @@ require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::GiftCardBatchSerializer do
   let(:store) { @default_store }
-  let(:gift_card_batch) { create(:gift_card_batch, amount: 25.00, prefix: 'GC', currency: 'USD') }
+  let(:gift_card_batch) { Spree::GiftCardBatch.create!(amount: 25.00, prefix: 'GC', currency: 'USD') }
   let(:base_params) { { store: store, currency: 'USD' } }
 
   subject { described_class.new(gift_card_batch, params: base_params).to_h }

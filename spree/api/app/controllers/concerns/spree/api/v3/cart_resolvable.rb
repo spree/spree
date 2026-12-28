@@ -58,6 +58,14 @@ module Spree
           true
         end
 
+        # Demands the cart's token, even from a caller who owns the cart: the
+        # token, not ownership, is what claims or replaces it.
+        def require_cart_token!
+          valid = cart_token.present? && @cart.token.present? && ActiveSupport::SecurityUtils.secure_compare(cart_token, @cart.token)
+
+          raise Spree::Storefront::AccessDenied unless valid
+        end
+
         def resolve_cart(include_completed:)
           cart_id = params[:cart_id] || params[:id]
           scope = current_store.carts
@@ -74,6 +82,9 @@ module Spree
         # warnings exist only in memory, so they are carried over.
         def render_cart(status: :ok)
           cart = current_store.carts.where(id: @cart.id).preload_associations_lazily.take!
+          # A cart whose token was replaced, or that an account adopted, since
+          # this request was authorized is not handed to its old holder.
+          authorize_storefront_read!(cart, token: cart_token) if cart_holder_changed?(cart, was: @cart.slice(:token, :customer_id))
           cart.warnings = @cart.warnings
 
           hash = Spree.api.cart_serializer.new(cart, params: serializer_params).to_h

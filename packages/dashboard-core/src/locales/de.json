@@ -356,8 +356,10 @@
           "tab": "Tabulator"
         },
         "description": "Laden Sie eine CSV-Datei hoch. Im nächsten Schritt ordnen Sie ihre Spalten den Feldern zu.",
+        "download_example": "CSV-Beispieldatei herunterladen",
         "download_template": "CSV-Vorlage herunterladen",
         "drop_label": "CSV-Datei hier ablegen oder klicken zum Auswählen",
+        "example_failed": "Download der Beispieldatei fehlgeschlagen: {{message}}",
         "failed": "Import fehlgeschlagen: {{message}}",
         "submit": "Weiter",
         "template_failed": "Vorlagen-Download fehlgeschlagen: {{message}}",

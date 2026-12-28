@@ -3,13 +3,15 @@ require 'spec_helper'
 module Spree
   module Pricing
     RSpec.describe Context do
-      let(:variant) { create(:variant) }
+      use_record_fixtures
+
+      let(:variant) { spree_variants(:large_mug) }
       let(:currency) { 'USD' }
       let(:store) { @default_store }
-      let(:country) { create(:country) }
-      let(:market) { create(:market, store: store) }
-      let(:channel) { create(:channel, store: store) }
-      let(:user) { create(:user) }
+      let(:country) { Spree::Country.by_iso('FR') }
+      let(:market) { create_market(countries: [Spree::Country.by_iso('DE')], name: 'Market 1', store: store) }
+      let(:channel) { Spree::Channel.create!(name: 'Channel 1', code: 'channel-1', store: store) }
+      let(:user) { spree_customers(:jane) }
       let(:quantity) { 5 }
       let(:date) { Time.zone.parse('2024-01-15 12:00:00') }
 
@@ -82,7 +84,7 @@ module Spree
         end
 
         context 'when Spree::Current.store is set' do
-          let(:current_store) { create(:store) }
+          let(:current_store) { spree_stores(:other) }
 
           before { Spree::Current.store = current_store }
 
@@ -96,7 +98,7 @@ module Spree
         end
 
         context 'when Spree::Current.tax_country is set' do
-          let(:current_country) { create(:country) }
+          let(:current_country) { Spree::Country.by_iso('IT') }
 
           before { Spree::Current.tax_country = current_country }
 
@@ -110,7 +112,7 @@ module Spree
         end
 
         context 'when Spree::Current.market is set' do
-          let(:current_market) { create(:market) }
+          let(:current_market) { create_market(countries: [Spree::Country.by_iso('ES')], name: 'Market 2') }
 
           before { Spree::Current.market = current_market }
 
@@ -150,7 +152,7 @@ module Spree
       end
 
       describe '.from_order' do
-        let(:order) { create(:order_with_line_items, line_items_count: 1) }
+        let(:order) { spree_orders(:draft) }
         let(:order_variant) { order.line_items.first.variant }
         let(:order_quantity) { order.line_items.first.quantity }
 
@@ -169,8 +171,12 @@ module Spree
         end
 
         it "sets market from the order, not from Spree::Current" do
-          other_market = create(:market, store: order.store, name: "Elsewhere #{Time.current.to_f}",
-                                         currency: order.currency, default_locale: 'en')
+          other_market = create_market(
+            countries: [Spree::Country.by_iso('NL')],
+            store: order.store,
+            name: "Elsewhere #{Time.current.to_f}",
+            currency: order.currency
+          )
           Spree::Current.market = other_market
 
           # Pricing a cart line must follow the cart's own market, or the same cart
@@ -194,7 +200,7 @@ module Spree
         end
 
         context 'with country from order tax_country' do
-          let(:tax_country) { create(:country) }
+          let(:tax_country) { Spree::Country.by_iso('SE') }
 
           before do
             allow(order).to receive(:tax_country).and_return(tax_country)
@@ -206,7 +212,7 @@ module Spree
         end
 
         context 'when the order has no tax country' do
-          let!(:browsing_country) { create(:country, iso: 'PT', name: 'Portugal') }
+          let!(:browsing_country) { Spree::Country.by_iso('PT') }
 
           before do
             allow(order).to receive(:tax_country).and_return(nil)
@@ -229,7 +235,7 @@ module Spree
         end
 
         context 'when variant is not in order' do
-          let(:other_variant) { create(:variant) }
+          let(:other_variant) { spree_variants(:large_hoodie) }
 
           subject { described_class.from_order(other_variant, order) }
 

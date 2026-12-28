@@ -431,6 +431,9 @@ ar:
         ignore_notice: إذا لم تطلب إعادة تعيين كلمة المرور، يمكنك تجاهل هذه الرسالة بأمان. لن يتم تغيير كلمة المرور الخاصة بك.
         instructions: تلقّينا طلبًا لإعادة تعيين كلمة المرور لحساب المشرف الخاص بك في %{store_name}. انقر على الزر أدناه لاختيار كلمة مرور جديدة.
         subject: تعليمات إعادة تعيين كلمة المرور
+    agent_payments:
+      amount_exceeds_owed: مبلغ الدفع أكبر من المبلغ المتبقي على هذه السلة.
+      purchase_not_payable: لا يمكن لوكلاء الذكاء الاصطناعي الدفع مقابل هذه السلة. يمكن للمشتري الدفع في صفحة إتمام الشراء بالمتجر.
     all: الكل
     amount: المبلغ
     api_key_mailer:
@@ -479,6 +482,17 @@ ar:
     city: " المدينة "
     color_code: كود اللون
     company: " شركة "
+    company_invitation_account_exists: لديه حساب بالفعل. سجّل الدخول إليه أو أعد تعيين كلمة مروره لقبول هذه الدعوة
+    company_member_already_member: عضو بالفعل في هذه الشركة
+    company_member_last_manager: هذا العضو هو آخر من يمكنه إدارة أعضاء الشركة. امنح هذا الدور لشخص آخر أولاً.
+    company_member_not_permitted: لم يعد بإمكانك تغيير هذا العضو.
+    company_member_tree_changed: نُقلت الشركة أثناء حفظ هذا التغيير. حاول مرة أخرى.
+    company_role_cannot_be_deleted: لا يزال هذا الدور مستخدمًا لدى أعضاء أو دعوات ولا يمكن حذفه
+    company_role_name_cannot_be_changed: لا يمكن تغييره لدوري المسؤول والمشتري الموجودين في كل شركة
+    company_role_not_grantable: لا يمكنك منح دور يتضمن أذونات لا تملكها
+    company_role_not_in_company: يجب أن يكون أحد أدوار هذه الشركة
+    company_role_permissions_invalid: 'ليست أذونات شركة: %{keys}'
+    company_tree_changed: نقل تغيير آخر هذه الشركات أثناء حفظ هذا التغيير. حاول مرة أخرى.
     compare_at_amount: مبلغ المقارنة
     compare_at_price: سعر المقارنة
     complete: " اكتمال "
@@ -505,6 +519,8 @@ ar:
     default_stock_location_name: موقع المتجر
     default_wishlist_name: قائمة الأمنيات
     delivery: " التوصيل "
+    delivery_option_changed: تغيّر خيار التوصيل أو سعره أو الإجمالي. راجع الإجمالي الجديد قبل الدفع
+    delivery_rate_unavailable: خيار التوصيل هذا لم يعد متاحًا. اقرأ السلة من جديد واختر أحد أسعار التوصيل الخاصة بها
     depth: " العمق "
     description: الوصف
     destination: الوجهة
@@ -547,6 +563,8 @@ ar:
         invalid_order_routing_strategy: ليست استراتيجية توجيه طلبات مسجلة
         store_association_can_not_be_changed: لا يمكن تغيير ارتباط المتجر
         store_is_already_set: تم تعيين المتجر بالفعل
+        text_filter_on_non_text: "%{filter}: %{predicate} يطابق النصوص، و%{attribute} ليس نصًا. استخدم eq أو not_eq أو gt أو gteq أو lt أو lteq أو in."
+        unknown_row_attribute: غير مقبول في النوع %{type}
     expired: منتهٍ
     export_mailer:
       export_done:
@@ -582,6 +600,7 @@ ar:
     incomplete: غير مكتمل
     internal_note: ملاحظة داخلية
     inventory: المخزون
+    invitation_email_mismatch: أُرسلت هذه الدعوة إلى عنوان بريد إلكتروني آخر.
     invitation_mailer:
       greeting: مرحبًا %{user_name}،
       invitation_accepted:
@@ -591,6 +610,9 @@ ar:
         body: دعاك %{inviter_name} للانضمام إلى %{resource_name}
         link_description: 'لقبول هذه الدعوة، يُرجى النقر على الرابط أدناه:'
         subject: دعوة للانضمام إلى %{resource_name}
+    invitation_not_pending: لم تعد هذه الدعوة معلّقة.
+    invitation_role_not_grantable: لم يعد بإمكان الشخص الذي أرسل هذه الدعوة منح دورها.
+    invitation_tree_changed: نُقلت الشركة أثناء قبول هذه الدعوة. حاول مرة أخرى.
     iso: ISO Alpha-2
     item: العنصر
     items_cannot_be_shipped: " يتعذر علينا شحن العناصر المحددة إلى عنوان الشحن الخاص بك. يرجى اختيار عنوان شحن آخر. "

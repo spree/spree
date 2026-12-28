@@ -1,13 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::MediaLibraryController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:product) { create(:product) }
-  let!(:placed) { create(:media, viewable: product) }
-  let!(:unplaced) { create(:media, viewable: nil) }
+  let!(:product) { spree_products(:shirt) }
+  let!(:placed) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product) }
+  let!(:unplaced) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: nil) }
 
   before { request.headers.merge!(headers) }
 
@@ -39,7 +41,7 @@ RSpec.describe Spree::Api::V3::Admin::MediaLibraryController, type: :controller 
     # Reuse shares the file rather than copying it, so the same picture on two
     # products is two rows. The library shows files, not placements.
     context 'with the same file placed on two products' do
-      let!(:copy) { placed.duplicate_for(create(:product)).tap(&:save!) }
+      let!(:copy) { placed.duplicate_for(spree_products(:cap)).tap(&:save!) }
 
       it 'lists the file once' do
         get :index, as: :json
@@ -70,8 +72,13 @@ RSpec.describe Spree::Api::V3::Admin::MediaLibraryController, type: :controller 
     end
 
     context 'with media belonging to another store' do
-      let(:other_store) { create(:store) }
-      let!(:foreign) { create(:media, viewable: create(:product, store: other_store)) }
+      let(:other_store) { spree_stores(:other) }
+      let!(:foreign) do
+        Spree::Media.create!(
+          attachment: attachable_fixture('thinking-cat.jpg'),
+          viewable: spree_products(:elsewhere)
+        )
+      end
 
       it 'lists only this store' do
         get :index, as: :json
@@ -97,7 +104,7 @@ RSpec.describe Spree::Api::V3::Admin::MediaLibraryController, type: :controller 
       end
 
       it 'narrows by media type' do
-        video = create(:video_media, viewable: nil)
+        video = Spree::Media.create!(media_type: 'video', attachment: attachable_fixture('tiny-video.mp4'), viewable: nil)
 
         get :index, params: { q: { media_type_eq: 'video' } }, as: :json
 
@@ -107,10 +114,10 @@ RSpec.describe Spree::Api::V3::Admin::MediaLibraryController, type: :controller 
     end
 
     describe 'sorting by the attached file' do
-      # A small file named to sort first, beside the factory's larger
+      # A small file named to sort first, beside the larger
       # thinking-cat.jpg, so name and size each give a definite order.
       let!(:icon) do
-        create(:media, viewable: nil).tap do |media|
+        Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: nil).tap do |media|
           media.attachment.attach(
             io: File.open(Spree::Core::Engine.root.join('spec/fixtures/files/icon_256x256.png')),
             filename: 'a-icon.png'
@@ -173,7 +180,7 @@ RSpec.describe Spree::Api::V3::Admin::MediaLibraryController, type: :controller 
     # A video's still: the library edits it in place, where the product gallery
     # carries it on the surrounding form.
     it 'attaches a poster to a video' do
-      video = create(:video_media, viewable: nil)
+      video = Spree::Media.create!(media_type: 'video', attachment: attachable_fixture('tiny-video.mp4'), viewable: nil)
       blob = ActiveStorage::Blob.create_and_upload!(
         io: File.open(Spree::Core::Engine.root + 'spec/fixtures' + 'thinking-cat.jpg'),
         filename: 'poster.jpg'
@@ -186,7 +193,7 @@ RSpec.describe Spree::Api::V3::Admin::MediaLibraryController, type: :controller 
     end
 
     it 'drops the poster when sent blank' do
-      video = create(:video_media, viewable: nil)
+      video = Spree::Media.create!(media_type: 'video', attachment: attachable_fixture('tiny-video.mp4'), viewable: nil)
       video.poster.attach(
         io: File.open(Spree::Core::Engine.root + 'spec/fixtures' + 'thinking-cat.jpg'),
         filename: 'poster.jpg'
@@ -203,7 +210,7 @@ RSpec.describe Spree::Api::V3::Admin::MediaLibraryController, type: :controller 
 
   describe 'GET #usage' do
     it 'reports where the file is used' do
-      other_product = create(:product, name: 'Also uses it')
+      other_product = spree_products(:cap).tap { |product| product.update!(name: 'Also uses it') }
       placed.duplicate_for(other_product).save!
 
       get :usage, params: { id: placed.prefixed_id }, as: :json
@@ -224,8 +231,8 @@ RSpec.describe Spree::Api::V3::Admin::MediaLibraryController, type: :controller 
     # alias covers only index and show, so without the action mapping a
     # staffer who can view media is refused.
     context 'as staff with read access only' do
-      let(:reader_role) { create(:role, name: 'Reader', permissions: %w[read_media]) }
-      let(:reader) { create(:admin_user, :without_admin_role) }
+      let(:reader_role) { Spree::Role.create!(resource: @default_store, name: 'Reader', permissions: %w[read_media]) }
+      let(:reader) { Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123') }
 
       # JWT only. The shared context's headers also carry a full-scope secret
       # key, which authorizes on its own and would hide a CanCanCan refusal.
@@ -249,8 +256,14 @@ RSpec.describe Spree::Api::V3::Admin::MediaLibraryController, type: :controller 
     # product endpoint: product permissions alone must not name a category or
     # delete its image.
     context 'as staff holding only product permissions' do
-      let(:products_role) { create(:role, name: 'Products', permissions: %w[read_products write_products]) }
-      let(:products_user) { create(:admin_user, :without_admin_role) }
+      let(:products_role) do
+        Spree::Role.create!(
+          resource: @default_store,
+          name: 'Products',
+          permissions: %w[read_products write_products]
+        )
+      end
+      let(:products_user) { Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123') }
       let(:products_jwt) do
         Spree::Api::V3::TestingSupport.generate_jwt(
           products_user, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_ADMIN
@@ -286,7 +299,7 @@ RSpec.describe Spree::Api::V3::Admin::MediaLibraryController, type: :controller 
     # Deleting from the library means deleting the file; a file still in use is
     # refused with the places, so nothing quietly loses its image.
     it 'refuses a file that is still in use, naming the places' do
-      copy = placed.duplicate_for(create(:product, name: 'Still uses it'))
+      copy = placed.duplicate_for(spree_products(:cap).tap { |product| product.update!(name: 'Still uses it') })
       copy.save!
 
       expect {
@@ -309,9 +322,9 @@ RSpec.describe Spree::Api::V3::Admin::MediaLibraryController, type: :controller 
     # removed from everywhere using it in one pass.
     context 'with detach' do
       it 'removes the file from every place using it' do
-        copy = placed.duplicate_for(create(:product))
+        copy = placed.duplicate_for(spree_products(:cap))
         copy.save!
-        category = create(:category)
+        category = Spree::Category.create!(name: 'Category 1')
         category.image.attach(placed.attachment.blob)
         category.save!
 

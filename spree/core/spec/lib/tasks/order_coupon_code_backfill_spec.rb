@@ -2,6 +2,8 @@ require 'spec_helper'
 require 'rake'
 
 describe 'spree:backfill_order_coupon_codes' do
+  use_record_fixtures
+
   before(:all) do
     Rake::Task.define_task(:environment)
     load Spree::Core::Engine.root.join('lib', 'tasks', 'order_coupon_code_backfill.rake')
@@ -19,11 +21,11 @@ describe 'spree:backfill_order_coupon_codes' do
     $stdout.reopen(old)
   end
 
-  let(:order) { create(:completed_order_with_totals, store: store) }
+  let(:order) { spree_orders(:placed) }
 
   it 'backfills from an attached coupon code row' do
-    promotion = create(:promotion, kind: :coupon_code, store: store)
-    create(:coupon_code, promotion: promotion, order: order, code: 'MULTI42', state: 'used')
+    promotion = Spree::Promotion.create!(name: 'Promo', code: 'CODE-1', starts_at: 1.hour.ago, kind: :coupon_code, store: store)
+    Spree::CouponCode.create!(promotion: promotion, order: order, code: 'MULTI42', state: 'used')
     order.update_columns(coupon_code: nil)
 
     run_task
@@ -32,7 +34,7 @@ describe 'spree:backfill_order_coupon_codes' do
   end
 
   it 'falls back to the applied single-code promotion' do
-    promotion = create(:promotion, kind: :coupon_code, code: 'save5', store: store)
+    promotion = Spree::Promotion.create!(name: 'Promo', starts_at: 1.hour.ago, kind: :coupon_code, code: 'save5', store: store)
     Spree::OrderPromotion.create!(order: order, promotion: promotion)
     order.update_columns(coupon_code: nil)
 

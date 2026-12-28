@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 describe Spree::Order, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:user) { create(:user) }
-  let(:order) { create(:order, customer: user, store: store) }
+  let(:user) { spree_customers(:jane) }
+  let(:order) { spree_orders(:empty).tap { |order| order.update!(customer: user) } }
 
   context 'when the order completes' do
-    let(:order) { create(:order_with_line_items, email: 'test@example.com', store: store) }
+    let(:order) { spree_orders(:draft).tap { |order| order.update!(email: 'test@example.com') } }
 
     before do
       order.update_column :status, 'placed'

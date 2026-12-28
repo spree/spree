@@ -1,13 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
+  use_record_fixtures
+
   include ActiveJob::TestHelper
 
   subject { described_class.new(row) }
 
   let(:store) { Spree::Store.default }
-  let(:import) { create(:product_import, store: store) }
-  let(:row) { create(:import_row, import: import, data: row_data.to_json) }
+  let(:import) { Spree::Imports::Products.create!(store: store, user: spree_admin_users(:admin), attachment: attachable_fixture('files/products_import.csv')) }
+  let(:row) { Spree::ImportRow.create!(import: import, row_number: 1, data: row_data.to_json) }
   let(:csv_row_headers) { Spree::ImportSchemas::Products.new.headers }
   let(:variant) { subject.process! }
 
@@ -91,7 +93,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
   end
 
   context 'when importing carton packing details' do
-    let!(:carton) { create(:package_type, store: store, kind: 'carton', name: 'Large carton') }
+    let!(:carton) { Spree::PackageType.create!(store: store, kind: 'carton', name: 'Large carton') }
     let(:product) { subject.process! }
 
     let(:row_data) do
@@ -123,7 +125,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
     end
 
     context 'when the named carton belongs to another store' do
-      let!(:carton) { create(:package_type, store: create(:store), kind: 'carton', name: 'Large carton') }
+      let!(:carton) { Spree::PackageType.create!(store: spree_stores(:other), kind: 'carton', name: 'Large carton') }
 
       it 'leaves the variant unpacked rather than reaching across stores' do
         expect(product.default_variant.carton_package_type).to be_nil
@@ -134,21 +136,21 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
     # shared ones, never another seller's
     # (docs/plans/6.0-seller-package-types.md).
     context 'when a seller imports' do
-      let(:seller) { create(:seller, store: store) }
-      let(:import) { create(:product_import, store: store, seller: seller) }
+      let(:seller) { spree_sellers(:newcomer) }
+      let(:import) { Spree::Imports::Products.create!(store: store, seller: seller, user: spree_admin_users(:admin), attachment: attachable_fixture('files/products_import.csv')) }
 
       it 'packs into the marketplace’s carton when the seller has none of that name' do
         expect(product.default_variant.carton_package_type).to eq(carton)
       end
 
       it 'prefers the seller’s own carton over a marketplace carton of the same name' do
-        sellers_own = create(:package_type, store: store, seller: seller, kind: 'carton', name: 'Large carton')
+        sellers_own = Spree::PackageType.create!(store: store, seller: seller, kind: 'carton', name: 'Large carton')
 
         expect(product.default_variant.carton_package_type).to eq(sellers_own)
       end
 
       it 'leaves the variant unpacked rather than reaching for another seller’s carton' do
-        carton.update!(seller: create(:seller, store: store))
+        carton.update!(seller: spree_sellers(:other_newcomer))
 
         expect(product.default_variant.carton_package_type).to be_nil
       end
@@ -174,6 +176,8 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
     end
 
     it 'creates a product and sets correct attributes' do
+      # So that the only level is the one the row makes.
+      spree_stock_locations(:warehouse).update!(default: true, propagate_all_variants: false)
       default_variant = product.default_variant
 
       expect(product).to be_persisted
@@ -223,7 +227,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
     end
 
     context 'when updating an existing product' do
-      let!(:existing_product) { create(:product, slug: 'denim-shirt', name: 'Old Name') }
+      let!(:existing_product) { spree_products(:shirt).tap { |product| product.update!(slug: 'denim-shirt', name: 'Old Name') } }
 
       before do
         stock_level = existing_product.default_variant.stock_levels.find_or_initialize_by(stock_location: store.default_stock_location)
@@ -253,7 +257,9 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
     # Slugs are unique across the installation, so the row cannot claim it —
     # but it must never resolve onto the other store's product either.
     context "when another store's product has that slug" do
-      let!(:foreign_product) { create(:product, slug: 'denim-shirt', name: 'Old Name', store: create(:store)) }
+      let!(:foreign_product) do
+        create_product(sku: 'PRODUCT-1', slug: 'denim-shirt', name: 'Old Name', store: spree_stores(:other))
+      end
 
       it "refuses the row rather than editing the other store's product" do
         expect { subject }.to raise_error(ActiveRecord::RecordInvalid, /Slug/)
@@ -273,10 +279,10 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
   context 'when importing a variant row with options' do
     let!(:product) do
       # Pre-create the product and associate to the store
-      p = create(:product, slug: 'denim-shirt', name: 'Denim Shirt')
+      p = spree_products(:shirt).tap { |product| product.update!(slug: 'denim-shirt', name: 'Denim Shirt') }
       # Add Color and Size option types
-      color = create(:option_type, name: 'color', label: 'Color')
-      size = create(:option_type, name: 'size', label: 'Size')
+      color = Spree::OptionType.create!(name: 'color', label: 'Color')
+      size = Spree::OptionType.create!(name: 'size', label: 'Size')
       p.option_types << color
       p.option_types << size
       p
@@ -316,8 +322,8 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
 
     context 'when an existing option value contains the imported one as a substring' do
       let(:color) { Spree::OptionType.find_by!(name: 'color') }
-      let!(:black_and_red) { create(:option_value, name: 'black-and-red', label: 'Black and Red', option_type: color) }
-      let!(:red) { create(:option_value, name: 'red', label: 'Red', option_type: color) }
+      let!(:black_and_red) { Spree::OptionValue.create!(name: 'black-and-red', label: 'Black and Red', option_type: color) }
+      let!(:red) { Spree::OptionValue.create!(name: 'red', label: 'Red', option_type: color) }
 
       let(:row_data) { super().merge('option1_value' => 'Red') }
 
@@ -332,7 +338,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
     end
 
     context 'when an existing option type contains the imported one as a substring' do
-      let!(:color_family) { create(:option_type, name: 'color-family', label: 'Color Family', store: store) }
+      let!(:color_family) { Spree::OptionType.create!(name: 'color-family', label: 'Color Family', store: store) }
 
       it 'picks the exactly matching option type' do
         expect(variant.option_values.map(&:option_type)).not_to include(color_family)
@@ -341,7 +347,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
     end
 
     context 'when another store has an option type with the same name' do
-      let!(:foreign_fabric) { create(:option_type, name: 'fabric', label: 'Fabric', store: create(:store)) }
+      let!(:foreign_fabric) { Spree::OptionType.create!(name: 'fabric', label: 'Fabric', store: spree_stores(:other)) }
       let(:row_data) { super().merge('option3_name' => 'Fabric', 'option3_value' => 'Cotton') }
 
       it "creates the option type in the import's store" do
@@ -377,8 +383,20 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
         # the INSERT collides at the DB once the peer commits. Pre-create the peer rows
         # so find_by!/with_name can locate them on retry.
         # Option values are pre-created, so with_name naturally finds them.
-        let!(:color_blue) { create(:option_value, name: 'Blue', label: 'Blue', option_type: Spree::OptionType.find_by(name: 'color')) }
-        let!(:size_xs) { create(:option_value, name: 'XS', label: 'XS', option_type: Spree::OptionType.find_by(name: 'size')) }
+        let!(:color_blue) do
+          Spree::OptionValue.create!(
+            name: 'Blue',
+            label: 'Blue',
+            option_type: Spree::OptionType.find_by(name: 'color')
+          )
+        end
+        let!(:size_xs) do
+          Spree::OptionValue.create!(
+            name: 'XS',
+            label: 'XS',
+            option_type: Spree::OptionType.find_by(name: 'size')
+          )
+        end
 
         before do
           allow(Spree::OptionType).to receive(:create!).and_raise(ActiveRecord::RecordNotUnique)
@@ -412,11 +430,23 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
     end
 
     context 'when importing a variant row for existing variant' do
-      let(:color_option_type) { Spree::OptionType.find_by(name: 'color') || create(:option_type, name: 'color', label: 'Color') }
-      let(:size_option_type) { Spree::OptionType.find_by(name: 'size') || create(:option_type, name: 'size', label: 'Size') }
-      let(:blue_option_value) { create(:option_value, name: 'Blue', label: 'Blue', option_type: color_option_type) }
-      let(:xs_option_value) { create(:option_value, name: 'XS', label: 'XS', option_type: size_option_type) }
-      let!(:variant) { create(:variant, product: product, sku: 'DENIM-SHIRT-XS-BLUE', price: 50.99, option_values: [blue_option_value, xs_option_value]) }
+      let(:color_option_type) do
+        Spree::OptionType.find_by(name: 'color') || Spree::OptionType.create!(
+          name: 'color',
+          label: 'Color'
+        )
+      end
+      let(:size_option_type) { Spree::OptionType.find_by(name: 'size') || Spree::OptionType.create!(name: 'size', label: 'Size') }
+      let(:blue_option_value) { Spree::OptionValue.create!(name: 'Blue', label: 'Blue', option_type: color_option_type) }
+      let(:xs_option_value) { Spree::OptionValue.create!(name: 'XS', label: 'XS', option_type: size_option_type) }
+      let!(:variant) do
+        create_variant(
+          product: product,
+          sku: 'DENIM-SHIRT-XS-BLUE',
+          prices: [{ currency: 'USD', amount: 50.99 }],
+          option_values: [blue_option_value, xs_option_value]
+        )
+      end
 
       it 'updates the variant' do
         expect { subject.process! }.to change { variant.reload.amount_in(variant.cost_currency) }.from(50.99).to(62.99)
@@ -434,7 +464,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
         subject.process!
 
         other_data = csv_row_hash(row_data.merge('sku' => 'DENIM-SHIRT-XS-BLUE-2'))
-        other_row = create(:import_row, import: import, data: other_data.to_json)
+        other_row = Spree::ImportRow.create!(import: import, row_number: 2, data: other_data.to_json)
         expect { described_class.new(other_row).process! }.not_to raise_error
       end
 
@@ -462,17 +492,22 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
   end
 
   context 'when importing price-only rows in a different currency' do
-    let(:color_option_type) { create(:option_type, name: 'color', label: 'Color') }
-    let(:blue_option_value) { create(:option_value, name: 'Blue', label: 'Blue', option_type: color_option_type) }
+    let(:color_option_type) { Spree::OptionType.create!(name: 'color', label: 'Color') }
+    let(:blue_option_value) { Spree::OptionValue.create!(name: 'Blue', label: 'Blue', option_type: color_option_type) }
 
     let!(:product) do
-      p = create(:product, slug: 'denim-shirt', name: 'Denim Shirt')
+      p = spree_products(:shirt).tap { |product| product.update!(slug: 'denim-shirt', name: 'Denim Shirt') }
       p.option_types << color_option_type
       p
     end
 
     let!(:existing_variant) do
-      create(:variant, product: product, sku: 'DENIM-SHIRT-BLUE', price: 62.99, option_values: [blue_option_value])
+      create_variant(
+        product: product,
+        sku: 'DENIM-SHIRT-BLUE',
+        prices: [{ currency: 'USD', amount: 62.99 }],
+        option_values: [blue_option_value]
+      )
     end
 
     let(:row_data) do
@@ -503,7 +538,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
     end
 
     it 'preserves product taxons' do
-      clothing_category = create(:category, name: 'Clothing')
+      clothing_category = Spree::Category.create!(name: 'Clothing')
       product.update!(categories: [clothing_category])
 
       subject.process!
@@ -511,8 +546,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
     end
 
     it 'preserves product custom_fields' do
-      create(:custom_field_definition, namespace: 'custom', key: 'brand', label: 'Brand',
-                                     resource_type: 'Spree::Product', field_type: 'Spree::CustomFields::ShortText')
+      create_custom_field_definition(key: 'brand', label: 'Brand')
       product.set_custom_field('custom.brand', 'Awesome Brand')
       expect(product.reload.custom_fields.count).to eq 1
 
@@ -565,9 +599,9 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
   end
 
   context 'when importing stock-only rows for a named location' do
-    let!(:product) { create(:product, slug: 'mug', name: 'Mug') }
+    let!(:product) { spree_products(:mug).tap { |product| product.update!(name: 'Mug') } }
     let!(:existing_variant) { product.default_variant.tap { |variant| variant.update!(sku: 'MUG', track_inventory: true) } }
-    let!(:warehouse) { create(:stock_location, store: store, name: 'Warehouse B') }
+    let!(:warehouse) { create_stock_location(store: store, name: 'Warehouse B') }
     let(:location_name) { '  warehouse   b ' }
 
     let(:row_data) do
@@ -617,8 +651,8 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
     # The split cartons use: an operator's file names the marketplace's
     # locations, a seller's names their own, so a shared name is never ambiguous.
     context "when the name is a seller's location" do
-      let(:seller) { create(:seller, store: store) }
-      let!(:warehouse) { create(:stock_location, store: store, seller: seller, name: 'Warehouse B') }
+      let(:seller) { Spree::Seller.create!(name: 'Seller 1', store: store) }
+      let!(:warehouse) { create_stock_location(store: store, seller: seller, name: 'Warehouse B') }
 
       it "does not reach it for a marketplace product" do
         expect { subject.process! }.to raise_error(ArgumentError, 'You have no stock location named warehouse b.')
@@ -626,10 +660,10 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
 
       context "and the product is that seller's" do
         # Created first, so only the ordering keeps it from winning the lookup.
-        let!(:marketplace_namesake) { create(:stock_location, store: store, name: 'Warehouse B') }
+        let!(:marketplace_namesake) { create_stock_location(store: store, name: 'Warehouse B') }
         let!(:warehouse) do
           marketplace_namesake
-          create(:stock_location, store: store, seller: seller, name: 'Warehouse B')
+          create_stock_location(store: store, seller: seller, name: 'Warehouse B')
         end
 
         before { product.update!(seller: seller) }
@@ -646,7 +680,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
 
   context 'when importing a variant row with a new option type/value' do
     let!(:product) do
-      create(:product, slug: 'denim-shirt', name: 'Denim Shirt')
+      spree_products(:shirt).tap { |product| product.update!(slug: 'denim-shirt', name: 'Denim Shirt') }
     end
 
     let(:row_data) do
@@ -674,7 +708,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
 
   context 'with images on a product row (no options)' do
     let!(:product) do
-      create(:product, slug: 'denim-shirt', name: 'Denim Shirt')
+      spree_products(:shirt).tap { |product| product.update!(slug: 'denim-shirt', name: 'Denim Shirt') }
     end
 
     let(:row_data) do
@@ -697,10 +731,10 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
 
   context 'with images on a variant row' do
     let!(:product) do
-      create(:product, slug: 'denim-shirt', name: 'Denim Shirt')
+      spree_products(:shirt).tap { |product| product.update!(slug: 'denim-shirt', name: 'Denim Shirt') }
     end
-    let!(:option_type) { create(:option_type, name: 'color', label: 'Color') }
-    let!(:option_value) { create(:option_value, name: 'blue', label: 'Blue', option_type: option_type) }
+    let!(:option_type) { Spree::OptionType.create!(name: 'color', label: 'Color') }
+    let!(:option_value) { Spree::OptionValue.create!(name: 'blue', label: 'Blue', option_type: option_type) }
 
     let(:row_data) do
       csv_row_hash(
@@ -726,9 +760,9 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
   end
 
   context 'with channels' do
-    let!(:product) { create(:product, slug: 'denim-shirt', name: 'Denim Shirt', store: store) }
-    let!(:wholesale) { create(:channel, store: store, name: 'Wholesale', code: 'wholesale') }
-    let!(:pos) { create(:channel, store: store, name: 'Point of Sale', code: 'pos') }
+    let!(:product) { spree_products(:shirt).tap { |product| product.update!(slug: 'denim-shirt', name: 'Denim Shirt') } }
+    let!(:wholesale) { Spree::Channel.create!(store: store, name: 'Wholesale', code: 'wholesale') }
+    let!(:pos) { Spree::Channel.create!(store: store, name: 'Point of Sale', code: 'pos') }
 
     let(:row_data) { csv_row_hash('slug' => 'denim-shirt', 'name' => 'Denim Shirt', 'channels' => 'wholesale, pos') }
 
@@ -781,7 +815,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
   end
 
   context 'with taxons' do
-    let!(:product) { create(:product, slug: 'denim-shirt', name: 'Denim Shirt') }
+    let!(:product) { spree_products(:shirt).tap { |product| product.update!(slug: 'denim-shirt', name: 'Denim Shirt') } }
 
     let(:row_data) do
       csv_row_hash(
@@ -819,7 +853,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
     end
 
     context 'when the file has no category columns' do
-      let!(:category) { create(:category, store: store) }
+      let!(:category) { Spree::Category.create!(name: 'Category 2', store: store) }
 
       let(:row_data) do
         csv_row_hash(
@@ -875,7 +909,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
 
   context 'when importing a variant with all option columns empty' do
     let!(:product) do
-      create(:product, slug: 'denim-shirt', name: 'Denim Shirt', sku: 'DENIM-SHIRT-PLAIN')
+      spree_products(:shirt).tap { |product| product.update!(slug: 'denim-shirt', name: 'Denim Shirt', sku: 'DENIM-SHIRT-PLAIN') }
     end
 
     let(:row_data) do
@@ -894,7 +928,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
   end
 
   context 'when importing a row with no sku and no options' do
-    let!(:product) { create(:product, slug: 'plain-tee', name: 'Plain Tee') }
+    let!(:product) { spree_products(:shirt).tap { |product| product.update!(slug: 'plain-tee', name: 'Plain Tee') } }
 
     let(:row_data) do
       csv_row_hash(
@@ -969,7 +1003,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
     end
 
     context 'when the product already exists' do
-      let!(:existing_product) { create(:product, slug: 'linen-shirt', name: 'Old Name', status: 'draft') }
+      let!(:existing_product) { spree_products(:shirt).tap { |product| product.update!(slug: 'linen-shirt', name: 'Old Name', status: 'draft') } }
 
       it 'updates the product-level fields' do
         product = subject.process!.product
@@ -982,7 +1016,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
 
     context 'followed by the product\'s remaining variant rows' do
       let(:second_row) do
-        create(:import_row, import: import, data: csv_row_hash(
+        Spree::ImportRow.create!(import: import, row_number: 2, data: csv_row_hash(
           'slug' => 'linen-shirt',
           'sku' => 'LINEN-SHIRT-RED',
           'price' => '62.99',
@@ -1042,23 +1076,9 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
   end
 
   context 'with custom_fields' do
-    let!(:brand_custom_field_definition) do
-      create(:custom_field_definition,
-             namespace: 'custom',
-             key: 'brand',
-             label: 'Brand',
-             resource_type: 'Spree::Product',
-             field_type: 'Spree::CustomFields::ShortText')
-    end
+    let!(:brand_custom_field_definition) { create_custom_field_definition(key: 'brand', label: 'Brand') }
 
-    let!(:material_custom_field_definition) do
-      create(:custom_field_definition,
-             namespace: 'custom',
-             key: 'material',
-             label: 'Material',
-             resource_type: 'Spree::Product',
-             field_type: 'Spree::CustomFields::ShortText')
-    end
+    let!(:material_custom_field_definition) { create_custom_field_definition(key: 'material', label: 'Material') }
 
     let(:row_data) do
       base_data = csv_row_hash(
@@ -1110,7 +1130,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
 
     context 'when updating an existing product with custom_fields' do
       let!(:existing_product) do
-        p = create(:product, slug: 'denim-shirt', name: 'Denim Shirt')
+        p = spree_products(:shirt).tap { |product| product.update!(slug: 'denim-shirt', name: 'Denim Shirt') }
         p.set_custom_field('custom.brand', 'Old Brand')
         p.set_custom_field('custom.material', 'Old Material')
         p
@@ -1147,7 +1167,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
 
     context 'when updating existing product custom_fields with blank values' do
       let!(:existing_product) do
-        p = create(:product, slug: 'denim-shirt', name: 'Denim Shirt')
+        p = spree_products(:shirt).tap { |product| product.update!(slug: 'denim-shirt', name: 'Denim Shirt') }
         p.set_custom_field('custom.brand', 'Old Brand')
         p.set_custom_field('custom.material', 'Old Material')
         p
@@ -1205,7 +1225,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
 
     context 'when processing a variant row' do
       let!(:existing_product) do
-        p = create(:product, slug: 'denim-shirt', name: 'Denim Shirt')
+        p = spree_products(:shirt).tap { |product| product.update!(slug: 'denim-shirt', name: 'Denim Shirt') }
         p.set_custom_field('custom.brand', 'Awesome Brand')
         p.set_custom_field('custom.material', 'Cotton')
         p
@@ -1245,8 +1265,8 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
     let(:product) { subject.process! }
 
     context 'when the product type exists' do
-      let!(:digital_profile) { create(:digital_delivery_profile, store: store) }
-      let!(:digital_type) { create(:product_type, name: 'Digital', store: store, delivery_profile: digital_profile) }
+      let!(:digital_profile) { Spree::DeliveryProfiles::Digital.create!(name: 'Digital 1', store: store) }
+      let!(:digital_type) { Spree::ProductType.create!(name: 'Digital', store: store, delivery_profile: digital_profile) }
 
       let(:row_data) do
         csv_row_hash(
@@ -1285,10 +1305,10 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
     end
 
     context 'when updating a product with a different product_type' do
-      let!(:apparel_type) { create(:product_type, name: 'Apparel', store: store) }
-      let!(:digital_type) { create(:product_type, name: 'Digital', store: store) }
+      let!(:apparel_type) { Spree::ProductType.create!(name: 'Apparel', store: store) }
+      let!(:digital_type) { Spree::ProductType.create!(name: 'Digital', store: store) }
       let!(:existing_product) do
-        create(:product, slug: 'product-to-update', name: 'Product', store: store, product_type: apparel_type)
+        spree_products(:shirt).tap { |record| record.update!(slug: 'product-to-update', name: 'Product', product_type: apparel_type) }
       end
 
       let(:row_data) do
@@ -1330,7 +1350,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
     let(:product) { subject.process! }
 
     context 'when tax_category exists' do
-      let!(:clothing_tax) { create(:tax_category, name: 'Clothing') }
+      let!(:clothing_tax) { Spree::TaxCategory.create!(name: 'Clothing') }
 
       let(:row_data) do
         csv_row_hash(
@@ -1366,7 +1386,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
     end
 
     context 'when the named tax category belongs to another store' do
-      let!(:foreign_tax) { create(:tax_category, name: 'Clothing', store: create(:store)) }
+      let!(:foreign_tax) { Spree::TaxCategory.create!(name: 'Clothing', store: spree_stores(:other)) }
 
       let(:row_data) do
         csv_row_hash(
@@ -1385,12 +1405,13 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
     end
 
     context 'when updating variant with different tax_category' do
-      let!(:standard_tax) { create(:tax_category, name: 'Standard') }
-      let!(:clothing_tax) { create(:tax_category, name: 'Clothing') }
+      let!(:standard_tax) { spree_tax_categories(:standard) }
+      let!(:clothing_tax) { Spree::TaxCategory.create!(name: 'Clothing') }
       let!(:existing_product) do
-        p = create(:product, slug: 'product-to-update', name: 'Product')
-        p.default_variant.update(tax_category: standard_tax)
-        p
+        spree_products(:shirt).tap do |product|
+          product.update!(slug: 'product-to-update', name: 'Product')
+          product.default_variant.update!(tax_category: standard_tax)
+        end
       end
 
       let(:row_data) do
@@ -1427,10 +1448,10 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
     end
 
     context 'when importing an option variant with tax_category' do
-      let!(:clothing_tax) { create(:tax_category, name: 'Clothing') }
+      let!(:clothing_tax) { Spree::TaxCategory.create!(name: 'Clothing') }
       let!(:product) do
-        p = create(:product, slug: 'denim-shirt', name: 'Denim Shirt')
-        color = create(:option_type, name: 'color', label: 'Color')
+        p = spree_products(:shirt).tap { |product| product.update!(slug: 'denim-shirt', name: 'Denim Shirt') }
+        color = Spree::OptionType.create!(name: 'color', label: 'Color')
         p.option_types << color
         p
       end

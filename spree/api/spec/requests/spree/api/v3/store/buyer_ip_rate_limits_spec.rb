@@ -6,7 +6,9 @@ require 'spec_helper'
 RSpec.describe 'Store API rate limits by buyer IP', type: :request do
   include_context 'API v3 Store'
 
-  let(:customer) { create(:user, password: 'password123', password_confirmation: 'password123') }
+  let(:customer) do
+    create_customer(email: 'customer1@example.com', password: 'password123', password_confirmation: 'password123')
+  end
   let(:login_limit) { Spree::Api::Config[:rate_limit_login] }
   let(:counters) { Hash.new(0) }
 
@@ -23,7 +25,7 @@ RSpec.describe 'Store API rate limits by buyer IP', type: :request do
   end
 
   context 'with a server-side key' do
-    let(:key) { create(:api_key, :server_side, store: store) }
+    let(:key) { create_api_key(name: 'API key 1', key_type: 'publishable', server_side: true, store: store) }
 
     it 'limits each buyer separately' do
       login_limit.times { expect(failed_login(key, buyer_ip: '203.0.113.7')).to have_http_status(:unauthorized) }
@@ -51,6 +53,26 @@ RSpec.describe 'Store API rate limits by buyer IP', type: :request do
         post path, params: { code: 'GUESS' }, headers: headers, as: :json
         expect(response).to have_http_status(:too_many_requests)
       end
+    end
+
+    it 'caps guessing a full list of discount codes across every buyer address' do
+      headers = { 'X-Spree-Api-Key' => key.token, 'X-Spree-Buyer-IP' => '198.51.100.1' }
+      counters["rate-limit:spree/api/v3/store/carts/discount_codes:discount_code-server-key:#{key.id}"] = Spree::Api::Config[:rate_limit_per_key]
+
+      patch '/api/v3/store/carts/cart_missing', params: { email: 'buyer@example.com' }, headers: headers, as: :json
+      expect(response).not_to have_http_status(:too_many_requests)
+
+      patch '/api/v3/store/carts/cart_missing', params: { discount_codes: ['GUESS'] }, headers: headers, as: :json
+      expect(response).to have_http_status(:too_many_requests)
+    end
+
+    it 'counts every code in a list against the API-wide and the discount code budgets' do
+      headers = { 'X-Spree-Api-Key' => key.token, 'X-Spree-Buyer-IP' => '198.51.100.1' }
+
+      patch '/api/v3/store/carts/cart_missing', params: { discount_codes: %w[ONE TWO three one] }, headers: headers, as: :json
+
+      expect(counters["rate-limit:spree/api/v3/store/carts/discount_codes:discount_code-server-key:#{key.id}"]).to eq(3)
+      expect(counters["rate-limit:api_v3:#{key.token}:198.51.100.1"]).to eq(3)
     end
 
     it 'caps data requests across every buyer address' do

@@ -66,6 +66,7 @@ module Spree
     include Spree::ChannelPublishable
 
     publishable_on_channels :publications
+    publishes_lifecycle_events
 
     has_many :promotion_rule_collections, class_name: 'Spree::PromotionRuleCollection', dependent: :delete_all
     has_many :exclusions, class_name: 'Spree::CollectionExclusion', dependent: :delete_all, inverse_of: :collection

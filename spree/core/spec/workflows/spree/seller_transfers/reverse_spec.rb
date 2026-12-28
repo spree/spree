@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::SellerTransfers::Reverse do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:seller) { create(:seller, :approved, store: store) }
-  let(:order) { create(:order, store: store, seller: seller, total: 100) }
+  let(:seller) { spree_sellers(:northwind) }
+  let(:order) { spree_orders(:empty).tap { |order| order.update!(seller: seller, total: 100) } }
 
   def earn(amount = 80)
-    create(:seller_transfer, :completed, seller: seller, order: order, amount: amount)
+    create_seller_transfer(status: 'completed', seller: seller, order: order, amount: amount)
   end
 
   describe 'taking money back' do
@@ -48,12 +50,44 @@ RSpec.describe Spree::SellerTransfers::Reverse do
   # earn 90% and delivery 100%. A refund that names the units it paid for can be
   # answered exactly instead.
   describe 'when the refund names the lines it paid for' do
-    let(:order) { create(:shipped_order, store: store, seller: seller, line_items_count: 1, line_items_price: 18) }
+    let(:order) do
+      spree_orders(:shipped).tap do |order|
+        order.update!(seller: seller)
+        order.line_items.sole.update!(price: 18)
+        order.recalculate_totals!
+      end
+    end
     let(:line_item) { order.line_items.first }
-    let(:return_record) { create(:received_return, order: order, store: store) }
-    let(:refund) { create(:refund, amount: 18, originator: return_record) }
+    let(:return_record) do
+      Spree::Return.create!(
+        store: store,
+        order: order,
+        stock_location: spree_stock_locations(:warehouse),
+        status: 'received',
+        approved_at: 1.day.ago,
+        received_at: Time.current,
+        return_line_items: [Spree::ReturnLineItem.new(
+          fulfillment_item: order.fulfillment_items.first,
+          line_item: line_item,
+          variant: line_item.variant,
+          quantity: 1,
+          received_quantity: 1
+        )]
+      )
+    end
+    let(:refund) do
+      create_refund(
+        payment: create_payment(order: spree_orders(:placed), response_code: 'BGS-1'),
+        transaction_id: 'refund-1',
+        amount: 18,
+        originator: return_record
+      )
+    end
 
-    before { create(:commission_line, order: order, seller: seller, line_item: line_item, amount: 1.8, total: 1.8) }
+    before do
+      Spree::CommissionLine.create!(order: order, seller: seller, line_item: line_item, kind: 'percentage', rate: 10,
+                                    amount: 1.8, total: 1.8, currency: 'USD')
+    end
 
     # 18.00 of goods less the 1.80 charged on them. The blend would have taken
     # 18.00 x (earning / order total), dipping into the delivery as well.
@@ -101,8 +135,20 @@ RSpec.describe Spree::SellerTransfers::Reverse do
     # claw back the whole thing.
     it 'splits one clawback across the refunds a single return produced' do
       earn(order.total - 1.8)
-      first = create(:refund, amount: 10, originator: return_record)
-      second = create(:refund, amount: 8, originator: return_record)
+      first = create_refund(
+        payment: create_payment(order: spree_orders(:other_placed), response_code: 'BGS-2'),
+        transaction_id: 'refund-2',
+        reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
+        amount: 10,
+        originator: return_record
+      )
+      second = create_refund(
+        payment: create_payment(order: spree_orders(:third_placed), response_code: 'BGS-3'),
+        transaction_id: 'refund-3',
+        reason: Spree::RefundReason.create!(name: 'Goodwill 3'),
+        amount: 8,
+        originator: return_record
+      )
 
       described_class.call(order: order, amount: 10, refund: first)
       described_class.call(order: order, amount: 8, refund: second)
@@ -126,7 +172,16 @@ RSpec.describe Spree::SellerTransfers::Reverse do
       # A return opened before returns carried tax cannot say what part of its
       # refund was tax, so the line is read as it always was.
       context 'on a return opened before returns carried tax' do
-        before { create(:tax_line, line_item: line_item, order: order, amount: 2) }
+        before do
+          Spree::TaxLine.create!(
+            rate: 0.05,
+            label: 'Tax 5%',
+            provider_id: 'internal',
+            line_item: line_item,
+            order: order,
+            amount: 2
+          )
+        end
 
         # The seller never received the tax, so it is not theirs to give back.
         it 'takes the tax off the attributed lines too' do
@@ -139,7 +194,16 @@ RSpec.describe Spree::SellerTransfers::Reverse do
       # The refund gave back the 2.00 of tax with the 18.00 of goods. Measured
       # against the list price the line read as more than wholly refunded.
       context 'on a return that refunded the tax' do
-        let(:refund) { create(:refund, amount: 20, tax_amount: 2, originator: return_record) }
+        let(:refund) do
+          create_refund(
+            payment: create_payment(order: spree_orders(:other_placed), response_code: 'BGS-4'),
+            transaction_id: 'refund-4',
+            reason: Spree::RefundReason.create!(name: 'Goodwill 4'),
+            amount: 20,
+            tax_amount: 2,
+            originator: return_record
+          )
+        end
 
         before { return_record.return_line_items.first.update_columns(additional_tax_total: 2) }
 
@@ -165,7 +229,12 @@ RSpec.describe Spree::SellerTransfers::Reverse do
     it 'falls back to the order’s ratio' do
       earn(80)
 
-      expect(described_class.call(order: order, amount: 30, refund: create(:refund, amount: 30)).value.amount).
+      expect(described_class.call(order: order, amount: 30, refund: create_refund(
+        payment: create_payment(order: spree_orders(:placed), response_code: 'BGS-5'),
+        transaction_id: 'refund-5',
+        reason: Spree::RefundReason.create!(name: 'Goodwill 5'),
+        amount: 30
+      )).value.amount).
         to eq(-24)
     end
   end
@@ -174,8 +243,14 @@ RSpec.describe Spree::SellerTransfers::Reverse do
   # currency would never join the batch paying the earning it cancels.
   describe 'when the earning settled in another currency' do
     it 'takes the money back where the earning landed' do
-      create(:seller_transfer, :completed, seller: seller, order: order, amount: 80,
-                                           settled_amount: 60, settled_currency: 'GBP')
+      create_seller_transfer(
+        status: 'completed',
+        seller: seller,
+        order: order,
+        amount: 80,
+        settled_amount: 60,
+        settled_currency: 'GBP'
+      )
 
       reversal = described_class.call(order: order, amount: 30).value
 
@@ -186,8 +261,14 @@ RSpec.describe Spree::SellerTransfers::Reverse do
     # 30 refunded on a 100 order that earned 80 claws back 24, which at the rate
     # that earning actually settled at is 18 of the 60 that arrived.
     it 'claws back at the rate the money went out at' do
-      create(:seller_transfer, :completed, seller: seller, order: order, amount: 80,
-                                           settled_amount: 60, settled_currency: 'GBP')
+      create_seller_transfer(
+        status: 'completed',
+        seller: seller,
+        order: order,
+        amount: 80,
+        settled_amount: 60,
+        settled_currency: 'GBP'
+      )
 
       expect(described_class.call(order: order, amount: 30).value.settled_amount).to eq(-18)
     end
@@ -233,7 +314,14 @@ RSpec.describe Spree::SellerTransfers::Reverse do
   # than once. Without a key tying a reversal to its cause, each attempt would
   # take the money back again.
   describe 'when the same refund arrives twice' do
-    let(:refund) { create(:refund, amount: 30) }
+    let(:refund) do
+      create_refund(
+        payment: create_payment(order: spree_orders(:placed), response_code: 'BGS-6'),
+        transaction_id: 'refund-6',
+        reason: Spree::RefundReason.create!(name: 'Goodwill 6'),
+        amount: 30
+      )
+    end
 
     it 'takes the money back once' do
       earn(80)
@@ -258,13 +346,27 @@ RSpec.describe Spree::SellerTransfers::Reverse do
       earning = earn(80)
 
       expect do
-        Spree::SellerTransfer.create!(
-          store: store, seller: seller, order: order, reversed_from: earning, refund: refund,
-          amount: -30, currency: 'USD', kind: 'refund_reversal', provider: 'system', status: 'pending'
+        create_seller_transfer(
+          store: store,
+          seller: seller,
+          order: order,
+          reversed_from: earning,
+          refund: refund,
+          amount: -30,
+          kind: 'refund_reversal',
+          provider: 'system',
+          status: 'pending'
         )
-        Spree::SellerTransfer.create!(
-          store: store, seller: seller, order: order, reversed_from: earning, refund: refund,
-          amount: -30, currency: 'USD', kind: 'refund_reversal', provider: 'system', status: 'pending'
+        create_seller_transfer(
+          store: store,
+          seller: seller,
+          order: order,
+          reversed_from: earning,
+          refund: refund,
+          amount: -30,
+          kind: 'refund_reversal',
+          provider: 'system',
+          status: 'pending'
         )
       end.to raise_error(ActiveRecord::RecordNotUnique)
     end
@@ -274,8 +376,18 @@ RSpec.describe Spree::SellerTransfers::Reverse do
     it 'never takes back more than was credited between them' do
       earn(80)
 
-      described_class.call(order: order, amount: 60, refund: create(:refund, amount: 30))
-      described_class.call(order: order, amount: 60, refund: create(:refund, amount: 30))
+      described_class.call(order: order, amount: 60, refund: create_refund(
+        payment: create_payment(order: spree_orders(:placed), response_code: 'BGS-7'),
+        transaction_id: 'refund-7',
+        reason: Spree::RefundReason.create!(name: 'Goodwill 7'),
+        amount: 30
+      ))
+      described_class.call(order: order, amount: 60, refund: create_refund(
+        payment: create_payment(order: spree_orders(:other_placed), response_code: 'BGS-8'),
+        transaction_id: 'refund-8',
+        reason: Spree::RefundReason.create!(name: 'Goodwill 8'),
+        amount: 30
+      ))
 
       # Two 60 refunds on a 100 order: 48 each against an 80 earning, floored
       # at what was credited.
@@ -306,8 +418,13 @@ RSpec.describe Spree::SellerTransfers::Reverse do
     end
 
     it 'reverses through the provider that made the earning' do
-      create(:seller_transfer, :completed, seller: seller, order: order, amount: 80,
-                                           provider: 'TestPreviousPayoutProvider')
+      create_seller_transfer(
+        status: 'completed',
+        seller: seller,
+        order: order,
+        amount: 80,
+        provider: 'TestPreviousPayoutProvider'
+      )
 
       reversal = described_class.call(order: order, amount: 30).value
 
@@ -320,8 +437,13 @@ RSpec.describe Spree::SellerTransfers::Reverse do
   # reversed while the money stayed where it was.
   describe 'when the provider that made the earning is gone' do
     it 'refuses rather than reversing through somebody else' do
-      create(:seller_transfer, :completed, seller: seller, order: order, amount: 80,
-                                           provider: 'SpreeGone::PayoutProvider')
+      create_seller_transfer(
+        status: 'completed',
+        seller: seller,
+        order: order,
+        amount: 80,
+        provider: 'SpreeGone::PayoutProvider'
+      )
 
       result = described_class.call(order: order, amount: 30)
 
@@ -329,8 +451,13 @@ RSpec.describe Spree::SellerTransfers::Reverse do
     end
 
     it 'leaves the row for an operator to see' do
-      create(:seller_transfer, :completed, seller: seller, order: order, amount: 80,
-                                           provider: 'SpreeGone::PayoutProvider')
+      create_seller_transfer(
+        status: 'completed',
+        seller: seller,
+        order: order,
+        amount: 80,
+        provider: 'SpreeGone::PayoutProvider'
+      )
 
       described_class.call(order: order, amount: 30)
 
@@ -342,8 +469,14 @@ RSpec.describe Spree::SellerTransfers::Reverse do
   # unsettled, so the next sweep nets it off what comes after.
   describe 'when the earning was already settled' do
     it 'leaves the closed payout alone and waits for the next one' do
-      payout = create(:seller_payout, :completed, seller: seller, amount: 80)
-      create(:seller_transfer, :completed, seller: seller, order: order, amount: 80, payout: payout)
+      payout = Spree::SellerPayout.create!(
+        currency: 'USD',
+        provider: 'Spree::PayoutProvider::System',
+        status: 'completed',
+        seller: seller,
+        amount: 80
+      )
+      create_seller_transfer(status: 'completed', seller: seller, order: order, amount: 80, payout: payout)
 
       reversal = described_class.call(order: order, amount: 30).value
 

@@ -109,6 +109,8 @@ module Spree
                 render json: serialize_resource(result.value)
               elsif result.success?
                 render_errors(@payment_session.errors)
+              elsif result.error.code.present?
+                render_service_error(result.error)
               else
                 render_result_error(result)
               end

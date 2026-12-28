@@ -1,0 +1,16 @@
+# Sorts before the credit card by id, so it is Spree::PaymentMethod.first.
+manual:
+  type: Spree::PaymentMethod::Check
+  store_id: <%= Spree::Store.default.id %>
+  name: Check
+  active: true
+  position: 1
+  storefront_visible: true
+
+credit_card:
+  type: Spree::Gateway::Bogus
+  store_id: <%= Spree::Store.default.id %>
+  name: Credit Card
+  active: true
+  position: 2
+  storefront_visible: true

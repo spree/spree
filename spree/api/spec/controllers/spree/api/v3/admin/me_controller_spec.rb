@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::MeController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
@@ -73,8 +75,11 @@ RSpec.describe Spree::Api::V3::Admin::MeController, type: :controller do
 
     context 'as a staffer with a limited role' do
       let(:staffer) do
-        create(:admin_user, :without_admin_role).tap do |user|
-          create(:role_user, user: user, role: create(:role, name: 'viewer', permissions: %w[write_orders], resource: store))
+        Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap do |user|
+          Spree::RoleUser.create!(
+            user: user,
+            role: Spree::Role.create!(name: 'viewer', permissions: %w[write_orders], resource: store)
+          )
         end
       end
       let(:headers) do
@@ -99,10 +104,11 @@ RSpec.describe Spree::Api::V3::Admin::MeController, type: :controller do
     # same string.
     context 'as a staffer who may manage connected agents' do
       let(:staffer) do
-        create(:admin_user, :without_admin_role).tap do |user|
-          create(:role_user, user: user,
-                             role: create(:role, name: 'integrator',
-                                                 permissions: %w[write_oauth_applications], resource: store))
+        Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap do |user|
+          Spree::RoleUser.create!(
+            user: user,
+            role: Spree::Role.create!(name: 'integrator', permissions: %w[write_oauth_applications], resource: store)
+          )
         end
       end
       let(:headers) do
@@ -119,11 +125,17 @@ RSpec.describe Spree::Api::V3::Admin::MeController, type: :controller do
     end
 
     context 'as a staffer with different roles on different stores' do
-      let(:store_b) { create(:store) }
+      let(:store_b) { spree_stores(:other) }
       let(:staffer) do
-        create(:admin_user, :without_admin_role).tap do |user|
-          create(:role_user, user: user, role: create(:role, name: 'a_orders', permissions: %w[write_orders], resource: store))
-          create(:role_user, user: user, role: create(:role, name: 'b_products', permissions: %w[read_products], resource: store_b))
+        Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap do |user|
+          Spree::RoleUser.create!(
+            user: user,
+            role: Spree::Role.create!(name: 'a_orders', permissions: %w[write_orders], resource: store)
+          )
+          Spree::RoleUser.create!(
+            user: user,
+            role: Spree::Role.create!(name: 'b_products', permissions: %w[read_products], resource: store_b)
+          )
         end
       end
       let(:headers) do
@@ -155,7 +167,7 @@ RSpec.describe Spree::Api::V3::Admin::MeController, type: :controller do
     end
 
     context 'as an admin who holds no role on any store' do
-      let(:storeless_user) { create(:admin_user, :without_admin_role) }
+      let(:storeless_user) { Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123') }
       let(:headers) do
         { 'Authorization' => "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(storeless_user, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_ADMIN)}" }
       end
@@ -193,7 +205,7 @@ RSpec.describe Spree::Api::V3::Admin::MeController, type: :controller do
       # Regression: a secret-key principal has no user to introspect. The
       # controller must 404 (pointing at /api_keys/current) rather than 500
       # from serializing a nil user — see NoMethodError: undefined method 'email' for nil.
-      let(:secret_api_key) { create(:api_key, :secret, store: store) }
+      let(:secret_api_key) { create_api_key(name: 'API key 1', scopes: ['write_all'], store: store) }
       let(:headers) { { 'x-spree-api-key' => secret_api_key.plaintext_token } }
 
       it 'returns not found instead of raising' do
@@ -275,7 +287,7 @@ RSpec.describe Spree::Api::V3::Admin::MeController, type: :controller do
     end
 
     context 'when authenticated via a secret API key (no Spree user)' do
-      let(:secret_api_key) { create(:api_key, :secret, store: store) }
+      let(:secret_api_key) { create_api_key(name: 'API key 2', scopes: ['write_all'], store: store) }
       let(:headers) { { 'x-spree-api-key' => secret_api_key.plaintext_token } }
       let(:params) { { selected_locale: 'de' } }
 

@@ -5,13 +5,15 @@ require 'spec_helper'
 # branch adds: tenancy, the seller's role, the marketplace's rules for a
 # seller's file, and that providers stay the operator's.
 RSpec.describe Spree::Api::V3::Seller::Products::DigitalAssetsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller authenticated'
 
-  let!(:product) { create(:product, seller: seller, store: store) }
+  let!(:product) { spree_products(:shirt).tap { |product| product.update!(seller: seller) } }
   let(:variant) { product.default_variant }
-  let(:other_seller) { create(:seller, :approved, store: store) }
+  let(:other_seller) { spree_sellers(:northwind) }
 
   let(:blob) do
     ActiveStorage::Blob.create_and_upload!(
@@ -28,7 +30,13 @@ RSpec.describe Spree::Api::V3::Seller::Products::DigitalAssetsController, type: 
   end
 
   describe 'GET #index' do
-    let!(:digital_asset) { create(:digital_asset, variant: variant, authorized_clicks: 5) }
+    let!(:digital_asset) do
+      Spree::DigitalAsset.create!(
+        attachment: attachable_fixture('thinking-cat.jpg'),
+        variant: variant,
+        authorized_clicks: 5
+      )
+    end
 
     it "lists the files on the seller's own product" do
       get :index, params: { product_id: product.prefixed_id }, as: :json
@@ -48,8 +56,8 @@ RSpec.describe Spree::Api::V3::Seller::Products::DigitalAssetsController, type: 
     end
 
     it "404s on another seller's product" do
-      theirs = create(:product, seller: other_seller, store: store)
-      create(:digital_asset, variant: theirs.default_variant)
+      theirs = spree_products(:cap).tap { |product| product.update!(seller: other_seller) }
+      Spree::DigitalAsset.create!(attachment: attachable_fixture('thinking-cat.jpg'), variant: theirs.default_variant)
 
       get :index, params: { product_id: theirs.prefixed_id }, as: :json
 
@@ -57,7 +65,7 @@ RSpec.describe Spree::Api::V3::Seller::Products::DigitalAssetsController, type: 
     end
 
     it "404s on the marketplace's own product" do
-      get :index, params: { product_id: create(:product, store: store).prefixed_id }, as: :json
+      get :index, params: { product_id: spree_products(:cap).prefixed_id }, as: :json
 
       expect(response).to have_http_status(:not_found)
     end
@@ -85,7 +93,7 @@ RSpec.describe Spree::Api::V3::Seller::Products::DigitalAssetsController, type: 
     end
 
     it "refuses a variant of another seller's product" do
-      theirs = create(:product, seller: other_seller, store: store)
+      theirs = spree_products(:cap).tap { |product| product.update!(seller: other_seller) }
 
       post :create, params: {
         product_id: product.prefixed_id,
@@ -113,7 +121,7 @@ RSpec.describe Spree::Api::V3::Seller::Products::DigitalAssetsController, type: 
       after { Spree.digital_asset_providers.delete(stub_provider) }
 
       it "refuses a file on an asset the operator's provider delivers" do
-        digital_asset = create(:digital_asset, variant: variant)
+        digital_asset = Spree::DigitalAsset.create!(attachment: attachable_fixture('thinking-cat.jpg'), variant: variant)
         digital_asset.attachment.purge
         digital_asset.update!(provider_type: 'Spree::DigitalAssetProvider::Stub')
 
@@ -134,7 +142,13 @@ RSpec.describe Spree::Api::V3::Seller::Products::DigitalAssetsController, type: 
   end
 
   describe 'PATCH #update' do
-    let!(:digital_asset) { create(:digital_asset, variant: variant, authorized_days: 7) }
+    let!(:digital_asset) do
+      Spree::DigitalAsset.create!(
+        attachment: attachable_fixture('thinking-cat.jpg'),
+        variant: variant,
+        authorized_days: 7
+      )
+    end
 
     context 'with attributes an extension opened' do
       around do |example|
@@ -195,7 +209,7 @@ RSpec.describe Spree::Api::V3::Seller::Products::DigitalAssetsController, type: 
 
       # The operator attached it; the seller may look but not remove it.
       it "keeps the marketplace's own file on the product" do
-        digital_asset = create(:digital_asset, variant: variant)
+        digital_asset = Spree::DigitalAsset.create!(attachment: attachable_fixture('thinking-cat.jpg'), variant: variant)
 
         delete :destroy, params: { product_id: product.prefixed_id, id: digital_asset.prefixed_id }, as: :json
 
@@ -225,7 +239,7 @@ RSpec.describe Spree::Api::V3::Seller::Products::DigitalAssetsController, type: 
     end
 
     it 'leaves the limits editable when the type is no longer accepted' do
-      digital_asset = create(:digital_asset, variant: variant)
+      digital_asset = Spree::DigitalAsset.create!(attachment: attachable_fixture('thinking-cat.jpg'), variant: variant)
       stub_store_preferences(seller_digital_asset_content_types: %w[application/pdf])
 
       patch :update, params: { product_id: product.prefixed_id, id: digital_asset.prefixed_id, authorized_clicks: 2 }, as: :json
@@ -249,7 +263,7 @@ RSpec.describe Spree::Api::V3::Seller::Products::DigitalAssetsController, type: 
       end
 
       it 'sends the product back to review when a file is replaced' do
-        digital_asset = create(:digital_asset, variant: variant)
+        digital_asset = Spree::DigitalAsset.create!(attachment: attachable_fixture('thinking-cat.jpg'), variant: variant)
 
         patch :update, params: { product_id: product.prefixed_id, id: digital_asset.prefixed_id, signed_id: blob.signed_id }, as: :json
 
@@ -258,7 +272,7 @@ RSpec.describe Spree::Api::V3::Seller::Products::DigitalAssetsController, type: 
       end
 
       it 'leaves the product on sale when only the limits change' do
-        digital_asset = create(:digital_asset, variant: variant)
+        digital_asset = Spree::DigitalAsset.create!(attachment: attachable_fixture('thinking-cat.jpg'), variant: variant)
 
         patch :update, params: { product_id: product.prefixed_id, id: digital_asset.prefixed_id, authorized_clicks: 2 }, as: :json
 
@@ -288,7 +302,7 @@ RSpec.describe Spree::Api::V3::Seller::Products::DigitalAssetsController, type: 
   end
 
   describe 'DELETE #destroy' do
-    let!(:digital_asset) { create(:digital_asset, variant: variant) }
+    let!(:digital_asset) { Spree::DigitalAsset.create!(attachment: attachable_fixture('thinking-cat.jpg'), variant: variant) }
 
     it 'removes the file' do
       delete :destroy, params: { product_id: product.prefixed_id, id: digital_asset.prefixed_id }, as: :json
@@ -299,8 +313,8 @@ RSpec.describe Spree::Api::V3::Seller::Products::DigitalAssetsController, type: 
   end
 
   context 'with a read-only role' do
-    let(:seller_role) { create(:role, name: 'Viewer', resource: seller, permissions: %w[read_products]) }
-    let!(:digital_asset) { create(:digital_asset, variant: variant) }
+    let(:seller_role) { Spree::Role.create!(name: 'Viewer', resource: seller, permissions: %w[read_products]) }
+    let!(:digital_asset) { Spree::DigitalAsset.create!(attachment: attachable_fixture('thinking-cat.jpg'), variant: variant) }
 
     it 'lists the files' do
       get :index, params: { product_id: product.prefixed_id }, as: :json

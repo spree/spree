@@ -6,19 +6,29 @@ require 'rake'
 # order for that. Legacy rows are written with `insert` and `update_columns`
 # because the 6.0 model refuses to build them — which is the point.
 describe 'spree:upgrade inventory operations' do
+  use_record_fixtures :catalog
+
   before(:all) do
     Rake::Task.define_task(:environment)
     load Spree::Core::Engine.root.join('lib', 'tasks', 'inventory_operations_migration.rake')
   end
 
   let(:store) { Spree::Store.default }
-  let(:destination) { create(:stock_location, store: store) }
-  let(:variant) { create(:variant) }
+  let(:destination) { create_stock_location(name: 'Location 1', store: store) }
+  let(:variant) { spree_variants(:large_mug) }
+
+  def draft_transfer
+    Spree::StockTransfer.create!(
+      store: store,
+      source_location: spree_stock_locations(:warehouse),
+      destination_location: destination
+    )
+  end
 
   # A 5.x external receive: no source, no status, no store, and its stock
   # already moved at the time.
   def legacy_external_receive(quantity: 7)
-    transfer = create(:stock_transfer, store: store, destination_location: destination, quantity: 0)
+    transfer = draft_transfer
     # The cause is set at create time: a movement is readonly once written.
     destination.stock_level_or_create(variant).
       stock_movements.create!(quantity: quantity, kind: 'received', stock_transfer: transfer)
@@ -99,7 +109,8 @@ describe 'spree:upgrade inventory operations' do
     end
 
     it 'gives every other transfer the store and status the lifecycle expects' do
-      internal = create(:stock_transfer, store: store, destination_location: destination)
+      internal = draft_transfer
+      internal.items.create!(variant: variant, quantity_shipped: 5)
       internal.update_columns(status: nil, store_id: nil)
 
       run_task
@@ -130,7 +141,7 @@ describe 'spree:upgrade inventory operations' do
     end
 
     it 'skips a receive whose movements no longer name a variant' do
-      transfer = create(:stock_transfer, store: store, destination_location: destination, quantity: 0)
+      transfer = draft_transfer
       transfer.update_columns(source_location_id: nil, status: nil)
 
       expect { run_task }.not_to change(Spree::PurchaseOrder, :count)

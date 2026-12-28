@@ -54,6 +54,10 @@ test.describe('invitation lifecycle', () => {
     const inviteeContext = await browser.newContext()
     const inviteePage = await inviteeContext.newPage()
     try {
+      // An application's request to connect, given up for the invitation.
+      await inviteePage.goto('/connect?client_id=abc&redirect_uri=https%3A%2F%2Fexample.test%2Fcb')
+      await expect(inviteePage).toHaveURL(/\/login/, { timeout: 15_000 })
+
       await inviteePage.goto(acceptancePath)
       await expect(inviteePage.getByText(new RegExp(`join ${creds.store_name}`, 'i'))).toBeVisible({
         timeout: 15_000,
@@ -66,8 +70,11 @@ test.describe('invitation lifecycle', () => {
       await inviteePage.getByLabel(/confirm password/i).fill('e2e-password-123')
       await inviteePage.getByRole('button', { name: /create account & accept/i }).click()
 
-      await expect(inviteePage).not.toHaveURL(/\/login/, { timeout: 15_000 })
-      await expect(inviteePage).not.toHaveURL(/\/accept-invitation/, { timeout: 15_000 })
+      await expect(inviteePage).toHaveURL(new RegExp(`/${creds.store_id}`), { timeout: 15_000 })
+
+      // It does not come back on the landing page.
+      await inviteePage.goto('/')
+      await expect(inviteePage).toHaveURL(new RegExp(`/${creds.store_id}/?$`), { timeout: 15_000 })
     } finally {
       await inviteeContext.close()
     }

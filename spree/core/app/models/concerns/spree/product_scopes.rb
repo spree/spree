@@ -50,19 +50,14 @@ module Spree
         where(Price.table_name => { amount: low..high })
       }
 
-      # Joins spree_variants and spree_stock_levels directly (without association
-      # aliases) so that the table names stay as-is. This avoids alias conflicts
-      # when combined with other scopes (e.g., price sorting) that also join
-      # spree_variants through associations which generate aliases.
-      def self.join_variants_and_stock_levels
-        joins("INNER JOIN #{Variant.table_name} ON #{Variant.table_name}.deleted_at IS NULL AND #{Variant.table_name}.product_id = #{Product.table_name}.id").
-          joins("LEFT OUTER JOIN #{StockLevel.table_name} ON #{StockLevel.table_name}.deleted_at IS NULL AND #{StockLevel.table_name}.variant_id = #{Variant.table_name}.id")
-      end
-      private_class_method :join_variants_and_stock_levels
-
-      # Mirrors Spree::Variant.in_stock_or_backorderable logic using raw table
-      # names (to pair with join_variants_and_stock_levels).
+      # Needs the variants and stock levels tables joined by the caller.
+      # @deprecated Use +in_stock_or_backorderable+. Will be removed in Spree 6.5.
       scope :in_stock_or_backorderable_condition, -> {
+        Spree::Deprecation.warn(
+          'Spree::Product.in_stock_or_backorderable_condition is deprecated and will be removed in Spree 6.5. ' \
+          'Use Spree::Product.in_stock_or_backorderable instead.'
+        )
+
         where(
           "#{Variant.table_name}.track_inventory = ? OR (#{StockLevel.table_name}.count_on_hand - #{StockLevel.table_name}.allocated_count) > ? OR #{StockLevel.table_name}.backorderable = ?",
           false, 0, true
@@ -78,7 +73,7 @@ module Spree
         if in_stock == '0' || !in_stock
           all
         else
-          stocked_variants_on_sale
+          where(id: product_ids_of(stocked_variants_on_sale))
         end
       end
 
@@ -86,9 +81,17 @@ module Spree
       # the product's own +in_stock+ agree in the minute a variant ends.
       def self.stocked_variants_on_sale
         discontinue_on = Variant.arel_table[:discontinue_on]
-        join_variants_and_stock_levels.where(discontinue_on.eq(nil).or(discontinue_on.gt(Time.current))).in_stock_or_backorderable_condition
+        Variant.in_stock_or_backorderable.where(discontinue_on.eq(nil).or(discontinue_on.gt(Time.current)))
       end
       private_class_method :stocked_variants_on_sale
+
+      # A subquery rather than a join, so a product with several matching
+      # variants or stock levels is returned once. Without NULLs, which would
+      # make +out_of_stock+'s NOT IN match nothing.
+      def self.product_ids_of(variants)
+        variants.where.not(product_id: nil).select(:product_id)
+      end
+      private_class_method :product_ids_of
 
       scope :price_lte, ->(price) {
         where(Price.table_name => { amount: ..price })
@@ -102,16 +105,16 @@ module Spree
         if out_of_stock == '0' || !out_of_stock
           all
         else
-          where.not(id: stocked_variants_on_sale)
+          where.not(id: product_ids_of(stocked_variants_on_sale))
         end
       end
 
       def self.backorderable
-        join_variants_and_stock_levels.where(StockLevel.table_name => { backorderable: true })
+        where(id: product_ids_of(Variant.backorderable))
       end
 
       def self.in_stock_or_backorderable
-        join_variants_and_stock_levels.in_stock_or_backorderable_condition
+        where(id: product_ids_of(Variant.in_stock_or_backorderable))
       end
 
       # This scope selects products in taxon AND all its descendants

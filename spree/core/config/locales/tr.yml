@@ -424,6 +424,9 @@ tr:
         ignore_notice: Parola sıfırlama talebinde bulunmadıysanız bu e-postayı güvenle yok sayabilirsiniz. Parolanız değiştirilmeyecektir.
         instructions: "%{store_name} yönetici hesabınızın parolasını sıfırlamak için bir talep aldık. Yeni bir parola seçmek için aşağıdaki düğmeye tıklayın."
         subject: Parola Sıfırlama Talimatları
+    agent_payments:
+      amount_exceeds_owed: Ödeme, bu sepet için kalan borçtan fazla.
+      purchase_not_payable: Yapay zeka aracıları bu sepetin ödemesini yapamaz. Alıcı, mağazanın ödeme sayfasında ödeme yapabilir.
     all: Tümü
     amount: Miktar
     api_key_mailer:
@@ -470,6 +473,17 @@ tr:
     city: Şehir
     color_code: Renk Kodu
     company: Şirket
+    company_invitation_account_exists: adresinin zaten bir hesabı var. Bu daveti kabul etmek için hesaba giriş yapın veya parolasını sıfırlayın
+    company_member_already_member: zaten bu şirketin üyesi
+    company_member_last_manager: Bu üye, şirketin üyelerini yönetebilen son kişidir. Önce bu rolü başka birine verin.
+    company_member_not_permitted: Bu üyeyi artık değiştiremezsiniz.
+    company_member_tree_changed: Bu değişiklik kaydedilirken şirket taşındı. Tekrar deneyin.
+    company_role_cannot_be_deleted: Bu rol hâlâ üyelerde veya davetlerde kullanılıyor ve silinemez
+    company_role_name_cannot_be_changed: her şirkette bulunan Yönetici ve Alıcı rollerinde değiştirilemez
+    company_role_not_grantable: Sahip olmadığınız izinleri içeren bir rol veremezsiniz
+    company_role_not_in_company: bu şirketin rollerinden biri olmalıdır
+    company_role_permissions_invalid: 'şirket izinleri değil: %{keys}'
+    company_tree_changed: Bu değişiklik kaydedilirken başka bir değişiklik bu şirketleri taşıdı. Tekrar deneyin.
     compare_at_amount: Karşılaştırma tutarı
     compare_at_price: Karşılaştırma fiyatı
     complete: tamamı
@@ -496,6 +510,8 @@ tr:
     default_stock_location_name: Mağaza konumu
     default_wishlist_name: İstek Listesi
     delivery: Teslimat
+    delivery_option_changed: Teslimat seçeneği, ücreti veya toplam değişti. Ödemeden önce yeni toplamı kontrol edin
+    delivery_rate_unavailable: Bu teslimat seçeneği artık sunulmuyor. Sepeti yeniden okuyun ve teslimat ücretlerinden birini seçin
     depth: Derinlik
     description: Açıklama
     destination: Gideceği Yer
@@ -529,6 +545,8 @@ tr:
         invalid_order_routing_strategy: kayıtlı bir sipariş yönlendirme stratejisi değil
         store_association_can_not_be_changed: Mağaza ilişkilendirmesi değiştirilemez
         store_is_already_set: Mağaza zaten ayarlanmış
+        text_filter_on_non_text: "%{filter}: %{predicate} metin karşılaştırır, ancak %{attribute} metin değil. eq, not_eq, gt, gteq, lt, lteq veya in kullanın."
+        unknown_row_attribute: "%{type} türü tarafından kabul edilmiyor"
     expired: Süresi doldu
     export_mailer:
       export_done:
@@ -564,6 +582,7 @@ tr:
     incomplete: Tamamlanmamış
     internal_note: Dahili Not
     inventory: Stok
+    invitation_email_mismatch: Bu davet başka bir e-posta adresine gönderildi.
     invitation_mailer:
       greeting: Merhaba %{user_name},
       invitation_accepted:
@@ -573,6 +592,9 @@ tr:
         body: "%{inviter_name} sizi %{resource_name} hesabına katılmaya davet etti"
         link_description: 'Bu daveti kabul etmek için lütfen aşağıdaki bağlantıya tıklayın:'
         subject: "%{resource_name} hesabına katılma daveti"
+    invitation_not_pending: Bu davet artık beklemede değil.
+    invitation_role_not_grantable: Bu daveti gönderen kişi artık davetin rolünü veremez.
+    invitation_tree_changed: Bu davet kabul edilirken şirket taşındı. Tekrar deneyin.
     iso: ISO Alpha-2
     item: Ürün
     items_cannot_be_shipped: Seçtiğiniz ülkeye gönderim yapılamamaktadır

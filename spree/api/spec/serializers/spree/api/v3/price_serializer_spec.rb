@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::PriceSerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:product) { create(:product, price: 19.99) }
+  let(:product) { spree_products(:shirt).tap { |product| product.update!(prices: [{ currency: 'USD', amount: 19.99 }]) } }
   let(:variant) { product.default_variant }
   let(:price) { variant.prices.first }
   let(:base_params) { { store: store, currency: 'USD' } }
@@ -42,8 +44,8 @@ RSpec.describe Spree::Api::V3::PriceSerializer do
     end
 
     it 'includes price_list_id when price list is set' do
-      price_list = create(:price_list, :active, store: store)
-      price_with_list = create(:price, variant: variant, amount: 14.99, currency: 'USD', price_list: price_list)
+      price_list = Spree::PriceList.create!(name: 'Price List 1', status: 'active', store: store)
+      price_with_list = Spree::Price.create!(variant: variant, amount: 14.99, currency: 'USD', price_list: price_list)
       result = described_class.new(price_with_list, params: base_params).to_h
       expect(result['price_list_id']).to eq(price_list.prefixed_id)
     end
@@ -51,8 +53,10 @@ RSpec.describe Spree::Api::V3::PriceSerializer do
 end
 
 RSpec.describe Spree::Api::V3::Admin::PriceSerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:product) { create(:product, price: 19.99) }
+  let(:product) { spree_products(:shirt).tap { |product| product.update!(prices: [{ currency: 'USD', amount: 19.99 }]) } }
   let(:variant) { product.default_variant }
   let(:price) { variant.prices.first }
   let(:base_params) { { store: store, currency: 'USD' } }
