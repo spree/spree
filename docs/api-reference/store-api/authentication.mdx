@@ -221,7 +221,7 @@ The token opens only what the customer allowed:
 | `dev.ucp.shopping.order:read` | The customer's orders, with their returns, claims, invoices and documents |
 | `dev.ucp.shopping.order:manage` | Opening returns and claims, and asking for an invoice |
 
-Sending `fulfillments`, a pickup location (`preferred_stock_location_id`), or the id of a saved address, when you create or update a cart needs `checkout:manage` as well. Without that scope, the customer's default addresses are not filled in on the cart. A new address sent with a cart is added to the customer's saved addresses, as when they check out themselves.
+Sending `fulfillments`, a pickup location (`preferred_stock_location_id`), or the id of a saved address, when you create or update a cart needs `checkout:manage` as well. Without that scope, the customer's default addresses are not filled in on the cart, but an address the cart already has is still shown. A new address sent with a cart is added to the customer's saved addresses, as when they check out themselves.
 
 Every other endpoint refuses the token, whatever its scopes. The customer's profile, password, saved cards, companies and wishlists need the customer's own session. Read the catalog without the token.
 
