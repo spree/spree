@@ -403,6 +403,7 @@ sl-SI:
         invalid_order_routing_strategy: ni registrirana strategija usmerjanja naročil
         store_association_can_not_be_changed: Povezave s trgovino ni mogoče spremeniti
         store_is_already_set: Trgovina je že nastavljena
+        text_filter_on_non_text: "%{filter}: %{predicate} primerja besedilo, %{attribute} pa ni besedilo. Uporabite eq, not_eq, gt, gteq, lt, lteq ali in."
         unknown_row_attribute: tip %{type} tega ne sprejema
     expired: Poteklo
     export_mailer:

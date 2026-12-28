@@ -534,6 +534,7 @@ el:
         invalid_order_routing_strategy: δεν είναι καταχωρημένη στρατηγική δρομολόγησης παραγγελιών
         store_association_can_not_be_changed: Η συσχέτιση με το κατάστημα δεν μπορεί να αλλάξει
         store_is_already_set: Το κατάστημα έχει ήδη οριστεί
+        text_filter_on_non_text: "%{filter}: το %{predicate} ταιριάζει κείμενο, και το %{attribute} δεν είναι κείμενο. Χρησιμοποιήστε eq, not_eq, gt, gteq, lt, lteq ή in."
         unknown_row_attribute: δεν γίνεται δεκτό από τον τύπο %{type}
     expired: Έληξε
     export_mailer:

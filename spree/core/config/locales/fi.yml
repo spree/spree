@@ -529,6 +529,7 @@ fi:
         invalid_order_routing_strategy: ei ole rekisteröity tilausten reititysstrategia
         store_association_can_not_be_changed: Kaupan liitosta ei voi muuttaa
         store_is_already_set: Kauppa on jo asetettu
+        text_filter_on_non_text: "%{filter}: %{predicate} vertaa tekstiä, eikä %{attribute} ole tekstiä. Käytä ehtoja eq, not_eq, gt, gteq, lt, lteq tai in."
         unknown_row_attribute: tyyppi %{type} ei hyväksy tätä
     expired: Vanhentunut
     export_mailer:

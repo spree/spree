@@ -1093,6 +1093,7 @@ nl:
         stock_level_immutable: kan niet worden gewijzigd nadat de reservering is gemaakt — geef de reservering vrij en maak deze opnieuw
         store_association_can_not_be_changed: De winkelkoppeling kan niet worden gewijzigd
         store_is_already_set: Winkel is al ingesteld
+        text_filter_on_non_text: "%{filter}: %{predicate} vergelijkt tekst, en %{attribute} is geen tekst. Gebruik eq, not_eq, gt, gteq, lt, lteq of in."
         unknown_calculator_type: "%{type} is geen calculator die hier wordt aangeboden"
         unknown_custom_field_type: 'is geen bekend type aangepast veld (verwacht een van: %{types})'
         unknown_option_type: noemt %{name}, dat niet een van de optietypen van de marktplaats is

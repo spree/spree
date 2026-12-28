@@ -487,6 +487,7 @@ ca:
         invalid_order_routing_strategy: no és una estratègia d'encaminament de comandes registrada
         store_association_can_not_be_changed: L'associació de botiga no es pot canviar
         store_is_already_set: La botiga ja està definida
+        text_filter_on_non_text: "%{filter}: %{predicate} cerca text, i %{attribute} no és text. Feu servir eq, not_eq, gt, gteq, lt, lteq o in."
         unknown_row_attribute: no l'accepta el tipus %{type}
     expired: Caducat
     export_mailer:

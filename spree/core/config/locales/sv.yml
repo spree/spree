@@ -1110,6 +1110,7 @@ sv:
         stock_level_immutable: kan inte ändras efter att reservationen har gjorts — släpp reservationen och gör om den
         store_association_can_not_be_changed: Butikskopplingen kan inte ändras
         store_is_already_set: Butiken är redan angiven
+        text_filter_on_non_text: "%{filter}: %{predicate} matchar text, och %{attribute} är inte text. Använd eq, not_eq, gt, gteq, lt, lteq eller in."
         too_many_new_options: lägger till %{count} nya tillval; en sparning kan lägga till högst %{max}
         unknown_calculator_type: "%{type} är inte en kalkylator som erbjuds här"
         unknown_custom_field_type: 'är inte en känd typ av anpassat fält (förväntade något av: %{types})'

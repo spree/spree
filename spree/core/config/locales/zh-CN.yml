@@ -549,6 +549,7 @@ zh-CN:
         invalid_order_routing_strategy: 不是已注册的订单路由策略
         store_association_can_not_be_changed: 店铺关联无法更改
         store_is_already_set: 店铺已设置
+        text_filter_on_non_text: "%{filter}：%{predicate} 用于匹配文本，而 %{attribute} 不是文本。请使用 eq、not_eq、gt、gteq、lt、lteq 或 in。"
         unknown_row_attribute: 不被 %{type} 类型接受
     expired: 已过期
     export_mailer:

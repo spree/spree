@@ -601,6 +601,7 @@ cs:
         invalid_order_routing_strategy: není registrovaná strategie směrování objednávek
         store_association_can_not_be_changed: Přiřazení k obchodu nelze změnit
         store_is_already_set: Obchod je již nastaven
+        text_filter_on_non_text: "%{filter}: %{predicate} hledá v textu, ale %{attribute} není text. Použijte eq, not_eq, gt, gteq, lt, lteq nebo in."
         unknown_row_attribute: typ %{type} nepřijímá
     expired: Vypršela platnost
     export_mailer:

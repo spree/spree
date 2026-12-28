@@ -54,6 +54,19 @@ RSpec.describe Spree::Api::V3::Store::Collections::ProductsController, type: :co
       expect(json_response['data'].pluck('id')).to eq([cheap.prefixed_id, pricey.prefixed_id])
     end
 
+    it "applies a price sort sent as a filter over the collection's default" do
+      cheap = spree_products(:belt).tap { |product| product.update!(status: 'active', prices: [{ currency: 'USD', amount: 5 }]) }
+      pricey = spree_products(:scarf).tap { |product| product.update!(status: 'active', prices: [{ currency: 'USD', amount: 50 }]) }
+      sorted = Spree::Collection.create!(name: 'Collection 2', store: store, sort_order: 'price asc', channels: [store.default_channel])
+      Spree::ProductCollection.create!(collection: sorted, product: pricey, position: 1, source: 'manual')
+      Spree::ProductCollection.create!(collection: sorted, product: cheap, position: 2, source: 'manual')
+
+      get :index, params: { collection_id: sorted.prefixed_id, q: { descend_by_price: '1' } }
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['data'].pluck('id')).to eq([pricey.prefixed_id, cheap.prefixed_id])
+    end
+
     # Mirrors Store::CollectionsController#find_resource: a permalink that only
     # exists in the default locale must still resolve the PLP on a non-default
     # locale, so the detail page and its product listing stay in sync.

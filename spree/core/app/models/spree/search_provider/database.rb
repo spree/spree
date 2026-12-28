@@ -11,6 +11,8 @@ module Spree
 
       def search_and_filter(scope:, query: nil, filters: {}, sort: nil, page: 1, limit: 25)
         filters = filters.is_a?(Hash) ? filters.dup : {}
+        filter_sort = extract_filter_sort(filters)
+        sort = sort.presence || filter_sort
         option_value_ids = filters.delete('with_option_value_ids') || filters.delete(:with_option_value_ids)
         # Which grouping a 'manual' (position) sort orders within. The in_category /
         # in_collection filter (applied just below) already JOINs and scopes that
@@ -43,6 +45,7 @@ module Spree
 
       def filters(scope:, query: nil, filters: {})
         filters = filters.is_a?(Hash) ? filters.dup : {}
+        extract_filter_sort(filters)
         category = filters.delete('_category') || filters.delete(:_category)
         collection = filters.delete('_collection') || filters.delete(:_collection)
         option_value_ids = Array(filters.delete('with_option_value_ids') || filters.delete(:with_option_value_ids))
@@ -70,6 +73,15 @@ module Spree
       end
 
       private
+
+      # Removes the price sorts from the filters and returns the sort they ask
+      # for. Run as a filter, one adds columns to the select list that the
+      # count cannot read.
+      def extract_filter_sort(filters)
+        sort = filter_sort(filters)
+        filters.except!(*FILTER_SORTS.keys, *FILTER_SORTS.keys.map(&:to_sym))
+        sort
+      end
 
       def apply_search_and_filters(scope, query: nil, filters: {})
         scope = scope.search(query, store, audience: audience) if query.present?

@@ -526,6 +526,7 @@ hu:
         invalid_order_routing_strategy: nem regisztrált rendelésirányítási stratégia
         store_association_can_not_be_changed: Az áruház hozzárendelése nem módosítható
         store_is_already_set: Az áruház már be van állítva
+        text_filter_on_non_text: "%{filter}: a(z) %{predicate} szöveget keres, a(z) %{attribute} pedig nem szöveg. Használja az eq, not_eq, gt, gteq, lt, lteq vagy in feltételt."
         unknown_row_attribute: a(z) %{type} típus nem fogadja el
     expired: Lejárt
     export_mailer:

@@ -569,6 +569,7 @@ ne:
         invalid_order_routing_strategy: दर्ता गरिएको अर्डर राउटिङ रणनीति होइन
         store_association_can_not_be_changed: स्टोर सम्बन्ध परिवर्तन गर्न सकिँदैन
         store_is_already_set: स्टोर पहिले नै सेट गरिएको छ
+        text_filter_on_non_text: "%{filter}: %{predicate} ले पाठ मिलाउँछ, तर %{attribute} पाठ होइन। eq, not_eq, gt, gteq, lt, lteq वा in प्रयोग गर्नुहोस्।"
         unknown_row_attribute: "%{type} प्रकारले यसलाई स्वीकार गर्दैन"
     expired: म्याद सकिएको
     export_mailer:

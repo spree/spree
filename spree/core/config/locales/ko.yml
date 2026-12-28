@@ -402,6 +402,7 @@ ko:
         invalid_order_routing_strategy: 은(는) 등록된 주문 라우팅 전략이 아닙니다
         store_association_can_not_be_changed: 스토어 연결은 변경할 수 없습니다
         store_is_already_set: 스토어가 이미 설정되어 있습니다
+        text_filter_on_non_text: "%{filter}: %{predicate}은(는) 텍스트를 비교하지만 %{attribute}은(는) 텍스트가 아닙니다. eq, not_eq, gt, gteq, lt, lteq 또는 in을 사용하세요."
         unknown_row_attribute: "%{type} 유형에서는 허용되지 않습니다"
     expired: 만료됨
     export_mailer:
