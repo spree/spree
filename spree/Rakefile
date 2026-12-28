@@ -19,7 +19,8 @@ SPREE_PROVIDER_GEMS = {
   'spree_stripe' => 'providers/stripe',
   # Last, so a failed push leaves every other gem published.
   'spree_paypal_checkout' => 'providers/paypal',
-  'spree_adyen' => 'providers/adyen'
+  'spree_adyen' => 'providers/adyen',
+  'spree_stripe_tax' => 'providers/stripe_tax'
 }.freeze
 
 task default: :test
