@@ -2,17 +2,13 @@
  * The associations Rails declares between the covered tables. A relation to a
  * table with `deletedAt` leaves out deleted rows wherever Rails does.
  *
- * Rails also declares these, which have no relation here:
- *
- * - Associations through another association: `variants` and `products` of a cart
- *   and an order, `product` of a line item, `line_items`, `orders`,
- *   `completed_orders` and `variant_images` of a product, `orders` of a variant,
- *   `completed_order_line_items` of a customer. Read them through the relation in
- *   between, which is where deleted variants are left out.
- * - `created_by`, `approver` and `canceler` of an order: staff and API keys are
- *   not covered.
+ * An association through another association, such as `products` of an order, has
+ * no relation: read it through the one in between (`lineItems`, then `variant`).
+ * Neither has one whose target is not covered, such as `created_by` of an order.
  */
 import { defineRelations, type One } from 'drizzle-orm'
+import { notDeleted } from './columns'
+import { cartFilters, orderFilters } from './models'
 import { schema } from './schema'
 
 /**
@@ -42,7 +38,7 @@ export const relations = defineRelations(schema, (r) => ({
     addresses: r.many.addresses({
       from: r.customers.id,
       to: r.addresses.ownerId,
-      where: { ownerType: 'customer', deletedAt: { isNull: true } },
+      where: { ownerType: 'customer', ...notDeleted },
     }),
     billAddress: r.one.addresses({ from: r.customers.billAddressId, to: r.addresses.id }),
     shipAddress: r.one.addresses({ from: r.customers.shipAddressId, to: r.addresses.id }),
@@ -50,13 +46,13 @@ export const relations = defineRelations(schema, (r) => ({
     carts: r.many.carts({
       from: r.customers.id,
       to: r.carts.customerId,
-      where: { completedAt: { isNull: true } },
+      where: cartFilters.incomplete,
     }),
     orders: r.many.orders({ from: r.customers.id, to: r.orders.customerId }),
     completedOrders: r.many.orders({
       from: r.customers.id,
       to: r.orders.customerId,
-      where: { completedAt: { isNotNull: true } },
+      where: orderFilters.complete,
     }),
   },
   lineItems: {
@@ -76,7 +72,7 @@ export const relations = defineRelations(schema, (r) => ({
     variants: r.many.variants({
       from: r.media.id.through(r.variantMedia.mediaId),
       to: r.variants.id.through(r.variantMedia.variantId),
-      where: { deletedAt: { isNull: true } },
+      where: notDeleted,
     }),
   },
   orders: {
@@ -90,7 +86,7 @@ export const relations = defineRelations(schema, (r) => ({
     product: r.one.products({
       from: r.productTranslations.productId,
       to: r.products.id,
-      where: { deletedAt: { isNull: true } },
+      where: notDeleted,
     }),
   },
   products: {
@@ -101,12 +97,12 @@ export const relations = defineRelations(schema, (r) => ({
     variants: r.many.variants({
       from: r.products.id,
       to: r.variants.productId,
-      where: { deletedAt: { isNull: true } },
+      where: notDeleted,
     }),
     defaultVariant: r.one.variants({
       from: r.products.defaultVariantId,
       to: r.variants.id,
-      where: { deletedAt: { isNull: true } },
+      where: notDeleted,
     }),
     media: r.many.media({
       from: r.products.id,
@@ -120,7 +116,7 @@ export const relations = defineRelations(schema, (r) => ({
     variant: r.one.variants({
       from: r.variantMedia.variantId,
       to: r.variants.id,
-      where: { deletedAt: { isNull: true } },
+      where: notDeleted,
     }),
   },
   variants: {

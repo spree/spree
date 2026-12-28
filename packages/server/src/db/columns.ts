@@ -1,9 +1,21 @@
 import { customType, jsonb, numeric, timestamp } from 'drizzle-orm/pg-core'
-import Sqids from 'sqids'
+import Sqids, { defaultOptions } from 'sqids'
 
 const sqids = new Sqids({ minLength: 10 })
 
-const encode = (id: string | number) => sqids.encode([Number(id)])
+// Sqids compares each id with every word of its blocklist, one at a time, which
+// takes most of the time a query spends on ids. One expression finds the few ids
+// that need it. Words of three letters only block shorter ids than ours.
+const unchecked = new Sqids({ minLength: 10, blocklist: new Set() })
+const blocked = new RegExp(
+  [...defaultOptions.blocklist].filter((word) => word.length > 3).join('|'),
+  'i',
+)
+
+function encode(id: string | number): string {
+  const encoded = unchecked.encode([Number(id)])
+  return blocked.test(encoded) ? sqids.encode([Number(id)]) : encoded
+}
 
 function decode(id: string, prefix?: string): number {
   const separator = id.indexOf('_')

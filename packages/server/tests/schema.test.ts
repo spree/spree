@@ -1,51 +1,24 @@
-import { type Column, getColumns, getTableName, type Relation } from 'drizzle-orm'
+import { type Column, getTableName, type Relation } from 'drizzle-orm'
 import { getTableConfig } from 'drizzle-orm/pg-core'
 import { describe, expect, it } from 'vitest'
-import rails from '../schemas/rails.json'
 import { relations } from '../src/db/relations'
 import { schema } from '../src/db/schema'
-import { leftOut, renamedAssociations } from './left-out'
+import { leftOut } from './left-out'
+import {
+  camelize,
+  columnsOf,
+  keyOf,
+  type RailsAssociation,
+  type RailsColumn,
+  railsTables,
+  relationNames,
+  type TableKey,
+  tableKeys,
+} from './rails'
 
 // Compares the models with what Rails knows about the same tables. When this
-// fails after a migration, update the model in src/db, or list the column or the
-// association in left-out.ts with the reason.
-
-interface RailsColumn {
-  name: string
-  type: string
-  null: boolean
-  references?: string
-  polymorphic?: boolean
-  stores_class_name?: boolean
-  values?: string[]
-}
-
-interface RailsAssociation {
-  name: string
-  kind?: 'belongs_to' | 'has_one' | 'has_many'
-  target?: string
-  through?: string
-  foreign_key?: string
-  polymorphic?: boolean
-  targets?: string[]
-  conditions?: ({ column: string; equals?: string | null; not?: string | null } | string)[]
-}
-
-interface RailsTable {
-  model: string
-  id_prefix: string | null
-  columns: RailsColumn[]
-  indexes: { columns: string[]; unique: boolean }[]
-  associations: RailsAssociation[]
-}
-
-type TableKey = keyof typeof schema
-
-const railsTables = rails as unknown as Record<string, RailsTable>
-const tableKeys = Object.keys(schema) as TableKey[]
-const keyOf = (tableName: string) =>
-  tableKeys.find((key) => getTableName(schema[key]) === tableName) as TableKey
-const camelize = (name: string) => name.replace(/_([a-z])/g, (_, char) => char.toUpperCase())
+// fails after a migration, update the model in src/db, or list the column in
+// left-out.ts with the reason.
 
 const SQL_TYPES: Record<string, string> = {
   bigint: 'integer',
@@ -82,8 +55,8 @@ function describeRelation(key: TableKey, name: string) {
 
   const columnName = (side: Relation['sourceColumns']) =>
     side.map(({ _: { tableName, key: field } }) => {
-      const columns = getColumns(schema[tableName as TableKey]) as Record<string, Column>
-      return `${getTableName(schema[tableName as TableKey])}.${columns[field]?.name}`
+      const target = tableName as TableKey
+      return `${getTableName(schema[target])}.${columnsOf(target)[field]?.name}`
     })
 
   return {
@@ -152,11 +125,10 @@ it('covers the tables Rails lists', () => {
 describe.each(Object.entries(railsTables))('%s', (tableName, facts) => {
   const key = keyOf(tableName)
   const table = schema[key]
-  const columnsLeftOut = leftOut[tableName]?.columns ?? {}
-  const associationsLeftOut = leftOut[tableName]?.associations ?? {}
+  const columnsLeftOut = leftOut[tableName] ?? {}
 
   it('has every column, with its type, nullability, id prefix and values', () => {
-    const columns = Object.values(getColumns(table) as Record<string, Column>)
+    const columns = Object.values(columnsOf(key))
 
     expect(columns.map(describeColumn).sort((a, b) => a.name.localeCompare(b.name))).toEqual(
       facts.columns
@@ -166,7 +138,7 @@ describe.each(Object.entries(railsTables))('%s', (tableName, facts) => {
   })
 
   it.runIf(facts.id_prefix)('reads its id with the prefix the API uses', () => {
-    const { id } = getColumns(table) as Record<string, Column>
+    const { id } = columnsOf(key)
     expect(id?.mapFromDriverValue(1)).toMatch(new RegExp(`^${facts.id_prefix}_`))
   })
 
@@ -187,24 +159,22 @@ describe.each(Object.entries(railsTables))('%s', (tableName, facts) => {
   it('has the relations Rails declares, and no others', () => {
     const expected: Record<string, unknown> = {}
     for (const association of facts.associations) {
-      if (association.name in associationsLeftOut) continue
+      const names = relationNames(tableName, association)
 
-      for (const target of association.targets ?? []) {
-        const { model } = railsTables[target] as RailsTable
-        expected[`${camelize(association.name)}${camelize(`_${model}`)}`] = {
+      for (const [index, target] of (association.targets ?? []).entries()) {
+        expected[names[index] as string] = {
           many: false,
           target,
           from: [`${tableName}.${association.name}_id`],
           to: [`${target}.id`],
           through: undefined,
-          where: { [camelize(`${association.name}_type`)]: model },
+          where: { [camelize(`${association.name}_type`)]: railsTables[target]?.model },
           onSource: true,
         }
       }
       if (association.polymorphic) continue
 
-      const name = renamedAssociations[`${tableName}.${association.name}`]
-      expected[name ?? camelize(association.name)] = expectedRelation(tableName, association)
+      expected[names[0] as string] = expectedRelation(tableName, association)
     }
 
     const names = Object.keys(relations[key].relations)
@@ -215,9 +185,6 @@ describe.each(Object.entries(railsTables))('%s', (tableName, facts) => {
 
   it('leaves out only what exists', () => {
     const columns = facts.columns.map(({ name }) => name)
-    const associations = facts.associations.map(({ name }) => name)
-
     expect(columns).toEqual(expect.arrayContaining(Object.keys(columnsLeftOut)))
-    expect(associations).toEqual(expect.arrayContaining(Object.keys(associationsLeftOut)))
   })
 })

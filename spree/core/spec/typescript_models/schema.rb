@@ -20,17 +20,8 @@ module TypescriptModels
       Spree::VariantMedia
     ].freeze
 
-    # Value lists Rails keeps in a constant instead of a validation.
-    CONSTANT_VALUES = {
-      'spree_orders.status' => -> { Spree::Order::STATUSES }
-    }.freeze
-
     # MySQL has no jsonb, and Rails reports a bigint key as an integer.
     COLUMN_TYPES = { jsonb: :json }.freeze
-
-    def self.models
-      MODELS.map(&:constantize)
-    end
 
     # @return [String] the file's contents
     def render
@@ -45,7 +36,7 @@ module TypescriptModels
     private
 
     def models
-      self.class.models
+      @models ||= MODELS.map(&:constantize)
     end
 
     def table(model)
@@ -83,8 +74,6 @@ module TypescriptModels
     end
 
     def values(model, column)
-      constant = CONSTANT_VALUES["#{model.table_name}.#{column}"]
-      return constant.call if constant
       return model.statuses if column == 'status' && model.respond_to?(:statuses)
 
       list = model.validators_on(column).grep(ActiveModel::Validations::InclusionValidator).first&.options&.fetch(:in, nil)
@@ -104,7 +93,7 @@ module TypescriptModels
 
     def association(model, reflection)
       return { name: reflection.name, polymorphic: true, targets: polymorphic_targets(model, reflection) } if reflection.polymorphic?
-      return unless models.include?(reflection.klass)
+      return if models.exclude?(reflection.klass) || chained?(reflection)
 
       {
         name: reflection.name,
@@ -114,6 +103,12 @@ module TypescriptModels
         foreign_key: (reflection.foreign_key unless reflection.options[:through]),
         conditions: conditions(model, reflection)
       }.compact
+    end
+
+    # Through a table with records of its own, not a plain join table. Drizzle cannot
+    # leave out deleted rows of the table in between, so there is no such relation.
+    def chained?(reflection)
+      reflection.options[:through] && reflection.through_reflection.klass.try(:_prefix_id_prefix)
     end
 
     # The covered models that declare the other side (`as: :viewable`).
@@ -129,20 +124,19 @@ module TypescriptModels
     def conditions(model, reflection)
       record = model.new
       record[model.primary_key] = 1
-      foreign_key = reflection.foreign_key.to_s
 
       predicates = record.association(reflection.name).scope.where_clause.send(:predicates)
       # Rails adds this to a `:through` association of an unsaved record.
       predicates = predicates.reject { |predicate| predicate == '1=0' }
-      predicates.filter_map { |predicate| condition(reflection, foreign_key, predicate) }.uniq
+      predicates.filter_map { |predicate| condition(reflection, predicate) }.uniq
     end
 
-    def condition(reflection, foreign_key, predicate)
+    def condition(reflection, predicate)
       return predicate.to_s unless predicate.respond_to?(:left) && predicate.left.respond_to?(:name)
 
       column = predicate.left.name.to_s
       return if predicate.left.relation.name != reflection.klass.table_name
-      return if [foreign_key, reflection.active_record_primary_key.to_s].include?(column)
+      return if [reflection.foreign_key, reflection.active_record_primary_key].map(&:to_s).include?(column)
 
       value = predicate.right
       value = value.value_for_database if value.respond_to?(:value_for_database)

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { type Column, defineRelationsPart, eq, getColumns, getTableName } from 'drizzle-orm'
+import { type Column, defineRelationsPart, eq, getTableName } from 'drizzle-orm'
 import { snakeCase, varchar } from 'drizzle-orm/pg-core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
@@ -12,12 +12,11 @@ import {
   schema,
 } from '../../src/db'
 import { relations } from '../../src/db/relations'
-import { leftOut, renamedAssociations } from '../left-out'
+import { columnsOf, keyOf, railsTables, relationNames, type TableKey, tableKeys } from '../rails'
 
 // Reads the records spree/core/spec/typescript_models/build_records.rb created
 // and compares each with what Rails returned for it.
 
-type TableKey = keyof typeof schema
 type Row = Record<string, unknown>
 
 interface Expected {
@@ -43,13 +42,6 @@ if (!path) {
 }
 const expected: Expected = JSON.parse(readFileSync(path, 'utf8'))
 
-const tableKeys = Object.keys(schema) as TableKey[]
-const keyOf = (table: string) =>
-  tableKeys.find((key) => getTableName(schema[key]) === table) as TableKey
-const camelize = (name: string) => name.replace(/_([a-z])/g, (_, char) => char.toUpperCase())
-const columnsOf = (key: TableKey) =>
-  Object.entries(getColumns(schema[key]) as Record<string, Column>)
-
 let db: ReadOnlyDb
 
 /** A row by its id, or by its foreign keys when Rails gives it none. */
@@ -57,7 +49,7 @@ function find(key: TableKey, attributes: Row): Promise<Row | undefined> {
   const names =
     'id' in schema[key] ? ['id'] : Object.keys(attributes).filter((n) => /(_id|^locale)$/.test(n))
   const where = Object.fromEntries(
-    columnsOf(key)
+    Object.entries(columnsOf(key))
       .filter(([, column]) => names.includes(column.name))
       .map(([field, column]) => [field, attributes[column.name]]),
   )
@@ -66,13 +58,16 @@ function find(key: TableKey, attributes: Row): Promise<Row | undefined> {
   return query.findFirst({ where, with: Object.fromEntries(everyRelation) })
 }
 
+const isDecimal = (column: Column) => column.getSQLType().startsWith('numeric')
+const withoutZeros = (value: unknown) => String(value).replace(/\.?0+$/, '')
+
 /** A value in the form Rails wrote it to the file. */
 function plain(value: unknown, column: Column): unknown {
   if (value === null) return null
   if (value instanceof Date) return value.toISOString()
-  if (column.getSQLType().startsWith('numeric')) {
+  if (isDecimal(column)) {
     expect(value).toBeTypeOf('string')
-    return String(value).replace(/\.?0+$/, '')
+    return withoutZeros(value)
   }
   return value
 }
@@ -80,7 +75,7 @@ function plain(value: unknown, column: Column): unknown {
 /** What Rails wrote, in the form a column reads it. */
 function railsValue(value: unknown, column: Column): unknown {
   if (value === null) return null
-  if (column.getSQLType().startsWith('numeric')) return String(value).replace(/\.?0+$/, '')
+  if (isDecimal(column)) return withoutZeros(value)
   // A polymorphic key has no prefix; see `polymorphicId`.
   const isPolymorphic =
     column.getSQLType() === 'bigint' && !String(column.mapFromDriverValue(1)).includes('_')
@@ -102,7 +97,7 @@ describe.each(expected.records.map((record, index) => ({ ...record, index })))(
     it('has the values Rails returns', async () => {
       const row = await find(key, attributes)
 
-      for (const [field, column] of columnsOf(key)) {
+      for (const [field, column] of Object.entries(columnsOf(key))) {
         expect(plain(row?.[field], column), field).toEqual(
           railsValue(attributes[column.name], column),
         )
@@ -112,17 +107,13 @@ describe.each(expected.records.map((record, index) => ({ ...record, index })))(
     it('has the related records Rails returns', async () => {
       const row = await find(key, attributes)
 
-      for (const [association, ids] of Object.entries(associations)) {
-        if (leftOut[table]?.associations?.[association]) continue
-
-        const name = renamedAssociations[`${table}.${association}`] ?? camelize(association)
-        const names = Object.keys(relations[key].relations).filter(
-          // A polymorphic association is one relation per target: viewableProduct.
-          (relation) =>
-            relation === name || (!(name in relations[key].relations) && relation.startsWith(name)),
-        )
+      for (const association of railsTables[table]?.associations ?? []) {
+        const names = relationNames(table, association)
         const related = names.flatMap((relation) => row?.[relation] ?? []) as { id?: string }[]
-        expect(related.map(({ id }) => id ?? null).sort(), association).toEqual(ids)
+        expect(related.map(({ id }) => id ?? null).sort(), association.name).toEqual(
+          // Rails also returns staff and API keys, which are not covered.
+          names.length ? associations[association.name] : [],
+        )
       }
     })
   },
@@ -132,15 +123,16 @@ it('covers every column and relation with a value in at least one record', () =>
   for (const key of tableKeys) {
     const table = getTableName(schema[key])
     const records = expected.records.filter((record) => record.table === table)
-    for (const [, column] of columnsOf(key)) {
+    for (const column of Object.values(columnsOf(key))) {
       expect(
         records.some(({ attributes }) => attributes[column.name] != null),
         `${table}.${column.name}`,
       ).toBe(true)
     }
-    for (const name of Object.keys(records[0]?.associations ?? {})) {
-      if (leftOut[table]?.associations?.[name] || /^(approver|canceler|created_by)$/.test(name))
-        continue
+    for (const association of railsTables[table]?.associations ?? []) {
+      if (relationNames(table, association).length === 0) continue
+
+      const { name } = association
       expect(
         records.some(({ associations }) => associations[name]?.length),
         `${table}.${name}`,
@@ -150,13 +142,15 @@ it('covers every column and relation with a value in at least one record', () =>
 })
 
 describe('filters', () => {
+  const filters = { carts: cartFilters, orders: orderFilters }
+  const select = (key: keyof typeof filters, where: Row) =>
+    (db.query[key] as typeof db.query.orders).findMany({ where, columns: { id: true } })
+
   it.each(expected.scopes)(
     '$name returns what the Rails scope does for $table',
     async ({ table, name, ids }) => {
-      const rows =
-        table === 'spree_orders'
-          ? await db.query.orders.findMany({ where: orderFilters[name], columns: { id: true } })
-          : await db.query.carts.findMany({ where: cartFilters[name], columns: { id: true } })
+      const key = keyOf(table) as keyof typeof filters
+      const rows = await select(key, filters[key][name])
 
       expect(rows.map(({ id }) => id).sort()).toEqual(ids)
     },

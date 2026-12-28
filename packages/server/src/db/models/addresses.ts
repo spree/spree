@@ -1,3 +1,4 @@
+import type { AddressOwnerType } from '@spree/core'
 import { boolean, index, numeric, snakeCase, varchar } from 'drizzle-orm/pg-core'
 import { metadata, polymorphicId, prefixedId, softDelete, timestamps, typeName } from '../columns'
 
@@ -5,7 +6,7 @@ export const addresses = snakeCase.table(
   'spree_addresses',
   {
     id: prefixedId('addr').primaryKey(),
-    ownerType: typeName<'customer' | 'company'>(),
+    ownerType: typeName<AddressOwnerType>(),
     ownerId: polymorphicId(),
     label: varchar(),
     firstName: varchar(),

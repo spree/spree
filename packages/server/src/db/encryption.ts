@@ -7,7 +7,7 @@ interface Envelope {
   h: { iv: string; at: string; c?: boolean }
 }
 
-export type Decrypt = (envelope: Envelope) => string | null
+type Decrypt = (envelope: Envelope) => string | null
 
 // ActiveSupport::KeyGenerator's defaults, which Active Record Encryption uses.
 const ITERATIONS = 2 ** 16

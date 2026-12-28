@@ -16,6 +16,8 @@ const { id, ownerType, ownerId, subjectType, renamed } = getColumns(table) as Re
 const ENCODED = [
   [1, 'UkLWZg9DAJ'],
   [12345, 'A6das1igzR'],
+  // Would hold a word on the blocklist, so Sqids encodes it a second time.
+  [1111, 'oUwlrKdXja'],
   [Number.MAX_SAFE_INTEGER, 'ABARpJzdz9'],
 ] as const
 

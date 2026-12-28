@@ -133,35 +133,52 @@
     ],
     "indexes": [
       {
-        "columns": ["country_code"],
+        "columns": [
+          "country_code"
+        ],
         "unique": false
       },
       {
-        "columns": ["country_id"],
+        "columns": [
+          "country_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["deleted_at"],
+        "columns": [
+          "deleted_at"
+        ],
         "unique": false
       },
       {
-        "columns": ["first_name"],
+        "columns": [
+          "first_name"
+        ],
         "unique": false
       },
       {
-        "columns": ["last_name"],
+        "columns": [
+          "last_name"
+        ],
         "unique": false
       },
       {
-        "columns": ["owner_type", "owner_id"],
+        "columns": [
+          "owner_type",
+          "owner_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["quick_checkout"],
+        "columns": [
+          "quick_checkout"
+        ],
         "unique": false
       },
       {
-        "columns": ["state_id"],
+        "columns": [
+          "state_id"
+        ],
         "unique": false
       }
     ],
@@ -169,7 +186,9 @@
       {
         "name": "owner",
         "polymorphic": true,
-        "targets": ["spree_customers"]
+        "targets": [
+          "spree_customers"
+        ]
       }
     ]
   },
@@ -394,47 +413,70 @@
     ],
     "indexes": [
       {
-        "columns": ["agent_user_agent"],
+        "columns": [
+          "agent_user_agent"
+        ],
         "unique": false
       },
       {
-        "columns": ["channel_id"],
+        "columns": [
+          "channel_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["company_id"],
+        "columns": [
+          "company_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["completed_at"],
+        "columns": [
+          "completed_at"
+        ],
         "unique": false
       },
       {
-        "columns": ["customer_id"],
+        "columns": [
+          "customer_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["gift_card_id"],
+        "columns": [
+          "gift_card_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["market_id"],
+        "columns": [
+          "market_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["store_id"],
+        "columns": [
+          "store_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["store_id", "created_at"],
+        "columns": [
+          "store_id",
+          "created_at"
+        ],
         "unique": false
       },
       {
-        "columns": ["token"],
+        "columns": [
+          "token"
+        ],
         "unique": true
       },
       {
-        "columns": ["updated_at"],
+        "columns": [
+          "updated_at"
+        ],
         "unique": false
       }
     ],
@@ -468,24 +510,10 @@
         "conditions": []
       },
       {
-        "name": "products",
-        "target": "spree_products",
-        "kind": "has_many",
-        "through": "variants",
-        "conditions": []
-      },
-      {
         "name": "ship_address",
         "target": "spree_addresses",
         "kind": "belongs_to",
         "foreign_key": "ship_address_id",
-        "conditions": []
-      },
-      {
-        "name": "variants",
-        "target": "spree_variants",
-        "kind": "has_many",
-        "through": "line_items",
         "conditions": []
       }
     ]
@@ -605,23 +633,34 @@
     ],
     "indexes": [
       {
-        "columns": ["accepts_email_marketing"],
+        "columns": [
+          "accepts_email_marketing"
+        ],
         "unique": false
       },
       {
-        "columns": ["anonymized_at"],
+        "columns": [
+          "anonymized_at"
+        ],
         "unique": false
       },
       {
-        "columns": ["bill_address_id"],
+        "columns": [
+          "bill_address_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["ship_address_id"],
+        "columns": [
+          "ship_address_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["store_id", "email"],
+        "columns": [
+          "store_id",
+          "email"
+        ],
         "unique": true
       }
     ],
@@ -660,13 +699,6 @@
             "equals": null
           }
         ]
-      },
-      {
-        "name": "completed_order_line_items",
-        "target": "spree_line_items",
-        "kind": "has_many",
-        "through": "completed_orders",
-        "conditions": []
       },
       {
         "name": "completed_orders",
@@ -819,27 +851,39 @@
     ],
     "indexes": [
       {
-        "columns": ["cart_id"],
+        "columns": [
+          "cart_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["order_id"],
+        "columns": [
+          "order_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["price_list_id"],
+        "columns": [
+          "price_list_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["seller_id"],
+        "columns": [
+          "seller_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["tax_category_id"],
+        "columns": [
+          "tax_category_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["variant_id"],
+        "columns": [
+          "variant_id"
+        ],
         "unique": false
       }
     ],
@@ -856,13 +900,6 @@
         "target": "spree_orders",
         "kind": "belongs_to",
         "foreign_key": "order_id",
-        "conditions": []
-      },
-      {
-        "name": "product",
-        "target": "spree_products",
-        "kind": "has_one",
-        "through": "variant",
         "conditions": []
       },
       {
@@ -947,7 +984,11 @@
         "name": "media_type",
         "type": "string",
         "null": true,
-        "values": ["image", "video", "external_video"]
+        "values": [
+          "image",
+          "video",
+          "external_video"
+        ]
       },
       {
         "name": "metadata",
@@ -995,23 +1036,34 @@
     ],
     "indexes": [
       {
-        "columns": ["media_type"],
+        "columns": [
+          "media_type"
+        ],
         "unique": false
       },
       {
-        "columns": ["position"],
+        "columns": [
+          "position"
+        ],
         "unique": false
       },
       {
-        "columns": ["store_id"],
+        "columns": [
+          "store_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["viewable_id"],
+        "columns": [
+          "viewable_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["viewable_type", "type"],
+        "columns": [
+          "viewable_type",
+          "type"
+        ],
         "unique": false
       }
     ],
@@ -1038,7 +1090,10 @@
       {
         "name": "viewable",
         "polymorphic": true,
-        "targets": ["spree_products", "spree_variants"]
+        "targets": [
+          "spree_products",
+          "spree_variants"
+        ]
       }
     ]
   },
@@ -1388,7 +1443,11 @@
         "name": "status",
         "type": "string",
         "null": false,
-        "values": ["draft", "placed", "canceled"]
+        "values": [
+          "draft",
+          "placed",
+          "canceled"
+        ]
       },
       {
         "name": "store_id",
@@ -1429,127 +1488,194 @@
     ],
     "indexes": [
       {
-        "columns": ["agent_user_agent"],
+        "columns": [
+          "agent_user_agent"
+        ],
         "unique": false
       },
       {
-        "columns": ["approver_id"],
+        "columns": [
+          "approver_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["approver_type", "approver_id"],
+        "columns": [
+          "approver_type",
+          "approver_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["bill_address_id"],
+        "columns": [
+          "bill_address_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["cancel_reason_id"],
+        "columns": [
+          "cancel_reason_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["canceler_id"],
+        "columns": [
+          "canceler_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["canceler_type", "canceler_id"],
+        "columns": [
+          "canceler_type",
+          "canceler_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["cart_id"],
+        "columns": [
+          "cart_id"
+        ],
         "unique": true
       },
       {
-        "columns": ["channel_id"],
+        "columns": [
+          "channel_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["company_id"],
+        "columns": [
+          "company_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["completed_at"],
+        "columns": [
+          "completed_at"
+        ],
         "unique": false
       },
       {
-        "columns": ["confirmation_delivered"],
+        "columns": [
+          "confirmation_delivered"
+        ],
         "unique": false
       },
       {
-        "columns": ["considered_risky"],
+        "columns": [
+          "considered_risky"
+        ],
         "unique": false
       },
       {
-        "columns": ["coupon_code"],
+        "columns": [
+          "coupon_code"
+        ],
         "unique": false
       },
       {
-        "columns": ["created_by_id"],
+        "columns": [
+          "created_by_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["created_by_type", "created_by_id"],
+        "columns": [
+          "created_by_type",
+          "created_by_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["customer_id", "created_by_id"],
+        "columns": [
+          "customer_id",
+          "created_by_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["fulfillment_status"],
+        "columns": [
+          "fulfillment_status"
+        ],
         "unique": false
       },
       {
-        "columns": ["gift_card_id"],
+        "columns": [
+          "gift_card_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["market_id"],
+        "columns": [
+          "market_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["number"],
+        "columns": [
+          "number"
+        ],
         "unique": true
       },
       {
-        "columns": ["order_group_id"],
+        "columns": [
+          "order_group_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["payment_status"],
+        "columns": [
+          "payment_status"
+        ],
         "unique": false
       },
       {
-        "columns": ["po_number"],
+        "columns": [
+          "po_number"
+        ],
         "unique": false
       },
       {
-        "columns": ["preferred_stock_location_id"],
+        "columns": [
+          "preferred_stock_location_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["seller_id"],
+        "columns": [
+          "seller_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["ship_address_id"],
+        "columns": [
+          "ship_address_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["status"],
+        "columns": [
+          "status"
+        ],
         "unique": false
       },
       {
-        "columns": ["store_id"],
+        "columns": [
+          "store_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["store_id", "email"],
+        "columns": [
+          "store_id",
+          "email"
+        ],
         "unique": false
       },
       {
-        "columns": ["token"],
+        "columns": [
+          "token"
+        ],
         "unique": false
       }
     ],
@@ -1598,24 +1724,10 @@
         "conditions": []
       },
       {
-        "name": "products",
-        "target": "spree_products",
-        "kind": "has_many",
-        "through": "variants",
-        "conditions": []
-      },
-      {
         "name": "ship_address",
         "target": "spree_addresses",
         "kind": "belongs_to",
         "foreign_key": "ship_address_id",
-        "conditions": []
-      },
-      {
-        "name": "variants",
-        "target": "spree_variants",
-        "kind": "has_many",
-        "through": "line_items",
         "conditions": []
       }
     ]
@@ -1688,19 +1800,29 @@
     ],
     "indexes": [
       {
-        "columns": ["deleted_at"],
+        "columns": [
+          "deleted_at"
+        ],
         "unique": false
       },
       {
-        "columns": ["locale"],
+        "columns": [
+          "locale"
+        ],
         "unique": false
       },
       {
-        "columns": ["locale", "slug"],
+        "columns": [
+          "locale",
+          "slug"
+        ],
         "unique": true
       },
       {
-        "columns": ["spree_product_id", "locale"],
+        "columns": [
+          "spree_product_id",
+          "locale"
+        ],
         "unique": true
       }
     ],
@@ -1789,7 +1911,10 @@
         "name": "market_availability",
         "type": "string",
         "null": true,
-        "values": ["all_except", "only"]
+        "values": [
+          "all_except",
+          "only"
+        ]
       },
       {
         "name": "media_count",
@@ -1858,7 +1983,13 @@
         "name": "status",
         "type": "string",
         "null": false,
-        "values": ["draft", "active", "archived", "proposed", "rejected"]
+        "values": [
+          "draft",
+          "active",
+          "archived",
+          "proposed",
+          "rejected"
+        ]
       },
       {
         "name": "store_id",
@@ -1890,107 +2021,141 @@
     ],
     "indexes": [
       {
-        "columns": ["available_on"],
+        "columns": [
+          "available_on"
+        ],
         "unique": false
       },
       {
-        "columns": ["categories_count"],
+        "columns": [
+          "categories_count"
+        ],
         "unique": false
       },
       {
-        "columns": ["default_variant_id"],
+        "columns": [
+          "default_variant_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["deleted_at"],
+        "columns": [
+          "deleted_at"
+        ],
         "unique": false
       },
       {
-        "columns": ["delivery_profile_id"],
+        "columns": [
+          "delivery_profile_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["discontinue_on"],
+        "columns": [
+          "discontinue_on"
+        ],
         "unique": false
       },
       {
-        "columns": ["gift_card"],
+        "columns": [
+          "gift_card"
+        ],
         "unique": false
       },
       {
-        "columns": ["make_active_at"],
+        "columns": [
+          "make_active_at"
+        ],
         "unique": false
       },
       {
-        "columns": ["market_availability"],
+        "columns": [
+          "market_availability"
+        ],
         "unique": false
       },
       {
-        "columns": ["media_count"],
+        "columns": [
+          "media_count"
+        ],
         "unique": false
       },
       {
-        "columns": ["name"],
+        "columns": [
+          "name"
+        ],
         "unique": false
       },
       {
-        "columns": ["primary_media_id"],
+        "columns": [
+          "primary_media_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["product_type_id"],
+        "columns": [
+          "product_type_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["promotionable"],
+        "columns": [
+          "promotionable"
+        ],
         "unique": false
       },
       {
-        "columns": ["seller_id"],
+        "columns": [
+          "seller_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["slug"],
+        "columns": [
+          "slug"
+        ],
         "unique": true
       },
       {
-        "columns": ["status"],
+        "columns": [
+          "status"
+        ],
         "unique": false
       },
       {
-        "columns": ["status", "deleted_at"],
+        "columns": [
+          "status",
+          "deleted_at"
+        ],
         "unique": false
       },
       {
-        "columns": ["store_id"],
+        "columns": [
+          "store_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["store_id", "units_sold_count"],
+        "columns": [
+          "store_id",
+          "units_sold_count"
+        ],
         "unique": false
       },
       {
-        "columns": ["tax_category_id"],
+        "columns": [
+          "tax_category_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["variant_count"],
+        "columns": [
+          "variant_count"
+        ],
         "unique": false
       }
     ],
     "associations": [
-      {
-        "name": "completed_orders",
-        "target": "spree_orders",
-        "kind": "has_many",
-        "through": "line_items",
-        "conditions": [
-          {
-            "column": "completed_at",
-            "not": null
-          }
-        ]
-      },
       {
         "name": "default_variant",
         "target": "spree_variants",
@@ -2002,13 +2167,6 @@
             "equals": null
           }
         ]
-      },
-      {
-        "name": "line_items",
-        "target": "spree_line_items",
-        "kind": "has_many",
-        "through": "variants",
-        "conditions": []
       },
       {
         "name": "media",
@@ -2023,13 +2181,6 @@
         ]
       },
       {
-        "name": "orders",
-        "target": "spree_orders",
-        "kind": "has_many",
-        "through": "line_items",
-        "conditions": []
-      },
-      {
         "name": "primary_media",
         "target": "spree_media",
         "kind": "belongs_to",
@@ -2042,18 +2193,6 @@
         "kind": "has_many",
         "foreign_key": "spree_product_id",
         "conditions": []
-      },
-      {
-        "name": "variant_images",
-        "target": "spree_media",
-        "kind": "has_many",
-        "through": "variants",
-        "conditions": [
-          {
-            "column": "viewable_type",
-            "equals": "variant"
-          }
-        ]
       },
       {
         "name": "variants",
@@ -2103,11 +2242,16 @@
     ],
     "indexes": [
       {
-        "columns": ["media_id"],
+        "columns": [
+          "media_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["variant_id", "media_id"],
+        "columns": [
+          "variant_id",
+          "media_id"
+        ],
         "unique": true
       }
     ],
@@ -2208,7 +2352,12 @@
         "name": "dimensions_unit",
         "type": "string",
         "null": true,
-        "values": ["mm", "cm", "in", "ft"]
+        "values": [
+          "mm",
+          "cm",
+          "in",
+          "ft"
+        ]
       },
       {
         "name": "discontinue_on",
@@ -2286,7 +2435,10 @@
         "name": "purchase_unit",
         "type": "string",
         "null": true,
-        "values": ["unit", "carton"]
+        "values": [
+          "unit",
+          "carton"
+        ]
       },
       {
         "name": "seller_id",
@@ -2329,7 +2481,12 @@
         "name": "weight_unit",
         "type": "string",
         "null": true,
-        "values": ["g", "kg", "lb", "oz"]
+        "values": [
+          "g",
+          "kg",
+          "lb",
+          "oz"
+        ]
       },
       {
         "name": "width",
@@ -2339,59 +2496,87 @@
     ],
     "indexes": [
       {
-        "columns": ["barcode"],
+        "columns": [
+          "barcode"
+        ],
         "unique": false
       },
       {
-        "columns": ["carton_package_type_id"],
+        "columns": [
+          "carton_package_type_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["deleted_at"],
+        "columns": [
+          "deleted_at"
+        ],
         "unique": false
       },
       {
-        "columns": ["delivery_profile_id"],
+        "columns": [
+          "delivery_profile_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["discontinue_on"],
+        "columns": [
+          "discontinue_on"
+        ],
         "unique": false
       },
       {
-        "columns": ["is_master"],
+        "columns": [
+          "is_master"
+        ],
         "unique": false
       },
       {
-        "columns": ["media_count"],
+        "columns": [
+          "media_count"
+        ],
         "unique": false
       },
       {
-        "columns": ["position"],
+        "columns": [
+          "position"
+        ],
         "unique": false
       },
       {
-        "columns": ["primary_media_id"],
+        "columns": [
+          "primary_media_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["product_id"],
+        "columns": [
+          "product_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["seller_id"],
+        "columns": [
+          "seller_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["sku"],
+        "columns": [
+          "sku"
+        ],
         "unique": false
       },
       {
-        "columns": ["tax_category_id"],
+        "columns": [
+          "tax_category_id"
+        ],
         "unique": false
       },
       {
-        "columns": ["track_inventory"],
+        "columns": [
+          "track_inventory"
+        ],
         "unique": false
       }
     ],
@@ -2420,13 +2605,6 @@
         "target": "spree_line_items",
         "kind": "has_many",
         "foreign_key": "variant_id",
-        "conditions": []
-      },
-      {
-        "name": "orders",
-        "target": "spree_orders",
-        "kind": "has_many",
-        "through": "line_items",
         "conditions": []
       },
       {

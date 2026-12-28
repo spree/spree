@@ -56,7 +56,7 @@ module TypescriptModels
 
       @product_media = add(create_media(@product))
       @variant_image = add(create_media(@variant))
-      @shown_on_variant = add(Spree::VariantMedia.create!(variant: @variant, asset: @product_media))
+      add(Spree::VariantMedia.create!(variant: @variant, asset: @product_media))
       add(Spree::VariantMedia.create!(variant: @deleted_variant, asset: @product_media))
 
       deleted_product = add(create_product(name: "Chair #{token}", store: store))
@@ -202,8 +202,8 @@ module TypescriptModels
       value = stored(record, column[:name])
       return record.api_value_for(column[:name], value) if record.respond_to?(:api_value_for)
 
-      # A translation, which is not a Spree::Base.
-      column[:references] ? "#{column[:references]}_#{Spree::PrefixedId::SQIDS.encode([value])}" : value
+      # A product translation, which is not a Spree::Base.
+      column[:references] ? Spree::Product.prefixed_id_for(value) : value
     end
 
     def plain(value)
