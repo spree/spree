@@ -607,7 +607,7 @@ module Spree
         # A price set before delivery calculators refused amounts below zero,
         # or worked out by a custom calculator.
         it 'quotes a method priced below zero as free' do
-          allow(delivery_method.calculator).to receive(:compute).and_return(-7.00)
+          allow(delivery_method.calculator).to receive(:compute).and_return(BigDecimal('-7.00'))
 
           expect(subject.delivery_rates(package).first.cost).to eq(0)
         end

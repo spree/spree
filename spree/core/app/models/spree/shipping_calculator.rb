@@ -24,14 +24,15 @@ module Spree
     end
 
     # Refuses an amount below zero as it is sent, naming its place in the
-    # request, before the calculator replaces the one a saved method has.
+    # request, before any of what was sent is written.
     def assign_preferences(values, pointer: '/preferences')
-      super
-
-      failures = negative_amount_preferences.map do |name|
+      sent = (values.respond_to?(:to_unsafe_h) ? values.to_unsafe_h : values.to_h).stringify_keys
+      failures = negative_amount_preferences(sent).map do |name|
         { pointer: "/#{name}", message: errors.generate_message(:"preferred_#{name}", :greater_than_or_equal_to, count: 0) }
       end
       raise Spree::Preferences::InvalidPreferences.new(failures, prefix: pointer) if failures.any?
+
+      super
     end
 
     private
@@ -40,12 +41,14 @@ module Spree
       negative_amount_preferences.each { |name| errors.add(:"preferred_#{name}", :greater_than_or_equal_to, count: 0) }
     end
 
-    def negative_amount_preferences
+    # @param sent [Hash, nil] values a client sent, by name; the stored ones when nil
+    def negative_amount_preferences(sent = nil)
       self.class.preference_definitions.filter_map do |name, definition|
+        value = sent ? sent[name.to_s] : get_preference(name)
         amounts = if %i[money decimal].include?(definition[:type])
-                    [get_preference(name)]
+                    [value]
                   elsif definition[:values] == :money
-                    get_preference(name).to_h.values
+                    value.is_a?(Hash) ? value.values : []
                   else
                     []
                   end

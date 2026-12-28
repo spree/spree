@@ -92,6 +92,13 @@ module Spree
         expect(calculator).not_to be_valid
       end
 
+      it 'leave the calculator as it was when one is sent' do
+        calculator = Calculator::Shipping::FlatRate.new(preferred_amount: 10)
+
+        expect { calculator.assign_preferences({ 'amount' => '-5' }) }.to raise_error(Spree::Preferences::InvalidPreferences)
+        expect(calculator.preferred_amount).to eq(10)
+      end
+
       it 'keep a delivery method from being saved' do
         delivery_method = create_delivery_method(name: 'UPS Ground 1')
         delivery_method.calculator.preferred_amount = -1
