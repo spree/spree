@@ -63,6 +63,9 @@ module SpreeMeilisearch
         # Composite ID: product + locale + currency
         id: "#{product.prefixed_id}_#{locale}_#{currency}",
         product_id: product.prefixed_id,
+        # Meilisearch filters compare strings case-insensitively, so removing a
+        # product's documents matches this rather than the prefixed id.
+        product_record_id: product.id,
         locale: locale.to_s,
         currency: currency,
         # Translated fields — with fallback to default locale

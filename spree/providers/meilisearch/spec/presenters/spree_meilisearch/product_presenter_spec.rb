@@ -21,6 +21,7 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
       it 'includes composite id and product_id' do
         expect(doc[:id]).to start_with(product.prefixed_id)
         expect(doc[:product_id]).to eq(product.prefixed_id)
+        expect(doc[:product_record_id]).to eq(product.id)
       end
 
       it 'indexes an unrestricted product as available in every market' do
@@ -221,6 +222,7 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
         expect(member[:position]).to eq(4)
         expect(member[:name]).to eq('Test Shirt')            # full base payload copied
         expect(member[:product_id]).to eq(product.prefixed_id)
+        expect(member[:product_record_id]).to eq(product.id)
         expect(member[:id]).to include(collection.prefixed_id)
       end
 

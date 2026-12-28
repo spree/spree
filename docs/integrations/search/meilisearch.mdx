@@ -215,7 +215,8 @@ The index is automatically configured with the correct filterable, sortable, and
 
 The Meilisearch provider automatically configures these filterable attributes:
 
-- `product_id` — prefixed product ID (for bulk deletion of locale/currency variants)
+- `product_id` — prefixed product ID
+- `product_record_id` — numeric product ID, which saving or deleting a product filters on to remove its locale/currency variants. Meilisearch compares strings in filters case-insensitively, so a filter on `product_id` also matches a product whose prefixed ID differs only in case. Documents indexed before Spree 6.2 have no `product_record_id`; until you [reindex](#reindex-all-products), saving or deleting a product can still remove those documents of such a product.
 - `status` — product status (always filtered to `active` for Store API)
 - `in_stock` — whether any variant that is not discontinued is in stock or backorderable, as of indexing
 - `store_ids` — which stores the product belongs to

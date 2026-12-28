@@ -10,7 +10,7 @@ module SpreeMeilisearch
     PREFIXED_ID_PATTERN = /\A[a-z]+_[A-Za-z0-9]+\z/
     ALLOWED_STATUSES = %w[active draft archived paused].freeze
     BUILT_IN_FILTERABLE_ATTRIBUTES = %w[
-      product_id status in_stock preorder store_ids seller_id channel_ids catalog_ids market_availability market_ids locale currency
+      product_id product_record_id status in_stock preorder store_ids seller_id channel_ids catalog_ids market_availability market_ids locale currency
       available_on discontinue_on price category_ids collection_ids grouping_id tags option_value_ids
       option_value_combination_ids in_stock_option_value_ids in_stock_option_value_combination_ids
     ].freeze
@@ -24,8 +24,6 @@ module SpreeMeilisearch
     SETTINGS_TASK_TIMEOUT_MS = 5_000
     # The client's default of 50ms is 20 requests a second per waiting job.
     SETTINGS_TASK_POLL_INTERVAL_MS = 250
-    # Page size when fetching a product's documents to delete them.
-    DOCUMENT_FETCH_LIMIT = 1_000
 
     def self.indexing_required?
       true
@@ -108,13 +106,19 @@ module SpreeMeilisearch
 
     # Remove all documents for a product by its prefixed_id (e.g. 'prod_abc').
     # Meilisearch compares strings in filters case-insensitively while prefixed
-    # ids are case-sensitive, so 'prod_UkK...' also matches 'prod_UKk...'. The
-    # matches are fetched, narrowed to an exact product_id and deleted by id,
-    # so saving or deleting one product never deletes another's documents.
+    # ids are case-sensitive, so a filter on product_id = 'prod_UkK...' also
+    # matches 'prod_UKk...'. Documents are matched on the numeric
+    # product_record_id instead; product_id only matches documents indexed
+    # before that field existed, until a full reindex rewrites them. Deleting by
+    # filter queues behind earlier adds, so none of them escapes the delete.
     def remove_by_id(prefixed_id)
-      prefixed_id = sanitize_prefixed_id(prefixed_id)
-      ids = document_ids_for_product(prefixed_id)
-      client.index(index_name).delete_documents(ids) if ids.any?
+      record_id = Spree::Product.decode_prefixed_id(prefixed_id)
+      # Sqids decodes any string; only the product's own prefixed id names it.
+      return if record_id.nil? || Spree::Product.prefixed_id_for(record_id) != prefixed_id
+
+      ensure_index_settings_once!
+      filter = "product_record_id = #{record_id} OR (product_record_id NOT EXISTS AND product_id = '#{prefixed_id}')"
+      client.index(index_name).delete_documents(filter: filter)
     rescue ::Meilisearch::ApiError => e
       raise unless e.http_code == 404
     end
@@ -395,7 +399,7 @@ module SpreeMeilisearch
     # +build_facet_response+, so requesting them would be wasted work; of the
     # option fields only the one this request reads is asked for.
     def facet_attributes
-      BUILT_IN_FILTERABLE_ATTRIBUTES.grep_v(/option_value|catalog_ids|seller_id/) + [option_value_field]
+      BUILT_IN_FILTERABLE_ATTRIBUTES.grep_v(/option_value|catalog_ids|seller_id|product_record_id/) + [option_value_field]
     end
 
     # Collapses the per-grouping membership docs to one row per product on
@@ -839,23 +843,6 @@ module SpreeMeilisearch
       return sanitize_prefixed_id(value) if valid_prefixed_id?(value)
 
       Spree::Seller.prefixed_id_for(value) || Spree::Seller.prefixed_id_for(0)
-    end
-
-    # Primary keys of the documents whose product_id is exactly +prefixed_id+.
-    def document_ids_for_product(prefixed_id)
-      ids = []
-      offset = 0
-      loop do
-        response = client.index(index_name).documents(
-          filter: "product_id = '#{prefixed_id}'", fields: %w[id product_id], limit: DOCUMENT_FETCH_LIMIT, offset: offset
-        )
-        results = response['results'] || []
-        ids.concat(results.filter_map { |document| document['id'] if document['product_id'] == prefixed_id })
-        break if results.size < DOCUMENT_FETCH_LIMIT
-
-        offset += DOCUMENT_FETCH_LIMIT
-      end
-      ids
     end
 
     def valid_prefixed_id?(value)

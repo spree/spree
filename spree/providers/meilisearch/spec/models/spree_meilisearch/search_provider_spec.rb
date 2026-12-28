@@ -30,6 +30,11 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
     params[:filter].grep(/\Acatalog_ids/)
   end
 
+  # The filter that deletes every document of +product+.
+  def record_filter(product)
+    "product_record_id = #{product.id} OR (product_record_id NOT EXISTS AND product_id = '#{product.prefixed_id}')"
+  end
+
   before do
     allow(::Meilisearch::Client).to receive(:new).and_return(mock_client)
     allow(mock_client).to receive(:index).and_return(mock_index)
@@ -38,7 +43,6 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
     allow(mock_index).to receive(:update_searchable_attributes)
     allow(mock_index).to receive(:update_distinct_attribute)
     allow(mock_index).to receive(:delete_documents)
-    allow(mock_index).to receive(:documents).and_return('results' => [])
   end
 
   describe '#search_and_filter' do
@@ -878,23 +882,8 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
     end
 
     it 'deletes the product existing docs before adding (purges stale membership docs)' do
-      stale_id = "#{product_1.prefixed_id}__ctg_old_en_USD"
-      allow(mock_index).to receive(:documents).and_return('results' => [{ 'id' => stale_id, 'product_id' => product_1.prefixed_id }])
-      expect(mock_index).to receive(:delete_documents).with([stale_id]).ordered
+      expect(mock_index).to receive(:delete_documents).with(filter: record_filter(product_1)).ordered
       expect(mock_index).to receive(:add_documents).ordered
-      provider.index(product_1)
-    end
-
-    it 'keeps the documents of a product whose prefixed id differs only in case' do
-      other_id = product_1.prefixed_id.swapcase.sub(/\APROD_/, 'prod_')
-      allow(mock_index).to receive(:documents).and_return(
-        'results' => [
-          { 'id' => "#{product_1.prefixed_id}_en_USD", 'product_id' => product_1.prefixed_id },
-          { 'id' => "#{other_id}_en_USD", 'product_id' => other_id }
-        ]
-      )
-      expect(mock_index).to receive(:delete_documents).with(["#{product_1.prefixed_id}_en_USD"])
-      allow(mock_index).to receive(:add_documents)
       provider.index(product_1)
     end
   end
@@ -1008,62 +997,42 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
   end
 
   describe '#remove' do
-    it 'deletes all locale/currency variants of the product' do
-      allow(mock_index).to receive(:documents).and_return(
-        'results' => [
-          { 'id' => "#{product_1.prefixed_id}_en_USD", 'product_id' => product_1.prefixed_id },
-          { 'id' => "#{product_1.prefixed_id}_de_EUR", 'product_id' => product_1.prefixed_id }
-        ]
-      )
-      expect(mock_index).to receive(:delete_documents).with(["#{product_1.prefixed_id}_en_USD", "#{product_1.prefixed_id}_de_EUR"])
+    it 'deletes all locale/currency variants by the product record id' do
+      expect(mock_index).to receive(:delete_documents).with(filter: record_filter(product_1))
       provider.remove(product_1)
     end
   end
 
   describe '#remove_by_id' do
-    it 'deletes the documents fetched by the product_id filter' do
-      expect(mock_index).to receive(:documents).
-        with(filter: "product_id = 'prod_abc'", fields: %w[id product_id], limit: 1_000, offset: 0).
-        and_return('results' => [{ 'id' => 'prod_abc_en_USD', 'product_id' => 'prod_abc' }])
-      expect(mock_index).to receive(:delete_documents).with(['prod_abc_en_USD'])
-      provider.remove_by_id('prod_abc')
+    it 'deletes all documents by the product record id' do
+      expect(mock_index).to receive(:delete_documents).with(filter: record_filter(product_1))
+      provider.remove_by_id(product_1.prefixed_id)
     end
 
-    # Meilisearch matches strings in filters case-insensitively, while
-    # prefixed ids are case-sensitive.
-    it 'leaves the documents of a product whose prefixed id differs only in case' do
-      allow(mock_index).to receive(:documents).and_return(
-        'results' => [
-          { 'id' => 'prod_UkKLWZg9DA_en_USD', 'product_id' => 'prod_UkKLWZg9DA' },
-          { 'id' => 'prod_UkKLWZg9DA__ctg_abc_en_USD', 'product_id' => 'prod_UkKLWZg9DA' },
-          { 'id' => 'prod_UKkLWZg9DA_en_USD', 'product_id' => 'prod_UKkLWZg9DA' }
-        ]
-      )
-      expect(mock_index).to receive(:delete_documents).with(%w[prod_UkKLWZg9DA_en_USD prod_UkKLWZg9DA__ctg_abc_en_USD])
+    # Meilisearch compares strings in filters case-insensitively, so a filter
+    # on product_id alone deleted both products of such a pair.
+    it 'matches only its own product when prefixed ids differ only in case' do
+      expect([63, 123].map { |id| Spree::Product.prefixed_id_for(id) }).to eq(%w[prod_UkKLWZg9DA prod_UKkLWZg9DA])
+
+      expect(mock_index).to receive(:delete_documents).
+        with(filter: "product_record_id = 63 OR (product_record_id NOT EXISTS AND product_id = 'prod_UkKLWZg9DA')")
+      expect(mock_index).to receive(:delete_documents).
+        with(filter: "product_record_id = 123 OR (product_record_id NOT EXISTS AND product_id = 'prod_UKkLWZg9DA')")
       provider.remove_by_id('prod_UkKLWZg9DA')
+      provider.remove_by_id('prod_UKkLWZg9DA')
     end
 
-    it 'deletes nothing when no document matches exactly' do
-      allow(mock_index).to receive(:documents).and_return('results' => [{ 'id' => 'prod_UKkLWZg9DA_en_USD', 'product_id' => 'prod_UKkLWZg9DA' }])
+    it 'deletes nothing for a string that is not a product prefixed id' do
       expect(mock_index).not_to receive(:delete_documents)
-      provider.remove_by_id('prod_UkKLWZg9DA')
-    end
-
-    it 'fetches every page of a product with many documents' do
-      stub_const("#{described_class}::DOCUMENT_FETCH_LIMIT", 2)
-      pages = [
-        [{ 'id' => 'prod_abc_en_USD', 'product_id' => 'prod_abc' }, { 'id' => 'prod_ABC_en_USD', 'product_id' => 'prod_ABC' }],
-        [{ 'id' => 'prod_abc_de_EUR', 'product_id' => 'prod_abc' }]
-      ]
-      allow(mock_index).to receive(:documents) { |options| { 'results' => pages[options[:offset] / 2] } }
-      expect(mock_index).to receive(:delete_documents).with(%w[prod_abc_en_USD prod_abc_de_EUR])
-      provider.remove_by_id('prod_abc')
+      provider.remove_by_id('prod_ukklwzg9da')
+      provider.remove_by_id("prod_abc' OR product_id EXISTS")
+      provider.remove_by_id(Spree::Category.prefixed_id_for(product_1.id))
     end
 
     it 'ignores 404 errors' do
       error = ::Meilisearch::ApiError.new(404, 'not found', 'document_not_found')
-      allow(mock_index).to receive(:documents).and_raise(error)
-      expect { provider.remove_by_id('prod_abc') }.not_to raise_error
+      allow(mock_index).to receive(:delete_documents).and_raise(error)
+      expect { provider.remove_by_id(product_1.prefixed_id) }.not_to raise_error
     end
   end
 
