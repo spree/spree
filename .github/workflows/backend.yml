@@ -71,7 +71,7 @@ jobs:
       - name: Install all project dependencies
         if: steps.gems.outputs.cache-hit != 'true'
         run: |
-          projects=$(jq -r 'map(.[])[]' spree/gems.json)
+          projects=$(cd spree && dirname */*.gemspec providers/*/*.gemspec)
           for project in $projects; do
             echo "--- Installing gems for $project ---"
             cd spree/$project
@@ -164,16 +164,19 @@ jobs:
           packages: libvips42t64
           version: 1
 
-      # A shared lane runs every gem in its group; core and api run alone.
-      - name: Read the gems in this lane
+      # Every folder with a gemspec is a gem, so a new one is tested without
+      # being listed anywhere. core and api have lanes of their own.
+      - name: Find the gems in this lane
+        working-directory: spree
         env:
           LANE: ${{ matrix.project }}
         run: |
           case "$LANE" in
-            core | api) suite_dirs=$LANE ;;
-            *) suite_dirs=$(jq -er --arg lane "$LANE" '.[$lane] | join(" ")' spree/gems.json) ;;
+            providers) suite_dirs=$(dirname providers/*/*.gemspec) ;;
+            optional-gems) suite_dirs=$(dirname */*.gemspec | grep -vxE 'core|api') ;;
+            *) suite_dirs=$LANE ;;
           esac
-          echo "SUITE_DIRS=$suite_dirs" >> "$GITHUB_ENV"
+          echo "SUITE_DIRS=$(echo $suite_dirs)" | tee -a "$GITHUB_ENV"
 
       - name: Install dependencies
         run: |

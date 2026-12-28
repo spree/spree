@@ -1,4 +1,3 @@
-require 'json'
 require 'rake'
 require 'rubygems/package_task'
 require 'thor/group'
@@ -8,13 +7,32 @@ rescue LoadError
   raise "Could not find spree/testing_support/common_rake. You need to run this command using Bundler."
 end
 
-# Gem name => directory, in release order; CI reads the same file. New gems go
-# last in their group, so a failed first push leaves every other gem published.
-SPREE_GEM_GROUPS = JSON.parse(File.read(File.expand_path('gems.json', __dir__))).freeze
-SPREE_CORE_GEMS = SPREE_GEM_GROUPS.fetch('core').freeze
+# The gems a release publishes, gem name => directory, in order. A gem missing
+# here is still tested: CI finds gems by their folder.
+SPREE_CORE_GEMS = { 'spree_core' => 'core', 'spree_api' => 'api' }.freeze
+SPREE_OPTIONAL_GEMS = {
+  'spree_emails' => 'emails',
+  'spree_dashboard' => 'dashboard',
+  'spree_mcp' => 'mcp',
+  'spree_opentelemetry' => 'opentelemetry'
+}.freeze
+SPREE_PROVIDER_GEMS = {
+  'spree_avalara' => 'providers/avalara',
+  'spree_easypost' => 'providers/easypost',
+  'spree_klaviyo' => 'providers/klaviyo',
+  'spree_meilisearch' => 'providers/meilisearch',
+  'spree_stripe' => 'providers/stripe',
+  # Last, so a failed push leaves every other gem published.
+  'spree_paypal_checkout' => 'providers/paypal',
+  'spree_adyen' => 'providers/adyen',
+  'spree_stripe_tax' => 'providers/stripe_tax'
+}.freeze
+
 # Released after the main `spree` gem.
-SPREE_ADDON_GEMS = SPREE_GEM_GROUPS.fetch('optional-gems').merge(SPREE_GEM_GROUPS.fetch('providers')).freeze
-SPREE_GEMS = SPREE_CORE_GEMS.merge(SPREE_ADDON_GEMS).freeze
+SPREE_ADDON_GEMS = SPREE_OPTIONAL_GEMS.merge(SPREE_PROVIDER_GEMS).freeze
+
+# Every gem in the repository but the main one, released or not.
+SPREE_GEMS = Dir.glob('{*,providers/*}/*.gemspec', base: __dir__).to_h { |path| [File.basename(path, '.gemspec'), File.dirname(path)] }.freeze
 
 task default: :test
 
@@ -119,6 +137,9 @@ namespace :gem do
         push_gem("#{gem_name}-#{version}.gem", gem_name)
       end
     end
+
+    unreleased = SPREE_GEMS.keys - SPREE_CORE_GEMS.keys - SPREE_ADDON_GEMS.keys
+    puts "Not released, because the Rakefile doesn't list them: #{unreleased.join(', ')}" if unreleased.any?
   end
 end
 
