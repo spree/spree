@@ -147,7 +147,7 @@ RSpec.describe 'Customer grants in the Store API', type: :request do
     it 'need checkout:manage too' do
       id = address.prefixed_id
       aggregate_failures do
-        [{ fulfillments: [] }, { shipping_address_id: id }, { billing_address_id: id },
+        [{ fulfillments: [] }, { preferred_stock_location_id: nil }, { shipping_address_id: id }, { billing_address_id: id },
          { shipping_address: { id: id } }, { billing_address: { id: id } }].each do |params|
           call(:patch, "carts/#{cart.prefixed_id}", grant('cart:manage'), params: params)
           expect(error).to lacks_scope('checkout:manage'), params.to_s
@@ -159,6 +159,26 @@ RSpec.describe 'Customer grants in the Store API', type: :request do
       call(:patch, "carts/#{cart.prefixed_id}", grant('cart:manage', 'checkout:manage'), params: { shipping_address_id: id })
       expect(response).to have_http_status(:ok)
       expect(cart.reload.ship_address).to eq(address)
+    end
+
+    it "do not put the customer's default addresses on a cart unless it is there" do
+      customer.update!(ship_address: address, bill_address: address)
+      shown = -> { response.parsed_body.values_at('shipping_address', 'billing_address').compact.pluck('id').uniq }
+      email = { email: 'jane@example.com' }
+      guest = spree_carts(:other_filled)
+      associate = lambda do |token|
+        guest.update!(customer: nil, ship_address: nil, bill_address: nil)
+        call(:patch, "carts/#{guest.prefixed_id}/associate", token, headers: { 'X-Spree-Token' => guest.token })
+      end
+
+      [[grant('cart:manage'), []], [grant('cart:manage', 'checkout:manage'), [address.prefixed_id]]].each do |token, expected|
+        expect(call(:patch, "carts/#{cart.prefixed_id}", token, params: email)).to have_http_status(:ok)
+        expect(shown.call).to eq(expected)
+        expect(associate.call(token)).to have_http_status(:ok)
+        expect(shown.call).to eq(expected)
+      end
+      expect(call(:post, 'carts', grant('cart:manage'), params: email)).to have_http_status(:created)
+      expect(shown.call).to be_empty
     end
 
     it 'leave a new address to cart:manage' do
@@ -316,10 +336,14 @@ RSpec.describe 'Customer grants in the Store API', type: :request do
       expect_refusal(token)
     end
 
-    it 'is never treated as a guest' do
-      call(:post, 'carts', grant('cart:manage').tap(&:revoke))
+    it 'is never treated as a guest, not even once its application was deleted' do
+      token = grant('cart:manage')
+      token.revoke
+      expect(call(:post, 'carts', token)).to have_http_status(:unauthorized)
 
-      expect(response).to have_http_status(:unauthorized)
+      application.destroy!
+      expect(call(:post, 'carts', token)).to have_http_status(:unauthorized)
+      expect(call(:post, 'carts', 'undefined')).to have_http_status(:created)
     end
 
     it 'is any without a publishable key' do

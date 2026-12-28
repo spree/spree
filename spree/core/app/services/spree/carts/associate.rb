@@ -3,7 +3,7 @@ module Spree
     class Associate
       prepend Spree::ServiceModule::Base
 
-      def call(guest_cart: nil, guest_order: nil, customer: nil, user: nil, override_email: true, guest_only: false)
+      def call(guest_cart: nil, guest_order: nil, customer: nil, user: nil, override_email: true, guest_only: false, assign_default_addresses: true)
         if guest_order
           Spree::Deprecation.warn(
             'Calling Spree::Carts::Associate with guest_order: is deprecated and will be removed in Spree 6.3. Pass guest_cart: instead.'
@@ -23,8 +23,10 @@ module Spree
         # Only valid saved defaults are copied — update_all below skips
         # validations, so a broken address-book entry must not land on the
         # cart. Digital-only checkouts never receive a ship address.
-        guest_cart.bill_address ||= customer.bill_address if customer.bill_address&.valid?
-        guest_cart.ship_address ||= customer.ship_address if default_ship_address_usable?(guest_cart, customer.ship_address)
+        if assign_default_addresses
+          guest_cart.bill_address ||= customer.bill_address if customer.bill_address&.valid?
+          guest_cart.ship_address ||= customer.ship_address if default_ship_address_usable?(guest_cart, customer.ship_address)
+        end
 
         changes = {
           customer_id: guest_cart.customer&.id,

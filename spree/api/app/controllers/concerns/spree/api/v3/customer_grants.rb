@@ -15,6 +15,10 @@ module Spree
       module CustomerGrants
         extend ActiveSupport::Concern
 
+        # What Doorkeeper issues. Other bearers that are no JWT, such as an API
+        # key or the word "undefined", are ignored as they always were.
+        TOKEN_FORMAT = /\A[\w-]{43}\z/
+
         included do
           class_attribute :_customer_grant_scopes, instance_accessor: false, default: {}.freeze
         end
@@ -34,7 +38,7 @@ module Spree
         # of its own: a stored answer to an Idempotency-Key is replayed right
         # after authentication, and must not reach a token without the scope.
         def authenticate_user
-          return super if customer_grant.nil?
+          return (unknown_customer_grant? ? refuse_customer_grant : super) if customer_grant.nil?
 
           @current_user = nil
           # The missing API key is what gets reported then.
@@ -87,6 +91,12 @@ module Spree
         end
 
         private
+
+        # Deleting an application deletes its tokens too. Its next call has to
+        # hear that, and not carry on as a guest.
+        def unknown_customer_grant?
+          current_store.present? && request.authorization.to_s.start_with?('Bearer ') && extract_token.to_s.match?(TOKEN_FORMAT)
+        end
 
         # @return [Spree.customer_class, nil]
         def customer_behind_grant

@@ -8,8 +8,9 @@ module Spree
           # The cart accepts a `po_document_signed_id`.
           include ActiveStorage::SetCurrent
 
+          CHECKOUT_SCOPE = 'dev.ucp.shopping.checkout:manage'.freeze
           accepts_customer_grant 'dev.ucp.shopping.cart:manage', only: %i[index show create update destroy associate]
-          accepts_customer_grant 'dev.ucp.shopping.checkout:manage', only: :complete
+          accepts_customer_grant CHECKOUT_SCOPE, only: :complete
 
           skip_before_action :set_resource
           prepend_before_action :require_authentication!, only: [:index, :associate]
@@ -145,7 +146,8 @@ module Spree
                 channel: current_channel,
                 currency: current_currency,
                 locale: current_locale,
-                agent: agent_attributes
+                agent: agent_attributes,
+                **default_address_options
               )
             )
 
@@ -169,7 +171,7 @@ module Spree
             with_order_lock do
               result = Spree.carts_update_service.call(
                 cart: @cart,
-                params: permitted_params
+                params: permitted_params.merge(default_address_options)
               )
 
               if result.success?
@@ -209,7 +211,7 @@ module Spree
             authorize_storefront_write!(@cart, token: cart_token)
             require_cart_token!
 
-            result = Spree.cart_associate_service.call(guest_cart: @cart, customer: current_user, guest_only: true)
+            result = Spree.cart_associate_service.call(guest_cart: @cart, customer: current_user, guest_only: true, **default_address_options)
 
             if result.success?
               # Signing in hands back a cart built earlier, possibly long ago.
@@ -265,7 +267,7 @@ module Spree
           # application that sends them with a cart needs that scope as well.
           def required_customer_scopes
             scopes = super
-            scopes |= ['dev.ucp.shopping.checkout:manage'] if action_name.in?(%w[create update]) && checkout_params_sent?
+            scopes |= [CHECKOUT_SCOPE] if action_name.in?(%w[create update]) && checkout_params_sent?
             scopes
           end
 
@@ -374,8 +376,15 @@ module Spree
             authorize_storefront_write!(@cart, token: nil)
           end
 
+          # A cart is filled with the customer's default addresses, and its
+          # answer shows them, so only an application that may read the
+          # customer's addresses gets that.
+          def default_address_options
+            customer_grant_allows?(CHECKOUT_SCOPE) ? {} : { assign_default_addresses: false }
+          end
+
           def checkout_params_sent?
-            return true if %i[fulfillments shipping_address_id billing_address_id].any? { |key| params.key?(key) }
+            return true if %i[fulfillments preferred_stock_location_id shipping_address_id billing_address_id].any? { |key| params.key?(key) }
 
             %i[shipping_address billing_address].any? do |key|
               address = params[key]

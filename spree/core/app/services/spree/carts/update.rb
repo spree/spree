@@ -330,8 +330,10 @@ module Spree
 
       # Legacy `before_transition to: :address` parity: once a signed-in
       # customer is in checkout, blank address slots fill from their saved
-      # defaults (assign_default_addresses! guards each slot itself).
+      # defaults (assign_default_addresses! guards each slot itself). A caller
+      # who may not see those passes `assign_default_addresses: false`.
       def assign_default_addresses
+        return if params[:assign_default_addresses] == false
         return unless cart.customer
         return unless cart.email.present? || cart.ship_address_id.present?
 
