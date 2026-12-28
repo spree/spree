@@ -15,13 +15,16 @@ A new requirement needs both. How much you write depends on what you are asking 
 | You want to | What you write |
 |---|---|
 | [Always ask for a value](#always-ask-for-a-value), such as a delivery date | No code: a required custom field |
-| [Ask only some shoppers](#ask-only-when-a-rule-applies), such as companies for a VAT number | A custom field, a rule in Spree, and a check for wallet buttons in the storefront |
+| [Ask only some shoppers](#ask-only-when-a-rule-applies), such as companies for a VAT number | A custom field and a rule in Spree |
+| [Check the answer](#check-the-answer), such as a delivery date that is too soon | A rule and its message in Spree, and a check for wallet buttons in the storefront |
 | [Add a step](#add-a-step), such as an age check | A custom field and a step in Spree. A section of its own in the storefront is optional |
 
-All three keep the answer in a [custom field](/developer/core-concepts/custom-fields). Its value is validated, shown to staff in the dashboard, printed in order emails and included in webhooks. The Next.js storefront also shows the input for you.
+All of them keep the answer in a [custom field](/developer/core-concepts/custom-fields). Its value is validated, shown to staff in the dashboard, printed in order emails and included in webhooks. The Next.js storefront also shows the input for you.
 
 <Note>
   Rules and steps are Ruby code in `server/`. They need a backend built from your own source: run [`spree eject`](/developer/cli/commands#spree-eject) first, and restart the server after changing an initializer. The storefront steps below use the [Next.js storefront](/developer/storefront/nextjs/quickstart). With another storefront the API calls are the same.
+
+  The rules on this page need Spree 6.2. In 6.1, `add_requirement` takes no `code:`, and needs a `message:` that is the same in every language.
 </Note>
 
 ## Always ask for a value
@@ -109,11 +112,13 @@ A required field applies to every shopper. To require it only sometimes, leave t
     Spree::Checkout::Registry.add_requirement(
       step: :address,
       field: 'checkout.vat_number',
-      message: 'VAT number is required',
+      code: 'custom_field_required',
       applicable: ->(cart) { cart.b2b? },
       satisfied: ->(cart) { cart.has_custom_field?('checkout.vat_number') }
     )
     ```
+
+    `code: 'custom_field_required'` reports the field the way Spree reports a required one. Spree writes the message from the field's label, in the shopper's language. The Next.js storefront shows it beside the input, and hides wallet buttons until the field is filled in.
 
     `b2b?` is also true when the buyer belongs to a single company and the cart does not name it yet. `cart.company` is empty then, and the rule would be skipped.
 
@@ -128,7 +133,7 @@ A required field applies to every shopper. To require it only sometimes, leave t
         {
           "step": "address",
           "field": "checkout.vat_number",
-          "code": "checkout.vat_number_required",
+          "code": "custom_field_required",
           "message": "VAT number is required"
         }
       ]
@@ -159,12 +164,46 @@ A required field applies to every shopper. To require it only sometimes, leave t
 
     The requirement leaves the list, and the value is copied to the order at checkout.
   </Step>
+</Steps>
+
+In the Next.js storefront, every shopper sees the input, marked optional, including those the rule does not apply to. If that matters, add a step with [its own section](#give-the-step-its-own-section) instead.
+
+## Check the answer
+
+A [validation rule](/developer/core-concepts/custom-fields#validation-rules) on the field covers a length, a pattern or a fixed range. Write a rule when the check depends on something else, such as today's date. This one uses the delivery date from the first example, and asks for at least two days' notice:
+
+<Steps>
+  <Step title="Add the rule">
+    Give it a `code` of its own, which says what is wrong:
+
+    ```ruby server/config/initializers/spree.rb
+    Spree::Checkout::Registry.add_requirement(
+      step: :delivery,
+      field: 'checkout.delivery_date',
+      code: 'delivery_date_too_soon',
+      applicable: ->(cart) { cart.has_custom_field?('checkout.delivery_date') },
+      satisfied: ->(cart) { cart.get_custom_field('checkout.delivery_date').value.to_date >= 2.days.from_now.to_date }
+    )
+    ```
+  </Step>
+  <Step title="Write the message">
+    Add it under the code, in a file for each language your store uses:
+
+    ```yaml server/config/locales/en.yml
+    en:
+      spree:
+        checkout_requirements:
+          delivery_date_too_soon: Choose a delivery date at least two days from now
+    ```
+
+    Without it, the message is "Delivery date is invalid", with the field's label in the shopper's language.
+  </Step>
   <Step title="Hold back wallet buttons">
-    Apple Pay and Google Pay charge from their own sheet, which can't ask for your value. The storefront hides them for required custom fields, but does not know about your rule. Add it to `canOfferExpressCheckout`:
+    Apple Pay and Google Pay charge from their own sheet, which can't ask for another date. The Next.js storefront hides them for `custom_field_required`, but does not know your code. Add it to `canOfferExpressCheckout`:
 
     ```typescript src/lib/utils/express-checkout.ts
     if (
-      cart.requirements?.some(({ field }) => field === "checkout.vat_number")
+      cart.requirements?.some(({ code }) => code === "delivery_date_too_soon")
     ) {
       return false;
     }
@@ -174,12 +213,7 @@ A required field applies to every shopper. To require it only sometimes, leave t
   </Step>
 </Steps>
 
-In the Next.js storefront, two things work differently from a required field:
-
-- Every shopper sees the input, marked optional, including those the rule does not apply to.
-- The message appears in the section named by `step`, not beside the input. Name the field in the message.
-
-If either matters, add a step as described next.
+The Next.js storefront shows this message in the section named by `step`, not beside the input, so name the field in it.
 
 ## Add a step
 
@@ -231,14 +265,22 @@ A step is a stage of checkout with its own requirements. This example asks shopp
           step: 'age_check',
           field: 'checkout.age_confirmed',
           code: 'custom_field_required',
-          message: 'Confirm that you are 18 or older'
+          message: I18n.t('spree.checkout_requirements.age_not_confirmed')
         }]
       }
     )
     ```
 
+    ```yaml server/config/locales/en.yml
+    en:
+      spree:
+        checkout_requirements:
+          age_not_confirmed: Confirm that you are 18 or older
+    ```
+
     - `satisfied:` checks for `true`. `has_custom_field?` is not enough for a yes or no field: a box that was ticked and then cleared is saved as `false`, which still counts as a value.
-    - `code: 'custom_field_required'` reports the field the way Spree reports a required one. The Next.js storefront then shows the message beside the input and hides wallet buttons until the box is ticked.
+    - `code: 'custom_field_required'` places the message beside the checkbox and hides wallet buttons, as in the VAT number rule.
+    - `message:` replaces the text Spree would write from the label, which reads badly here: "I am 18 or older is required".
   </Step>
   <Step title="Check it through the API">
     A cart that holds a tagged product now reports the step:

@@ -40,7 +40,7 @@ This rule requires a VAT number, kept in a custom field, when a company is buyin
 Spree::Checkout::Registry.add_requirement(
   step: :address,
   field: 'checkout.vat_number',
-  message: 'VAT number is required',
+  code: 'custom_field_required',
   applicable: ->(cart) { cart.b2b? },
   satisfied: ->(cart) { cart.has_custom_field?('checkout.vat_number') }
 )
@@ -49,8 +49,8 @@ Spree::Checkout::Registry.add_requirement(
 | Keyword | Meaning |
 |---|---|
 | `step:` | The step the requirement is filed under. Use a built-in step, or one you registered |
-| `field:` | What is missing. The requirement's `code` is this name followed by `_required` |
-| `message:` | The text shown to the shopper |
+| `field:` | The value the requirement is about. For a custom field, its full key |
+| `code:` | Optional. What is wrong with it, for your storefront and for the message. The default is the field's name followed by `_required` |
 | `satisfied:` | Whether the cart meets the requirement |
 | `applicable:` | Optional. Whether the requirement is for this cart at all; checked before `satisfied:` |
 
@@ -63,7 +63,7 @@ complete:
     {
       "step": "address",
       "field": "checkout.vat_number",
-      "code": "checkout.vat_number_required",
+      "code": "custom_field_required",
       "message": "VAT number is required"
     }
   ]
@@ -76,14 +76,38 @@ is copied onto the order at checkout, or onto every order if the checkout is spl
 sellers. The cart's [`metadata`](/developer/customization/metadata) is copied too, and suits
 answers that only your code reads.
 
-Keep three things in mind:
+### Messages
+
+Spree finds the message by the requirement's `code`, in the shopper's language:
+
+| `code:` | Message |
+|---|---|
+| `custom_field_required` | "VAT number is required", with the custom field's label |
+| One of your own, such as `vat_number_expired` | The translation at `spree.checkout_requirements.vat_number_expired` |
+
+A field can have several rules, each with its own code. Add the text to your locale files, where `%{label}` stands for the custom field's label:
+
+```yaml server/config/locales/en.yml
+en:
+  spree:
+    checkout_requirements:
+      vat_number_expired: "%{label} is no longer valid. Enter a current one."
+```
+
+Without a translation the message says that the field is invalid, or that it is required if you gave no code.
+
+Apart from `custom_field_required`, don't reuse a code that Spree reports itself, such as
+`payment_required` or `out_of_stock`. Checkout treats some of them differently.
+
+<Note>
+  `code:` was added in Spree 6.2. In 6.1, `add_requirement` needs a `message:` instead, which is the same in every language. `message:` still works in 6.2, but is [deprecated](/developer/upgrades/6.1-to-6.2).
+</Note>
+
+### Good to know
 
 - **Register at the top level of the initializer.** Inside `to_prepare` the requirement is
   added again on every code reload.
 - **Both lambdas run on every cart read.** Keep them fast, and never call another service.
-- **`message:` is fixed when the app starts**, so `I18n.t` there always gives the default
-  language. For a translated message, register a step: its `requirements:` lambda runs on
-  each request.
 
 <Card title="Add a checkout step or requirement" icon="list-check" href="/developer/how-to/custom-checkout-requirement">
   The full guide, from the rule in Spree to the input in the storefront.
@@ -105,7 +129,7 @@ Spree::Checkout::Registry.register_step(
       step: 'age_check',
       field: 'checkout.age_confirmed',
       code: 'custom_field_required',
-      message: 'Confirm that you are 18 or older'
+      message: I18n.t('spree.checkout_requirements.age_not_confirmed')
     }]
   }
 )
@@ -117,7 +141,7 @@ Spree::Checkout::Registry.register_step(
 | `before:` / `after:` | Place the step next to an existing one. `before:` wins if both are given |
 | `applicable:` | Optional. Whether the step exists for this cart at all; checked before `satisfied:` |
 | `satisfied:` | Whether the step is done |
-| `requirements:` | What to report while it isn't: a list of `step`, `field` and `message`, with an optional `code` |
+| `requirements:` | What to report while it isn't: a list of `step` and `field`, with an optional `code` and `message`. Both work as in [a requirement](#messages) when left out |
 
 Always return at least one requirement for an unsatisfied step. The requirements are what
 completion checks; a step that reports none does not hold up the order.
@@ -178,6 +202,9 @@ Rails.application.config.after_initialize do
   Spree::Checkout::Registry.remove_requirement(step: :address, field: 'checkout.vat_number')
 end
 ```
+
+`remove_requirement` takes out every rule for the field. To remove one of several, add its
+`code:`.
 
 Run these after the registration they undo. An extension registers from its own
 initializer, so `config.after_initialize` is the place to remove its entries.

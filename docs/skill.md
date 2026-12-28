@@ -229,13 +229,13 @@ To require it only sometimes, leave the field optional and add a rule:
 Spree::Checkout::Registry.add_requirement(
   step: :address,
   field: 'checkout.vat_number',
-  message: 'VAT number is required',
+  code: 'custom_field_required',
   applicable: ->(cart) { cart.b2b? },
   satisfied: ->(cart) { cart.has_custom_field?('checkout.vat_number') }
 )
 ```
 
-The cart reports the requirement until the storefront writes the value in `custom_fields` on the cart. Like all Ruby code in `server/`, this needs `spree eject` first. For a step with its own storefront section, follow https://spreecommerce.org/docs/developer/how-to/custom-checkout-requirement.md.
+The cart reports the requirement until the storefront writes the value in `custom_fields` on the cart. The message comes from the field's label. For any other check, use a `code:` of your own and put its text at `spree.checkout_requirements.<code>` in your locale files. (Spree 6.1 has no `code:` and needs a `message:` string.) Like all Ruby code in `server/`, this needs `spree eject` first. For a step with its own storefront section, follow https://spreecommerce.org/docs/developer/how-to/custom-checkout-requirement.md.
 
 ## Customize in this order
 
