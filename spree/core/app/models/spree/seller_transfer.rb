@@ -193,11 +193,13 @@ module Spree
 
       settled = reversals.where(settled_currency: settled_currency).where.not(settled_amount: nil)
       settled = settled.where.not(id: reversal.id) if reversal&.persisted?
+      # One read, so both totals see the same rows.
+      reversed, recorded = settled.pick(self.class.arel_table[:amount].sum, self.class.arel_table[:settled_amount].sum)
       precision = Spree::Money::Rounding.precision(settlement_currency)
-      worth = Spree::Money::Rounding.quantize(settled_amount * (part - settled.sum(:amount).to_d) / amount, precision)
+      worth = Spree::Money::Rounding.quantize(settled_amount * (part - reversed.to_d) / amount, precision)
 
       {
-        settled_amount: -[worth + settled.sum(:settled_amount).to_d, 0].max,
+        settled_amount: -[worth + recorded.to_d, 0].max,
         settled_currency: settled_currency
       }
     end

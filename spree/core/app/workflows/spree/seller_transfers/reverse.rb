@@ -144,6 +144,9 @@ module Spree
         # history this cannot account for moves it a cent at most.
         rate = earnings.sum / gross
         own = refunded.to_d.abs * rate
+        # A fixed commission can exceed its line, which then earned nothing.
+        return 0 unless own.positive?
+
         given_back, taken = reversed_before
         cent = 1.to_d / (10**Spree::Money::Rounding.precision(@earning.currency))
         (quantize((given_back * rate) + own) - taken).clamp([quantize(own) - cent, 0].max, quantize(own) + cent)

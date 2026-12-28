@@ -229,6 +229,13 @@ RSpec.describe Spree::SellerTransfers::Reverse do
           to eq(BigDecimal('-0.08'))
       end
 
+      it 'takes nothing for lines whose commission was more than they were worth' do
+        Spree::CommissionLine.for_line_items.update_all(amount: 20, total: 20)
+
+        expect { described_class.call(order: order, amount: BigDecimal('9.45'), refund: card) }.
+          not_to change(Spree::SellerTransfer.reversals_only, :count)
+      end
+
       # The card refund completed, but its reversal has not been written yet.
       # The credit counts it, and the card takes the rest when it lands.
       it 'takes the same to the cent when the parts are reversed out of order' do
