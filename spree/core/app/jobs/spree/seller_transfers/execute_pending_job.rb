@@ -110,7 +110,11 @@ module Spree
         # again: left retryable, the next run would move it a second time,
         # and an idempotency key stops that only while the provider still
         # holds its record.
-        transfer.update!(status: 'unresolved')
+        #
+        # Only on a row still waiting. A refund's own workflow can ask about
+        # the same reversal, and what it recorded while this call was out is
+        # the answer.
+        Spree::SellerTransfer.retryable.where(id: transfer.id).update_all(status: 'unresolved', updated_at: Time.current)
         Rails.error.report(e, handled: true, context: { seller_transfer_id: transfer.id }, source: 'spree.core')
       rescue StandardError => e
         # A refusal — the money did not move. One stuck row must not stop the

@@ -381,14 +381,30 @@ RSpec.describe Spree::SellerPayouts::Sweep do
       expect(described_class.call(seller: seller, currency: 'USD').value.amount).to eq(40)
     end
 
-    it 'reports the provider refusing what is left when that is more than it can send' do
-      allow_any_instance_of(Spree::PayoutProvider::System).to receive(:available_payout).and_return(30)
-      allow_any_instance_of(Spree::PayoutProvider::System).to receive(:pay!).and_raise(StandardError, 'insufficient funds')
+    # Without the reversal the figure is higher, and the provider said what
+    # it can send before anything was claimed.
+    context 'when what is left is more than the provider can send' do
+      let!(:newer) { earn(25) }
 
-      result = described_class.call(seller: seller, currency: 'USD')
+      def provider_can_send(amount)
+        allow_any_instance_of(Spree::PayoutProvider::System).to receive(:available_payout).and_return(amount)
+      end
 
-      expect(result).to be_failure
-      expect(earning.reload.payout_id).to be_nil
+      it 'settles the earnings that still fit, oldest first' do
+        provider_can_send(60)
+
+        payout = described_class.call(seller: seller, currency: 'USD').value
+
+        expect(payout.amount).to eq(40)
+        expect(newer.reload.payout_id).to be_nil
+      end
+
+      it 'settles nothing when none of them fits' do
+        provider_can_send(30)
+
+        expect { described_class.call(seller: seller, currency: 'USD') }.not_to change { Spree::SellerPayout.count }
+        expect(earning.reload.payout_id).to be_nil
+      end
     end
   end
 

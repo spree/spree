@@ -133,15 +133,16 @@ module Spree
 
           # Some of them were not there to take; the amount would be a lie,
           # so this payout takes only what it actually claimed.
-          restate_amount if claimed != @transfers.size
+          if claimed != @transfers.size
+            restate_amount
+            release_what_no_longer_fits
+          end
 
           # The threshold was checked against what this sweep hoped to claim.
           # A restated payout can come to nothing or fall below the minimum,
           # and then it is not a settlement. Undone here, with its claims, so
           # a run that stops at any point leaves nothing a later sweep cannot
-          # take. A reversal that was not there to take raises the figure
-          # instead; if that is more than the provider can send, the provider
-          # says so and the payout fails like any other it refuses.
+          # take.
           raise ActiveRecord::Rollback if @payout.amount <= 0 || @payout.amount < seller.resolved_minimum_payout_amount
 
           true
@@ -159,6 +160,24 @@ module Spree
           amount: @payout.transfers_total,
           period_start: @payout.transfers.minimum(:created_at) || @payout.period_start
         )
+      end
+
+      # A reversal that was not there to take raises the figure, possibly
+      # past what the provider said it can send. The newest earnings go back
+      # until it fits, which is the choice the selection made to begin with.
+      def release_what_no_longer_fits
+        return if @available.nil?
+
+        over = @payout.amount - @available
+        released = @payout.transfers.earnings.order(created_at: :desc, id: :desc).take_while do |earning|
+          past = over.positive?
+          over -= earning.settlement_amount if past
+          past
+        end
+        return if released.empty?
+
+        Spree::SellerTransfer.where(id: released.map(&:id)).update_all(payout_id: nil, updated_at: Time.current)
+        restate_amount
       end
 
       def execute_payout

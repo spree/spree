@@ -318,6 +318,18 @@ RSpec.describe Spree::SellerTransfers::ExecutePendingJob do
 
       expect(seller.seller_transfers.earnings.retryable).to be_empty
     end
+
+    it 'keeps an outcome recorded while the call was out' do
+      transfer = pending_earning
+      allow_any_instance_of(Spree::PayoutProvider::System).to receive(:transfer!) do |_provider, row|
+        Spree::SellerTransfer.where(id: row.id).update_all(status: 'completed')
+        raise Spree::Core::AmbiguousGatewayError, 'connection timed out'
+      end
+
+      described_class.perform_now(seller.id)
+
+      expect(transfer.reload).to be_completed
+    end
   end
 
   # A refusal means the money did not move, so the earning is still owed.

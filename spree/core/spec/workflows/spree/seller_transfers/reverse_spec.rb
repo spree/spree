@@ -561,6 +561,15 @@ RSpec.describe Spree::SellerTransfers::Reverse do
       end
     end
 
+    it 'keeps a reversal held for a person while the built-in provider was being asked' do
+      allow_any_instance_of(Spree::PayoutProvider::System).to receive(:reverse!).and_wrap_original do |original, row|
+        Spree::SellerTransfer.where(id: row.id).update_all(status: 'unresolved')
+        original.call(row)
+      end
+
+      expect(described_class.call(order: order, amount: 30).value).to be_unresolved
+    end
+
     it 'asks nobody about a reversal the sending job has already finished' do
       allow_any_instance_of(described_class).to receive(:write_reversal).and_wrap_original do |original|
         original.call.tap { |written| Spree::SellerTransfer.where(id: written.id).update_all(status: 'completed') }
