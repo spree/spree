@@ -57,8 +57,9 @@ module Spree
       #   tool calls, when an adapter does
       attr_accessor :call_log
 
-      # @return [Integer] how many Admin API calls {ApiDispatch} has made for this caller
-      attr_accessor :dispatch_count
+      # @return [Boolean] whether the next Admin API call {ApiDispatch} makes
+      #   is already counted against the caller's rate limit
+      attr_accessor :next_dispatch_counted
 
       def initialize(store:, user: nil, api_key: nil, ability: nil, granted_scopes: nil,
                      request_headers: {}, rack_env: {})
@@ -70,7 +71,6 @@ module Spree
         @granted_scopes = granted_scopes
         @request_headers = request_headers.to_h
         @rack_env = rack_env.to_h
-        @dispatch_count = 0
         @ability = ability || (Spree::Dependencies.ability_class.constantize.new(user, store: store) if user)
       end
 

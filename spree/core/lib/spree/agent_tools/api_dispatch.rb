@@ -87,6 +87,10 @@ module Spree
       # request's business, not the operation's.
       FORWARDED_HEADERS = %w[HTTP_AUTHORIZATION HTTP_X_SPREE_API_KEY HTTP_HOST].freeze
 
+      # Marks a call the API-wide rate limit must not count again. A request
+      # from outside cannot set it: its headers arrive as `HTTP_*`.
+      RATE_LIMIT_COUNTED = 'spree.rate_limit_counted'.freeze
+
       # @param context [Spree::AgentTools::Context]
       def initialize(context)
         @context = context
@@ -102,7 +106,8 @@ module Spree
       # @return [Response]
       def call(method:, path:, params: {}, body: nil)
         env = build_env(method, path, params, body)
-        @context.dispatch_count += 1
+        env[RATE_LIMIT_COUNTED] = true if @context.next_dispatch_counted
+        @context.next_dispatch_counted = false
 
         # `Spree::Current` is an `ActiveSupport::CurrentAttributes`, which does
         # NOT reset for a request made inside another request — the executor

@@ -29,9 +29,9 @@ module Spree
           # client is misconfigured.
           prepend_before_action :require_oauth_token!
 
-          # A signed-in request is not counted itself: the Admin API calls its
-          # tools dispatch count against the token, and Spree::Mcp::RateLimit
-          # counts the tools that dispatch none. Prepended after the refusal
+          # A signed-in request is not counted itself: Spree::Mcp::RateLimit
+          # counts each tool call against the token, and the Admin API counts
+          # any further calls the tool makes. Prepended after the refusal
           # above so that it runs first: a request nobody signed in for still
           # counts against its address.
           self.api_wide_rate_limit = false

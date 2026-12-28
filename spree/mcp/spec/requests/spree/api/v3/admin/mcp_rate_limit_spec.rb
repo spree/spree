@@ -90,13 +90,45 @@ RSpec.describe 'Admin MCP rate limits', type: :request do
     expect(result['content'].first['text']).to include('Retry after 60 seconds.')
   end
 
-  # The limit can be reached after the tool started, by its own earlier calls
-  # or by another request.
-  it 'says when to retry when the Admin API refuses the dispatched call' do
-    spend_limit(token)
-    allow(Rails.cache).to receive(:read_counter).and_return(nil)
+  it 'lets a tool that calls an endpoint use the last place' do
+    counters.write_counter(bucket(token), limit - 1)
 
-    expect(search(token: token)['content'].first['text']).to include('Retry after 60 seconds.')
+    expect(search(token: token)['isError']).to be(false)
+    expect(search(token: token)['isError']).to be(true)
+  end
+
+  describe Spree::Mcp::RateLimit do
+    let(:context) do
+      Spree::AgentTools::Context.new(store: store, user: spree_admin_users(:admin), request_headers: {
+        'HTTP_AUTHORIZATION' => "Bearer #{token.plaintext_token}", 'HTTP_HOST' => 'localhost:3000'
+      })
+    end
+    let(:rate_limit) { described_class.new(bucket(token), limit: limit) }
+
+    it 'gives the last place to one of two calls made at the same time' do
+      counters.write_counter(bucket(token), limit - 1)
+      overlapping = nil
+
+      first = rate_limit.count(context) do
+        overlapping = rate_limit.count(context.dup) { :ran }
+        :ran
+      end
+
+      expect(first).to eq(:ran)
+      expect(overlapping[:error]).to include('Retry after 60 seconds.')
+    end
+
+    it 'counts every further Admin API call a tool makes, and refuses one past the limit' do
+      counters.write_counter(bucket(token), limit - 2)
+      dispatch = Spree::AgentTools::ApiDispatch.new(context)
+
+      answers = rate_limit.count(context) do
+        Array.new(3) { dispatch.call(method: :get, path: '/api/v3/admin/products') }
+      end
+
+      expect(answers.map(&:status)).to eq([200, 200, 429])
+      expect(answers.last.error_message).to include('Retry after 60 seconds.')
+    end
   end
 
   # Answering "not found" or an empty list would tell the agent that a file

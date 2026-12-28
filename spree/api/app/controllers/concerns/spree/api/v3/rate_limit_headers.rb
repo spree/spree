@@ -34,6 +34,10 @@ module Spree
 
         private
 
+        def count_against_api_wide_limit?
+          api_wide_rate_limit? && !request.env[Spree::AgentTools::ApiDispatch::RATE_LIMIT_COUNTED]
+        end
+
         def rate_limit_ceiling
           if known_secret_key_request?
             Spree::Api::Config[:rate_limit_per_secret_key]
