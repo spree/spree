@@ -11,6 +11,11 @@
     },
     "adyen": { "label": "Adyen", "gem": "spree_adyen", "release": "spree" },
     "klaviyo": { "label": "Klaviyo", "gem": "spree_klaviyo", "release": "spree", "since": "6.1" },
+    "stripe_tax": {
+      "label": "Stripe Tax",
+      "gem": "spree_stripe_tax",
+      "release": "spree"
+    },
     "avalara": {
       "label": "Avalara AvaTax",
       "gem": "spree_avalara",
