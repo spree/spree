@@ -1,0 +1,44 @@
+require 'spec_helper'
+
+RSpec.describe SpreeStripe::SettleAgentPaymentJob, type: :job do
+  use_record_fixtures
+
+  let(:gateway) do
+    SpreeStripe::Gateway.create!(name: 'Stripe', store: @default_store,
+                                 preferences: { publishable_key: 'pk_test_1', secret_key: 'sk_test_1' })
+  end
+  let(:cart) { spree_carts(:filled) }
+  let!(:payment_session) do
+    Spree::PaymentSessions::Stripe.create!(cart: cart, payment_method: gateway, amount: cart.total, currency: cart.currency,
+                                           external_id: 'pi_1', status: 'processing')
+  end
+
+  def stripe_answers(status)
+    allow(Stripe::PaymentIntent).to receive(:retrieve).and_return(
+      Stripe::PaymentIntent.construct_from(id: 'pi_1', status: status, metadata: { spree_agent_payment: gateway.prefixed_id })
+    )
+  end
+
+  it 'frees the cart of a charge Stripe never took' do
+    stripe_answers('requires_payment_method')
+
+    expect { described_class.new.perform(payment_session.id) }.to change { cart.completion_claimed? }.from(true).to(false)
+    expect(payment_session.reload).to be_failed
+  end
+
+  it 'keeps the cart held and asks again while Stripe cannot be reached' do
+    allow(Stripe::PaymentIntent).to receive(:retrieve).and_raise(Stripe::APIConnectionError, 'timed out')
+
+    expect { described_class.perform_now(payment_session.id) }.to have_enqueued_job(described_class)
+    expect(cart).to be_completion_claimed
+  end
+
+  it 'does nothing once the outcome is known' do
+    payment_session.fail
+    allow(Stripe::PaymentIntent).to receive(:retrieve)
+
+    described_class.new.perform(payment_session.id)
+
+    expect(Stripe::PaymentIntent).not_to have_received(:retrieve)
+  end
+end

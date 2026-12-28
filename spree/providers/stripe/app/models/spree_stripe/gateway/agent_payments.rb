@@ -35,6 +35,12 @@ module SpreeStripe
       # tell them from a storefront's and from another store's on the account.
       AGENT_PAYMENT_METADATA_KEY = 'spree_agent_payment'.freeze
 
+      # Names the cart such an intent pays for, so its webhook can record a
+      # charge whose request died. Signed, because another installation on the
+      # same Stripe account can have a payment method and a cart with the same ids.
+      AGENT_PAYMENT_CART_METADATA_KEY = 'spree_cart'.freeze
+      AGENT_PAYMENT_CART_PURPOSE = 'spree_stripe_agent_payment'.freeze
+
       # One dollar, which Stripe takes on every account's test mode.
       TEST_PAYMENT = { amount: 100, currency: 'usd' }.freeze
 
@@ -112,7 +118,8 @@ module SpreeStripe
       # Once Stripe may have taken the money nothing is raised, so the session
       # is there for the next attempt to find. The API saves it inside the
       # cart's lock, so a request that dies loses it: the idempotency keys then
-      # make a repeated call find the first charge instead of making a second.
+      # make a repeated call find the first charge instead of making a second,
+      # and Stripe's webhook records the charge when nobody calls again.
       def create_agent_payment_session(order, total, stripe_amount, instrument)
         idempotency_key = agent_charge_idempotency_key(order, instrument)
         payment_method_data = agent_payment_method_data(instrument, idempotency_key)
@@ -141,7 +148,11 @@ module SpreeStripe
 
       def create_agent_payment_intent(stripe_amount, order, idempotency_key)
         payload = payment_intent_payload(stripe_amount, order)
-        payload[:metadata] = payload[:metadata].merge(AGENT_PAYMENT_METADATA_KEY => prefixed_id)
+        payload[:metadata] = payload[:metadata].merge(
+          AGENT_PAYMENT_METADATA_KEY => prefixed_id,
+          # Without an expiry it is the same on every call, as an idempotency key requires.
+          AGENT_PAYMENT_CART_METADATA_KEY => order.to_signed_global_id(for: AGENT_PAYMENT_CART_PURPOSE, expires_in: nil).to_s
+        )
         # Nobody is here to follow a redirect.
         payload[:automatic_payment_methods] = { enabled: true, allow_redirects: 'never' }
 
@@ -172,9 +183,55 @@ module SpreeStripe
         # Turned away before the token was tried, so no money moved.
         raise
       rescue Stripe::StripeError => e
-        # The money may have moved. Completing the session reads what happened.
+        # The money may have moved, so the cart is held until Stripe says what
+        # happened. The job asks when the agent does not, or the cart of a
+        # charge that never reached Stripe would stay held.
         Rails.error.report(e, handled: true, context: { payment_session_id: payment_session.id }, source: 'spree_stripe')
+        payment_session.process
+        SpreeStripe::SettleAgentPaymentJob.set(wait: 1.minute).perform_later(payment_session.id)
         payment_session
+      end
+
+      # Records an agent's charge whose request died before its session was
+      # saved. The request holds the cart's lock until it saves the session or
+      # dies, so once the lock is free a missing session stays missing.
+      #
+      # @param payment_intent [Stripe::StripeObject] the webhook event's copy
+      # @return [Spree::PaymentSessions::Stripe, nil] nil when it is not this
+      #   installation's, or its cart is gone
+      # @raise [Spree::PaymentMethod::WebhookSessionPendingError] when the
+      #   cart is not named or stays locked
+      def recover_agent_payment_session(payment_intent)
+        signed_cart = payment_intent.metadata[AGENT_PAYMENT_CART_METADATA_KEY]
+        raise Spree::PaymentMethod::WebhookSessionPendingError if signed_cart.blank?
+
+        cart = GlobalID::Locator.locate_signed(signed_cart, for: AGENT_PAYMENT_CART_PURPOSE)
+        return if cart.nil?
+
+        cart.with_lock do
+          sessions = payment_session_class.where(payment_method: self, external_id: payment_intent.id)
+          sessions.first || create_recovered_session(cart, payment_intent)
+        end
+      rescue ActiveRecord::RecordNotFound => e
+        # Nothing here can hold the money or give it back, so staff have to.
+        Rails.error.report(e, handled: false, severity: :error, source: 'spree_stripe',
+                              context: { payment_intent_id: payment_intent.id, payment_method_id: id })
+        nil
+      rescue ActiveRecord::LockWaitTimeout, ActiveRecord::Deadlocked
+        raise Spree::PaymentMethod::WebhookSessionPendingError
+      end
+
+      # A cart placed meanwhile with another payment has its sessions on the
+      # order, where settling this one returns what is no longer owed.
+      def create_recovered_session(cart, payment_intent)
+        owner = cart.order_group&.orders&.first || cart.order || cart
+        currency = payment_intent.currency.upcase
+
+        payment_session_class.create!(
+          owner: owner, payment_method: self, status: 'pending', external_id: payment_intent.id,
+          amount: SpreeStripe::Units.from_stripe(payment_intent.amount, currency), currency: currency,
+          customer: owner.customer, external_data: {}
+        ).tap(&:process)
       end
 
       def agent_payment_method_data(instrument, idempotency_key)
@@ -234,6 +291,13 @@ module SpreeStripe
       # Whether an agent's payment is still open: with the buyer, or at Stripe.
       def agent_payment_open?(payment_intent)
         payment_intent.status.in?(%w[requires_action processing]) && agent_payment?(payment_intent)
+      end
+
+      # A charge whose answer was lost holds the cart. When it turns out to need
+      # the buyer, nothing was taken, and failing the session is what lets them
+      # pay for the cart another way.
+      def held_for_buyer_action?(payment_session, payment_intent)
+        payment_session.processing? && payment_intent.status == 'requires_action'
       end
 
       def agent_payment?(payment_intent)

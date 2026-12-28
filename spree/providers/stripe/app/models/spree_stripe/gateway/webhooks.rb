@@ -78,11 +78,13 @@ module SpreeStripe
           external_id: event.data.object[:id]
         )
         if payment_session.nil?
+          return nil unless agent_payment?(event.data.object)
           # An agent's payment is charged before its session is committed, so
-          # its event can arrive first.
-          raise Spree::PaymentMethod::WebhookSessionPendingError if agent_payment?(event.data.object)
+          # its event can arrive first. A decline took nothing to recover.
+          raise Spree::PaymentMethod::WebhookSessionPendingError if action == :failed
 
-          return nil
+          payment_session = recover_agent_payment_session(event.data.object)
+          return nil if payment_session.nil?
         end
 
         metadata = provider_metadata(event.data.object)
