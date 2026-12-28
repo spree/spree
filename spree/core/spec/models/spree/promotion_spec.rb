@@ -1248,6 +1248,20 @@ describe Spree::Promotion, type: :model do
       expect(promotion.rules.first.preferred_amount_min).to eq(25)
     end
 
+    it 'refuses a field the row type does not take, naming it by pointer' do
+      expect { promotion.rules = [{ type: 'item_total', preferences: { amount_min: '25' }, product_ids: [1] }] }.
+        to raise_error(Spree::Preferences::InvalidPreferences) { |error|
+          expect(error.failures).to contain_exactly(hash_including(pointer: '/rules/0/product_ids'))
+        }
+      expect(promotion.reload.rules).to be_empty
+    end
+
+    it 'ignores an empty value for a field the row type does not take' do
+      promotion.rules = [{ type: 'item_total', preferences: { amount_min: '25' }, product_ids: [] }]
+
+      expect(promotion.reload.rules.sole).to be_a(Spree::Promotion::Rules::ItemTotal)
+    end
+
     # A dropped row answered the write with success and a promotion that
     # discounted nothing; the refusal names the kinds that would have worked.
     it 'refuses a row with an unknown type, naming the accepted ones' do
