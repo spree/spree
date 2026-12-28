@@ -298,10 +298,14 @@ describe Spree.admin_user_class, type: :model do
           status: 'canceled',
           canceled_at: Time.current
         )
+        key_credit = create_store_credit(customer: spree_customers(:ana), amount: 150, created_by: api_key)
+        key_credit.update_columns(created_by_id: admin_user.id)
 
+        expect(admin_user.created_store_credits).not_to include(key_credit)
         admin_user.destroy
 
         expect(key_order.reload.canceler).to eq(api_key)
+        expect(key_credit.reload.created_by_id).to eq(admin_user.id)
       end
     end
   end

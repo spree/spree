@@ -1,4 +1,5 @@
 import { defineRelationsPart } from 'drizzle-orm'
+import { notDeleted } from '../db/columns'
 import type * as schema from '../db/schema'
 
 export const sharedRelations = (tables: typeof schema) =>
@@ -26,17 +27,26 @@ export const sharedRelations = (tables: typeof schema) =>
       }),
     },
     customFieldDefinitions: {
+      store: r.one.stores({
+        from: r.customFieldDefinitions.storeId,
+        to: r.stores.id,
+        where: notDeleted,
+      }),
       choices: r.many.customFieldChoices({
         from: r.customFieldDefinitions.id,
         to: r.customFieldChoices.customFieldDefinitionId,
       }),
-      customFields: r.many.customFields({
+      productTypeCustomFieldDefinitions: r.many.productTypeCustomFieldDefinitions({
         from: r.customFieldDefinitions.id,
-        to: r.customFields.customFieldDefinitionId,
+        to: r.productTypeCustomFieldDefinitions.customFieldDefinitionId,
       }),
       translations: r.many.customFieldDefinitionTranslations({
         from: r.customFieldDefinitions.id,
         to: r.customFieldDefinitionTranslations.customFieldDefinitionId,
+      }),
+      customFields: r.many.customFields({
+        from: r.customFieldDefinitions.id,
+        to: r.customFields.customFieldDefinitionId,
       }),
     },
     customFieldTranslations: {
@@ -55,6 +65,12 @@ export const sharedRelations = (tables: typeof schema) =>
         to: r.customFieldTranslations.customFieldId,
       }),
     },
-    externalReferences: {},
+    externalReferences: {
+      store: r.one.stores({
+        from: r.externalReferences.storeId,
+        to: r.stores.id,
+        where: notDeleted,
+      }),
+    },
     files: {},
   }))

@@ -15,10 +15,16 @@ import {
   uniqueIndex,
   varchar,
 } from 'drizzle-orm/pg-core'
-import { metadata, money, polymorphicId, prefixedId, timestamps, typeName } from '../../db/columns'
-
-const ACTOR_TYPES = ['admin_user', 'api_key'] as const
-type Actor = (typeof ACTOR_TYPES)[number]
+import {
+  ACTOR_TYPES,
+  type Actor,
+  metadata,
+  money,
+  polymorphicId,
+  prefixedId,
+  timestamps,
+  typeName,
+} from '../../db/columns'
 
 /** Stored as Ruby wrote it, so its keys are snake_case. */
 export interface AppliedTaxExemption {

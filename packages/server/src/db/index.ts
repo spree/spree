@@ -2,10 +2,12 @@ export { ID_PREFIXES, type SpreeType } from '@spree/core'
 export { customFieldValue } from '../shared/custom-field-value'
 export { translated } from '../shared/translated'
 export {
+  integerEnum,
   metadata,
   money,
   notDeleted,
   polymorphicId,
+  preferences,
   prefixedId,
   softDelete,
   timestamps,

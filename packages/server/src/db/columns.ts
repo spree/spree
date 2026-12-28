@@ -66,6 +66,10 @@ export function polymorphicId(types: readonly SpreeType[], ownPrefixes: Prefixes
   })()
 }
 
+/** Who did something: `createdById`, next to `createdByType`. */
+export const ACTOR_TYPES = ['admin_user', 'api_key'] as const
+export type Actor = (typeof ACTOR_TYPES)[number]
+
 /** The prefixes a `polymorphicId` was declared with. */
 export const polymorphicPrefixes = (column: Column): Prefixes | undefined =>
   prefixesByConverter.get(column.mapToDriverValue)
@@ -104,6 +108,15 @@ export function typeName<Known extends string>(
   })(column)
 }
 
+/** A column that stores a number for each of a few names: `{ unused: 0, used: 1 }`. */
+export const integerEnum = <Name extends string>(numbers: Record<Name, number>) =>
+  customType<{ data: Name; driverData: number }>({
+    dataType: () => 'integer',
+    toDriver: (name) => numbers[name],
+    fromDriver: (number) =>
+      (Object.keys(numbers) as Name[]).find((name) => numbers[name] === number) as Name,
+  })()
+
 /** Whether a column was declared with `typeName`. */
 export const isTypeName = (column: Column): boolean =>
   typeNameConverters.has(column.mapToDriverValue)
@@ -112,6 +125,13 @@ export const isTypeName = (column: Column): boolean =>
 export const money = () => numeric({ precision: 19, scale: 4 })
 
 export const metadata = () => jsonb().$type<Record<string, unknown>>()
+
+/**
+ * The settings of a record as Ruby stores them: an id in them is the raw number,
+ * and a class has its Ruby name. A setting that Spree added after the record was
+ * last saved is missing; Rails then uses its default.
+ */
+export const preferences = () => jsonb().$type<Record<string, unknown>>()
 
 export const timestamps = {
   createdAt: timestamp().notNull(),

@@ -8271,6 +8271,16 @@ Rejected: keeping roles Enterprise-only (the open-source portal could not restra
 
 **Plans:** `6.2-typescript-models.md` (Key Decisions, "Testing the models", "Keeping the models in step with Rails", Migration Path), `6.2-typescript-subscribers.md` (soft deletes).
 
+## 2026-12-29 — TypeScript models cover every table of core a script can use
+
+**Context:** `6.2-typescript-models.md` limited the models to those that publish events and a hand-kept list of neighbours. With the checks against Rails in place a further model costs little, and the next major needs all of them.
+
+**Decision:** `@spree/server/db` covers all of core's models except 18: bookkeeping of Spree itself, sign-in, and legacy tables kept for upgrades. The list in `spree_core` names the exceptions, so a new model fails the schema check until it has a TypeScript model or a reason not to. Values that can be spent or charged with (gift card codes, saved-card ids of a payment provider, provider data of payment sessions) are left out like credentials.
+
+**Consequences:** A migration on almost any table updates a TypeScript model in the same pull request. The published types are about 1.5 MB. The models gain relations to staff and API keys. The 2026-11-14 limit to what subscribers use no longer applies to the models.
+
+**Plans:** `6.2-typescript-models.md` (Key Decisions, "Which models", Migration Path, Constraints), `6.2-typescript-subscribers.md` (scope of the models).
+
 ## 2026-12-29 — TypeScript models: an app's own customer and staff tables
 
 **Context:** The entry of 2026-12-17 fixed `customers` to `spree_customers`. Stores that move to Spree with a large existing system keep their own accounts table through `Spree.customer_class` or `Spree.admin_user_class`, and the TypeScript models would show them no customers, or the wrong ones.

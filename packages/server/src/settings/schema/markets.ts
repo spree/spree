@@ -1,0 +1,54 @@
+import { ID_PREFIXES } from '@spree/core'
+import { boolean, index, integer, snakeCase, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
+import { prefixedId, softDelete, timestamps, typeName } from '../../db/columns'
+
+const TAX_PROVIDER_CLASSES = {
+  internal: 'Spree::TaxProvider::Internal',
+  // From Spree's own gems.
+  avalara: 'SpreeAvalara::TaxProvider',
+  stripe_tax: 'SpreeStripeTax::TaxProvider',
+}
+
+export const markets = snakeCase.table(
+  'spree_markets',
+  {
+    id: prefixedId(ID_PREFIXES.market).primaryKey(),
+    storeId: prefixedId(ID_PREFIXES.store).notNull(),
+    name: varchar().notNull(),
+    businessEntityId: prefixedId(ID_PREFIXES.business_entity),
+    currency: varchar().notNull(),
+    defaultLocale: varchar().notNull(),
+    /** Codes separated by commas. */
+    supportedLocales: varchar(),
+    taxInclusive: boolean().notNull(),
+    default: boolean().notNull(),
+    position: integer().notNull(),
+    taxProvider: typeName(TAX_PROVIDER_CLASSES),
+    ...timestamps,
+    ...softDelete,
+  },
+  (t) => [
+    index().on(t.businessEntityId),
+    index().on(t.deletedAt),
+    index().on(t.storeId),
+    index().on(t.storeId, t.default),
+    uniqueIndex().on(t.storeId, t.name),
+    index().on(t.storeId, t.position),
+  ],
+)
+
+export type Market = typeof markets.$inferSelect
+export type MarketId = Market['id']
+
+/** A country a market sells to. */
+export const marketCountries = snakeCase.table(
+  'spree_market_countries',
+  {
+    marketId: prefixedId(ID_PREFIXES.market).notNull(),
+    countryCode: varchar(),
+    ...timestamps,
+  },
+  (t) => [index().on(t.marketId), uniqueIndex().on(t.marketId, t.countryCode)],
+)
+
+export type MarketCountry = typeof marketCountries.$inferSelect

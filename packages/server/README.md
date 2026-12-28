@@ -62,6 +62,7 @@ Things to know:
   ```
 
 - **`viewableId`, `ownerId` and other keys that can point at several tables need their type.** Select `viewableType` as well, and `viewableId` is the whole ID, such as `prod_UkLWZg9DAJ`. Alone it has no prefix. In a filter, give both: `{ viewableType: 'product', viewableId: productId }`. The relations that load the record (`viewableProduct`, `ownerCustomer`) also return a deleted one.
+- **`preferences` holds settings as Ruby stores them.** An ID in it is the raw number, not the prefixed ID, and a setting nobody saved yet can be missing. Read settings from the Admin API when you need them exact.
 
 ## Custom fields
 
@@ -132,20 +133,31 @@ If your Spree server sets `SPREE_ALWAYS_USE_TRANSLATIONS`, a product keeps its d
 
 ## Files
 
-Media, customers, carts and orders have `files`, in the words of the files API:
+Every record that can have files has `files`, in the words of the files API:
 
 ```ts
 const image = await db.query.media.findFirst({ where: { id }, with: { files: true } })
 // files: [{ slot: 'attachment', filename: 'lamp.png', contentType: 'image/png', byteSize: 48213, visibility: 'public', … }]
 ```
 
-`slot` says which file it is: `attachment` or `poster` of a media, `avatar` of a customer, `po_document` of a cart or an order. To load one of them, add `where: { slot: 'poster' }`.
+`slot` says which file it is: `attachment` or `poster` of a media, `avatar` of a customer, `logo` of a seller. `FILE_SLOTS` lists them all. To load one of them, add `where: { slot: 'poster' }`.
 
 There is no URL and no way to read the contents: get the URL from the Admin API, for example `client.products.media.list(productId)`. How Spree stores files will change in the next major version. `files` hides that, so do not query the storage tables yourself.
 
 ## What is covered
 
-`addresses`, `carts`, `customers`, `customFields`, `customFieldDefinitions`, `customFieldChoices`, `externalReferences`, `files`, `lineItems`, `media`, `orders`, `products`, `variantMedia` and `variants`, the translations of products and custom fields, and the relations between them. Credentials, counters and columns that only matter to Spree's Ruby code are left out.
+Every table of Spree's core that a script can use, 186 in all, and the relations between them:
+
+- **Catalog:** products, variants, prices and price lists, categories, collections, option types, media, catalogs
+- **Customers:** customers, addresses, companies, customer groups, consent, tax identifiers
+- **Orders:** carts, orders, line items, discounts, fees, tax lines, order changes, returns, exchanges, claims, invoices, gift cards
+- **Payments:** payments, refunds, payment methods, saved cards, store credits
+- **Fulfillment and stock:** fulfillments, deliveries, shipping labels, delivery methods and zones, stock levels, locations, transfers and purchase orders
+- **Promotions, sellers and the store:** promotions with their rules and actions, sellers with commissions and payouts, channels, markets, tax rates, staff, roles, API keys, webhooks, imports and exports
+
+Not covered: sign-in sessions and tokens, Spree's own bookkeeping, tables kept only for upgrades, and the tables of Spree's other gems.
+
+Some columns of covered tables are left out: credentials and tokens, gift card codes and other values that can be spent or charged with, the settings of payment methods and integrations, the payloads and answers of webhook deliveries, counters, and columns that only matter to Spree's Ruby code.
 
 ## Encrypted columns
 

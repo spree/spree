@@ -60,9 +60,9 @@ module Spree
       has_many :created_returns, class_name: 'Spree::Return', as: :created_by
       has_many :created_exchanges, class_name: 'Spree::Exchange', as: :created_by
       has_many :created_claims, class_name: 'Spree::Claim', as: :created_by
+      has_many :created_store_credits, class_name: 'Spree::StoreCredit', as: :created_by, dependent: nil
       has_many :created_gift_cards, class_name: 'Spree::GiftCard', foreign_key: :created_by_id
       has_many :created_gift_card_batches, class_name: 'Spree::GiftCardBatch', foreign_key: :created_by_id
-      has_many :created_store_credits, class_name: 'Spree::StoreCredit', foreign_key: :created_by_id
       has_many :exports, class_name: 'Spree::Export', foreign_key: :user_id
       has_many :saved_reports, class_name: 'Spree::SavedReport', foreign_key: :user_id
 
@@ -134,7 +134,6 @@ module Spree
       # loop above once they convert in 6.1.
       created_gift_cards.update_all(created_by_id: nil, updated_at: Time.current)
       created_gift_card_batches.update_all(created_by_id: nil, updated_at: Time.current)
-      created_store_credits.update_all(created_by_id: nil, updated_at: Time.current)
       saved_reports.update_all(user_id: nil, updated_at: Time.current)
 
       # resources to destroy

@@ -1,3 +1,4 @@
+import { ID_PREFIXES } from '@spree/core'
 import type { Json } from '../../json'
 import { compact, isObject } from '../../json'
 import type { Localization, StoreOperations } from '../store'
@@ -769,7 +770,7 @@ function readContents(payload: unknown, kind: Kind): Contents {
       )
     }
     const { id } = line.item
-    if (typeof id !== 'string' || !id.startsWith('variant_')) {
+    if (typeof id !== 'string' || !id.startsWith(`${ID_PREFIXES.variant}_`)) {
       return refuse(
         'invalid_item',
         "Only a variant id (variant_…) goes in a cart. Put the id of one of the product's variants, from get_product, here.",
