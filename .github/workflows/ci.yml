@@ -73,6 +73,8 @@ jobs:
               - "scripts/sync-starter.mjs"
               - "scripts/check-dependency-ranges.mjs"
               - "scripts/version-packages.mjs"
+              - "scripts/**/*.mts"
+              - "scripts/tsconfig.json"
               - ".github/workflows/ci.yml"
               - ".github/workflows/frontend.yml"
             # The part of the frontend suite the Dashboard E2E job tests: the
