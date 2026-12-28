@@ -13,13 +13,17 @@ RSpec.describe 'Admin Permissions API', type: :request, swagger_doc: 'api-refere
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
       description 'Returns the permission catalog — the grant vocabulary shared by staff role ' \
-                  'permissions and secret API key scopes. Entries are grouped for permission pickers; ' \
-                  'labels and descriptions are localized. Readable by any authenticated admin credential.'
+                  'permissions and secret API key scopes, or with `audience=seller` what a seller role may hold. ' \
+                  'Entries are grouped for permission pickers; labels and descriptions are localized. ' \
+                  'Readable by any authenticated admin credential.'
 
       admin_sdk_example 'permissions/list'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: :Authorization, in: :header, type: :string, required: true
+      parameter name: :audience, in: :query, required: false, schema: { type: :string, enum: %w[store seller] },
+                description: 'Whose roles the permissions are for: `store` (the default) for staff roles and API keys, ' \
+                             '`seller` for seller roles.'
 
       response '200', 'catalog returned' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
