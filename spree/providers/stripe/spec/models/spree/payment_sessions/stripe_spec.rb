@@ -132,6 +132,8 @@ RSpec.describe Spree::PaymentSessions::Stripe, type: :model do
   describe '#find_or_create_payment!' do
     before do
       allow(gateway).to receive(:create_profile)
+      allow(gateway).to receive(:retrieve_payment_intent).
+        and_return(Stripe::StripeObject.construct_from(id: 'pi_test_abc123', status: 'succeeded', metadata: {}))
     end
 
     it 'returns nil when not persisted' do

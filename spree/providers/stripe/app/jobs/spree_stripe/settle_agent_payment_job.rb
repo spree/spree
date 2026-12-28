@@ -17,9 +17,6 @@ module SpreeStripe
     end
     discard_on ActiveJob::DeserializationError
 
-    # Enqueued inside the cart's lock, before the session is committed.
-    self.enqueue_after_transaction_commit = true
-
     # @param payment_session_id [Integer]
     def perform(payment_session_id)
       payment_session = Spree::PaymentSession.find_by(id: payment_session_id)

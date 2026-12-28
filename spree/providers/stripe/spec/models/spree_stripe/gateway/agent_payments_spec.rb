@@ -241,6 +241,13 @@ RSpec.describe SpreeStripe::Gateway::AgentPayments do
         expect(SpreeStripe::SettleAgentPaymentJob).to have_been_enqueued.with(session.id)
       end
 
+      it 'holds no cart when the job that would free it cannot be queued' do
+        allow(SpreeStripe::SettleAgentPaymentJob).to receive(:set).and_raise(Errno::ECONNREFUSED)
+
+        expect { pay('spt_123') }.to raise_error(Errno::ECONNREFUSED)
+        expect(cart).not_to be_completion_claimed
+      end
+
       it 'frees the cart when the charge turns out to need the buyer' do
         allow(Stripe::PaymentIntent).to receive(:retrieve).and_return(
           Stripe::PaymentIntent.construct_from(id: 'pi_1', status: 'requires_action', capture_method: 'manual',
@@ -388,6 +395,15 @@ RSpec.describe SpreeStripe::Gateway::AgentPayments do
   end
 
   describe 'a webhook for a session that is not saved yet' do
+    def stripe_now_says(status, refunded: false)
+      allow(Stripe::PaymentIntent).to receive(:retrieve).and_return(
+        Stripe::PaymentIntent.construct_from(id: 'pi_unknown', status: status, latest_charge: 'ch_1', metadata: {})
+      )
+      allow(Stripe::Charge).to receive(:retrieve).and_return(Stripe::Charge.construct_from(id: 'ch_1', refunded: refunded))
+    end
+
+    before { stripe_now_says('succeeded') }
+
     def event_for(metadata, type: 'payment_intent.succeeded', amount: 5_000)
       allow(gateway).to receive(:verify_webhook_signature).and_return(
         Stripe::StripeObject.construct_from(
@@ -420,9 +436,10 @@ RSpec.describe SpreeStripe::Gateway::AgentPayments do
     it 'places the order the shopper paid for, though the request that charged them died' do
       paid_cart = spree_carts(:ready_for_delivery)
       charged = SpreeStripe::Units.to_stripe(paid_cart.total, paid_cart.currency)
-      event = event_for(agent_metadata(paid_cart), amount: charged)
+      metadata = agent_metadata(paid_cart)
+      event = event_for(metadata, amount: charged)
       allow(Stripe::PaymentIntent).to receive(:retrieve).and_return(
-        Stripe::PaymentIntent.construct_from(id: 'pi_unknown', status: 'succeeded', latest_charge: nil, metadata: {})
+        Stripe::PaymentIntent.construct_from(id: 'pi_unknown', status: 'succeeded', latest_charge: nil, metadata: metadata)
       )
 
       Spree::Payments::HandleWebhookJob.new.perform(payment_method_id: gateway.id, action: event[:action],
@@ -430,6 +447,41 @@ RSpec.describe SpreeStripe::Gateway::AgentPayments do
 
       expect(paid_cart.reload.order).to be_completed
       expect(paid_cart.order.payments.valid.sole).to have_attributes(response_code: 'pi_unknown', status: 'completed')
+    end
+
+    it 'returns the money when another buyer holds the cart by now' do
+      paid_cart = spree_carts(:ready_for_delivery)
+      charged = SpreeStripe::Units.to_stripe(paid_cart.total, paid_cart.currency)
+      metadata = agent_metadata(paid_cart)
+      paid_cart.rotate_token!
+      event = event_for(metadata, amount: charged)
+      allow(Stripe::PaymentIntent).to receive(:retrieve).and_return(
+        Stripe::PaymentIntent.construct_from(id: 'pi_unknown', status: 'succeeded', latest_charge: nil, metadata: metadata)
+      )
+      allow(Stripe::Refund).to receive(:create).and_return(Stripe::Refund.construct_from(id: 're_1', status: 'succeeded'))
+
+      Spree::Payments::HandleWebhookJob.new.perform(payment_method_id: gateway.id, action: event[:action],
+                                                    payment_session_id: event[:payment_session].id, metadata: event[:metadata])
+
+      expect(Stripe::Refund).to have_received(:create).once
+      expect(paid_cart.reload.order).to be_nil
+      expect(paid_cart).not_to be_completion_claimed
+    end
+
+    it 'records nothing for a charge released or refunded before its event arrived' do
+      metadata = agent_metadata
+
+      stripe_now_says('canceled')
+      expect { expect(event_for(metadata, type: 'payment_intent.amount_capturable_updated')).to be_nil }.not_to change(Spree::PaymentSession, :count)
+      stripe_now_says('succeeded', refunded: true)
+      expect { expect(event_for(metadata)).to be_nil }.not_to change(Spree::PaymentSession, :count)
+    end
+
+    it 'asks Stripe to send the charge again when Stripe cannot be asked about it' do
+      metadata = agent_metadata
+      allow(Stripe::PaymentIntent).to receive(:retrieve).and_raise(Stripe::APIConnectionError, 'timed out')
+
+      expect { event_for(metadata) }.to raise_error(Spree::PaymentMethod::WebhookSessionPendingError)
     end
 
     it 'records it on the order when the cart was placed with another payment meanwhile' do
