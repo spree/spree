@@ -209,6 +209,21 @@ RSpec.describe Spree::SellerTransfers::Reverse do
 
         expect(Spree::SellerTransfer.reversals_only.sum(:amount)).to eq(BigDecimal('-16.2'))
       end
+
+      # 0.05 takes 0.05; the 0.01 after it takes nothing, as 0.06 earns 0.05
+      # too; 0.04 brings the 0.10 to the 0.09 it earned. Without a row for the
+      # 0.01 the last part counted from 0.05 and took 0.03.
+      it 'counts a part that took nothing towards the parts after it' do
+        %w[0.05 0.01 0.04].each do |amount|
+          credit = create_store_credit(store: store, customer: order.customer, refunded_order: order,
+                                       amount: BigDecimal(amount), originator: return_record)
+          described_class.call(order: order, amount: BigDecimal(amount), store_credit: credit)
+        end
+
+        expect(Spree::SellerTransfer.reversals_only.order(:id).pluck(:amount)).
+          to eq(%w[-0.05 0 -0.04].map { |amount| BigDecimal(amount) })
+        expect(Spree::SellerTransfer.reversals_only.where(amount: 0).sole).to be_completed
+      end
     end
 
     it 'scales when the operator refunded something other than what the units are worth' do
@@ -344,6 +359,29 @@ RSpec.describe Spree::SellerTransfers::Reverse do
 
       expect(Spree::SellerTransfer.reversals_only.pluck(:amount)).to eq([BigDecimal('-0.02')] * 2)
       expect(Spree::SellerTransfer.reversals_only.sum(:settled_amount)).to eq(BigDecimal('-0.03'))
+    end
+
+    # Two reversals rounded one by one before the running total settled 0.04
+    # for the 0.04 they took back, worth 0.03. The next one settles what all
+    # three are worth, 0.05, less the 0.04 they recorded.
+    it 'counts what earlier reversals recorded, however they were rounded' do
+      earning = create_seller_transfer(
+        status: 'completed',
+        seller: seller,
+        order: order,
+        amount: 80,
+        settled_amount: 60,
+        settled_currency: 'GBP'
+      )
+      2.times do
+        create_seller_transfer(status: 'completed', seller: seller, order: order, kind: 'refund_reversal',
+                               reversed_from: earning, amount: BigDecimal('-0.02'),
+                               settled_amount: BigDecimal('-0.02'), settled_currency: 'GBP')
+      end
+
+      reversal = described_class.call(order: order, amount: BigDecimal('0.03')).value
+
+      expect(reversal.settled_amount).to eq(BigDecimal('-0.01'))
     end
 
     # Nothing converted, so the clawback settles as it was sold — the same

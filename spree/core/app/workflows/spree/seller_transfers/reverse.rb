@@ -141,6 +141,7 @@ module Spree
         # one by one add up to the same cent one refund would have taken.
         settled = ->(given_back) { quantize(earnings.sum * given_back / gross) }
         before = given_back_before
+        @attributed = true
         settled.call(before + refunded.to_d.abs) - settled.call(before)
       end
 
@@ -234,7 +235,7 @@ module Spree
           next nil if given_back.nil?
 
           bounded = [seller_share_of(given_back), @earning.reversible_amount].min
-          next nil if bounded <= 0
+          next nil if bounded.negative? || (bounded.zero? && !running_total_row?)
 
           Spree::SellerTransfer.create!(
             {
@@ -249,10 +250,17 @@ module Spree
               currency: @earning.currency,
               kind: 'refund_reversal',
               provider: @earning.provider,
-              status: 'pending'
+              status: bounded.zero? ? 'completed' : 'pending'
             }.merge(@earning.reversal_settlement(bounded))
           )
         end
+      end
+
+      # A part of a split settlement that took nothing this time still writes
+      # its row while there is earning left: the row is how the parts after it
+      # count what it gave back.
+      def running_total_row?
+        @attributed && @earning.reversible_amount.positive?
       end
 
       # A store credit is read again under its own row lock, which the Admin
@@ -273,6 +281,8 @@ module Spree
       # Asked of the provider that made the earning — see
       # {Spree::SellerTransfer#payout_provider_instance}.
       def execute_reversal
+        return if reversal.amount.zero?
+
         @earning.payout_provider_instance.reverse!(reversal)
       rescue Spree::Core::AmbiguousGatewayError => e
         # Whether the clawback happened is the provider's to say. Recorded as

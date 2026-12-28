@@ -180,23 +180,24 @@ module Spree
     #
     # Prorated from this earning's settled figure rather than converted at
     # today's rate, so the money comes back at the rate it went out at. Each
-    # reversal settles the change in the running total of the ones before it,
-    # so reversals rounded one by one settle to the same cent as one would.
+    # reversal settles what all the settled reversals so far are worth, less
+    # what the others recorded, so reversals rounded one by one settle to the
+    # same cent as one would, whatever order they settle in.
     #
     # @param part [BigDecimal] how much of this earning is reversed, positive
     # @param reversal [Spree::SellerTransfer, nil] the reversal being settled,
-    #   when it is already written; only the reversals before it count
+    #   when it is already written, so it does not count itself
     # @return [Hash] negative `settled_amount` and `settled_currency`
     def reversal_settlement(part, reversal = nil)
       return {} if settled_amount.blank? || amount.zero?
 
-      earlier = reversal&.persisted? ? reversals.where(id: ...reversal.id) : reversals
-      before = -earlier.sum(:amount).to_d
+      settled = reversals.where(settled_currency: settled_currency).where.not(settled_amount: nil)
+      settled = settled.where.not(id: reversal.id) if reversal&.persisted?
       precision = Spree::Money::Rounding.precision(settlement_currency)
-      settled = ->(reversed) { Spree::Money::Rounding.quantize(settled_amount * reversed / amount, precision) }
+      worth = Spree::Money::Rounding.quantize(settled_amount * (part - settled.sum(:amount).to_d) / amount, precision)
 
       {
-        settled_amount: settled.call(before) - settled.call(before + part),
+        settled_amount: -[worth + settled.sum(:settled_amount).to_d, 0].max,
         settled_currency: settled_currency
       }
     end
