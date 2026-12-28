@@ -1,3 +1,29 @@
+## 2026-12-25: The storefront is the authorization server for customer sign-in
+
+**Context:** Staff and customers signed in through one authorization server, on the API's address. A shopping agent starts at the storefront's `/mcp`, but was then sent to the API's `/oauth/authorize`, which had to work out which store was meant and send the browser back to the storefront. A request that mixed staff and customer scopes had no clear destination.
+
+**Decision:** The storefront is its own authorization server. Its server metadata names the storefront as the issuer, `/account/authorize` as the authorization endpoint, and `/oauth/token` and `/oauth/revoke` on the storefront. The storefront passes token and revocation requests on to `POST /api/v3/store/oauth/token` and `/revoke` with its publishable key. Rails still issues, stores and checks every token. The API's own `/oauth/authorize` and `/oauth/token` serve staff alone and refuse customer requests. Built in step 6, build step 4.
+
+**Why:** Agents then meet only the storefront, as they already do for `/mcp`, so the API's address can stay private and the merchant's own firewall covers sign-in. The publishable key names the store everywhere, so nothing guesses it. Agents remember the issuer, so changing it after agents had connected would have made every one connect again.
+
+**Rejected:** Keeping one shared entry address and sending mixed requests to staff sign-in.
+
+**Consequences:** The storefront serves three more routes, and `@spree/mcp` exports them for custom storefronts. The storefront must name the agent's address in `X-Spree-Buyer-IP`, or all agents share one rate limit.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md` (Summary, Key Decisions, Customer sign-in, step 6).
+
+## 2026-12-25: The storefront's publishable key picks the store for customer sign-in discovery
+
+**Context:** `GET /api/v3/oauth/protected-resource/store` names the storefront's `/mcp` address. The request carries nothing that says which store it is for, so it could only name the default store's storefront. That is right for an installation with one store, and wrong for a host app that serves several from one API address.
+
+**Decision:** The storefront sends its publishable key when it reads the document, and the key picks the store. A request without a valid key is refused with `401`, and nothing in customer sign-in falls back to the default store. Built with the store resource (step 6, build step 2).
+
+**Why:** The key already picks the store on every Store API call, the storefront already holds it, and only the storefront reads this document.
+
+**Consequences:** The key covers every endpoint of customer sign-in, which the storefront calls for the agent (see the entry above).
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md`.
+
 ## 2026-12-24: An agent payment handler lists its instruments as objects
 
 **Context:** The store MCP plan's contract made `Spree::AgentPayments::Handler#instruments` a list of type names. Stripe's handler schema requires a `config` on two of its three instruments: the business profile for Link and the merchant identifiers for Apple Pay.

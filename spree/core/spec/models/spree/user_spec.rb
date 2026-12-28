@@ -212,13 +212,20 @@ describe Spree.customer_class, type: :model do
     before { allow(Spree::Events).to receive(:publish).and_call_original }
 
     context 'when staff make the change' do
+      let!(:connection) do
+        application = @default_store.oauth_applications.create!(name: 'Agent', redirect_uri: 'https://agent.example/cb', confidential: false)
+        Spree::OauthAccessToken.create!(application: application, resource_owner_type: user.class.polymorphic_name, resource_owner_id: user.id,
+                                        scopes: 'dev.ucp.shopping.order:read', expires_in: 3600)
+      end
+
       before do
         user.changed_by_staff = true
         user.update!(email: 'after@example.com')
       end
 
-      it 'signs the customer out everywhere' do
+      it 'signs the customer out everywhere, connected apps included' do
         expect(Spree::RefreshToken.where(user: user)).to be_empty
+        expect(connection.reload).to be_revoked
       end
 
       it 'publishes customer.email_changed with the previous address' do

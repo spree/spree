@@ -37,17 +37,35 @@ module Spree
       store_id ? super : application&.store
     end
 
+    # Ends everything this person's connection to the client holds in the
+    # token's store: every token, refreshed ones included, and any code not
+    # yet exchanged. The owner is locked as a refresh locks it, so a refresh
+    # racing this cannot leave a token behind.
+    #
+    # @return [void]
+    def revoke_connection!
+      owned = { application_id: application_id, resource_owner_type: resource_owner_type, resource_owner_id: resource_owner_id, revoked_at: nil }
+
+      resource_owner.with_lock do
+        now = Time.current
+        Spree::OauthAccessGrant.where(owned).where(store_id: [store&.id, nil]).update_all(revoked_at: now)
+        self.class.for_store(store).where(owned).update_all(revoked_at: now)
+      end
+    end
+
     private
 
     # Doorkeeper checks a refresh token without locking it, so a refresh can
     # pass that check, wait while a password change revokes the person's
     # tokens (Spree::OauthResourceOwner), and then issue a token the sweep
     # never saw. Locking the owner waits for that change to commit; the token
-    # being replaced is then read again.
+    # being replaced is then read again. A deleted owner's token is refused:
+    # Doorkeeper then builds the new one with no owner at all.
     def refuse_refresh_of_revoked_token
-      resource_owner_type.safe_constantize&.lock&.find_by(id: resource_owner_id)
+      owner_class = resource_owner_type&.safe_constantize
+      owner = owner_class&.lock&.find_by(id: resource_owner_id)
       replaced = self.class.find_by(refresh_token: previous_refresh_token)
-      raise ::Doorkeeper::Errors::InvalidGrantReuse if replaced.nil? || replaced.revoked?
+      raise ::Doorkeeper::Errors::InvalidGrantReuse if owner.nil? || replaced.nil? || replaced.revoked?
     end
   end
 end
