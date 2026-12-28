@@ -99,9 +99,14 @@ Spree::Checkout::Registry.register_step(
   name: :age_check,
   before: :payment,
   applicable: ->(cart) { cart.products.tagged_with('age-restricted').exists? },
-  satisfied: ->(cart) { cart.metadata['age_confirmed'] == true },
+  satisfied: ->(cart) { cart.get_custom_field('checkout.age_confirmed')&.serialize_value == true },
   requirements: ->(_cart) {
-    [{ step: 'age_check', field: 'age_confirmed', message: I18n.t('my_app.age_check.required') }]
+    [{
+      step: 'age_check',
+      field: 'checkout.age_confirmed',
+      code: 'custom_field_required',
+      message: 'Confirm that you are 18 or older'
+    }]
   }
 )
 ```
@@ -124,13 +129,13 @@ same place.
 From there, a step works like this:
 
 1. The cart lists the step's requirements in `requirements` while it is unsatisfied.
-2. Your storefront shows a section for the step, and saves the answer to the cart. Spree
-   does not add anything to the page.
+2. Your storefront asks for the answer and saves it to the cart. The Next.js storefront does
+   this for you when the answer is a custom field, as it is here.
 3. The requirements clear, and the step counts as done.
 4. Completing the cart checks everything again, and copies the answer onto the order.
 
-[Add a step with your own section](/developer/how-to/custom-checkout-requirement#add-a-step-with-your-own-section)
-builds this example in full, including the storefront section and wallet buttons.
+[Add a step](/developer/how-to/custom-checkout-requirement#add-a-step) builds this example in
+full, from the custom field to its own section in the storefront.
 
 <Note>
   To show whether a step is done, check that no entry in `requirements` names it. Don't
