@@ -111,7 +111,7 @@ module Spree
       end
 
       def claim_transfers
-        ApplicationRecord.transaction do
+        worth_sending = ApplicationRecord.transaction(requires_new: true) do
           @payout = Spree::SellerPayout.create!(
             store: seller.store,
             seller: seller,
@@ -134,23 +134,20 @@ module Spree
           # Some of them were not there to take; the amount would be a lie,
           # so this payout takes only what it actually claimed.
           restate_amount if claimed != @transfers.size
+
+          # The threshold was checked against what this sweep hoped to claim.
+          # A restated payout can come to nothing or fall below the minimum,
+          # and then it is not a settlement. Undone here, with its claims, so
+          # a run that stops at any point leaves nothing a later sweep cannot
+          # take. A reversal that was not there to take raises the figure
+          # instead; if that is more than the provider can send, the provider
+          # says so and the payout fails like any other it refuses.
+          raise ActiveRecord::Rollback if @payout.amount <= 0 || @payout.amount < seller.resolved_minimum_payout_amount
+
+          true
         end
 
-        # The threshold was checked against what this sweep hoped to claim. If
-        # a concurrent one took some of it the figure has changed, and a
-        # restated payout can even come to nothing — which must not be sent: a
-        # provider asked to move zero either errors or moves nothing, and
-        # either way it is not a settlement.
-        # Re-checked, not just tested against zero: a concurrent sweep taking
-        # some of the rows changes the figure the threshold was weighed
-        # against, and a restated payout can fall below a minimum the original
-        # amount cleared. A reversal that was not there to take raises the
-        # figure instead, which can put it past what the provider can send.
-        discard_empty_payout unless sendable?(@payout.amount)
-      end
-
-      def sendable?(amount)
-        amount.positive? && amount >= seller.resolved_minimum_payout_amount && (@available.nil? || amount <= @available)
+        halt!(seller) unless worth_sending
       end
 
       # Both the figure and the period: a settlement whose window covers
@@ -162,15 +159,6 @@ module Spree
           amount: @payout.transfers_total,
           period_start: @payout.transfers.minimum(:created_at) || @payout.period_start
         )
-      end
-
-      # Nothing is sent, so nothing is recorded. What this sweep did claim
-      # goes back for the next one; the rest is already in the payout that
-      # won it.
-      def discard_empty_payout
-        @payout.release_transfers
-        @payout.destroy!
-        halt!(seller)
       end
 
       def execute_payout

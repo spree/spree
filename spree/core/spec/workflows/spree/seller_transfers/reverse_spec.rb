@@ -526,13 +526,45 @@ RSpec.describe Spree::SellerTransfers::Reverse do
       stub_const('TestSendingPayoutProvider', sender)
       allow(Spree).to receive(:payout_providers).and_return([Spree::PayoutProvider::System, sender])
       create_seller_transfer(status: 'pending', seller: seller, order: order, amount: 80)
-      allow_any_instance_of(described_class).to receive(:write_reversal).and_wrap_original do |original|
-        original.call.tap { Spree::SellerTransfer.where(order: order).update_all(provider: 'TestSendingPayoutProvider') }
-      end
+    end
+
+    def give_to_sender
+      Spree::SellerTransfer.where(order: order).update_all(provider: 'TestSendingPayoutProvider')
     end
 
     it 'leaves the reversal waiting for that provider' do
+      allow_any_instance_of(described_class).to receive(:write_reversal).and_wrap_original do |original|
+        original.call.tap { give_to_sender }
+      end
+
       expect(described_class.call(order: order, amount: 30).value).to be_pending
+    end
+
+    it 'returns it to waiting when the change lands while the earlier provider answers' do
+      allow_any_instance_of(Spree::PayoutProvider::System).to receive(:reverse!).and_wrap_original do |original, row|
+        give_to_sender
+        original.call(row)
+      end
+
+      expect(described_class.call(order: order, amount: 30).value).to be_pending
+    end
+
+    it 'asks nobody about a reversal the sending job has already finished' do
+      allow_any_instance_of(described_class).to receive(:write_reversal).and_wrap_original do |original|
+        original.call.tap { |written| Spree::SellerTransfer.where(id: written.id).update_all(status: 'completed') }
+      end
+      expect_any_instance_of(Spree::PayoutProvider::System).not_to receive(:reverse!)
+
+      described_class.call(order: order, amount: 30)
+    end
+
+    it 'keeps what the sending job recorded while the provider was failing' do
+      allow_any_instance_of(Spree::PayoutProvider::System).to receive(:reverse!) do |_provider, row|
+        Spree::SellerTransfer.where(id: row.id).update_all(status: 'completed')
+        raise StandardError, 'gateway down'
+      end
+
+      expect(described_class.call(order: order, amount: 30).value).to be_completed
     end
   end
 

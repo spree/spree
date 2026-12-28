@@ -367,7 +367,7 @@ RSpec.describe Spree::SellerPayouts::Sweep do
     end
 
     before { Spree.hooks.register('seller_payouts.sweep.validate') { reversal.update!(status: 'pending') } }
-    after { Spree.hooks.clear! }
+    after { Spree.hooks.unregister('seller_payouts.sweep.validate') }
 
     it 'leaves it for its provider' do
       described_class.call(seller: seller, currency: 'USD')
@@ -379,10 +379,13 @@ RSpec.describe Spree::SellerPayouts::Sweep do
       expect(described_class.call(seller: seller, currency: 'USD').value.amount).to eq(40)
     end
 
-    it 'settles nothing when what is left is more than the provider can send' do
+    it 'reports the provider refusing what is left when that is more than it can send' do
       allow_any_instance_of(Spree::PayoutProvider::System).to receive(:available_payout).and_return(30)
+      allow_any_instance_of(Spree::PayoutProvider::System).to receive(:pay!).and_raise(StandardError, 'insufficient funds')
 
-      expect { described_class.call(seller: seller, currency: 'USD') }.not_to change { Spree::SellerPayout.count }
+      result = described_class.call(seller: seller, currency: 'USD')
+
+      expect(result).to be_failure
       expect(earning.reload.payout_id).to be_nil
     end
   end
