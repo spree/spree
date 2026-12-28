@@ -59,13 +59,17 @@ module Spree
           steps.reject! { |s| s.name == name.to_s }
         end
 
-        # Remove a previously registered requirement by step and field.
+        # Remove previously registered requirements by step and field.
         #
         # @param step [String, Symbol] checkout step the requirement belongs to
         # @param field [String, Symbol] field identifier
+        # @param code [String, Symbol, nil] remove only the requirement with this code
+        #   (defaults to every requirement of the field)
         # @return [Array<Requirement>] the updated requirements list
-        def remove_requirement(step:, field:)
-          requirements.reject! { |r| r.step == step.to_s && r.field == field.to_s }
+        def remove_requirement(step:, field:, code: nil)
+          requirements.reject! do |r|
+            r.step == step.to_s && r.field == field.to_s && (code.nil? || r.code == code.to_s)
+          end
         end
 
         # Canonical ordered built-in steps with their applicability — the ONE

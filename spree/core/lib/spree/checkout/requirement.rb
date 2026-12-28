@@ -22,7 +22,7 @@ module Spree
       # @return [String] field identifier (e.g. +"po_number"+, +"tax_id"+)
       attr_reader :field
 
-      # @return [String, nil] what is wrong with the field, +"<field>_required"+ when nil
+      # @return [String] what is wrong with the field
       attr_reader :code
 
       # @return [String, nil] fixed message shown instead of the translation (deprecated)
@@ -39,7 +39,7 @@ module Spree
       def initialize(step:, field:, satisfied:, code: nil, message: nil, applicable: ->(_) { true })
         @step = step.to_s
         @field = field.to_s
-        @code = code&.to_s
+        @code = (code || "#{field}_required").to_s
         @message = message
         @satisfied_proc = satisfied
         @applicable_proc = applicable
@@ -60,7 +60,7 @@ module Spree
       def warn_of_message
         Spree::Deprecation.warn(
           'Passing message: to Spree::Checkout::Registry.add_requirement is deprecated and will be removed in Spree 6.5. ' \
-          "Add a spree.checkout_requirements.#{code || "#{field}_required"} translation instead."
+          "Add a spree.checkout_requirements.#{code} translation instead."
         )
       end
     end

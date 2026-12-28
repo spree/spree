@@ -52,6 +52,21 @@ RSpec.describe Spree::Checkout::Registry do
       expect { described_class.remove_requirement(step: :payment, field: :po_number) }
         .to change { described_class.requirements.size }.from(1).to(0)
     end
+
+    it 'removes one of several requirements on a field by its code' do
+      [nil, :po_number_expired, :po_number_unknown].each do |code|
+        described_class.add_requirement(step: :payment, field: :po_number, code: code, satisfied: ->(_order) { false })
+      end
+
+      described_class.remove_requirement(step: :payment, field: :po_number, code: :po_number_expired)
+      expect(described_class.requirements.map(&:code)).to eq(%w[po_number_required po_number_unknown])
+
+      described_class.remove_requirement(step: :payment, field: :po_number, code: :po_number_required)
+      expect(described_class.requirements.map(&:code)).to eq(%w[po_number_unknown])
+
+      described_class.remove_requirement(step: :payment, field: :po_number)
+      expect(described_class.requirements).to be_empty
+    end
   end
 
   describe '.ordered_steps' do

@@ -279,7 +279,9 @@ After upgrading, choose each company's Admins in the dashboard: **Customers → 
 
 `Spree::Checkout::Registry.add_requirement` no longer needs `message:`, and passing one logs a deprecation warning. A message given there was the same text in every language. It keeps working until 6.5.
 
-Remove `message:` and put the text in your locale files, under the requirement's code:
+For a missing [custom field](/developer/core-concepts/custom-fields), replace `message:` with `code: 'custom_field_required'`. Spree then writes the message from the field's label, in the shopper's language.
+
+For anything else, remove `message:` and put the text in your locale files, under the requirement's code:
 
 ```yaml server/config/locales/en.yml
 en:
@@ -288,9 +290,9 @@ en:
       loyalty_number_required: Enter your loyalty number
 ```
 
-The code is the field's name followed by `_required`. Name your own with the new `code:` option when the rule checks something else, such as `code: 'loyalty_number_expired'`. For a [custom field](/developer/core-concepts/custom-fields), whose name contains a dot, nest the key: `checkout.vat_number_required` is `vat_number_required` under `checkout`. The text can use `%{label}`, the custom field's label.
+The code is the field's name followed by `_required`, unless you name your own with the new `code:` option, such as `code: 'loyalty_number_expired'`. A field can have several rules, each with its own code. The text can use `%{label}`, the custom field's label.
 
-You can leave the translation out. The message then says that the field is required, or that it is invalid if the rule has a code of its own, using the custom field's label in the shopper's language.
+Without a translation, the message says that the field is invalid, or that it is required if you gave no code.
 
 ### Custom ability classes are deprecated
 

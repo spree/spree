@@ -82,13 +82,16 @@ module Spree
         I18n.t('spree.checkout_requirements.custom_field_invalid', label: label)
       end
 
-      # Looked up among the fields shoppers fill in, so the label of a field
-      # only staff see is never shown to them.
       def field_label(field)
-        namespace, _, key = field.to_s.rpartition('.')
-        definition = @cart.storefront_writable_custom_field_definitions.find_by(namespace: namespace, key: key) if namespace.present?
+        definition = shopper_field_definitions[field.to_s] if field.to_s.include?('.')
 
-        definition&.label || key.humanize
+        definition&.label || field.to_s.rpartition('.').last.humanize(keep_id_suffix: true)
+      end
+
+      # Only the fields shoppers fill in, so the label of a field only staff
+      # see is never shown to them.
+      def shopper_field_definitions
+        @shopper_field_definitions ||= @cart.storefront_writable_custom_field_definitions.index_by(&:full_key)
       end
     end
   end

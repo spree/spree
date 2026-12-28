@@ -691,6 +691,12 @@ RSpec.describe Spree::Checkout::Requirements do
       )
     end
 
+    # A plain write under a locale would replace the label in every language.
+    def translate_label(definition, label)
+      definition.send(:label=, label, locale: :de)
+      definition.save!
+    end
+
     # Undone by reloading, as stored translations outlive the example.
     def with_translations(locale, translations)
       I18n.backend.store_translations(locale, spree: { checkout_requirements: translations })
@@ -708,12 +714,13 @@ RSpec.describe Spree::Checkout::Requirements do
 
     it 'speaks the language of the request' do
       definition = create_vat_number_definition
-      Mobility.with_locale(:de) { definition.update!(label: 'USt-IdNr.') }
+      translate_label(definition, 'USt-IdNr.')
       add_requirement
 
       message = I18n.with_locale(:de) { described_class.new(order).call.find { |entry| entry[:field] == field }[:message] }
 
       expect(message).to eq('USt-IdNr. ist erforderlich')
+      expect(registered[:message]).to eq('VAT ID is required')
     end
 
     it 'reads the translation named after the code' do
@@ -751,6 +758,32 @@ RSpec.describe Spree::Checkout::Requirements do
       Spree::Checkout::Registry.add_requirement(step: :address, field: :tax_office, satisfied: ->(_order) { false })
 
       expect(subject).to include(step: 'address', field: 'tax_office', code: 'tax_office_required', message: 'Tax office is required')
+    end
+
+    it 'keeps the whole name of a field that ends in _id' do
+      Spree::Checkout::Registry.add_requirement(step: :address, field: :tax_id, satisfied: ->(_order) { false })
+
+      expect(subject).to include(a_hash_including(field: 'tax_id', message: 'Tax id is required'))
+    end
+
+    it 'loads the labels of several fields at once, in any language' do
+      definitions = [create_vat_number_definition, create_vat_number_definition(key: 'tax_office', label: 'Tax office')]
+      definitions.zip(%w[USt-IdNr. Finanzamt]) { |definition, label| translate_label(definition, label) }
+      definitions.each do |definition|
+        Spree::Checkout::Registry.add_requirement(step: :address, field: definition.full_key, satisfied: ->(_order) { false })
+      end
+
+      # The cart reads its required fields once, for the built-in requirement.
+      order.required_storefront_writable_custom_field_definitions
+
+      label_queries = []
+      counter = ->(*, payload) { label_queries << payload[:sql] if payload[:sql].match?(/\.\* FROM .spree_custom_field_definition/) }
+      messages = I18n.with_locale(:de) do
+        ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { subject.pluck(:message) }
+      end
+
+      expect(messages).to include('USt-IdNr. ist erforderlich', 'Finanzamt ist erforderlich')
+      expect(label_queries.size).to eq(2) # the fields and their translations
     end
 
     it 'does the same for a step' do

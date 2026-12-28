@@ -203,8 +203,11 @@ module Spree
       # @return [ActiveRecord::Relation<Spree::CustomFieldDefinition>] the
       #   definitions a shopper may fill in on this record
       def storefront_writable_custom_field_definitions
-        custom_field_definition_store.custom_field_definitions.storefront_writable.storefront_visible.
-          for_resource_type(self.class.custom_field_definition_resource_type)
+        definitions = custom_field_definition_store.custom_field_definitions.storefront_writable.storefront_visible.
+                      for_resource_type(self.class.custom_field_definition_resource_type)
+
+        # Every caller shows the labels.
+        Spree::CustomFieldDefinition.reading_translations? ? definitions.includes(:translations) : definitions
       end
 
       # The definitions this record has a value for. Read once per record, like
