@@ -5,6 +5,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/../worktree/lib.sh"
 
 root="$(worktree_root)"
 cd "$root"
+# It would win over the test database's name, and that database is reset.
+unset DATABASE_URL
 if [ ! -d server ]; then
   echo "scripts/test/typescript-models: no server/ here; run it in a worktree (pnpm wt:setup)" >&2
   exit 1
