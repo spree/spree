@@ -6,6 +6,21 @@ module Spree::RansackableAttributes
   # on them would get a yes/no answer about data their responses never show.
   RESTRICTED_AUDIENCES = %i[store seller].freeze
 
+  # Column types a text match (`_cont`, `_start`, `_end`, `_matches` and their
+  # negations) can run on. Anything else is refused before it reaches SQL.
+  TEXT_TYPES = %i[string text citext].freeze
+
+  # Raised for a filter that cannot run, such as a text match on a number.
+  class InvalidFilter < StandardError
+    # @return [String] the filter as the caller sent it, e.g. `amount_not_cont`
+    attr_reader :filter
+
+    def initialize(filter, message)
+      @filter = filter
+      super(message)
+    end
+  end
+
   included do
     class_attribute :whitelisted_ransackable_associations
     class_attribute :whitelisted_ransackable_attributes
@@ -50,6 +65,12 @@ module Spree::RansackableAttributes
 
       base = whitelisted_ransackable_associations || []
       base | Spree.ransack.custom_associations_for(self)
+    end
+
+    # PostgreSQL has no ILIKE for numbers, dates or ids, so `amount_cont`
+    # failed in SQL and answered the request with a 500.
+    def self.ransack(params = {}, options = {})
+      super.tap { |search| Spree::RansackableAttributes.refuse_text_matches_on_non_text!(search.base) }
     end
 
     def self.ransackable_attributes(auth_object = nil)
@@ -182,6 +203,22 @@ module Spree::RansackableAttributes
   # @return [Boolean]
   def self.signature_hidden?(method)
     method.parameters.any? { |type, name| type == :keyrest && name == :** }
+  end
+
+  # @param grouping [Ransack::Nodes::Grouping]
+  # @raise [InvalidFilter] for a text match on an attribute that is not text
+  def self.refuse_text_matches_on_non_text!(grouping)
+    grouping.conditions.each do |condition|
+      arel_predicate = condition.predicate&.arel_predicate
+      next unless arel_predicate.is_a?(String) && arel_predicate.include?('match')
+
+      attribute = condition.attributes.find { |candidate| candidate.type && TEXT_TYPES.exclude?(candidate.type.to_sym) }
+      next unless attribute
+
+      raise InvalidFilter.new(condition.key, I18n.t('spree.errors.messages.text_filter_on_non_text',
+                                                    filter: condition.key, predicate: condition.predicate.name, attribute: attribute.name))
+    end
+    grouping.groupings.each { |nested| refuse_text_matches_on_non_text!(nested) }
   end
 
   # @param auth_object [Symbol, nil] the Ransack auth object a search ran with
