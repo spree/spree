@@ -132,8 +132,20 @@ RSpec.describe 'agent product curation' do
       result = tool(limited).call(target: 'category', id: category.prefixed_id,
                                   products: [product.prefixed_id])
 
-      # The endpoint's own refusal, in its own words.
-      expect(result[:error]).to include('write_products')
+      expect(result[:error]).to include('write_categories')
+      expect(category.reload.products).to be_empty
+    end
+
+    # The endpoint asks only for write_products and the owner's whole role, so
+    # the grant's own answer about the parent comes from the tool.
+    it 'refuses a parent the grant does not cover' do
+      staff = spree_admin_users(:admin)
+      granted = Spree::AgentTools::Context.new(store: store, user: staff, granted_scopes: %w[write_products],
+                                               request_headers: agent_headers_for(staff))
+
+      result = tool(granted).call(target: 'category', id: category.prefixed_id, products: [product.prefixed_id])
+
+      expect(result[:error]).to include('write_categories')
       expect(category.reload.products).to be_empty
     end
 
