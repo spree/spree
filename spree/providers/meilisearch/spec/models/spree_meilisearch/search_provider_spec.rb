@@ -1064,6 +1064,17 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
         expect(Spree::SearchProvider::IndexJob).not_to have_been_enqueued.with('Spree::Product', product_2.id.to_s, store.id.to_s)
       end
 
+      it 'requeues a product whose change took it out of the scope being reindexed' do
+        allow(provider).to receive(:index_batch).and_wrap_original do |original, documents|
+          perform_enqueued_jobs { product_1.update!(status: 'draft') }
+          original.call(documents)
+        end
+
+        provider.reindex(store.products.where(status: 'active'))
+
+        expect(Spree::SearchProvider::IndexJob).to have_been_enqueued.with('Spree::Product', product_1.id.to_s, store.id.to_s)
+      end
+
       it 'requeues nothing when no product changed' do
         store.products.update_all(updated_at: 1.hour.ago)
         provider.reindex(store.products)

@@ -27,7 +27,7 @@ module SpreeMeilisearch
     # How far before a reindex starts a product change still counts as made
     # during it. Covers a transaction that saved before the start and committed
     # after, and clock drift between the servers that set +updated_at+.
-    REINDEX_CHANGE_MARGIN = 5.minutes
+    REINDEX_CHANGE_MARGIN = 1.minute
 
     def self.indexing_required?
       true
@@ -140,7 +140,7 @@ module SpreeMeilisearch
         Rails.logger.info { "[Meilisearch] Enqueued #{documents.size} documents (#{indexed} total) for #{index_name}" }
       end
 
-      requeue_changed_since(scope, started_at)
+      requeue_changed_since(started_at)
 
       Rails.logger.info { "[Meilisearch] Reindex complete: #{indexed} documents enqueued for #{index_name}" }
       indexed
@@ -197,11 +197,13 @@ module SpreeMeilisearch
     # applied before the batch holding its older document was sent, which then
     # overwrote it. Meilisearch applies tasks in the order they arrive, so jobs
     # enqueued after every batch leave the index with the current state.
-    def requeue_changed_since(scope, started_at)
-      scope.unscope(:order).where(updated_at: started_at..).pluck(:id).each do |product_id|
-        Spree::SearchProvider::IndexJob.perform_later(scope.klass.name, product_id.to_s, store.id.to_s)
+    # Reads the whole store, not the caller's scope: the change may have taken
+    # the product out of a filtered scope after its batch was loaded.
+    def requeue_changed_since(started_at)
+      store.products.where(updated_at: started_at..).pluck(:id).each do |product_id|
+        Spree::SearchProvider::IndexJob.perform_later(Spree::Product.name, product_id.to_s, store.id.to_s)
       end
-      scope.unscope(:order).with_deleted.where(deleted_at: started_at..).find_each do |product|
+      store.products.only_deleted.where(deleted_at: started_at..).find_each do |product|
         Spree::SearchProvider::RemoveJob.perform_later(product.prefixed_id, store.id.to_s)
       end
     end
