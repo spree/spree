@@ -135,7 +135,9 @@ module Spree
       # returns, a recalculation deletes the rows every other provider had
       # written before the call (they are still there while it runs), so a
       # market that switches providers leaves no stale tax on its open carts.
-      # Never called on a completed order; the order-level money freeze gates it.
+      # A completed order's money is frozen, so it is called there only for a
+      # newly added line, passed in +items+. Leave the order's other rows alone:
+      # credits point at them.
       #
       # @param owner [Spree::Cart, Spree::Order]
       # @param items [Array<Spree::LineItem, Spree::Fulfillment, Spree::Fee>, nil]

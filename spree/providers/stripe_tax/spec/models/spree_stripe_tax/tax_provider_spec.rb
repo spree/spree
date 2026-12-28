@@ -526,6 +526,36 @@ RSpec.describe SpreeStripeTax::TaxProvider do
     expect { provider.estimate(cart) }.to raise_error(Spree::Tax::ProviderUnavailable, 'Too many requests')
   end
 
+  # Credits point at a placed order's sale rows, so only the new line's rows change.
+  describe 'adding a line to a placed order' do
+    let(:order) { spree_orders(:empty).tap { |order| order.update!(ship_address: address, bill_address: address) } }
+    let!(:sold) { Spree::LineItem.create!(variant: spree_variants(:cap), quantity: 1, order: order, cart: nil, price: 100) }
+    let!(:added) { Spree::LineItem.create!(variant: spree_variants(:shirt), quantity: 1, order: order, cart: nil, price: 50) }
+    let!(:sale_row) do
+      Spree::TaxLine.create!(rate: 0.05, label: 'Tax 5%', order: order, line_item: sold, amount: 5, provider_id: 'stripe_tax')
+    end
+
+    before { order.update_columns(completed_at: Time.current) }
+
+    it 'quotes only that line and keeps the rows already sold' do
+      requests = echo_calculation
+
+      provider.estimate(order, [added])
+
+      expect(requests.sole[:line_items].pluck(:reference)).to eq([added.prefixed_id])
+      expect(sale_row.reload.amount).to eq(5)
+      expect(added.tax_lines.where(provider_id: 'stripe_tax').count).to eq(1)
+    end
+
+    it 'keeps the rows already sold when there is no address to quote' do
+      order.update_columns(ship_address_id: nil, bill_address_id: nil)
+
+      provider.estimate(order.reload, [added])
+
+      expect(sale_row.reload.amount).to eq(5)
+    end
+  end
+
   it 'does not call Stripe when the order is committed, voided, or refunded' do
     order = spree_orders(:empty)
     provider.commit(order)

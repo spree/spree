@@ -151,12 +151,13 @@ module SpreeStripeTax
     # integration was disconnected while a market still points here, because
     # a silent zero under-collects.
     #
-    # One calculation carries one origin and one exemption answer, so the
-    # items subset is ignored and the whole owner is quoted, once per group.
+    # One calculation carries one origin and one exemption answer, so a cart or
+    # draft ignores the items subset and is quoted whole, once per group. A
+    # placed order quotes only the items given: credits point at its other rows.
     #
     # @see Spree::TaxProvider::Base#estimate
     def estimate(owner, items = nil, tax_date: nil, tax_identifier: nil, exemptions: [], tax_inclusive: nil, context: {})
-      quote(owner, quotable_items(owner), tax_date:, tax_identifier:, exemptions:, tax_inclusive:)
+      quote(owner, (items if owner.completed?), tax_date:, tax_identifier:, exemptions:, tax_inclusive:)
     end
 
     # Nothing is filed when the order is placed. The tax rows are the record,
@@ -240,23 +241,29 @@ module SpreeStripeTax
 
     # The rows are replaced only after every call has succeeded, so a failure
     # leaves the previous tax in place.
-    def quote(owner, items, tax_date:, tax_identifier:, exemptions:, tax_inclusive:)
+    #
+    # @param only [Array, nil] the items to quote and replace; nil is every item
+    def quote(owner, only, tax_date:, tax_identifier:, exemptions:, tax_inclusive:)
+      items = quotable_items(owner)
+      untaxed = owner.untaxed_items
+      if only
+        items &= only
+        untaxed &= only
+      end
+
       quoted, exempt_shipping, tax_inclusive = quotation(owner, items, tax_date:, tax_identifier:, exemptions:, tax_inclusive:)
       if quoted.nil?
-        clear(owner, items)
+        sweep!(owner, only)
+        reset_pre_tax_amounts(items + untaxed)
         return
       end
 
       ApplicationRecord.transaction do
-        sweep!(owner)
+        sweep!(owner, only)
         written = quoted.flat_map { |group, body| write_group(owner, group, body) }
         written += exempt_shipping.flat_map { |group| record_exempt_shipping(owner, group, tax_inclusive) }
         store_pre_tax_amounts(items, written)
-        owner.untaxed_items.each do |item|
-          next unless item.respond_to?(:pre_tax_amount)
-
-          item.update_column(:pre_tax_amount, CalculationPresenter.basis_for(item))
-        end
+        reset_pre_tax_amounts(untaxed)
       end
     rescue SpreeStripeTax::RequestError => error
       raise self.class.failure_for(error, owner)
@@ -345,8 +352,11 @@ module SpreeStripeTax
       end
     end
 
-    def sweep!(owner)
-      owner.tax_lines.where(provider_id: SpreeStripeTax::PROVIDER_ID).delete_all
+    def sweep!(owner, only)
+      rows = owner.tax_lines.where(provider_id: SpreeStripeTax::PROVIDER_ID)
+      return rows.delete_all if only.nil?
+
+      only.each { |item| rows.where(Spree::TaxLine.adjustable_key_for(item.class) => item.id).delete_all }
     end
 
     # Replace-all: core sums every charge, so an earlier engine's rows would be charged again.
@@ -422,11 +432,9 @@ module SpreeStripeTax
       Spree::Adjusters::LargestRemainder.largest_remainder_shares(cents, weights)
     end
 
-    # Nothing was priced, so the stale rows go and each item is worth its whole
-    # basis again.
-    def clear(owner, items)
-      sweep!(owner)
-      (items + owner.untaxed_items).uniq.each do |item|
+    # Nothing was priced on these, so each is worth its whole basis.
+    def reset_pre_tax_amounts(items)
+      items.each do |item|
         next unless item.respond_to?(:pre_tax_amount)
 
         item.update_column(:pre_tax_amount, CalculationPresenter.basis_for(item))
