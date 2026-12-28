@@ -362,16 +362,17 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryMethodsController, type: :controll
       expect(delivery_method.delivery_method_rules.reload).to be_empty
     end
 
-    # Resolved against the store first, another store's products came back
-    # as an empty list and the item total rule saved without the refusal.
-    it "refuses another store's products on a rule kind that does not take products" do
+    # Product ids are resolved against the store whatever type the row names:
+    # the row's id, not its type, decides which rule receives them.
+    it "keeps another store's products off an existing rule sent under another type" do
+      rule = Spree::DeliveryMethodRules::ExcludedProductsRule.create!(delivery_method: delivery_method, products: [spree_products(:shirt)])
+
       patch :update, params: {
         id: delivery_method.prefixed_id,
-        rules: [{ type: 'item_total_rule', preferences: { minimum_amount: '25' }, product_ids: [spree_products(:elsewhere).prefixed_id] }]
+        rules: [{ id: rule.prefixed_id, type: 'item_total_rule', product_ids: [spree_products(:elsewhere).prefixed_id] }]
       }, as: :json
 
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(json_response.dig('error', 'details').to_s).to include('/rules/0/product_ids')
+      expect(rule.reload.products).not_to include(spree_products(:elsewhere))
     end
 
     it 'ignores an empty list for a field the rule kind does not take' do

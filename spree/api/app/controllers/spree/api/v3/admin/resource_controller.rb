@@ -59,19 +59,6 @@ module Spree
             end
           end
 
-          # Whether a typed rule row's kind takes products. One that does not
-          # keeps the ids as sent, so the model refuses them by name: resolved
-          # against the store first, they could come back as an empty list the
-          # model would quietly ignore. A row without a type updates an
-          # existing rule, so it is resolved as before.
-          #
-          # @param registry [Array<Class>] the rule classes, e.g. `Spree.delivery_method_rules`
-          # @param type [String, nil] the row's `type`
-          def rule_takes_products?(registry, type)
-            klass = registry.find { |candidate| candidate.api_type == type }
-            klass.nil? || klass.method_defined?(:product_ids=)
-          end
-
           # Returns +url+ only when it matches one of the store's configured
           # allowed origins — the gate for caller-provided URLs that later
           # surface outside the request (e.g. the results_url the import/export

@@ -163,7 +163,7 @@ module Spree
           def resolved_rule_rows(rules)
             Array(rules).map do |row|
               row = row.to_h.with_indifferent_access
-              next row if row[:product_ids].blank? || !rule_takes_products?(Spree.commission_rules, row[:type])
+              next row if row[:product_ids].blank?
 
               row.merge(product_ids: accessible_product_ids(row[:product_ids]))
             end
