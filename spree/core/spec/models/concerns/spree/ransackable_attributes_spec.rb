@@ -74,7 +74,7 @@ RSpec.describe Spree::RansackableAttributes do
 
   # A back-office caller whose permissions cover only some records.
   describe 'for a caller who may not read every model' do
-    let(:audience) { Struct.new(:hidden) { def may_filter?(model) = hidden.exclude?(model) }.new([Spree::Order]) }
+    let(:audience) { Class.new { def may_filter?(model) = model != Spree::Order }.new }
 
     it 'offers nothing on a model the caller may not read' do
       expect(Spree::Order.ransackable_attributes(audience)).to be_empty

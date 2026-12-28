@@ -316,6 +316,12 @@ RSpec.describe Spree::Api::V3::Admin::ExportsController, type: :controller do
         expect(response).to have_http_status(:created)
       end
 
+      it 'creates an export of every record, which drops the filter sent with it' do
+        post :create, params: { type: 'products', record_selection: 'all', search_params: { seller_contact_email_start: 'a' } }, as: :json
+
+        expect(response).to have_http_status(:created)
+      end
+
       it 'rejects creating a Customers export without read_customers' do
         post :create, params: { type: 'customers' }, as: :json
 

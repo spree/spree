@@ -67,7 +67,13 @@ module Spree
           # Ransack's auth object for a caller of the Admin API (see
           # Spree::RansackableAttributes). The model an endpoint lists is always
           # filterable: the endpoint's own key covers it.
-          FilterAudience = Struct.new(:root, :permitted) do
+          class FilterAudience
+            include ActiveModel::Model
+            include ActiveModel::Attributes
+
+            attribute :root
+            attribute :permitted
+
             def may_filter?(model)
               model.base_class == root.base_class || permitted.call(model)
             end
@@ -76,7 +82,7 @@ module Spree
           protected
 
           def filter_audience(root = model_class)
-            FilterAudience.new(root, method(:filter_permitted?))
+            FilterAudience.new(root: root, permitted: method(:filter_permitted?))
           end
 
           def expand_list

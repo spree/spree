@@ -36,7 +36,7 @@
 
 **Rejected:** Validating only in the Seller API, which would leave the Admin API, nested attributes and custom calculators open.
 
-**Consequences:** A method saved earlier with a negative amount is offered as free and cannot be saved again until its price is corrected.
+**Consequences:** A method saved earlier with a negative amount is offered as free. Its other settings can still be edited, and its next price has to be zero or more.
 
 **Plans amended:** none.
 

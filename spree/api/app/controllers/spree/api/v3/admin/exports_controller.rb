@@ -208,11 +208,13 @@ module Spree
 
           # An export runs later, without its caller. A condition the caller's
           # own list would ignore (see Admin::EmbedPermissions) would decide
-          # which rows land in the file, so the export is refused instead.
+          # which rows land in the file, so the export is refused instead. An
+          # export of every record drops its filter, so it has none to check.
           #
           # @return [Boolean] whether the request was refused
           def render_filter_beyond_permissions(export)
-            return false if export.search_params.blank? || export.seller_id.present? || !export.valid?
+            return false if export.search_params.blank? || export.record_selection == 'all'
+            return false if export.seller_id.present? || !export.valid?
 
             permitted = export.filtered_records(auth_object: filter_audience(export.model_class))
             return false if permitted.to_sql == export.filtered_records.to_sql
