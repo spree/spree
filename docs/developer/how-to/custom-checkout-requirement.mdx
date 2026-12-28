@@ -110,10 +110,12 @@ A required field applies to every shopper. To require it only sometimes, leave t
       step: :address,
       field: 'checkout.vat_number',
       message: 'VAT number is required',
-      applicable: ->(cart) { cart.company.present? },
+      applicable: ->(cart) { cart.b2b? },
       satisfied: ->(cart) { cart.has_custom_field?('checkout.vat_number') }
     )
     ```
+
+    `b2b?` is also true when the buyer belongs to a single company and the cart does not name it yet. `cart.company` is empty then, and the rule would be skipped.
 
     Register it at the top level of the initializer. Inside `to_prepare` it would be added again each time the code reloads.
   </Step>
@@ -184,6 +186,8 @@ If either matters, build your own section as described next.
 A step is a stage of checkout with its own requirements. Use one when you want your own section on the page. This example asks shoppers to confirm their age when the cart holds a product tagged `age-restricted`.
 
 The answer is a yes or no that only your code reads, so it goes in the cart's [metadata](/developer/customization/metadata). For something staff should see, save a custom field instead and leave it out of the storefront's `OrderFieldsSection`, so it isn't shown twice.
+
+If you do, check the value in the rule: `cart.get_custom_field('checkout.age_confirmed')&.serialize_value == true`. `has_custom_field?` is not enough for a yes or no field, because a box the shopper ticked and unticked again is saved as `false`, which still counts as a value.
 
 ### In Spree
 
@@ -407,8 +411,16 @@ The answer is a yes or no that only your code reads, so it goes in the cart's [m
     In `placeOrder`, wait for that save before the cart is read again (`const freshOrder = …`):
 
     ```tsx CheckoutPageContent.tsx
-    await ageCheckSaveRef.current;
+    const ageCheckSaved = await ageCheckSaveRef.current;
+    ageCheckSaveRef.current = null;
+    if (ageCheckSaved === false) {
+      if (await openPlacedOrder()) return;
+      setError(t("generalError"));
+      return;
+    }
     ```
+
+    A failed save stops the payment, because the cart still holds the previous answer.
 
     Read your field after the `if (!cart) return null;` line, and render the section above the payment section:
 

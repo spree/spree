@@ -247,7 +247,7 @@ These checks run on every cart read:
 | `gift_card_paid_with_balance` | `payment` | The cart buys a gift card, and a gift card or store credit is applied to it |
 | `po_number_required` | `address` | A company requires a purchase-order number |
 | `company_unavailable` | `address` | The buyer can no longer purchase for the company on the cart |
-| `custom_field_required` | `payment`, or `cart` for a line item field | A [required custom field](/developer/core-concepts/custom-fields#fields-shoppers-fill-in) has no value. `field` is its full key |
+| `custom_field_required` | `payment`, or the last step before `complete` when nothing is owed. `cart` for a line item field | A [required custom field](/developer/core-concepts/custom-fields#fields-shoppers-fill-in) has no value. `field` is its full key |
 | `order_minimum_not_met` | `cart` | Below the order minimum, with the shortfall in the message |
 
 <Warning>

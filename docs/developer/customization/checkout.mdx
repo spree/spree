@@ -41,7 +41,7 @@ Spree::Checkout::Registry.add_requirement(
   step: :address,
   field: 'checkout.vat_number',
   message: 'VAT number is required',
-  applicable: ->(cart) { cart.company.present? },
+  applicable: ->(cart) { cart.b2b? },
   satisfied: ->(cart) { cart.has_custom_field?('checkout.vat_number') }
 )
 ```
