@@ -50,6 +50,8 @@ jobs:
             backend:
               - "spree/**/!(*.md)"
               - "scripts/lint/translations"
+              # The API specs check these against the Rails app.
+              - "packages/sdk-core/schemas/**"
               - ".github/workflows/ci.yml"
               - ".github/workflows/backend.yml"
             mysql:

@@ -47,25 +47,22 @@ module Spree
       def self.call(serializer_dirs)
         serializer_dirs.each { |dir| Rails.autoloaders.main.eager_load_dir(dir.to_s) }
 
-        # Before the SDK types, so two serializers disagreeing on a list's
-        # values stop generation instead of one of them silently winning.
-        require Spree::Api::Engine.root.join('lib/spree/api/enum_types').to_s
-        Spree::Api::EnumTypes.new.write!(Spree::Api::Engine.root.join('../..'))
+        # Before the SDK types, so a value list two serializers disagree on, or
+        # an event with no Store payload, stops generation before it writes any.
+        monorepo_root = Spree::Api::Engine.root.join('../..')
+        %w[enum_types webhook_event_types preference_types].each { |file| require "spree/api/#{file}" }
+        [EnumTypes, WebhookEventTypes, PreferenceTypes].each { |schemas| schemas.new.write!(monorepo_root) }
 
         require 'typelizer/generator'
         Typelizer::Generator.call(force: true)
 
-        api_root = Spree::Api::Engine.root
-        [api_root.join('../../packages/sdk/src/types/generated'), api_root.join('../../packages/admin-sdk/src/types/generated'),
-         api_root.join('../../packages/admin-sdk/src/types/generated/emails')].each { |dir| use_interfaces!(dir) }
+        %w[sdk/src/types/generated admin-sdk/src/types/generated admin-sdk/src/types/generated/emails].each do |dir|
+          use_interfaces!(monorepo_root.join('packages', dir))
+        end
 
-        # The typed webhook events in @spree/sdk, from the event catalog.
-        require Spree::Api::Engine.root.join('lib/spree/api/webhook_event_types').to_s
-        Spree::Api::WebhookEventTypes.new.write!(api_root.join('../..'))
-
-        # Each configurable family's preferences, typed by `type`, in the Admin and Seller SDKs.
-        require Spree::Api::Engine.root.join('lib/spree/api/preference_types').to_s
-        Spree::Api::PreferenceTypes.new.write!(api_root.join('../..'))
+        # After Typelizer, whose generated indexes it adds to.
+        script = monorepo_root.join('scripts/sdk-types/generate.mts').to_s
+        system('node', script, exception: true)
       end
     end
   end

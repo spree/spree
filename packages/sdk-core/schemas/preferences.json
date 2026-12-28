@@ -1,0 +1,1389 @@
+[
+  {
+    "name": "CommissionRule",
+    "nested": false,
+    "seller": false,
+    "types": [
+      {
+        "type": "category_rule",
+        "name": "CommissionRuleCategoryRulePreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "category_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "prefixed-id",
+                "pattern": "^ctg_[A-Za-z0-9]+$",
+                "x-spree-prefix": "ctg"
+              },
+              "default": []
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "item_total_rule",
+        "name": "CommissionRuleItemTotalRulePreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "min_amount": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "money",
+              "pattern": "^-?\\d+(\\.\\d+)?$"
+            },
+            "max_amount": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "money",
+              "pattern": "^-?\\d+(\\.\\d+)?$"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "product_rule",
+        "name": "CommissionRuleProductRulePreferences",
+        "schema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "seller_rule",
+        "name": "CommissionRuleSellerRulePreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "seller_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "prefixed-id",
+                "pattern": "^sel_[A-Za-z0-9]+$",
+                "x-spree-prefix": "sel"
+              },
+              "default": []
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "DeliveryCalculator",
+    "nested": true,
+    "seller": true,
+    "types": [
+      {
+        "type": "digital_delivery",
+        "name": "DeliveryCalculatorDigitalDeliveryPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "amounts": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "format": "currency",
+                "pattern": "^[A-Z]{3}$"
+              },
+              "additionalProperties": {
+                "type": "string",
+                "format": "money",
+                "pattern": "^-?\\d+(\\.\\d+)?$"
+              },
+              "default": {}
+            },
+            "amount": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "money",
+              "pattern": "^-?\\d+(\\.\\d+)?$",
+              "default": "0"
+            },
+            "currency": {
+              "type": "string",
+              "format": "currency",
+              "pattern": "^[A-Z]{3}$"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "flat_percent_item_total",
+        "name": "DeliveryCalculatorFlatPercentItemTotalPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "flat_percent": {
+              "type": "string",
+              "pattern": "^-?\\d+(\\.\\d+)?$",
+              "default": "0"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "flat_rate",
+        "name": "DeliveryCalculatorFlatRatePreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "amounts": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "format": "currency",
+                "pattern": "^[A-Z]{3}$"
+              },
+              "additionalProperties": {
+                "type": "string",
+                "format": "money",
+                "pattern": "^-?\\d+(\\.\\d+)?$"
+              },
+              "default": {}
+            },
+            "amount": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "money",
+              "pattern": "^-?\\d+(\\.\\d+)?$",
+              "default": "0"
+            },
+            "currency": {
+              "type": "string",
+              "format": "currency",
+              "pattern": "^[A-Z]{3}$"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "flexi_rate",
+        "name": "DeliveryCalculatorFlexiRatePreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "first_item": {
+              "type": "string",
+              "format": "money",
+              "pattern": "^-?\\d+(\\.\\d+)?$",
+              "default": "0"
+            },
+            "additional_item": {
+              "type": "string",
+              "format": "money",
+              "pattern": "^-?\\d+(\\.\\d+)?$",
+              "default": "0"
+            },
+            "max_items": {
+              "type": "integer",
+              "default": 0
+            },
+            "currency": {
+              "type": "string",
+              "format": "currency",
+              "pattern": "^[A-Z]{3}$"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "per_item",
+        "name": "DeliveryCalculatorPerItemPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "amounts": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "format": "currency",
+                "pattern": "^[A-Z]{3}$"
+              },
+              "additionalProperties": {
+                "type": "string",
+                "format": "money",
+                "pattern": "^-?\\d+(\\.\\d+)?$"
+              },
+              "default": {}
+            },
+            "amount": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "money",
+              "pattern": "^-?\\d+(\\.\\d+)?$",
+              "default": "0"
+            },
+            "currency": {
+              "type": "string",
+              "format": "currency",
+              "pattern": "^[A-Z]{3}$"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "price_sack",
+        "name": "DeliveryCalculatorPriceSackPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "minimal_amount": {
+              "type": "string",
+              "format": "money",
+              "pattern": "^-?\\d+(\\.\\d+)?$",
+              "default": "0"
+            },
+            "normal_amount": {
+              "type": "string",
+              "format": "money",
+              "pattern": "^-?\\d+(\\.\\d+)?$",
+              "default": "0"
+            },
+            "discount_amount": {
+              "type": "string",
+              "format": "money",
+              "pattern": "^-?\\d+(\\.\\d+)?$",
+              "default": "0"
+            },
+            "currency": {
+              "type": "string",
+              "format": "currency",
+              "pattern": "^[A-Z]{3}$"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "DeliveryMethodRule",
+    "nested": false,
+    "seller": true,
+    "types": [
+      {
+        "type": "channel_rule",
+        "name": "DeliveryMethodRuleChannelRulePreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "channel_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "prefixed-id",
+                "pattern": "^ch_[A-Za-z0-9]+$",
+                "x-spree-prefix": "ch"
+              },
+              "default": []
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "company_rule",
+        "name": "DeliveryMethodRuleCompanyRulePreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "company_orders_only": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "excluded_products_rule",
+        "name": "DeliveryMethodRuleExcludedProductsRulePreferences",
+        "schema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "item_total_rule",
+        "name": "DeliveryMethodRuleItemTotalRulePreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "minimum_amount": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "money",
+              "pattern": "^-?\\d+(\\.\\d+)?$"
+            },
+            "maximum_amount": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "money",
+              "pattern": "^-?\\d+(\\.\\d+)?$"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "volume_rule",
+        "name": "DeliveryMethodRuleVolumeRulePreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "minimum_volume": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^-?\\d+(\\.\\d+)?$"
+            },
+            "maximum_volume": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^-?\\d+(\\.\\d+)?$"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "weight_rule",
+        "name": "DeliveryMethodRuleWeightRulePreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "minimum_weight": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^-?\\d+(\\.\\d+)?$"
+            },
+            "maximum_weight": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^-?\\d+(\\.\\d+)?$"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "Integration",
+    "nested": false,
+    "seller": false,
+    "types": []
+  },
+  {
+    "name": "OrderRoutingRule",
+    "nested": false,
+    "seller": false,
+    "types": [
+      {
+        "type": "default_location",
+        "name": "OrderRoutingRuleDefaultLocationPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "minimize_splits",
+        "name": "OrderRoutingRuleMinimizeSplitsPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "preferred_location",
+        "name": "OrderRoutingRulePreferredLocationPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "PaymentMethod",
+    "nested": false,
+    "seller": false,
+    "types": [
+      {
+        "type": "bogus",
+        "name": "PaymentMethodBogusPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "dummy_key": {
+              "type": "string",
+              "default": "PUBLICKEY123"
+            },
+            "dummy_secret_key": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-spree-secret": true
+            },
+            "requested_mode": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "check",
+        "name": "PaymentMethodCheckPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "custom_payment_source_method",
+        "name": "PaymentMethodCustomPaymentSourceMethodPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "store_credit",
+        "name": "PaymentMethodStoreCreditPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "PaymentMethodRule",
+    "nested": false,
+    "seller": false,
+    "types": [
+      {
+        "type": "channel_rule",
+        "name": "PaymentMethodRuleChannelRulePreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "channel_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "prefixed-id",
+                "pattern": "^ch_[A-Za-z0-9]+$",
+                "x-spree-prefix": "ch"
+              },
+              "default": []
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "company_rule",
+        "name": "PaymentMethodRuleCompanyRulePreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "company_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "prefixed-id",
+                "pattern": "^comp_[A-Za-z0-9]+$",
+                "x-spree-prefix": "comp"
+              },
+              "default": []
+            },
+            "company_orders_only": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "customer_group_rule",
+        "name": "PaymentMethodRuleCustomerGroupRulePreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "customer_group_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "prefixed-id",
+                "pattern": "^cg_[A-Za-z0-9]+$",
+                "x-spree-prefix": "cg"
+              },
+              "default": []
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "market_rule",
+        "name": "PaymentMethodRuleMarketRulePreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "market_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "prefixed-id",
+                "pattern": "^mkt_[A-Za-z0-9]+$",
+                "x-spree-prefix": "mkt"
+              },
+              "default": []
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "order_total_rule",
+        "name": "PaymentMethodRuleOrderTotalRulePreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "min_totals": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "format": "currency",
+                "pattern": "^[A-Z]{3}$"
+              },
+              "additionalProperties": {
+                "type": "string",
+                "format": "money",
+                "pattern": "^-?\\d+(\\.\\d+)?$"
+              },
+              "default": {}
+            },
+            "max_totals": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "format": "currency",
+                "pattern": "^[A-Z]{3}$"
+              },
+              "additionalProperties": {
+                "type": "string",
+                "format": "money",
+                "pattern": "^-?\\d+(\\.\\d+)?$"
+              },
+              "default": {}
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "PriceRule",
+    "nested": false,
+    "seller": false,
+    "types": [
+      {
+        "type": "channel_rule",
+        "name": "PriceRuleChannelRulePreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "channel_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "prefixed-id",
+                "pattern": "^ch_[A-Za-z0-9]+$",
+                "x-spree-prefix": "ch"
+              },
+              "default": []
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "customer_group_rule",
+        "name": "PriceRuleCustomerGroupRulePreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "customer_group_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "prefixed-id",
+                "pattern": "^cg_[A-Za-z0-9]+$",
+                "x-spree-prefix": "cg"
+              },
+              "default": []
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "market_rule",
+        "name": "PriceRuleMarketRulePreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "market_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "prefixed-id",
+                "pattern": "^mkt_[A-Za-z0-9]+$",
+                "x-spree-prefix": "mkt"
+              },
+              "default": []
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "user_rule",
+        "name": "PriceRuleUserRulePreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "user_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "prefixed-id",
+                "pattern": "^cust_[A-Za-z0-9]+$",
+                "x-spree-prefix": "cust"
+              },
+              "default": []
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "volume_rule",
+        "name": "PriceRuleVolumeRulePreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "min_quantity": {
+              "type": "integer",
+              "default": 1
+            },
+            "max_quantity": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "PromotionCalculator",
+    "nested": true,
+    "seller": false,
+    "types": [
+      {
+        "type": "flat_percent_item_total",
+        "name": "PromotionCalculatorFlatPercentItemTotalPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "flat_percent": {
+              "type": "string",
+              "pattern": "^-?\\d+(\\.\\d+)?$",
+              "default": "0"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "flat_rate",
+        "name": "PromotionCalculatorFlatRatePreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "amount": {
+              "type": "string",
+              "format": "money",
+              "pattern": "^-?\\d+(\\.\\d+)?$",
+              "default": "0"
+            },
+            "currency": {
+              "type": "string",
+              "format": "currency",
+              "pattern": "^[A-Z]{3}$"
+            },
+            "apply_only_on_full_priced_items": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "flexi_rate",
+        "name": "PromotionCalculatorFlexiRatePreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "first_item": {
+              "type": "string",
+              "format": "money",
+              "pattern": "^-?\\d+(\\.\\d+)?$",
+              "default": "0"
+            },
+            "additional_item": {
+              "type": "string",
+              "format": "money",
+              "pattern": "^-?\\d+(\\.\\d+)?$",
+              "default": "0"
+            },
+            "max_items": {
+              "type": "integer",
+              "default": 0
+            },
+            "currency": {
+              "type": "string",
+              "format": "currency",
+              "pattern": "^[A-Z]{3}$"
+            },
+            "apply_only_on_full_priced_items": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "percent_on_line_item",
+        "name": "PromotionCalculatorPercentOnLineItemPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "percent": {
+              "type": "string",
+              "pattern": "^-?\\d+(\\.\\d+)?$",
+              "default": "0"
+            },
+            "apply_only_on_full_priced_items": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "tiered_flat_rate",
+        "name": "PromotionCalculatorTieredFlatRatePreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "tiers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "threshold": {
+                    "type": "string",
+                    "format": "money",
+                    "pattern": "^-?\\d+(\\.\\d+)?$"
+                  },
+                  "value": {
+                    "type": "string",
+                    "pattern": "^-?\\d+(\\.\\d+)?$"
+                  }
+                },
+                "required": [
+                  "threshold",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              "default": []
+            },
+            "base_amount": {
+              "type": "string",
+              "format": "money",
+              "pattern": "^-?\\d+(\\.\\d+)?$",
+              "default": "0"
+            },
+            "currency": {
+              "type": "string",
+              "format": "currency",
+              "pattern": "^[A-Z]{3}$"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "tiered_percent",
+        "name": "PromotionCalculatorTieredPercentPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "tiers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "threshold": {
+                    "type": "string",
+                    "format": "money",
+                    "pattern": "^-?\\d+(\\.\\d+)?$"
+                  },
+                  "value": {
+                    "type": "string",
+                    "pattern": "^-?\\d+(\\.\\d+)?$"
+                  }
+                },
+                "required": [
+                  "threshold",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              "default": []
+            },
+            "base_percent": {
+              "type": "string",
+              "pattern": "^-?\\d+(\\.\\d+)?$",
+              "default": "0"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "PromotionRule",
+    "nested": false,
+    "seller": false,
+    "types": [
+      {
+        "type": "category",
+        "name": "PromotionRuleCategoryPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "match_policy": {
+              "type": "string",
+              "enum": [
+                "any",
+                "all",
+                "none"
+              ],
+              "default": "any"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "channel",
+        "name": "PromotionRuleChannelPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "channel_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "prefixed-id",
+                "pattern": "^ch_[A-Za-z0-9]+$",
+                "x-spree-prefix": "ch"
+              },
+              "default": []
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "collection",
+        "name": "PromotionRuleCollectionPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "match_policy": {
+              "type": "string",
+              "enum": [
+                "any",
+                "all",
+                "none"
+              ],
+              "default": "any"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "country",
+        "name": "PromotionRuleCountryPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "country_codes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "iso-country",
+                "pattern": "^[A-Z]{2}$"
+              },
+              "default": []
+            },
+            "country_id": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "country_code": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "iso-country",
+              "pattern": "^[A-Z]{2}$"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "currency",
+        "name": "PromotionRuleCurrencyPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "currency": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "currency",
+              "pattern": "^[A-Z]{3}$"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "customer",
+        "name": "PromotionRuleCustomerPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "customer_group",
+        "name": "PromotionRuleCustomerGroupPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "customer_group_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "prefixed-id",
+                "pattern": "^cg_[A-Za-z0-9]+$",
+                "x-spree-prefix": "cg"
+              },
+              "default": []
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "customer_logged_in",
+        "name": "PromotionRuleCustomerLoggedInPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "first_order",
+        "name": "PromotionRuleFirstOrderPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "item_total",
+        "name": "PromotionRuleItemTotalPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "amount_min": {
+              "type": "string",
+              "format": "money",
+              "pattern": "^-?\\d+(\\.\\d+)?$",
+              "default": "100"
+            },
+            "operator_min": {
+              "type": "string",
+              "default": ">"
+            },
+            "amount_max": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "money",
+              "pattern": "^-?\\d+(\\.\\d+)?$"
+            },
+            "operator_max": {
+              "type": "string",
+              "default": "<"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "market",
+        "name": "PromotionRuleMarketPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "market_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "prefixed-id",
+                "pattern": "^mkt_[A-Za-z0-9]+$",
+                "x-spree-prefix": "mkt"
+              },
+              "default": []
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "one_use_per_user",
+        "name": "PromotionRuleOneUsePerUserPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "option_value",
+        "name": "PromotionRuleOptionValuePreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "match_policy": {
+              "type": "string",
+              "enum": [
+                "any"
+              ],
+              "default": "any"
+            },
+            "eligible_values": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "prefixed-id",
+                "pattern": "^optval_[A-Za-z0-9]+$",
+                "x-spree-prefix": "optval"
+              },
+              "default": []
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "product",
+        "name": "PromotionRuleProductPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "match_policy": {
+              "type": "string",
+              "enum": [
+                "any",
+                "all",
+                "none"
+              ],
+              "default": "any"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "tag",
+        "name": "PromotionRuleTagPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "default": []
+            },
+            "match_policy": {
+              "type": "string",
+              "enum": [
+                "any",
+                "all",
+                "none"
+              ],
+              "default": "any"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "SellerRequirement",
+    "nested": false,
+    "seller": false,
+    "types": [
+      {
+        "type": "accept_terms",
+        "name": "SellerRequirementAcceptTermsPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "terms_body": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-spree-widget": "textarea"
+            },
+            "terms_effective_from": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            },
+            "terms_url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "attestation",
+        "name": "SellerRequirementAttestationPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "billing_address",
+        "name": "SellerRequirementBillingAddressPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "complete_profile",
+        "name": "SellerRequirementCompleteProfilePreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "require_about": {
+              "type": "boolean",
+              "default": true
+            },
+            "require_logo": {
+              "type": "boolean",
+              "default": true
+            },
+            "require_cover_photo": {
+              "type": "boolean",
+              "default": false
+            },
+            "require_contact_email": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "delivery_method",
+        "name": "SellerRequirementDeliveryMethodPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "document",
+        "name": "SellerRequirementDocumentPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "minimum_products",
+        "name": "SellerRequirementMinimumProductsPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "minimum_count": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "operator_review",
+        "name": "SellerRequirementOperatorReviewPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "package_type",
+        "name": "SellerRequirementPackageTypePreferences",
+        "schema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "payout_account",
+        "name": "SellerRequirementPayoutAccountPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "policy",
+        "name": "SellerRequirementPolicyPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "required_custom_fields",
+        "name": "SellerRequirementRequiredCustomFieldsPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "type": "returns_address",
+        "name": "SellerRequirementReturnsAddressPreferences",
+        "schema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      }
+    ]
+  }
+]
