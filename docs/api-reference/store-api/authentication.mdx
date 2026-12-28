@@ -195,7 +195,7 @@ curl -X PATCH 'http://localhost:3000/api/v3/store/carts/cart_xxx/associate' \
 
 ## OAuth Token (Connected Application)
 
-A customer can [connect an application](/developer/sdk/store/account), such as a shopping agent, to their account. The application then calls the Store API for them. It sends its OAuth access token where a customer's JWT would go, together with the publishable API key:
+A customer can [connect an application](/developer/sdk/store/account), such as a shopping agent, to their account. The application never calls the Store API itself, and never needs the publishable API key. It sends its OAuth access token to the storefront's `/mcp` address. The storefront's server then calls the Store API, with that token where a customer's JWT would go and its own publishable API key:
 
 <Tabs>
   <Tab title="SDK">
@@ -240,4 +240,4 @@ Every other endpoint refuses the token, whatever its scopes. The customer's prof
 | API Key | `X-Spree-Api-Key: pk_xxx` | All requests (required) |
 | JWT Token | `Authorization: Bearer <token>` | Authenticated customer actions |
 | Order Token | `X-Spree-Token: <token>` | Guest cart and checkout |
-| OAuth Token | `Authorization: Bearer <token>` | An application acting for a customer |
+| OAuth Token | `Authorization: Bearer <token>` | The storefront's server, passing on a request from an application the customer connected |
