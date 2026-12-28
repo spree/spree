@@ -66,5 +66,38 @@ module Spree
     it 'calculates totals for content_items' do
       expect(subject.send(:total, package.contents)).to eq 40.00
     end
+
+    # A delivery price is something the customer pays. Below zero it would
+    # be taken off the goods instead.
+    describe 'amounts below zero' do
+      {
+        Calculator::Shipping::FlatRate => { amount: -1 },
+        Calculator::Shipping::PerItem => { amount: -1 },
+        Calculator::Shipping::FlexiRate => { additional_item: -1 },
+        Calculator::Shipping::PriceSack => { discount_amount: -1 },
+        Calculator::Shipping::FlatPercentItemTotal => { flat_percent: -1 },
+        Calculator::Shipping::DigitalDelivery => { amount: -1 }
+      }.each do |calculator_class, preferences|
+        it "are refused by #{calculator_class.api_type}" do
+          calculator = calculator_class.new(preferences: preferences)
+
+          expect(calculator).not_to be_valid
+          expect(calculator.errors.of_kind?(:"preferred_#{preferences.keys.first}", :greater_than_or_equal_to)).to be(true)
+        end
+      end
+
+      it 'are refused for any one currency of a flat rate' do
+        calculator = Calculator::Shipping::FlatRate.new(preferred_amounts: { 'USD' => '5', 'EUR' => '-5' })
+
+        expect(calculator).not_to be_valid
+      end
+
+      it 'keep a delivery method from being saved' do
+        delivery_method = create_delivery_method(name: 'UPS Ground 1')
+        delivery_method.calculator.preferred_amount = -1
+
+        expect(delivery_method.save).to be(false)
+      end
+    end
   end
 end
