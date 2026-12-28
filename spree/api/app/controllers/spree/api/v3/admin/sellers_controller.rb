@@ -258,6 +258,10 @@ module Spree
 
             render_missing_permission('write_settings')
           end
+
+          def authorize_upsert!
+            authorize_returns_address!
+          end
         end
       end
     end

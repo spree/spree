@@ -394,8 +394,9 @@ module Spree
             # update runs under with_order_lock, which reads @order — normally
             # set by set_resource, which the create path never runs.
             @order = @resource
-            # The upsert runs before this controller's own before_actions, so
-            # the customer check would otherwise never see the matched order.
+          end
+
+          def authorize_upsert!
             require_customer_read_permission!
           end
 

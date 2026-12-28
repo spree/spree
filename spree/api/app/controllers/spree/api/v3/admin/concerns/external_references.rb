@@ -82,18 +82,30 @@ module Spree
             # +normalize_upsert_params!+ is where such a controller reconciles
             # them, and where one prepares state its update path expects; the
             # default is a no-op.
+            #
+            # This runs before the before_actions a controller declares
+            # itself, and rendering here ends the request before they would
+            # run. A controller that checks a permission in one of them
+            # repeats the check in +authorize_upsert!+.
             def update_instead_when_external_id_known
               existing = find_by_external_reference_params
               return if existing.blank?
 
               @resource = existing
               authorize_resource!(@resource, :update)
-              # This runs before a nested controller's own parent check, and
-              # rendering here ends the request before it would run.
               authorize_parent!(@parent) if @parent.present?
+              authorize_upsert!
+              return if performed?
+
               normalize_upsert_params!
               update
             end
+
+            # Refuses an upsert this caller may not make, by rendering or
+            # raising, with +@resource+ set to the record it would update.
+            # A no-op unless the controller guards its create or update with
+            # a before_action of its own.
+            def authorize_upsert!; end
 
             # Rewrites create-shaped keys into the ones this controller's
             # +update+ accepts. A no-op unless the two actions disagree.
