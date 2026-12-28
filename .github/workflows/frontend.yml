@@ -52,6 +52,9 @@ jobs:
       - name: Check lockfile has no duplicate packages
         run: pnpm dedupe --check
 
+      - name: Typecheck and test the repository scripts
+        run: pnpm check:scripts
+
       # Changesets copies a changeset's text into every package it names.
       - name: Check each changeset names one package
         run: pnpm changeset:check

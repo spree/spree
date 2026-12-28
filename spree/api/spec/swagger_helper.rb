@@ -166,7 +166,7 @@ RSpec.configure do |config|
       externalDocs: { description: 'Guides and concepts', url: 'https://spreecommerce.org/docs/api-reference/admin-api/introduction' },
       # Descriptions for the sidebar groups. Order doesn't matter: the
       # rswag:specs:swaggerize task sorts groups alphabetically, Authentication
-      # first (Spree::Api::OpenAPI::PathSorter).
+      # first (scripts/openapi/sort-paths.mts).
       tags: [
         { name: 'Authentication', description: 'Admin user login, logout, token refresh, and current user profile' },
         { name: 'Allowed Origins', description: 'CORS allowlist for storefront and admin client origins' },

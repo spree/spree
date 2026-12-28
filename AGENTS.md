@@ -57,6 +57,10 @@ pnpm wt:template         # rebuild the template DB after schema-changing pulls
 - **Never stop dev servers that are already running** unless they are broken.
 - **Cloud sessions** (`CLAUDE_CODE_REMOTE=true`) have no worktrees or portless: start servers with `scripts/cloud/start.sh [rails|dashboard|seller|all]` and check UI changes with `node scripts/cloud/screenshot.mjs <url> <out.png> --login`.
 
+## Scripts
+
+New repository tooling is written in TypeScript: `scripts/**/*.mts`, run by Node directly (22.18 or later) with no build step. Scripts that must work before `pnpm install` import only Node's own modules. Tests sit beside them as `*.test.mts`; run `pnpm check:scripts` after a change.
+
 ## General rules
 
 - Write to humans in plain, precise English — no jargon or abbreviations, short sentences, lists over walls of text.
