@@ -39,6 +39,15 @@ describe('translated', () => {
     expect(translated(row, 'de')).toEqual(row)
   })
 
+  it('falls back to a default language that is itself a translation', () => {
+    const renamed = {
+      ...row,
+      translations: [...row.translations, { locale: 'en', name: 'Desk lamp', createdAt: at }],
+    }
+    expect(translated(translated(renamed, 'en'), 'de').name).toBe('Desk lamp')
+    expect(translated(translated(renamed, 'en'), 'pt').name).toBe('Lâmpada')
+  })
+
   it('changes nothing but the text', () => {
     expect(translated(row, 'pt').createdAt).toBe(row.createdAt)
     expect(row.name).toBe('Lamp')

@@ -10,6 +10,9 @@ const NOT_TEXT = new Set(['id', 'locale', 'createdAt', 'updatedAt', 'deletedAt']
  * without a translation stays in the store's default language, which is what the
  * record itself holds, so call it for the other languages only. A regional locale
  * such as `pt-BR` falls back to `pt` first. Load the record with `translations`.
+ *
+ * With `SPREE_ALWAYS_USE_TRANSLATIONS`, a product's default language is a translation
+ * as well, so apply it first: `translated(translated(product, 'en'), 'pl')`.
  */
 export function translated<Row extends { translations: Translation[] }>(
   row: Row,

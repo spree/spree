@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm'
+import { and, eq, notLike, sql } from 'drizzle-orm'
 import { bigint, QueryBuilder, snakeCase, timestamp, varchar } from 'drizzle-orm/pg-core'
 import { polymorphicId, prefixedId, typeName } from '../columns'
 
@@ -70,4 +70,6 @@ export const files = new QueryBuilder()
   })
   .from(attachments)
   .innerJoin(blobs, eq(blobs.id, attachments.blobId))
+  // The thumbnails and previews Rails makes of a file are attached to its own records.
+  .where(notLike(attachments.recordType, 'ActiveStorage::%'))
   .as('files')

@@ -62,6 +62,20 @@ describe('connectionConfig', () => {
     expect(new URL(connectionString as string).searchParams.get('uselibpqcompat')).toBe(compatible)
   })
 
+  it.each([
+    ['sslmode=verify-full&sslrootcert=system', 'verify-full'],
+    ['sslrootcert=system', 'verify-full'],
+    ['sslmode=allow', null],
+  ])('turns %s, which pg cannot open, into what it means to Rails', (parameters, mode) => {
+    const { connectionString } = connectionConfig({
+      DATABASE_URL: `postgres://db/shop?${parameters}`,
+    })
+    const { searchParams } = new URL(connectionString as string)
+
+    expect(searchParams.get('sslmode')).toBe(mode)
+    expect(searchParams.has('sslrootcert')).toBe(false)
+  })
+
   it('leaves the password out of the error for a malformed DATABASE_URL', () => {
     let error: unknown
     try {

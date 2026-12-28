@@ -151,6 +151,13 @@ module TypescriptModels
       attach(@completed_cart, :po_document, 'order 100.pdf', 'application/pdf')
       ActiveStorage::Attachment.insert!({ name: 'po_document', record_type: 'Spree::Order', record_id: @order.id,
                                           blob_id: @completed_cart.reload.po_document.blob.id, created_at: Time.current })
+      build_thumbnail
+    end
+
+    # As Rails stores one it made of an image; `files` leaves it out.
+    def build_thumbnail
+      thumbnail = @product_media.reload.attachment.blob.variant_records.create!(variation_digest: SecureRandom.hex)
+      attach(thumbnail, :image, "thumbnail-#{token}.webp", 'image/webp')
     end
 
     # Only the rows matter here, so no bytes are stored.

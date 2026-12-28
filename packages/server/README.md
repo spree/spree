@@ -38,7 +38,7 @@ await db.$client.end()
 
 The connection uses the variables your Spree server uses: `DATABASE_URL`, or `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_USERNAME` and `DATABASE_NAME`. It opens two connections at most; pass `max` to change that.
 
-The Node.js driver does not try an encrypted connection by itself, as Rails does. If your database requires one, add `?sslmode=require` to `DATABASE_URL`; Rails accepts it too. `sslmode=prefer` works like `require` here. As in Rails, neither checks the server's certificate; across a network you do not control, use `sslmode=verify-full`.
+The Node.js driver does not try an encrypted connection by itself, as Rails does. If your database requires one, add `?sslmode=require` to `DATABASE_URL`; Rails accepts it too. `sslmode=prefer` works like `require` here, and `sslmode=allow` connects without encryption. As in Rails, none of the three checks the server's certificate; across a network you do not control, use `sslmode=verify-full`.
 
 Connect to PostgreSQL directly. A connection pooler such as PgBouncer does not pass on the read-only setting, so a connection through one is refused.
 
@@ -127,6 +127,8 @@ product && translated(product, 'pl').name
 ```
 
 It works for every record with `translations`, custom fields included. Call it only for languages other than the default one.
+
+If your Spree server sets `SPREE_ALWAYS_USE_TRANSLATIONS`, a product keeps its default text in `translations` too, and `product.name` may be out of date. Apply the default language first, then the other one: `translated(translated(product, 'en'), 'pl')`.
 
 ## Files
 

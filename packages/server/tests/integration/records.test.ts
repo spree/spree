@@ -331,6 +331,13 @@ it('filters files, and records by their files', async () => {
   expect(file).toMatchObject({ slot: 'po_document', resourceId: expect.stringMatching(/^or_/) })
 })
 
+it('leaves out the thumbnails Rails makes of an image', async () => {
+  const names = (await db.query.files.findMany()).map(({ filename }) => filename)
+
+  expect(names).toContain('lamp.png')
+  expect(names.filter((name) => name.startsWith('thumbnail-'))).toEqual([])
+})
+
 it('finds a record by its metadata', async () => {
   const products = await db.query.products.findMany({
     where: { RAW: ({ metadata }) => sql`${metadata} -> 'nested' -> 'list' ->> 1 = 'two'` },
