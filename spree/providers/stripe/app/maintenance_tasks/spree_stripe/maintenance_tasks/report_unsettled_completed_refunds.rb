@@ -1,8 +1,9 @@
 module SpreeStripe
   module MaintenanceTasks
     # Lists refunds Spree holds as completed that Stripe reports as failed,
-    # canceled or still pending. Before 6.2 a refund Stripe answered as pending
-    # was saved as completed, and nothing changed it when Stripe failed it.
+    # canceled, still pending or waiting for action. Before 6.2 a refund Stripe
+    # answered as pending was saved as completed, and nothing changed it when
+    # Stripe failed it.
     #
     # Reads only: it changes no record and sends Stripe nothing but list
     # requests, so the merchant decides what to do with each refund it names.
@@ -10,7 +11,7 @@ module SpreeStripe
     # One refused key, such as a rotated one, is reported and does not stop the
     # other gateways.
     class ReportUnsettledCompletedRefunds < Spree::MaintenanceTask
-      UNSETTLED_STATUSES = %w[failed canceled pending].freeze
+      UNSETTLED_STATUSES = %w[failed canceled pending requires_action].freeze
       PAGE_SIZE = 100
       # Stripe creates a refund just before Spree saves it, and the two clocks
       # can differ, so the listing starts a little before the oldest refund.
@@ -26,8 +27,15 @@ module SpreeStripe
         return if oldest.nil?
         return tally(:no_secret_key) if gateway.preferred_secret_key.blank?
 
-        tally(:refunds_checked, refunds.count)
-        each_stripe_page(gateway, created_since: oldest - CLOCK_MARGIN) { |stripe_refunds| report_unsettled(refunds, stripe_refunds) }
+        refunds_count = refunds.count
+        tally(:refunds_checked, refunds_count)
+        found = 0
+        each_stripe_page(gateway, created_since: oldest - CLOCK_MARGIN) do |stripe_refunds|
+          found += refunds.where(transaction_id: stripe_refunds.map(&:id)).count
+          report_unsettled(refunds, stripe_refunds)
+        end
+        # Made under another Stripe account or key, so this one cannot see them.
+        tally(:not_found_at_stripe, refunds_count - found) if found < refunds_count
       rescue Stripe::StripeError => e
         Rails.error.report(e, handled: true, context: { payment_method_id: gateway.id }, source: 'spree_stripe')
         tally(:failed_to_check)

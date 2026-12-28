@@ -74,6 +74,20 @@ RSpec.describe SpreeStripe::MaintenanceTasks::ReportUnsettledCompletedRefunds do
     expect(task.tallies).to eq('refunds_checked' => 1, 'stripe_pending' => 1)
   end
 
+  it 'names a completed refund waiting for action at Stripe' do
+    answer(stripe_page(stripe_refund('re_1', 'requires_action')))
+    task.process(gateway)
+
+    expect(task.tallies).to eq('refunds_checked' => 1, 'stripe_requires_action' => 1)
+  end
+
+  it 'counts completed refunds Stripe does not list' do
+    answer(stripe_page(stripe_refund('re_other', 'failed')))
+    task.process(gateway)
+
+    expect(task.tallies).to eq('refunds_checked' => 1, 'not_found_at_stripe' => 1)
+  end
+
   it 'leaves out refunds Spree already holds as requested or failed' do
     refund.update_columns(status: 'failed')
     expect(Stripe::Refund).not_to receive(:list)

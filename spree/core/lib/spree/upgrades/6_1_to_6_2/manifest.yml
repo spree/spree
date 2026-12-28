@@ -107,8 +107,11 @@ steps:
       completed, and it stayed completed when Stripe later failed or canceled
       it. This step lists Stripe's refunds since the oldest completed one and
       names each refund completed in Spree that Stripe reports as failed,
-      canceled or still pending: its id, order number, Stripe refund id and
-      amount. Counts are stripe_failed, stripe_canceled and stripe_pending.
+      canceled, still pending or waiting for action: its id, order number,
+      Stripe refund id and amount. Counts are stripe_failed, stripe_canceled,
+      stripe_pending and stripe_requires_action. A completed refund Stripe
+      does not list, for example one made with another Stripe account, is
+      counted as not_found_at_stripe.
 
       It changes nothing, in Spree or in Stripe: decide what to do with each
       refund it names. Run from the command line, it prints the list; run
