@@ -27,6 +27,21 @@ RSpec.describe Spree::AgentTools::GetResource do
     expect(result.dig(:record, 'id')).to eq(order.prefixed_id)
   end
 
+  # The tool's description said "line items" and agents sent the list as one
+  # string; both were refused until the agent gave up.
+  it "expands an order's items and payments sent as one comma-separated string" do
+    result = tool.call(resource: 'orders', id: order.number, expand: ['items, payments'])
+
+    expect(result[:record]).to include('items', 'payments')
+  end
+
+  it 'names the expandable associations when one is unknown' do
+    result = tool.call(resource: 'orders', id: order.number, expand: ['line_items'])
+
+    expect(result[:error]).to include('line_items')
+    expect(result[:expandable]).to include('items', 'payments')
+  end
+
   it "fetches an order's change with the order's number as parent" do
     change = Spree::OrderChange.create!(order: order, status: 'requested', requested_at: Time.current)
     line_item = order.line_items.first
