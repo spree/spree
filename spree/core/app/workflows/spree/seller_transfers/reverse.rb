@@ -260,32 +260,27 @@ module Spree
       def execute_reversal
         return unless reversal.reload.pending?
 
-        asked = reversal.provider
         reversal.payout_provider_instance.reverse!(reversal)
-        wait_for_provider_named_since(asked)
       rescue Spree::Core::AmbiguousGatewayError => e
         # Whether the clawback happened is the provider's to say. Recorded as
         # such rather than as a refusal, so an operator reconciling knows which
         # rows are questions and which are simply owed.
-        reversal.update!(status: 'unresolved')
+        record_while_waiting('unresolved')
         Rails.error.report(e, handled: true, context: { seller_transfer_id: reversal.id }, source: 'spree.core')
         failure(reversal, e.message)
       rescue StandardError => e
-        # Left retryable: `ExecutePendingJob` asks the provider again. A row
-        # that job finished while this call failed keeps what it recorded.
-        Spree::SellerTransfer.where(id: reversal.id, status: 'pending').update_all(status: 'processing', updated_at: Time.current)
-        reversal.reload
+        # Left retryable: `ExecutePendingJob` asks the provider again.
+        record_while_waiting('processing')
         Rails.error.report(e, handled: true, context: { seller_transfer_id: reversal.id }, source: 'spree.core')
         failure(reversal, e.message)
       end
 
-      # The same change can land while the provider answers. The one the
-      # row names by then was never asked, so the reversal waits for it,
-      # whatever the earlier one recorded.
-      def wait_for_provider_named_since(asked)
-        renamed = Spree::SellerTransfer.where(id: reversal.id, payout_id: nil).where.not(provider: asked).
-                  update_all(status: 'pending', updated_at: Time.current)
-        reversal.reload if renamed.positive?
+      # Only on a row still waiting. The job that sends the earning can
+      # finish the reversal while this call is out, and what it recorded
+      # then is the answer.
+      def record_while_waiting(status)
+        Spree::SellerTransfer.retryable.where(id: reversal.id).update_all(status: status, updated_at: Time.current)
+        reversal.reload
       end
     end
   end

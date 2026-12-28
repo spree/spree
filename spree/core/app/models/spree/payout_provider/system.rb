@@ -27,9 +27,15 @@ module Spree
 
       # The ledger row is the whole reversal. Nothing was ever sent, so
       # nothing has to come back.
+      #
+      # Written only while the row still names this provider. An earning
+      # nobody had sent can be given to a provider that does move money, and
+      # its reversals go with it: from then on they are that provider's to
+      # finish, whatever it has recorded since.
       def reverse!(seller_transfer)
-        seller_transfer.update!(status: 'completed')
-        seller_transfer
+        Spree::SellerTransfer.where(id: seller_transfer.id, provider: self.class.provider_key).
+          update_all(status: 'completed', updated_at: Time.current)
+        seller_transfer.reload
       end
     end
   end

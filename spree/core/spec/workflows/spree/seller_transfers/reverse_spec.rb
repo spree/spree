@@ -540,13 +540,25 @@ RSpec.describe Spree::SellerTransfers::Reverse do
       expect(described_class.call(order: order, amount: 30).value).to be_pending
     end
 
-    it 'returns it to waiting when the change lands while the earlier provider answers' do
+    it 'leaves it waiting when the change lands while the earlier provider answers' do
       allow_any_instance_of(Spree::PayoutProvider::System).to receive(:reverse!).and_wrap_original do |original, row|
         give_to_sender
         original.call(row)
       end
 
       expect(described_class.call(order: order, amount: 30).value).to be_pending
+    end
+
+    %w[completed unresolved].each do |recorded|
+      it "keeps a reversal the new provider left #{recorded} before the earlier one answered" do
+        allow_any_instance_of(Spree::PayoutProvider::System).to receive(:reverse!).and_wrap_original do |original, row|
+          give_to_sender
+          Spree::SellerTransfer.where(id: row.id).update_all(status: recorded)
+          original.call(row)
+        end
+
+        expect(described_class.call(order: order, amount: 30).value.status).to eq(recorded)
+      end
     end
 
     it 'asks nobody about a reversal the sending job has already finished' do
@@ -558,13 +570,18 @@ RSpec.describe Spree::SellerTransfers::Reverse do
       described_class.call(order: order, amount: 30)
     end
 
-    it 'keeps what the sending job recorded while the provider was failing' do
-      allow_any_instance_of(Spree::PayoutProvider::System).to receive(:reverse!) do |_provider, row|
-        Spree::SellerTransfer.where(id: row.id).update_all(status: 'completed')
-        raise StandardError, 'gateway down'
-      end
+    {
+      'was failing' => StandardError,
+      'could not say what happened' => Spree::Core::AmbiguousGatewayError
+    }.each do |answer, error|
+      it "keeps what the sending job recorded while the provider #{answer}" do
+        allow_any_instance_of(Spree::PayoutProvider::System).to receive(:reverse!) do |_provider, row|
+          Spree::SellerTransfer.where(id: row.id).update_all(status: 'completed')
+          raise error, 'gateway down'
+        end
 
-      expect(described_class.call(order: order, amount: 30).value).to be_completed
+        expect(described_class.call(order: order, amount: 30).value).to be_completed
+      end
     end
   end
 
