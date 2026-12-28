@@ -757,21 +757,23 @@ describe('what a checkout is missing', () => {
     })
   })
 
-  it.each(['po_number_required', 'custom_field_required', 'something_an_extension_asks'])(
-    'sends the buyer to the store for %s',
-    async (code) => {
-      const { call } = setup({
-        'GET /carts/cart_abc': cartJson({
-          requirements: [requirement('email_required'), requirement(code)],
-        }),
-      })
+  it.each([
+    'po_number_required',
+    'custom_field_required',
+    'something_an_extension_asks',
+    'constructor',
+  ])('sends the buyer to the store for %s', async (code) => {
+    const { call } = setup({
+      'GET /carts/cart_abc': cartJson({
+        requirements: [requirement('email_required'), requirement(code)],
+      }),
+    })
 
-      expect(await call('get_checkout', { id: ID })).toMatchObject({
-        status: 'requires_escalation',
-        messages: [{ severity: 'recoverable' }, { code, severity: 'requires_buyer_input' }],
-      })
-    },
-  )
+    expect(await call('get_checkout', { id: ID })).toMatchObject({
+      status: 'requires_escalation',
+      messages: [{ severity: 'recoverable' }, { code, severity: 'requires_buyer_input' }],
+    })
+  })
 
   it('asks for no delivery option while there is none to choose', async () => {
     const { call, routes } = setup({

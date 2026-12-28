@@ -637,15 +637,17 @@ const DESTINATIONS = '$.fulfillment.methods[0].destinations'
 const GROUPS = '$.fulfillment.methods[0].groups'
 
 /** What the Store API still asks for that an agent can send, and where. Anything else is the buyer's. */
-const AGENT_CAN_SEND: Record<string, { code?: string; path: string }> = {
-  email_required: { path: '$.buyer.email' },
-  ship_address_required: { path: DESTINATIONS },
-  ship_address_outside_market: { code: 'address_undeliverable', path: `${DESTINATIONS}[0]` },
-  delivery_unavailable: { code: 'address_undeliverable', path: `${DESTINATIONS}[0]` },
-  delivery_method_required: { path: GROUPS },
-  not_available_in_market: { code: 'item_unavailable', path: '$.line_items' },
-  order_minimum_not_met: { path: '$.line_items' },
-}
+const AGENT_CAN_SEND = new Map<string, { code?: string; path: string }>(
+  Object.entries({
+    email_required: { path: '$.buyer.email' },
+    ship_address_required: { path: DESTINATIONS },
+    ship_address_outside_market: { code: 'address_undeliverable', path: `${DESTINATIONS}[0]` },
+    delivery_unavailable: { code: 'address_undeliverable', path: `${DESTINATIONS}[0]` },
+    delivery_method_required: { path: GROUPS },
+    not_available_in_market: { code: 'item_unavailable', path: '$.line_items' },
+    order_minimum_not_met: { path: '$.line_items' },
+  }),
+)
 
 function nextStep(
   json: Json,
@@ -683,7 +685,7 @@ function nextStep(
         return [stop('address_undeliverable', content, 'recoverable', `${DESTINATIONS}[0]`)]
       }
     }
-    const sendable = AGENT_CAN_SEND[code]
+    const sendable = AGENT_CAN_SEND.get(code)
     const content = String(requirement.message)
     return sendable
       ? [stop(sendable.code ?? code, content, 'recoverable', sendable.path)]
