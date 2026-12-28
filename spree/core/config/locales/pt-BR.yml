@@ -409,6 +409,7 @@ pt-BR:
         invalid_order_routing_strategy: não é uma estratégia de roteamento de pedidos registrada
         store_association_can_not_be_changed: A associação da loja não pode ser alterada
         text_filter_on_non_text: "%{filter}: %{predicate} compara texto, e %{attribute} não é texto. Use eq, not_eq, gt, gteq, lt, lteq ou in."
+        unknown_row_attribute: não é aceito pelo tipo %{type}
     export_mailer:
       export_done:
         message: Bom trabalho, sua exportação está pronta! Use o link abaixo para baixá-la.

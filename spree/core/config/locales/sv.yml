@@ -1116,6 +1116,7 @@ sv:
         unknown_custom_field_type: 'är inte en känd typ av anpassat fält (förväntade något av: %{types})'
         unknown_option_type: anger %{name}, som inte är en av marknadsplatsens tillvalstyper. Marknadsplatsen hanterar sina tillvalstyper
         unknown_option_value: anger %{value}, som inte är ett av värdena för %{option_type}. Marknadsplatsen hanterar sina tillvalsvärden
+        unknown_row_attribute: accepteras inte av typen %{type}
         unknown_row_type: "%{type} är inte en giltig typ av %{family} här (förväntade något av: %{types})"
         unknown_scopes: 'innehåller okända behörigheter: %{scopes}'
         unregistered_actor: är inte en registrerad aktörsklass

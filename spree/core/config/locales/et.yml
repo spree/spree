@@ -458,6 +458,7 @@ et:
         store_association_can_not_be_changed: Poe seost ei saa muuta
         store_is_already_set: Pood on juba määratud
         text_filter_on_non_text: "%{filter}: %{predicate} otsib teksti, aga %{attribute} ei ole tekst. Kasutage eq, not_eq, gt, gteq, lt, lteq või in."
+        unknown_row_attribute: tüüp %{type} seda ei aktsepteeri
     expired: Aegunud
     export_mailer:
       export_done:

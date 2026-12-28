@@ -586,6 +586,7 @@ ru:
         store_association_can_not_be_changed: Связь с магазином нельзя изменить
         store_is_already_set: Магазин уже назначен
         text_filter_on_non_text: "%{filter}: %{predicate} ищет по тексту, а %{attribute} не текст. Используйте eq, not_eq, gt, gteq, lt, lteq или in."
+        unknown_row_attribute: не принимается типом %{type}
     expired: Истёк
     export_mailer:
       export_done:

@@ -537,6 +537,7 @@ bg:
         store_association_can_not_be_changed: Връзката с магазина не може да бъде променена
         store_is_already_set: Магазинът вече е зададен
         text_filter_on_non_text: "%{filter}: %{predicate} търси в текст, а %{attribute} не е текст. Използвайте eq, not_eq, gt, gteq, lt, lteq или in."
+        unknown_row_attribute: не се приема от типа %{type}
     expired: Изтекло
     export_mailer:
       export_done:

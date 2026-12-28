@@ -582,6 +582,7 @@ fr:
         store_association_can_not_be_changed: L'association de boutique ne peut pas être modifiée
         store_is_already_set: La boutique est déjà définie
         text_filter_on_non_text: "%{filter} : %{predicate} recherche du texte, et %{attribute} n'est pas du texte. Utilisez eq, not_eq, gt, gteq, lt, lteq ou in."
+        unknown_row_attribute: n'est pas accepté par le type %{type}
     expired: Expiré
     export_mailer:
       export_done:

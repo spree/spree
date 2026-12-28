@@ -579,6 +579,7 @@ es:
         store_association_can_not_be_changed: La asociación con la tienda no se puede cambiar
         store_is_already_set: La tienda ya está establecida
         text_filter_on_non_text: "%{filter}: %{predicate} busca texto, y %{attribute} no es texto. Usa eq, not_eq, gt, gteq, lt, lteq o in."
+        unknown_row_attribute: no lo acepta el tipo %{type}
     expired: Caducado
     export_mailer:
       export_done:

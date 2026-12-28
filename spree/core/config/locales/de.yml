@@ -582,6 +582,7 @@ de:
         store_association_can_not_be_changed: Die Shop-Zuordnung kann nicht geändert werden
         store_is_already_set: Shop ist bereits festgelegt
         text_filter_on_non_text: "%{filter}: %{predicate} vergleicht Text, und %{attribute} ist kein Text. Verwenden Sie eq, not_eq, gt, gteq, lt, lteq oder in."
+        unknown_row_attribute: wird vom Typ %{type} nicht akzeptiert
     expired: Abgelaufen
     export_mailer:
       export_done:

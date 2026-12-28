@@ -499,6 +499,7 @@ fa:
         store_association_can_not_be_changed: ارتباط فروشگاه قابل تغییر نیست
         store_is_already_set: فروشگاه قبلاً تنظیم شده است
         text_filter_on_non_text: "%{filter}: %{predicate} متن را تطبیق می‌دهد و %{attribute} متن نیست. از eq، not_eq، gt، gteq، lt، lteq یا in استفاده کنید."
+        unknown_row_attribute: توسط نوع %{type} پذیرفته نمی‌شود
     expired: منقضی‌شده
     export_mailer:
       export_done:

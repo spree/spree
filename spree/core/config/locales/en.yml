@@ -1127,6 +1127,7 @@ en:
         unknown_custom_field_type: 'is not a known custom field type (expected one of: %{types})'
         unknown_option_type: names %{name}, which is not one of the marketplace's option types. The marketplace manages its option types
         unknown_option_value: names %{value}, which is not one of the values of %{option_type}. The marketplace manages its option values
+        unknown_row_attribute: is not accepted by the %{type} type
         unknown_row_type: "%{type} is not a %{family} offered here (expected one of: %{types})"
         unknown_scopes: 'contains unknown scopes: %{scopes}'
         unregistered_actor: is not a registered actor class

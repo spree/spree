@@ -234,6 +234,7 @@ es-CL:
         cannot_delete_default_channel: No se puede eliminar el canal predeterminado. Primero promueve otro canal como predeterminado.
         store_association_can_not_be_changed: La asociación de tienda no se puede cambiar
         text_filter_on_non_text: "%{filter}: %{predicate} busca texto, y %{attribute} no es texto. Usa eq, not_eq, gt, gteq, lt, lteq o in."
+        unknown_row_attribute: no lo acepta el tipo %{type}
     expired: Vencido
     export_mailer:
       greeting: Hola %{user_name},

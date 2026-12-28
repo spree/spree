@@ -525,6 +525,7 @@ ro:
         store_association_can_not_be_changed: Asocierea magazinului nu poate fi modificată
         store_is_already_set: Magazinul este deja setat
         text_filter_on_non_text: "%{filter}: %{predicate} compară text, iar %{attribute} nu este text. Folosiți eq, not_eq, gt, gteq, lt, lteq sau in."
+        unknown_row_attribute: nu este acceptat de tipul %{type}
     expired: Expirat
     export_mailer:
       export_done:
