@@ -36,7 +36,11 @@ module TypescriptModels
     private
 
     def models
-      @models ||= MODELS.map(&:constantize)
+      @models ||= begin
+        # A model that is not loaded yet would be missing from the polymorphic targets.
+        Rails.application.eager_load!
+        MODELS.map(&:constantize)
+      end
     end
 
     def table(model)
@@ -68,9 +72,17 @@ module TypescriptModels
 
       reflection = reflections.find { |candidate| candidate.foreign_key.to_s == column }
       return {} unless reflection
-      return { polymorphic: true } if reflection.polymorphic?
+      return { polymorphic: polymorphic_prefixes(model, reflection) } if reflection.polymorphic?
 
       { references: reflection.klass.try(:_prefix_id_prefix) }
+    end
+
+    # The types the association can point at, with the id prefix of each.
+    def polymorphic_prefixes(model, reflection)
+      targets = reverse_side(model, reflection, Spree::Base.descendants)
+      targets |= Spree.actor_classes.map(&:constantize) if model.try(:acted_by_associations)&.include?(reflection.name)
+
+      targets.to_h { |target| [Spree::Base.polymorphic_api_type(target.polymorphic_name), target._prefix_id_prefix] }.sort.to_h
     end
 
     def values(model, column)
@@ -113,9 +125,13 @@ module TypescriptModels
 
     # The covered models that declare the other side (`as: :viewable`).
     def polymorphic_targets(model, reflection)
-      models.select do |target|
+      reverse_side(model, reflection, models).map(&:table_name).sort
+    end
+
+    def reverse_side(model, reflection, candidates)
+      candidates.select do |target|
         target.reflect_on_all_associations.any? { |other| other.options[:as] == reflection.name && other.klass == model }
-      end.map(&:table_name).sort
+      end
     end
 
     # The rows an association leaves out, beyond its foreign key: `deleted_at` is

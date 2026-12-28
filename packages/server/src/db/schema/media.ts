@@ -9,7 +9,12 @@ export const media = snakeCase.table(
     id: prefixedId('media').primaryKey(),
     storeId: prefixedId('store'),
     viewableType: typeName<'product' | 'variant' | 'category' | 'collection'>(),
-    viewableId: polymorphicId(),
+    viewableId: polymorphicId({
+      product: 'prod',
+      variant: 'variant',
+      category: 'ctg',
+      collection: 'coll',
+    }),
     position: integer(),
     mediaType: varchar({ enum: MEDIA_TYPES }),
     alt: text(),

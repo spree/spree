@@ -8,6 +8,7 @@ import {
   mergeRelations,
   type Tables,
 } from './merge-relations'
+import { prefixPolymorphicIds } from './polymorphic-ids'
 
 const READ_ONLY = '-c default_transaction_read_only=on'
 
@@ -127,6 +128,7 @@ export function createReadOnlyDb<
 
   const db = drizzle({ client, relations: mergeRelations(schema, relations) })
   decryptStrings(db as unknown as NodePgDatabase)
+  prefixPolymorphicIds(db as unknown as NodePgDatabase)
 
   const transaction = db.transaction.bind(db)
   db.transaction = (run, config) => transaction(run, { ...config, accessMode: 'read only' })

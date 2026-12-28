@@ -61,7 +61,7 @@ Things to know:
   await db.query.variants.findMany({ where: { ...notDeleted, trackInventory: true } })
   ```
 
-- **`viewableId`, `ownerId` and other keys that can point at several tables have no prefix.** Read the record through its relation (`viewableProduct`, `ownerCustomer`), or filter with the whole ID and the type: `{ viewableType: 'product', viewableId: productId }`. These relations also return a deleted record.
+- **`viewableId`, `ownerId` and other keys that can point at several tables need their type.** Select `viewableType` as well, and `viewableId` is the whole ID, such as `prod_UkLWZg9DAJ`. Alone it has no prefix. In a filter, give both: `{ viewableType: 'product', viewableId: productId }`. The relations that load the record (`viewableProduct`, `ownerCustomer`) also return a deleted one.
 
 ## What is covered
 
@@ -99,6 +99,6 @@ const db = createReadOnlyDb({ schema: { reviews }, relations: [relations] })
 await db.query.products.findFirst({ with: { reviews: true, variants: true } })
 ```
 
-A column that stores a class name uses `typeName()`. List your classes outside `Spree`, so that a filter finds them: `typeName({ verified_review: 'Reviews::VerifiedReview' })`.
+A key that can point at several tables uses `polymorphicId()`, with the ID prefix of each type: `subjectId: polymorphicId({ product: 'prod', review: 'review' })`, next to `subjectType`. A column that stores a class name uses `typeName()`. List your classes outside `Spree`, so that a filter finds them: `typeName({ verified_review: 'Reviews::VerifiedReview' })`.
 
 Your relations are added to Spree's. A name Spree already uses is refused when the connection is created.

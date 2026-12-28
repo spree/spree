@@ -6,7 +6,7 @@ import { polymorphicId, prefixedId, typeName } from '../src/db'
 const table = snakeCase.table('examples', {
   id: prefixedId('prod').primaryKey(),
   ownerType: typeName(),
-  ownerId: polymorphicId(),
+  ownerId: polymorphicId({ customer: 'cust' }),
   subjectType: typeName({ verified_review: 'Reviews::VerifiedReview' }),
   renamed: prefixedId('prod', 'spree_product_id'),
 })
@@ -38,7 +38,7 @@ describe('prefixedId', () => {
 })
 
 describe('polymorphicId', () => {
-  it('reads without a prefix, and takes an id with any prefix or none', () => {
+  it('converts alone without a prefix, and takes an id with any prefix or none', () => {
     expect(ownerId?.mapFromDriverValue('12345')).toBe('A6das1igzR')
     expect(ownerId?.mapToDriverValue('A6das1igzR')).toBe(12345)
     expect(ownerId?.mapToDriverValue('cust_A6das1igzR')).toBe(12345)

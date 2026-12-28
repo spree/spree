@@ -9,7 +9,8 @@ export interface RailsColumn {
   type: string
   null: boolean
   references?: string
-  polymorphic?: boolean
+  /** The types a polymorphic key can point at, with the id prefix of each. */
+  polymorphic?: Record<string, string>
   stores_class_name?: boolean
   values?: string[]
 }

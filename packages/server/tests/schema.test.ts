@@ -1,6 +1,7 @@
 import { type Column, getTableName, type Relation } from 'drizzle-orm'
 import { getTableConfig } from 'drizzle-orm/pg-core'
 import { describe, expect, it } from 'vitest'
+import { polymorphicPrefixes } from '../src/db/columns'
 import { relations } from '../src/db/relations'
 import { leftOut } from './left-out'
 import {
@@ -39,7 +40,8 @@ function describeColumn(column: Column): RailsColumn {
   if (sqlType === 'bigint') {
     const [encoded, prefix] = String(column.mapFromDriverValue(1)).split('_').reverse()
     expect(encoded).toHaveLength(10)
-    if (!prefix) facts.polymorphic = true
+    const prefixes = polymorphicPrefixes(column)
+    if (prefixes) facts.polymorphic = prefixes
     else if (column.name !== 'id') facts.references = prefix
   }
   if (column.columnType === 'PgCustomColumn' && sqlType === 'varchar') {

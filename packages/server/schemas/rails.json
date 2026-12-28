@@ -87,7 +87,10 @@
         "name": "owner_id",
         "type": "integer",
         "null": true,
-        "polymorphic": true
+        "polymorphic": {
+          "company": "comp",
+          "customer": "cust"
+        }
       },
       {
         "name": "owner_type",
@@ -1025,7 +1028,12 @@
         "name": "viewable_id",
         "type": "integer",
         "null": true,
-        "polymorphic": true
+        "polymorphic": {
+          "category": "ctg",
+          "collection": "coll",
+          "product": "prod",
+          "variant": "variant"
+        }
       },
       {
         "name": "viewable_type",
@@ -1150,7 +1158,10 @@
         "name": "approver_id",
         "type": "integer",
         "null": true,
-        "polymorphic": true
+        "polymorphic": {
+          "admin_user": "adm",
+          "api_key": "key"
+        }
       },
       {
         "name": "approver_type",
@@ -1184,7 +1195,10 @@
         "name": "canceler_id",
         "type": "integer",
         "null": true,
-        "polymorphic": true
+        "polymorphic": {
+          "admin_user": "adm",
+          "api_key": "key"
+        }
       },
       {
         "name": "canceler_type",
@@ -1259,7 +1273,10 @@
         "name": "created_by_id",
         "type": "integer",
         "null": true,
-        "polymorphic": true
+        "polymorphic": {
+          "admin_user": "adm",
+          "api_key": "key"
+        }
       },
       {
         "name": "created_by_type",

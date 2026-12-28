@@ -7,7 +7,7 @@ export const addresses = snakeCase.table(
   {
     id: prefixedId('addr').primaryKey(),
     ownerType: typeName<AddressOwnerType>(),
-    ownerId: polymorphicId(),
+    ownerId: polymorphicId({ customer: 'cust', company: 'comp' }),
     label: varchar(),
     firstName: varchar(),
     lastName: varchar(),

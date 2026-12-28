@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
-import { type Column, defineRelationsPart, eq, getTableName } from 'drizzle-orm'
-import { snakeCase, varchar } from 'drizzle-orm/pg-core'
+import { type Column, defineRelationsPart, eq, getTableName, sql } from 'drizzle-orm'
+import { alias, snakeCase, varchar } from 'drizzle-orm/pg-core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   cartFilters,
@@ -81,14 +81,8 @@ function plain(value: unknown, column: Column): unknown {
 }
 
 /** What Rails wrote, in the form a column reads it. */
-function railsValue(value: unknown, column: Column): unknown {
-  if (value === null) return null
-  if (isDecimal(column)) return withoutZeros(value)
-  // A polymorphic key has no prefix; see `polymorphicId`.
-  const isPolymorphic =
-    column.getSQLType() === 'bigint' && !String(column.mapFromDriverValue(1)).includes('_')
-  return isPolymorphic ? String(value).split('_')[1] : value
-}
+const railsValue = (value: unknown, column: Column) =>
+  value !== null && isDecimal(column) ? withoutZeros(value) : value
 
 beforeAll(() => {
   Object.assign(process.env, expected.encryption_keys, { DATABASE_NAME: expected.database })
@@ -190,6 +184,44 @@ describe('filters', () => {
     expect(lines.length).toBeGreaterThan(0)
     expect(lines.every((line) => line.variantId === viewableId && line.sku)).toBe(true)
   })
+})
+
+it('returns a polymorphic id with the prefix of its type wherever both are selected', async () => {
+  const { attributes } = expected.records.find(
+    ({ attributes }) => attributes.viewable_type === 'variant',
+  ) as (typeof expected.records)[number]
+  const id = attributes.id as `media_${string}`
+  const viewableId = attributes.viewable_id as `variant_${string}`
+  const { media, variants } = schema
+
+  const nested = await db.query.variants.findFirst({
+    where: { id: viewableId },
+    with: { images: true },
+  })
+  expect(nested?.images.map((image) => image.viewableId)).toContain(viewableId)
+
+  const file = alias(media, 'file')
+  const [joined] = await db
+    .select()
+    .from(variants)
+    .leftJoin(file, eq(file.viewableId, variants.id))
+    .where(eq(file.id, id))
+  expect(joined?.file?.viewableId).toBe(viewableId)
+
+  const [renamed] = await db
+    .select({ kind: media.viewableType, target: { key: media.viewableId } })
+    .from(media)
+    .where(eq(media.id, id))
+  expect(renamed).toEqual({ kind: 'variant', target: { key: viewableId } })
+
+  // Alone, its type is not known.
+  const [alone] = await db.select({ key: media.viewableId }).from(media).where(eq(media.id, id))
+  expect(alone?.key).toBe(viewableId.split('_')[1])
+
+  const inTransaction = await db.transaction((tx) => tx.query.media.findFirst({ where: { id } }))
+  expect(inTransaction?.viewableId).toBe(viewableId)
+  const [missing] = await db.select().from(variants).leftJoin(file, sql`false`).limit(1)
+  expect(missing?.file).toBeNull()
 })
 
 it('reaches the deleted target of a polymorphic association', async () => {

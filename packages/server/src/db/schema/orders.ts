@@ -12,7 +12,8 @@ import {
 } from 'drizzle-orm/pg-core'
 import { metadata, money, polymorphicId, prefixedId, timestamps, typeName } from '../columns'
 
-type Actor = 'admin_user' | 'api_key' | 'customer'
+const ACTOR_PREFIXES = { admin_user: 'adm', api_key: 'key' }
+type Actor = keyof typeof ACTOR_PREFIXES
 
 /** Stored as Ruby wrote it, so its keys are snake_case. */
 export interface AppliedTaxExemption {
@@ -84,14 +85,14 @@ export const orders = snakeCase.table(
     commissionTotal: money().notNull(),
     completedAt: timestamp(),
     createdByType: typeName<Actor>(),
-    createdById: polymorphicId(),
+    createdById: polymorphicId(ACTOR_PREFIXES),
     consideredRisky: boolean(),
     approvedAt: timestamp(),
     approverType: typeName<Actor>(),
-    approverId: polymorphicId(),
+    approverId: polymorphicId(ACTOR_PREFIXES),
     canceledAt: timestamp(),
     cancelerType: typeName<Actor>(),
-    cancelerId: polymorphicId(),
+    cancelerId: polymorphicId(ACTOR_PREFIXES),
     cancelReasonId: prefixedId('ocr'),
     cancelNote: text(),
     confirmationDelivered: boolean(),

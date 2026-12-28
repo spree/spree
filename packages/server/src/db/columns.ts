@@ -1,3 +1,4 @@
+import type { Column } from 'drizzle-orm'
 import { customType, jsonb, numeric, timestamp } from 'drizzle-orm/pg-core'
 import Sqids, { defaultOptions } from 'sqids'
 
@@ -40,16 +41,30 @@ export const prefixedId = <Prefix extends string>(prefix: Prefix, column = '') =
     fromDriver: (id) => `${prefix}_${encode(id)}`,
   })(column)
 
+type Prefixes = Record<string, string>
+
+const prefixesByConverter = new WeakMap<object, Prefixes>()
+
 /**
- * The key of a polymorphic association. The prefix depends on the type column
- * next to it, which a column cannot see, so it reads as the encoded id without
- * one. A filter takes the whole prefixed id; filter on the type column as well.
+ * The key of a polymorphic association: `viewableId`, next to `viewableType`.
+ * `prefixes` lists the types it can point at with the id prefix of each. The id
+ * has its prefix when the query selects the type too, and none otherwise or for a
+ * type that is not listed. A filter takes both forms; filter on the type as well.
  */
-export const polymorphicId = customType<{ data: string; driverData: string | number }>({
-  dataType: () => 'bigint',
-  toDriver: (id) => decode(id),
-  fromDriver: encode,
-})
+export function polymorphicId(prefixes: Prefixes) {
+  const toDriver = (id: string) => decode(id)
+  prefixesByConverter.set(toDriver, prefixes)
+
+  return customType<{ data: string; driverData: string | number }>({
+    dataType: () => 'bigint',
+    toDriver,
+    fromDriver: encode,
+  })()
+}
+
+/** The prefixes a `polymorphicId` was declared with. */
+export const polymorphicPrefixes = (column: Column): Prefixes | undefined =>
+  prefixesByConverter.get(column.mapToDriverValue)
 
 /**
  * A column that stores a Ruby class name, read and filtered by the short name
