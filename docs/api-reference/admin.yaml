@@ -31323,7 +31323,6 @@ paths:
                 authorization_response_iss_parameter_supported: true
                 resource_indicators_supported: true
                 client_id_metadata_document_supported: true
-                userinfo_endpoint:
               schema:
                 type: object
                 properties:
@@ -37401,7 +37400,7 @@ paths:
                 additional_tax_total: '0.00'
                 included_tax_total: '0.00'
                 discount_total: '0.00'
-                pre_tax_amount: '59.97'
+                pre_tax_amount: '0.00'
                 discounted_amount: '59.97'
                 compare_at_amount:
                 thumbnail_url:

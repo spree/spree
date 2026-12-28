@@ -28,21 +28,20 @@ module Spree
 
               answer = issue_token
               headers.merge!(answer.headers)
+              challenge_basic_client if answer.body[:error] == :invalid_client && basic_credentials?
               render json: answer.body, status: answer.status
             end
 
             # POST /api/v3/store/oauth/revoke
             #
             # An unknown token is answered as a revoked one: either way it
-            # opens nothing. A refresh leaves the token it replaced live until
-            # the new one is used, so that one ends too.
+            # opens nothing.
             def revoke
-              return render_unauthorized_client unless server.client
+              return render_client_error(:invalid_client) unless server.client
 
               token = revocable_token
-              return render_unauthorized_client if token && token.application_id != server.client.id
+              return render_client_error(:unauthorized_client) if token && token.application_id != server.client.id
 
-              token&.revoke_previous_refresh_token!
               token&.revoke
               render json: {}
             end
@@ -73,8 +72,20 @@ module Spree
               token if token && token.store == current_store && Spree::Api::Oauth.customer_credential?(token)
             end
 
-            def render_unauthorized_client
-              render json: ::Doorkeeper::OAuth::ErrorResponse.new(name: :unauthorized_client).body, status: :forbidden
+            # The statuses Doorkeeper's own endpoint answers with.
+            def render_client_error(name)
+              challenged = name == :invalid_client && basic_credentials?
+              challenge_basic_client if challenged
+              render json: ::Doorkeeper::OAuth::ErrorResponse.new(name: name).body, status: challenged ? :unauthorized : :bad_request
+            end
+
+            def basic_credentials?
+              ActionController::HttpAuthentication::Basic.has_basic_credentials?(request)
+            end
+
+            # RFC 6749 §5.2 asks for it when a client fails HTTP Basic.
+            def challenge_basic_client
+              headers['WWW-Authenticate'] = %(Basic realm="#{::Doorkeeper.config.realm}")
             end
           end
         end

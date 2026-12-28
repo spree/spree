@@ -79,7 +79,11 @@ RSpec.describe 'Customer OAuth tokens', type: :request do
       basic = ->(secret) { { 'Authorization' => "Basic #{Base64.strict_encode64("#{client.uid}:#{secret}")}" } }
 
       exchange(code, client_id: nil, headers: basic.call('wrong'))
-      expect(error).to eq('invalid_client')
+      expect([error, response.headers['WWW-Authenticate']]).to match(['invalid_client', /\ABasic /])
+
+      call('revoke', client_id: nil, token: 'any', headers: basic.call('wrong'))
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.headers['WWW-Authenticate']).to start_with('Basic ')
 
       exchange(code, client_id: nil, headers: basic.call(client.plaintext_secret))
       expect(response).to have_http_status(:ok)
@@ -248,9 +252,10 @@ RSpec.describe 'Customer OAuth tokens', type: :request do
       token = token_for
       other = store.oauth_applications.create!(name: 'Other', redirect_uri: 'https://other.example/cb', confidential: false)
 
-      [other.uid, 'unknown'].each do |client_id|
+      { other.uid => 'unauthorized_client', 'unknown' => 'invalid_client' }.each do |client_id, refusal|
         call('revoke', client_id: client_id, token: token.plaintext_token)
-        expect(response).to have_http_status(:forbidden)
+        expect(response).to have_http_status(:bad_request)
+        expect(error).to eq(refusal)
       end
 
       expect(token.reload).not_to be_revoked
