@@ -86,6 +86,7 @@ jobs:
               - "packages/core/src/**"
               - "spree/core/app/models/**"
               - "spree/core/db/migrate/**"
+              - "spree/core/lib/spree/testing_support/**"
               - "spree/core/spec/typescript_models/**"
               - "pnpm-lock.yaml"
               - ".github/workflows/ci.yml"

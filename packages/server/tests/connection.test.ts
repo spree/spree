@@ -52,6 +52,8 @@ describe('connectionConfig', () => {
   it.each([
     ['require', 'true'],
     ['prefer', 'true'],
+    ['verify-ca&sslrootcert=ca.pem', 'true'],
+    ['verify-ca', null],
     ['verify-full', null],
   ])('reads sslmode=%s as Rails does', (mode, compatible) => {
     const { connectionString } = connectionConfig({

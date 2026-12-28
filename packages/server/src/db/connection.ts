@@ -49,9 +49,14 @@ export function connectionConfig(env: NodeJS.ProcessEnv = process.env): PoolConf
     // In the URL, because its own `options` would replace ours; the last one wins.
     const options = [url.searchParams.get('options'), READ_ONLY].filter(Boolean).join(' ')
     url.searchParams.set('options', options)
-    // Without this, pg checks the certificate in these two modes. Rails does not.
-    const encryptsOnly = ['require', 'prefer'].includes(url.searchParams.get('sslmode') ?? '')
-    if (encryptsOnly && !url.searchParams.has('uselibpqcompat')) {
+    // Without this, pg checks the certificate and its host name in these modes. Rails
+    // checks neither, or with `verify-ca` only the certificate. pg refuses
+    // `verify-ca` with this setting when the URL names no root certificate.
+    const sslmode = url.searchParams.get('sslmode') ?? ''
+    const isLessStrict =
+      ['require', 'prefer'].includes(sslmode) ||
+      (sslmode === 'verify-ca' && url.searchParams.has('sslrootcert'))
+    if (isLessStrict && !url.searchParams.has('uselibpqcompat')) {
       url.searchParams.set('uselibpqcompat', 'true')
     }
     return { connectionString: url.toString() }
