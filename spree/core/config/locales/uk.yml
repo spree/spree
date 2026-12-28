@@ -582,6 +582,7 @@ uk:
         invalid_order_routing_strategy: не є зареєстрованою стратегією маршрутизації замовлень
         store_association_can_not_be_changed: Зв'язок з магазином не можна змінити
         store_is_already_set: Магазин вже встановлено
+        text_filter_on_non_text: "%{filter}: %{predicate} шукає за текстом, а %{attribute} не є текстом. Використовуйте eq, not_eq, gt, gteq, lt, lteq або in."
     expired: Прострочено
     export_mailer:
       export_done:

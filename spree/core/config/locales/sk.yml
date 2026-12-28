@@ -504,6 +504,7 @@ sk:
         invalid_order_routing_strategy: nie je registrovaná stratégia smerovania objednávok
         store_association_can_not_be_changed: Priradenie obchodu nie je možné zmeniť
         store_is_already_set: Obchod je už nastavený
+        text_filter_on_non_text: "%{filter}: %{predicate} porovnáva text, ale %{attribute} nie je text. Použite eq, not_eq, gt, gteq, lt, lteq alebo in."
     expired: Vypršané
     export_mailer:
       export_done:

@@ -564,6 +564,7 @@ vi:
         invalid_order_routing_strategy: không phải là chiến lược định tuyến đơn hàng đã đăng ký
         store_association_can_not_be_changed: Không thể thay đổi liên kết cửa hàng
         store_is_already_set: Cửa hàng đã được đặt
+        text_filter_on_non_text: "%{filter}: %{predicate} so khớp văn bản, nhưng %{attribute} không phải văn bản. Hãy dùng eq, not_eq, gt, gteq, lt, lteq hoặc in."
     expired: Đã hết hạn
     export_mailer:
       export_done:

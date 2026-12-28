@@ -580,6 +580,7 @@ zh-TW:
         invalid_order_routing_strategy: 不是已註冊的訂單路由策略
         store_association_can_not_be_changed: 商店關聯無法變更
         store_is_already_set: 商店已設定
+        text_filter_on_non_text: "%{filter}：%{predicate} 用於比對文字，而 %{attribute} 不是文字。請使用 eq、not_eq、gt、gteq、lt、lteq 或 in。"
     expired: 已過期
     export_mailer:
       export_done:
