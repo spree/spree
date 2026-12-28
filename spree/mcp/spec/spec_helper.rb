@@ -24,6 +24,10 @@ RSpec.configure do |config|
   config.raise_errors_for_deprecations!
   config.use_transactional_fixtures = true
 
+  # A controller's rate limits keep the cache they find when the class loads,
+  # so load it before a spec swaps `Rails.cache` for its own examples.
+  config.before(:suite) { Spree::Api::V3::Admin::McpController }
+
   config.order = :random
   Kernel.srand config.seed
 end
