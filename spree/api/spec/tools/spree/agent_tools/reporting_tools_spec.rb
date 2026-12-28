@@ -168,5 +168,12 @@ RSpec.describe 'agent reporting tools' do
       expect(report(metrics: ['gross_sales'], dimensions: ['product'])[:error]).to include('products')
       expect(report(metrics: ['gross_sales'])[:error]).to be_nil
     end
+
+    it 'names a subject that is not a model' do
+      ability.cannot :read, :loyalty_points
+      allow(Spree.reporting.dimensions[:product]).to receive(:subject).and_return(-> { :loyalty_points })
+
+      expect(report(metrics: ['gross_sales'], dimensions: ['product'])[:error]).to include('loyalty points')
+    end
   end
 end
