@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { type TestContext, test } from 'node:test'
-import { testRepo } from '../lib/test-repo.mts'
+import { testEnv, testRepo } from '../lib/test-repo.mts'
 
 const v3 = 'spree/api/v3'
 const specs = [
@@ -21,9 +21,12 @@ const specs = [
 function setup(t: TestContext) {
   const repo = testRepo(t, Object.fromEntries(specs.map((spec) => [spec, ''])))
   const run = (...args: string[]) => {
-    const { SPREE_TEST_BASE: _, ...env } = process.env
     const script = path.join(import.meta.dirname, 'changed.mts')
-    return spawnSync(process.execPath, [script, ...args], { cwd: repo.root, encoding: 'utf8', env })
+    return spawnSync(process.execPath, [script, ...args], {
+      cwd: repo.root,
+      encoding: 'utf8',
+      env: testEnv,
+    })
   }
   const listed = (...files: string[]) => {
     for (const file of files) repo.write(file, 'changed')

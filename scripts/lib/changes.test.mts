@@ -3,7 +3,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
 import { changedFiles, changedLines, mergeBase } from './changes.mts'
-import { testRepo } from './test-repo.mts'
+import { testEnv, testRepo } from './test-repo.mts'
+
+process.env = testEnv
 
 const body = 'one\ntwo\nthree\nfour\nfive\n'
 

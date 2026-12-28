@@ -125,7 +125,7 @@ function operationTags(block: string[]): Tag[] {
 // A YAML scalar as written, quotes and escapes included.
 const scalar = (text: string) => String(parse(text))
 
-if (import.meta.main ?? process.argv[1] === import.meta.filename) {
+if (import.meta.main ?? fs.realpathSync(process.argv[1]) === import.meta.filename) {
   for (const file of process.argv.slice(2)) {
     const source = fs.readFileSync(file, 'utf8')
     const sorted = sortText(source)

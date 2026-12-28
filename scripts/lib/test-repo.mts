@@ -6,11 +6,18 @@ import os from 'node:os'
 import path from 'node:path'
 import type { TestContext } from 'node:test'
 
+// Git sets GIT_DIR and the like for its hooks, and they win over the working
+// directory: with them, a test would write to the repository it runs from.
+export const testEnv = Object.fromEntries(
+  Object.entries(process.env).filter(([name]) => !/^(GIT_|SPREE_TEST_BASE$)/.test(name)),
+)
+
 export function testRepo(t: TestContext, files: Record<string, string>) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'spree-scripts-')))
   t.after(() => fs.rmSync(root, { recursive: true, force: true }))
 
-  const git = (...args: string[]) => execFileSync('git', args, { cwd: root, encoding: 'utf8' })
+  const git = (...args: string[]) =>
+    execFileSync('git', args, { cwd: root, encoding: 'utf8', env: testEnv })
   const write = (file: string, content: string, mode?: number) => {
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true })
     fs.writeFileSync(path.join(root, file), content, { mode })

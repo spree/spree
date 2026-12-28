@@ -59,7 +59,7 @@ pnpm wt:template         # rebuild the template DB after schema-changing pulls
 
 ## Scripts
 
-Repository tooling is written in TypeScript: `scripts/**/*.mts`, run by Node directly (22.18 or later) with no build step. Scripts that must work before `pnpm install` import only Node's own modules. Tests sit beside them as `*.test.mts`; run `pnpm check:scripts` after a change.
+New repository tooling is written in TypeScript: `scripts/**/*.mts`, run by Node directly (22.18 or later) with no build step. Scripts that must work before `pnpm install` import only Node's own modules. Tests sit beside them as `*.test.mts`; run `pnpm check:scripts` after a change.
 
 ## General rules
 

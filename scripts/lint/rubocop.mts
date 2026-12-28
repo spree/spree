@@ -52,7 +52,10 @@ if (changed.size === 0) process.exit()
 const bindir = spawnSync('ruby', ['-e', 'print Gem.bindir'], { encoding: 'utf8' }).stdout
 const options = {
   cwd: path.join(root, 'spree'),
-  env: { ...process.env, PATH: `${bindir}${path.delimiter}${process.env.PATH}` },
+  env: {
+    ...process.env,
+    PATH: [bindir, process.env.PATH].filter(Boolean).join(path.delimiter),
+  },
   maxBuffer: 1024 * 1024 * 1024,
 } satisfies SpawnSyncOptions
 const bundleExec = (...command: string[]) =>
