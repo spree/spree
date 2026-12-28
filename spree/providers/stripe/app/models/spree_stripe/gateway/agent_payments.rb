@@ -156,7 +156,9 @@ module SpreeStripe
           Stripe::PaymentIntent.confirm(payment_session.external_id, { payment_method_data: payment_method_data },
                                         opts.merge(stripe_version: SHARED_PAYMENT_API_VERSION, idempotency_key: "#{idempotency_key}-confirm"))
         end
-        payment_session.process if payment_intent.status == 'processing'
+        # Accepted money holds the cart as it was charged until the session
+        # completes, which happens in a later call.
+        payment_session.process if payment_intent_in_progress?(payment_intent)
         payment_session
       rescue Stripe::CardError => e
         payment_intent = e.error.try(:payment_intent)

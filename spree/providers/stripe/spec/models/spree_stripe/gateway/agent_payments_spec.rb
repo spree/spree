@@ -135,7 +135,8 @@ RSpec.describe SpreeStripe::Gateway::AgentPayments do
     it 'charges the shared payment token and settles the session', vcr: { cassette_name: 'agent_payment_charged' } do
       session = pay(shared_payment_token)
 
-      expect(session).to be_pending
+      expect(session).to be_processing
+      expect(cart).to be_completion_claimed
       expect(session.external_data).to eq({})
       expect(complete(session)).to be_completed
       expect(session.payment).to be_completed
@@ -173,9 +174,10 @@ RSpec.describe SpreeStripe::Gateway::AgentPayments do
 
     it 'only authorizes when the merchant captures later', vcr: { cassette_name: 'agent_payment_authorized' } do
       gateway.update!(capture_method: 'manual')
-      session = complete(pay(shared_payment_token))
+      session = pay(shared_payment_token)
 
-      expect(session).to be_completed
+      expect(cart).to be_completion_claimed
+      expect(complete(session)).to be_completed
       expect(session.payment).to be_pending
     end
 
@@ -193,6 +195,7 @@ RSpec.describe SpreeStripe::Gateway::AgentPayments do
     it 'leaves a payment the buyer has to act on pending', vcr: { cassette_name: 'agent_payment_requires_action' } do
       session = pay(shared_payment_token('pm_card_threeDSecure2Required'))
 
+      expect(cart).not_to be_completion_claimed
       expect(complete(session)).to be_pending
       expect(session.payment).to be_nil
     end
