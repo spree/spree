@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Checks the models of @spree/server/db against records Rails builds: resets this
+# worktree's test database, fills it, and reads it through the models.
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+root="$PWD"
+if [ ! -d server ]; then
+  echo "scripts/test/typescript-models: no server/ here; run it in a worktree (pnpm wt:setup)" >&2
+  exit 1
+fi
+
+records="$(mktemp)"
+trap 'rm -f "$records"' EXIT
+
+(
+  cd server
+  export RAILS_ENV=test
+  bin/rails db:create db:test:prepare
+  bin/rails runner "$root/spree/core/spec/typescript_models/build_records.rb" "$records"
+)
+
+pnpm --filter @spree/core build
+TYPESCRIPT_MODELS_RECORDS="$records" pnpm --filter @spree/server test:integration

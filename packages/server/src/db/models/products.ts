@@ -1,0 +1,72 @@
+import { PRODUCT_STATUSES } from '@spree/core'
+import { sql } from 'drizzle-orm'
+import {
+  boolean,
+  index,
+  snakeCase,
+  text,
+  timestamp,
+  uniqueIndex,
+  varchar,
+} from 'drizzle-orm/pg-core'
+import { metadata, prefixedId, softDelete, timestamps } from '../columns'
+
+export const products = snakeCase.table(
+  'spree_products',
+  {
+    id: prefixedId('prod').primaryKey(),
+    storeId: prefixedId('store'),
+    sellerId: prefixedId('sel'),
+    productTypeId: prefixedId('pt'),
+    name: varchar().notNull(),
+    slug: varchar(),
+    description: text(),
+    status: varchar({ enum: PRODUCT_STATUSES }).notNull(),
+    availableOn: timestamp(),
+    makeActiveAt: timestamp(),
+    discontinueOn: timestamp(),
+    /** Which of the store's markets sell the product; null means all of them. */
+    marketAvailability: varchar({ enum: ['all_except', 'only'] }),
+    giftCard: boolean().notNull(),
+    defaultVariantId: prefixedId('variant'),
+    primaryMediaId: prefixedId('media'),
+    taxCategoryId: prefixedId('taxcat'),
+    deliveryProfileId: prefixedId('fp'),
+    metaTitle: varchar(),
+    metaDescription: text(),
+    metaKeywords: varchar(),
+    metadata: metadata(),
+    ...timestamps,
+    ...softDelete,
+  },
+  (t) => [
+    index().on(t.availableOn),
+    index().on(t.defaultVariantId),
+    index().on(t.deletedAt),
+    index().on(t.deliveryProfileId),
+    index().on(t.discontinueOn),
+    index().on(t.giftCard),
+    index().on(t.makeActiveAt),
+    index().on(t.marketAvailability).where(sql`${t.marketAvailability} is not null`),
+    index().on(t.name),
+    index().on(t.primaryMediaId),
+    index().on(t.productTypeId),
+    index().on(t.sellerId),
+    uniqueIndex().on(t.slug),
+    index().on(t.status),
+    index().on(t.status, t.deletedAt),
+    index().on(t.storeId),
+    index().on(t.taxCategoryId),
+  ],
+)
+
+export type Product = typeof products.$inferSelect
+export type ProductId = Product['id']
+export type ProductStatus = Product['status']
+
+export const productFilters = {
+  /** Published by the merchant; `availableOn` may still be ahead. */
+  active: { status: 'active' },
+  /** Submitted by a seller and not approved yet. */
+  inReview: { status: { in: ['proposed', 'rejected'] } },
+} as const

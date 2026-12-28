@@ -1,0 +1,93 @@
+# @spree/server
+
+Server-side TypeScript for [Spree](https://spreecommerce.org). `@spree/server/db` reads a Spree database directly, through typed [Drizzle](https://orm.drizzle.team) models and a read-only connection. Use it in scripts and handlers that run next to your Spree server and would otherwise make many Admin API calls.
+
+> **Unstable.** The models follow the database schema of the Spree release they ship with, and may change in a minor release. Keep `@spree/server` on the same version as your Spree gems; `spree upgrade` moves both.
+
+It runs on Node.js 20.3 or later, with PostgreSQL. Never import it in code that runs in a browser.
+
+## Install
+
+```bash
+npm install @spree/server drizzle-orm@1.0.0-rc.6
+```
+
+Drizzle 1.0 is a release candidate, so the version is exact.
+
+## Read records
+
+```ts
+import { createReadOnlyDb, orderFilters, type OrderId } from '@spree/server/db'
+
+const db = createReadOnlyDb()
+
+async function loadOrder(id: OrderId) {
+  const order = await db.query.orders.findFirst({
+    where: { id, ...orderFilters.complete },
+    with: { lineItems: { with: { variant: true } }, customer: true },
+  })
+
+  order?.completedAt // a Date
+  order?.total // '129.9900', a string
+  order?.storeId // 'store_…', the id the API shows
+}
+
+// A script closes the connection when it is done.
+await db.$client.end()
+```
+
+The connection uses the variables your Spree server uses: `DATABASE_URL`, or `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_USERNAME` and `DATABASE_NAME`. It opens two connections at most; pass `max` to change that.
+
+Things to know:
+
+- **It only reads.** A write fails. Create and change records through the Admin API, which runs Spree's validations and workflows.
+- **Names are camelCase.** The API and event payloads say `completed_at`; the model says `completedAt`.
+- **IDs are prefixed strings,** such as `or_UkLWZg9DAJ`, in results and in filters. An ID from an event or the API goes straight into a query.
+- **Amounts are strings.** Never turn one into a number to calculate with it.
+- **A query can return deleted records.** Relations leave them out the way Spree does, but a query that starts from products, variants or addresses does not. Add `notDeleted`:
+
+  ```ts
+  import { notDeleted } from '@spree/server/db'
+
+  await db.query.variants.findMany({ where: { ...notDeleted, trackInventory: true } })
+  ```
+
+- **`viewableId`, `ownerId` and other keys that can point at several tables have no prefix.** Read the record through its relation (`viewableProduct`, `ownerCustomer`), or filter with the whole ID and the type: `{ viewableType: 'product', viewableId: productId }`. These relations also return a deleted record.
+
+## What is covered
+
+`addresses`, `carts`, `customers`, `lineItems`, `media`, `orders`, `products`, `productTranslations`, `variantMedia` and `variants`, with the relations between them. Credentials, counters and columns that only matter to Spree's Ruby code are left out.
+
+## Encrypted columns
+
+If your app adds `encrypts` to a Spree model, the values are decrypted for you, in `varchar` and `text` columns read through a model. Set the variables your Spree server has: `ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY`, `ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY` and `ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT`. If your app still uses SHA-1 for encryption, set `SPREE_ENCRYPTION_HASH_DIGEST=SHA1`.
+
+A value that cannot be decrypted is `null`, with one warning per column. Keys kept in `config/credentials.yml.enc` cannot be read from Node.js. A filter compares with the encrypted value, so you cannot search an encrypted column.
+
+## Add your own tables and relations
+
+```ts
+import { createReadOnlyDb, prefixedId, schema, timestamps } from '@spree/server/db'
+import { defineRelationsPart } from 'drizzle-orm'
+import { integer, snakeCase, text } from 'drizzle-orm/pg-core'
+
+const reviews = snakeCase.table('reviews', {
+  id: prefixedId('review').primaryKey(),
+  productId: prefixedId('prod').notNull(),
+  rating: integer().notNull(),
+  body: text(),
+  ...timestamps,
+})
+
+const relations = defineRelationsPart({ ...schema, reviews }, (r) => ({
+  products: {
+    reviews: r.many.reviews({ from: r.products.id, to: r.reviews.productId }),
+  },
+}))
+
+const db = createReadOnlyDb({ schema: { reviews }, relations: [relations] })
+
+await db.query.products.findFirst({ with: { reviews: true, variants: true } })
+```
+
+Your relations are added to Spree's. A name Spree already uses is refused when the connection is created.

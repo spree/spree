@@ -1,0 +1,47 @@
+import {
+  boolean,
+  index,
+  snakeCase,
+  text,
+  timestamp,
+  uniqueIndex,
+  varchar,
+} from 'drizzle-orm/pg-core'
+import { metadata, prefixedId, timestamps } from '../columns'
+
+/**
+ * Spree's customer table. An app that replaced the customer model with
+ * `Spree.customer_class` declares its own table to read the other one.
+ */
+export const customers = snakeCase.table(
+  'spree_customers',
+  {
+    id: prefixedId('cust').primaryKey(),
+    storeId: prefixedId('store'),
+    email: varchar().notNull(),
+    firstName: varchar(),
+    lastName: varchar(),
+    phone: varchar(),
+    selectedLocale: varchar(),
+    billAddressId: prefixedId('addr'),
+    shipAddressId: prefixedId('addr'),
+    acceptsEmailMarketing: boolean().notNull(),
+    emailMarketingConsentUpdatedAt: timestamp(),
+    emailMarketingConsentSource: varchar(),
+    internalNote: text(),
+    /** When the customer's personal data was erased. */
+    anonymizedAt: timestamp(),
+    metadata: metadata(),
+    ...timestamps,
+  },
+  (t) => [
+    index().on(t.acceptsEmailMarketing),
+    index().on(t.anonymizedAt),
+    index().on(t.billAddressId),
+    index().on(t.shipAddressId),
+    uniqueIndex().on(t.storeId, t.email),
+  ],
+)
+
+export type Customer = typeof customers.$inferSelect
+export type CustomerId = Customer['id']

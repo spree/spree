@@ -1,0 +1,105 @@
+import { defineRelationsPart } from 'drizzle-orm'
+import { snakeCase, varchar } from 'drizzle-orm/pg-core'
+import { describe, expect, expectTypeOf, it } from 'vitest'
+import { createReadOnlyDb, type OrderId, prefixedId, schema } from '../src/db'
+import { connectionConfig } from '../src/db/connection'
+import { mergeRelations } from '../src/db/merge-relations'
+
+const READ_ONLY = '-c default_transaction_read_only=on'
+
+describe('connectionConfig', () => {
+  it("uses the starter's defaults, then the variables Rails reads", () => {
+    expect(connectionConfig({})).toEqual({
+      host: 'localhost',
+      port: 5432,
+      user: 'postgres',
+      database: 'spree_development',
+      options: READ_ONLY,
+    })
+    expect(
+      connectionConfig({
+        DATABASE_HOST: 'db',
+        DATABASE_PORT: '5433',
+        DATABASE_USERNAME: 'spree',
+        DATABASE_NAME: 'shop',
+      }),
+    ).toMatchObject({ host: 'db', port: 5433, user: 'spree', database: 'shop' })
+  })
+
+  it('prefers DATABASE_URL and keeps its password and parameters', () => {
+    const { connectionString } = connectionConfig({
+      DATABASE_URL: 'postgresql://spree:p%40ss@db:5432/shop?sslmode=require',
+      DATABASE_HOST: 'ignored',
+    })
+    const url = new URL(connectionString as string)
+
+    expect(url.password).toBe('p%40ss')
+    expect(url.host).toBe('db:5432')
+    expect(url.searchParams.get('sslmode')).toBe('require')
+    expect(url.searchParams.get('options')).toBe(READ_ONLY)
+  })
+})
+
+describe('added tables and relations', () => {
+  const reviews = snakeCase.table('reviews', {
+    id: prefixedId('review').primaryKey(),
+    productId: prefixedId('prod').notNull(),
+    body: varchar(),
+  })
+  const brands = snakeCase.table('brands', { id: prefixedId('brand').primaryKey() })
+  const own = { ...schema, reviews, brands }
+  const reviewRelations = defineRelationsPart(own, (r) => ({
+    products: { reviews: r.many.reviews({ from: r.products.id, to: r.reviews.productId }) },
+    reviews: { product: r.one.products({ from: r.reviews.productId, to: r.products.id }) },
+  }))
+  const brandRelations = defineRelationsPart(own, (r) => ({
+    products: { brand: r.one.brands({ from: r.products.sellerId, to: r.brands.id }) },
+  }))
+
+  it("adds each part to Spree's relations", () => {
+    const merged = mergeRelations({ reviews, brands }, [reviewRelations, brandRelations])
+
+    expect(Object.keys(merged.products.relations)).toEqual(
+      expect.arrayContaining(['variants', 'reviews', 'brand']),
+    )
+    expect(Object.keys(mergeRelations().products.relations)).not.toContain('reviews')
+  })
+
+  it('refuses a name that is taken and a table that is missing', () => {
+    const clash = defineRelationsPart(schema, (r) => ({
+      products: { variants: r.many.variants({ from: r.products.id, to: r.variants.productId }) },
+    }))
+
+    expect(() => mergeRelations({}, [clash])).toThrow(
+      '"products" already has a relation named "variants"',
+    )
+    expect(() => mergeRelations({ products: reviews })).toThrow('already has a table')
+    expect(() => mergeRelations({}, [reviewRelations])).toThrow('missing from the schema option')
+  })
+
+  it('types the merged result, and offers no way to write', () => {
+    // Opens no connection until the first query.
+    const db = createReadOnlyDb({
+      schema: { reviews, brands },
+      relations: [reviewRelations, brandRelations],
+    })
+    const load = (id: OrderId) =>
+      db.query.orders.findFirst({ where: { id }, with: { lineItems: true } })
+    const loadProduct = () =>
+      db.query.products.findFirst({ with: { reviews: true, brand: true, variants: true } })
+
+    type Order = NonNullable<Awaited<ReturnType<typeof load>>>
+    type Product = NonNullable<Awaited<ReturnType<typeof loadProduct>>>
+    expectTypeOf<Order['total']>().toEqualTypeOf<string>()
+    expectTypeOf<Order['id']>().toEqualTypeOf<`or_${string}`>()
+    expectTypeOf<Order['status']>().toEqualTypeOf<'draft' | 'placed' | 'canceled'>()
+    expectTypeOf<Order['completedAt']>().toEqualTypeOf<Date | null>()
+    expectTypeOf<Order['lineItems'][number]['quantity']>().toEqualTypeOf<number>()
+    expectTypeOf<Product['reviews'][number]['body']>().toEqualTypeOf<string | null>()
+    expectTypeOf<Product['brand']>().toEqualTypeOf<{ id: `brand_${string}` } | null>()
+    expectTypeOf<Product['variants'][number]['sku']>().toEqualTypeOf<string>()
+    expectTypeOf(db).not.toHaveProperty('insert')
+    expectTypeOf(db).not.toHaveProperty('update')
+    expectTypeOf(db).not.toHaveProperty('delete')
+  })
+})
