@@ -6,6 +6,24 @@ module Spree
       SORT_FIELDS = %w[price best_selling manual].freeze
       PRICE_SORTS = %w[price -price].freeze
 
+      # The price sorts are also ransackable scopes, so older callers send them
+      # as filters (`q[ascend_by_price]=1`). They are read as the sort.
+      FILTER_SORTS = { 'ascend_by_price' => 'price', 'descend_by_price' => '-price' }.freeze
+
+      # The sort a price flag among the filters asks for. Like Ransack, `0`
+      # and `false` ask for none.
+      #
+      # @param filters [Hash, ActionController::Parameters, nil]
+      # @return [String, nil] `price`, `-price` or nil
+      def self.filter_sort(filters)
+        return unless filters.respond_to?(:key?)
+
+        FILTER_SORTS.filter_map do |scope, sort|
+          flag = filters.key?(scope) ? filters[scope] : filters[scope.to_sym]
+          sort if ActiveModel::Type::Boolean.new.cast(flag)
+        end.first
+      end
+
       attr_reader :store, :audience
 
       # The customer searching, or nil for a guest. The Store API assigns it,

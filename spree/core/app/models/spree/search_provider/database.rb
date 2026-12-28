@@ -9,11 +9,6 @@ module Spree
         '-available_on' => [:by_available_on, :desc]
       }.freeze
 
-      # The price sorts are also ransackable scopes, so older callers send them
-      # as filters (`q[ascend_by_price]=1`). Run as a filter, one adds columns
-      # to the select list that the count cannot read, so it is read as the sort.
-      FILTER_SORTS = { 'ascend_by_price' => 'price', 'descend_by_price' => '-price' }.freeze
-
       def search_and_filter(scope:, query: nil, filters: {}, sort: nil, page: 1, limit: 25)
         filters = filters.is_a?(Hash) ? filters.dup : {}
         filter_sort = extract_filter_sort(filters)
@@ -79,13 +74,13 @@ module Spree
 
       private
 
-      # Removes the price sorts from the filters and returns the sort the
-      # caller asked for, if any. Like Ransack, `0` and `false` ask for none.
+      # Removes the price sorts from the filters and returns the sort they ask
+      # for. Run as a filter, one adds columns to the select list that the
+      # count cannot read.
       def extract_filter_sort(filters)
-        FILTER_SORTS.filter_map do |scope, sort|
-          flag = [filters.delete(scope), filters.delete(scope.to_sym)].compact.first
-          sort if ActiveModel::Type::Boolean.new.cast(flag)
-        end.first
+        sort = self.class.filter_sort(filters)
+        filters.except!(*FILTER_SORTS.keys, *FILTER_SORTS.keys.map(&:to_sym))
+        sort
       end
 
       def apply_search_and_filters(scope, query: nil, filters: {})
