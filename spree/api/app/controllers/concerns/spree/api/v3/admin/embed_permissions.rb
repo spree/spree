@@ -9,8 +9,7 @@ module Spree
         # orders, an order's payments, a gift card's customer. Without this a
         # role cleared only for customers could read every order through
         # `?expand=orders`. Each segment of an expand path is checked, so
-        # `orders.payments` needs both keys. Filters and sorts through an
-        # association are held to the same rule (Spree::AssociationPermissions).
+        # `orders.payments` needs both keys.
         #
         # Gift card codes are bearer credentials that ride along on every
         # order, so serializers show them in full only to a caller who may read
@@ -32,9 +31,62 @@ module Spree
         module EmbedPermissions
           extend ActiveSupport::Concern
 
-          # @deprecated Use Spree::AssociationPermissions::KEYS. Removed in 6.4.
-          EXPANSION_PERMISSIONS = Spree::AssociationPermissions::KEYS
-          deprecate_constant :EXPANSION_PERMISSIONS
+          # Association name in an expand path => the catalog key it needs.
+          EXPANSION_PERMISSIONS = {
+            'order' => 'read_orders',
+            'orders' => 'read_orders',
+            'payment' => 'read_payments',
+            'payments' => 'read_payments',
+            'payment_splits' => 'read_payments',
+            'fulfillment' => 'read_fulfillments',
+            'fulfillments' => 'read_fulfillments',
+            'shipments' => 'read_fulfillments',
+            'refund' => 'read_refunds',
+            'refunds' => 'read_refunds',
+            'line_item' => 'read_orders',
+            'line_items' => 'read_orders',
+            'customer' => 'read_customers',
+            'customers' => 'read_customers',
+            # The deprecated name of a gift card's and a price rule's customers.
+            'users' => 'read_customers',
+            'gift_card' => 'read_gift_cards',
+            'gift_cards' => 'read_gift_cards',
+            'store_credit' => 'read_store_credits',
+            'store_credits' => 'read_store_credits',
+            # A payment method's record is settings, also read alongside the
+            # payments made through it; a key for customers alone, whose saved
+            # cards name one, must not read it through them.
+            'payment_method' => %w[read_settings read_payments],
+            'payment_methods' => %w[read_settings read_payments],
+            'promotion' => 'read_promotions',
+            'promotions' => 'read_promotions',
+            'coupon_code' => 'read_promotions',
+            'coupon_codes' => 'read_promotions',
+            # A provider's setup, which may call the provider, is settings.
+            'agent_payment_requirements' => 'read_settings',
+            # The admin user serializer is nested in gift cards, task runs and
+            # tokens; its sessions carry IP addresses and its inviter is
+            # another staff member. Its roles and stores follow
+            # `staff_records` below.
+            'sessions' => 'read_staff',
+            'inviter' => 'read_staff',
+            'spree_roles' => 'read_staff',
+            # The operator's view of a seller carries billing and payout
+            # settings. An order, a product or a stock location names its
+            # seller by id, which is all a caller without this key is owed.
+            'seller' => 'read_sellers',
+            'sellers' => 'read_sellers',
+            'added_by_seller' => 'read_sellers'
+          }.freeze
+
+          # Attribute name => the catalog key a filter or a sort on it needs,
+          # on whichever record it is reached through. A variant's purchase
+          # cost is product data, although stock and order lists may filter on
+          # the variant's name and SKU.
+          ATTRIBUTE_PERMISSIONS = {
+            'cost_price' => 'read_products',
+            'cost_currency' => 'read_products'
+          }.freeze
 
           # Ransack's auth object for a caller of the Admin API (see
           # Spree::RansackableAttributes). The model an endpoint lists is always
@@ -45,25 +97,26 @@ module Spree
 
             attribute :root
             attribute :permitted
+            attribute :attribute_permitted
 
             def may_filter?(model)
               model.base_class == root.base_class || permitted.call(model)
+            end
+
+            def may_filter_attribute?(_model, name)
+              attribute_permitted.call(name.to_s)
             end
           end
 
           protected
 
           def filter_audience(root = model_class)
-            FilterAudience.new(root: root, permitted: method(:filter_permitted?))
+            FilterAudience.new(root: root, permitted: method(:filter_permitted?),
+                               attribute_permitted: method(:attribute_filter_permitted?))
           end
 
           def expand_list
             super.select { |path| path.split('.').all? { |segment| expansion_permitted?(segment) } }
-          end
-
-          # Filters and sorts are held to the same rule as expansions.
-          def ransack_search_auth_object
-            association_permissions
           end
 
           def serializer_params
@@ -87,12 +140,14 @@ module Spree
             expansion_permitted?(name) && expansion_permitted?(name.pluralize)
           end
 
-          def expansion_permitted?(segment)
-            association_permissions.permitted?(segment)
+          def attribute_filter_permitted?(name)
+            key = ATTRIBUTE_PERMISSIONS[name]
+            key.nil? || holds_permission?(key)
           end
 
-          def association_permissions
-            @association_permissions ||= Spree::AssociationPermissions.new { |key| holds_permission?(key) }
+          def expansion_permitted?(segment)
+            keys = Array(EXPANSION_PERMISSIONS[segment])
+            keys.empty? || keys.any? { |key| holds_permission?(key) }
           end
         end
       end

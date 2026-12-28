@@ -9,6 +9,8 @@ module Spree::RansackableAttributes
   # an API key with one scope, is an object answering `may_filter?(model)`. A
   # model it may not read offers it no attribute and no association, so a
   # filter or a sort cannot reach that model's records through another one.
+  # One that also answers `may_filter_attribute?(model, name)` is offered only
+  # the attributes it allows, such as a variant's cost without product access.
   RESTRICTED_AUDIENCES = %i[store seller].freeze
 
   # Column types a text match (`_cont`, `_start`, `_end`, `_matches` and their
@@ -93,7 +95,7 @@ module Spree::RansackableAttributes
       base = default_ransackable_attributes.select { |attribute| ransack_attribute_defined?(attribute) }
       base |= whitelisted_ransackable_attributes || []
       base |= Spree.ransack.custom_attributes_for(self)
-      return base.select { |name| auth_object.ransackable_attribute?(name) } if auth_object.respond_to?(:ransackable_attribute?)
+      return base.select { |name| auth_object.may_filter_attribute?(self, name) } if auth_object.respond_to?(:may_filter_attribute?)
       return base unless Spree::RansackableAttributes.restricted_audience?(auth_object)
 
       base - Array(private_ransackable_attributes[auth_object.to_sym])

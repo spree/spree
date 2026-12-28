@@ -407,20 +407,6 @@ RSpec.describe Spree::Api::V3::Admin::ExportsController, type: :controller do
         end
       end
 
-      context 'with an orders key filtering through the customer' do
-        let(:secret_api_key) { create_api_key(name: 'Scoped key', store: store, scopes: ['read_orders']) }
-
-        it 'drops the filter the orders list would ignore' do
-          post :create, params: {
-            type: 'orders', search_params: { status_eq: 'complete', customer_email_start: 'a' }
-          }, as: :json
-
-          expect(response).to have_http_status(:created)
-          created = Spree::Export.find_by_prefix_id!(json_response['id'])
-          expect(JSON.parse(created.search_params.to_s)).to eq('status_eq' => 'complete')
-        end
-      end
-
       context 'with a promotions-scoped key' do
         let(:secret_api_key) { create_api_key(name: 'API key 4', store: store, scopes: ['read_promotions']) }
 

@@ -138,7 +138,7 @@ module Spree
             )
             # The done email's download button target — allowed origins only.
             attrs[:results_url] = validated_allowed_origin_url(attrs[:results_url])
-            klass.new(attrs).tap { |export| export.restrict_search_params_to(association_permissions) }
+            klass.new(attrs)
           end
 
           # `:format` is intentionally dropped — only CSV is supported and Rails'

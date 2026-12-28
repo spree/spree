@@ -107,6 +107,21 @@ RSpec.describe Spree::RansackableAttributes do
     end
   end
 
+  describe 'for a caller who may not filter on some attributes' do
+    let(:audience) do
+      Class.new do
+        def may_filter?(_model) = true
+        def may_filter_attribute?(_model, name) = name != 'cost_price'
+      end.new
+    end
+
+    it 'offers every attribute but those', :aggregate_failures do
+      expect(Spree::Variant.ransackable_attributes(audience)).to include('sku')
+      expect(Spree::Variant.ransackable_attributes(audience)).not_to include('cost_price')
+      expect(Spree::StockLevel.ransack({ variant_cost_price_gt: 1 }, auth_object: audience).base.conditions.select(&:valid?)).to be_empty
+    end
+  end
+
   describe '.search_by' do
     let(:store) { @default_store }
 
