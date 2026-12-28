@@ -32,20 +32,21 @@ module Spree
                    scope: RateLimitHeaders::RATE_LIMIT_SCOPE,
                    by: :rate_limit_bucket,
                    with: RATE_LIMIT_RESPONSE,
-                   if: :known_secret_key_request?
+                   if: %i[count_against_api_wide_limit? known_secret_key_request?]
 
         rate_limit to: Spree::Api::Config[:rate_limit_per_server_key], within: Spree::Api::Config[:rate_limit_window].seconds,
                    store: Rails.cache,
                    scope: RateLimitHeaders::RATE_LIMIT_SCOPE,
                    by: :rate_limit_bucket,
                    with: RATE_LIMIT_RESPONSE,
-                   if: :server_side_request_without_buyer?
+                   if: %i[count_against_api_wide_limit? server_side_request_without_buyer?]
 
         rate_limit to: Spree::Api::Config[:rate_limit_per_key], within: Spree::Api::Config[:rate_limit_window].seconds,
                    store: Rails.cache,
                    scope: RateLimitHeaders::RATE_LIMIT_SCOPE,
                    by: :rate_limit_bucket,
                    with: RATE_LIMIT_RESPONSE,
+                   if: :count_against_api_wide_limit?,
                    unless: -> { known_secret_key_request? || server_side_request_without_buyer? }
 
         # After the API-wide limits, so a malformed header still counts, but

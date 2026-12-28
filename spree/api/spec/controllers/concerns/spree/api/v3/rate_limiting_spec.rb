@@ -194,6 +194,50 @@ RSpec.describe 'Rate Limiting', type: :controller do
     end
   end
 
+  describe 'OAuth access tokens' do
+    describe Spree::Api::V3::Admin::CountriesController do
+      render_views
+
+      include_context 'API v3 Admin'
+
+      let(:token) do
+        Spree::OauthAccessToken.create!(
+          application: store.oauth_applications.create!(name: 'Agent', redirect_uri: 'https://example.test/callback', confidential: false),
+          resource_owner: admin_user, scopes: 'read_all', expires_in: 2.hours.to_i,
+          resource: Spree::Api::Oauth.resource_identifier(:admin)
+        )
+      end
+
+      before do
+        allow(Rails.cache).to receive(:increment).and_return(1)
+        request.headers['Authorization'] = "Bearer #{token.plaintext_token}"
+      end
+
+      it 'counts a live token in its own bucket, named by its record' do
+        get :index
+
+        expect(response).to have_http_status(:ok)
+        expect(Rails.cache).to have_received(:increment).with("rate-limit:api_v3:oauth_token:#{token.id}", 1, expires_in: 60.seconds)
+      end
+
+      it 'counts a revoked token under the client IP' do
+        token.update!(revoked_at: Time.current)
+
+        get :index
+
+        expect(Rails.cache).to have_received(:increment).with('rate-limit:api_v3:0.0.0.0', 1, expires_in: 60.seconds)
+      end
+
+      it 'counts a made-up token under the client IP' do
+        request.headers['Authorization'] = 'Bearer not-a-token'
+
+        get :index
+
+        expect(Rails.cache).to have_received(:increment).with('rate-limit:api_v3:0.0.0.0', 1, expires_in: 60.seconds)
+      end
+    end
+  end
+
   describe 'keyless requests (admin JWT traffic)' do
     describe Spree::Api::V3::Admin::CountriesController do
       controller(Spree::Api::V3::Admin::CountriesController) {}

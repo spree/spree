@@ -142,4 +142,38 @@ RSpec.describe 'agent reporting tools' do
       expect(result[:error]).to be_nil
     end
   end
+
+  # The reporting endpoint refuses these, so the tool must too.
+  describe 'what the staff member may not read' do
+    let(:staff) { spree_admin_users(:admin) }
+    let(:ability) { Spree::Ability.new(staff, store: store) }
+    let(:staff_context) { Spree::AgentTools::Context.new(store: store, user: staff, ability: ability) }
+
+    def report(**arguments)
+      Spree::AgentTools::QueryReport.new(staff_context).call(**arguments)
+    end
+
+    it 'refuses order figures to someone who may not read orders' do
+      ability.cannot :read, Spree::Order
+
+      result = report(metrics: ['gross_sales'])
+
+      expect(result[:error]).to include('orders')
+      expect(result[:totals]).to be_nil
+    end
+
+    it 'refuses a dimension a host app rule closes' do
+      ability.cannot :read, Spree::Product
+
+      expect(report(metrics: ['gross_sales'], dimensions: ['product'])[:error]).to include('products')
+      expect(report(metrics: ['gross_sales'])[:error]).to be_nil
+    end
+
+    it 'names a subject that is not a model' do
+      ability.cannot :read, :loyalty_points
+      allow(Spree.reporting.dimensions[:product]).to receive(:subject).and_return(-> { :loyalty_points })
+
+      expect(report(metrics: ['gross_sales'], dimensions: ['product'])[:error]).to include('loyalty points')
+    end
+  end
 end

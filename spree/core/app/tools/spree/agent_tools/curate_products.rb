@@ -35,6 +35,7 @@ module Spree
         entry = MembershipMap.find(target)
         return unknown_target(target) if entry.nil?
         return { error: "#{entry.target} cannot be curated." } if entry.api_path.blank?
+        return { error: "Missing permission: #{entry.permission}" } unless context.holds?(entry.permission)
 
         ids = Array(products).map(&:to_s).compact_blank.map { |product| resolve_reference('products', product) }
         return { error: 'Give at least one product.' } if ids.empty?
