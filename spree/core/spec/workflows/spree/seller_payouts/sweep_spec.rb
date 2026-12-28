@@ -366,8 +366,10 @@ RSpec.describe Spree::SellerPayouts::Sweep do
                              reversed_from: earning, order: earning.order)
     end
 
-    before { Spree.hooks.register('seller_payouts.sweep.validate') { reversal.update!(status: 'pending') } }
-    after { Spree.hooks.unregister('seller_payouts.sweep.validate') }
+    let(:handler) { ->(_workflow) { reversal.update!(status: 'pending') } }
+
+    before { Spree.hooks.register('seller_payouts.sweep.validate', handler) }
+    after { Spree.hooks.unregister('seller_payouts.sweep.validate', handler) }
 
     it 'leaves it for its provider' do
       described_class.call(seller: seller, currency: 'USD')
