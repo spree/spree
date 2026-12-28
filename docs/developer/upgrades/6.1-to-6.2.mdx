@@ -71,6 +71,7 @@ Then run the data steps with `spree upgrade` (`bin/rails spree:upgrade` without 
 | `schedule_data_feeds` | Adds the jobs new in 6.2 to `config/recurring.yml`: `Spree::DataFeeds::RegenerateAllJob`, every four hours, and `Spree::Oauth::PurgeUnusedClientsJob`, daily. See [Product feeds are generated in the background](#product-feeds-are-generated-in-the-background) and [Assistants can connect without being registered](#assistants-can-connect-without-being-registered). |
 | `revoke_oauth_tokens_for_unknown_addresses` | Disconnects AI assistants that were connected at an address your store does not list. Set `SPREE_HOST` and `SPREE_OAUTH_ADDITIONAL_ORIGINS` first. See [Assistants sign in only at your store's own addresses](#assistants-sign-in-only-at-your-stores-own-addresses). |
 | `add_stripe_refund_webhook_events` | Only with `spree_stripe`. Subscribes your Stripe webhook endpoints to refund events and settles refunds Stripe has finished meanwhile. Run it straight after deploying. See [Stripe refunds wait for Stripe's answer](#stripe-refunds-wait-for-stripes-answer). |
+| `report_unsettled_stripe_refunds` | Only with `spree_stripe`. Lists refunds completed in Spree that Stripe reports as failed, canceled or still pending. Changes nothing. See [Stripe refunds wait for Stripe's answer](#stripe-refunds-wait-for-stripes-answer). |
 
 ## Behavior changes
 
@@ -205,7 +206,24 @@ An SVG uploaded before 6.0, such as an old store or seller logo, now shows as a 
 
 Stripe can accept a refund and settle it later, for example while your Stripe balance is too low. Spree used to record such a refund as completed. It now stays `requested` until Stripe reports that it went through or failed, and a refund that fails after it completed is recorded as `failed`.
 
-Webhook endpoints registered before 6.2 do not receive those reports. Run the `add_stripe_refund_webhook_events` step straight after deploying: it adds the refund events to each endpoint, keeping its signing secret, and settles the refunds Stripe has finished meanwhile. An endpoint at another address than your store's gets no refund events and is counted as `endpoint_url_differs`: correct its address in the Stripe dashboard and run the step again. An endpoint disabled in Stripe is counted as `endpoint_disabled`: Spree receives nothing from it until you enable it there. If you go back to 6.1 for a while, run the step again after returning to 6.2. It checks only refunds that are still `requested`, so also look in the Stripe dashboard for completed refunds that failed in the meantime.
+Webhook endpoints registered before 6.2 do not receive those reports. Run the `add_stripe_refund_webhook_events` step straight after deploying: it adds the refund events to each endpoint, keeping its signing secret, and settles the refunds Stripe has finished meanwhile. An endpoint at another address than your store's gets no refund events and is counted as `endpoint_url_differs`: correct its address in the Stripe dashboard and run the step again. An endpoint disabled in Stripe is counted as `endpoint_disabled`: Spree receives nothing from it until you enable it there. If you go back to 6.1 for a while, run the step again after returning to 6.2. It checks only refunds that are still `requested`.
+
+A refund that an earlier version saved as completed stays completed, even if Stripe later failed or canceled it. The `report_unsettled_stripe_refunds` step finds them. It changes nothing in Spree or in Stripe, and you can run it on its own at any time. It lists each completed refund that Stripe reports as failed, canceled or still pending, with its id, order number, Stripe refund id and amount, and counts them as `stripe_failed`, `stripe_canceled` and `stripe_pending`. Run from the dashboard, it shows only the counts and writes the list to the application log.
+
+<Tabs>
+  <Tab title="Spree CLI">
+    ```bash
+    spree upgrade --step report_unsettled_stripe_refunds
+    ```
+  </Tab>
+  <Tab title="Without CLI">
+    ```bash
+    STEP=report_unsettled_stripe_refunds bin/rails spree:upgrade
+    ```
+  </Tab>
+</Tabs>
+
+Then decide what to do with each refund it lists.
 
 ### Company members have roles
 

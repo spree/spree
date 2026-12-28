@@ -95,3 +95,23 @@ steps:
       this step again. One disabled in Stripe is counted as endpoint_disabled:
       Spree receives nothing from it until you enable it there. Idempotent, and
       supports a dry run.
+
+  - id: report_unsettled_stripe_refunds
+    name: "List completed Stripe refunds that Stripe did not complete"
+    task_class: "SpreeStripe::MaintenanceTasks::ReportUnsettledCompletedRefunds"
+    optional: true
+    notes: |
+      Only runs when spree_stripe is installed; skipped otherwise.
+
+      Before 6.2, Spree saved a refund Stripe answered as pending as
+      completed, and it stayed completed when Stripe later failed or canceled
+      it. This step lists Stripe's refunds since the oldest completed one and
+      names each refund completed in Spree that Stripe reports as failed,
+      canceled or still pending: its id, order number, Stripe refund id and
+      amount. Counts are stripe_failed, stripe_canceled and stripe_pending.
+
+      It changes nothing, in Spree or in Stripe: decide what to do with each
+      refund it names. Run from the command line, it prints the list; run
+      from the dashboard, it shows the counts and writes the list to the
+      application log. A payment method whose key Stripe refuses is logged and
+      counted as failed_to_check. Safe to run again.
