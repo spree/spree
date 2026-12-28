@@ -562,6 +562,7 @@ ar:
         invalid_order_routing_strategy: ليست استراتيجية توجيه طلبات مسجلة
         store_association_can_not_be_changed: لا يمكن تغيير ارتباط المتجر
         store_is_already_set: تم تعيين المتجر بالفعل
+        unknown_row_attribute: غير مقبول في النوع %{type}
     expired: منتهٍ
     export_mailer:
       export_done:

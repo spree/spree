@@ -504,6 +504,7 @@ sk:
         invalid_order_routing_strategy: nie je registrovaná stratégia smerovania objednávok
         store_association_can_not_be_changed: Priradenie obchodu nie je možné zmeniť
         store_is_already_set: Obchod je už nastavený
+        unknown_row_attribute: typ %{type} ho neprijíma
     expired: Vypršané
     export_mailer:
       export_done:

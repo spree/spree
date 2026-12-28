@@ -437,6 +437,7 @@ pt:
         invalid_order_routing_strategy: não é uma estratégia de encaminhamento de encomendas registada
         store_association_can_not_be_changed: A associação à loja não pode ser alterada
         store_is_already_set: A loja já está definida
+        unknown_row_attribute: não é aceite pelo tipo %{type}
     expired: Expirado
     export_mailer:
       export_done:

@@ -581,6 +581,7 @@ fr:
         invalid_order_routing_strategy: n'est pas une stratégie de routage de commande enregistrée
         store_association_can_not_be_changed: L'association de boutique ne peut pas être modifiée
         store_is_already_set: La boutique est déjà définie
+        unknown_row_attribute: n'est pas accepté par le type %{type}
     expired: Expiré
     export_mailer:
       export_done:

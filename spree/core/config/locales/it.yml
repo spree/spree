@@ -580,6 +580,7 @@ it:
         invalid_order_routing_strategy: non è una strategia di instradamento ordini registrata
         store_association_can_not_be_changed: L'associazione al negozio non può essere modificata
         store_is_already_set: Il negozio è già impostato
+        unknown_row_attribute: non è accettato dal tipo %{type}
     expired: Scaduto
     export_mailer:
       export_done:

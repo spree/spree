@@ -255,7 +255,9 @@ module Spree
           def resolved_rule_rows
             Array(permitted_params[:rules]).map do |row|
               row = row.to_h
-              row['product_ids'].blank? ? row : row.merge('product_ids' => accessible_product_ids(row['product_ids']))
+              next row if row['product_ids'].blank? || !rule_takes_products?(Spree.delivery_method_rules, row['type'])
+
+              row.merge('product_ids' => accessible_product_ids(row['product_ids']))
             end
           end
 

@@ -519,6 +519,7 @@ th:
         invalid_order_routing_strategy: ไม่ใช่กลยุทธ์การกำหนดเส้นทางคำสั่งซื้อที่ลงทะเบียนไว้
         store_association_can_not_be_changed: ไม่สามารถเปลี่ยนแปลงการเชื่อมโยงร้านค้าได้
         store_is_already_set: มีการตั้งค่าร้านค้าไว้แล้ว
+        unknown_row_attribute: ไม่รองรับในประเภท %{type}
     expired: หมดอายุแล้ว
     export_mailer:
       export_done:

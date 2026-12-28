@@ -524,6 +524,7 @@ ro:
         invalid_order_routing_strategy: nu este o strategie de rutare a comenzilor înregistrată
         store_association_can_not_be_changed: Asocierea magazinului nu poate fi modificată
         store_is_already_set: Magazinul este deja setat
+        unknown_row_attribute: nu este acceptat de tipul %{type}
     expired: Expirat
     export_mailer:
       export_done:

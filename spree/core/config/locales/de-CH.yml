@@ -206,6 +206,7 @@ de-CH:
         invalid_order_routing_strategy: ist keine registrierte Order-Routing-Strategie
         store_association_can_not_be_changed: Die Store-Zuordnung kann nicht geändert werden
         store_is_already_set: Store ist bereits festgelegt
+        unknown_row_attribute: wird vom Typ %{type} nicht akzeptiert
     export_mailer:
       export_done:
         message: Gute Arbeit, Ihr Export ist bereit! Bitte verwenden Sie den Link unten, um ihn herunterzuladen.

@@ -1097,6 +1097,7 @@ nl:
         unknown_custom_field_type: 'is geen bekend type aangepast veld (verwacht een van: %{types})'
         unknown_option_type: noemt %{name}, dat niet een van de optietypen van de marktplaats is
         unknown_option_value: noemt %{value}, dat niet een van de waarden van %{option_type} is
+        unknown_row_attribute: wordt niet geaccepteerd door het type %{type}
         unknown_row_type: "%{type} is geen %{family} die hier wordt aangeboden (verwacht een van: %{types})"
         unknown_scopes: 'bevat onbekende scopes: %{scopes}'
         unregistered_actor: is geen geregistreerde actorklasse
