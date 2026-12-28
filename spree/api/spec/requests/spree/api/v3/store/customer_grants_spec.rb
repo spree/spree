@@ -15,8 +15,12 @@ RSpec.describe 'Customer grants in the Store API', type: :request do
   let(:cart) { spree_carts(:filled).tap { |cart| cart.update!(customer: customer) } }
   let(:order) { spree_orders(:shipped).tap { |order| order.update!(customer: customer) } }
 
-  before do
-    stub_store_preferences(storefront_url: 'https://shop.example')
+  before { stub_store_preferences(storefront_url: 'https://shop.example') }
+
+  # Stored answers need a real cache. The controller is loaded first, because
+  # its rate limits keep the cache they find then, for every later spec.
+  def use_real_cache
+    'Spree::Api::V3::Store::CartsController'.constantize
     allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
   end
 
@@ -256,6 +260,7 @@ RSpec.describe 'Customer grants in the Store API', type: :request do
       let(:cart) { spree_carts(:ready_to_complete).tap { |cart| cart.update!(customer: customer) } }
 
       it 'places one order when it is retried after the token was renewed' do
+        use_real_cache
         headers = { 'Idempotency-Key' => 'complete-1' }
         call(:post, "carts/#{cart.prefixed_id}/complete", token, headers: headers)
         expect(response).to have_http_status(:ok)
@@ -365,6 +370,7 @@ RSpec.describe 'Customer grants in the Store API', type: :request do
 
   it 'checks the scope before it replays an earlier answer' do
     token = grant('cart:manage')
+    use_real_cache
     headers = { 'Idempotency-Key' => 'cart-1' }
     call(:post, 'carts', token, headers: headers)
     expect(response).to have_http_status(:created)

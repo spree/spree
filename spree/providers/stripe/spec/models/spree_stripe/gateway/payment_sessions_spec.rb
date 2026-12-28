@@ -412,11 +412,11 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
       allow(gateway).to receive(:update_payment_intent).and_call_original
       allow(Stripe::PaymentIntent).to receive(:update).and_return(Stripe::PaymentIntent.construct_from(id: 'pi_1'))
 
-      gateway.update_payment_session(payment_session: payment_session, amount: 30.0)
+      gateway.update_payment_session(payment_session: payment_session, amount: BigDecimal('30'))
       expect(Stripe::PaymentIntent).to have_received(:update).with(anything, hash_including(customer: 'cus_test_123'), anything)
 
       detached = session_for(order, customer_profile_attached: false)
-      gateway.update_payment_session(payment_session: detached, amount: 30.0)
+      gateway.update_payment_session(payment_session: detached, amount: BigDecimal('30'))
       expect(Stripe::PaymentIntent).to have_received(:update).with(detached.external_id, hash_excluding(:customer), anything)
     end
 

@@ -163,7 +163,7 @@ RSpec.describe 'Customer OAuth consent', type: :request do
       exchange(redirect_query['code'])
 
       expect { consent(:post, bearer: response.parsed_body['access_token']) }.not_to change(grants, :count)
-      expect(response).to have_http_status(:unauthorized)
+      expect(response).to have_http_status(:forbidden)
     end
 
     it 'refuses a session from before staff changed the email' do
