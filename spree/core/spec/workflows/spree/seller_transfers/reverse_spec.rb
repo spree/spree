@@ -199,6 +199,16 @@ RSpec.describe Spree::SellerTransfers::Reverse do
 
         expect(Spree::SellerTransfer.reversals_only.sum(:amount)).to eq(-16.2)
       end
+
+      # The card refund is charged for its own 9.45 whatever became of the
+      # credit, rather than for the lines less what the credit took.
+      it 'charges the next row its own share when a credit was changed after its reversal' do
+        described_class.call(order: order, amount: 8.55, store_credit: credit)
+        credit.update_columns(amount: 0.55)
+        described_class.call(order: order, amount: 9.45, refund: card)
+
+        expect(Spree::SellerTransfer.reversals_only.sum(:amount)).to eq(-16.2)
+      end
     end
 
     it 'scales when the operator refunded something other than what the units are worth' do
@@ -316,6 +326,24 @@ RSpec.describe Spree::SellerTransfers::Reverse do
       )
 
       expect(described_class.call(order: order, amount: 30).value.settled_amount).to eq(-18)
+    end
+
+    # Each 0.02 reversal settles 0.015. Rounded one by one they settled 0.04
+    # where the 0.04 they took back between them settles 0.03.
+    it 'settles reversals taken one by one to the cent one would settle' do
+      create_seller_transfer(
+        status: 'completed',
+        seller: seller,
+        order: order,
+        amount: 80,
+        settled_amount: 60,
+        settled_currency: 'GBP'
+      )
+
+      2.times { described_class.call(order: order, amount: 0.03) }
+
+      expect(Spree::SellerTransfer.reversals_only.pluck(:amount)).to eq([-0.02, -0.02])
+      expect(Spree::SellerTransfer.reversals_only.sum(:settled_amount)).to eq(-0.03)
     end
 
     # Nothing converted, so the clawback settles as it was sold — the same

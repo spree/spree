@@ -137,27 +137,24 @@ module Spree
         end
         return if earnings.any?(&:nil?)
 
-        # Each row is charged what the whole of the settlement so far earned,
-        # less what its earlier rows actually took. Rows rounded one by one
-        # then add up to the same cent one refund would have taken, even when
-        # an earlier row was worked out another way or its credit changed.
-        given_back, taken = settled_before
-        [quantize(earnings.sum * (given_back + refunded.to_d.abs) / gross) - taken, 0].max
+        # Each row is charged the change in the running total, so rows rounded
+        # one by one add up to the same cent one refund would have taken.
+        settled = ->(given_back) { quantize(earnings.sum * given_back / gross) }
+        before = given_back_before
+        settled.call(before + refunded.to_d.abs) - settled.call(before)
       end
 
       # What the same return, claim or exchange already gave back through its
-      # other refunds and store credits, and what their reversals took. Only
-      # rows with a reversal count, read under the earning's lock. A credit
-      # withdrawn after its reversal was written still counts, since that
-      # reversal stands.
-      def settled_before
+      # other refunds and store credits. Only rows with a reversal count, read
+      # under the earning's lock. A credit withdrawn after its reversal was
+      # written still counts, since that reversal stands.
+      def given_back_before
         originator = (refund || store_credit).originator
         sources = [[Spree::Refund.all, :refund_id, refund], [Spree::StoreCredit.with_deleted, :store_credit_id, store_credit]]
-        sources.map do |scope, key, current|
-          siblings = scope.where(originator: originator).where.not(id: current&.id).
-                     where(id: @earning.reversals.select(key))
-          [siblings.sum(:amount).to_d, -@earning.reversals.where(key => siblings.select(:id)).sum(:amount).to_d]
-        end.transpose.map(&:sum)
+        sources.sum do |scope, key, current|
+          scope.where(originator: originator).where.not(id: current&.id).
+            where(id: @earning.reversals.select(key)).sum(:amount).to_d
+        end
       end
 
       def blended_share(refunded)

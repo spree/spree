@@ -327,7 +327,7 @@ module SpreeStripe
       # The earning may have been sent after this row was written, and only
       # then learned the currency it settled in.
       seller_transfer.update!(
-        { status: 'completed', reference: reversal.id }.merge(earning.reversal_settlement(seller_transfer.amount.abs))
+        { status: 'completed', reference: reversal.id }.merge(earning.reversal_settlement(seller_transfer.amount.abs, seller_transfer))
       )
       seller_transfer
     rescue *AMBIGUOUS_ERRORS => e
