@@ -66,7 +66,7 @@ function OrderDetailPage() {
   const { t } = useTranslation()
   const { orderId } = Route.useParams()
   const { data: order, isLoading, error, refetch } = useOrder(orderId)
-  const { permissions, permissionKeys } = usePermissions()
+  const { permissions } = usePermissions()
   // The same request the marketplace card makes, so it is shared with it.
   const seller = useSeller(order?.seller_id ?? undefined)
   const entityIncomplete = useBusinessEntityIncomplete()
@@ -93,9 +93,9 @@ function OrderDetailPage() {
       header={<OrderHeader order={order} />}
       main={
         <>
-          {/* The order arrives without its fulfillments for a role that may
+          {/* The order arrives without its fulfillments for a caller that may
               not read them; the card would show every item as unshipped. */}
-          {permissionKeys.includes('read_fulfillments') ? (
+          {order.fulfillments ? (
             <FulfillmentsCard order={order} />
           ) : (
             <OrderItemsCard order={order} />
