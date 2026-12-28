@@ -56,7 +56,8 @@ module TypescriptModels
         id_prefix: model.try(:_prefix_id_prefix),
         columns: columns(model),
         indexes: indexes(model),
-        associations: associations(model)
+        associations: associations(model),
+        **files(model)
       }
     end
 
@@ -127,6 +128,15 @@ module TypescriptModels
     def associations(model)
       reflections = model.reflect_on_all_associations.reject { |reflection| reflection.options[:deprecated] }
       reflections.filter_map { |reflection| association(model, reflection) }.sort_by { |association| association[:name] }
+    end
+
+    # Whether a slot is on private storage is known only for a private document: for
+    # the others Rails keeps the service's name, and the two may be the same.
+    def files(model)
+      slots = model.try(:reflect_on_all_attachments).to_a.map { |attachment| attachment.name.to_s }.sort
+      return {} if slots.empty?
+
+      { files: slots.index_with { |slot| { private_document: model.private_document_limits.key?(slot.to_sym) } } }
     end
 
     def association(model, reflection)

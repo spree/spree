@@ -35,15 +35,18 @@ export interface RailsTable {
   columns: RailsColumn[]
   indexes: { columns: string[]; unique: boolean }[]
   associations: RailsAssociation[]
+  /** The places a file can have on the record. */
+  files?: Record<string, { private_document: boolean }>
 }
 
-export type TableKey = keyof typeof relations
+/** `files` is a query, not a table. */
+export type TableKey = Exclude<keyof typeof relations, 'files'>
 
 export const railsTables = facts as unknown as Record<string, RailsTable>
 
 export const tableOf = (key: TableKey) => relations[key].table
 
-export const tableKeys = Object.keys(relations) as TableKey[]
+export const tableKeys = Object.keys(relations).filter((key) => key !== 'files') as TableKey[]
 
 export const keyOf = (tableName: string) =>
   tableKeys.find((key) => getTableName(tableOf(key)) === tableName) as TableKey

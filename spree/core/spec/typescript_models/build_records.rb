@@ -51,6 +51,7 @@ module TypescriptModels
       build_purchases
       build_custom_fields
       build_external_references
+      build_files
       build_encrypted_customer
       @records.map!(&:reload)
     end
@@ -139,6 +140,32 @@ module TypescriptModels
       [@product, @variant, @order, @line_item, @product_media].each_with_index do |owner, index|
         add(Spree::ExternalReference.create!(store: store, resource: owner, system: 'erp', external_id: "MAT-#{token}-#{index}",
                                              metadata: { 'etag' => index }))
+      end
+    end
+
+    # The order has the cart's document, as after checkout.
+    def build_files
+      attach(@product_media, :attachment, 'lamp.png', 'image/png')
+      attach(@product_media, :poster, 'poster.webp', 'image/webp')
+      attach(@customer, :avatar, 'buyer.png', 'image/png')
+      attach(@completed_cart, :po_document, 'order 100.pdf', 'application/pdf')
+      ActiveStorage::Attachment.insert!({ name: 'po_document', record_type: 'Spree::Order', record_id: @order.id,
+                                          blob_id: @completed_cart.reload.po_document.blob.id, created_at: Time.current })
+    end
+
+    # Only the rows matter here, so no bytes are stored.
+    def attach(record, slot, filename, content_type)
+      ActiveStorage::Attachment.where(record_type: record.class.polymorphic_name, record_id: record.id, name: slot).delete_all
+      blob = ActiveStorage::Blob.create!(key: SecureRandom.hex, filename: filename, content_type: content_type, byte_size: 1234,
+                                         checksum: 'none', service_name: Spree.public_storage_service_name)
+      ActiveStorage::Attachment.insert!({ name: slot, record_type: record.class.polymorphic_name, record_id: record.id,
+                                          blob_id: blob.id, created_at: Time.current })
+    end
+
+    def files(record)
+      facts_for(record.class).fetch(:files, {}).keys.filter_map do |slot|
+        blob = record.public_send(slot).blob
+        { slot: slot, filename: blob.filename.to_s, content_type: blob.content_type, byte_size: blob.byte_size } if blob
       end
     end
 
@@ -253,7 +280,8 @@ module TypescriptModels
       {
         table: record.class.table_name,
         attributes: attributes(record),
-        associations: associations(record)
+        associations: associations(record),
+        files: files(record)
       }
     end
 

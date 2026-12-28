@@ -130,11 +130,20 @@ It works for every record with `translations`, custom fields included. Call it o
 
 ## Files
 
-The models do not return files or their URLs. How Spree stores files will change in the next major version, so read a file's URL from the Admin API: `client.products.media.list(productId)`.
+Media, customers, carts and orders have `files`, in the words of the files API:
+
+```ts
+const image = await db.query.media.findFirst({ where: { id }, with: { files: true } })
+// files: [{ slot: 'attachment', filename: 'lamp.png', contentType: 'image/png', byteSize: 48213, visibility: 'public', … }]
+```
+
+`slot` says which file it is: `attachment` or `poster` of a media, `avatar` of a customer, `po_document` of a cart or an order. To load one of them, add `where: { slot: 'poster' }`.
+
+There is no URL and no way to read the contents: get the URL from the Admin API, for example `client.products.media.list(productId)`. How Spree stores files will change in the next major version. `files` hides that, so do not query the storage tables yourself.
 
 ## What is covered
 
-`addresses`, `carts`, `customers`, `customFields`, `customFieldDefinitions`, `customFieldChoices`, `externalReferences`, `lineItems`, `media`, `orders`, `products`, `variantMedia` and `variants`, the translations of products and custom fields, and the relations between them. Credentials, counters and columns that only matter to Spree's Ruby code are left out.
+`addresses`, `carts`, `customers`, `customFields`, `customFieldDefinitions`, `customFieldChoices`, `externalReferences`, `files`, `lineItems`, `media`, `orders`, `products`, `variantMedia` and `variants`, the translations of products and custom fields, and the relations between them. Credentials, counters and columns that only matter to Spree's Ruby code are left out.
 
 ## Encrypted columns
 

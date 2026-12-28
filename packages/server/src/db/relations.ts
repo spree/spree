@@ -6,8 +6,8 @@
  * no relation: read it through the one in between (`lineItems`, then `variant`).
  * Neither has one whose target is not covered, such as `created_by` of an order.
  *
- * Custom fields and external references can belong to many kinds of record, so they
- * are read from the record's side: `product.customFields`.
+ * Custom fields, external references and files can belong to many kinds of record, so
+ * they are read from the record's side: `product.customFields`.
  */
 import { defineRelations, type One } from 'drizzle-orm'
 import { notDeleted } from './columns'
@@ -42,6 +42,11 @@ export const relations = defineRelations(schema, (r) => ({
     customFields: r.many.customFields({
       from: r.carts.id,
       to: r.customFields.resourceId,
+      where: { resourceType: 'cart' },
+    }),
+    files: r.many.files({
+      from: r.carts.id,
+      to: r.files.resourceId,
       where: { resourceType: 'cart' },
     }),
   },
@@ -123,6 +128,11 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.customFields.resourceId,
       where: { resourceType: 'customer' },
     }),
+    files: r.many.files({
+      from: r.customers.id,
+      to: r.files.resourceId,
+      where: { resourceType: 'customer' },
+    }),
   },
   lineItems: {
     cart: r.one.carts({ from: r.lineItems.cartId, to: r.carts.id }),
@@ -163,6 +173,11 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.externalReferences.resourceId,
       where: { resourceType: 'media' },
     }),
+    files: r.many.files({
+      from: r.media.id,
+      to: r.files.resourceId,
+      where: { resourceType: 'media' },
+    }),
   },
   orders: {
     cart: r.one.carts({ from: r.orders.cartId, to: r.carts.id }),
@@ -178,6 +193,11 @@ export const relations = defineRelations(schema, (r) => ({
     externalReferences: r.many.externalReferences({
       from: r.orders.id,
       to: r.externalReferences.resourceId,
+      where: { resourceType: 'order' },
+    }),
+    files: r.many.files({
+      from: r.orders.id,
+      to: r.files.resourceId,
       where: { resourceType: 'order' },
     }),
   },

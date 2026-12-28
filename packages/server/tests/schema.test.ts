@@ -1,8 +1,9 @@
-import { type Column, getTableName, type Relation } from 'drizzle-orm'
+import { type Column, getTableName, is, type Relation, Table } from 'drizzle-orm'
 import { getTableConfig } from 'drizzle-orm/pg-core'
 import { describe, expect, it } from 'vitest'
 import { polymorphicPrefixes } from '../src/db/columns'
 import { relations } from '../src/db/relations'
+import * as schema from '../src/db/schema'
 import { leftOut } from './left-out'
 import {
   camelize,
@@ -122,8 +123,11 @@ it('covers the tables Rails lists', () => {
   expect(tableKeys.map((key) => getTableName(tableOf(key))).sort()).toEqual(
     Object.keys(railsTables).sort(),
   )
-  // Files are not read from Active Storage, which the next major replaces.
-  expect(Object.keys(railsTables).filter((name) => !name.startsWith('spree_'))).toEqual([])
+})
+
+it('keeps the storage tables out of what it exports', () => {
+  const tables = Object.values(schema).filter((entry) => is(entry, Table))
+  expect(tables.map(getTableName).filter((name) => !name.startsWith('spree_'))).toEqual([])
 })
 
 describe.each(Object.entries(railsTables))('%s', (tableName, facts) => {
@@ -194,10 +198,22 @@ describe.each(Object.entries(railsTables))('%s', (tableName, facts) => {
       expected[names[0] as string] = expectedRelation(tableName, association)
     }
 
-    const names = Object.keys(relations[key].relations)
+    const names = Object.keys(relations[key].relations).filter((name) => name !== 'files')
     expect(Object.fromEntries(names.map((name) => [name, describeRelation(key, name)]))).toEqual(
       expected,
     )
+  })
+
+  it('has the files Rails attaches', () => {
+    const slots: Record<string, string> =
+      (schema.FILE_SLOTS as Record<string, Record<string, string>>)[facts.model] ?? {}
+    const files = Object.entries(facts.files ?? {})
+
+    expect(Object.keys(slots).sort()).toEqual(files.map(([slot]) => slot))
+    expect('files' in relations[key].relations).toBe(files.length > 0)
+    for (const [slot, { private_document }] of files) {
+      if (private_document) expect(slots[slot]).toBe('private')
+    }
   })
 
   it('leaves out only what exists', () => {

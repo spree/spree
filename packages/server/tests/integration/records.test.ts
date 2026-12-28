@@ -28,6 +28,7 @@ import {
 // and compares each with what Rails returned for it.
 
 type Row = Record<string, unknown>
+type FileRow = Awaited<ReturnType<ReadOnlyDb['query']['files']['findMany']>>[number]
 
 interface Expected {
   database: string
@@ -36,6 +37,7 @@ interface Expected {
     table: string
     attributes: Record<string, unknown>
     associations: Record<string, (string | null)[]>
+    files: { slot: string; filename: string; content_type: string; byte_size: number }[]
   }[]
   scopes: { table: string; name: 'complete' | 'incomplete'; ids: string[] }[]
   media_of_deleted_product: `media_${string}`
@@ -104,7 +106,7 @@ afterAll(() => db.$client.end())
 
 describe.each(expected.records.map((record, index) => ({ ...record, index })))(
   'record $index, of $table',
-  ({ table, attributes, associations }) => {
+  ({ table, attributes, associations, files }) => {
     const key = keyOf(table)
 
     it('has the values Rails returns', async () => {
@@ -127,6 +129,26 @@ describe.each(expected.records.map((record, index) => ({ ...record, index })))(
           // Rails also returns staff and API keys, which are not covered.
           names.length ? associations[association.name] : [],
         )
+      }
+    })
+
+    it('has the files Rails returns', async () => {
+      const row = await find(key, attributes)
+      const found = (row?.files ?? []) as FileRow[]
+
+      expect(
+        new Set(
+          found.map(({ slot, filename, contentType, byteSize }) => ({
+            slot,
+            filename,
+            content_type: contentType,
+            byte_size: byteSize,
+          })),
+        ),
+      ).toEqual(new Set(files))
+      for (const file of found) {
+        expect(file.resourceId).toBe(attributes.id)
+        expect(file.visibility).toBe(file.slot === 'po_document' ? 'private' : 'public')
       }
     })
   },
@@ -292,6 +314,21 @@ it('finds a record by the id another system gave it', async () => {
     where: { externalReferences: { system, externalId } },
   })
   expect(product?.id).toBe(expected.product_id)
+})
+
+it('filters files, and records by their files', async () => {
+  const media = await db.query.media.findMany({
+    where: { files: { slot: 'poster', contentType: 'image/webp' } },
+    with: { files: { where: { slot: 'poster' }, columns: { filename: true, visibility: true } } },
+  })
+  expect(media.map(({ files }) => files)).toContainEqual([
+    { filename: 'poster.webp', visibility: 'public' },
+  ])
+
+  const [file] = await db.query.files.findMany({
+    where: { resourceType: 'order', visibility: { eq: 'private' } },
+  })
+  expect(file).toMatchObject({ slot: 'po_document', resourceId: expect.stringMatching(/^or_/) })
 })
 
 it('finds a record by its metadata', async () => {
