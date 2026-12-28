@@ -32,6 +32,26 @@ RSpec.describe Spree::SellerTransfers::ExecutePendingJob do
     expect(transfer.reload).to be_completed
   end
 
+  context "when an earning's workflow stopped before taking back what was refunded earlier" do
+    let!(:transfer) { pending_earning.tap { |earning| earning.update!(earlier_refunds_pending: true) } }
+
+    it 'has the workflow finish that, then sends the earning' do
+      expect(Spree::SellerTransfers::Create).to receive(:call).with(order: transfer.order).and_call_original
+
+      described_class.perform_now(seller.id)
+
+      expect(transfer.reload).to have_attributes(earlier_refunds_pending: false, status: 'completed')
+    end
+
+    it 'leaves the earning unsent while that still fails' do
+      allow(Spree::SellerTransfers::Create).to receive(:call).and_raise(ActiveRecord::ConnectionTimeoutError)
+
+      described_class.perform_now(seller.id)
+
+      expect(transfer.reload).to have_attributes(earlier_refunds_pending: true, status: 'pending')
+    end
+  end
+
   it 'counts toward the balance once sent, so the next sweep settles it' do
     pending_earning
 

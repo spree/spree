@@ -30,6 +30,7 @@ module Spree
         return if seller.nil?
 
         Spree::Current.store = seller.store
+        finish_earlier_refunds(seller)
         send_earnings(seller) if seller.payouts_enabled?
 
         # Never through `transfer!`: a reversal's amount is negative, and the
@@ -44,6 +45,17 @@ module Spree
       end
 
       private
+
+      # An earning whose workflow stopped before it took back what was
+      # refunded earlier. The workflow finishes that for an earning that
+      # exists, and only then is the earning sent below.
+      def finish_earlier_refunds(seller)
+        seller.seller_transfers.owing_earlier_refunds.includes(:order).find_each do |earning|
+          Spree.seller_transfer_create_workflow.call(order: earning.order)
+        rescue StandardError => e
+          Rails.error.report(e, handled: true, context: { seller_transfer_id: earning.id }, source: 'spree.core')
+        end
+      end
 
       # Before the reversals, so a reversal waiting on its earning finds it sent.
       def send_earnings(seller)

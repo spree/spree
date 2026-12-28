@@ -22,8 +22,8 @@ module Spree
       def perform(order:)
         super
 
-        step :ensure_creditable
         step :replay_existing
+        step :ensure_creditable
         run_hooks :validate
 
         step :build_transfer
@@ -46,9 +46,17 @@ module Spree
         halt!(order) unless order.fully_fulfilled?
       end
 
+      # Before anything else, so an earning whose run stopped part-way is
+      # finished whatever has happened to its order since.
       def replay_existing
         existing = Spree::SellerTransfer.earnings.find_by(order_id: order.id)
-        halt!(existing) if existing
+        return if existing.nil?
+
+        if existing.earlier_refunds_pending?
+          @seller_transfer = existing
+          reverse_earlier_refunds
+        end
+        halt!(existing)
       end
 
       def build_transfer
@@ -60,7 +68,8 @@ module Spree
           currency: order.currency,
           kind: 'earning',
           provider: provider_name,
-          status: 'pending'
+          status: 'pending',
+          earlier_refunds_pending: true
         )
       rescue ActiveRecord::RecordNotUnique
         # Another delivery of the same event got there first; the unique index
@@ -76,9 +85,11 @@ module Spree
       # Each reversal is keyed on its refund or credit, so one the reversal
       # subscriber also hears is taken once.
       #
-      # Run once, when the earning is written, and never on a replay: an
-      # earning that already exists settled with the seller without this, and
-      # what was given back since then has its own event.
+      # Owed only by an earning this workflow wrote, which says so on its row
+      # until the step has finished. A run that stopped part-way is finished
+      # by the next delivery of the event or by `ExecutePendingJob`, and the
+      # earning is not sent to the provider before then. An earning written
+      # before 6.2 never owed it: it settled with the seller without this.
       def reverse_earlier_refunds
         order.refunds.for_returned_items.includes(:payment).each do |refund|
           next if !refund.completed? || refund.payment.unapplied?
@@ -88,6 +99,7 @@ module Spree
         Spree::StoreCredit.where(refunded_order: order).find_each do |store_credit|
           Spree.seller_transfer_reverse_workflow.call(order: order, amount: store_credit.amount, store_credit: store_credit)
         end
+        seller_transfer.update!(earlier_refunds_pending: false)
       end
 
       # Outside any transaction: a provider that moves money makes a network

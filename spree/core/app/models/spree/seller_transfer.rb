@@ -90,7 +90,10 @@ module Spree
     # Reversals are excluded for the same reason the job excludes them: their
     # amount is negative, and sending one as a transfer pays the seller the
     # money it exists to take back.
-    scope :awaiting_provider, -> { earnings.retryable.where(payout_id: nil) }
+    scope :awaiting_provider, -> { earnings.retryable.where(payout_id: nil, earlier_refunds_pending: false) }
+    # Earnings whose workflow stopped before taking back what was refunded
+    # earlier. Not sent to the provider until that is done.
+    scope :owing_earlier_refunds, -> { earnings.where(earlier_refunds_pending: true) }
     # Reversals still owing the provider a call: refused, or waiting for their
     # earning to reach the provider first. Kept apart from `awaiting_provider`
     # so a caller has to choose `reverse!` for these by name.

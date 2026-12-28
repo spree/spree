@@ -414,6 +414,17 @@ RSpec.describe Spree::SellerTransfers::Reverse do
           not_to change { Spree::SellerTransfer.count }
       end
 
+      # Both deliveries read before either wrote, so the second write loses
+      # to the unique index, inside whatever transaction the caller holds.
+      it 'answers with the reversal that won when the same credit lands twice at once' do
+        earn(80)
+        won = described_class.call(order: order, amount: 30, store_credit: store_credit).value
+        allow_any_instance_of(described_class).to receive(:replay_existing)
+
+        expect(described_class.call(order: order, amount: 30, store_credit: store_credit).value).to eq(won)
+        expect(seller.balance('USD')).to eq(56)
+      end
+
       it 'refuses a second row even when the read guard is bypassed' do
         earning = earn(80)
         reverse = lambda do

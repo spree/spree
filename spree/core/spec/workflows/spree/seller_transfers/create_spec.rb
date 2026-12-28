@@ -139,8 +139,24 @@ RSpec.describe Spree::SellerTransfers::Create do
         to have_attributes(store_credit: store_credit, reversed_from: earning, amount: -50)
     end
 
-    # An earning that exists settled with the seller without this step: one
-    # written before 6.2, or one whose later credit has its own event.
+    it 'finishes on the next delivery what a run stopped part-way through' do
+      store_credit = create_store_credit(store: store, customer: order.customer, refunded_order: order, amount: 50)
+      allow(Spree::SellerTransfers::Reverse).to receive(:call).and_raise(ActiveRecord::ConnectionTimeoutError)
+
+      expect { described_class.call(order: order) }.to raise_error(ActiveRecord::ConnectionTimeoutError)
+      earning = Spree::SellerTransfer.earnings.sole
+      expect(earning).to have_attributes(earlier_refunds_pending: true, status: 'pending')
+
+      allow(Spree::SellerTransfers::Reverse).to receive(:call).and_call_original
+      expect(described_class.call(order: order).value).to eq(earning)
+
+      expect(Spree::SellerTransfer.reversals_only.sole).to have_attributes(store_credit: store_credit, amount: -50)
+      expect(earning.reload.earlier_refunds_pending).to be(false)
+    end
+
+    # An earning that exists and owes nothing settled with the seller without
+    # this step: one written before 6.2, or one whose later credit has its
+    # own event.
     it 'takes nothing back when the earning already exists' do
       earning = create_seller_transfer(seller: seller, order: order, amount: 100)
       create_store_credit(store: store, customer: order.customer, refunded_order: order, amount: 50)

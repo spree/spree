@@ -64,6 +64,15 @@ RSpec.describe Spree::SellerTransfers::ExecutePendingDueJob do
     expect(enqueued_seller_ids).to be_empty
   end
 
+  it 'hands over a seller whose earning still owes what was refunded before it' do
+    seller.update!(status: 'suspended')
+    earning(status: 'pending').update!(earlier_refunds_pending: true)
+
+    described_class.perform_now
+
+    expect(enqueued_seller_ids).to contain_exactly(seller.id)
+  end
+
   it 'hands over a seller whose reversal the provider refused' do
     original = earning(status: 'completed')
     create_seller_transfer(

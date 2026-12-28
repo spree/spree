@@ -203,7 +203,10 @@ module Spree
       # Nil when there is nothing left to take back, which the caller turns
       # into a halt outside the transaction — `halt!` refuses to run inside one.
       def write_reversal
-        @earning.with_lock do
+        # A transaction of its own, so a reversal that loses to the same
+        # refund arriving twice undoes only itself and the caller's
+        # transaction can still read the one that won.
+        @earning.with_lock(requires_new: true) do
           given_back = amount_given_back
           next nil if given_back.nil?
 

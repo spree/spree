@@ -231,7 +231,7 @@ This applies to marketplaces. A return, claim or exchange can give the customer'
 
 A custom `seller_transfer_reverse_workflow` has to accept the new `store_credit:` keyword.
 
-Money given back for goods before the seller's earning exists is taken back when the earning is written, for store credit and for a refund of a return, claim or exchange alike. Before 6.2 such a refund took nothing from the seller. `Spree::SellerTransfers::Create` runs the reverse workflow for it, so a custom `seller_transfer_create_workflow` has to do the same.
+Money given back for goods before the seller's earning exists is taken back when the earning is written, for store credit and for a refund of a return, claim or exchange alike. Before 6.2 such a refund took nothing from the seller. `Spree::SellerTransfers::Create` runs the reverse workflow for it, so a custom `seller_transfer_create_workflow` has to do the same. It writes the earning with `earlier_refunds_pending` set and clears it when that is done. An earning with the column still set is not sent to the payout provider.
 
 A store credit that a seller's earning was reduced for keeps its amount and cannot be deleted. The Admin API answers such a request with `422` and the code `store_credit_taken_from_seller`; the memo can still be changed.
 
