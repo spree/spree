@@ -10,7 +10,7 @@
     "generate": "pnpm generate:types && pnpm generate:zod && pnpm generate:openapi && pnpm generate:filters && pnpm generate:params && pnpm generate:code-lists && pnpm docs:examples",
     "generate:types": "cd spree/api && bundle exec rake typelizer:generate",
     "generate:zod": "pnpm --recursive --filter \"./packages/*\" run generate:zod",
-    "generate:openapi": "cd spree/api && ../../scripts/test/with-slot -- bundle exec rake rswag:specs:swaggerize",
+    "generate:openapi": "cd spree/api && env -u PATTERN -u SPEC ../../scripts/test/with-slot -- bundle exec rake rswag:specs:swaggerize",
     "generate:filters": "pnpm --recursive --filter \"./packages/*\" run generate:filters",
     "generate:params": "pnpm --recursive --filter \"./packages/*\" run generate:params",
     "generate:code-lists": "pnpm --filter @spree/core run generate:code-lists",
