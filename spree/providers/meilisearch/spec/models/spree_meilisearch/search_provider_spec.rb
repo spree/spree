@@ -1028,6 +1028,50 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
       allow(mock_index).to receive(:add_documents)
       provider.reindex(store.products)
     end
+
+    context 'when products change while it runs' do
+      let(:sent_documents) { [] }
+
+      before do
+        allow(Spree).to receive(:search_provider).and_return(described_class.name)
+        allow(mock_index).to receive(:add_documents) { |documents, _primary_key| sent_documents.concat(documents) }
+      end
+
+      it 'sends the current document of a product saved after its batch was loaded last' do
+        allow(provider).to receive(:index_batch).and_wrap_original do |original, documents|
+          # The product's own index job lands before the batch holding its old document.
+          perform_enqueued_jobs { product_1.update!(name: 'Green Shirt') }
+          original.call(documents)
+        end
+
+        provider.reindex(store.products)
+        expect(sent_documents.select { |document| document[:product_id] == product_1.prefixed_id }.pluck(:name)).
+          to eq(['Green Shirt', 'Blue Shirt'])
+
+        perform_enqueued_jobs
+        expect(sent_documents.reverse.find { |document| document[:product_id] == product_1.prefixed_id }[:name]).to eq('Green Shirt')
+      end
+
+      it 'removes a product deleted after its batch was loaded' do
+        allow(provider).to receive(:index_batch).and_wrap_original do |original, documents|
+          perform_enqueued_jobs { product_2.destroy! }
+          original.call(documents)
+        end
+
+        provider.reindex(store.products)
+
+        expect(Spree::SearchProvider::RemoveJob).to have_been_enqueued.with(product_2.prefixed_id, store.id.to_s)
+        expect(Spree::SearchProvider::IndexJob).not_to have_been_enqueued.with('Spree::Product', product_2.id.to_s, store.id.to_s)
+      end
+
+      it 'requeues nothing when no product changed' do
+        store.products.update_all(updated_at: 1.hour.ago)
+        provider.reindex(store.products)
+
+        expect(Spree::SearchProvider::IndexJob).not_to have_been_enqueued
+        expect(Spree::SearchProvider::RemoveJob).not_to have_been_enqueued
+      end
+    end
   end
 
   describe '#ensure_index_settings!' do
