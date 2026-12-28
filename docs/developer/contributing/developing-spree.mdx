@@ -316,6 +316,8 @@ pnpm generate:zod     # regenerate Zod schemas for every SDK
 
 `pnpm generate:types` runs with the Ruby on your machine, like the pre-commit hook, so run `bundle install` in `spree/api` once first.
 
+To regenerate every generated file in order, run `pnpm generate` from the repository root. It builds the TypeScript types and Zod schemas, the OpenAPI specs in `docs/api-reference/` (`pnpm generate:openapi`), and the SDK files built from those specs. `pnpm generate:openapi` always runs the full API spec suite and ignores `PATTERN` and `SPEC` from your shell, so the SDK files never come from a partial API reference.
+
 ### Releasing packages
 
 Published packages use [Changesets](https://github.com/changesets/changesets) for version management. Each package owns its own `.changeset/` folder, so changesets must be created from inside the package directory:
