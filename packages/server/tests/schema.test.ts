@@ -2,7 +2,6 @@ import { type Column, getTableName, type Relation } from 'drizzle-orm'
 import { getTableConfig } from 'drizzle-orm/pg-core'
 import { describe, expect, it } from 'vitest'
 import { relations } from '../src/db/relations'
-import { schema } from '../src/db/schema'
 import { leftOut } from './left-out'
 import {
   camelize,
@@ -14,6 +13,7 @@ import {
   relationNames,
   type TableKey,
   tableKeys,
+  tableOf,
 } from './rails'
 
 // Compares the models with what Rails knows about the same tables. When this
@@ -56,12 +56,12 @@ function describeRelation(key: TableKey, name: string) {
   const columnName = (side: Relation['sourceColumns']) =>
     side.map(({ _: { tableName, key: field } }) => {
       const target = tableName as TableKey
-      return `${getTableName(schema[target])}.${columnsOf(target)[field]?.name}`
+      return `${getTableName(tableOf(target))}.${columnsOf(target)[field]?.name}`
     })
 
   return {
     many: relation.relationType === 'many',
-    target: getTableName(schema[relation.targetTableName as TableKey]),
+    target: getTableName(tableOf(relation.targetTableName as TableKey)),
     from: columnName(relation.sourceColumns),
     to: columnName(relation.targetColumns),
     through: relation.through && [
@@ -117,14 +117,14 @@ function expectedRelation(tableName: string, association: RailsAssociation) {
 }
 
 it('covers the tables Rails lists', () => {
-  expect(tableKeys.map((key) => getTableName(schema[key])).sort()).toEqual(
+  expect(tableKeys.map((key) => getTableName(tableOf(key))).sort()).toEqual(
     Object.keys(railsTables).sort(),
   )
 })
 
 describe.each(Object.entries(railsTables))('%s', (tableName, facts) => {
   const key = keyOf(tableName)
-  const table = schema[key]
+  const table = tableOf(key)
   const columnsLeftOut = leftOut[tableName] ?? {}
 
   it('has every column, with its type, nullability, id prefix and values', () => {

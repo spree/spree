@@ -12,7 +12,15 @@ import {
   schema,
 } from '../../src/db'
 import { relations } from '../../src/db/relations'
-import { columnsOf, keyOf, railsTables, relationNames, type TableKey, tableKeys } from '../rails'
+import {
+  columnsOf,
+  keyOf,
+  railsTables,
+  relationNames,
+  type TableKey,
+  tableKeys,
+  tableOf,
+} from '../rails'
 
 // Reads the records spree/core/spec/typescript_models/build_records.rb created
 // and compares each with what Rails returned for it.
@@ -47,7 +55,7 @@ let db: ReadOnlyDb
 /** A row by its id, or by its foreign keys when Rails gives it none. */
 function find(key: TableKey, attributes: Row): Promise<Row | undefined> {
   const names =
-    'id' in schema[key] ? ['id'] : Object.keys(attributes).filter((n) => /(_id|^locale)$/.test(n))
+    'id' in tableOf(key) ? ['id'] : Object.keys(attributes).filter((n) => /(_id|^locale)$/.test(n))
   const where = Object.fromEntries(
     Object.entries(columnsOf(key))
       .filter(([, column]) => names.includes(column.name))
@@ -121,7 +129,7 @@ describe.each(expected.records.map((record, index) => ({ ...record, index })))(
 
 it('covers every column and relation with a value in at least one record', () => {
   for (const key of tableKeys) {
-    const table = getTableName(schema[key])
+    const table = getTableName(tableOf(key))
     const records = expected.records.filter((record) => record.table === table)
     for (const column of Object.values(columnsOf(key))) {
       expect(

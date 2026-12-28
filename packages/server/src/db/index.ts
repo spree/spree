@@ -9,5 +9,5 @@ export {
   typeName,
 } from './columns'
 export { createReadOnlyDb, type ReadOnlyDb, type ReadOnlyDbOptions } from './connection'
-export * from './models'
-export { schema } from './schema'
+export * from './schema'
+export * as schema from './schema'

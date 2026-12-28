@@ -1,6 +1,6 @@
 import { type Column, getColumns, getTableName } from 'drizzle-orm'
 import facts from '../schemas/rails.json'
-import { schema } from '../src/db/schema'
+import { relations } from '../src/db/relations'
 
 // What Rails knows about the covered tables, and how its names map to the models.
 
@@ -33,17 +33,20 @@ export interface RailsTable {
   associations: RailsAssociation[]
 }
 
-export type TableKey = keyof typeof schema
+export type TableKey = keyof typeof relations
 
 export const railsTables = facts as unknown as Record<string, RailsTable>
-export const tableKeys = Object.keys(schema) as TableKey[]
+
+export const tableOf = (key: TableKey) => relations[key].table
+
+export const tableKeys = Object.keys(relations) as TableKey[]
 
 export const keyOf = (tableName: string) =>
-  tableKeys.find((key) => getTableName(schema[key]) === tableName) as TableKey
+  tableKeys.find((key) => getTableName(tableOf(key)) === tableName) as TableKey
 
 export const camelize = (name: string) => name.replace(/_([a-z])/g, (_, char) => char.toUpperCase())
 
-export const columnsOf = (key: TableKey) => getColumns(schema[key]) as Record<string, Column>
+export const columnsOf = (key: TableKey) => getColumns(tableOf(key)) as Record<string, Column>
 
 /** Rails associations whose name only makes sense in Ruby. */
 const renamedAssociations: Record<string, string> = {

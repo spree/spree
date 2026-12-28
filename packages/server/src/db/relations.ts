@@ -8,8 +8,7 @@
  */
 import { defineRelations, type One } from 'drizzle-orm'
 import { notDeleted } from './columns'
-import { cartFilters, orderFilters } from './models'
-import { schema } from './schema'
+import * as schema from './schema'
 
 /**
  * One target of a polymorphic `belongs_to`. The condition is on the row that
@@ -46,13 +45,13 @@ export const relations = defineRelations(schema, (r) => ({
     carts: r.many.carts({
       from: r.customers.id,
       to: r.carts.customerId,
-      where: cartFilters.incomplete,
+      where: schema.cartFilters.incomplete,
     }),
     orders: r.many.orders({ from: r.customers.id, to: r.orders.customerId }),
     completedOrders: r.many.orders({
       from: r.customers.id,
       to: r.orders.customerId,
-      where: orderFilters.complete,
+      where: schema.orderFilters.complete,
     }),
   },
   lineItems: {

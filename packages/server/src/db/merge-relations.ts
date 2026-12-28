@@ -1,6 +1,5 @@
 import type { EmptyRelations, Table, TableRelationalConfig } from 'drizzle-orm'
 import { relations } from './relations'
-import { schema } from './schema'
 
 export type Tables = Record<string, Table>
 export type AnyRelationsPart = Record<string, TableRelationalConfig>
@@ -49,7 +48,7 @@ export function mergeRelations<Schema extends Tables, Parts extends AnyRelations
   }
 
   for (const [name, table] of Object.entries(ownTables ?? {})) {
-    if (name in schema) throw new Error(`Spree already has a table named "${name}"`)
+    if (name in relations) throw new Error(`Spree already has a table named "${name}"`)
     merged[name] = { table, name, relations: {} }
   }
 
