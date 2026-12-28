@@ -5,6 +5,8 @@ require 'spec_helper'
 #
 # There is no filing here. Commit, void and refund do not call Stripe.
 RSpec.describe 'Stripe Tax API contract', :vcr do
+  use_record_fixtures
+
   # The response echoes the reference we sent. VCR matches the method and the
   # URL, not the body, so the recorded id has to be the id the example creates.
   RECORDED_LINE_ITEM_ID = 1
@@ -13,31 +15,68 @@ RSpec.describe 'Stripe Tax API contract', :vcr do
   SECOND_RECORDED_FULFILLMENT_ID = 2
 
   let(:api_key) { ENV.fetch('STRIPE_TAX_API_KEY', 'rk_test_recorded') }
-  let(:integration) { build(:stripe_tax_integration, store: @default_store, preferred_restricted_key: api_key) }
+  let(:integration) do
+    SpreeStripeTax::Integration.new(store: @default_store, preferred_restricted_key: api_key)
+  end
   let(:provider) { SpreeStripeTax::TaxProvider.new }
 
+  def seattle_address(**attributes)
+    Spree::Address.create!(
+      {
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '1 Lovely Street',
+        company: 'Company',
+        phone: '555-555-0199',
+        city: 'Seattle',
+        state_code: 'WA',
+        country_code: 'US',
+        zipcode: '98109'
+      }.merge(attributes)
+    )
+  end
+
   def origin
-    create(:stock_location, store: @default_store, default: true, name: 'Irvine',
-                            address1: '2000 Main Street', city: 'Irvine', state_code: 'CA',
-                            country_code: 'US', zipcode: '92614')
+    create_stock_location(
+      name: 'Irvine', store: @default_store, default: true, state_code: 'CA',
+      city: 'Irvine', zipcode: '92614', address1: '2000 Main Street'
+    )
+  end
+
+  def warehouse(name:, city:, state_code:, zipcode:, address1:)
+    create_stock_location(
+      name: name, store: @default_store, city: city, state_code: state_code,
+      zipcode: zipcode, address1: address1
+    )
+  end
+
+  def recorded_line_item(cart, **attributes)
+    Spree::LineItem.create!(
+      { id: RECORDED_LINE_ITEM_ID, cart: cart, order: nil, variant: spree_variants(:shirt), quantity: 1, price: 100 }.merge(attributes)
+    )
+  end
+
+  def ship(cart, location:, cost:, id:)
+    Spree::Fulfillment.create!(id: id, cart: cart, stock_location: location, cost: cost).tap do |fulfillment|
+      fulfillment.add_delivery_method(spree_delivery_methods(:ups), true)
+      cart.line_items.each do |line_item|
+        fulfillment.fulfillment_items.create!(
+          variant_id: line_item.variant_id, line_item_id: line_item.id, quantity: line_item.quantity
+        )
+      end
+    end
   end
 
   def seattle_cart(price: 100)
-    address = create(:address, city: 'Seattle', state_code: 'WA', country_code: 'US', zipcode: '98109')
-    cart = create(:cart, store: @default_store, ship_address: address, bill_address: address)
-    create(:line_item, id: RECORDED_LINE_ITEM_ID, cart: cart, order: nil, price: price)
-    create(:fulfillment, id: RECORDED_FULFILLMENT_ID, cart: cart, stock_location: origin, cost: 10, tracking: nil)
+    cart = spree_carts(:empty).tap { |cart| cart.update!(ship_address: seattle_address, bill_address: seattle_address) }
+    recorded_line_item(cart, price: price)
+    ship(cart, location: origin, cost: 10, id: RECORDED_FULFILLMENT_ID)
     cart.reload
   end
 
-  def warehouse(name, city:, state_code:, zipcode:, address1:)
-    create(:stock_location, store: @default_store, name: name, city: city, state_code: state_code,
-                            country_code: 'US', zipcode: zipcode, address1: address1)
-  end
-
   def cart_for(city:, state_code:, zipcode:)
-    address = create(:address, city: city, state_code: state_code, country_code: 'US', zipcode: zipcode)
-    create(:cart, store: @default_store, ship_address: address, bill_address: address)
+    address = seattle_address(city: city, state_code: state_code, zipcode: zipcode)
+    spree_carts(:empty).tap { |cart| cart.update!(ship_address: address, bill_address: address) }
   end
 
   # The client is built per call. One instance is what the example asserts on,
@@ -65,14 +104,14 @@ RSpec.describe 'Stripe Tax API contract', :vcr do
 
   describe 'ping' do
     it 'reports a key that can read registrations', vcr: { cassette_name: 'ping/authenticated' } do
-      connected = build(:stripe_tax_integration, store: @default_store, preferred_restricted_key: api_key)
+      connected = SpreeStripeTax::Integration.new(store: @default_store, preferred_restricted_key: api_key)
 
       expect(connected.can_connect?).to be(true)
       expect(connected.connection_error_message).to be_nil
     end
 
     it 'reports a rejected key without quoting it', vcr: { cassette_name: 'ping/unauthorized' } do
-      rejected = build(:stripe_tax_integration, store: @default_store, preferred_restricted_key: 'rk_test_deliberately_wrong')
+      rejected = SpreeStripeTax::Integration.new(store: @default_store, preferred_restricted_key: 'rk_test_deliberately_wrong')
 
       expect(rejected.can_connect?).to be(false)
       expect(rejected.connection_error_message).to eq('Invalid Stripe API key or insufficient permissions.')
@@ -134,13 +173,12 @@ RSpec.describe 'Stripe Tax API contract', :vcr do
     # example below this, and a single origin is the cassette above.
     it 'quotes each origin separately', vcr: { cassette_name: 'estimate/multiple_origins' } do
       irvine = origin
-      austin = warehouse('Austin', city: 'Austin', state_code: 'TX', zipcode: '78701', address1: '100 Congress Ave')
+      austin = warehouse(name: 'Austin', city: 'Austin', state_code: 'TX', zipcode: '78701', address1: '100 Congress Ave')
       cart = cart_for(city: 'Seattle', state_code: 'WA', zipcode: '98109')
-      first = create(:line_item, id: RECORDED_LINE_ITEM_ID, cart: cart, order: nil, price: 100)
-      create(:fulfillment, id: RECORDED_FULFILLMENT_ID, cart: cart, stock_location: irvine, cost: 10, tracking: nil)
-      second = create(:line_item, id: SECOND_RECORDED_LINE_ITEM_ID, cart: cart, order: nil, price: 40)
-      austin_shipment = create(:fulfillment, id: SECOND_RECORDED_FULFILLMENT_ID, cart: cart,
-                                             stock_location: austin, cost: 8, tracking: nil)
+      first = recorded_line_item(cart, price: 100)
+      ship(cart, location: irvine, cost: 10, id: RECORDED_FULFILLMENT_ID)
+      second = recorded_line_item(cart, variant: spree_variants(:cap), id: SECOND_RECORDED_LINE_ITEM_ID, price: 40)
+      austin_shipment = ship(cart, location: austin, cost: 8, id: SECOND_RECORDED_FULFILLMENT_ID)
       austin_shipment.fulfillment_items.where.not(line_item_id: second.id).delete_all
 
       sent = []
@@ -245,12 +283,12 @@ RSpec.describe 'Stripe Tax API contract', :vcr do
 
     it 'splits one line across two warehouses', vcr: { cassette_name: 'estimate/split_fulfillment' } do
       irvine = origin
-      seattle = warehouse('Seattle', city: 'Seattle', state_code: 'WA', zipcode: '98109', address1: '400 Broad St')
+      seattle = warehouse(name: 'Seattle', city: 'Seattle', state_code: 'WA', zipcode: '98109', address1: '400 Broad St')
       cart = cart_for(city: 'Seattle', state_code: 'WA', zipcode: '98109')
-      line = create(:line_item, id: RECORDED_LINE_ITEM_ID, cart: cart, order: nil, price: 100)
+      line = recorded_line_item(cart, price: 100)
       line.update_columns(quantity: 2)
-      first = create(:fulfillment, id: RECORDED_FULFILLMENT_ID, cart: cart, stock_location: irvine, cost: 5, tracking: nil)
-      second = create(:fulfillment, id: SECOND_RECORDED_FULFILLMENT_ID, cart: cart, stock_location: seattle, cost: 5, tracking: nil)
+      first = ship(cart, location: irvine, cost: 5, id: RECORDED_FULFILLMENT_ID)
+      second = ship(cart, location: seattle, cost: 5, id: SECOND_RECORDED_FULFILLMENT_ID)
       first.fulfillment_items.update_all(quantity: 1)
       second.fulfillment_items.update_all(quantity: 1)
 
@@ -291,10 +329,10 @@ RSpec.describe 'Stripe Tax API contract', :vcr do
     end
 
     it 'refuses an address Stripe cannot place', vcr: { cassette_name: 'estimate/invalid_address' } do
-      address = create(:address, city: 'Seattle', state_code: 'WA', country_code: 'US', zipcode: '00000')
-      cart = create(:cart, store: @default_store, ship_address: address, bill_address: address)
-      create(:line_item, id: RECORDED_LINE_ITEM_ID, cart: cart, order: nil, price: 100)
-      create(:fulfillment, id: RECORDED_FULFILLMENT_ID, cart: cart, stock_location: origin, cost: 10, tracking: nil)
+      address = seattle_address(zipcode: '00000')
+      cart = spree_carts(:empty).tap { |cart| cart.update!(ship_address: address, bill_address: address) }
+      recorded_line_item(cart, price: 100)
+      ship(cart, location: origin, cost: 10, id: RECORDED_FULFILLMENT_ID)
       message = nil
 
       with_recorded_requests do |sent|
@@ -311,10 +349,10 @@ RSpec.describe 'Stripe Tax API contract', :vcr do
       # Shipped from Washington, so this zero is the missing New York registration.
       # Stripe calls the state tax not_subject_to_tax and the city taxes not_collecting.
     it 'calls an unregistered destination not_collecting', vcr: { cassette_name: 'estimate/no_registration' } do
-      seattle = warehouse('Seattle', city: 'Seattle', state_code: 'WA', zipcode: '98109', address1: '400 Broad St')
+      seattle = warehouse(name: 'Seattle', city: 'Seattle', state_code: 'WA', zipcode: '98109', address1: '400 Broad St')
       cart = cart_for(city: 'New York', state_code: 'NY', zipcode: '10001')
-      line = create(:line_item, id: RECORDED_LINE_ITEM_ID, cart: cart, order: nil, price: 100)
-      create(:fulfillment, id: RECORDED_FULFILLMENT_ID, cart: cart, stock_location: seattle, cost: 10, tracking: nil)
+      line = recorded_line_item(cart, price: 100)
+      ship(cart, location: seattle, cost: 10, id: RECORDED_FULFILLMENT_ID)
 
       sent = []
       with_recorded_requests do |requests|

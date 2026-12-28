@@ -1,11 +1,35 @@
 require 'spec_helper'
 
 RSpec.describe SpreeStripeTax::EstimateCacheKey do
-  let(:integration) { create(:stripe_tax_integration, :active, store: @default_store) }
-  let(:address) { create(:address, city: 'Seattle', state_code: 'WA', country_code: 'US', zipcode: '98109') }
-  let(:cart) { create(:cart, store: @default_store, ship_address: address, bill_address: address) }
-  let!(:line_item) { create(:line_item, cart: cart, order: nil, price: 100) }
-  let(:origin) { create(:stock_location, name: 'Main warehouse', zipcode: '20500') }
+  use_record_fixtures
+
+  let(:integration) do
+    SpreeStripeTax::Integration.create!(
+      store: @default_store,
+      preferred_restricted_key: 'rk_test_stripe_tax'
+    )
+  end
+  let(:address) do
+    Spree::Address.create!(
+      first_name: 'John',
+      last_name: 'Doe',
+      address1: '1 Lovely Street',
+      company: 'Company',
+      phone: '555-555-0199',
+      city: 'Seattle',
+      state_code: 'WA',
+      country_code: 'US',
+      zipcode: '98109'
+    )
+  end
+  let(:cart) { spree_carts(:empty).tap { |cart| cart.update!(ship_address: address, bill_address: address) } }
+  let!(:line_item) { Spree::LineItem.create!(variant: spree_variants(:shirt), quantity: 1, cart: cart, order: nil, price: 100) }
+  let(:origin) do
+    create_stock_location(
+      name: 'Main warehouse', store: @default_store, address1: '1600 Pennsylvania Ave NW',
+      city: 'Washington', zipcode: '20500', state_code: 'WA'
+    )
+  end
 
   def key(exemptions: [], tax_identifier: nil, tax_inclusive: false, tax_date: Time.utc(2026, 8, 31, 12))
     portion = SpreeStripeTax::OriginGroups::Portion.new(
@@ -44,7 +68,7 @@ RSpec.describe SpreeStripeTax::EstimateCacheKey do
 
   it 'changes with the tax code' do
     expect {
-      line_item.variant.update!(tax_category: create(:tax_category, store: @default_store, tax_code: 'txcd_30011000'))
+      line_item.variant.update!(tax_category: Spree::TaxCategory.create!(name: 'Clothing', store: @default_store, tax_code: 'txcd_30011000'))
       line_item.save!
     }.to(change { key })
   end

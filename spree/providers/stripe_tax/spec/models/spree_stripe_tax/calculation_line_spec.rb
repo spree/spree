@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe SpreeStripeTax::CalculationLine do
+  use_record_fixtures
+
   def breakdown(reason, amount)
     {
       'amount' => amount,
@@ -23,12 +25,16 @@ RSpec.describe SpreeStripeTax::CalculationLine do
     described_class.from_response(body, currency: currency)
   end
 
+  def tax_line_attributes(line)
+    line.to_tax_line_attributes(item: spree_line_items(:placed), owner: spree_orders(:placed))
+  end
+
   it 'reads one row per jurisdiction, with the rate, the region and the calculation' do
     line = lines(response(breakdown('standard_rated', 650))).sole
 
     expect(line.amount).to eq(BigDecimal('6.5'))
     expect(line.reference).to eq('li_1')
-    expect(line.to_tax_line_attributes(item: build(:line_item), owner: build(:cart))).to include(
+    expect(tax_line_attributes(line)).to include(
       rate: BigDecimal('0.065'), state_code: 'WA', taxability_reason: 'standard_rated',
       data: { 'stripe_tax' => include('calculation_id' => 'taxcalc_1', 'jurisdiction_level' => 'state') }
     )
@@ -47,13 +53,13 @@ RSpec.describe SpreeStripeTax::CalculationLine do
   it 'stores a portion of a rate as the rate it is a portion of' do
     line = lines(response(breakdown('portion_standard_rated', 100))).sole
 
-    expect(line.to_tax_line_attributes(item: build(:line_item), owner: build(:cart))[:taxability_reason]).to eq('standard_rated')
+    expect(tax_line_attributes(line)[:taxability_reason]).to eq('standard_rated')
   end
 
   it 'refuses a supply Stripe could not price' do
     line = lines(response(breakdown('not_supported', 0))).sole
 
-    expect { line.to_tax_line_attributes(item: build(:line_item), owner: build(:cart)) }.to raise_error(Spree::Tax::CalculationRefused)
+    expect { tax_line_attributes(line) }.to raise_error(Spree::Tax::CalculationRefused)
   end
 
   it 'refuses a reference that was not in the quote' do

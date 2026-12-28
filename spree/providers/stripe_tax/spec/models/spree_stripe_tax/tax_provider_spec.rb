@@ -1,12 +1,31 @@
 require 'spec_helper'
 
 RSpec.describe SpreeStripeTax::TaxProvider do
+  use_record_fixtures
+
   subject(:provider) { described_class.new }
 
-  let!(:integration) { create(:stripe_tax_integration, :active, store: @default_store) }
-  let(:address) { create(:address, city: 'Seattle', state_code: 'WA', country_code: 'US', zipcode: '98109') }
-  let(:cart) { create(:cart, store: @default_store, ship_address: address, bill_address: address) }
-  let!(:line_item) { create(:line_item, cart: cart, order: nil, price: 100) }
+  let!(:integration) do
+    SpreeStripeTax::Integration.create!(
+      store: @default_store,
+      preferred_restricted_key: 'rk_test_stripe_tax'
+    ).tap { |integration| integration.update_column(:active, true) }
+  end
+  let(:address) do
+    Spree::Address.create!(
+      first_name: 'John',
+      last_name: 'Doe',
+      address1: '1 Lovely Street',
+      company: 'Company',
+      phone: '555-555-0199',
+      city: 'Seattle',
+      state_code: 'WA',
+      country_code: 'US',
+      zipcode: '98109'
+    )
+  end
+  let(:cart) { spree_carts(:empty).tap { |cart| cart.update!(ship_address: address, bill_address: address) } }
+  let!(:line_item) { Spree::LineItem.create!(variant: spree_variants(:shirt), quantity: 1, cart: cart, order: nil, price: 100) }
   let(:client) { instance_double(SpreeStripeTax::Client) }
 
   def calculation(reason: 'standard_rated', amount: 825, percentage: '8.25')
@@ -51,6 +70,59 @@ RSpec.describe SpreeStripeTax::TaxProvider do
     requests
   end
 
+  def tax_category(tax_code)
+    Spree::TaxCategory.create!(name: tax_code, store: @default_store, tax_code: tax_code)
+  end
+
+  def warehouse(name: 'Seattle warehouse', city: 'Seattle', zipcode: '98109', **attributes)
+    create_stock_location(
+      name: name, store: @default_store, address1: '1600 Pennsylvania Ave NW',
+      city: city, zipcode: zipcode, state_code: 'WA', **attributes
+    )
+  end
+
+  def ship(owner, location:, cost: 100, delivery_method: spree_delivery_methods(:ups))
+    Spree::Fulfillment.create!(
+      cart: (owner if owner.is_a?(Spree::Cart)),
+      order: (owner if owner.is_a?(Spree::Order)),
+      stock_location: location,
+      cost: cost
+    ).tap do |fulfillment|
+      fulfillment.add_delivery_method(delivery_method, true)
+      owner.line_items.each do |line_item|
+        fulfillment.fulfillment_items.create!(
+          order_id: fulfillment.order_id, variant_id: line_item.variant_id,
+          line_item_id: line_item.id, quantity: line_item.quantity
+        )
+      end
+    end
+  end
+
+  def return_shipped_item
+    Spree::Return.create!(
+      order: spree_orders(:shipped), store: @default_store,
+      stock_location: spree_stock_locations(:warehouse),
+      return_line_items: [Spree::ReturnLineItem.new(
+        fulfillment_item: spree_fulfillment_items(:shipped),
+        line_item: spree_line_items(:shipped),
+        variant: spree_variants(:shipped_goods), quantity: 1
+      )]
+    )
+  end
+
+  def exchange_shipped_item
+    Spree::Exchange.create!(
+      order: spree_orders(:shipped), store: @default_store,
+      stock_location: spree_stock_locations(:warehouse),
+      exchange_line_items: [Spree::ExchangeLineItem.new(
+        fulfillment_item: spree_fulfillment_items(:shipped),
+        line_item: spree_line_items(:shipped),
+        original_variant: spree_variants(:shipped_goods),
+        new_variant: spree_variants(:cap), quantity: 1
+      )]
+    )
+  end
+
   before do
     Rails.cache.clear
     allow(SpreeStripeTax::Integration).to receive(:active_for).with(@default_store).and_return(integration)
@@ -73,7 +145,9 @@ RSpec.describe SpreeStripeTax::TaxProvider do
   end
 
   it 'leaves another provider’s rows alone' do
-    foreign = create(:tax_line, cart: cart, line_item: line_item, provider_id: 'internal', amount: 3)
+    foreign = Spree::TaxLine.create!(
+      rate: 0.05, label: 'Tax 5%', cart: cart, line_item: line_item, provider_id: 'internal', amount: 3
+    )
 
     provider.estimate(cart)
 
@@ -88,7 +162,8 @@ RSpec.describe SpreeStripeTax::TaxProvider do
     @default_store.default_stock_location.update!(
       address1: '410 Terry Ave N', city: 'Seattle', zipcode: '98109', state_code: 'WA', country_code: 'US'
     )
-    gift_card_line = create(:line_item, cart: cart, order: nil, price: 50, product: create(:gift_card_product, store: @default_store))
+    gift_card = spree_products(:cap).tap { |product| product.update!(gift_card: true) }
+    gift_card_line = Spree::LineItem.create!(cart: cart, variant: gift_card.default_variant, quantity: 1, price: 50)
     gift_card_line.update_column(:pre_tax_amount, 0)
     requests = echo_calculation
 
@@ -161,7 +236,7 @@ RSpec.describe SpreeStripeTax::TaxProvider do
 
   it 'refuses a quote when Stripe leaves out a product it was sent' do
     provider.estimate(cart)
-    other = create(:line_item, cart: cart, order: nil, price: 40)
+    other = Spree::LineItem.create!(variant: spree_variants(:cap), quantity: 1, cart: cart, order: nil, price: 40)
     allow(client).to receive(:create_calculation).and_return(calculation)
 
     expect { provider.estimate(cart) }.to raise_error(Spree::Tax::CalculationRefused, /#{other.prefixed_id}/)
@@ -169,14 +244,14 @@ RSpec.describe SpreeStripeTax::TaxProvider do
   end
 
   it 'refuses a quote when Stripe leaves out the shipping it was sent' do
-    create(:fulfillment, cart: cart, cost: 5, tracking: nil)
+    ship(cart, location: warehouse, cost: 5)
 
     expect { provider.estimate(cart) }.to raise_error(Spree::Tax::CalculationRefused, /shipping/)
   end
 
   it 'quotes an admin draft order the way it quotes a cart' do
-    order = create(:order, store: @default_store, ship_address: address, bill_address: address)
-    order_line = create(:line_item, order: order, cart: nil, price: 100)
+    order = spree_orders(:empty).tap { |order| order.update!(ship_address: address, bill_address: address) }
+    order_line = Spree::LineItem.create!(variant: spree_variants(:cap), quantity: 1, order: order, cart: nil, price: 100)
     requests = echo_calculation
 
     provider.estimate(order)
@@ -258,7 +333,7 @@ RSpec.describe SpreeStripeTax::TaxProvider do
   end
 
   it 'quotes an exempt line and a taxable line separately' do
-    other = create(:line_item, cart: cart, order: nil, price: 40)
+    other = Spree::LineItem.create!(variant: spree_variants(:cap), quantity: 1, cart: cart, order: nil, price: 40)
     exemption = Spree::TaxExemption.new(
       reason_code: 'resale', country_code: 'US', state_code: 'WA',
       item_overrides: [Spree::TaxExemption::ItemOverride.new(item_id: other.prefixed_id, exempt: false)]
@@ -285,10 +360,10 @@ RSpec.describe SpreeStripeTax::TaxProvider do
   end
 
   describe 'a line item shipped from two warehouses' do
-    let(:san_francisco) { create(:stock_location, name: 'San Francisco warehouse', city: 'San Francisco', zipcode: '94103') }
-    let(:seattle) { create(:stock_location, name: 'Seattle warehouse', city: 'Seattle', zipcode: '98109') }
-    let!(:first) { create(:fulfillment, cart: cart, stock_location: san_francisco, cost: 5, tracking: nil) }
-    let!(:second) { create(:fulfillment, cart: cart, stock_location: seattle, cost: 5, tracking: nil) }
+    let(:san_francisco) { warehouse(name: 'San Francisco warehouse', city: 'San Francisco', zipcode: '94103') }
+    let(:seattle) { warehouse }
+    let!(:first) { ship(cart, location: san_francisco, cost: 5) }
+    let!(:second) { ship(cart, location: seattle, cost: 5) }
 
     before do
       # A quantity save reprices from the catalog. These examples are about the $100 price.
@@ -452,7 +527,7 @@ RSpec.describe SpreeStripeTax::TaxProvider do
   end
 
   it 'does not call Stripe when the order is committed, voided, or refunded' do
-    order = create(:order, store: @default_store)
+    order = spree_orders(:empty)
     provider.commit(order)
     provider.void(order)
     provider.refund(order, [])
@@ -462,18 +537,20 @@ RSpec.describe SpreeStripeTax::TaxProvider do
   end
 
   it 'gives back the recorded tax, and a second refund cannot exceed what is left' do
-    return_record = create(:return)
+    return_record = return_shipped_item
     order = return_record.order
     line = return_record.return_line_items.first
     line.line_item.update_columns(quantity: 2)
-    create(:tax_line, line_item: line.line_item, order: order, amount: 4, provider_id: 'stripe_tax')
+    Spree::TaxLine.create!(
+      rate: 0.05, label: 'Tax 5%', line_item: line.line_item, order: order, amount: 4, provider_id: 'stripe_tax'
+    )
 
     provider.estimate_refund(order, [line])
 
     expect(line.tax_lines.credits.sole).to have_attributes(amount: 2, provider_id: 'stripe_tax')
     expect(client).not_to have_received(:create_calculation)
 
-    second = create(:return, order: order)
+    second = return_shipped_item
     other = second.return_line_items.first
     provider.estimate_refund(order, [other])
 
@@ -502,18 +579,18 @@ RSpec.describe SpreeStripeTax::TaxProvider do
 
     it 'reuses the quote when a shipment is replaced by one with the same cost' do
       echo_calculation
-      location = create(:stock_location, name: 'Seattle warehouse', city: 'Seattle', zipcode: '98109')
-      create(:fulfillment, cart: cart, stock_location: location, cost: 5, tracking: nil)
+      location = warehouse
+      ship(cart, location: location, cost: 5)
 
       provider.estimate(cart)
       cart.fulfillments.destroy_all
-      create(:fulfillment, cart: cart, stock_location: location, cost: 5, tracking: nil)
+      ship(cart, location: location, cost: 5)
       provider.estimate(cart)
 
       expect(client).to have_received(:create_calculation).once
 
       cart.fulfillments.destroy_all
-      create(:fulfillment, cart: cart, stock_location: location, cost: 9, tracking: nil)
+      ship(cart, location: location, cost: 9)
       provider.estimate(cart)
 
       expect(client).to have_received(:create_calculation).twice
@@ -530,7 +607,7 @@ RSpec.describe SpreeStripeTax::TaxProvider do
 
     it 'quotes again when the tax code changes' do
       provider.estimate(cart)
-      category = line_item.tax_category || create(:tax_category, store: @default_store)
+      category = line_item.tax_category || tax_category('txcd_99999999')
       category.update!(tax_code: 'txcd_99999999')
       line_item.update!(tax_category: category)
 
@@ -580,12 +657,12 @@ RSpec.describe SpreeStripeTax::TaxProvider do
   end
 
   describe 'shipping' do
-    let(:location) { create(:stock_location, name: 'Seattle warehouse', city: 'Seattle', zipcode: '98109') }
+    let(:location) { warehouse }
 
     it 'splits the shipping tax across the fulfillments that share an origin' do
       line_item.update!(quantity: 2)
-      first = create(:fulfillment, cart: cart, stock_location: location, cost: 30, tracking: nil)
-      second = create(:fulfillment, cart: cart, stock_location: location, cost: 10, tracking: nil)
+      first = ship(cart, location: location, cost: 30)
+      second = ship(cart, location: location, cost: 10)
       first.fulfillment_items.update_all(quantity: 1)
       second.fulfillment_items.update_all(quantity: 1)
       requests = echo_calculation(amount: 400)
@@ -599,8 +676,8 @@ RSpec.describe SpreeStripeTax::TaxProvider do
     end
 
     it 'gives zero-basis shipping tax to the first fulfillment and does not add any' do
-      first = create(:fulfillment, cart: cart, stock_location: location, cost: 0, tracking: nil)
-      second = create(:fulfillment, cart: cart, stock_location: location, cost: 0, tracking: nil)
+      first = ship(cart, location: location, cost: 0)
+      second = ship(cart, location: location, cost: 0)
       body = {
         'id' => 'taxcalc_ship',
         'shipping_cost' => {
@@ -619,12 +696,12 @@ RSpec.describe SpreeStripeTax::TaxProvider do
     end
 
     it 'quotes shipments under different shipping tax codes as separate calculations' do
-      freight = create(:tax_category, store: @default_store, tax_code: 'txcd_92010001')
-      ground = create(:tax_category, store: @default_store, tax_code: 'txcd_20030000')
+      freight = tax_category('txcd_92010001')
+      ground = tax_category('txcd_20030000')
       # update! reprices the line from the catalog. The $100 price has to stay.
       line_item.update_columns(quantity: 2)
-      first = create(:fulfillment, cart: cart, stock_location: location, cost: 5, tracking: nil)
-      second = create(:fulfillment, cart: cart, stock_location: location, cost: 7, tracking: nil)
+      first = ship(cart, location: location, cost: 5, delivery_method: create_delivery_method(name: 'Freight', store: @default_store))
+      second = ship(cart, location: location, cost: 7, delivery_method: create_delivery_method(name: 'Ground', store: @default_store))
       first.fulfillment_items.update_all(quantity: 1)
       second.fulfillment_items.update_all(quantity: 1)
       first.delivery_method.update!(tax_category: freight)
@@ -644,7 +721,7 @@ RSpec.describe SpreeStripeTax::TaxProvider do
 
     it 'sends a free product with its shipping charge' do
       line_item.update!(price: 0)
-      create(:fulfillment, cart: cart, stock_location: location, cost: 5, tracking: nil)
+      ship(cart, location: location, cost: 5)
       requests = echo_calculation
 
       provider.estimate(cart)
@@ -654,7 +731,7 @@ RSpec.describe SpreeStripeTax::TaxProvider do
     end
 
     it 'omits the shipping tax code when the method has none' do
-      create(:fulfillment, cart: cart, stock_location: location, cost: 5, tracking: nil)
+      ship(cart, location: location, cost: 5)
       requests = echo_calculation
 
       provider.estimate(cart)
@@ -663,10 +740,10 @@ RSpec.describe SpreeStripeTax::TaxProvider do
     end
 
     it 'quotes a shipment with no shipping tax code apart from one with a code' do
-      freight = create(:tax_category, store: @default_store, tax_code: 'txcd_92010001')
+      freight = tax_category('txcd_92010001')
       line_item.update_columns(quantity: 2)
-      first = create(:fulfillment, cart: cart, stock_location: location, tracking: nil)
-      second = create(:fulfillment, cart: cart, stock_location: location, tracking: nil)
+      first = ship(cart, location: location, delivery_method: create_delivery_method(name: 'Freight', store: @default_store))
+      second = ship(cart, location: location)
       first.fulfillment_items.update_all(quantity: 1)
       second.fulfillment_items.update_all(quantity: 1)
       first.delivery_method.update!(tax_category: freight)
@@ -678,13 +755,13 @@ RSpec.describe SpreeStripeTax::TaxProvider do
     end
 
     it 'quotes a fee from the warehouse of its own shipment' do
-      first_location = create(:stock_location, name: 'San Francisco warehouse', city: 'San Francisco', zipcode: '94103')
+      first_location = warehouse(name: 'San Francisco warehouse', city: 'San Francisco', zipcode: '94103')
       line_item.update_columns(quantity: 2)
-      first = create(:fulfillment, cart: cart, stock_location: first_location, tracking: nil)
-      second = create(:fulfillment, cart: cart, stock_location: location, tracking: nil)
+      first = ship(cart, location: first_location)
+      second = ship(cart, location: location)
       first.fulfillment_items.update_all(quantity: 1)
       second.fulfillment_items.update_all(quantity: 1)
-      fee = create(:fee, cart: cart, order: nil, fulfillment: second, amount: 3)
+      fee = Spree::Fee.create!(label: 'Handling fee', kind: 'handling', cart: cart, order: nil, fulfillment: second, amount: 3)
       requests = echo_calculation
 
       provider.estimate(cart)
@@ -694,7 +771,7 @@ RSpec.describe SpreeStripeTax::TaxProvider do
     end
 
     it 'records an exempt shipment locally and quotes the taxable product without it' do
-      fulfillment = create(:fulfillment, cart: cart, stock_location: location, cost: 5, tracking: nil)
+      fulfillment = ship(cart, location: location, cost: 5)
       exemption = Spree::TaxExemption.new(
         reason_code: 'resale', country_code: 'US', state_code: 'WA',
         item_overrides: [Spree::TaxExemption::ItemOverride.new(item_id: line_item.prefixed_id, exempt: false)]
@@ -713,8 +790,8 @@ RSpec.describe SpreeStripeTax::TaxProvider do
 
     it 'quotes a line whose only shipment was canceled from the store default' do
       @default_store.stock_locations.update_all(default: false)
-      create(:stock_location, name: 'Main warehouse', default: true, zipcode: '20500')
-      canceled = create(:fulfillment, cart: cart, stock_location: location, tracking: nil)
+      warehouse(name: 'Main warehouse', city: 'Washington', zipcode: '20500', default: true)
+      canceled = ship(cart, location: location)
       canceled.update_column(:status, 'canceled')
       requests = echo_calculation
 
@@ -724,9 +801,9 @@ RSpec.describe SpreeStripeTax::TaxProvider do
     end
 
     it 'refuses shipping beside only a gift card' do
-      category = create(:tax_category, store: @default_store, tax_code: 'txcd_10502000')
-      line_item.update!(variant: create(:gift_card_product, store: @default_store, tax_category: category).default_variant)
-      create(:fulfillment, cart: cart, stock_location: location, cost: 5, tracking: nil)
+      gift_card = spree_products(:cap).tap { |product| product.update!(gift_card: true, tax_category: tax_category('txcd_10502000')) }
+      line_item.update!(variant: gift_card.default_variant)
+      ship(cart, location: location, cost: 5)
 
       expect { provider.estimate(cart) }.to raise_error(
         Spree::Tax::CalculationRefused, 'Tax could not be calculated for the shipping on this order.'
@@ -735,7 +812,7 @@ RSpec.describe SpreeStripeTax::TaxProvider do
     end
 
     it 'refuses a taxable shipment when the certificate exempts only its products' do
-      fulfillment = create(:fulfillment, cart: cart, stock_location: location, cost: 5, tracking: nil)
+      fulfillment = ship(cart, location: location, cost: 5)
       exemption = Spree::TaxExemption.new(
         reason_code: 'resale', country_code: 'US', state_code: 'WA',
         item_overrides: [Spree::TaxExemption::ItemOverride.new(item_id: fulfillment.prefixed_id, exempt: false)]
@@ -746,8 +823,9 @@ RSpec.describe SpreeStripeTax::TaxProvider do
     end
 
     it 'does not refuse a free shipment beside only a gift card' do
-      line_item.update!(variant: create(:gift_card_product, store: @default_store).default_variant)
-      create(:fulfillment, cart: cart, stock_location: location, cost: 0, tracking: nil)
+      gift_card = spree_products(:cap).tap { |product| product.update!(gift_card: true) }
+      line_item.update!(variant: gift_card.default_variant)
+      ship(cart, location: location, cost: 0)
 
       expect { provider.estimate(cart) }.not_to raise_error
       expect(client).not_to have_received(:create_calculation)
@@ -755,7 +833,7 @@ RSpec.describe SpreeStripeTax::TaxProvider do
   end
 
   it 'clears the shipping tax when shipping becomes free and restores it when the charge returns' do
-    fulfillment = create(:fulfillment, cart: cart, cost: 5, tracking: nil)
+    fulfillment = ship(cart, location: warehouse, cost: 5)
     allow(client).to receive(:create_calculation) do |body|
       shipping_tax = body[:shipping_cost][:amount] / 10
       {
@@ -781,8 +859,8 @@ RSpec.describe SpreeStripeTax::TaxProvider do
 
   it 'refuses a location with more products than Stripe takes rather than splitting its shipping' do
     stub_const('SpreeStripeTax::TaxProvider::MAX_LINE_ITEMS', 1)
-    create(:line_item, cart: cart, order: nil, price: 40)
-    create(:fulfillment, cart: cart, cost: 5, tracking: nil)
+    Spree::LineItem.create!(variant: spree_variants(:cap), quantity: 1, cart: cart, order: nil, price: 40)
+    ship(cart, location: warehouse, cost: 5)
     requests = echo_calculation
 
     expect { provider.estimate(cart) }.to raise_error(Spree::Tax::CalculationRefused, /more than 1 products/)
@@ -791,8 +869,8 @@ RSpec.describe SpreeStripeTax::TaxProvider do
 
   describe 'what is left out of the request' do
     it 'refuses a warehouse whose address is incomplete' do
-      incomplete = create(:stock_location, name: 'No postal code', city: 'Seattle', zipcode: '')
-      create(:fulfillment, cart: cart, stock_location: incomplete, tracking: nil)
+      incomplete = warehouse(name: 'No postal code', zipcode: '')
+      ship(cart, location: incomplete)
 
       expect { provider.estimate(cart) }.to raise_error(
         Spree::Tax::CalculationRefused,
@@ -801,7 +879,7 @@ RSpec.describe SpreeStripeTax::TaxProvider do
     end
 
     it 'sends a free item at amount zero' do
-      free = create(:line_item, cart: cart, order: nil, price: 0)
+      free = Spree::LineItem.create!(variant: spree_variants(:cap), quantity: 1, cart: cart, order: nil, price: 0)
       requests = echo_calculation
 
       provider.estimate(cart)
@@ -812,8 +890,7 @@ RSpec.describe SpreeStripeTax::TaxProvider do
     end
 
     it 'sends free shipping as shipping_cost' do
-      location = create(:stock_location, name: 'Seattle warehouse', city: 'Seattle', zipcode: '98109')
-      create(:fulfillment, cart: cart, stock_location: location, cost: 0, tracking: nil)
+      ship(cart, location: warehouse, cost: 0)
       requests = echo_calculation
 
       provider.estimate(cart)
@@ -825,7 +902,7 @@ RSpec.describe SpreeStripeTax::TaxProvider do
     it 'does not call Stripe when the group amounts are all zero, and clears its old rows' do
       provider.estimate(cart)
       line_item.update!(price: 0)
-      create(:fulfillment, cart: cart, stock_location: create(:stock_location, name: 'Seattle warehouse', city: 'Seattle', zipcode: '98109'), cost: 0, tracking: nil)
+      ship(cart, location: warehouse, cost: 0)
 
       provider.estimate(cart.reload)
 
@@ -835,7 +912,7 @@ RSpec.describe SpreeStripeTax::TaxProvider do
   end
 
   describe '#estimate_replacement' do
-    let(:exchange) { create(:exchange) }
+    let(:exchange) { exchange_shipped_item }
     let(:order) { exchange.order }
     let(:line) { exchange.exchange_line_items.first }
 
@@ -853,9 +930,15 @@ RSpec.describe SpreeStripeTax::TaxProvider do
     end
 
     it 'replaces an earlier engine’s charges and leaves the credit and the sale' do
-      earlier = create(:tax_line, order: order, line_item: nil, exchange_line_item: line, amount: 4, provider_id: 'internal')
-      credit = create(:tax_line, order: order, line_item: nil, exchange_line_item: line, credit: true, amount: 1, provider_id: 'internal')
-      sale = create(:tax_line, line_item: line.line_item, order: order, amount: 3, provider_id: 'internal')
+      earlier = Spree::TaxLine.create!(
+        rate: 0.05, label: 'Tax 5%', order: order, line_item: nil, exchange_line_item: line, amount: 4, provider_id: 'internal'
+      )
+      credit = Spree::TaxLine.create!(
+        rate: 0.05, label: 'Tax 5%', order: order, line_item: nil, exchange_line_item: line, credit: true, amount: 1, provider_id: 'internal'
+      )
+      sale = Spree::TaxLine.create!(
+        rate: 0.05, label: 'Tax 5%', line_item: line.line_item, order: order, amount: 3, provider_id: 'internal'
+      )
       echo_calculation(amount: 250)
 
       provider.estimate_replacement(order, [line])
@@ -867,7 +950,10 @@ RSpec.describe SpreeStripeTax::TaxProvider do
     end
 
     it 'does not rewrite the original order when quoting a replacement' do
-      gift = create(:line_item, order: order, cart: nil, variant: create(:gift_card_product, store: order.store).default_variant, skip_tax_estimation: true)
+      belt = spree_products(:belt).tap { |product| product.update!(gift_card: true) }
+      gift = Spree::LineItem.create!(
+        order: order, cart: nil, variant: belt.default_variant, quantity: 1, price: 100, skip_tax_estimation: true
+      )
       gift.update_column(:pre_tax_amount, 1)
       original = order.line_items.where.not(id: gift.id).first
       original.update_column(:pre_tax_amount, BigDecimal('7.77'))
@@ -880,7 +966,10 @@ RSpec.describe SpreeStripeTax::TaxProvider do
     end
 
     it 'does not rewrite the original order when a replacement has no tax address' do
-      gift = create(:line_item, order: order, cart: nil, variant: create(:gift_card_product, store: order.store).default_variant, skip_tax_estimation: true)
+      belt = spree_products(:belt).tap { |product| product.update!(gift_card: true) }
+      gift = Spree::LineItem.create!(
+        order: order, cart: nil, variant: belt.default_variant, quantity: 1, price: 100, skip_tax_estimation: true
+      )
       gift.update_column(:pre_tax_amount, 1)
       allow(order).to receive(:tax_address).and_return(nil)
 
@@ -891,8 +980,11 @@ RSpec.describe SpreeStripeTax::TaxProvider do
     end
 
     it 'does not quote a gift card replacement and drops an earlier charge' do
-      line.update!(new_variant: create(:gift_card_product, store: order.store).default_variant)
-      earlier = create(:tax_line, order: order, line_item: nil, exchange_line_item: line, amount: 4, provider_id: 'stripe_tax')
+      belt = spree_products(:belt).tap { |product| product.update!(gift_card: true) }
+      line.update!(new_variant: belt.default_variant)
+      earlier = Spree::TaxLine.create!(
+        rate: 0.05, label: 'Tax 5%', order: order, line_item: nil, exchange_line_item: line, amount: 4, provider_id: 'stripe_tax'
+      )
 
       provider.estimate_replacement(order, [line])
 
@@ -913,16 +1005,29 @@ RSpec.describe SpreeStripeTax::TaxProvider do
   end
 
   describe '.setup_issues' do
-    let(:store) { create(:store) }
+    let(:store) { spree_stores(:other) }
+
+    def location(**attributes)
+      Spree::StockLocation.create!(
+        {
+          address1: '1600 Pennsylvania Ave NW',
+          city: 'Washington',
+          zipcode: '20500',
+          country_code: 'US',
+          state_code: 'AL',
+          store: store
+        }.merge(attributes)
+      )
+    end
 
     it 'finds nothing when every location has a full address' do
-      create(:stock_location, store: store, name: 'Main warehouse')
+      location(name: 'Main warehouse')
 
       expect(described_class.setup_issues(store)).to eq([])
     end
 
     it 'names a location without a full address' do
-      create(:stock_location, store: store, name: 'No street', address1: '')
+      location(name: 'No street', address1: '')
 
       issue = described_class.setup_issues(store).sole
       expect(issue[:key]).to eq('origin_address_incomplete')
@@ -930,8 +1035,8 @@ RSpec.describe SpreeStripeTax::TaxProvider do
     end
 
     it 'names a seller location without a full address' do
-      create(:stock_location, store: store, name: 'Main warehouse')
-      create(:stock_location, store: store, seller: create(:seller, store: store), name: 'Seller depot', zipcode: '')
+      location(name: 'Main warehouse')
+      location(name: 'Seller depot', seller: spree_sellers(:newcomer), zipcode: '')
 
       expect(described_class.setup_issues(store).sole[:label]).to start_with('Seller depot has no full address')
     end

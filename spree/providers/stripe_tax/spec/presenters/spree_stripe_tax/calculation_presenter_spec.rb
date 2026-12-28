@@ -1,10 +1,29 @@
 require 'spec_helper'
 
 RSpec.describe SpreeStripeTax::CalculationPresenter do
-  let(:address) { create(:address, address1: '1 Pike St', city: 'Seattle', state_code: 'WA', country_code: 'US', zipcode: '98109') }
-  let(:cart) { create(:cart, store: @default_store, ship_address: address, bill_address: address) }
-  let(:line_item) { create(:line_item, cart: cart, order: nil, price: 100, quantity: 2) }
-  let(:origin) { create(:stock_location, name: 'Main warehouse', zipcode: '20500') }
+  use_record_fixtures
+
+  let(:address) do
+    Spree::Address.create!(
+      first_name: 'John',
+      last_name: 'Doe',
+      address1: '1 Pike St',
+      company: 'Company',
+      phone: '555-555-0199',
+      city: 'Seattle',
+      state_code: 'WA',
+      country_code: 'US',
+      zipcode: '98109'
+    )
+  end
+  let(:cart) { spree_carts(:empty).tap { |cart| cart.update!(ship_address: address, bill_address: address) } }
+  let(:line_item) { Spree::LineItem.create!(variant: spree_variants(:shirt), quantity: 2, cart: cart, order: nil, price: 100) }
+  let(:origin) do
+    create_stock_location(
+      name: 'Main warehouse', store: @default_store, address1: '1600 Pennsylvania Ave NW',
+      city: 'Washington', zipcode: '20500', state_code: 'WA'
+    )
+  end
   let(:portions) { [SpreeStripeTax::OriginGroups::Portion.new(item: line_item, quantity: 2, minor: 20_000)] }
   let(:exempt) { false }
   let(:group) { SpreeStripeTax::OriginGroups::Group.new(origin: origin, exempt: exempt, items: portions) }
@@ -34,10 +53,12 @@ RSpec.describe SpreeStripeTax::CalculationPresenter do
 
   it 'sends the tax code of the line and of the shipping' do
     # A save copies the variant's category onto the line, so the code has to live there.
-    line_item.variant.update!(tax_category: create(:tax_category, store: @default_store, tax_code: 'txcd_30011000'))
+    line_item.variant.update!(tax_category: Spree::TaxCategory.create!(name: 'Clothing', store: @default_store, tax_code: 'txcd_30011000'))
     line_item.save!
-    fulfillment = create(:fulfillment, cart: cart, stock_location: origin, cost: 5, tracking: nil)
-    fulfillment.delivery_method.update!(tax_category: create(:tax_category, store: @default_store, tax_code: 'txcd_92010001'))
+    fulfillment = Spree::Fulfillment.create!(cart: cart, stock_location: origin, cost: 5).tap do |fulfillment|
+      fulfillment.add_delivery_method(spree_delivery_methods(:ups), true)
+    end
+    fulfillment.delivery_method.update!(tax_category: Spree::TaxCategory.create!(name: 'Freight', store: @default_store, tax_code: 'txcd_92010001'))
     portions << SpreeStripeTax::OriginGroups::Portion.new(item: fulfillment, quantity: 1, minor: 500)
 
     result = body

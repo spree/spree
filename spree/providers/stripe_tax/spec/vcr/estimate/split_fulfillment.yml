@@ -5,7 +5,7 @@ http_interactions:
     uri: https://api.stripe.com/v1/tax/calculations
     body:
       encoding: UTF-8
-      string: currency=usd&customer_details[address][line1]=5+Lovely+Street&customer_details[address][line2]=Northwest&customer_details[address][city]=Seattle&customer_details[address][state]=WA&customer_details[address][postal_code]=98109&customer_details[address][country]=US&customer_details[address_source]=shipping&tax_date=1797540187&line_items[0][amount]=10000&line_items[0][quantity]=1&line_items[0][reference]=li_UkLWZg9DAJ&line_items[0][tax_behavior]=exclusive&shipping_cost[amount]=500&shipping_cost[tax_behavior]=exclusive&ship_from_details[address][line1]=2000+Main+Street&ship_from_details[address][city]=Irvine&ship_from_details[address][state]=CA&ship_from_details[address][postal_code]=92614&ship_from_details[address][country]=US&expand[0]=line_items&expand[1]=line_items.data.tax_breakdown&expand[2]=shipping_cost.tax_breakdown
+      string: currency=usd&customer_details[address][line1]=1+Lovely+Street&customer_details[address][city]=Seattle&customer_details[address][state]=WA&customer_details[address][postal_code]=98109&customer_details[address][country]=US&customer_details[address_source]=shipping&tax_date=1798450133&line_items[0][amount]=10000&line_items[0][quantity]=1&line_items[0][reference]=li_UkLWZg9DAJ&line_items[0][tax_behavior]=exclusive&shipping_cost[amount]=500&shipping_cost[tax_behavior]=exclusive&ship_from_details[address][line1]=2000+Main+Street&ship_from_details[address][city]=Irvine&ship_from_details[address][state]=CA&ship_from_details[address][postal_code]=92614&ship_from_details[address][country]=US&expand[0]=line_items&expand[1]=line_items.data.tax_breakdown&expand[2]=shipping_cost.tax_breakdown
     headers:
       User-Agent:
       - Stripe/v1 RubyBindings/18.4.3
@@ -31,11 +31,11 @@ http_interactions:
       Server:
       - nginx
       Date:
-      - Thu, 17 Dec 2026 20:43:08 GMT
+      - Mon, 28 Dec 2026 09:28:54 GMT
       Content-Type:
       - application/json
       Content-Length:
-      - '5987'
+      - '5980'
       Connection:
       - keep-alive
       Access-Control-Allow-Credentials:
@@ -52,20 +52,21 @@ http_interactions:
       Cache-Control:
       - no-cache, no-store
       Content-Security-Policy:
-      - base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none';
-        img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src
-        'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=c80AtPZdozEk9JUko5x6U77lXKY-RIMpa4-MnlJV5eki5HNapV-ldayECqteD_2SSAfK-mUNk7e1QvPo;
+      - base-uri 'none'; connect-src https://r.stripe.com; default-src 'none'; form-action
+        'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample';
+        style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri
+        https://q.stripe.com/csp-violation?q=ziiF72aqiwESDg2GDhT_yFwRfUnN6DW2hFwPzgLJoa3iKAtGbF6koP_lUDHceBWw0zYbtaKLif2_OfND;
         report-to csp
       Idempotency-Key:
-      - 97c1ddd1-9e7d-4ab4-a8f7-2f578f910805
+      - 4215df76-8343-4961-a4ef-262587b7a60a
       Original-Request:
-      - req_lhdC0h7bjCda91
+      - req_weBE508BhknGnt
       Report-To:
-      - '{"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=c80AtPZdozEk9JUko5x6U77lXKY-RIMpa4-MnlJV5eki5HNapV-ldayECqteD_2SSAfK-mUNk7e1QvPo&t=1"}],"include_subdomains":true}'
+      - '{"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=ziiF72aqiwESDg2GDhT_yFwRfUnN6DW2hFwPzgLJoa3iKAtGbF6koP_lUDHceBWw0zYbtaKLif2_OfND&t=1"}],"include_subdomains":true}'
       Reporting-Endpoints:
-      - csp="https://q.stripe.com/csp-report-v2?q=c80AtPZdozEk9JUko5x6U77lXKY-RIMpa4-MnlJV5eki5HNapV-ldayECqteD_2SSAfK-mUNk7e1QvPo&t=1"
+      - csp="https://q.stripe.com/csp-report-v2?q=ziiF72aqiwESDg2GDhT_yFwRfUnN6DW2hFwPzgLJoa3iKAtGbF6koP_lUDHceBWw0zYbtaKLif2_OfND&t=1"
       Request-Id:
-      - req_lhdC0h7bjCda91
+      - req_weBE508BhknGnt
       Stripe-Should-Retry:
       - 'false'
       Stripe-Version:
@@ -84,7 +85,7 @@ http_interactions:
       encoding: UTF-8
       string: |-
         {
-          "id": "taxcalc_1UnlW4Gl8ZkryZSXP0KSZqGI",
+          "id": "taxcalc_1UraEcGl8ZkryZSX7L8hcgU0",
           "object": "tax.calculation",
           "amount_total": 11608,
           "currency": "usd",
@@ -93,8 +94,8 @@ http_interactions:
             "address": {
               "city": "Seattle",
               "country": "US",
-              "line1": "5 Lovely Street",
-              "line2": "Northwest",
+              "line1": "1 Lovely Street",
+              "line2": null,
               "postal_code": "98109",
               "state": "WA"
             },
@@ -103,12 +104,12 @@ http_interactions:
             "tax_ids": [],
             "taxability_override": "none"
           },
-          "expires_at": 1805316188,
+          "expires_at": 1806226134,
           "line_items": {
             "object": "list",
             "data": [
               {
-                "id": "tax_li_VpQMBKMcYZC3V5",
+                "id": "tax_li_VtMyL0bDe46JEh",
                 "object": "tax.calculation_line_item",
                 "amount": 10000,
                 "amount_tax": 1055,
@@ -194,7 +195,7 @@ http_interactions:
             ],
             "has_more": false,
             "total_count": 1,
-            "url": "/v1/tax/calculations/taxcalc_1UnlW4Gl8ZkryZSXP0KSZqGI/line_items"
+            "url": "/v1/tax/calculations/taxcalc_1UraEcGl8ZkryZSX7L8hcgU0/line_items"
           },
           "livemode": false,
           "ship_from_details": {
@@ -301,22 +302,22 @@ http_interactions:
               "taxable_amount": 10500
             }
           ],
-          "tax_date": 1797540187
+          "tax_date": 1798450133
         }
-  recorded_at: Thu, 17 Dec 2026 20:43:08 GMT
+  recorded_at: Mon, 28 Dec 2026 09:28:54 GMT
 - request:
     method: post
     uri: https://api.stripe.com/v1/tax/calculations
     body:
       encoding: UTF-8
-      string: currency=usd&customer_details[address][line1]=5+Lovely+Street&customer_details[address][line2]=Northwest&customer_details[address][city]=Seattle&customer_details[address][state]=WA&customer_details[address][postal_code]=98109&customer_details[address][country]=US&customer_details[address_source]=shipping&tax_date=1797540188&line_items[0][amount]=10000&line_items[0][quantity]=1&line_items[0][reference]=li_UkLWZg9DAJ&line_items[0][tax_behavior]=exclusive&shipping_cost[amount]=500&shipping_cost[tax_behavior]=exclusive&ship_from_details[address][line1]=400+Broad+St&ship_from_details[address][city]=Seattle&ship_from_details[address][state]=WA&ship_from_details[address][postal_code]=98109&ship_from_details[address][country]=US&expand[0]=line_items&expand[1]=line_items.data.tax_breakdown&expand[2]=shipping_cost.tax_breakdown
+      string: currency=usd&customer_details[address][line1]=1+Lovely+Street&customer_details[address][city]=Seattle&customer_details[address][state]=WA&customer_details[address][postal_code]=98109&customer_details[address][country]=US&customer_details[address_source]=shipping&tax_date=1798450134&line_items[0][amount]=10000&line_items[0][quantity]=1&line_items[0][reference]=li_UkLWZg9DAJ&line_items[0][tax_behavior]=exclusive&shipping_cost[amount]=500&shipping_cost[tax_behavior]=exclusive&ship_from_details[address][line1]=400+Broad+St&ship_from_details[address][city]=Seattle&ship_from_details[address][state]=WA&ship_from_details[address][postal_code]=98109&ship_from_details[address][country]=US&expand[0]=line_items&expand[1]=line_items.data.tax_breakdown&expand[2]=shipping_cost.tax_breakdown
     headers:
       User-Agent:
       - Stripe/v1 RubyBindings/18.4.3
       Authorization:
       - "<STRIPE_AUTHORIZATION>"
       X-Stripe-Client-Telemetry:
-      - '{"last_request_metrics":{"request_id":"req_lhdC0h7bjCda91","request_duration_ms":490,"usage":["stripe_client"]}}'
+      - '{"last_request_metrics":{"request_id":"req_weBE508BhknGnt","request_duration_ms":602,"usage":["stripe_client"]}}'
       Stripe-Version:
       - 2024-09-30.acacia
       X-Stripe-Client-User-Agent:
@@ -337,11 +338,11 @@ http_interactions:
       Server:
       - nginx
       Date:
-      - Thu, 17 Dec 2026 20:43:08 GMT
+      - Mon, 28 Dec 2026 09:28:55 GMT
       Content-Type:
       - application/json
       Content-Length:
-      - '5984'
+      - '5977'
       Connection:
       - keep-alive
       Access-Control-Allow-Credentials:
@@ -358,20 +359,21 @@ http_interactions:
       Cache-Control:
       - no-cache, no-store
       Content-Security-Policy:
-      - base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none';
-        img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src
-        'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=c80AtPZdozEk9JUko5x6U77lXKY-RIMpa4-MnlJV5eki5HNapV-ldayECqteD_2SSAfK-mUNk7e1QvPo;
+      - base-uri 'none'; connect-src https://r.stripe.com; default-src 'none'; form-action
+        'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample';
+        style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri
+        https://q.stripe.com/csp-violation?q=ziiF72aqiwESDg2GDhT_yFwRfUnN6DW2hFwPzgLJoa3iKAtGbF6koP_lUDHceBWw0zYbtaKLif2_OfND;
         report-to csp
       Idempotency-Key:
-      - c86da9bf-0348-4a75-8df8-2c2c6874a296
+      - bb127a10-7b7a-494c-9466-008271fb4df5
       Original-Request:
-      - req_1sCcyWmCFndZHL
+      - req_aoqnMWsFOArm0q
       Report-To:
-      - '{"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=c80AtPZdozEk9JUko5x6U77lXKY-RIMpa4-MnlJV5eki5HNapV-ldayECqteD_2SSAfK-mUNk7e1QvPo&t=1"}],"include_subdomains":true}'
+      - '{"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=ziiF72aqiwESDg2GDhT_yFwRfUnN6DW2hFwPzgLJoa3iKAtGbF6koP_lUDHceBWw0zYbtaKLif2_OfND&t=1"}],"include_subdomains":true}'
       Reporting-Endpoints:
-      - csp="https://q.stripe.com/csp-report-v2?q=c80AtPZdozEk9JUko5x6U77lXKY-RIMpa4-MnlJV5eki5HNapV-ldayECqteD_2SSAfK-mUNk7e1QvPo&t=1"
+      - csp="https://q.stripe.com/csp-report-v2?q=ziiF72aqiwESDg2GDhT_yFwRfUnN6DW2hFwPzgLJoa3iKAtGbF6koP_lUDHceBWw0zYbtaKLif2_OfND&t=1"
       Request-Id:
-      - req_1sCcyWmCFndZHL
+      - req_aoqnMWsFOArm0q
       Stripe-Should-Retry:
       - 'false'
       Stripe-Version:
@@ -390,7 +392,7 @@ http_interactions:
       encoding: UTF-8
       string: |-
         {
-          "id": "taxcalc_1UnlW4Gl8ZkryZSXlVUgspei",
+          "id": "taxcalc_1UraEdGl8ZkryZSX8xWhm0nz",
           "object": "tax.calculation",
           "amount_total": 11608,
           "currency": "usd",
@@ -399,8 +401,8 @@ http_interactions:
             "address": {
               "city": "Seattle",
               "country": "US",
-              "line1": "5 Lovely Street",
-              "line2": "Northwest",
+              "line1": "1 Lovely Street",
+              "line2": null,
               "postal_code": "98109",
               "state": "WA"
             },
@@ -409,12 +411,12 @@ http_interactions:
             "tax_ids": [],
             "taxability_override": "none"
           },
-          "expires_at": 1805316188,
+          "expires_at": 1806226135,
           "line_items": {
             "object": "list",
             "data": [
               {
-                "id": "tax_li_VpQMuenRJyx5gP",
+                "id": "tax_li_VtMyMNPgXznf81",
                 "object": "tax.calculation_line_item",
                 "amount": 10000,
                 "amount_tax": 1055,
@@ -500,7 +502,7 @@ http_interactions:
             ],
             "has_more": false,
             "total_count": 1,
-            "url": "/v1/tax/calculations/taxcalc_1UnlW4Gl8ZkryZSXlVUgspei/line_items"
+            "url": "/v1/tax/calculations/taxcalc_1UraEdGl8ZkryZSX8xWhm0nz/line_items"
           },
           "livemode": false,
           "ship_from_details": {
@@ -607,7 +609,7 @@ http_interactions:
               "taxable_amount": 10500
             }
           ],
-          "tax_date": 1797540188
+          "tax_date": 1798450134
         }
-  recorded_at: Thu, 17 Dec 2026 20:43:08 GMT
+  recorded_at: Mon, 28 Dec 2026 09:28:55 GMT
 recorded_with: VCR 6.4.1
