@@ -174,40 +174,40 @@ RSpec.describe Spree::SellerTransfers::Reverse do
           payment: create_payment(order: spree_orders(:other_placed), response_code: 'BGS-2'),
           transaction_id: 'refund-2',
           reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
-          amount: 9.45,
+          amount: BigDecimal('9.45'),
           originator: return_record
         )
       end
       let(:credit) do
         create_store_credit(store: store, customer: order.customer, refunded_order: order,
-                            amount: 8.55, originator: return_record)
+                            amount: BigDecimal('8.55'), originator: return_record)
       end
 
-      before { earn(order.total - 1.8) }
+      before { earn(order.total - BigDecimal('1.8')) }
 
       it 'takes the same to the cent as one refund would' do
-        described_class.call(order: order, amount: 9.45, refund: card)
-        described_class.call(order: order, amount: 8.55, store_credit: credit)
+        described_class.call(order: order, amount: BigDecimal('9.45'), refund: card)
+        described_class.call(order: order, amount: BigDecimal('8.55'), store_credit: credit)
 
-        expect(Spree::SellerTransfer.reversals_only.sum(:amount)).to eq(-16.2)
+        expect(Spree::SellerTransfer.reversals_only.sum(:amount)).to eq(BigDecimal('-16.2'))
       end
 
       it 'still counts a credit withdrawn after its reversal was written' do
-        described_class.call(order: order, amount: 8.55, store_credit: credit)
+        described_class.call(order: order, amount: BigDecimal('8.55'), store_credit: credit)
         Spree::StoreCredit.find(credit.id).destroy!
-        described_class.call(order: order, amount: 9.45, refund: card)
+        described_class.call(order: order, amount: BigDecimal('9.45'), refund: card)
 
-        expect(Spree::SellerTransfer.reversals_only.sum(:amount)).to eq(-16.2)
+        expect(Spree::SellerTransfer.reversals_only.sum(:amount)).to eq(BigDecimal('-16.2'))
       end
 
       # The card refund is charged for its own 9.45 whatever became of the
       # credit, rather than for the lines less what the credit took.
       it 'charges the next row its own share when a credit was changed after its reversal' do
-        described_class.call(order: order, amount: 8.55, store_credit: credit)
-        credit.update_columns(amount: 0.55)
-        described_class.call(order: order, amount: 9.45, refund: card)
+        described_class.call(order: order, amount: BigDecimal('8.55'), store_credit: credit)
+        credit.update_columns(amount: BigDecimal('0.55'))
+        described_class.call(order: order, amount: BigDecimal('9.45'), refund: card)
 
-        expect(Spree::SellerTransfer.reversals_only.sum(:amount)).to eq(-16.2)
+        expect(Spree::SellerTransfer.reversals_only.sum(:amount)).to eq(BigDecimal('-16.2'))
       end
     end
 
@@ -340,10 +340,10 @@ RSpec.describe Spree::SellerTransfers::Reverse do
         settled_currency: 'GBP'
       )
 
-      2.times { described_class.call(order: order, amount: 0.03) }
+      2.times { described_class.call(order: order, amount: BigDecimal('0.03')) }
 
-      expect(Spree::SellerTransfer.reversals_only.pluck(:amount)).to eq([-0.02, -0.02])
-      expect(Spree::SellerTransfer.reversals_only.sum(:settled_amount)).to eq(-0.03)
+      expect(Spree::SellerTransfer.reversals_only.pluck(:amount)).to eq([BigDecimal('-0.02')] * 2)
+      expect(Spree::SellerTransfer.reversals_only.sum(:settled_amount)).to eq(BigDecimal('-0.03'))
     end
 
     # Nothing converted, so the clawback settles as it was sold — the same

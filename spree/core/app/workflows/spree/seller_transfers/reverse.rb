@@ -147,7 +147,9 @@ module Spree
       # What the same return, claim or exchange already gave back through its
       # other refunds and store credits. Only rows with a reversal count, read
       # under the earning's lock. A credit withdrawn after its reversal was
-      # written still counts, since that reversal stands.
+      # written still counts, since that reversal stands. A credit is read at
+      # its amount today, so one edited after its reversal can leave the
+      # rows a cent apart, never more.
       def given_back_before
         originator = (refund || store_credit).originator
         sources = [[Spree::Refund.all, :refund_id, refund], [Spree::StoreCredit.with_deleted, :store_credit_id, store_credit]]
