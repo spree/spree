@@ -21,7 +21,6 @@ RSpec.describe Spree::Checkout::Registry do
       described_class.add_requirement(
         step: :payment,
         field: :po_number,
-        message: 'PO number is required',
         satisfied: ->(_order) { false }
       )
 
@@ -47,7 +46,6 @@ RSpec.describe Spree::Checkout::Registry do
       described_class.add_requirement(
         step: :payment,
         field: :po_number,
-        message: 'PO number is required',
         satisfied: ->(_order) { false }
       )
 
@@ -95,7 +93,6 @@ RSpec.describe Spree::Checkout::Registry do
       described_class.add_requirement(
         step: :payment,
         field: :po_number,
-        message: 'Required',
         satisfied: ->(_order) { false }
       )
 

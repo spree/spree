@@ -494,6 +494,8 @@ uk:
     channels: Канали продажу
     checkout: Оформлення замовлення
     checkout_requirements:
+      custom_field_invalid: Поле «%{label}» заповнено неправильно
+      custom_field_required: Поле «%{label}» є обов'язковим
       email_required: Потрібна адреса електронної пошти
       line_items_required: Додайте принаймні один товар до кошика
       payment_required: Додайте спосіб оплати

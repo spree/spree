@@ -466,6 +466,8 @@ tr:
     channels: Satış kanalları
     checkout: Ödeme
     checkout_requirements:
+      custom_field_invalid: "%{label} geçersiz"
+      custom_field_required: "%{label} gereklidir"
       email_required: E-posta adresi gereklidir
       line_items_required: Sepetinize en az bir ürün ekleyin
       payment_required: Bir ödeme yöntemi ekleyin

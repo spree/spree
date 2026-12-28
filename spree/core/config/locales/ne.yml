@@ -485,6 +485,8 @@ ne:
     channels: बिक्री च्यानलहरू
     checkout: चेकआउट
     checkout_requirements:
+      custom_field_invalid: "%{label} अमान्य छ"
+      custom_field_required: "%{label} आवश्यक छ"
       email_required: इमेल ठेगाना आवश्यक छ
       line_items_required: आफ्नो कार्टमा कम्तीमा एउटा वस्तु थप्नुहोस्
       payment_required: भुक्तानी विधि थप्नुहोस्

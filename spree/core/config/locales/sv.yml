@@ -814,6 +814,7 @@ sv:
     checkout: Kassa
     checkout_requirements:
       company_unavailable: Du kan inte längre handla åt det här företaget. Ta bort det eller välj ett annat företag.
+      custom_field_invalid: "%{label} är ogiltigt"
       custom_field_required: "%{label} är obligatoriskt"
       delivery_method_required: Välj en leveransmetod för alla leveranser
       email_required: E-postadress krävs

@@ -440,6 +440,8 @@ sk:
     channels: Predajné kanály
     checkout: Platba
     checkout_requirements:
+      custom_field_invalid: Pole %{label} nie je platné
+      custom_field_required: Pole %{label} je povinné
       email_required: E-mailová adresa je povinná
       line_items_required: Pridajte do košíka aspoň jednu položku
       payment_required: Pridajte spôsob platby

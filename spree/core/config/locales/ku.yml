@@ -455,6 +455,8 @@ ku:
     channels: Kanalên firotinê
     checkout: Checkout
     checkout_requirements:
+      custom_field_invalid: "%{label} ne derbasdar e"
+      custom_field_required: "%{label} pêwîst e"
       email_required: Navnîşana e-nameyê pêwîst e
       line_items_required: Herî kêm tiştek li selika xwe zêde bike
       payment_required: Rêbazek tediyeyê zêde bike

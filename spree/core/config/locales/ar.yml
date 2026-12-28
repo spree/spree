@@ -475,6 +475,8 @@ ar:
     channels: قنوات المبيعات
     checkout: الدفع
     checkout_requirements:
+      custom_field_invalid: حقل %{label} غير صالح
+      custom_field_required: حقل %{label} مطلوب
       email_required: البريد الإلكتروني مطلوب
       line_items_required: أضف عنصرًا واحدًا على الأقل إلى سلتك
       payment_required: أضف طريقة دفع

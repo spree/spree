@@ -464,6 +464,8 @@ bg:
     channels: Канали за продажби
     checkout: Плащане
     checkout_requirements:
+      custom_field_invalid: Полето „%{label}“ е невалидно
+      custom_field_required: Полето „%{label}“ е задължително
       email_required: Имейл адресът е задължителен
       line_items_required: Добавете поне един артикул в количката си
       payment_required: Добавете начин на плащане

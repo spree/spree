@@ -492,6 +492,8 @@ zh-TW:
     channels: 銷售通路
     checkout: 結帳
     checkout_requirements:
+      custom_field_invalid: "%{label}無效"
+      custom_field_required: "%{label}為必填"
       email_required: 電子郵件地址為必填
       line_items_required: 請至少在購物車中加入一項商品
       payment_required: 請新增付款方式

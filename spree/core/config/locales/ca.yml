@@ -426,6 +426,8 @@ ca:
     channels: Canals de venda
     checkout: Pagar
     checkout_requirements:
+      custom_field_invalid: El camp %{label} no és vàlid
+      custom_field_required: El camp %{label} és obligatori
       email_required: L'adreça de correu electrònic és obligatòria
       line_items_required: Afegiu com a mínim un article a la cistella
       payment_required: Afegiu un mètode de pagament

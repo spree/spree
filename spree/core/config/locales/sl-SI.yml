@@ -343,6 +343,8 @@ sl-SI:
     channels: Prodajni kanali
     checkout: Naročilo
     checkout_requirements:
+      custom_field_invalid: Polje %{label} ni veljavno
+      custom_field_required: Polje %{label} je obvezno
       email_required: E-poštni naslov je obvezen
       line_items_required: Dodajte vsaj en izdelek v košarico
       payment_required: Dodajte način plačila

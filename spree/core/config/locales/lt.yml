@@ -485,6 +485,8 @@ lt:
     channels: Pardavimo kanalai
     checkout: Pirkti
     checkout_requirements:
+      custom_field_invalid: Laukas „%{label}“ neteisingas
+      custom_field_required: Laukas „%{label}“ privalomas
       email_required: El. pašto adresas privalomas
       line_items_required: Į krepšelį įdėkite bent vieną prekę
       payment_required: Pridėkite mokėjimo būdą

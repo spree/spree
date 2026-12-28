@@ -14,14 +14,13 @@ module Spree
     #     name: :loyalty,
     #     before: :payment,
     #     satisfied: ->(cart) { cart.loyalty_verified? },
-    #     requirements: ->(cart) { [{ step: 'loyalty', field: 'loyalty_number', message: 'Required' }] }
+    #     requirements: ->(cart) { [{ step: 'loyalty', field: 'loyalty_number' }] }
     #   )
     #
     # @example Add a requirement to an existing step
     #   Spree::Checkout::Registry.add_requirement(
     #     step: :payment,
     #     field: :po_number,
-    #     message: 'PO number is required',
     #     satisfied: ->(cart) { cart.po_number.present? }
     #   )
     #
@@ -44,12 +43,12 @@ module Spree
         #
         # @param step [String, Symbol] checkout step this requirement belongs to
         # @param field [String, Symbol] field identifier
-        # @param message [String] human-readable validation message
         # @param satisfied [Proc] lambda accepting a cart, returns true when met
-        # @param options [Hash] additional options forwarded to {Requirement} (+:applicable+)
+        # @param options [Hash] additional options forwarded to {Requirement} (+:code+, +:applicable+,
+        #   and the deprecated +:message+)
         # @return [Array<Requirement>] the updated requirements list
-        def add_requirement(step:, field:, message:, satisfied:, **options)
-          requirements << Requirement.new(step: step, field: field, message: message, satisfied: satisfied, **options)
+        def add_requirement(step:, field:, satisfied:, **)
+          requirements << Requirement.new(step: step, field: field, satisfied: satisfied, **)
         end
 
         # Remove a previously registered step by name.

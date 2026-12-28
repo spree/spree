@@ -12,6 +12,13 @@ module Spree
     # Each requirement hash has the shape:
     #   { step: String, field: String, code: String, message: String }
     #
+    # A registered requirement needs only its step and field. Its code is
+    # +"<field>_required"+ unless it names one, and its message is the
+    # +spree.checkout_requirements.<code>+ translation, which can use
+    # +%{label}+: the label of the custom field, in the shopper's language.
+    # Without that translation the message says the field is required, or
+    # invalid when the requirement names a code of its own.
+    #
     # @example
     #   reqs = Spree::Checkout::Requirements.new(cart)
     #   reqs.call  # => [{ step: "address", field: "email", code: "email_required", message: "Email address is required" }]
@@ -26,7 +33,7 @@ module Spree
       # @return [Array<Hash{Symbol => String}>] all unmet requirements
       def call(completion: false)
         requirements = default(completion: completion) + from_registered_steps + from_additional_requirements
-        requirements.map { |requirement| { code: "#{requirement[:field]}_required" }.merge(requirement) }
+        requirements.map { |requirement| with_code_and_message(requirement) }
       end
 
       # @return [Boolean] true when all requirements are satisfied
@@ -51,10 +58,37 @@ module Spree
 
       # @return [Array<Hash>] requirements from unsatisfied registered requirements
       def from_additional_requirements
-        Registry.requirements
-          .select { |r| r.applicable?(@cart) }
-          .reject { |r| r.satisfied?(@cart) }
-          .map { |r| { step: r.step, field: r.field, message: r.message } }
+        Registry.requirements.
+          select { |r| r.applicable?(@cart) }.
+          reject { |r| r.satisfied?(@cart) }.
+          map { |r| { step: r.step, field: r.field, code: r.code, message: r.message } }
+      end
+
+      def with_code_and_message(requirement)
+        requirement = { code: "#{requirement[:field]}_required" }.merge(requirement.compact)
+        requirement[:message] = translated_message(requirement) if requirement[:message].blank?
+        requirement
+      end
+
+      def translated_message(requirement)
+        field, code = requirement.values_at(:field, :code)
+        # Looked up only for a translation that uses it.
+        label = ->(*) { field_label(field) }
+
+        message = I18n.t("spree.checkout_requirements.#{code}", label: label, default: nil)
+        return message if message.is_a?(String)
+        return I18n.t('spree.checkout_requirements.custom_field_required', label: label) if code.to_s == "#{field}_required"
+
+        I18n.t('spree.checkout_requirements.custom_field_invalid', label: label)
+      end
+
+      # Looked up among the fields shoppers fill in, so the label of a field
+      # only staff see is never shown to them.
+      def field_label(field)
+        namespace, _, key = field.to_s.rpartition('.')
+        definition = @cart.storefront_writable_custom_field_definitions.find_by(namespace: namespace, key: key) if namespace.present?
+
+        definition&.label || key.humanize
       end
     end
   end

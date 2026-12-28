@@ -455,6 +455,8 @@ fi:
     channels: Myyntikanavat
     checkout: Kassa
     checkout_requirements:
+      custom_field_invalid: "%{label} on virheellinen"
+      custom_field_required: "%{label} vaaditaan"
       email_required: Sähköpostiosoite vaaditaan
       line_items_required: Lisää vähintään yksi tuote ostoskoriin
       payment_required: Lisää maksutapa

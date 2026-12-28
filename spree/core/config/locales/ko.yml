@@ -343,6 +343,8 @@ ko:
     channel: 판매 채널
     channels: 판매 채널
     checkout_requirements:
+      custom_field_invalid: "%{label}이(가) 올바르지 않습니다"
+      custom_field_required: "%{label}은(는) 필수입니다"
       email_required: 이메일 주소는 필수입니다
       line_items_required: 장바구니에 상품을 하나 이상 추가하세요
       payment_required: 결제 수단을 추가하세요

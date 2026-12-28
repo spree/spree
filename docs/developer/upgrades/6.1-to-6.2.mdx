@@ -275,6 +275,23 @@ After upgrading, choose each company's Admins in the dashboard: **Customers → 
 
 `Spree::Companies::AddMember` and `Spree::CompanyInvitations::Accept` are now workflows with new rules: adding a member takes `role:`, and accepting an invitation checks that the member who sent it still holds every permission of its role. An Admin who becomes a Buyer can therefore no longer bring in an Admin, but their pending Buyer invitations still work: withdraw those if you don't want them accepted. An override set under the old `company_add_member_service` or `company_invitation_accept_service` key is no longer used, and a deprecation warning says so. Port your class and set it under `company_add_member_workflow` or `company_invitation_accept_workflow`. The old keys are removed in 6.5.
 
+### Checkout requirement messages are translations
+
+`Spree::Checkout::Registry.add_requirement` no longer needs `message:`, and passing one logs a deprecation warning. A message given there was the same text in every language. It keeps working until 6.5.
+
+Remove `message:` and put the text in your locale files, under the requirement's code:
+
+```yaml server/config/locales/en.yml
+en:
+  spree:
+    checkout_requirements:
+      loyalty_number_required: Enter your loyalty number
+```
+
+The code is the field's name followed by `_required`. Name your own with the new `code:` option when the rule checks something else, such as `code: 'loyalty_number_expired'`. For a [custom field](/developer/core-concepts/custom-fields), whose name contains a dot, nest the key: `checkout.vat_number_required` is `vat_number_required` under `checkout`. The text can use `%{label}`, the custom field's label.
+
+You can leave the translation out. The message then says that the field is required, or that it is invalid if the rule has a code of its own, using the custom field's label in the shopper's language.
+
 ### Custom ability classes are deprecated
 
 Setting `Spree::Dependencies.ability_class` (or `Spree.ability_class =`) now logs a deprecation warning. Replacing the ability class was how Spree 5 applications added permission rules in code. In Spree 6, roles are data and grant keys from the permission catalog, so a custom class is no longer needed. It keeps working until 6.5.
@@ -312,6 +329,7 @@ Everything below keeps working until the release named. Ruby methods print a dep
 
 | Deprecated | Use instead | Removed in |
 |---|---|---|
+| `message:` in `Spree::Checkout::Registry.add_requirement` | A `spree.checkout_requirements.<code>` translation. See [Checkout requirement messages are translations](#checkout-requirement-messages-are-translations). | 6.5 |
 | `Spree::Dependencies.ability_class=` | Permission scopes and roles. See [Custom ability classes are deprecated](#custom-ability-classes-are-deprecated). | 6.5 |
 | `Spree::Product.in_stock_or_backorderable_condition` | `Spree::Product.in_stock_or_backorderable` | 6.5 |
 | `GET /api/v3/store/feeds/{slug}.xml` | The storefront's `/{country}/{locale}/feeds/{slug}.xml`, read through `GET /api/v3/store/data_feeds/{slug}`. See [Product feeds are generated in the background](#product-feeds-are-generated-in-the-background). | 6.5 |

@@ -800,6 +800,7 @@ nl:
     checkout: Afrekenen
     checkout_requirements:
       company_unavailable: Je kunt niet meer voor dit bedrijf kopen. Verwijder het of kies een ander bedrijf.
+      custom_field_invalid: "%{label} is ongeldig"
       custom_field_required: "%{label} is verplicht"
       delivery_method_required: Selecteer een verzendmethode voor alle zendingen
       email_required: E-mailadres is verplicht

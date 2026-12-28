@@ -446,6 +446,8 @@ th:
     channels: ช่องทางการขาย
     checkout: สั่งซื้อ
     checkout_requirements:
+      custom_field_invalid: "%{label}ไม่ถูกต้อง"
+      custom_field_required: จำเป็นต้องระบุ%{label}
       email_required: จำเป็นต้องระบุที่อยู่อีเมล
       line_items_required: เพิ่มสินค้าอย่างน้อยหนึ่งรายการลงในตะกร้าของคุณ
       payment_required: เพิ่มวิธีการชำระเงิน

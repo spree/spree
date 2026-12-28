@@ -493,6 +493,8 @@ pl:
     channels: Kanały sprzedaży
     checkout: Złożenie zamówienia
     checkout_requirements:
+      custom_field_invalid: Pole „%{label}” jest nieprawidłowe
+      custom_field_required: Pole „%{label}” jest wymagane
       email_required: Adres e-mail jest wymagany
       line_items_required: Dodaj co najmniej jeden produkt do koszyka
       payment_required: Dodaj metodę płatności

@@ -451,6 +451,8 @@ ja:
     channels: 販売チャネル
     checkout: レジに進む
     checkout_requirements:
+      custom_field_invalid: "%{label}が無効です"
+      custom_field_required: "%{label}は必須です"
       email_required: メールアドレスは必須です
       line_items_required: カートに少なくとも1つの商品を追加してください
       payment_required: 支払い方法を追加してください

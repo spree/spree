@@ -513,6 +513,8 @@ be:
     channels: Каналы продажаў
     checkout: Афармленне заказу
     checkout_requirements:
+      custom_field_invalid: Поле «%{label}» запоўнена няправільна
+      custom_field_required: Поле «%{label}» абавязковае
       email_required: Неабходны адрас электроннай пошты
       line_items_required: Дадайце хаця б адзін тавар у кошык
       payment_required: Дадайце спосаб аплаты

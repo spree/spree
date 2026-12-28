@@ -513,6 +513,8 @@ cs:
     channels: Prodejní kanály
     checkout: K pokladně
     checkout_requirements:
+      custom_field_invalid: Pole %{label} není platné
+      custom_field_required: Pole %{label} je povinné
       email_required: E-mailová adresa je povinná
       line_items_required: Přidejte do košíku alespoň jednu položku
       payment_required: Přidejte platební metodu
