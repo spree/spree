@@ -204,7 +204,8 @@ describe('the connection', () => {
     if (DATABASE_URL) return new URL(DATABASE_URL)
 
     const url = new URL(`postgres://postgres@localhost/${DATABASE_NAME}`)
-    if (DATABASE_HOST) url.hostname = DATABASE_HOST
+    // A parameter, because a host name cannot hold the path of a socket.
+    if (DATABASE_HOST) url.searchParams.set('host', DATABASE_HOST)
     if (DATABASE_PORT) url.port = DATABASE_PORT
     if (DATABASE_USERNAME) url.username = DATABASE_USERNAME
     return url

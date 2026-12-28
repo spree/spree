@@ -44,7 +44,8 @@ Connect to PostgreSQL directly. A connection pooler such as PgBouncer does not p
 
 Things to know:
 
-- **It only reads.** A write fails. Create and change records through the Admin API, which runs Spree's validations and workflows.
+- **It only reads.** A write fails, so you cannot change data by mistake. Code that sets out to can still turn this off; to rule that out, connect as a PostgreSQL user that may only read. Create and change records through the Admin API, which runs Spree's validations and workflows.
+- **It checks no permissions.** A query returns any row that matches, staff notes included, whoever asked for it. Check what a person may see before you show them a record.
 - **Names are camelCase.** The API and event payloads say `completed_at`; the model says `completedAt`.
 - **IDs are prefixed strings,** such as `or_UkLWZg9DAJ`, in results and in filters. An ID from an event or the API goes straight into a query.
 - **Amounts are strings.** Never turn one into a number to calculate with it.
