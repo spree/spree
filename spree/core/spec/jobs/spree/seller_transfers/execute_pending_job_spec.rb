@@ -54,16 +54,103 @@ RSpec.describe Spree::SellerTransfers::ExecutePendingJob do
 
   # A reversal is asked of the provider its earning names, so an earning
   # sent by a provider it does not name would be taken back from the wrong one.
-  it 'names the provider that sends an earning written under another, on its waiting reversals too' do
-    stub_const('OtherPayoutProvider', Class.new(Spree::PayoutProvider::System))
-    transfer = pending_earning.tap { |earning| earning.update!(provider: 'OtherPayoutProvider') }
-    reversal = create_seller_transfer(kind: 'refund_reversal', amount: -5, seller: seller, store: store, order: transfer.order,
-                                      reversed_from: transfer, status: 'pending', provider: 'OtherPayoutProvider')
+  context 'when an earning was written under another provider' do
+    before { stub_const('OtherPayoutProvider', Class.new(Spree::PayoutProvider::System)) }
 
-    described_class.perform_now(seller.id)
+    let!(:transfer) { pending_earning.tap { |earning| earning.update!(provider: 'OtherPayoutProvider') } }
 
-    expect(transfer.reload).to have_attributes(provider: 'Spree::PayoutProvider::System', status: 'completed')
-    expect(reversal.reload).to have_attributes(provider: 'Spree::PayoutProvider::System', status: 'completed')
+    def reversal_under_other(**attributes)
+      create_seller_transfer(kind: 'refund_reversal', amount: -5, seller: seller, store: store, order: transfer.order,
+                             reversed_from: transfer, provider: 'OtherPayoutProvider', **attributes)
+    end
+
+    it 'names the provider that sends it, on its waiting reversals too' do
+      reversal = reversal_under_other(status: 'pending')
+
+      described_class.perform_now(seller.id)
+
+      expect(transfer.reload).to have_attributes(provider: 'Spree::PayoutProvider::System', status: 'completed')
+      expect(reversal.reload).to have_attributes(provider: 'Spree::PayoutProvider::System', status: 'completed')
+    end
+
+    # Nothing had been sent, so the other provider took nothing back.
+    it 'has the sender take back a reversal the other provider marked done' do
+      reversal = reversal_under_other(status: 'completed')
+      taken_back = []
+      allow_any_instance_of(Spree::PayoutProvider::System).to receive(:reverse!).and_wrap_original do |original, row|
+        taken_back << row.id
+        original.call(row)
+      end
+
+      described_class.perform_now(seller.id)
+
+      expect(taken_back).to eq([reversal.id])
+      expect(reversal.reload).to have_attributes(provider: 'Spree::PayoutProvider::System', status: 'completed')
+    end
+
+    it 'leaves a reversal a settlement has claimed' do
+      payout = Spree::SellerPayout.create!(currency: 'USD', amount: 20, provider: 'OtherPayoutProvider', seller: seller)
+      reversal = reversal_under_other(status: 'completed', payout: payout)
+
+      described_class.perform_now(seller.id)
+
+      expect(reversal.reload).to have_attributes(provider: 'OtherPayoutProvider', status: 'completed')
+    end
+  end
+
+  # A run can take minutes, and each row is read again as its turn comes.
+  context 'when another run parks a row after this one listed it' do
+    let(:parked) { [] }
+
+    # What a run does to a row whose provider could not say what happened.
+    def park_the_other(rows, current)
+      return if parked.any?
+
+      parked << rows.find { |row| row.id != current.id }.tap { |row| row.update!(status: 'unresolved') }
+    end
+
+    it 'does not send that earning' do
+      earnings = [pending_earning(40), pending_earning(30)]
+      allow_any_instance_of(Spree::PayoutProvider::System).to receive(:transfer!).and_wrap_original do |original, row|
+        park_the_other(earnings, row)
+        original.call(row)
+      end
+
+      described_class.perform_now(seller.id)
+
+      expect(parked.first.reload).to be_unresolved
+    end
+
+    it 'does not take that reversal back' do
+      earning = create_seller_transfer(status: 'completed', seller: seller, amount: 40,
+                                       order: spree_orders(:empty).tap { |order| order.update!(seller: seller) })
+      reversals = Array.new(2) do
+        create_seller_transfer(kind: 'refund_reversal', amount: -5, seller: seller, order: earning.order,
+                               reversed_from: earning, status: 'processing')
+      end
+      allow_any_instance_of(Spree::PayoutProvider::System).to receive(:reverse!).and_wrap_original do |original, row|
+        park_the_other(reversals, row)
+        original.call(row)
+      end
+
+      described_class.perform_now(seller.id)
+
+      expect(parked.first.reload).to be_unresolved
+    end
+  end
+
+  # Solid Queue adds limits_concurrency when it loads, which the test
+  # application does not, so the declaration is read by loading the job again.
+  it 'runs one at a time for a seller' do
+    declared = nil
+    described_class.define_singleton_method(:limits_concurrency) { |**options| declared = options }
+
+    silence_warnings { load Spree::Core::Engine.root.join('app/jobs/spree/seller_transfers/execute_pending_job.rb').to_s }
+
+    expect(declared).to include(to: 1)
+    expect(declared[:key].call(seller.id)).to eq(seller.id)
+  ensure
+    described_class.singleton_class.send(:remove_method, :limits_concurrency)
   end
 
   it 'counts toward the balance once sent, so the next sweep settles it' do
