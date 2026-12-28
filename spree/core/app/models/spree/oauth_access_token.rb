@@ -32,6 +32,12 @@ module Spree
     before_create -> { self.store_id ||= application&.store_id }
     before_create :refuse_refresh_of_revoked_token, if: :previous_refresh_token?
 
+    # Reads the primary: a replica that lags would still take a token whose
+    # access was just ended, and not yet know one just issued.
+    def self.by_token(token)
+      ActiveRecord::Base.connected_to(role: :writing) { super }
+    end
+
     # A token written before it recorded a store takes its client's.
     def store
       store_id ? super : application&.store
