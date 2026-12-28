@@ -31,9 +31,11 @@ RSpec.describe SpreeAdyen::MaintenanceTasks::MigratePayments do
   end
 
   def custom_field_definition(key)
-    Spree::CustomFieldDefinition.find_or_create_by!(store: store, namespace: 'adyen', key: key, resource_type: 'Spree::Payment') do |definition|
-      definition.label = key.humanize
-      definition.field_type = 'short_text'
+    Spree::Deprecation.silence do
+      Spree::CustomFieldDefinition.find_or_create_by!(store: store, namespace: 'adyen', key: key, resource_type: 'Spree::Payment') do |definition|
+        definition.label = key.humanize
+        definition.field_type = 'short_text'
+      end
     end
   end
 

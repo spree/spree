@@ -53,7 +53,9 @@ RSpec.describe 'spree:upgrade:configure_adyen_gateways' do
   it 'carries on past a failure and then stops with the reasons' do
     allow(SpreeAdyen::Configure).to receive(:call).with(first).and_raise(Spree::Core::GatewayError, 'Adyen refused the request')
 
-    expect { run_task }.to raise_error(SystemExit).and output(/payment method #{first.id}: Adyen refused the request/).to_stdout
+    expect { run_task }.to raise_error(SystemExit).
+      and output(/payment method #{first.id}: Adyen refused the request/).to_stdout.
+      and output(/could not be configured/).to_stderr
     expect(SpreeAdyen::Configure).to have_received(:call).with(second)
   end
 end
