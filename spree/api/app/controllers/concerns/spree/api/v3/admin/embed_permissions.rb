@@ -19,6 +19,11 @@ module Spree
         # Seller records embedded in a commission rule follow the same rule
         # under `read_sellers`.
         #
+        # A filter or a sort is a question about the records it reaches, so it
+        # follows the same table: `q[orders_email_start]` on gift cards needs
+        # `read_orders`, as `expand=orders` does. Without the key the condition
+        # is ignored, as an expand path is.
+        #
         # A staff record embedded to say who acted (a gift card's issuer, a
         # task run's initiator, a connection's owner) names that person to
         # every caller. Their roles and the stores they can reach are shown
@@ -59,7 +64,26 @@ module Spree
             'added_by_seller' => 'read_sellers'
           }.freeze
 
+          # Ransack's auth object for a caller of the Admin API (see
+          # Spree::RansackableAttributes). The model an endpoint lists is always
+          # filterable: the endpoint's own key covers it.
+          class FilterAudience
+            include ActiveModel::Model
+            include ActiveModel::Attributes
+
+            attribute :root
+            attribute :permitted
+
+            def may_filter?(model)
+              model.base_class == root.base_class || permitted.call(model)
+            end
+          end
+
           protected
+
+          def filter_audience(root = model_class)
+            FilterAudience.new(root: root, permitted: method(:filter_permitted?))
+          end
 
           def expand_list
             super.select { |path| path.split('.').all? { |segment| expansion_permitted?(segment) } }
@@ -73,6 +97,16 @@ module Spree
           end
 
           private
+
+          # A model is guarded under the name an expand path reaches it by,
+          # whatever the association that leads to it is called.
+          def filter_permitted?(model)
+            # A role says what a staff member may do, as `staff_records` does.
+            return holds_permission?('read_staff') if model <= Spree::Role
+
+            name = model <= Spree.customer_class ? 'customer' : model.base_class.model_name.element
+            expansion_permitted?(name) && expansion_permitted?(name.pluralize)
+          end
 
           def expansion_permitted?(segment)
             keys = Array(EXPANSION_PERMISSIONS[segment])

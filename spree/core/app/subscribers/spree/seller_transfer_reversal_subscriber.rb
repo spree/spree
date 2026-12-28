@@ -3,9 +3,13 @@
 module Spree
   # Takes back part of a seller's earning when their order is refunded.
   #
-  # Hangs off refunds rather than off returns, exchanges or claims
-  # individually: every one of those funnels its money movement through a
-  # refund, so one listener covers all three.
+  # Hangs off the money given back rather than off returns, exchanges or
+  # claims individually: every one of those gives it back as a refund to the
+  # payment or as store credit, so listening to those two covers all three.
+  #
+  # Store credit writes no refund row, so the credit that names the order it
+  # refunds is heard directly. The marketplace owes the customer that money
+  # all the same, and the seller's goods are what it was given back for.
   #
   # Only money that went back is taken from the seller. A refund whose
   # provider answers later is created requested, so it is reversed when it
@@ -19,9 +23,11 @@ module Spree
   # was credited — the workflow answers that case by doing nothing rather than
   # by failing.
   class SellerTransferReversalSubscriber < Spree::Subscriber
-    subscribes_to 'refund.created', 'payment.refunded'
+    subscribes_to 'refund.created', 'payment.refunded', 'store_credit.created'
 
     def handle(event)
+      return reverse_for_store_credit(event) if event.name == 'store_credit.created'
+
       refunds_for(event).each do |refund|
         # Returning a payment Spree never kept gives back no seller's earning.
         next if refund.payment.unapplied?
@@ -34,6 +40,14 @@ module Spree
     end
 
     private
+
+    def reverse_for_store_credit(event)
+      store_credit = Spree::StoreCredit.find_by_prefix_id(event.payload['id'])
+      order = store_credit&.refunded_order
+      return if order.nil? || order.seller_id.blank?
+
+      Spree.seller_transfer_reverse_workflow.call(order: order, amount: store_credit.amount, store_credit: store_credit)
+    end
 
     def refunds_for(event)
       refund_id = event.name == 'payment.refunded' ? event.metadata['refund_id'] : event.payload['id']

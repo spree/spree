@@ -130,6 +130,17 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryMethodsController, type: :control
       expect(json_response['error']).to include('code' => 'invalid_preferences', 'details' => have_key('/calculator/type'))
     end
 
+    it 'refuses a price below zero' do
+      post :create, params: valid_params.merge(
+        calculator: { type: 'flat_rate', preferences: { amount: '-9.99', currency: 'USD' } }
+      ), as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']).to include('code' => 'invalid_preferences',
+                                                'details' => have_key('/calculator/preferences/amount'))
+      expect(Spree::DeliveryMethod.find_by(name: 'Next day')).to be_nil
+    end
+
     it 'refuses to share the seller’s own method with the marketplace' do
       post :create, params: valid_params.merge(available_to_sellers: true), as: :json
 
@@ -183,6 +194,19 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryMethodsController, type: :control
 
       expect(response).to have_http_status(:ok)
       expect(own_method.reload.name).to eq('Renamed')
+    end
+
+    # Naming another calculator replaces the stored one, so the price is
+    # refused before that happens and the method keeps what it had.
+    it 'refuses a price below zero and keeps the calculator the method had' do
+      patch :update, params: {
+        id: own_method.prefixed_id, calculator: { type: 'per_item', preferences: { amount: '-1', currency: 'USD' } }
+      }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['details']).to have_key('/calculator/preferences/amount')
+      expect(own_method.reload.calculator).to be_a(Spree::Calculator::Shipping::FlatRate)
+      expect(own_method.calculator.preferred_amount).to eq(10)
     end
 
     it "404s on a marketplace method the operator merely shares" do

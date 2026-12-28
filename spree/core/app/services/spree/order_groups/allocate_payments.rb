@@ -79,7 +79,11 @@ module Spree
         # nothing to divide by. Every child still gets a share saying so,
         # rather than none at all, so each reads as settled instead of waiting
         # on money that was never owed.
-        weights = outstanding.sum.positive? ? outstanding : Array.new(orders.size, 1)
+        #
+        # A child that needs nothing more takes no share: a weight below zero
+        # would hand its siblings more than the payment holds.
+        needed = outstanding.map { |amount| [amount, 0].max }
+        weights = needed.sum.positive? ? needed : Array.new(orders.size, 1)
 
         currency = payment.currency
         shares = Spree::Adjusters::LargestRemainder.largest_remainder_shares(

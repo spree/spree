@@ -604,6 +604,14 @@ module Spree
           expect(rate.name).to eq(delivery_method.name)
         end
 
+        # A price set before delivery calculators refused amounts below zero,
+        # or worked out by a custom calculator.
+        it 'quotes a method priced below zero as free' do
+          allow(delivery_method.calculator).to receive(:compute).and_return(BigDecimal('-7.00'))
+
+          expect(subject.delivery_rates(package).first.cost).to eq(0)
+        end
+
         it 'suppresses the method when the provider returns no estimate' do
           provider_class = Class.new(Spree::DeliveryRateProvider::Base) do
             def estimate(_package) = nil

@@ -123,6 +123,21 @@ RSpec.describe Spree::OrderGroups::AllocatePayments do
     end
   end
 
+  # A child that is owed nothing must not weigh its sibling's share up past
+  # what the payment holds.
+  describe 'a child whose total is below zero' do
+    let!(:orders) { [child_order(BigDecimal('-98')), child_order(BigDecimal('100'))] }
+
+    before do
+      payment_for(2)
+      described_class.call(group: group)
+    end
+
+    it 'shares out no more than was paid' do
+      expect(shares_by_order).to eq([BigDecimal('0'), BigDecimal('2')])
+    end
+  end
+
   # A second charge for the same basket, recorded to be returned.
   describe 'a payment Spree is returning' do
     let!(:orders) do

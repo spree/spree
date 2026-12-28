@@ -225,6 +225,44 @@ A refund that an earlier version saved as completed stays completed, even if Str
 
 Then decide what to do with each refund it lists.
 
+### Store credit refunds take back a seller's earning
+
+This applies to marketplaces. A return, claim or exchange can give the customer's money back as store credit instead of refunding their payment. Such a refund now takes back the seller's share of it, as a refund to the payment does: Spree writes a `refund_reversal` seller transfer when the store credit is created. With [Stripe Connect](/integrations/payments/stripe-connect) the seller's share of the Stripe transfer is reversed as well.
+
+A custom `seller_transfer_reverse_workflow` has to accept the new `store_credit:` keyword.
+
+Money given back for goods before the seller's earning exists is taken back when the earning is written, for store credit and for a refund of a return, claim or exchange alike. Before 6.2 such a refund took nothing from the seller. `Spree::SellerTransfers::Create` runs the reverse workflow for it, so a custom `seller_transfer_create_workflow` has to do the same. It writes the earning with `earlier_refunds_pending` set and clears it when that is done. An earning with the column still set is not sent to the payout provider.
+
+A store credit that a seller's earning was reduced for keeps its amount and cannot be deleted. The Admin API answers such a request with `422` and the code `store_credit_taken_from_seller`; the memo can still be changed.
+
+Before 6.2 only a refund to the payment wrote a reversal. Store credit given before the upgrade for an order whose earning is already written is not reversed afterwards, and a replayed fulfillment event does not reverse it either. Right after the upgrade, list that credit in a Rails console and settle each case with the seller yourself:
+
+```ruby
+Spree::StoreCredit.
+  where(refunded_order_id: Spree::SellerTransfer.earnings.select(:order_id)).
+  where.not(id: Spree::SellerTransfer.where.not(store_credit_id: nil).select(:store_credit_id))
+```
+
+An order whose goods had not all gone out at the upgrade has no earning yet. Its earning is written by 6.2 and takes back the credit given for it, so leave those orders out of what you settle by hand.
+
+### Delivery prices are never below zero
+
+A delivery method's calculator no longer accepts an amount or a percentage below zero. The Admin and Seller APIs answer such a request with `422` and the `invalid_preferences` code, naming the setting. To take money off an order, use a promotion.
+
+A method saved earlier with a negative amount keeps working and is offered as free. Its other settings can still be edited, and its next price has to be zero or more. A custom calculator that inherits from `Spree::ShippingCalculator` gets the same check on its `:money` and `:decimal` preferences, and a custom calculator or rate provider that returns a negative price is offered as free.
+
+### Admin API filters need the scope of the records they reach
+
+On the Admin API, a filter or a sort that reaches another kind of record now needs the permission that `expand` needs for it. Filtering gift cards by `q[orders_email_eq]` needs `read_orders`, filtering store credits by `q[customer_email_cont]` needs `read_customers`, and filtering products by a seller's attributes needs `read_sellers`. This covers orders, payments, customers, gift cards, store credits, sellers and payment methods, for API keys and for staff roles alike. A filter by role needs `read_staff`. See [Scopes](/api-reference/admin-api/authentication).
+
+Without the permission the condition or sort is ignored, so the list is no longer narrowed by it. An export with such a filter is refused with `403`. The `create_export` tool of the MCP server makes the same check. Before 6.2 these filters ran for any caller who could list the resource. If an integration uses a key with few scopes and filters through another resource, add that resource's read scope to the key.
+
+Custom code that calls `ransack` with its own `auth_object` is not affected.
+
+### A seller's returns address needs `write_settings` on every write
+
+A returns address is a stock location, so setting `returns_address` on a seller needs `write_settings` as well as `write_sellers`. A `POST /api/v3/admin/sellers` that names an [external reference](/developer/core-concepts/external-references) the seller already has updates that seller, and it now makes the same check as `PATCH`. Before 6.2 that request wrote the address with `write_sellers` alone.
+
 ### Company members have roles
 
 Every company now has two member roles, Admin and Buyer, and every member and invitation holds one. The migration makes every existing member and pending invitation a Buyer. Buyers can still buy for their company, but no longer edit it, manage its members or see colleagues' orders.

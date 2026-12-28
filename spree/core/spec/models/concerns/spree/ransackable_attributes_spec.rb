@@ -72,6 +72,41 @@ RSpec.describe Spree::RansackableAttributes do
     end
   end
 
+  # A back-office caller whose permissions cover only some records.
+  describe 'for a caller who may not read every model' do
+    let(:audience) { Class.new { def may_filter?(model) = model != Spree::Order }.new }
+
+    it 'offers nothing on a model the caller may not read' do
+      expect(Spree::Order.ransackable_attributes(audience)).to be_empty
+      expect(Spree::Order.ransackable_associations(audience)).to be_empty
+      expect(Spree::GiftCard.ransackable_attributes(audience)).to include('code')
+    end
+
+    it 'ignores a filter and a sort that reach it through another model', :aggregate_failures do
+      everything = Spree::GiftCard.ransack({}).result.to_sql
+
+      [{ orders_email_start: 'a' }, { code_or_orders_email_cont: 'a' }, { s: 'orders_email asc' },
+       { g: [{ orders_total_gteq: 1 }] }].each do |filter|
+        expect(Spree::GiftCard.ransack(filter, auth_object: audience).result.to_sql).not_to include('spree_orders'), filter.inspect
+      end
+      expect(Spree::GiftCard.ransack({ orders_email_start: 'a' }, auth_object: audience).result.to_sql).to eq(everything)
+      expect(Spree::GiftCard.ransack({ orders_email_start: 'a' }).result.to_sql).to include('spree_orders')
+    end
+
+    it 'tells when a search kept less of its query than the back office would', :aggregate_failures do
+      narrowed = lambda do |query|
+        Spree::RansackableAttributes.narrowed?(Spree::GiftCard.ransack(query, auth_object: audience), Spree::GiftCard.ransack(query), query.keys)
+      end
+
+      [{ orders_email_start: 'a' }, { code_or_orders_email_cont: 'a' }, { s: 'orders_email asc' },
+       { g: [{ orders_total_gteq: 1 }] }].each do |query|
+        expect(narrowed.call(query)).to be(true), query.inspect
+      end
+      # A scope's SQL can differ from one call to the next; what the search kept does not.
+      expect(narrowed.call(code_cont: 'a', active: true, s: 'code asc')).to be(false)
+    end
+  end
+
   describe '.search_by' do
     let(:store) { @default_store }
 

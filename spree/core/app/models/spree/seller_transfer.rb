@@ -42,6 +42,8 @@ module Spree
     # What caused a reversal. Nil on an earning, and the reversal's natural
     # key: one clawback per refund, enforced by a unique index.
     belongs_to :refund, class_name: 'Spree::Refund', optional: true
+    # The same for a refund given as store credit, which writes no refund row.
+    belongs_to :store_credit, class_name: 'Spree::StoreCredit', optional: true
     has_many :reversals, class_name: 'Spree::SellerTransfer', foreign_key: :reversed_from_id,
                          inverse_of: :reversed_from, dependent: :nullify
 
@@ -88,7 +90,10 @@ module Spree
     # Reversals are excluded for the same reason the job excludes them: their
     # amount is negative, and sending one as a transfer pays the seller the
     # money it exists to take back.
-    scope :awaiting_provider, -> { earnings.retryable.where(payout_id: nil) }
+    scope :awaiting_provider, -> { earnings.retryable.where(payout_id: nil, earlier_refunds_pending: false) }
+    # Earnings whose workflow stopped before taking back what was refunded
+    # earlier. Not sent to the provider until that is done.
+    scope :owing_earlier_refunds, -> { earnings.where(earlier_refunds_pending: true) }
     # Reversals still owing the provider a call: refused, or waiting for their
     # earning to reach the provider first. Kept apart from `awaiting_provider`
     # so a caller has to choose `reverse!` for these by name.

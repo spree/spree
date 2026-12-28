@@ -48,9 +48,10 @@ module Spree
       end
 
       # @param store [Spree::Store]
-      # @param audience [Symbol, nil] who searches: `:store` (shoppers) limits
-      #   filters and sorts to what the storefront may see; `nil` is the back
-      #   office
+      # @param audience [Symbol, Object, nil] who searches: `:store` (shoppers)
+      #   limits filters and sorts to what the storefront may see; `nil` is the
+      #   back office, and an object is a back-office caller with limited
+      #   permissions (see Spree::RansackableAttributes)
       def initialize(store, audience: :store)
         @store = store
         @audience = audience

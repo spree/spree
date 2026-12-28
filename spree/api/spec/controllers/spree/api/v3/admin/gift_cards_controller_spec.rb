@@ -21,6 +21,39 @@ RSpec.describe Spree::Api::V3::Admin::GiftCardsController, type: :controller do
       expect(json_response['data'].map { |g| g['id'] }).to include(gift_card.prefixed_id)
     end
 
+    # A filter or a sort answers a question about the records it reaches, so
+    # it needs the permission an expand of those records needs.
+    context 'with a key that reads gift cards but not orders or customers' do
+      let(:gift_card_key) { create_api_key(name: 'API key 2', store: store, scopes: ['read_gift_cards']) }
+      let(:headers) { { 'x-spree-api-key' => gift_card_key.plaintext_token } }
+
+      before { spree_orders(:placed).update_columns(gift_card_id: gift_card.id, email: 'secret@example.com') }
+
+      it 'ignores filters and sorts that reach them, under any association name', :aggregate_failures do
+        [{ q: { orders_email_start: 'zzz' } }, { q: { orders_total_gteq: 1_000_000 } },
+         { q: { customers_email_start: 'zzz' } }, { q: { users_email_start: 'zzz' } },
+         { sort: 'orders_email' }].each do |params|
+          get :index, params: params, as: :json
+
+          expect(json_response['data'].map { |card| card['id'] }).to eq([gift_card.prefixed_id]), params.inspect
+        end
+      end
+
+      it 'still filters on the gift cards themselves' do
+        get :index, params: { q: { code_eq: 'NOSUCHCODE' } }, as: :json
+
+        expect(json_response['data']).to be_empty
+      end
+    end
+
+    it 'filters through orders for a caller who may read them' do
+      spree_orders(:placed).update_columns(gift_card_id: gift_card.id, email: 'buyer@example.com')
+
+      get :index, params: { q: { orders_email_start: 'zzz' } }, as: :json
+
+      expect(json_response['data']).to be_empty
+    end
+
     # The issuer is an admin user, whose sessions and inviter are staff data.
     context 'when expanding the issuer\'s staff data without staff permission' do
       let(:gift_cards_role) do

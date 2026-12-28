@@ -179,6 +179,51 @@ test.describe('delivery profiles', () => {
     await expect(reopened.locator('[id^="calculator-amount-"]').first()).toHaveValue(/7\.50|7\.5/)
   })
 
+  // A price below zero would pay the customer to choose the method, and take
+  // that money out of what the rest of the cart costs. The per-item rate has
+  // no browser-side floor, so the refusal here is the API's.
+  test('refuses a rate below zero and keeps the rate the method had', async ({ page }) => {
+    const creds = await login(page)
+    await gotoIndex(page, DELIVERY_PROFILES_PATH(creds.store_id), PROFILE_CTA)
+
+    const stamp = Date.now()
+    const methodName = `E2E Per Item ${stamp}`
+    await createProfile(page, `E2E Floor ${stamp}`)
+
+    await page
+      .getByRole('button', { name: /add method/i })
+      .first()
+      .click()
+    const sheet = page.getByRole('dialog')
+    await sheet.locator('#name').fill(methodName)
+    const calculator = sheet.locator('#calculator-type')
+    await expect(calculator).toBeEnabled({ timeout: 15_000 })
+    await calculator.click()
+    await page.getByRole('option', { name: /flexi rate/i }).click()
+    await sheet.locator('#preference-first_item').fill('5')
+    await page.getByRole('button', { name: /create delivery method/i }).click()
+    await expect(page.getByText(methodName)).toBeVisible({ timeout: 15_000 })
+
+    await page.getByText(methodName).click()
+    const firstItem = page.getByRole('dialog').locator('#preference-first_item')
+    await expect(firstItem).toHaveValue(/^5(\.0+)?$/, { timeout: 15_000 })
+    await firstItem.fill('-5')
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^save$/i })
+      .click()
+    await expect(page.getByText(/must be greater than or equal to 0/i).first()).toBeVisible({
+      timeout: 15_000,
+    })
+
+    // The sheet's address names the method, so a reload reopens it as saved.
+    await page.reload()
+    await expect(page.getByRole('dialog').locator('#preference-first_item')).toHaveValue(
+      /^5(\.0+)?$/,
+      { timeout: 15_000 },
+    )
+  })
+
   // A method's settings are typed: each currency keeps its own amount, the
   // eligibility rules keep theirs, and switching the calculator starts over
   // from the new one's defaults instead of carrying the old one's keys.

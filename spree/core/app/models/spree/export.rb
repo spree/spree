@@ -251,6 +251,26 @@ module Spree
     def filtered_records
       return scope.ransack.result if search_params.blank?
 
+      filter_search.result
+    end
+
+    # Whether the filter holds a condition, a sort or a scope this audience
+    # may not use. Ransack leaves those out without a word, so the file would
+    # hold the rows picked by what was left of the filter.
+    #
+    # @param auth_object [Object] the Ransack auth object of whoever asks
+    # @return [Boolean]
+    def filter_beyond?(auth_object)
+      return false if search_params.blank?
+
+      Spree::RansackableAttributes.narrowed?(filter_search(auth_object), filter_search(nil), decoded_search_params.keys)
+    end
+
+    # @param auth_object [Object, nil] who filters. A seller's export filters
+    #   as the seller's own listings do, so a condition on data the seller
+    #   cannot read (the buyer's email) is ignored.
+    # @return [Ransack::Search]
+    def filter_search(auth_object = seller_id.present? ? :seller : nil)
       params = decoded_search_params
 
       # `cf_*` custom-field predicates aren't Ransack attributes — resolve them
@@ -261,9 +281,7 @@ module Spree
       filtered_scope = scope
       filtered_scope, params = scope.with_custom_field_filters(params, schema: schema) if scope.respond_to?(:with_custom_field_filters)
 
-      # A seller's export filters as the seller's own listings do, so a
-      # condition on data the seller cannot read (the buyer's email) is ignored.
-      filtered_scope.ransack(params, auth_object: seller_id.present? ? :seller : nil).result
+      filtered_scope.ransack(params, auth_object: auth_object)
     end
 
     # `search_params` as a Hash — whether it is still the Hash a caller

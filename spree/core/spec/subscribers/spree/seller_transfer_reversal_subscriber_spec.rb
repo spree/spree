@@ -88,4 +88,22 @@ RSpec.describe Spree::SellerTransferReversalSubscriber do
 
     expect(workflow).to have_received(:call).once.with(order: order, amount: latest.amount, refund: latest)
   end
+
+  # A refund given as store credit writes no refund row; the credit that names
+  # the order is what says money went back.
+  it "reverses the seller's earning for store credit that refunds the order" do
+    store_credit = create_store_credit(store: store, customer: order.customer, refunded_order: order, amount: 10)
+
+    deliver('store_credit.created', store_credit)
+
+    expect(workflow).to have_received(:call).with(order: order, amount: store_credit.amount, store_credit: store_credit)
+  end
+
+  it 'leaves the earning alone for store credit that refunds no order' do
+    store_credit = create_store_credit(store: store, customer: order.customer, amount: 10)
+
+    deliver('store_credit.created', store_credit)
+
+    expect(workflow).not_to have_received(:call)
+  end
 end

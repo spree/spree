@@ -295,6 +295,20 @@ RSpec.describe Spree::Api::V3::Admin::SellersController, type: :controller do
         expect(seller.stock_locations).to be_empty
       end
 
+      # A create naming an external id the seller already has is an update,
+      # made before this controller's own checks run.
+      it 'refuses the returns address on a create that updates a seller it knows' do
+        seller.set_external_id('erp', 'S-1')
+
+        post :create, params: {
+          external_references: [{ system: 'erp', external_id: 'S-1' }], returns_address: { address1: '1 Returns Way' }
+        }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+        expect(json_response['error']['details']['required_permission']).to eq('write_settings')
+        expect(seller.stock_locations).to be_empty
+      end
+
       it 'still edits the rest of the seller' do
         patch :update, params: { id: seller.prefixed_id, contact_email: 'new@sparks.example' }, as: :json
 

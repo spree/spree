@@ -124,6 +124,70 @@ RSpec.describe Spree::SellerTransfers::Create do
     end
   end
 
+  # A return on the first of two parcels, or a refund heard before this ran.
+  describe 'money given back for goods before the earning was written' do
+    # No commission: the helper's is more than the fixture's one line is
+    # worth, which would leave that line with nothing earned to take back.
+    let(:order) { shipped_order(commission: 0) }
+
+    it 'takes back a refund given as store credit' do
+      store_credit = create_store_credit(store: store, customer: order.customer, refunded_order: order, amount: 50)
+
+      earning = described_class.call(order: order).value
+
+      expect(Spree::SellerTransfer.reversals_only.sole).
+        to have_attributes(store_credit: store_credit, reversed_from: earning, amount: -50)
+    end
+
+    it 'finishes on the next delivery what a run stopped part-way through' do
+      store_credit = create_store_credit(store: store, customer: order.customer, refunded_order: order, amount: 50)
+      allow(Spree::SellerTransfers::Reverse).to receive(:call).and_raise(ActiveRecord::ConnectionTimeoutError)
+
+      expect { described_class.call(order: order) }.to raise_error(ActiveRecord::ConnectionTimeoutError)
+      earning = Spree::SellerTransfer.earnings.sole
+      expect(earning).to have_attributes(earlier_refunds_pending: true, status: 'pending')
+
+      allow(Spree::SellerTransfers::Reverse).to receive(:call).and_call_original
+      expect(described_class.call(order: order).value).to eq(earning)
+
+      expect(Spree::SellerTransfer.reversals_only.sole).to have_attributes(store_credit: store_credit, amount: -50)
+      expect(earning.reload.earlier_refunds_pending).to be(false)
+    end
+
+    # An earning that exists and owes nothing settled with the seller without
+    # this step: one written before 6.2, or one whose later credit has its
+    # own event.
+    it 'takes nothing back when the earning already exists' do
+      earning = create_seller_transfer(seller: seller, order: order, amount: 100)
+      create_store_credit(store: store, customer: order.customer, refunded_order: order, amount: 50)
+
+      expect(described_class.call(order: order).value).to eq(earning)
+
+      expect(Spree::SellerTransfer.reversals_only).to be_empty
+    end
+
+    # Another refund made that early names nothing it was for, and one that
+    # settled an order edit is already out of the order's total.
+    it 'takes back a refund for returned goods, and no other refund' do
+      line_item = order.line_items.sole
+      returned_goods = Spree::Return.create!(
+        store: store, order: order, stock_location: spree_stock_locations(:warehouse),
+        status: 'received', approved_at: 1.day.ago, received_at: Time.current,
+        return_line_items: [Spree::ReturnLineItem.new(
+          fulfillment_item: order.fulfillment_items.first, line_item: line_item, variant: line_item.variant,
+          quantity: 1, received_quantity: 1
+        )]
+      )
+      payment = order.payments.first
+      for_goods = create_refund(payment: payment, transaction_id: 'refund-1', amount: 10, originator: returned_goods)
+      create_refund(payment: payment, transaction_id: 'refund-2', amount: 10, reason: Spree::RefundReason.create!(name: 'Goodwill 2'))
+
+      described_class.call(order: order)
+
+      expect(Spree::SellerTransfer.reversals_only.sole.refund).to eq(for_goods)
+    end
+  end
+
   describe 'with the record-only provider' do
     it 'confirms the earning immediately, since nothing has to be sent' do
       result = described_class.call(order: shipped_order)

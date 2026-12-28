@@ -91,6 +91,19 @@ RSpec.describe Spree::Api::V3::Admin::StoreCreditsController, type: :controller 
         expect(usd.keys.grep(/\Adisplay_/)).to be_empty
       end
 
+      # The totals run the filter a second time, so they follow the same rule.
+      context 'with a key that reads store credits but not customers' do
+        let(:secret_api_key) { create_api_key(name: 'API key 1', store: store, scopes: ['read_store_credits']) }
+        let(:headers) { api_key_headers }
+
+        it 'ignores a filter on the customer in the list and in the totals' do
+          get :index, params: { q: { customer_email_start: 'zzz' } }, as: :json
+
+          expect(json_response['data'].size).to eq(2)
+          expect(json_response['meta']['totals'].pluck('currency')).to eq(%w[EUR USD])
+        end
+      end
+
       it 'follows the active filter rather than the whole store' do
         get :index, params: { q: { currency_eq: 'EUR' } }, as: :json
 
