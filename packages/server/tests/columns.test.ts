@@ -7,9 +7,10 @@ const table = snakeCase.table('examples', {
   id: prefixedId('prod').primaryKey(),
   ownerType: typeName(),
   ownerId: polymorphicId(),
+  subjectType: typeName({ verified_review: 'Reviews::VerifiedReview' }),
   renamed: prefixedId('prod', 'spree_product_id'),
 })
-const { id, ownerType, ownerId, renamed } = getColumns(table) as Record<string, Column>
+const { id, ownerType, ownerId, subjectType, renamed } = getColumns(table) as Record<string, Column>
 
 // Encoded by Ruby's Sqids; the last is the largest integer JavaScript holds exactly.
 const ENCODED = [
@@ -54,5 +55,10 @@ describe('typeName', () => {
 
   it("never returns a class name, even one of an app's own", () => {
     expect(ownerType?.mapFromDriverValue('Reviews::VerifiedReview')).toBe('verified_review')
+  })
+
+  it('writes the class an app listed for a name', () => {
+    expect(subjectType?.mapToDriverValue('verified_review')).toBe('Reviews::VerifiedReview')
+    expect(subjectType?.mapToDriverValue('variant')).toBe('Spree::Variant')
   })
 })

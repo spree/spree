@@ -42,12 +42,15 @@ export const polymorphicId = customType<{ data: string; driverData: string | num
 /**
  * A column that stores a Ruby class name, read and filtered by the short name
  * the API uses: `Spree::Variant` is `variant`. `Known` lists the names Spree
- * itself stores; an extension may store others.
+ * itself stores; an extension may store others. A filter turns the name back into
+ * `Spree::Variant`, so list each class outside `Spree` in `classNames`:
+ * `typeName({ verified_review: 'Reviews::VerifiedReview' })`.
  */
-export const typeName = <Known extends string>() =>
+export const typeName = <Known extends string>(classNames: Record<string, string> = {}) =>
   customType<{ data: Known | (string & {}); driverData: string }>({
     dataType: () => 'varchar',
     toDriver: (name) =>
+      classNames[name] ??
       `Spree::${name.replace(/(?:^|_)([a-z0-9])/g, (_, char) => char.toUpperCase())}`,
     fromDriver: (className) =>
       className

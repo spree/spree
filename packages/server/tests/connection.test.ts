@@ -1,3 +1,4 @@
+import { inspect } from 'node:util'
 import { defineRelationsPart } from 'drizzle-orm'
 import { snakeCase, varchar } from 'drizzle-orm/pg-core'
 import { describe, expect, expectTypeOf, it } from 'vitest'
@@ -37,6 +38,28 @@ describe('connectionConfig', () => {
     expect(url.host).toBe('db:5432')
     expect(url.searchParams.get('sslmode')).toBe('require')
     expect(url.searchParams.get('options')).toBe(READ_ONLY)
+  })
+
+  it.each([
+    ['require', 'true'],
+    ['prefer', 'true'],
+    ['verify-full', null],
+  ])('reads sslmode=%s as Rails does', (mode, compatible) => {
+    const { connectionString } = connectionConfig({
+      DATABASE_URL: `postgres://db/shop?sslmode=${mode}`,
+    })
+    expect(new URL(connectionString as string).searchParams.get('uselibpqcompat')).toBe(compatible)
+  })
+
+  it('leaves the password out of the error for a malformed DATABASE_URL', () => {
+    let error: unknown
+    try {
+      connectionConfig({ DATABASE_URL: 'postgres://spree:ab/cd@db:5432/shop' })
+    } catch (caught) {
+      error = caught
+    }
+    expect(error).toBeInstanceOf(Error)
+    expect(inspect(error, { showHidden: true, depth: null })).not.toContain('ab/cd')
   })
 })
 
@@ -101,5 +124,10 @@ describe('added tables and relations', () => {
     expectTypeOf(db).not.toHaveProperty('insert')
     expectTypeOf(db).not.toHaveProperty('update')
     expectTypeOf(db).not.toHaveProperty('delete')
+    expectTypeOf<ReturnType<typeof db.with>>().toHaveProperty('select')
+    expectTypeOf<ReturnType<typeof db.with>>().not.toHaveProperty('update')
+    type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
+    expectTypeOf<Transaction>().toHaveProperty('query')
+    expectTypeOf<Transaction>().not.toHaveProperty('update')
   })
 })

@@ -1,6 +1,6 @@
-import { type EmptyRelations, getTableName } from 'drizzle-orm'
+import { type AnyRelations, type EmptyRelations, getTableName } from 'drizzle-orm'
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres'
-import { Pool, type PoolConfig } from 'pg'
+import { Pool, type PoolClient, type PoolConfig } from 'pg'
 import { createDecrypt, parseEnvelope } from './encryption'
 import {
   type AnyRelationsPart,
@@ -20,22 +20,40 @@ export interface ReadOnlyDbOptions<Schema extends Tables, Parts extends AnyRelat
   max?: number
 }
 
-/** Drizzle's database without the methods that write. */
+type Writes = 'insert' | 'update' | 'delete' | 'refreshMaterializedView'
+
+/** What `ReadOnlyDb` and its transactions share: Drizzle's database without the methods that write. */
+type Reads<Relations extends AnyRelations> = Omit<
+  NodePgDatabase<Relations>,
+  Writes | 'transaction' | 'with'
+> & {
+  with(
+    ...queries: Parameters<NodePgDatabase['with']>
+  ): Omit<ReturnType<NodePgDatabase['with']>, Writes>
+  /** Runs queries on one connection. It is always read-only. */
+  transaction<Result>(
+    run: (tx: Reads<Relations>) => Promise<Result>,
+    config?: Omit<NonNullable<Parameters<NodePgDatabase['transaction']>[1]>, 'accessMode'>,
+  ): Promise<Result>
+}
+
 export type ReadOnlyDb<
   Schema extends Tables = EmptyRelations,
   Parts extends AnyRelationsPart[] = [],
-> = Omit<
-  NodePgDatabase<MergedRelations<Schema, Parts>>,
-  'insert' | 'update' | 'delete' | 'refreshMaterializedView'
-> & { $client: Pool }
+> = Reads<MergedRelations<Schema, Parts>> & { $client: Pool }
 
 /** The database Rails uses, from the same environment variables. */
 export function connectionConfig(env: NodeJS.ProcessEnv = process.env): PoolConfig {
   if (env.DATABASE_URL) {
-    const url = new URL(env.DATABASE_URL)
+    const url = parseUrl(env.DATABASE_URL)
     // In the URL, because its own `options` would replace ours; the last one wins.
     const options = [url.searchParams.get('options'), READ_ONLY].filter(Boolean).join(' ')
     url.searchParams.set('options', options)
+    // Without this, pg checks the certificate in these two modes. Rails does not.
+    const encryptsOnly = ['require', 'prefer'].includes(url.searchParams.get('sslmode') ?? '')
+    if (encryptsOnly && !url.searchParams.has('uselibpqcompat')) {
+      url.searchParams.set('uselibpqcompat', 'true')
+    }
     return { connectionString: url.toString() }
   }
 
@@ -46,6 +64,33 @@ export function connectionConfig(env: NodeJS.ProcessEnv = process.env): PoolConf
     database: env.DATABASE_NAME || 'spree_development',
     options: READ_ONLY,
   }
+}
+
+function parseUrl(value: string): URL {
+  try {
+    return new URL(value)
+  } catch {
+    // The original error holds the URL, password included.
+    throw new Error(
+      'DATABASE_URL is not a valid URL. Percent-encode special characters in its password.',
+    )
+  }
+}
+
+/**
+ * A connection pooler such as PgBouncer can drop the read-only setting without an
+ * error. Setting it again with a query would change the pooler's connection for
+ * its other clients, Rails among them, so the connection is refused instead.
+ */
+function refuseWritable(client: PoolClient, done: (error?: Error) => void): void {
+  client.query('show default_transaction_read_only').then(({ rows }) => {
+    const isReadOnly = rows[0]?.default_transaction_read_only === 'on'
+    done(
+      isReadOnly
+        ? undefined
+        : new Error('The database connection is not read-only. Connect to PostgreSQL directly.'),
+    )
+  }, done)
 }
 
 /**
@@ -60,12 +105,18 @@ export function createReadOnlyDb<
   relations,
   max = 2,
 }: ReadOnlyDbOptions<Schema, Parts> = {}): ReadOnlyDb<Schema, Parts> {
-  const db = drizzle({
-    client: new Pool({ ...connectionConfig(), max }),
-    relations: mergeRelations(schema, relations),
+  const client = new Pool({ ...connectionConfig(), max, verify: refuseWritable })
+  // The pool replaces a lost connection; without a listener Node.js would exit.
+  client.on('error', ({ message }) => {
+    console.warn(`[@spree/server] Lost an idle database connection: ${message}`)
   })
+
+  const db = drizzle({ client, relations: mergeRelations(schema, relations) })
   decryptStrings(db as unknown as NodePgDatabase)
-  return db
+
+  const transaction = db.transaction.bind(db)
+  db.transaction = (run, config) => transaction(run, { ...config, accessMode: 'read only' })
+  return db as unknown as ReadOnlyDb<Schema, Parts>
 }
 
 /**

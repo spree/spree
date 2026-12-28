@@ -207,6 +207,38 @@ describe('the connection', () => {
     await expect(db.$client.query(update)).rejects.toThrow('read-only transaction')
   })
 
+  it('refuses to write in a transaction that asks to', async () => {
+    const config = { accessMode: 'read write' } as object
+    const cause = { message: expect.stringContaining('read-only transaction') }
+
+    await expect(db.transaction((tx) => tx.execute(update), config)).rejects.toMatchObject({
+      cause,
+    })
+    await expect(db.transaction((tx) => tx.query.products.findMany())).resolves.not.toHaveLength(0)
+  })
+
+  it('refuses a connection that lost the read-only setting', async () => {
+    const pooled = createReadOnlyDb()
+    pooled.$client.options.options = undefined
+
+    await expect(pooled.$client.query('select 1')).rejects.toThrow('is not read-only')
+    await pooled.$client.end()
+  })
+
+  it('survives the loss of an idle connection', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const other = createReadOnlyDb({ max: 1 })
+    const { rows } = await other.$client.query('select pg_backend_pid() as pid')
+    await db.$client.query('select pg_terminate_backend($1)', [rows[0].pid])
+
+    await vi.waitFor(() =>
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('Lost an idle')),
+    )
+    await expect(other.$client.query('select 1')).resolves.toBeDefined()
+    await other.$client.end()
+    warn.mockRestore()
+  })
+
   it('stays read-only when DATABASE_URL has options of its own', async () => {
     const { DATABASE_HOST, DATABASE_PORT, DATABASE_USERNAME, DATABASE_NAME } = process.env
     const url = new URL(`postgres://localhost/${DATABASE_NAME}`)

@@ -4,7 +4,7 @@ Server-side TypeScript for [Spree](https://spreecommerce.org). `@spree/server/db
 
 > **Unstable.** The models follow the database schema of the Spree release they ship with, and may change in a minor release. Keep `@spree/server` on the same version as your Spree gems; `spree upgrade` moves both.
 
-It runs on Node.js 20.3 or later, with PostgreSQL. Never import it in code that runs in a browser.
+It runs on Node.js 20.19 or later (22.12 or later on version 22), with PostgreSQL. Never import it in code that runs in a browser.
 
 ## Install
 
@@ -38,12 +38,15 @@ await db.$client.end()
 
 The connection uses the variables your Spree server uses: `DATABASE_URL`, or `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_USERNAME` and `DATABASE_NAME`. It opens two connections at most; pass `max` to change that.
 
+Connect to PostgreSQL directly. A connection pooler such as PgBouncer does not pass on the read-only setting, so a connection through one is refused.
+
 Things to know:
 
 - **It only reads.** A write fails. Create and change records through the Admin API, which runs Spree's validations and workflows.
 - **Names are camelCase.** The API and event payloads say `completed_at`; the model says `completedAt`.
 - **IDs are prefixed strings,** such as `or_UkLWZg9DAJ`, in results and in filters. An ID from an event or the API goes straight into a query.
 - **Amounts are strings.** Never turn one into a number to calculate with it.
+- **Times have milliseconds, the database has microseconds.** A record's `updatedAt` is therefore slightly earlier than the stored value: filtering for exactly that time finds nothing, and filtering for later times returns the same record again. A script that remembers where it stopped must accept a record twice.
 - **A query can return deleted records.** Relations leave them out the way Spree does, but a query that starts from products, variants or addresses does not. Add `notDeleted`:
 
   ```ts
@@ -62,7 +65,7 @@ Things to know:
 
 If your app adds `encrypts` to a Spree model, the values are decrypted for you, in `varchar` and `text` columns read through a model. Set the variables your Spree server has: `ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY`, `ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY` and `ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT`. If your app still uses SHA-1 for encryption, set `SPREE_ENCRYPTION_HASH_DIGEST=SHA1`.
 
-A value that cannot be decrypted is `null`, with one warning per column. Keys kept in `config/credentials.yml.enc` cannot be read from Node.js. A filter compares with the encrypted value, so you cannot search an encrypted column.
+A value that cannot be decrypted is `null`, with one warning per column. The types do not show this: `customer.email` stays a `string` even if your app encrypts it, so check it yourself. Keys kept in `config/credentials.yml.enc` cannot be read from Node.js. A filter compares with the encrypted value, so you cannot search an encrypted column.
 
 ## Add your own tables and relations
 
@@ -89,5 +92,7 @@ const db = createReadOnlyDb({ schema: { reviews }, relations: [relations] })
 
 await db.query.products.findFirst({ with: { reviews: true, variants: true } })
 ```
+
+A column that stores a class name uses `typeName()`. List your classes outside `Spree`, so that a filter finds them: `typeName({ verified_review: 'Reviews::VerifiedReview' })`.
 
 Your relations are added to Spree's. A name Spree already uses is refused when the connection is created.
