@@ -279,7 +279,7 @@ After upgrading, choose each company's Admins in the dashboard: **Customers → 
 
 `Spree::Checkout::Registry.add_requirement` no longer needs `message:`, and passing one logs a deprecation warning. A message given there was the same text in every language. It keeps working until 6.5.
 
-For a missing [custom field](/developer/core-concepts/custom-fields), replace `message:` with `code: 'custom_field_required'`. Spree then writes the message from the field's label, in the shopper's language.
+For a missing [custom field](/developer/core-concepts/custom-fields), replace `message:` with `code: 'custom_field_required'`. Spree writes the message from the field's label, in the shopper's language, and your storefront can treat the field like one Spree requires itself. The Next.js storefront shows the message beside the input and hides wallet buttons until the field is filled in. The `code` in the API changes with it, from `checkout.vat_number_required` for example, so update a storefront that looks for the old one, or leave `code:` out to keep it.
 
 For anything else, remove `message:` and put the text in your locale files, under the requirement's code:
 
@@ -290,7 +290,7 @@ en:
       loyalty_number_required: Enter your loyalty number
 ```
 
-The code is the field's name followed by `_required`, unless you name your own with the new `code:` option, such as `code: 'loyalty_number_expired'`. A field can have several rules, each with its own code. The text can use `%{label}`, the custom field's label.
+The code is the field's name followed by `_required`, unless you name your own with the new `code:` option, such as `code: 'loyalty_number_expired'`. A field can have several rules, each with its own code. Don't reuse a code Spree reports for something else, such as `payment_required`: checkout treats some of them differently. The text can use `%{label}`, the custom field's label.
 
 Without a translation, the message says that the field is invalid, or that it is required if you gave no code.
 

@@ -32,7 +32,8 @@ module Spree
       # @param field [String, Symbol] field identifier
       # @param satisfied [Proc] lambda accepting a cart, returns true when met
       # @param code [String, Symbol, nil] what is wrong with the field, and the key of its
-      #   translation (defaults to +"<field>_required"+)
+      #   translation (defaults to +"<field>_required"+). Checkout treats some of Spree's own codes
+      #   differently, such as +payment_required+, so reuse only +custom_field_required+
       # @param message [String, nil] deprecated: the same text in every language
       # @param applicable [Proc] lambda accepting a cart, returns true when this requirement applies
       #   (defaults to always applicable)
