@@ -45,11 +45,12 @@ Fill in the following fields:
 - **Active** - turn off to stop this channel accepting orders without deleting it. An inactive channel is also no longer matched by the `X-Spree-Channel` header.
 - **Default channel** - exactly one channel per store is the default. It is the fallback when no channel is selected, and the channel new products are automatically published to.
 - **Order routing strategy** - how orders on this channel are allocated to stock locations. See below.
-- **Storefront access** - what anonymous visitors can see on this channel:
+- **Storefront access** - what visitors can see on this channel:
   - **Inherit from store** - follows the store-wide setting. Leave it here unless this channel differs.
   - **Public** - anyone can browse and see prices.
   - **Prices hidden** - visitors must sign in to see prices, and guests must sign in to check out.
   - **Login required** - visitors must sign in to browse at all.
+  - **Company members only** - anyone can browse, but only members of an active [<u>company</u>](/user/customers/companies) see prices and check out.
 - **Guest checkout** - whether shoppers can check out without an account here. **Inherit from store**, **Allowed**, or **Not allowed**.
 - **Default catalog** - what shoppers outside any company or customer group catalog see on this channel. Leave it blank to show every product published to the channel, or pick a catalog to restrict the range.
 - **Locations** - which warehouses and pickup counters fulfil orders placed on this channel. Choose **All locations**, or select specific ones.
