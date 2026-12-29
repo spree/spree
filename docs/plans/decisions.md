@@ -8285,7 +8285,7 @@ Rejected: keeping roles Enterprise-only (the open-source portal could not restra
 
 **Context:** The entry of 2026-12-17 fixed `customers` to `spree_customers`. Stores that move to Spree with a large existing system keep their own accounts table through `Spree.customer_class` or `Spree.admin_user_class`, and the TypeScript models would show them no customers, or the wrong ones.
 
-**Decision:** `createReadOnlyDb` takes the app's table and the name of its Ruby class. Every relation to a customer then reads that table, and type columns read and filter the class as `customer`. Both are given together. The option covers customers first and staff with the staff model. The part of the 2026-12-17 entry about `Spree.customer_class` is superseded.
+**Decision:** `createReadOnlyDb` takes the app's table and the name of its Ruby class. Every relation to a customer then reads that table, and type columns read and filter the class as `customer`. Table and class are given together. Staff work the same way, as `admin_user`. A class that is both reads as `customer`, as in Rails. The part of the 2026-12-17 entry about `Spree.customer_class` is superseded.
 
 **Consequences:** An area's relations are a function of the tables. The app's table must be in Spree's database, have integer ids and use Spree's names for the fields Spree joins on. CI cannot check it. A relations part that was defined with Spree's own customers is refused when the app replaced them.
 

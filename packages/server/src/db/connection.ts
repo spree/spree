@@ -2,8 +2,8 @@ import { type AnyRelations, type EmptyRelations, getTableName } from 'drizzle-or
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres'
 import { Pool, type PoolClient, type PoolConfig } from 'pg'
 import type { customers as spreeCustomers } from '../customers/schema'
+import type { adminUsers as spreeAdminUsers } from '../staff/schema'
 import { replaceClassName } from './class-names'
-import type { CustomersTable, ReplacedCustomers } from './customers-table'
 import { createDecrypt, parseEnvelope } from './encryption'
 import {
   type AnyRelationsPart,
@@ -13,9 +13,11 @@ import {
 } from './merge-relations'
 import { prefixPolymorphicIds } from './polymorphic-ids'
 import { relationsBetween } from './relations'
+import type { AdminUsersTable, CustomersTable, ReplacedTable } from './replaced-tables'
 import * as spreeSchema from './schema'
 
 type SpreeCustomers = typeof spreeCustomers
+type SpreeAdminUsers = typeof spreeAdminUsers
 
 const READ_ONLY = '-c default_transaction_read_only=on'
 
@@ -23,13 +25,16 @@ export interface ReadOnlyDbOptions<
   Schema extends Tables,
   Parts extends AnyRelationsPart[],
   Customers extends CustomersTable = SpreeCustomers,
+  AdminUsers extends AdminUsersTable = SpreeAdminUsers,
 > {
   /** The project's own tables. */
   schema?: Schema
   /** The relations a project and its extensions add, each from `defineRelationsPart`. */
   relations?: [...Parts]
   /** The app's own customers, when it replaced `Spree.customer_class`. */
-  customers?: ReplacedCustomers<Customers>
+  customers?: ReplacedTable<Customers>
+  /** The app's own staff accounts, when it replaced `Spree.admin_user_class`. */
+  adminUsers?: ReplacedTable<AdminUsers>
   /** Connections in the pool; 2 by default. */
   max?: number
 }
@@ -55,7 +60,8 @@ export type ReadOnlyDb<
   Schema extends Tables = EmptyRelations,
   Parts extends AnyRelationsPart[] = [],
   Customers extends CustomersTable = SpreeCustomers,
-> = Reads<MergedRelations<Schema, Parts, Customers>> & { $client: Pool }
+  AdminUsers extends AdminUsersTable = SpreeAdminUsers,
+> = Reads<MergedRelations<Schema, Parts, Customers, AdminUsers>> & { $client: Pool }
 
 /** The database Rails uses, from the same environment variables. */
 export function connectionConfig(env: NodeJS.ProcessEnv = process.env): PoolConfig {
@@ -138,37 +144,49 @@ export function createReadOnlyDb<
   Schema extends Tables = EmptyRelations,
   Parts extends AnyRelationsPart[] = [],
   Customers extends CustomersTable = SpreeCustomers,
+  AdminUsers extends AdminUsersTable = SpreeAdminUsers,
 >({
   schema,
   relations,
   customers,
+  adminUsers,
   max = 2,
-}: ReadOnlyDbOptions<Schema, Parts, Customers> = {}): ReadOnlyDb<Schema, Parts, Customers> {
+}: ReadOnlyDbOptions<Schema, Parts, Customers, AdminUsers> = {}): ReadOnlyDb<
+  Schema,
+  Parts,
+  Customers,
+  AdminUsers
+> {
   const client = new Pool({ ...connectionConfig(), max, verify: refuseWritable })
   // The pool replaces a lost connection; without a listener Node.js would exit.
   client.on('error', ({ message }) => {
     console.warn(`[@spree/server] Lost an idle database connection: ${message}`)
   })
 
+  const tables = {
+    ...spreeSchema,
+    ...(customers && { customers: customers.table }),
+    ...(adminUsers && { adminUsers: adminUsers.table }),
+  } as unknown as typeof spreeSchema
   const merged = mergeRelations(
     schema,
     relations,
-    customers &&
-      relationsBetween({
-        ...spreeSchema,
-        customers: customers.table,
-      } as unknown as typeof spreeSchema),
+    customers || adminUsers ? relationsBetween(tables) : undefined,
   )
   const db = drizzle({ client, relations: merged })
+  // Customers first, as in Rails: a class that is both reads as `customer`.
   if (customers) {
     replaceClassName(db as unknown as NodePgDatabase, 'Spree::Customer', customers.className)
+  }
+  if (adminUsers) {
+    replaceClassName(db as unknown as NodePgDatabase, 'Spree::AdminUser', adminUsers.className)
   }
   decryptStrings(db as unknown as NodePgDatabase)
   prefixPolymorphicIds(db as unknown as NodePgDatabase)
 
   const transaction = db.transaction.bind(db)
   db.transaction = (run, config) => transaction(run, { ...config, accessMode: 'read only' })
-  return db as unknown as ReadOnlyDb<Schema, Parts, Customers>
+  return db as unknown as ReadOnlyDb<Schema, Parts, Customers, AdminUsers>
 }
 
 /**

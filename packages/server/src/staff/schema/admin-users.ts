@@ -4,7 +4,7 @@ import { prefixedId, timestamps } from '../../db/columns'
 
 /**
  * Staff and the users of sellers. An app that replaced the staff model with
- * `Spree.admin_user_class` declares its own table to read the other one.
+ * `Spree.admin_user_class` passes its own table to `createReadOnlyDb`.
  */
 export const adminUsers = snakeCase.table(
   'spree_admin_users',

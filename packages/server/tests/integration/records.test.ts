@@ -393,7 +393,7 @@ function databaseUrl(): URL {
   return url
 }
 
-it('reads the customers of an app that replaced the customer class', async () => {
+it('reads the customers and staff of an app that replaced both classes', async () => {
   const customer = expected.records.find(({ table }) => table === 'spree_customers')
   const id = customer?.attributes.id as `cust_${string}`
   // The app's class and column names differ from Spree's.
@@ -406,6 +406,11 @@ it('reads the customers of an app that replaced the customer class', async () =>
       where owner_type = 'Spree::Customer' and deleted_at is null;
     update copied set id = id + 1000000, owner_type = 'User', city = 'Legacy';
     insert into spree_addresses select * from copied;
+    create table legacy_staff as select id as staff_no, 'night'::varchar as shift from spree_admin_users;
+    create temporary table entry as select * from spree_activities limit 1;
+    update entry set id = id + 1000000, actor_type = 'Employee', kind = 'legacy',
+      actor_id = (select min(id) from spree_admin_users);
+    insert into spree_activities select * from entry;
   `)
   const users = snakeCase.table('legacy_users', {
     id: prefixedId(ID_PREFIXES.customer, 'user_no').primaryKey(),
@@ -415,7 +420,14 @@ it('reads the customers of an app that replaced the customer class', async () =>
     shipAddressId: prefixedId(ID_PREFIXES.address),
     loyaltyTier: varchar(),
   })
-  const own = createReadOnlyDb({ customers: { table: users, className: 'User' } })
+  const employees = snakeCase.table('legacy_staff', {
+    id: prefixedId(ID_PREFIXES.admin_user, 'staff_no').primaryKey(),
+    shift: varchar(),
+  })
+  const own = createReadOnlyDb({
+    customers: { table: users, className: 'User' },
+    adminUsers: { table: employees, className: 'Employee' },
+  })
 
   try {
     const order = await own.query.orders.findFirst({
@@ -452,13 +464,21 @@ it('reads the customers of an app that replaced the customer class', async () =>
     expect(params).toContain('User')
     expect(params).not.toContain('Spree::Customer')
 
+    const entry = await own.query.activities.findFirst({
+      where: { actorType: 'admin_user', actorAdminUser: { shift: 'night' } },
+      with: { actorAdminUser: true },
+    })
+    expect(entry).toMatchObject({ kind: 'legacy', actorType: 'admin_user' })
+    expect(entry?.actorAdminUser).toEqual({ id: entry?.actorId, shift: 'night' })
+
     // Another connection still reads Spree's own customers.
     const usual = await db.query.customers.findFirst({ where: { id }, with: { addresses: true } })
     expect(usual?.addresses.map(({ city }) => city)).not.toContain('Legacy')
   } finally {
     await own.$client.end()
     await writer.query(
-      "delete from spree_addresses where owner_type = 'User'; drop table legacy_users",
+      `delete from spree_addresses where owner_type = 'User'; drop table legacy_users;
+       delete from spree_activities where actor_type = 'Employee'; drop table legacy_staff`,
     )
     await writer.end()
   }

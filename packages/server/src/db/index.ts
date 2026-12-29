@@ -15,6 +15,6 @@ export {
   typeName,
 } from './columns'
 export { createReadOnlyDb, type ReadOnlyDb, type ReadOnlyDbOptions } from './connection'
-export type { CustomersTable, ReplacedCustomers } from './customers-table'
+export type { AdminUsersTable, CustomersTable, ReplacedTable } from './replaced-tables'
 export * from './schema'
 export * as schema from './schema'

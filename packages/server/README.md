@@ -49,7 +49,7 @@ Things to know:
 - **Names are camelCase.** The API and event payloads say `completed_at`; the model says `completedAt`.
 - **IDs are prefixed strings,** such as `or_UkLWZg9DAJ`, in results and in filters. An ID from an event or the API goes straight into a query.
 - **Amounts are strings.** Never turn one into a number to calculate with it.
-- **Type names follow Spree's own classes.** If your app replaces the customer class (`Spree.customer_class`), pass it to the connection; see [Use your own customers table](#use-your-own-customers-table). If it replaces the staff class (`Spree.admin_user_class`), columns such as `createdByType` hold the name of your class, where the API still says `admin_user`.
+- **Type names follow Spree's own classes.** If your app replaces the customer or the staff class (`Spree.customer_class`, `Spree.admin_user_class`), pass it to the connection; see [Use your own customers or staff table](#use-your-own-customers-or-staff-table).
 - **Related records come in no particular order,** even where Rails sorts them. Sort in the query: `with: { variants: { orderBy: { position: 'asc' } } }`.
 - **Statuses are typed with the ones Spree ships.** A status your app or an extension adds is returned, but its type does not name it.
 - **Times have milliseconds, the database has microseconds.** A record's `updatedAt` is therefore slightly earlier than the stored value: filtering for exactly that time finds nothing, and filtering for later times returns the same record again. A script that remembers where it stopped must accept a record twice.
@@ -195,9 +195,9 @@ A key that can point at several tables uses `polymorphicId()`, with the Spree ty
 
 Your relations are added to Spree's. A name Spree already uses is refused when the connection is created.
 
-## Use your own customers table
+## Use your own customers or staff table
 
-If your app keeps its customers in a table of its own, with `Spree.customer_class` set to your class, describe the table and pass it with the name of the class:
+If your app keeps its customers in a table of its own, with `Spree.customer_class` set to your class, describe the table and pass it with the name of the class. For staff and `Spree.admin_user_class`, do the same with `adminUsers`:
 
 ```ts
 const users = snakeCase.table('users', {
@@ -209,15 +209,23 @@ const users = snakeCase.table('users', {
   loyaltyTier: varchar(),
 })
 
-const db = createReadOnlyDb({ customers: { table: users, className: 'User' } })
+const employees = snakeCase.table('employees', {
+  id: prefixedId(ID_PREFIXES.admin_user).primaryKey(),
+  department: varchar(),
+})
+
+const db = createReadOnlyDb({
+  customers: { table: users, className: 'User' },
+  adminUsers: { table: employees, className: 'Employee' },
+})
 
 const order = await db.query.orders.findFirst({ where: { id }, with: { customer: true } })
 order?.customer?.loyaltyTier
 ```
 
-- The first four fields are required, under these names; the columns can have other ones, as `email` does here. Add the rest as you need them.
-- `className` is the class as Rails stores it in columns such as `owner_type`. It reads as `customer`, like in the API.
-- The table must be in the same PostgreSQL database as Spree's, with integer IDs.
-- In `defineRelationsPart` and in joins, use your table in place of Spree's: `{ ...schema, customers: users }`.
+- Customers need the first four fields and staff the `id`, under these names. The columns can have other ones, as `email` does here. Add the rest as you need them.
+- `className` is the class as Rails stores it in columns such as `owner_type`. It reads as `customer` or `admin_user`, like in the API. One class can be both; it then reads as `customer`, and a filter finds it under either name.
+- The tables must be in the same PostgreSQL database as Spree's, with integer IDs.
+- In `defineRelationsPart` and in joins, use your tables in place of Spree's: `{ ...schema, customers: users, adminUsers: employees }`.
 
-If your accounts are in another database or service, let customers [sign in through it](https://spreecommerce.org/docs/developer/how-to/custom-api-authentication) instead. Spree then creates a customer on the first login.
+If your accounts are in another database or service, let people [sign in through it](https://spreecommerce.org/docs/developer/how-to/custom-api-authentication) instead. Spree then creates a customer or staff account on the first login.
