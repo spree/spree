@@ -9,6 +9,8 @@ export const StorefrontSchema = z.object({
   secret_key: z.string().nullable(),
   storefront_access: z.enum(STOREFRONT_ACCESSES),
   guest_checkout: z.boolean(),
+  company_registration: z.boolean(),
+  auto_approve_companies: z.boolean(),
   always_include_confirm_step: z.boolean(),
   company_field_enabled: z.boolean(),
   address_requires_phone: z.boolean(),

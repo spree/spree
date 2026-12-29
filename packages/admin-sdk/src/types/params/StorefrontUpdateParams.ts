@@ -7,12 +7,23 @@ export type StorefrontUpdateParams = {
    */
   storefront_url?: string
   /**
-   * The store-wide default for what anonymous visitors can see. Channels fall back to it when they
+   * The store-wide default for what visitors can see. Under company_required, signed-in buyers
+   * without an active company also get no prices or checkout. Channels fall back to it when they
    * don't set their own.
    */
-  storefront_access?: 'public' | 'prices_hidden' | 'login_required'
+  storefront_access?: 'public' | 'prices_hidden' | 'login_required' | 'company_required'
   /** The store-wide default for guest checkout. Channels fall back to it. */
   guest_checkout?: boolean
+  /**
+   * Whether customers can register a company on the storefront. Off by default. Companies staff
+   * create and company invitations work either way.
+   */
+  company_registration?: boolean
+  /**
+   * Whether a company a customer registers is active right away. When false, the default, it stays
+   * `pending`, with no prices or orders of its own, until staff approve it.
+   */
+  auto_approve_companies?: boolean
   /** Always show a confirmation step in checkout, even when no payment method requires one. */
   always_include_confirm_step?: boolean
   /** Shows a company field on address forms. */

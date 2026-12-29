@@ -32,11 +32,6 @@ export type StoreUpdateParams = {
    * don't set their own.
    */
   storefront_access?: 'public' | 'prices_hidden' | 'login_required' | 'company_required'
-  /**
-   * The storefront's public URL, the base for links in customer emails. Saving it also completes
-   * the storefront setup task.
-   */
-  storefront_url?: string | null
   /** The store-wide default for guest checkout. Channels fall back to it. */
   guest_checkout?: boolean
   /**

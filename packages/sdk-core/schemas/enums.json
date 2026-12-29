@@ -41,6 +41,16 @@
     ]
   },
   {
+    "name": "AgenticShoppingStatus",
+    "constant": "AGENTIC_SHOPPING_STATUSES",
+    "closed": true,
+    "values": [
+      "done",
+      "needs_action",
+      "optional"
+    ]
+  },
+  {
     "name": "ApiKeyType",
     "constant": "API_KEY_TYPES",
     "closed": true,
