@@ -528,7 +528,10 @@ be:
     city: Горад
     color_code: Код колеру
     company: Кампанія
+    company_invitation_accepted: Гэта запрашэнне ўжо прынята. Каб працягнуць, увайдзіце ў свой уліковы запіс.
     company_invitation_account_exists: ужо мае ўліковы запіс. Каб прыняць гэта запрашэнне, увайдзіце ў яго або скіньце пароль
+    company_invitation_expired: Тэрмін дзеяння гэтага запрашэння скончыўся. Папрасіце новае.
+    company_invitation_revoked: Гэта запрашэнне адклікана.
     company_member_already_member: ужо з'яўляецца ўдзельнікам гэтай кампаніі
     company_member_last_manager: Гэты ўдзельнік — апошні, хто можа кіраваць удзельнікамі кампаніі. Спачатку дайце гэту ролю камусьці іншаму.
     company_member_not_permitted: Вы больш не можаце змяняць гэтага ўдзельніка.

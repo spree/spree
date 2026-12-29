@@ -513,7 +513,10 @@ ru:
     city: Город
     color_code: Код цвета
     company: Компания
+    company_invitation_accepted: Это приглашение уже принято. Чтобы продолжить, войдите в свою учётную запись.
     company_invitation_account_exists: уже привязан к учётной записи. Чтобы принять приглашение, войдите в неё или сбросьте пароль
+    company_invitation_expired: Срок действия этого приглашения истёк. Попросите новое.
+    company_invitation_revoked: Это приглашение отозвано.
     company_member_already_member: уже является участником этой компании
     company_member_last_manager: Этот участник — последний, кто может управлять участниками компании. Сначала назначьте эту роль кому-то другому.
     company_member_not_permitted: Вы больше не можете изменять этого участника.

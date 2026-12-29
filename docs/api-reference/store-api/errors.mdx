@@ -73,6 +73,14 @@ Validation errors include an additional `details` field with per-field error mes
 | `record_not_found` | 404 | Resource doesn't exist or isn't accessible in the current store |
 | `resource_invalid` | 422 | Resource couldn't be saved |
 
+### Company Invitation Errors
+
+| Code | Status | Description |
+|------|--------|-------------|
+| `company_invitation_accepted` | 404 | The invitation was already accepted. Ask the person to sign in. |
+| `company_invitation_expired` | 404 | The invitation has expired. The person needs a new one. |
+| `company_invitation_revoked` | 404 | The invitation was withdrawn. |
+
 ### Validation Errors
 
 | Code | Status | Description |

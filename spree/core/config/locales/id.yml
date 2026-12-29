@@ -469,7 +469,10 @@ id:
     city: Kota
     color_code: Kode Warna
     company: Perusahaan
+    company_invitation_accepted: Undangan ini sudah diterima. Masuk ke akun Anda untuk melanjutkan.
     company_invitation_account_exists: sudah memiliki akun. Masuk ke akun tersebut, atau atur ulang kata sandinya, untuk menerima undangan ini
+    company_invitation_expired: Undangan ini telah kedaluwarsa. Mintalah undangan baru.
+    company_invitation_revoked: Undangan ini telah ditarik.
     company_member_already_member: sudah menjadi anggota perusahaan ini
     company_member_last_manager: Anggota ini adalah yang terakhir yang dapat mengelola anggota perusahaan. Berikan peran itu kepada orang lain terlebih dahulu.
     company_member_not_permitted: Anda tidak dapat lagi mengubah anggota ini.

@@ -858,7 +858,10 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       description <<~DESC
         Shows what is being joined, so the acceptance page can render before the invitee
         has an account. Deliberately unauthenticated — the token from the email is the
-        credential. Spent, revoked and expired tokens are not found.
+        credential. A token that no longer works answers 404 with a code that says why:
+        `company_invitation_accepted`, `company_invitation_revoked` or
+        `company_invitation_expired`. Nothing else about the invitation is returned. An
+        unknown token answers `record_not_found`.
       DESC
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
@@ -879,11 +882,16 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
         end
       end
 
-      response '404', 'token spent, revoked or expired' do
-        let(:token) { 'no-such-token' }
+      response '404', 'token unknown, or its invitation accepted, revoked or expired' do
+        let!(:invitation) do
+          Spree::CompanyInvitation.create!(company: company, email: 'new@acme.test', expires_at: 1.day.ago)
+        end
+        let(:token) { invitation.token }
         let(:'x-spree-api-key') { api_key.token }
 
-        run_test!
+        run_test! do |response|
+          expect(JSON.parse(response.body)['error']['code']).to eq('company_invitation_expired')
+        end
       end
     end
   end
@@ -897,9 +905,17 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       produces 'application/json'
       security [api_key: []]
       description <<~DESC
-        Turns the invitation into a membership. Send a registration payload to create the
-        account — it is always created with the invited email — or call it authenticated as
-        the customer who owns that email to bind the invitation to the existing account.
+        Turns the invitation into a membership. There are two ways to call it:
+
+        - **Someone new** sends what `POST /customers` takes, without the email: the account
+          is always created with the invited one. The account and the membership are created
+          together or not at all, and the response adds `token`, `refresh_token` and `user`
+          to the membership, so the person is signed in.
+        - **Someone with an account** calls it signed in as the customer who owns that email.
+          They keep the session they have, so the response is the membership alone. Without
+          signing in, the request is refused with an error on `email`.
+
+        A token that no longer works answers 404 with the same codes as the lookup.
       DESC
 
       sdk_example 'company-invitations/accept'
@@ -911,14 +927,43 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
         let!(:invitation) { Spree::CompanyInvitation.create!(company: company, email: 'new@acme.test') }
         let(:token) { invitation.token }
         let(:body) do
-          { first_name: 'Ada', password: 'a-strong-password', password_confirmation: 'a-strong-password' }
+          {
+            first_name: 'Ada', password: 'a-strong-password', password_confirmation: 'a-strong-password',
+            accepts_email_marketing: true, terms_of_service: true
+          }
         end
         let(:'x-spree-api-key') { api_key.token }
 
-        schema '$ref' => '#/components/schemas/CompanyMembership'
+        schema '$ref' => '#/components/schemas/AcceptedCompanyInvitation'
 
         run_test! do |response|
-          expect(JSON.parse(response.body)['email']).to eq('new@acme.test')
+          data = JSON.parse(response.body)
+          expect(data['email']).to eq('new@acme.test')
+          expect(data['user']['email']).to eq('new@acme.test')
+        end
+      end
+
+      response '404', 'token unknown, or its invitation accepted, revoked or expired' do
+        let!(:invitation) do
+          Spree::CompanyInvitation.create!(company: company, email: 'new@acme.test', accepted_at: 1.day.ago)
+        end
+        let(:token) { invitation.token }
+        let(:body) { { password: 'a-strong-password' } }
+        let(:'x-spree-api-key') { api_key.token }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['error']['code']).to eq('company_invitation_accepted')
+        end
+      end
+
+      response '422', 'the invited email already has an account, or a field is refused' do
+        let!(:invitation) { Spree::CompanyInvitation.create!(company: company, email: user.email) }
+        let(:token) { invitation.token }
+        let(:body) { { password: 'a-strong-password' } }
+        let(:'x-spree-api-key') { api_key.token }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['error']['details']).to have_key('email')
         end
       end
     end

@@ -465,7 +465,10 @@ ja:
       ship_address_required: 配送先住所は必須です
     city: 市区町村
     color_code: カラーコード
+    company_invitation_accepted: この招待はすでに承諾されています。続行するには、アカウントにログインしてください。
     company_invitation_account_exists: はすでにアカウントに登録されています。この招待を承諾するには、そのアカウントにログインするか、パスワードを再設定してください
+    company_invitation_expired: この招待は有効期限が切れています。新しい招待を依頼してください。
+    company_invitation_revoked: この招待は取り消されました。
     company_member_already_member: はすでにこの会社のメンバーです
     company_member_last_manager: このメンバーは、会社のメンバーを管理できる最後の人です。先に別の人にその役割を割り当ててください。
     company_member_not_permitted: このメンバーを変更できなくなりました。

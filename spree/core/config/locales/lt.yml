@@ -500,7 +500,10 @@ lt:
     city: Miestas
     color_code: Spalvos kodas
     company: Įmonė
+    company_invitation_accepted: Šis kvietimas jau priimtas. Norėdami tęsti, prisijunkite prie savo paskyros.
     company_invitation_account_exists: jau turi paskyrą. Norėdami priimti šį kvietimą, prisijunkite prie jos arba iš naujo nustatykite slaptažodį
+    company_invitation_expired: Šio kvietimo galiojimas baigėsi. Paprašykite naujo.
+    company_invitation_revoked: Šis kvietimas atšauktas.
     company_member_already_member: jau yra šios įmonės narys
     company_member_last_manager: Šis narys yra paskutinis, galintis valdyti įmonės narius. Pirmiausia suteikite šį vaidmenį kam nors kitam.
     company_member_not_permitted: Šio nario keisti nebegalite.

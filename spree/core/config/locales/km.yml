@@ -471,7 +471,10 @@ km:
     city: ក្រុង/ស្រុក
     color_code: កូដពណ៌
     company: ក្រុមហ៊ុន
+    company_invitation_accepted: ការអញ្ជើញនេះត្រូវបានទទួលយករួចហើយ។ សូមចូលគណនីរបស់អ្នកដើម្បីបន្ត។
     company_invitation_account_exists: មានគណនីរួចហើយ។ សូមចូលគណនីនោះ ឬកំណត់ពាក្យសម្ងាត់ឡើងវិញ ដើម្បីទទួលយកការអញ្ជើញនេះ
+    company_invitation_expired: ការអញ្ជើញនេះបានផុតកំណត់ហើយ។ សូមស្នើសុំការអញ្ជើញថ្មី។
+    company_invitation_revoked: ការអញ្ជើញនេះត្រូវបានដកហូតវិញហើយ។
     company_member_already_member: ជាសមាជិករបស់ក្រុមហ៊ុននេះរួចហើយ
     company_member_last_manager: សមាជិកនេះជាអ្នកចុងក្រោយដែលអាចគ្រប់គ្រងសមាជិករបស់ក្រុមហ៊ុន។ សូមផ្តល់តួនាទីនេះទៅអ្នកផ្សេងជាមុនសិន។
     company_member_not_permitted: អ្នកមិនអាចផ្លាស់ប្តូរសមាជិកនេះទៀតទេ។

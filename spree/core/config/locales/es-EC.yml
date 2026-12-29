@@ -141,7 +141,10 @@ es-EC:
       line_items_required: Agrega al menos un artículo a tu carrito
       payment_required: Agrega un método de pago
     company: Compañia
+    company_invitation_accepted: Esta invitación ya se ha aceptado. Inicie sesión en su cuenta para continuar.
     company_invitation_account_exists: ya tiene una cuenta. Inicie sesión en ella, o restablezca su contraseña, para aceptar esta invitación
+    company_invitation_expired: Esta invitación ha caducado. Solicite una nueva.
+    company_invitation_revoked: Esta invitación se ha retirado.
     company_member_already_member: ya es miembro de esta empresa
     company_member_last_manager: Este miembro es el último que puede gestionar los miembros de la empresa. Asigne antes ese rol a otra persona.
     company_member_not_permitted: Ya no puede modificar este miembro.

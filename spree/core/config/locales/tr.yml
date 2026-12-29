@@ -481,7 +481,10 @@ tr:
     city: Şehir
     color_code: Renk Kodu
     company: Şirket
+    company_invitation_accepted: Bu davet zaten kabul edildi. Devam etmek için hesabınıza giriş yapın.
     company_invitation_account_exists: adresinin zaten bir hesabı var. Bu daveti kabul etmek için hesaba giriş yapın veya parolasını sıfırlayın
+    company_invitation_expired: Bu davetin süresi doldu. Yeni bir davet isteyin.
+    company_invitation_revoked: Bu davet geri çekildi.
     company_member_already_member: zaten bu şirketin üyesi
     company_member_last_manager: Bu üye, şirketin üyelerini yönetebilen son kişidir. Önce bu rolü başka birine verin.
     company_member_not_permitted: Bu üyeyi artık değiştiremezsiniz.

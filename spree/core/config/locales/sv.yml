@@ -880,7 +880,10 @@ sv:
         description: Tillämpar den här satsen endast när säljaren är en av de valda
         name: Säljare
     company: Företag
+    company_invitation_accepted: Inbjudan har redan accepterats. Logga in på ditt konto för att fortsätta.
     company_invitation_account_exists: har redan ett konto. Logga in på det, eller återställ lösenordet, för att acceptera inbjudan
+    company_invitation_expired: Inbjudan har gått ut. Be om en ny.
+    company_invitation_revoked: Inbjudan har dragits tillbaka.
     company_invitations:
       not_pending: Den här inbjudan är inte längre väntande och kan inte återkallas.
     company_member_already_member: är redan medlem i det här företaget

@@ -490,7 +490,10 @@ ar:
     city: " المدينة "
     color_code: كود اللون
     company: " شركة "
+    company_invitation_accepted: تم قبول هذه الدعوة بالفعل. سجّل الدخول إلى حسابك للمتابعة.
     company_invitation_account_exists: لديه حساب بالفعل. سجّل الدخول إليه أو أعد تعيين كلمة مروره لقبول هذه الدعوة
+    company_invitation_expired: انتهت صلاحية هذه الدعوة. اطلب دعوة جديدة.
+    company_invitation_revoked: تم سحب هذه الدعوة.
     company_member_already_member: عضو بالفعل في هذه الشركة
     company_member_last_manager: هذا العضو هو آخر من يمكنه إدارة أعضاء الشركة. امنح هذا الدور لشخص آخر أولاً.
     company_member_not_permitted: لم يعد بإمكانك تغيير هذا العضو.

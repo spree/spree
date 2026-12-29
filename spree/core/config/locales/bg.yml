@@ -479,7 +479,10 @@ bg:
     city: Град
     color_code: Код на цвят
     company: Компания
+    company_invitation_accepted: Тази покана вече е приета. Влезте в профила си, за да продължите.
     company_invitation_account_exists: вече има профил. За да приемете тази покана, влезте в него или нулирайте паролата му
+    company_invitation_expired: Тази покана е изтекла. Поискайте нова.
+    company_invitation_revoked: Тази покана е оттеглена.
     company_member_already_member: вече е член на тази фирма
     company_member_last_manager: Този член е последният, който може да управлява членовете на фирмата. Първо дайте тази роля на друг.
     company_member_not_permitted: Вече не можете да променяте този член.

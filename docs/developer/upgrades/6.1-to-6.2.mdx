@@ -275,6 +275,15 @@ After upgrading, choose each company's Admins in the dashboard: **Customers → 
 
 `Spree::Companies::AddMember` and `Spree::CompanyInvitations::Accept` are now workflows with new rules: adding a member takes `role:`, and accepting an invitation checks that the member who sent it still holds every permission of its role. An Admin who becomes a Buyer can therefore no longer bring in an Admin, but their pending Buyer invitations still work: withdraw those if you don't want them accepted. An override set under the old `company_add_member_service` or `company_invitation_accept_service` key is no longer used, and a deprecation warning says so. Port your class and set it under `company_add_member_workflow` or `company_invitation_accept_workflow`. The old keys are removed in 6.5.
 
+### Accepting a company invitation registers a customer in full
+
+`POST /api/v3/store/company_invitations/:token/accept` now takes everything `POST /api/v3/store/customers` does, apart from the email, and signs the new customer in: `token`, `refresh_token` and `user` come with the membership. Requests written for 6.1 keep working, with these differences:
+
+- A store with a [required customer field](/developer/core-concepts/custom-fields#fields-shoppers-fill-in) now refuses a new customer who leaves it out, with `422` and an error on the field. In 6.1 the account was created without it. If your store has such a field and your storefront registers people this way, ask for the field on the invitation page.
+- A link that was accepted, withdrawn or has expired still answers `404`, but its code says which: `company_invitation_accepted`, `company_invitation_revoked` or `company_invitation_expired`, instead of `record_not_found`. An unknown token keeps `record_not_found`.
+- Registering this way counts against the `rate_limit_register` limit.
+- The account and the membership are created in one transaction, so `customers.create` hooks run inside it. Move anything slow, or anything that can't be undone, to a [subscriber](/developer/customization/subscribers).
+
 ### Checkout requirement messages are translations
 
 `Spree::Checkout::Registry.add_requirement` no longer needs `message:`, and passing one logs a deprecation warning. A message given there was the same text in every language. It keeps working until 6.5.

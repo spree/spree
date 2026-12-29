@@ -121,7 +121,10 @@ The storefront always sends an invitation, even to an existing customer: a membe
 
 Every member and invitation has a [role](#roles-and-permissions). Pass `role_id` to choose one; without it the person joins as a Buyer. Nobody can be invited to a company they already belong to — change their role instead.
 
-Accepting an invitation either signs an existing customer in, or registers a new account with the invited email. Either way it ends as a membership:
+There are two ways to accept an invitation, and either way it ends as a membership:
+
+- **Someone new** registers while accepting. Send everything [registration](/developer/core-concepts/customers#registration) takes except the email, which is always the invited one: a password, the store's required custom fields and their consents. The account and the membership are created together or not at all, and the response also carries `token`, `refresh_token` and `user`, so the person is signed in.
+- **Someone with an account** accepts while signed in with the invited email. They keep the session they have, so the response is the membership alone.
 
 <CodeGroup>
 
@@ -130,11 +133,15 @@ Accepting an invitation either signs an existing customer in, or registers a new
 const invitation = await client.companyInvitations.lookup(token, { expand: ['company'] })
 invitation.company?.name
 
-await client.companyInvitations.accept(token, {
+const accepted = await client.companyInvitations.accept(token, {
   first_name: 'Dana',
   last_name: 'Reid',
   password: 'a-strong-password',
+  terms_of_service: true,
+  custom_fields: [{ key: 'profile.job_title', value: 'Buyer' }],
 })
+accepted.company_id // the company they joined
+accepted.token // their session, as `customers.create` returns it
 ```
 
 ```bash cURL
@@ -143,10 +150,29 @@ curl 'https://api.mystore.com/api/v3/store/company_invitations/TOKEN?expand=comp
   -H 'X-Spree-API-Key: pk_xxx'
 
 curl -X POST 'https://api.mystore.com/api/v3/store/company_invitations/TOKEN/accept' \
-  -H 'X-Spree-API-Key: pk_xxx'
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "first_name": "Dana",
+    "last_name": "Reid",
+    "password": "a-strong-password",
+    "terms_of_service": true,
+    "custom_fields": [{ "key": "profile.job_title", "value": "Buyer" }]
+  }'
 ```
 
 </CodeGroup>
+
+A link that no longer works answers `404`, on both requests, with a code that says why:
+
+| Code | What happened | What to tell the person |
+|---|---|---|
+| `company_invitation_accepted` | The invitation was already accepted | Sign in |
+| `company_invitation_expired` | It ran out after 30 days | Ask for a new one |
+| `company_invitation_revoked` | The company or the store withdrew it | It is no longer valid |
+| `record_not_found` | The token was never issued | The link is wrong or incomplete |
+
+Nothing else about such an invitation is returned, neither the company nor the email, because an old link may have been forwarded or withdrawn on purpose.
 
 Memberships are always active and always backed by a real customer. Anything still waiting lives on the invitation, so there's no such thing as a half-active member.
 

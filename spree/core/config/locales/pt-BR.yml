@@ -352,7 +352,10 @@ pt-BR:
       ship_address_required: O endereço de entrega é obrigatório
     color_code: Código da cor
     company: Empresa
+    company_invitation_accepted: Este convite já foi aceito. Entre na sua conta para continuar.
     company_invitation_account_exists: já tem uma conta. Entre nessa conta, ou redefina a senha, para aceitar este convite
+    company_invitation_expired: Este convite expirou. Peça um novo.
+    company_invitation_revoked: Este convite foi retirado.
     company_member_already_member: já é membro desta empresa
     company_member_last_manager: Este membro é o último que pode gerenciar os membros da empresa. Atribua essa função a outra pessoa primeiro.
     company_member_not_permitted: Você não pode mais alterar este membro.

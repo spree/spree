@@ -508,7 +508,10 @@ fr:
     city: Ville
     color_code: Code couleur
     company: Entreprise
+    company_invitation_accepted: Cette invitation a déjà été acceptée. Connectez-vous à votre compte pour continuer.
     company_invitation_account_exists: a déjà un compte. Connectez-vous à ce compte, ou réinitialisez son mot de passe, pour accepter cette invitation
+    company_invitation_expired: Cette invitation a expiré. Demandez-en une nouvelle.
+    company_invitation_revoked: Cette invitation a été retirée.
     company_member_already_member: est déjà membre de cette entreprise
     company_member_last_manager: Ce membre est le dernier à pouvoir gérer les membres de l'entreprise. Donnez d'abord ce rôle à quelqu'un d'autre.
     company_member_not_permitted: Vous ne pouvez plus modifier ce membre.

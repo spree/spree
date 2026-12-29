@@ -12,6 +12,7 @@ import type {
 import type {
   AppliedPromotion,
   Cart as CartType,
+  CompanyMembership,
   Product,
   ProductFilterAvailability,
   ProductFilterAvailabilityOption,
@@ -135,6 +136,13 @@ export interface AuthTokens {
     last_name: string | null
   }
 }
+
+/**
+ * The membership an accepted company invitation became. A person who registered
+ * by accepting is signed in, so `token`, `refresh_token` and `user` are there
+ * too; a customer who was already signed in keeps the session they have.
+ */
+export type AcceptedCompanyInvitation = CompanyMembership & Partial<AuthTokens>
 
 export type { EmailPasswordLogin, LoginCredentials, ProviderLogin } from '@spree/sdk-core'
 

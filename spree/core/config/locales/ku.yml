@@ -470,7 +470,10 @@ ku:
     city: Town / City
     color_code: Koda Rengê
     company: Company
+    company_invitation_accepted: Ev vexwendin jixwe hatiye qebûlkirin. Ji bo berdewamkirinê têkevin hesabê xwe.
     company_invitation_account_exists: jixwe hesabek heye. Ji bo qebûlkirina vê vexwendinê têkevin wî hesabî an şîfreya wî ji nû ve saz bikin
+    company_invitation_expired: Dema vê vexwendinê derbas bûye. Yeke nû bixwazin.
+    company_invitation_revoked: Ev vexwendin hatiye vekişandin.
     company_member_already_member: jixwe endamê vê şîrketê ye
     company_member_last_manager: Ev endam kesê dawî ye ku dikare endamên şîrketê bi rê ve bibe. Pêşî vê rolê bidin kesekî din.
     company_member_not_permitted: Hûn êdî nikarin vî endamî biguherînin.
