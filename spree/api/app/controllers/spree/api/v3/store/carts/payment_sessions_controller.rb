@@ -40,6 +40,7 @@ module Spree
                 # reached by naming its id.
                 return render_payment_method_unavailable unless payment_method.eligible_for_order?(@cart)
                 return render_payment_method_unavailable unless reachable_by_caller?(payment_method)
+
                 refusal_code = company_refusal_code
                 return render_company_refused(refusal_code) if refusal_code
 
