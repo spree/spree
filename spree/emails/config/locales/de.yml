@@ -15,6 +15,12 @@ de:
         registered_by: Registriert von
         subject: 'Neues Unternehmen zur Prüfung: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: E-Mail-Adresse bestätigen
+        expiry_notice: Dieser Link läuft am %{date} ab.
+        ignore_notice: Falls Sie kein Unternehmen registriert haben, ignorieren Sie diese E-Mail und klicken Sie nicht auf die Schaltfläche.
+        instructions: Sie haben ein Unternehmen in unserem Shop registriert. Bestätigen Sie, dass dies Ihre E-Mail-Adresse ist, damit Ihr Unternehmen bestellen kann.
+        subject: Bestätigen Sie Ihre E-Mail-Adresse
       password_reset_email:
         action: Passwort zurücksetzen
         expiry_notice: Dieser Link zum Zurücksetzen des Passworts läuft in Kürze ab. Falls Sie dies nicht angefordert haben, ist keine Aktion erforderlich.

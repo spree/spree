@@ -462,6 +462,7 @@ id:
       company_selection_required: Pilih perusahaan untuk pesanan ini
       custom_field_invalid: "%{label} tidak valid"
       custom_field_required: "%{label} wajib diisi"
+      email_confirmation_required: Konfirmasikan alamat email Anda untuk melanjutkan
       email_required: Alamat email wajib diisi
       line_items_required: Tambahkan setidaknya satu item ke keranjang Anda
       payment_required: Tambahkan metode pembayaran
@@ -532,6 +533,7 @@ id:
         no_matching_market: Kode kupon ini tidak berlaku di pasar Anda.
         wrong_country: Kode kupon ini tidak berlaku di negara Anda
     email: Email
+    email_confirmation_required: Konfirmasikan alamat email Anda untuk melanjutkan
     error: kesalahan
     error_user_destroy_with_orders: Pengguna yang terkait dengan pesanan tidak dapat dihapus
     error_user_does_not_have_any_store_credits: Pengguna tidak memiliki Kredit Toko yang tersedia

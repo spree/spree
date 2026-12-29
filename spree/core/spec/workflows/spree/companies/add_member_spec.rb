@@ -7,7 +7,15 @@ describe Spree::Companies::AddMember do
   let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
 
   context 'when the email matches an existing customer' do
-    let!(:customer) { create_customer(email: 'buyer@example.com') }
+    let!(:customer) { create_customer(email: 'buyer@example.com', email_confirmed_at: Time.current) }
+
+    # Whoever created the account may not own the address staff typed.
+    it 'invites instead when the customer has not confirmed it' do
+      customer.update!(email_confirmed_at: nil)
+
+      expect(described_class.call(company: company, email: 'buyer@example.com').value).to be_a(Spree::CompanyInvitation)
+      expect(company.memberships).to be_empty
+    end
 
     it 'creates the membership immediately' do
       result = described_class.call(company: company, email: 'Buyer@Example.com')
@@ -69,6 +77,23 @@ describe Spree::Companies::AddMember do
       result = described_class.call(company: company, email: 'new@example.com', inviter: inviter)
 
       expect(result.value.inviter).to eq(inviter)
+    end
+
+    # A store must not send mail to strangers for an unconfirmed sign-up.
+    it 'refuses an inviter who registered the company and has not confirmed their email' do
+      inviter = create_customer(email: 'founder@example.com')
+      company.update!(registered_by: inviter)
+      Spree::CompanyMembership.create!(company: company, customer: inviter, role: company.admin_role)
+      division = Spree::Company.create!(name: 'Division 1', kind: 'division', parent: company, store: store)
+
+      [company, division].each do |node|
+        result = described_class.call(company: node, email: 'new@example.com', inviter: inviter, require_acceptance: true)
+        expect(result.error.value).to eq(:email_confirmation_required)
+      end
+      expect(Spree::CompanyInvitation.count).to eq(0)
+
+      inviter.update!(email_confirmed_at: Time.current)
+      expect(described_class.call(company: Spree::Company.find(company.id), email: 'new@example.com', inviter: inviter)).to be_success
     end
 
     it 'refuses a duplicate pending invitation' do

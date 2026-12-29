@@ -52,6 +52,8 @@ To let customers register their own company from your storefront, turn on **Comp
 
 Spree emails you about each company that waits, at the **New order notifications** address in [<u>Email settings</u>](/user/settings/emails). The email says who registered it, shows what they filled in and links to the company's page. If that address is empty, no email is sent.
 
+The customer first has to confirm their email address with a link Spree sends them, and the email to you waits until they do. Until then the company's page says **the customer who registered it hasn't confirmed their email address**. You can approve the company all the same: it can see prices and order as soon as the address is confirmed. To stop asking for this, turn off **Require a confirmed email for new companies** in [<u>Storefront & Checkout</u>](/user/settings/storefront).
+
 A company's status shows under its name on its page:
 
 | Status | What it means |
@@ -116,7 +118,7 @@ The card holds:
 
 The people who buy for this part of the business. A member can buy for the node they are on and everything below it, so somebody added at the head office can order for every branch, while somebody added to a branch orders only for that branch.
 
-**Add member** takes an email address and a role. Somebody who already has a customer account joins at once, and capitals and stray spaces in what is typed make no difference. An email with no account behind it is listed under **Pending invitations** with a **Pending** badge until it is taken up.
+**Add member** takes an email address and a role. Somebody whose account has confirmed that email joins at once, and capitals and stray spaces in what is typed make no difference. Any other email gets an invitation, because the account may belong to someone else, and is listed under **Pending invitations** with a **Pending** badge until it is taken up. If you pick a customer instead of typing an email, they always join at once, so pick only an account you know is theirs.
 
 Each member's role shows on their row:
 

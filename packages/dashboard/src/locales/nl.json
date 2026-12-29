@@ -579,6 +579,7 @@
       }
     },
     "companies": {
+      "awaiting_email_confirmation": "Dit bedrijf kan nog geen prijzen zien of bestellen, omdat de klant die het heeft geregistreerd het e-mailadres niet heeft bevestigd. Je kunt het wel alvast goedkeuren.",
       "add_cta": "Bedrijf toevoegen",
       "add_sheet_title": "Nieuw bedrijf",
       "autocomplete": {
@@ -680,7 +681,7 @@
     "company_memberships": {
       "add_cta": "Lid toevoegen",
       "add_title": "Een lid toevoegen",
-      "dialog_description": "Leden kunnen kopen voor deze eenheid en alles daaronder. Een e-mailadres zonder account wordt een uitnodiging.",
+      "dialog_description": "Leden kunnen kopen voor dit onderdeel en alles daaronder. Een e-mailadres zonder account, of dat door het account niet is bevestigd, wordt een uitnodiging. Een gekozen klant wordt meteen toegevoegd.",
       "empty": "Nog geen leden",
       "messages": {
         "added": "Lid toegevoegd",
@@ -2848,6 +2849,10 @@
         "auto_approve_companies": {
           "label": "Nieuwe bedrijven automatisch goedkeuren",
           "help": "Als dit aan staat, is een bedrijf dat een klant in je winkel registreert direct actief. Als dit uit staat, wacht het op je goedkeuring."
+        },
+        "require_company_email_confirmation": {
+          "label": "Bevestigd e-mailadres vereisen voor nieuwe bedrijven",
+          "help": "Als dit aanstaat, kan een bedrijf dat een klant registreert pas prijzen zien en bestellen als die klant zijn e-mailadres heeft bevestigd. Spree stuurt de link per e-mail."
         }
       },
       "store_credit": {
@@ -7654,6 +7659,7 @@
         "return_mailer_refunded_email": "Retour terugbetaald",
         "digital_asset_mailer_files_ready_email": "Downloads klaar",
         "customer_mailer_password_reset_email": "Wachtwoord opnieuw instellen",
+        "customer_mailer_email_confirmation_email": "E-mailadres bevestigen",
         "customer_mailer_data_export_email": "Export van persoonsgegevens klaar",
         "customer_mailer_data_request_confirmation_email": "Bevestiging van gegevensverzoek",
         "newsletter_mailer_email_confirmation": "Nieuwsbriefbevestiging",

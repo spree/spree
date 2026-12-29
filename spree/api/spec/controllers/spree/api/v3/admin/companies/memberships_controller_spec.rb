@@ -48,7 +48,7 @@ RSpec.describe Spree::Api::V3::Admin::Companies::MembershipsController, type: :c
 
   describe 'POST #create' do
     context 'when the email belongs to an existing customer' do
-      let!(:customer) { create_customer(email: 'buyer@example.com') }
+      let!(:customer) { create_customer(email: 'buyer@example.com', email_confirmed_at: Time.current) }
 
       it 'creates the membership immediately' do
         post :create, params: { company_id: company.prefixed_id, customer_email: 'buyer@example.com' }, as: :json
@@ -102,7 +102,7 @@ RSpec.describe Spree::Api::V3::Admin::Companies::MembershipsController, type: :c
   end
 
   describe 'roles' do
-    let!(:customer) { create_customer(email: 'buyer@example.com') }
+    let!(:customer) { create_customer(email: 'buyer@example.com', email_confirmed_at: Time.current) }
 
     it 'creates a Buyer when no role is given' do
       post :create, params: { company_id: company.prefixed_id, customer_email: 'buyer@example.com' }, as: :json

@@ -405,6 +405,7 @@ et:
       company_selection_required: Valige, millise ettevõtte jaoks see tellimus on
       custom_field_invalid: "%{label} on vigane"
       custom_field_required: "%{label} on nõutav"
+      email_confirmation_required: Jätkamiseks kinnitage oma e-posti aadress
       email_required: E-posti aadress on nõutav
       line_items_required: Lisage ostukorvi vähemalt üks toode
       payment_required: Lisage makseviis
@@ -462,6 +463,7 @@ et:
         no_matching_channel: See sooduskood ei kehti selle müügikanali jaoks.
         no_matching_market: See sooduskood ei kehti teie turul.
         wrong_country: See sooduskood ei kehti teie riigis
+    email_confirmation_required: Jätkamiseks kinnitage oma e-posti aadress
     error: Viga
     error_user_destroy_with_orders: Tellimustega seotud kasutajat ei saa kustutada
     error_user_does_not_have_any_store_credits: Kasutajal ei ole ühtegi saadaolevat poekrediiti

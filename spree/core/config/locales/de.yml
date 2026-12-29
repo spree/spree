@@ -501,6 +501,7 @@ de:
       company_selection_required: Wählen Sie aus, für welches Unternehmen diese Bestellung ist
       custom_field_invalid: "%{label} ist ungültig"
       custom_field_required: "%{label} ist erforderlich"
+      email_confirmation_required: Bestätigen Sie Ihre E-Mail-Adresse, um fortzufahren
       email_required: E-Mail-Adresse ist erforderlich
       line_items_required: Fügen Sie mindestens einen Artikel zu Ihrem Warenkorb hinzu
       payment_required: Fügen Sie eine Zahlungsmethode hinzu
@@ -586,6 +587,7 @@ de:
         only_excluded_products: Dieser Gutscheincode gilt nicht für die Produkte in Ihrem Warenkorb.
         wrong_country: Dieser Gutscheincode ist in Ihrem Land nicht gültig
     email: E-Mail
+    email_confirmation_required: Bestätigen Sie Ihre E-Mail-Adresse, um fortzufahren
     error: Fehler
     error_user_destroy_with_orders: Fehler Benutzer gelöscht mit Bestellungen
     error_user_does_not_have_any_store_credits: Der Benutzer verfügt über kein verfügbares Guthaben

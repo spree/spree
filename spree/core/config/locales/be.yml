@@ -521,6 +521,7 @@ be:
       company_selection_required: Выберыце, для якой кампаніі гэты заказ
       custom_field_invalid: Поле «%{label}» запоўнена няправільна
       custom_field_required: Поле «%{label}» абавязковае
+      email_confirmation_required: Пацвердзіце свой адрас электроннай пошты, каб працягнуць
       email_required: Неабходны адрас электроннай пошты
       line_items_required: Дадайце хаця б адзін тавар у кошык
       payment_required: Дадайце спосаб аплаты
@@ -606,6 +607,7 @@ be:
         only_excluded_products: Гэты код купона не распаўсюджваецца на тавары ў вашым кошыку.
         wrong_country: Гэты купонны код не дзейнічае ў вашай краіне
     email: Электронная пошта
+    email_confirmation_required: Пацвердзіце свой адрас электроннай пошты, каб працягнуць
     error: памылка
     error_user_destroy_with_orders: Немагчыма выдаліць карыстальніка, звязанага з заказамі
     error_user_does_not_have_any_store_credits: У карыстальніка няма даступных крэдытаў крамы

@@ -102,7 +102,7 @@ describe 'rendered emails', type: :mailer do
   end
 
   def registered_company(status:)
-    founder = create_customer(email: "founder-#{status}@example.com", first_name: payload)
+    founder = create_customer(email: "founder-#{status}@example.com", first_name: payload, email_confirmed_at: Time.current)
     company = Spree::Company.create!(
       store: store,
       name: payload,
@@ -112,6 +112,11 @@ describe 'rendered emails', type: :mailer do
     )
     company.memberships.create!(customer: founder, role: company.admin_role)
     company
+  end
+
+  def email_confirmation_email
+    customer = create_customer(email: 'unconfirmed@example.com', first_name: payload)
+    Spree::CustomerMailer.email_confirmation_email(customer, customer.generate_token_for(:email_confirmation), store)
   end
 
   def gift_wrap_field
@@ -159,6 +164,7 @@ describe 'rendered emails', type: :mailer do
           file: { io: StringIO.new("%PDF-1.4\n%invoice\n%%EOF\n"), filename: 'invoice.pdf', content_type: 'application/pdf' }
         )
       ),
+      'email confirmation' => email_confirmation_email,
       'password reset' => Spree::CustomerMailer.password_reset_email(
         create_customer(email: 'customer1@example.com', first_name: payload),
         'token',

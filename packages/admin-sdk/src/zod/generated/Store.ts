@@ -36,6 +36,7 @@ export const StoreSchema = z.object({
   storefront_access: z.enum(STOREFRONT_ACCESSES),
   guest_checkout: z.boolean(),
   auto_approve_companies: z.boolean(),
+  require_company_email_confirmation: z.boolean(),
   always_include_confirm_step: z.boolean(),
   company_field_enabled: z.boolean(),
   address_requires_company: z.boolean(),

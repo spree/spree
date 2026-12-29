@@ -176,6 +176,15 @@
     "payload": "Customer"
   },
   {
+    "name": "customer.email_confirmation_requested",
+    "payload": "EmailConfirmationRequestedEvent",
+    "credential": true
+  },
+  {
+    "name": "customer.email_confirmed",
+    "payload": "Customer"
+  },
+  {
     "name": "customer.password_reset",
     "payload": "Customer"
   },

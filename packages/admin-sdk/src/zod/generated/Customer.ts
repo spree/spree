@@ -18,6 +18,7 @@ export const CustomerSchema = z.object({
   last_name: z.string().nullable(),
   phone: z.string().nullable(),
   accepts_email_marketing: z.boolean(),
+  email_confirmed: z.boolean(),
   email_marketing_consent_updated_at: z.string().nullable(),
   full_name: z.string(),
   available_store_credit_total: z.string(),
@@ -32,6 +33,7 @@ export const CustomerSchema = z.object({
   email_marketing_consent_source: z.string().nullable(),
   created_at: z.string(),
   updated_at: z.string(),
+  email_confirmed_at: z.string().nullable(),
   anonymized_at: z.string().nullable(),
   anonymized: z.boolean(),
   tags: z.array(z.string()),
@@ -55,6 +57,7 @@ export const CustomerSchema = z.object({
   last_name: z.ZodType<Customer['last_name']>;
   phone: z.ZodType<Customer['phone']>;
   accepts_email_marketing: z.ZodType<Customer['accepts_email_marketing']>;
+  email_confirmed: z.ZodType<Customer['email_confirmed']>;
   email_marketing_consent_updated_at: z.ZodType<Customer['email_marketing_consent_updated_at']>;
   full_name: z.ZodType<Customer['full_name']>;
   available_store_credit_total: z.ZodType<Customer['available_store_credit_total']>;
@@ -69,6 +72,7 @@ export const CustomerSchema = z.object({
   email_marketing_consent_source: z.ZodType<Customer['email_marketing_consent_source']>;
   created_at: z.ZodType<Customer['created_at']>;
   updated_at: z.ZodType<Customer['updated_at']>;
+  email_confirmed_at: z.ZodType<Customer['email_confirmed_at']>;
   anonymized_at: z.ZodType<Customer['anonymized_at']>;
   anonymized: z.ZodType<Customer['anonymized']>;
   tags: z.ZodType<Customer['tags']>;

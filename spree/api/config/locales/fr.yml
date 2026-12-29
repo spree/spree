@@ -4,6 +4,8 @@ fr:
     api:
       cannot_delete: "%{model} ne peut pas être supprimé"
       current_password_invalid: Le mot de passe actuel est invalide ou manquant
+      email_confirmation_requested: Si cette adresse doit encore être confirmée, nous avons envoyé un e-mail contenant un lien.
+      email_confirmation_token_invalid: Ce lien de confirmation est invalide ou a expiré.
       errors:
         data_feed_busy: Trop de fichiers de flux sont en cours de téléchargement. Réessayez dans une minute.
         data_feed_inactive: Ce flux est désactivé. Activez-le pour générer ses fichiers.

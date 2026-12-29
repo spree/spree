@@ -15,6 +15,12 @@ pl:
         registered_by: Zarejestrowana przez
         subject: 'Nowa firma do sprawdzenia: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Potwierdź adres e-mail
+        expiry_notice: Ten link wygasa %{date}.
+        ignore_notice: Jeśli to nie Ty rejestrujesz firmę, zignoruj tę wiadomość i nie klikaj przycisku.
+        instructions: Zarejestrowano firmę w naszym sklepie. Potwierdź, że to Twój adres e-mail, aby Twoja firma mogła składać zamówienia.
+        subject: Potwierdź swój adres e-mail
       password_reset_email:
         action: Zresetuj hasło
         expiry_notice: Ten link do zresetowania hasła wkrótce wygaśnie. Jeśli nie składałeś tej prośby, nie musisz nic robić.

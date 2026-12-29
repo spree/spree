@@ -461,6 +461,7 @@ hu:
       company_selection_required: Válassza ki, melyik cég részére szól ez a rendelés
       custom_field_invalid: A(z) %{label} érvénytelen
       custom_field_required: A(z) %{label} megadása kötelező
+      email_confirmation_required: A folytatáshoz erősítse meg az e-mail-címét
       email_required: Az e-mail-cím megadása kötelező
       line_items_required: Adjon legalább egy terméket a kosarához
       payment_required: Adjon meg egy fizetési módot
@@ -531,6 +532,7 @@ hu:
         no_matching_market: Ez a kuponkód nem érvényes az Ön piacán.
         wrong_country: Ez a kuponkód nem érvényesíthető az Ön országában
     email: Email
+    email_confirmation_required: A folytatáshoz erősítse meg az e-mail-címét
     error: error
     error_user_destroy_with_orders: A rendelésekhez kapcsolódó felhasználó nem törölhető
     error_user_does_not_have_any_store_credits: A felhasználónak nincs elérhető áruházi jóváírása

@@ -15,6 +15,12 @@ es-MX:
         registered_by: Registrada por
         subject: 'Nueva empresa por revisar: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Confirmar correo electrónico
+        expiry_notice: Este enlace vence el %{date}.
+        ignore_notice: Si no registraste una empresa, ignora este correo y no presiones el botón.
+        instructions: Registraste una empresa en nuestra tienda. Confirma que este es tu correo electrónico para que tu empresa pueda hacer pedidos.
+        subject: Confirma tu correo electrónico
       password_reset_email:
         expiry_notice: Este enlace para restablecer la contraseña vencerá pronto. Si no solicitaste esto, no necesitas hacer nada.
         ignore_notice: Si no solicitaste restablecer tu contraseña, puedes ignorar este correo de forma segura. Tu contraseña no cambiará.

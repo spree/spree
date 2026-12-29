@@ -172,6 +172,14 @@ RSpec.describe 'Customer email templates taken over by an integration' do
           Spree::DataRequestConfirmationEmailSubscriber.new.handle(event('id' => data_request.prefixed_id, 'confirmation_token' => 'token'))
         }
       },
+      'spree/customer_mailer/email_confirmation_email' => {
+        'customer.email_confirmation_requested' => lambda {
+          customer = spree_customers(:kim)
+          Spree::CustomerEmailConfirmationSubscriber.new.handle(
+            event('email' => customer.email, 'store_id' => store.prefixed_id, 'confirmation_token' => 'token')
+          )
+        }
+      },
       'spree/newsletter_mailer/email_confirmation' => {
         'newsletter_subscriber.subscription_requested' => lambda {
           Spree::NewsletterSubscriberEmailSubscriber.new.handle(event('id' => Spree::NewsletterSubscriber.create!(

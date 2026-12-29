@@ -1376,6 +1376,11 @@
         "null": false
       },
       {
+        "name": "email_confirmed_at",
+        "type": "datetime",
+        "null": true
+      },
+      {
         "name": "email_marketing_consent_source",
         "type": "string",
         "null": true

@@ -32,6 +32,26 @@ describe Spree::CustomerMailer, type: :mailer do
     end
   end
 
+  describe '#email_confirmation_email' do
+    let(:token) { user.generate_token_for(:email_confirmation) }
+
+    it 'links to the storefront page that confirms the address' do
+      message = described_class.email_confirmation_email(user, token, store)
+
+      expect(message.to).to eq(['customer@example.com'])
+      expect(message.subject).to eq("#{store.name} Confirm Your Email Address")
+      expect(message).to have_body_text("#{store.storefront_url}/account/confirm-email?token=#{CGI.escape(token)}")
+    end
+
+    it 'is not sent once the address was confirmed or changed' do
+      token
+      user.update!(email: 'new@example.com')
+
+      expect { described_class.email_confirmation_email(user, token, store).deliver_now }.
+        not_to(change { ActionMailer::Base.deliveries.count })
+    end
+  end
+
   describe '#data_request_confirmation_email' do
     let(:data_request) { Spree::DataRequest.create!(status: 'awaiting_confirmation', kind: 'access', store: store, customer: user) }
     let(:confirmation_token) { 'secret-confirmation-token' }

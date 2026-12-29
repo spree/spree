@@ -42,6 +42,7 @@ interface Store {
   storefront_access: StorefrontAccess;
   guest_checkout: boolean;
   auto_approve_companies: boolean;
+  require_company_email_confirmation: boolean;
   always_include_confirm_step: boolean;
   company_field_enabled: boolean;
   address_requires_company: boolean;

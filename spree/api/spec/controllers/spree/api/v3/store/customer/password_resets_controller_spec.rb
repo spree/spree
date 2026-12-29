@@ -159,6 +159,8 @@ RSpec.describe Spree::Api::V3::Store::Customer::PasswordResetsController, type: 
       end
 
       it 'publishes customer.password_reset event' do
+        # A confirmed address, so the reset doesn't also publish its confirmation.
+        user.update!(email_confirmed_at: Time.current)
         expect_any_instance_of(Spree.customer_class).to receive(:publish_event)
           .with('customer.password_reset')
 

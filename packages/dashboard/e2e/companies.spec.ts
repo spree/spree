@@ -441,9 +441,13 @@ test.describe('companies', () => {
 
     await page.goto(`${COMPANIES_PATH(creds.store_id)}/${approved}`)
     await expect(page.getByText(/^pending$/i)).toBeVisible({ timeout: 15_000 })
+    // Nobody has opened the confirmation link; staff can approve all the same.
+    const unconfirmed = page.getByText(/hasn.t confirmed their email address/i)
+    await expect(unconfirmed).toBeVisible()
     await page.getByRole('button', { name: /^approve$/i }).click()
     await expect(page.getByText(/^active$/i)).toBeVisible({ timeout: 15_000 })
     await expect(page.getByRole('button', { name: /^approve$/i })).toHaveCount(0)
+    await expect(unconfirmed).toBeVisible()
 
     await page.goto(`${COMPANIES_PATH(creds.store_id)}/${denied}`)
     await expect(page.getByText(/^pending$/i)).toBeVisible({ timeout: 15_000 })

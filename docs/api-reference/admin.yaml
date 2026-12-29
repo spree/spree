@@ -13035,6 +13035,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   registered_by_id:
+                  awaiting_email_confirmation: false
                   children_count: 0
                   members_count: 0
                 meta:
@@ -13120,6 +13121,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 registered_by_id:
+                awaiting_email_confirmation: false
                 children_count: 0
                 members_count: 0
               schema:
@@ -13211,6 +13213,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 registered_by_id:
+                awaiting_email_confirmation: false
                 children_count: 0
                 members_count: 0
               schema:
@@ -13288,6 +13291,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 registered_by_id:
+                awaiting_email_confirmation: false
                 children_count: 0
                 members_count: 0
               schema:
@@ -13369,6 +13373,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 registered_by_id:
+                awaiting_email_confirmation: false
                 children_count: 0
                 members_count: 0
               schema:
@@ -13450,6 +13455,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 registered_by_id:
+                awaiting_email_confirmation: false
                 children_count: 0
                 members_count: 0
               schema:
@@ -13531,6 +13537,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 registered_by_id:
+                awaiting_email_confirmation: false
                 children_count: 0
                 members_count: 0
               schema:
@@ -14781,6 +14788,7 @@ paths:
                   last_name: Doe
                   phone:
                   accepts_email_marketing: false
+                  email_confirmed: false
                   email_marketing_consent_updated_at: '2026-01-15T12:00:00Z'
                   full_name: Jane Doe
                   available_store_credit_total: '0.00'
@@ -14789,6 +14797,7 @@ paths:
                   email_marketing_consent_source: unknown
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
+                  email_confirmed_at:
                   anonymized_at:
                   anonymized: false
                   tags: []
@@ -15118,6 +15127,7 @@ paths:
                 account:
                   id: cust_UkLWZg9DAJ
                   email: jane@example.com
+                  email_confirmed_at:
                   first_name: Jane
                   last_name: Doe
                   phone:
@@ -15245,6 +15255,7 @@ paths:
                 last_name: Redacted
                 phone:
                 accepts_email_marketing: false
+                email_confirmed: false
                 email_marketing_consent_updated_at: '2026-01-15T12:00:00Z'
                 full_name: Redacted Redacted
                 available_store_credit_total: '0.00'
@@ -15253,6 +15264,7 @@ paths:
                 email_marketing_consent_source: anonymization
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
+                email_confirmed_at:
                 anonymized_at: '2026-01-15T12:00:00Z'
                 anonymized: true
                 tags: []
@@ -17859,6 +17871,7 @@ paths:
                   last_name: Doe
                   phone:
                   accepts_email_marketing: false
+                  email_confirmed: false
                   email_marketing_consent_updated_at:
                   full_name: Jane Doe
                   available_store_credit_total: '0.00'
@@ -17867,6 +17880,7 @@ paths:
                   email_marketing_consent_source:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
+                  email_confirmed_at:
                   anonymized_at:
                   anonymized: false
                   tags: []
@@ -17959,6 +17973,7 @@ paths:
                 last_name: Customer
                 phone:
                 accepts_email_marketing: false
+                email_confirmed: false
                 email_marketing_consent_updated_at: '2026-01-15T12:00:00Z'
                 full_name: New Customer
                 available_store_credit_total: '0.00'
@@ -17967,6 +17982,7 @@ paths:
                 email_marketing_consent_source: unknown
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
+                email_confirmed_at:
                 anonymized_at:
                 anonymized: false
                 tags: []
@@ -18060,6 +18076,7 @@ paths:
                 last_name: Doe
                 phone:
                 accepts_email_marketing: false
+                email_confirmed: false
                 email_marketing_consent_updated_at:
                 full_name: Jane Doe
                 available_store_credit_total: '0.00'
@@ -18068,6 +18085,7 @@ paths:
                 email_marketing_consent_source:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
+                email_confirmed_at:
                 anonymized_at:
                 anonymized: false
                 tags: []
@@ -18140,6 +18158,7 @@ paths:
                 last_name: Doe
                 phone:
                 accepts_email_marketing: false
+                email_confirmed: false
                 email_marketing_consent_updated_at:
                 full_name: Updated Doe
                 available_store_credit_total: '0.00'
@@ -18148,6 +18167,7 @@ paths:
                 email_marketing_consent_source:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
+                email_confirmed_at:
                 anonymized_at:
                 anonymized: false
                 tags: []
@@ -60471,6 +60491,7 @@ paths:
                 storefront_access: public
                 guest_checkout: true
                 auto_approve_companies: false
+                require_company_email_confirmation: true
                 always_include_confirm_step: false
                 company_field_enabled: false
                 address_requires_company: false
@@ -60858,6 +60879,7 @@ paths:
                 storefront_access: public
                 guest_checkout: true
                 auto_approve_companies: false
+                require_company_email_confirmation: true
                 always_include_confirm_step: false
                 company_field_enabled: false
                 address_requires_company: false
@@ -71313,6 +71335,18 @@ paths:
                   credential: false
                   deprecated: false
                   replaced_by:
+                - name: customer.email_confirmation_requested
+                  group: customer
+                  credential_permission: write_customers
+                  credential: true
+                  deprecated: false
+                  replaced_by:
+                - name: customer.email_confirmed
+                  group: customer
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
                 - name: customer.password_reset
                   group: customer
                   credential_permission:
@@ -72941,12 +72975,12 @@ paths:
                   replaced_by:
                 meta:
                   page: 1
-                  limit: 316
-                  count: 316
+                  limit: 318
+                  count: 318
                   pages: 1
                   from: 1
-                  to: 316
-                  in: 316
+                  to: 318
+                  in: 318
                   previous:
                   next:
               schema:
@@ -77884,6 +77918,10 @@ components:
           nullable: true
           description: The customer who registered the company from the storefront.
             Null when staff created it
+        awaiting_email_confirmation:
+          type: boolean
+          description: Whether the company cannot trade, whatever its status, because
+            the customer who registered it has not confirmed their email
         children_count:
           type: number
         members_count:
@@ -77913,6 +77951,7 @@ components:
       - created_at
       - updated_at
       - registered_by_id
+      - awaiting_email_confirmation
       - children_count
       - members_count
       x-typelizer: true
@@ -78934,6 +78973,10 @@ components:
           nullable: true
         accepts_email_marketing:
           type: boolean
+        email_confirmed:
+          type: boolean
+          description: Whether the customer proved they read mail at this address.
+            Only a company they registered depends on it
         email_marketing_consent_updated_at:
           type: string
           nullable: true
@@ -78985,6 +79028,9 @@ components:
           type: string
         updated_at:
           type: string
+        email_confirmed_at:
+          type: string
+          nullable: true
         anonymized_at:
           type: string
           nullable: true
@@ -79044,6 +79090,7 @@ components:
       - last_name
       - phone
       - accepts_email_marketing
+      - email_confirmed
       - email_marketing_consent_updated_at
       - full_name
       - available_store_credit_total
@@ -79052,6 +79099,7 @@ components:
       - email_marketing_consent_source
       - created_at
       - updated_at
+      - email_confirmed_at
       - anonymized_at
       - anonymized
       - tags
@@ -93606,6 +93654,8 @@ components:
           type: boolean
         auto_approve_companies:
           type: boolean
+        require_company_email_confirmation:
+          type: boolean
         always_include_confirm_step:
           type: boolean
         company_field_enabled:
@@ -94379,6 +94429,7 @@ components:
       - storefront_access
       - guest_checkout
       - auto_approve_companies
+      - require_company_email_confirmation
       - always_include_confirm_step
       - company_field_enabled
       - address_requires_company
@@ -100973,14 +101024,15 @@ components:
       properties:
         customer_id:
           type: string
-          description: An existing customer, who becomes a member immediately. Send
-            this or `customer_email`.
+          description: An existing customer, who becomes a member immediately, even
+            with an unconfirmed email. Only send an account you trust. Send this or
+            `customer_email`.
           example: cus_UkLWZg9DAJ
         customer_email:
           type: string
-          description: An existing customer becomes a member immediately; an unknown
-            email becomes an invitation, and the response is an invitation instead
-            of a membership. Send this or `customer_id`.
+          description: A customer who has confirmed this email becomes a member immediately;
+            any other email becomes an invitation, and the response is an invitation
+            instead of a membership. Send this or `customer_id`.
           example: buyer@example.com
         role_id:
           type: string
@@ -106926,6 +106978,11 @@ components:
           description: Whether a company a customer registers is active right away.
             When false, the default, it stays `pending`, with no prices or orders
             of its own, until staff approve it.
+        require_company_email_confirmation:
+          type: boolean
+          description: Whether a company a customer registers gets prices and orders
+            only once that customer has confirmed their email address. True by default.
+            Applies to waiting companies at once.
         always_include_confirm_step:
           type: boolean
           description: Always show a confirmation step in checkout, even when no payment

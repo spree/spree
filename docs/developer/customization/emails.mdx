@@ -193,7 +193,7 @@ end
 
 Each customer email subscriber in `spree_emails` asks `store.sends_customer_email?('<template key>')` before sending. The answer is `false` when the store's customer emails are turned off, or when any active integration of that store lists the key. With no such integration, every email is sent as before. Staff, store-owner and seller emails are never taken over.
 
-Never list an email whose link carries a token Spree must later redeem: the password reset, the data export, the data request confirmation, the digital downloads email, the payment link and company invitations. Your platform could not put a working link in its copy. The newsletter confirmation is the exception only when the platform runs the whole double opt-in itself, as [Klaviyo](/integrations/marketing/klaviyo) does, so Spree's token is never sent.
+Never list an email whose link carries a token Spree must later redeem: the password reset, the email confirmation, the data export, the data request confirmation, the digital downloads email, the payment link and company invitations. Your platform could not put a working link in its copy. The newsletter confirmation is the exception only when the platform runs the whole double opt-in itself, as [Klaviyo](/integrations/marketing/klaviyo) does, so Spree's token is never sent.
 
 A customer email your own app adds should ask the same question, so an integration can take it over too:
 

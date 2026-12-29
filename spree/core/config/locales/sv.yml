@@ -823,6 +823,7 @@ sv:
       custom_field_invalid: "%{label} är ogiltigt"
       custom_field_required: "%{label} är obligatoriskt"
       delivery_method_required: Välj en leveransmetod för alla leveranser
+      email_confirmation_required: Bekräfta din e-postadress för att fortsätta
       email_required: E-postadress krävs
       gift_card_paid_with_balance: Ett presentkort kan inte betalas med ett presentkort eller butikskredit. Ta bort presentkortet eller butikskrediten från din varukorg.
       line_item_custom_field_required: "%{label} är obligatoriskt för %{item}"
@@ -1008,6 +1009,7 @@ sv:
         wrong_country: Den här rabattkoden är inte giltig i ditt land
         wrong_currency: Den här rabattkoden är inte giltig för ordrar i den här valutan.
     email: E-post
+    email_confirmation_required: Bekräfta din e-postadress för att fortsätta
     email_templates:
       another_admin: en annan administratör
       no_sample_record: Det finns ännu ingen post av typen %{record} i den här butiken att förhandsgranska det här e-postmeddelandet med.

@@ -578,6 +578,7 @@
       }
     },
     "companies": {
+      "awaiting_email_confirmation": "Cette entreprise ne peut pas encore voir les prix ni commander, car le client qui l’a enregistrée n’a pas confirmé son adresse e-mail. Vous pouvez tout de même l’approuver.",
       "add_cta": "Ajouter une entreprise",
       "add_sheet_title": "Nouvelle entreprise",
       "autocomplete": {
@@ -679,7 +680,7 @@
     "company_memberships": {
       "add_cta": "Ajouter un membre",
       "add_title": "Ajouter un membre",
-      "dialog_description": "Les membres peuvent acheter pour ce nœud et tout ce qui se trouve en dessous. Un e-mail sans compte devient une invitation.",
+      "dialog_description": "Les membres peuvent acheter pour cette unité et tout ce qui se trouve en dessous. Une adresse e-mail sans compte, ou que son compte n’a pas confirmée, devient une invitation. Un client sélectionné est ajouté immédiatement.",
       "empty": "Aucun membre pour le moment",
       "messages": {
         "added": "Membre ajouté",
@@ -2848,6 +2849,10 @@
         "auto_approve_companies": {
           "label": "Approuver automatiquement les nouvelles entreprises",
           "help": "Si cette option est activée, une entreprise enregistrée par un client sur votre boutique est active immédiatement. Sinon, elle attend votre approbation."
+        },
+        "require_company_email_confirmation": {
+          "label": "Exiger un e-mail confirmé pour les nouvelles entreprises",
+          "help": "Si cette option est activée, une entreprise enregistrée par un client ne peut voir les prix et commander qu’une fois que ce client a confirmé son adresse e-mail. Spree lui envoie le lien."
         }
       },
       "store_credit": {
@@ -7657,6 +7662,7 @@
         "return_mailer_refunded_email": "Retour remboursé",
         "digital_asset_mailer_files_ready_email": "Téléchargements prêts",
         "customer_mailer_password_reset_email": "Réinitialisation du mot de passe",
+        "customer_mailer_email_confirmation_email": "Confirmation de l’adresse e-mail",
         "customer_mailer_data_export_email": "Export des données personnelles prêt",
         "customer_mailer_data_request_confirmation_email": "Confirmation de demande de données",
         "newsletter_mailer_email_confirmation": "Confirmation de la newsletter",

@@ -102,6 +102,7 @@ paths:
                   last_name: Doe
                   phone:
                   accepts_email_marketing: false
+                  email_confirmed: false
                   email_marketing_consent_updated_at: '2026-01-15T12:00:00Z'
                   full_name: Jane Doe
                   available_store_credit_total: '0.00'
@@ -212,6 +213,7 @@ paths:
                   last_name: Doe
                   phone:
                   accepts_email_marketing: false
+                  email_confirmed: false
                   email_marketing_consent_updated_at: '2026-01-15T12:00:00Z'
                   full_name: Jane Doe
                   available_store_credit_total: '0.00'
@@ -280,6 +282,131 @@ paths:
             schema:
               "$ref": "#/components/schemas/LogoutParams"
         required: true
+  "/api/v3/store/email_confirmations":
+    post:
+      summary: Request an email confirmation
+      operationId: email_confirmations_create
+      tags:
+      - Authentication
+      security:
+      - api_key: []
+      description: |
+        Sends the confirmation email again to a customer whose registered company waits for
+        them to confirm their email address (`pricing_access` is `email_confirmation_required`).
+        The first email is sent when they register the company. Always returns 202 Accepted with
+        the same answer, whether or not an email was sent, to prevent email enumeration.
+        Limited per visitor and per email address.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          await client.emailConfirmations.create({
+            email: 'customer@example.com',
+          })
+      x-spree-sdk-call: client.emailConfirmations.create
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '202':
+          description: request accepted
+          content:
+            application/json:
+              example:
+                message: If this address still needs to be confirmed, we have sent
+                  an email with a link.
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+        '401':
+          description: missing API key
+          content:
+            application/json:
+              example:
+                error:
+                  code: invalid_token
+                  message: Valid API key required
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/RequestEmailConfirmationParams"
+        required: true
+  "/api/v3/store/email_confirmations/{token}":
+    patch:
+      summary: Confirm an email address
+      operationId: email_confirmations_update
+      tags:
+      - Authentication
+      security:
+      - api_key: []
+      description: |
+        Confirms the customer's email address with the token from the email. A company they
+        registered may then trade once it is active. Signs nobody in. A token works once,
+        expires after a day by default, and stops working when the customer changes their email.
+        Send this when the person presses a button, never on page load: mail scanners open links.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          await client.emailConfirmations.confirm('confirmation-token-from-email')
+      x-spree-sdk-call: client.emailConfirmations.confirm
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: token
+        in: path
+        required: true
+        description: Confirmation token from the email
+        schema:
+          type: string
+      responses:
+        '204':
+          description: email confirmed
+        '422':
+          description: invalid, used or expired token
+          content:
+            application/json:
+              example:
+                error:
+                  code: email_confirmation_token_invalid
+                  message: This confirmation link is invalid or has expired.
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '401':
+          description: missing API key
+          content:
+            application/json:
+              example:
+                error:
+                  code: invalid_token
+                  message: Valid API key required
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
   "/api/v3/store/password_resets":
     post:
       summary: Request a password reset
@@ -394,6 +521,7 @@ paths:
                   last_name: Doe
                   phone:
                   accepts_email_marketing: false
+                  email_confirmed: true
                   email_marketing_consent_updated_at: '2026-01-15T12:00:00Z'
                   full_name: Jane Doe
                   available_store_credit_total: '0.00'
@@ -6332,8 +6460,11 @@ paths:
         `custom_fields`, and any other answers from your registration form in
         `registration`; both are stored on the company. The new
         company is `pending` until staff approve it, or `active` and may order right away
-        when the store turned `auto_approve_companies` on. A customer can register one
-        company per store. Rate-limited like customer registration.
+        when the store turned `auto_approve_companies` on. Either way the customer first has
+        to confirm their email address, unless the store turned
+        `require_company_email_confirmation` off: Spree emails them a link, and until they
+        use it the company has no prices or orders and can't invite members. A customer can
+        register one company per store. Rate-limited like customer registration.
 
         Refused with `company_registration_disabled` unless the store turned on its
         `company_registration` setting, which `GET /store` returns.
@@ -8696,6 +8827,7 @@ paths:
                   last_name:
                   phone:
                   accepts_email_marketing: true
+                  email_confirmed: true
                   email_marketing_consent_updated_at: '2026-01-15T12:00:00Z'
                   full_name: Ada
                   available_store_credit_total: '0.00'
@@ -10510,6 +10642,7 @@ paths:
                   last_name: Doe
                   phone: "+1234567890"
                   accepts_email_marketing: true
+                  email_confirmed: false
                   email_marketing_consent_updated_at: '2026-01-15T12:00:00Z'
                   full_name: John Doe
                   available_store_credit_total: '0.00'
@@ -10603,6 +10736,7 @@ paths:
                 last_name: Shopper
                 phone: 555-555-0199
                 accepts_email_marketing: false
+                email_confirmed: false
                 email_marketing_consent_updated_at: '2026-01-15T12:00:00Z'
                 full_name: Olivia Shopper
                 available_store_credit_total: '0.00'
@@ -10778,6 +10912,7 @@ paths:
                 last_name: Name
                 phone: 555-555-0199
                 accepts_email_marketing: false
+                email_confirmed: false
                 email_marketing_consent_updated_at: '2026-01-15T12:00:00Z'
                 full_name: Updated Name
                 available_store_credit_total: '0.00'
@@ -19188,6 +19323,7 @@ components:
             enum:
             - login_required
             - company_required
+            - email_confirmation_required
             - approval_pending
           - type: string
             nullable: true
@@ -21153,6 +21289,10 @@ components:
           nullable: true
         accepts_email_marketing:
           type: boolean
+        email_confirmed:
+          type: boolean
+          description: Whether the customer proved they read mail at this address.
+            Only a company they registered depends on it
         email_marketing_consent_updated_at:
           type: string
           nullable: true
@@ -21205,6 +21345,7 @@ components:
       - last_name
       - phone
       - accepts_email_marketing
+      - email_confirmed
       - email_marketing_consent_updated_at
       - full_name
       - available_store_credit_total
@@ -21940,6 +22081,23 @@ components:
       - fulfillment_id
       - amount
       - display_amount
+      x-typelizer: true
+    EmailConfirmationRequestedEvent:
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        confirmation_token:
+          type: string
+        store_id:
+          type: string
+      required:
+      - id
+      - email
+      - confirmation_token
+      - store_id
       x-typelizer: true
     ExchangeLineItem:
       type: object
@@ -23641,6 +23799,7 @@ components:
             enum:
             - login_required
             - company_required
+            - email_confirmation_required
             - approval_pending
           - type: string
             nullable: true
@@ -26182,6 +26341,7 @@ components:
             enum:
             - login_required
             - company_required
+            - email_confirmation_required
             - approval_pending
           - type: string
             nullable: true
@@ -28439,6 +28599,7 @@ components:
             enum:
             - login_required
             - company_required
+            - email_confirmation_required
             - approval_pending
           - type: string
             nullable: true
@@ -30187,6 +30348,7 @@ components:
             enum:
             - login_required
             - company_required
+            - email_confirmation_required
             - approval_pending
           - type: string
             nullable: true
@@ -31911,6 +32073,16 @@ components:
       required:
       - email
       - password
+    RequestEmailConfirmationParams:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          description: The address to send the confirmation link to.
+          example: customer@example.com
+      required:
+      - email
     RequestNewsletterUnsubscribeParams:
       type: object
       properties:

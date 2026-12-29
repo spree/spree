@@ -49,6 +49,20 @@ RSpec.describe Spree::Api::V3::Admin::CompaniesController, type: :controller do
       expect(division_row['members_count']).to eq(1)
     end
 
+    it 'says which companies wait for their registrant to confirm an email' do
+      companies = %w[waiting confirmed].map do |name|
+        registrant = create_customer(email: "#{name}@example.com", email_confirmed_at: (Time.current if name == 'confirmed'))
+        Spree::Company.create!(name: name, store: store, registered_by: registrant).tap do |company|
+          Spree::CompanyMembership.create!(company: company, customer: registrant)
+        end
+      end
+
+      get :index, params: { q: { id_in: companies.map(&:prefixed_id) } }, as: :json
+
+      expect(json_response['data'].to_h { |row| [row['name'], row['awaiting_email_confirmation']] }).
+        to eq('waiting' => true, 'confirmed' => false)
+    end
+
     it 'filters roots and children through Ransack' do
       child = Spree::Company.create!(name: 'Acme Corp 4', store: store, parent: company, kind: 'division')
 

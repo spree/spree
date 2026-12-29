@@ -832,6 +832,7 @@ en:
       custom_field_invalid: "%{label} is invalid"
       custom_field_required: "%{label} is required"
       delivery_method_required: Select a delivery method for all fulfillments
+      email_confirmation_required: Confirm your email address to continue
       email_required: Email address is required
       gift_card_paid_with_balance: A gift card can't be paid for with a gift card or store credit. Remove the gift card or store credit from your cart.
       line_item_custom_field_required: "%{label} is required for %{item}"
@@ -1019,6 +1020,7 @@ en:
         wrong_country: This coupon code is not eligible in your country
         wrong_currency: This coupon code is not eligible for orders in this currency.
     email: Email
+    email_confirmation_required: Confirm your email address to continue
     email_templates:
       another_admin: another admin
       no_sample_record: There is no %{record} in this store to preview this email with yet.

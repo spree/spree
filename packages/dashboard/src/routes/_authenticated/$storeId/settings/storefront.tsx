@@ -44,6 +44,7 @@ function storeToFormValues(store: Store): StorefrontSettingsFormValues {
       (store.storefront_access as (typeof STOREFRONT_ACCESSES)[number]) ?? 'public',
     company_registration: store.company_registration ?? false,
     auto_approve_companies: store.auto_approve_companies ?? false,
+    require_company_email_confirmation: store.require_company_email_confirmation ?? true,
     guest_checkout: store.guest_checkout ?? true,
     always_include_confirm_step: store.always_include_confirm_step ?? false,
     company_field_enabled: store.company_field_enabled ?? false,
@@ -182,13 +183,22 @@ function StorefrontSettingsForm({ store }: { store: Store }) {
                       control={form.control}
                     />
                     {companyRegistration && (
-                      <SettingsSwitchField
-                        id="store-auto-approve-companies"
-                        label={t('admin.fields.store.auto_approve_companies.label')}
-                        help={t('admin.fields.store.auto_approve_companies.help')}
-                        name="auto_approve_companies"
-                        control={form.control}
-                      />
+                      <>
+                        <SettingsSwitchField
+                          id="store-auto-approve-companies"
+                          label={t('admin.fields.store.auto_approve_companies.label')}
+                          help={t('admin.fields.store.auto_approve_companies.help')}
+                          name="auto_approve_companies"
+                          control={form.control}
+                        />
+                        <SettingsSwitchField
+                          id="store-require-company-email-confirmation"
+                          label={t('admin.fields.store.require_company_email_confirmation.label')}
+                          help={t('admin.fields.store.require_company_email_confirmation.help')}
+                          name="require_company_email_confirmation"
+                          control={form.control}
+                        />
+                      </>
                     )}
                   </SettingsFieldGroup>
                 </CardContent>

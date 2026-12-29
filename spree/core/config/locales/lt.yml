@@ -493,6 +493,7 @@ lt:
       company_selection_required: Pasirinkite, kuriai įmonei skirtas šis užsakymas
       custom_field_invalid: Laukas „%{label}“ neteisingas
       custom_field_required: Laukas „%{label}“ privalomas
+      email_confirmation_required: Norėdami tęsti, patvirtinkite savo el. pašto adresą
       email_required: El. pašto adresas privalomas
       line_items_required: Į krepšelį įdėkite bent vieną prekę
       payment_required: Pridėkite mokėjimo būdą
@@ -574,6 +575,7 @@ lt:
         only_excluded_products: Šis kupono kodas netaikomas jūsų krepšelyje esančioms prekėms.
         wrong_country: Šis kupono kodas negalioja jūsų šalyje
     email: El. paštas
+    email_confirmation_required: Norėdami tęsti, patvirtinkite savo el. pašto adresą
     error: klaida
     error_user_destroy_with_orders: Negalima ištrinti kliento, turinčio nebaigtų užsakymų
     error_user_does_not_have_any_store_credits: Naudotojas neturi jokių prieinamų parduotuvės kreditų

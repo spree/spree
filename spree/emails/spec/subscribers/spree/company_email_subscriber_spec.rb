@@ -70,10 +70,34 @@ describe Spree::CompanyEmailSubscriber do
 
       expect { call('company.registered', company) }.not_to have_enqueued_mail(Spree::CompanyMailer)
     end
+
+    context 'when the customer who registered it has not confirmed their email' do
+      let(:founder) { create_customer(email: 'founder@example.com') }
+
+      before do
+        company.update!(registered_by: founder)
+        Spree::CompanyMembership.create!(company: company, customer: founder)
+      end
+
+      it 'waits for the confirmation, and sends the notice once' do
+        expect { call('company.registered', company) }.not_to have_enqueued_mail(Spree::CompanyMailer)
+
+        founder.update!(email_confirmed_at: Time.current)
+
+        expect { 2.times { call('customer.email_confirmed', founder) } }.
+          to have_enqueued_mail(Spree::CompanyMailer, :store_owner_notification_email).with(company.id).once
+      end
+
+      it 'does not wait when the store turned confirmation off' do
+        allow_any_instance_of(Spree::Store).to receive(:preferred_require_company_email_confirmation).and_return(false)
+
+        expect { call('company.registered', company) }.to have_enqueued_mail(Spree::CompanyMailer, :store_owner_notification_email).once
+      end
+    end
   end
 
   describe 'company.approved' do
-    let(:founder) { create_customer(email: 'founder@example.com') }
+    let(:founder) { create_customer(email: 'founder@example.com', email_confirmed_at: Time.current) }
 
     it 'stays silent for a company staff created' do
       expect { call('company.approved', company) }.not_to have_enqueued_mail(Spree::CompanyMailer)

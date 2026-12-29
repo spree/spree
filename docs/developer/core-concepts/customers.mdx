@@ -211,7 +211,7 @@ curl -X PATCH 'https://api.mystore.com/api/v3/store/password_resets/RESET_TOKEN'
 
 </CodeGroup>
 
-On success, the user is automatically logged in and a JWT token is returned. The reset token expires after 15 minutes (configurable via `Spree::Config.customer_password_reset_expires_in`) and is single-use (changing the password invalidates it).
+On success, the user is automatically logged in and a JWT token is returned. The reset token expires after 15 minutes (configurable via `Spree::Config.customer_password_reset_expires_in`) and is single-use (changing the password or the email invalidates it). Resetting the password also [confirms the email address](/developer/core-concepts/companies#confirming-the-email-address), because the link was sent to it.
 
 ## Newsletter Subscriptions
 

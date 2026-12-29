@@ -484,6 +484,7 @@ zh-CN:
       company_selection_required: 请选择此订单所属的公司
       custom_field_invalid: "%{label}无效"
       custom_field_required: 需要填写%{label}
+      email_confirmation_required: 请确认您的电子邮箱地址以继续
       email_required: 需要填写电子邮箱地址
       line_items_required: 请至少向购物车中添加一件商品
       payment_required: 请添加支付方式
@@ -554,6 +555,7 @@ zh-CN:
         no_matching_market: 此优惠码在您所在的市场不可用。
         wrong_country: 此优惠码不适用于您所在的国家/地区
     email: 电子邮件
+    email_confirmation_required: 请确认您的电子邮箱地址以继续
     error: 错误
     error_user_destroy_with_orders: 无法删除关联了订单的用户
     error_user_does_not_have_any_store_credits: 用户没有任何可用的店铺积分

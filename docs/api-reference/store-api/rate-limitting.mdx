@@ -155,13 +155,15 @@ If you're self-hosting Spree, set the limits with environment variables or in an
 
 | Preference | Environment variable | Default | What it limits |
 |------------|----------------------|---------|----------------|
-| `rate_limit_per_key` | `SPREE_RATE_LIMIT_PER_KEY` | 300 | All requests, per publishable key and client IP. Also caps a server-side key's sign-ins, sign-ups, newsletter requests, password resets, data requests, application consents and discount code and gift card attempts per endpoint, across every shopper it names |
+| `rate_limit_per_key` | `SPREE_RATE_LIMIT_PER_KEY` | 300 | All requests, per publishable key and client IP. Also caps a server-side key's sign-ins, sign-ups, newsletter requests, password resets, email confirmations, data requests, application consents and discount code and gift card attempts per endpoint, across every shopper it names |
 | `rate_limit_per_server_key` | `SPREE_RATE_LIMIT_PER_SERVER_KEY` | 600 | Requests on a server-side key that name no shopper, per key |
 | `rate_limit_per_secret_key` | `SPREE_RATE_LIMIT_PER_SECRET_KEY` | 600 | All Admin API requests, per secret key |
 | `rate_limit_login` | `SPREE_RATE_LIMIT_LOGIN` | 5 | Sign-in attempts, per client IP |
 | `rate_limit_register` | `SPREE_RATE_LIMIT_REGISTER` | 3 | Sign-ups (by accepting a company invitation too) and newsletter requests, per client IP |
 | `rate_limit_refresh` | `SPREE_RATE_LIMIT_REFRESH` | 10 | Token refreshes and sign-outs, and requests to connect an application to a customer's account, per client IP |
 | `rate_limit_password_reset` | `SPREE_RATE_LIMIT_PASSWORD_RESET` | 3 | Password resets and data requests, per client IP |
+| `rate_limit_email_confirmation` | `SPREE_RATE_LIMIT_EMAIL_CONFIRMATION` | 3 | Email confirmations and requests for the email, per client IP |
+| `rate_limit_email_confirmation_per_address` | `SPREE_RATE_LIMIT_EMAIL_CONFIRMATION_PER_ADDRESS` | 5 | Requests for the confirmation email, per email address and hour |
 | `rate_limit_window` | `SPREE_RATE_LIMIT_WINDOW` | 60 | Window length in seconds |
 
 ```ruby

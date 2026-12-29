@@ -463,6 +463,7 @@ fi:
       company_selection_required: Valitse, mille yritykselle tämä tilaus on
       custom_field_invalid: "%{label} on virheellinen"
       custom_field_required: "%{label} vaaditaan"
+      email_confirmation_required: Jatka vahvistamalla sähköpostiosoitteesi
       email_required: Sähköpostiosoite vaaditaan
       line_items_required: Lisää vähintään yksi tuote ostoskoriin
       payment_required: Lisää maksutapa
@@ -534,6 +535,7 @@ fi:
         no_matching_market: Tämä kuponkikoodi ei ole voimassa markkina-alueellasi.
         wrong_country: Tämä alennuskoodi ei kelpaa maassasi
     email: Sähköposti
+    email_confirmation_required: Jatka vahvistamalla sähköpostiosoitteesi
     error: virhe
     error_user_destroy_with_orders: Tilauksiin liitettyä käyttäjää ei voi poistaa
     error_user_does_not_have_any_store_credits: Käyttäjällä ei ole käytettävissä olevia kauppahyvityksiä

@@ -78,6 +78,13 @@ RSpec.describe Spree::Companies::Register do
     )
   end
 
+  it 'asks an unconfirmed founder to confirm their email' do
+    allow(customer).to receive(:publish_event).and_call_original
+    register
+
+    expect(customer).to have_received(:publish_event).with('customer.email_confirmation_requested', anything)
+  end
+
   it 'fails on an invalid company without creating anything' do
     result = nil
 

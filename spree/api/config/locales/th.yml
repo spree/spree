@@ -4,6 +4,8 @@ th:
     api:
       cannot_delete: ไม่สามารถลบ %{model} ได้
       current_password_invalid: รหัสผ่านปัจจุบันไม่ถูกต้องหรือไม่ได้ระบุ
+      email_confirmation_requested: หากที่อยู่นี้ยังต้องได้รับการยืนยัน เราได้ส่งอีเมลพร้อมลิงก์แล้ว
+      email_confirmation_token_invalid: ลิงก์ยืนยันนี้ไม่ถูกต้องหรือหมดอายุแล้ว
       errors:
         data_feed_busy: ขณะนี้มีการดาวน์โหลดไฟล์ฟีดมากเกินไป โปรดลองอีกครั้งในอีกหนึ่งนาที
         data_feed_inactive: ฟีดนี้ปิดอยู่ เปิดฟีดเพื่อสร้างไฟล์

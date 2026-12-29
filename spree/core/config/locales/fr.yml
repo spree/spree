@@ -501,6 +501,7 @@ fr:
       company_selection_required: Choisissez pour quelle entreprise est cette commande
       custom_field_invalid: Le champ « %{label} » n'est pas valide
       custom_field_required: Le champ « %{label} » est requis
+      email_confirmation_required: Confirmez votre adresse e-mail pour continuer
       email_required: L'adresse e-mail est requise
       line_items_required: Ajoutez au moins un article à votre panier
       payment_required: Ajoutez un mode de paiement
@@ -586,6 +587,7 @@ fr:
         only_excluded_products: Ce code promo ne s'applique pas aux produits de votre panier.
         wrong_country: Ce code promo n'est pas valable dans votre pays
     email: Courriel
+    email_confirmation_required: Confirmez votre adresse e-mail pour continuer
     error: erreur
     error_user_destroy_with_orders: Utilisateur d'erreur supprimé avec les commandes
     error_user_does_not_have_any_store_credits: L'utilisateur ne dispose d'aucun avoir en boutique

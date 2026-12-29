@@ -15,6 +15,12 @@ it:
         registered_by: Registrata da
         subject: 'Nuova azienda da esaminare: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Conferma indirizzo email
+        expiry_notice: Questo link scade il %{date}.
+        ignore_notice: Se non hai registrato un'azienda, ignora questa email e non premere il pulsante.
+        instructions: Hai registrato un'azienda nel nostro negozio. Conferma che questo è il tuo indirizzo email, così la tua azienda potrà effettuare ordini.
+        subject: Conferma il tuo indirizzo email
       password_reset_email:
         action: Reimposta password
         expiry_notice: Questo link per la reimpostazione della password scadrà a breve. Se non hai effettuato questa richiesta, non è necessaria alcuna azione.

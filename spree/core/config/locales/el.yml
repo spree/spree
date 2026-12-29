@@ -468,6 +468,7 @@ el:
       company_selection_required: Επιλέξτε για ποια εταιρεία είναι αυτή η παραγγελία
       custom_field_invalid: Το πεδίο «%{label}» δεν είναι έγκυρο
       custom_field_required: Το πεδίο «%{label}» είναι υποχρεωτικό
+      email_confirmation_required: Επιβεβαιώστε τη διεύθυνση email σας για να συνεχίσετε
       email_required: Απαιτείται διεύθυνση email
       line_items_required: Προσθέστε τουλάχιστον ένα είδος στο καλάθι σας
       payment_required: Προσθέστε μια μέθοδο πληρωμής
@@ -539,6 +540,7 @@ el:
         no_matching_market: Αυτός ο κωδικός κουπονιού δεν ισχύει στην αγορά σας.
         wrong_country: Αυτός ο κωδικός κουπονιού δεν ισχύει στη χώρα σας
     email: Email
+    email_confirmation_required: Επιβεβαιώστε τη διεύθυνση email σας για να συνεχίσετε
     error: Σφάλμα
     error_user_destroy_with_orders: Δεν είναι δυνατή η διαγραφή χρήστη που συσχετίζεται με παραγγελίες
     error_user_does_not_have_any_store_credits: Ο χρήστης δεν έχει διαθέσιμες πιστώσεις καταστήματος

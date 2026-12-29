@@ -15,6 +15,12 @@ pt:
         registered_by: Registada por
         subject: 'Nova empresa para analisar: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Confirmar endereço de e-mail
+        expiry_notice: Esta ligação expira em %{date}.
+        ignore_notice: Se não registou uma empresa, ignore este e-mail e não prima o botão.
+        instructions: Registou uma empresa na nossa loja. Confirme que este é o seu endereço de e-mail para que a sua empresa possa fazer encomendas.
+        subject: Confirme o seu endereço de e-mail
       password_reset_email:
         action: Repor palavra-passe
         expiry_notice: Esta ligação de reposição de palavra-passe expira em breve. Se não solicitou esta ação, não é necessário fazer nada.

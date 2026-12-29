@@ -15,6 +15,12 @@ sl-SI:
         registered_by: Registriral(a)
         subject: 'Novo podjetje za pregled: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Potrdi e-poštni naslov
+        expiry_notice: Ta povezava poteče %{date}.
+        ignore_notice: Če niste registrirali podjetja, prezrite to e-pošto in ne pritisnite gumba.
+        instructions: V naši trgovini ste registrirali podjetje. Potrdite, da je to vaš e-poštni naslov, da bo vaše podjetje lahko oddajalo naročila.
+        subject: Potrdite svoj e-poštni naslov
       password_reset_email:
         action: Ponastavi geslo
         expiry_notice: Ta povezava za ponastavitev gesla bo kmalu potekla. Če tega niste zahtevali, ni potrebno nobeno dejanje.

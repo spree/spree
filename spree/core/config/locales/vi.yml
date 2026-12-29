@@ -489,6 +489,7 @@ vi:
       company_selection_required: Chọn công ty cho đơn hàng này
       custom_field_invalid: "%{label} không hợp lệ"
       custom_field_required: Bắt buộc nhập %{label}
+      email_confirmation_required: Xác nhận địa chỉ email của bạn để tiếp tục
       email_required: Bắt buộc nhập địa chỉ email
       line_items_required: Thêm ít nhất một sản phẩm vào giỏ hàng
       payment_required: Thêm một phương thức thanh toán
@@ -569,6 +570,7 @@ vi:
         only_excluded_products: Mã phiếu giảm giá này không áp dụng cho các sản phẩm trong giỏ hàng của bạn.
         wrong_country: Mã giảm giá này không hợp lệ tại quốc gia của bạn
     email: Email
+    email_confirmation_required: Xác nhận địa chỉ email của bạn để tiếp tục
     error: lỗi
     error_user_destroy_with_orders: Không thể xóa người dùng có liên kết với đơn hàng
     error_user_does_not_have_any_store_credits: Người dùng không có tín dụng cửa hàng nào khả dụng

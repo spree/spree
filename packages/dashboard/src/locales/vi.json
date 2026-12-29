@@ -578,6 +578,7 @@
       }
     },
     "companies": {
+      "awaiting_email_confirmation": "Công ty này chưa thể xem giá hoặc đặt hàng vì khách hàng đăng ký công ty chưa xác nhận địa chỉ email. Bạn vẫn có thể phê duyệt.",
       "add_cta": "Thêm công ty",
       "add_sheet_title": "Công ty mới",
       "autocomplete": {
@@ -679,7 +680,7 @@
     "company_memberships": {
       "add_cta": "Thêm thành viên",
       "add_title": "Thêm thành viên",
-      "dialog_description": "Thành viên có thể mua nút này và mọi thứ bên dưới nó. Một email không có tài khoản sẽ trở thành một lời mời.",
+      "dialog_description": "Thành viên có thể mua hàng cho đơn vị này và mọi cấp bên dưới. Email chưa có tài khoản, hoặc chưa được tài khoản xác nhận, sẽ trở thành lời mời. Khách hàng được chọn sẽ được thêm ngay.",
       "empty": "Chưa có thành viên nào",
       "messages": {
         "added": "Đã thêm thành viên",
@@ -2848,6 +2849,10 @@
         "auto_approve_companies": {
           "label": "Tự động phê duyệt công ty mới",
           "help": "Khi bật, công ty do khách hàng đăng ký trên cửa hàng của bạn sẽ hoạt động ngay. Khi tắt, công ty sẽ chờ bạn phê duyệt."
+        },
+        "require_company_email_confirmation": {
+          "label": "Yêu cầu email đã xác nhận đối với công ty mới",
+          "help": "Khi bật, công ty do khách hàng đăng ký chỉ có thể xem giá và đặt hàng sau khi khách hàng đó xác nhận địa chỉ email. Spree gửi liên kết cho họ qua email."
         }
       },
       "store_credit": {
@@ -7654,6 +7659,7 @@
         "return_mailer_refunded_email": "Hoàn tiền",
         "digital_asset_mailer_files_ready_email": "Tải xuống đã sẵn sàng",
         "customer_mailer_password_reset_email": "Đặt lại mật khẩu",
+        "customer_mailer_email_confirmation_email": "Xác nhận địa chỉ email",
         "customer_mailer_data_export_email": "Xuất dữ liệu cá nhân đã sẵn sàng",
         "customer_mailer_data_request_confirmation_email": "Xác nhận yêu cầu dữ liệu",
         "newsletter_mailer_email_confirmation": "Xác nhận bản tin",

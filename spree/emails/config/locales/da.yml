@@ -15,6 +15,12 @@ da:
         registered_by: Registreret af
         subject: 'Ny virksomhed til gennemgang: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Bekræft e-mailadresse
+        expiry_notice: Dette link udløber den %{date}.
+        ignore_notice: Hvis du ikke har registreret en virksomhed, skal du ignorere denne e-mail og ikke trykke på knappen.
+        instructions: Du har registreret en virksomhed i vores butik. Bekræft, at dette er din e-mailadresse, så din virksomhed kan afgive ordrer.
+        subject: Bekræft din e-mailadresse
       password_reset_email:
         action: Nulstil adgangskode
         expiry_notice: Dette link til nulstilling af adgangskode udløber snart. Hvis du ikke har anmodet om dette, behøver du ikke at foretage dig noget.

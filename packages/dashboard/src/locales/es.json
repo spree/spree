@@ -2791,6 +2791,10 @@
         "auto_approve_companies": {
           "label": "Aprobar empresas nuevas automáticamente",
           "help": "Si está activado, una empresa que un cliente registra en tu tienda queda activa de inmediato. Si está desactivado, espera a que la apruebes."
+        },
+        "require_company_email_confirmation": {
+          "label": "Exigir un correo confirmado para las empresas nuevas",
+          "help": "Si está activado, una empresa registrada por un cliente solo puede ver precios y hacer pedidos cuando ese cliente haya confirmado su correo electrónico. Spree le envía el enlace."
         }
       },
       "store_credit": {
@@ -6302,6 +6306,7 @@
       }
     },
     "companies": {
+      "awaiting_email_confirmation": "Esta empresa aún no puede ver precios ni hacer pedidos porque el cliente que la registró no ha confirmado su correo electrónico. Aun así, puedes aprobarla.",
       "add_cta": "Agregar empresa",
       "add_sheet_title": "Nueva empresa",
       "autocomplete": {
@@ -7154,7 +7159,7 @@
     "company_memberships": {
       "add_cta": "Agregar integrante",
       "add_title": "Agregar un integrante",
-      "dialog_description": "Los integrantes pueden comprar para este nodo y todo lo que cuelga de él. Un email sin cuenta se convierte en invitación.",
+      "dialog_description": "Los miembros pueden comprar para esta unidad y todo lo que está por debajo. Un correo sin cuenta, o que su cuenta no ha confirmado, se convierte en una invitación. Si eliges un cliente, se añade de inmediato.",
       "empty": "Todavía no hay integrantes",
       "messages": {
         "added": "Integrante agregado",
@@ -7657,6 +7662,7 @@
         "return_mailer_refunded_email": "Devolución reembolsada",
         "digital_asset_mailer_files_ready_email": "Descargas listas",
         "customer_mailer_password_reset_email": "Restablecer contraseña",
+        "customer_mailer_email_confirmation_email": "Confirmar correo electrónico",
         "customer_mailer_data_export_email": "Exportación de datos personales lista",
         "customer_mailer_data_request_confirmation_email": "Confirmación de solicitud de datos",
         "newsletter_mailer_email_confirmation": "Confirmación del boletín",

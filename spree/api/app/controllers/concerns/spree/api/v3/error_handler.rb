@@ -22,6 +22,8 @@ module Spree
           invalid_oauth_state: 'invalid_oauth_state',
           current_password_invalid: 'current_password_invalid',
           password_reset_token_invalid: 'password_reset_token_invalid',
+          email_confirmation_token_invalid: 'email_confirmation_token_invalid',
+          email_confirmation_required: 'email_confirmation_required',
           redirect_url_not_allowed: 'redirect_url_not_allowed',
 
           # Resource errors

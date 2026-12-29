@@ -493,6 +493,7 @@ nb:
       company_selection_required: Velg hvilket firma bestillingen er for
       custom_field_invalid: "%{label} er ugyldig"
       custom_field_required: "%{label} er påkrevd"
+      email_confirmation_required: Bekreft e-postadressen din for å fortsette
       email_required: E-postadresse er påkrevd
       line_items_required: Legg minst én vare i handlekurven
       payment_required: Legg til en betalingsmåte
@@ -575,6 +576,7 @@ nb:
         only_excluded_products: Denne kupongkoden gjelder ikke for produktene i handlekurven din.
         wrong_country: Denne rabattkoden gjelder ikke i landet ditt
     email: Epost
+    email_confirmation_required: Bekreft e-postadressen din for å fortsette
     error: feil
     error_user_destroy_with_orders: Bruker tilknyttet bestillinger kan ikke ødelegges
     error_user_does_not_have_any_store_credits: Brukeren har ingen tilgjengelig butikkreditt

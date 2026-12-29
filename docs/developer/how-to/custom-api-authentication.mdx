@@ -312,6 +312,14 @@ end
 **Only link by email if your IdP guarantees `email_verified`.** Silent linking against an unverified email is a known account-takeover vector: an attacker registers `victim@example.com` at the IdP without proving ownership, then logs into Spree as the real victim. Check the `email_verified` claim (or equivalent) before linking, and reject otherwise.
 </Warning>
 
+Signing in through a provider doesn't [confirm the email address](/developer/core-concepts/companies#confirming-the-email-address) by itself. If your provider says it verified the address, record that before returning the customer, so they aren't asked again when they register a company:
+
+```ruby
+if payload['email_verified'] == true
+  Spree.customer_confirm_email_workflow.call(customer: user, email: payload['email'])
+end
+```
+
 ## Logout
 
 <CodeGroup>

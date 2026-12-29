@@ -15,6 +15,12 @@ tr:
         registered_by: Kaydeden
         subject: 'İncelenecek yeni şirket: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: E-posta adresini onayla
+        expiry_notice: Bu bağlantının süresi %{date} tarihinde dolar.
+        ignore_notice: Bir şirket kaydetmediyseniz bu e-postayı yok sayın ve düğmeye basmayın.
+        instructions: Mağazamızda bir şirket kaydettiniz. Şirketinizin sipariş verebilmesi için bunun sizin e-posta adresiniz olduğunu onaylayın.
+        subject: E-posta adresinizi onaylayın
       password_reset_email:
         action: Parolayı Sıfırla
         expiry_notice: Bu parola sıfırlama bağlantısının süresi kısa süre içinde dolacaktır. Bu isteği siz yapmadıysanız herhangi bir işlem yapmanıza gerek yoktur.

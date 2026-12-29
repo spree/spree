@@ -44,6 +44,8 @@ module Spree
               if result.success?
                 render json: Spree.api.company_invitation_serializer.new(result.value, params: serializer_params).to_h,
                        status: :created
+              elsif result.error.value == :email_confirmation_required
+                render_result_error(result, code: ERROR_CODES[:email_confirmation_required])
               else
                 render_result_error(result)
               end

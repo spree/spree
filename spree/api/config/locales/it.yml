@@ -4,6 +4,8 @@ it:
     api:
       cannot_delete: "%{model} non può essere eliminato"
       current_password_invalid: La password attuale non è valida o è mancante
+      email_confirmation_requested: Se questo indirizzo deve ancora essere confermato, abbiamo inviato un'email con un link.
+      email_confirmation_token_invalid: Questo link di conferma non è valido o è scaduto.
       errors:
         data_feed_busy: Al momento sono in corso troppi download di file dei feed. Riprova tra un minuto.
         data_feed_inactive: Questo feed è disattivato. Attivalo per generare i suoi file.

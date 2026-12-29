@@ -384,6 +384,7 @@ pt:
       company_selection_required: Escolha para que empresa é esta encomenda
       custom_field_invalid: O campo %{label} é inválido
       custom_field_required: O campo %{label} é obrigatório
+      email_confirmation_required: Confirme o seu endereço de e-mail para continuar
       email_required: O endereço de e-mail é obrigatório
       line_items_required: Adicione pelo menos um artigo ao seu carrinho
       payment_required: Adicione um método de pagamento
@@ -442,6 +443,7 @@ pt:
         no_matching_market: Este código de cupom não é válido no seu mercado.
         wrong_country: Este código de cupão não é elegível no seu país
     email: Email
+    email_confirmation_required: Confirme o seu endereço de e-mail para continuar
     error: erro
     error_user_destroy_with_orders: Não é possível eliminar um utilizador associado a encomendas
     error_user_does_not_have_any_store_credits: O utilizador não tem créditos da loja disponíveis

@@ -41,6 +41,12 @@ nl:
         expiry_notice: Deze link verloopt op %{date}.
         greeting: Hallo,
         ignore_notice: Als je dit verzoek niet hebt gedaan, kun je deze e-mail negeren en gebeurt er niets.
+      email_confirmation_email:
+        action: E-mailadres bevestigen
+        expiry_notice: Deze link verloopt op %{date}.
+        ignore_notice: Als je geen bedrijf hebt geregistreerd, negeer dan deze e-mail en klik niet op de knop.
+        instructions: Je hebt een bedrijf geregistreerd in onze winkel. Bevestig dat dit je e-mailadres is, zodat je bedrijf bestellingen kan plaatsen.
+        subject: Bevestig je e-mailadres
       password_reset_email:
         action: Wachtwoord resetten
         expiry_notice: Deze link om je wachtwoord te resetten verloopt binnenkort. Als je dit niet hebt aangevraagd, hoef je niets te doen.

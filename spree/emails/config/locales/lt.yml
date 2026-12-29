@@ -15,6 +15,12 @@ lt:
         registered_by: Užregistravo
         subject: 'Nauja įmonė peržiūrai: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Patvirtinti el. pašto adresą
+        expiry_notice: Ši nuoroda nustos galioti %{date}.
+        ignore_notice: Jei įmonės neregistravote, nepaisykite šio el. laiško ir nespauskite mygtuko.
+        instructions: Mūsų parduotuvėje užregistravote įmonę. Patvirtinkite, kad tai jūsų el. pašto adresas, kad jūsų įmonė galėtų pateikti užsakymus.
+        subject: Patvirtinkite savo el. pašto adresą
       password_reset_email:
         action: Atstatyti slaptažodį
         expiry_notice: Ši slaptažodžio atstatymo nuoroda netrukus nustos galioti. Jei to neprašėte, jokių veiksmų atlikti nereikia.

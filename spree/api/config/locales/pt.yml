@@ -4,6 +4,8 @@ pt:
     api:
       cannot_delete: Não é possível eliminar %{model}
       current_password_invalid: A palavra-passe atual é inválida ou está em falta
+      email_confirmation_requested: Se este endereço ainda precisar de ser confirmado, enviámos um e-mail com uma ligação.
+      email_confirmation_token_invalid: Esta ligação de confirmação é inválida ou expirou.
       errors:
         data_feed_busy: Estão a ser descarregados demasiados ficheiros de feeds neste momento. Tente novamente dentro de um minuto.
         data_feed_inactive: Este feed está desativado. Ative-o para gerar os respetivos ficheiros.

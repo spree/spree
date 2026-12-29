@@ -4,6 +4,8 @@ vi:
     api:
       cannot_delete: Không thể xóa %{model}
       current_password_invalid: Mật khẩu hiện tại không hợp lệ hoặc bị thiếu
+      email_confirmation_requested: Nếu địa chỉ này vẫn cần được xác nhận, chúng tôi đã gửi một email có liên kết.
+      email_confirmation_token_invalid: Liên kết xác nhận này không hợp lệ hoặc đã hết hạn.
       errors:
         data_feed_busy: Hiện có quá nhiều tệp nguồn cấp đang được tải xuống. Hãy thử lại sau một phút.
         data_feed_inactive: Nguồn cấp này đang tắt. Hãy bật để tạo các tệp của nguồn cấp.

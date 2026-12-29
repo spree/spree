@@ -99,7 +99,7 @@ describe Spree::CompanyMailer, type: :mailer do
   end
 
   describe '#approved_email' do
-    let(:founder) { create_customer(email: 'founder@example.com') }
+    let(:founder) { create_customer(email: 'founder@example.com', email_confirmed_at: Time.current) }
     let(:company) do
       Spree::Company.create!(store: store, name: 'Nowak Tools', registered_by: founder).tap do |company|
         company.memberships.create!(customer: founder, role: company.admin_role)
@@ -112,6 +112,12 @@ describe Spree::CompanyMailer, type: :mailer do
       expect(message.to).to eq(['founder@example.com'])
       expect(message.subject).to include('Nowak Tools', store.name)
       expect(message).to have_body_text(store.storefront_url)
+    end
+
+    it 'sends nothing while the registrant has not confirmed their email' do
+      founder.update!(email_confirmed_at: nil)
+
+      expect { described_class.approved_email(company).deliver_now }.not_to change { ActionMailer::Base.deliveries.count }
     end
 
     it 'sends nothing when the company was suspended before the job ran' do

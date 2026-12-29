@@ -441,6 +441,7 @@ lv:
       company_selection_required: Izvēlieties, kuram uzņēmumam ir šis pasūtījums
       custom_field_invalid: Lauks “%{label}” nav derīgs
       custom_field_required: Lauks “%{label}” ir obligāts
+      email_confirmation_required: Lai turpinātu, apstipriniet savu e-pasta adresi
       email_required: Nepieciešama e-pasta adrese
       line_items_required: Pievienojiet grozam vismaz vienu vienību
       payment_required: Pievienojiet maksājuma metodi
@@ -499,6 +500,7 @@ lv:
         no_matching_market: Šis kupona kods nav derīgs jūsu tirgū.
         wrong_country: Šis kupona kods nav derīgs jūsu valstī
     email: E-pasts
+    email_confirmation_required: Lai turpinātu, apstipriniet savu e-pasta adresi
     error: Kļūda
     error_user_destroy_with_orders: Lietotāju, kas saistīts ar pasūtījumiem, nevar dzēst
     error_user_does_not_have_any_store_credits: Lietotājam nav pieejams neviens veikala kredīts

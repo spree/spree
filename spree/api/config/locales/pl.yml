@@ -4,6 +4,8 @@ pl:
     api:
       cannot_delete: "%{model} nie może zostać usunięty"
       current_password_invalid: Bieżące hasło jest nieprawidłowe lub go brakuje
+      email_confirmation_requested: Jeśli ten adres wymaga jeszcze potwierdzenia, wysłaliśmy wiadomość z linkiem.
+      email_confirmation_token_invalid: Ten link potwierdzający jest nieprawidłowy lub wygasł.
       errors:
         data_feed_busy: Zbyt wiele plików feedów jest teraz pobieranych. Spróbuj ponownie za minutę.
         data_feed_inactive: Ten feed jest wyłączony. Włącz go, aby wygenerować jego pliki.
