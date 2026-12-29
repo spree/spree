@@ -165,8 +165,9 @@ module Spree
       # Append-only tables (revisions) have no updated_at to stamp.
       columns = columns.merge(updated_at: Time.current) if model.column_names.include?('updated_at')
 
-      model.
-        where(:"#{name}_id" => id).
+      # A soft-deleted record still holds the id.
+      (model.try(:with_deleted) || model).
+        where("#{name}_id": id).
         where("#{name}_type": [self.class.polymorphic_name, nil, '']).
         update_all(columns)
     end

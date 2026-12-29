@@ -289,6 +289,15 @@ describe Spree.admin_user_class, type: :model do
         expect(store_credits.first.reload.created_by_id).to be_nil
       end
 
+      it 'clears a soft-deleted record' do
+        credit = store_credits.first
+        credit.update_columns(deleted_at: Time.current)
+
+        admin_user.destroy
+
+        expect(Spree::StoreCredit.with_deleted.find(credit.id).created_by_id).to be_nil
+      end
+
       # Ids are per-table, so an API key can share this user's numeric id. A
       # bare foreign key would have swept its rows up with the user's.
       it 'leaves another kind of actor alone' do

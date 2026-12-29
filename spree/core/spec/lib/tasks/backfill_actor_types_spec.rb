@@ -47,6 +47,15 @@ describe 'spree:upgrade:backfill_actor_types' do
     expect(order.reload.canceler_type).to eq(admin_user_type)
   end
 
+  it 'names it on a soft-deleted record too' do
+    credit = create_store_credit(customer: spree_customers(:ana), amount: 150, created_by: admin_user)
+    credit.update_columns(created_by_type: nil, deleted_at: Time.current)
+
+    subject.invoke
+
+    expect(Spree::StoreCredit.with_deleted.find(credit.id).created_by_type).to eq(admin_user_type)
+  end
+
   it 'covers every model that declares an actor' do
     purchase_order = Spree::PurchaseOrder.create!(
       store: store,
