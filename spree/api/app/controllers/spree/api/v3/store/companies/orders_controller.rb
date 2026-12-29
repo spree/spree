@@ -36,8 +36,12 @@ module Spree
             private
 
             # A group shows every order in it, and staff can move one of them
-            # to another company or customer afterwards.
+            # to another company or customer afterwards. It also shows its own
+            # buyer and payments, which moving the orders leaves unchanged.
             def whole_group_readable?(group)
+              return false unless storefront_access_policy.permitted?(Spree::Company::READ_ORDERS_KEY, on: @company) ||
+                                  storefront_access_policy.readable?(group)
+
               group.orders.any? && group.orders.where.not(id: company_orders.select(:id)).none?
             end
           end

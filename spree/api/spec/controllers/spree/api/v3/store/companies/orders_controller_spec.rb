@@ -255,6 +255,29 @@ RSpec.describe Spree::Api::V3::Store::Companies::OrdersController, type: :contro
         expect(json_response['id']).to eq(order.prefixed_id)
       end
 
+      context 'as a Buyer' do
+        before do
+          user.company_memberships.sole.update!(role: company.buyer_role)
+          [order, other_order].each { |row| row.update_columns(customer_id: user.id) }
+        end
+
+        it 'opens the group of their own checkout' do
+          group.update!(customer: user)
+
+          show(group.prefixed_id)
+
+          expect(json_response['id']).to eq(group.prefixed_id)
+        end
+
+        it "does not find a colleague's group, even once staff gave them its orders" do
+          show(group.prefixed_id)
+          expect(response).to have_http_status(:not_found)
+
+          show(order.prefixed_id)
+          expect(response).to have_http_status(:ok)
+        end
+      end
+
       it 'does not find a group holding an order the caller may not read' do
         other_order.update_columns(company_id: Spree::Company.create!(name: 'Acme Corp 3', store: store).id)
 
