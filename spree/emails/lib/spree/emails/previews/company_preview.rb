@@ -13,6 +13,10 @@ class Spree::CompanyPreview < ActionMailer::Preview
   end
 
   def approved_email
-    Spree::CompanyMailer.approved_email(Spree::Company.active.where.not(registered_by_id: nil).last)
+    # The mailer sends nothing for a company whose founder left or that can't trade.
+    registered = Spree::Company.joins(:memberships).
+                 where("#{Spree::CompanyMembership.table_name}.customer_id = #{Spree::Company.table_name}.registered_by_id")
+
+    Spree::CompanyMailer.approved_email(registered.reorder(id: :desc).find { |company| Spree.company_activation_policy.active?(company) })
   end
 end
