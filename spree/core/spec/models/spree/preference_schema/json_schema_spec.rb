@@ -83,6 +83,13 @@ describe Spree::PreferenceSchema::JsonSchema do
       end
     end
 
+    # Without the column a save reports success and drops the value.
+    it 'have a column to be stored in' do
+      missing = classes.reject { |klass| !(klass < ActiveRecord::Base) || klass.abstract_class? || klass.column_names.include?('preferences') }
+
+      expect(missing).to be_empty
+    end
+
     it 'compile to valid JSON Schema' do
       classes.each do |klass|
         schema = klass.preference_json_schema

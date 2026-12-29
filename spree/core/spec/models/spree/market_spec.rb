@@ -108,6 +108,42 @@ RSpec.describe Spree::Market, type: :model do
     end
   end
 
+  describe 'return window and withdrawal period' do
+    let(:market) { create_market('IT') }
+
+    it 'keeps the saved values' do
+      market.update!(preferred_return_window_days: 7, preferred_withdrawal_period_days: 21)
+
+      saved = described_class.find(market.id)
+      expect(saved.preferred_return_window_days).to eq(7)
+      expect(saved.preferred_withdrawal_period_days).to eq(21)
+    end
+
+    it 'keeps nil, which means no limit and no notice' do
+      market.update!(preferred_return_window_days: nil, preferred_withdrawal_period_days: nil)
+
+      saved = described_class.find(market.id)
+      expect(saved.preferred_return_window_days).to be_nil
+      expect(saved.preferred_withdrawal_period_days).to be_nil
+    end
+
+    context 'when the market was saved before it could store them' do
+      before { market.update_columns(preferences: nil) }
+
+      it 'reads the defaults, and keeps what is saved next' do
+        existing = described_class.find(market.id)
+        expect(existing.preferred_return_window_days).to eq(30)
+        expect(existing.preferred_withdrawal_period_days).to eq(14)
+
+        existing.update!(preferred_return_window_days: nil)
+
+        saved = described_class.find(market.id)
+        expect(saved.preferred_return_window_days).to be_nil
+        expect(saved.preferred_withdrawal_period_days).to eq(14)
+      end
+    end
+  end
+
   describe '#supported_locales_list' do
     it 'ignores blank entries in a comma-separated value' do
       market = build_market('IT', default_locale: 'en', supported_locales: ' , fr, ')
