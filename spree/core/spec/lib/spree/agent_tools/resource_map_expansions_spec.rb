@@ -34,6 +34,16 @@ RSpec.describe Spree::AgentTools::ResourceMap do
     end
   end
 
+  describe '.association_names_of' do
+    it 'lists every association, conditional or not, and no plain attribute' do
+      expect(described_class.association_names_of(widget)).to contain_exactly('parts', 'maker', 'owner')
+    end
+
+    it 'lists nothing without a serializer' do
+      expect(described_class.association_names_of(nil)).to eq([])
+    end
+  end
+
   describe '.nested_serializer' do
     it 'reads the serializer an association is written with' do
       expect(described_class.nested_serializer(widget, 'parts')).to eq(part)

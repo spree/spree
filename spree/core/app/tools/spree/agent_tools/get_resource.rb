@@ -117,7 +117,9 @@ module Spree
           serializer = ResourceMap.nested_serializer(serializer, segment)
           return nil if serializer.nil?
 
-          offered = ResourceMap.expandable_associations_of(serializer)
+          # Below the top level an always-included association can be passed
+          # through as well, such as an item's option_values.
+          offered = (ResourceMap.expandable_associations_of(serializer) + ResourceMap.association_names_of(serializer)).uniq.sort
         end
         nil
       rescue NameError

@@ -18,6 +18,7 @@ RSpec.describe Spree::AgentTools::GetResource do
     allow(Spree::AgentTools::ResourceMap).to receive(:nested_serializer).and_return(nil)
     allow(Spree::AgentTools::ResourceMap).to receive(:nested_serializer).with(entry.serializer_class, 'items').and_return(item_serializer)
     allow(Spree::AgentTools::ResourceMap).to receive(:expandable_associations_of).with(item_serializer).and_return(%w[variant tax_lines])
+    allow(Spree::AgentTools::ResourceMap).to receive(:association_names_of).with(item_serializer).and_return(%w[option_values variant])
   end
 
   def expansions(expand)
@@ -53,7 +54,11 @@ RSpec.describe Spree::AgentTools::GetResource do
   it 'refuses a dotted name whose later segment the association does not offer' do
     _, refusal = expansions(['items.nonexistent'])
 
-    expect(refusal[:error]).to eq('orders cannot expand items.nonexistent (items offers variant and tax_lines).')
+    expect(refusal[:error]).to eq('orders cannot expand items.nonexistent (items offers option_values, tax_lines, and variant).')
+  end
+
+  it 'passes through an association the item always includes' do
+    expect(expansions(['items.option_values'])).to eq([['items.option_values'], nil])
   end
 
   it 'refuses a dotted name with an empty segment' do

@@ -578,6 +578,22 @@ module Spree
           []
         end
 
+        # The keys of every association a serializer declares, expanded on
+        # request or always included. Below the top level an expand can pass
+        # through either: the API forwards nested expands into an association
+        # it writes unconditionally as well.
+        #
+        # @param serializer [Class, nil]
+        # @return [Array<String>]
+        def association_names_of(serializer)
+          Array(serializer&._attributes).filter_map do |key, attribute|
+            attribute = attribute.instance_variable_get(:@body) if attribute.is_a?(Alba::ConditionalAttribute)
+            key.to_s if attribute.is_a?(Alba::Association)
+          end
+        rescue StandardError
+          []
+        end
+
         # The serializer an expanded association is written with, so a dotted
         # expand such as `items.variant` can be checked one level down. Read
         # off the association's declaration. Nil when that cannot be told
