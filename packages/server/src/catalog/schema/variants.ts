@@ -8,7 +8,7 @@ import {
   timestamp,
   varchar,
 } from 'drizzle-orm/pg-core'
-import { metadata, money, prefixedId, softDelete, timestamps } from '../columns'
+import { metadata, money, prefixedId, softDelete, timestamps } from '../../db/columns'
 
 const measure = () => numeric({ precision: 8, scale: 2 })
 

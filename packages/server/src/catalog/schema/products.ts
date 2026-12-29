@@ -9,7 +9,7 @@ import {
   uniqueIndex,
   varchar,
 } from 'drizzle-orm/pg-core'
-import { metadata, prefixedId, softDelete, timestamps } from '../columns'
+import { metadata, prefixedId, softDelete, timestamps } from '../../db/columns'
 
 export const products = snakeCase.table(
   'spree_products',

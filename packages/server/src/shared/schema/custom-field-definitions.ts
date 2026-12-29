@@ -7,7 +7,7 @@ import {
   uniqueIndex,
   varchar,
 } from 'drizzle-orm/pg-core'
-import { prefixedId, timestamps, translationColumns, typeName } from '../columns'
+import { prefixedId, timestamps, translationColumns, typeName } from '../../db/columns'
 
 /** The types of custom field Spree has, with the class each is stored as. */
 export const CUSTOM_FIELD_TYPES = {

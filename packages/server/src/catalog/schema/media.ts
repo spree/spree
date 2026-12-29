@@ -1,6 +1,6 @@
 import { MEDIA_TYPES } from '@spree/core'
 import { index, integer, numeric, snakeCase, text, timestamp, varchar } from 'drizzle-orm/pg-core'
-import { metadata, polymorphicId, prefixedId, typeName } from '../columns'
+import { metadata, polymorphicId, prefixedId, typeName } from '../../db/columns'
 
 /** An image or a video. One without a `viewableId` is in the library, not placed yet. */
 export const media = snakeCase.table(

@@ -1,5 +1,5 @@
 import { index, snakeCase, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
-import { metadata, polymorphicId, prefixedId, timestamps, typeName } from '../columns'
+import { metadata, polymorphicId, prefixedId, timestamps, typeName } from '../../db/columns'
 
 /** The records Spree lets an external reference belong to, with their id prefixes. */
 const RESOURCES = {

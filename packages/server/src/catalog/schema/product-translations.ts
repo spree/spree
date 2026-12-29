@@ -1,5 +1,5 @@
 import { index, snakeCase, text, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
-import { prefixedId, softDelete, translationColumns } from '../columns'
+import { prefixedId, softDelete, translationColumns } from '../../db/columns'
 
 /** A product's text in one language; `products` holds the store's default language. */
 export const productTranslations = snakeCase.table(

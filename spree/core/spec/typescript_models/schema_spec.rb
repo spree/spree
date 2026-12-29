@@ -10,7 +10,7 @@ RSpec.describe TypescriptModels::Schema do
     File.write(path, described_class.new.render) if ENV['UPDATE_TYPESCRIPT_MODELS']
 
     expect(File.read(path)).to eq(described_class.new.render),
-                               'Regenerate it, then update packages/server/src/db to match: ' \
+                               'Regenerate it, then update packages/server/src to match: ' \
                                'UPDATE_TYPESCRIPT_MODELS=1 pnpm test:rspec core spec/typescript_models/schema_spec.rb'
   end
 end

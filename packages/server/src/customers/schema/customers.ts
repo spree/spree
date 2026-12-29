@@ -7,7 +7,7 @@ import {
   uniqueIndex,
   varchar,
 } from 'drizzle-orm/pg-core'
-import { metadata, prefixedId, timestamps } from '../columns'
+import { metadata, prefixedId, timestamps } from '../../db/columns'
 
 /**
  * Spree's customer table. An app that replaced the customer model with

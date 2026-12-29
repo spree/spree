@@ -1,5 +1,5 @@
 import { index, integer, snakeCase, varchar } from 'drizzle-orm/pg-core'
-import { metadata, money, prefixedId, timestamps } from '../columns'
+import { metadata, money, prefixedId, timestamps } from '../../db/columns'
 
 /** A line of a cart or of an order: exactly one of `cartId` and `orderId` is set. */
 export const lineItems = snakeCase.table(

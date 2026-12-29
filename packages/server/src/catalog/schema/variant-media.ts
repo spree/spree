@@ -1,5 +1,5 @@
 import { index, snakeCase, uniqueIndex } from 'drizzle-orm/pg-core'
-import { prefixedId, timestamps } from '../columns'
+import { prefixedId, timestamps } from '../../db/columns'
 
 /** Which of a product's media show a variant. */
 export const variantMedia = snakeCase.table(

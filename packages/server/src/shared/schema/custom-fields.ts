@@ -1,5 +1,11 @@
 import { index, snakeCase, text, uniqueIndex } from 'drizzle-orm/pg-core'
-import { polymorphicId, prefixedId, timestamps, translationColumns, typeName } from '../columns'
+import {
+  polymorphicId,
+  prefixedId,
+  timestamps,
+  translationColumns,
+  typeName,
+} from '../../db/columns'
 import { CUSTOM_FIELD_TYPES, type CustomFieldType } from './custom-field-definitions'
 
 /** The records Spree lets a custom field belong to, with their id prefixes. */

@@ -10,7 +10,7 @@ import {
   uniqueIndex,
   varchar,
 } from 'drizzle-orm/pg-core'
-import { metadata, money, polymorphicId, prefixedId, timestamps, typeName } from '../columns'
+import { metadata, money, polymorphicId, prefixedId, timestamps, typeName } from '../../db/columns'
 
 const ACTOR_PREFIXES = { admin_user: 'adm', api_key: 'key' }
 type Actor = keyof typeof ACTOR_PREFIXES

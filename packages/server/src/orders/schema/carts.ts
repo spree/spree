@@ -1,5 +1,5 @@
 import { boolean, index, integer, snakeCase, text, timestamp, varchar } from 'drizzle-orm/pg-core'
-import { metadata, money, prefixedId, timestamps } from '../columns'
+import { metadata, money, prefixedId, timestamps } from '../../db/columns'
 
 export const carts = snakeCase.table(
   'spree_carts',

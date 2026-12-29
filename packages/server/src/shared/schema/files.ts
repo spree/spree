@@ -1,6 +1,6 @@
 import { and, eq, notLike, sql } from 'drizzle-orm'
 import { bigint, QueryBuilder, snakeCase, timestamp, varchar } from 'drizzle-orm/pg-core'
-import { polymorphicId, prefixedId, typeName } from '../columns'
+import { polymorphicId, prefixedId, typeName } from '../../db/columns'
 
 /**
  * The places a file can have on a record, and who can open it. A place that is
