@@ -37,7 +37,7 @@ const plainCondition = (condition: SQL) =>
   new PgDialect()
     .sqlToQuery(condition.inlineParams())
     .sql.replace(/"\w+"\.|[()"]/g, '')
-    .toLowerCase()
+    .replace(/'[^']*'|[^']+/g, (part) => (part.startsWith("'") ? part : part.toLowerCase()))
 
 /** What a foreign key does on a delete or an update; Rails has no name for the default. */
 const railsAction = (action = 'no action') =>

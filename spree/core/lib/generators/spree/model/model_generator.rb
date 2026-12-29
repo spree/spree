@@ -135,12 +135,26 @@ module Spree
 
         class_names = referenced_class_names(attribute)
         klass = class_names.filter_map(&:safe_constantize).first
-        key_type = klass.columns_hash[klass.primary_key]&.type if klass.try(:table_exists?)
+        key_type = referenced_key_type(klass)
         type = "type: :#{key_type}, " if key_type && key_type != :integer
-        return "#{type}foreign_key: false" if account_class_for(attribute)
+        unless key_type
+          say_status :warning, "Could not read the table of #{class_names.last}. Check the type of #{attribute.name} in the migration.", :yellow
+        end
+        return "#{type}foreign_key: false" if account_class_for(attribute) || account_class?(klass)
 
         table = klass.try(:table_name) || class_names.last.tableize.tr('/', '_')
         "#{type}foreign_key: { to_table: #{table.to_sym.inspect}, on_delete: :cascade }"
+      end
+
+      # Nothing when the table is missing or the database cannot be reached.
+      def referenced_key_type(klass)
+        klass.columns_hash[klass.primary_key]&.type if klass.try(:table_exists?)
+      rescue ActiveRecord::ActiveRecordError
+        nil
+      end
+
+      def account_class?(klass)
+        klass.present? && [Spree.customer_class, Spree.admin_user_class].include?(klass)
       end
 
       # In the order the association looks them up from inside the Spree module.

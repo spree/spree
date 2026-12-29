@@ -141,7 +141,10 @@ module TypescriptModels
     def plain_condition(sql)
       return if sql.nil?
 
-      sql.gsub(/::(character varying|[a-z]+)(\[\])?|[()"]/, '').gsub(/= ANY ARRAY\[(.*?)\]/, 'IN \1').downcase
+      condition = sql.gsub(/::(character varying|[a-z]+)(\[\])?|[()"]/, '').gsub(/= ANY ARRAY\[(.*?)\]/, 'IN \1')
+      raise "Compare the condition `#{sql}` by hand: without its parentheses it is ambiguous" if condition.match?(/ or /i)
+
+      condition.gsub(/'[^']*'|[^']+/) { |part| part.start_with?("'") ? part : part.downcase }
     end
 
     # The constraints the database enforces, not every column that holds an id.

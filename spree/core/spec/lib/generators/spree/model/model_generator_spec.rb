@@ -275,6 +275,19 @@ RSpec.describe Spree::ModelGenerator, type: :generator do
       end
     end
 
+    it 'adds no foreign key to a customer named by a class hint' do
+      result = run_generator(['Note', "buyer:references{#{Spree.customer_class.name.demodulize}}"])
+
+      expect(result[:migration]).to include("t.references :buyer, null: false, foreign_key: false\n")
+    end
+
+    it 'warns when it cannot read the key type of the target' do
+      allow(Spree::Product).to receive(:table_exists?).and_raise(ActiveRecord::ConnectionNotEstablished)
+
+      expect { run_generator(['Note', 'product:references']) }.to output(/Could not read the table of Spree::Product/).to_stdout
+      expect(File.read(Dir[File.join(destination, 'db/migrate/*.rb')].first)).to include('t.references :product, null: false, foreign_key: {')
+    end
+
     it 'adds a deleted_at column + index when --paranoid is set' do
       result = run_generator(['Brand', 'name:string', '--paranoid'])
 
