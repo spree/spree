@@ -6,6 +6,7 @@ sl-SI:
         agent_address_mismatch: Vaša spletna trgovina daje agentom UI drug naslov. Preverite, ali je povezana s to trgovino.
         agent_routes_missing: Vaša spletna trgovina še ne odgovarja agentom UI. Posodobite jo na najnovejšo različico.
         delivery_methods_missing: Dodajte način dostave.
+        policies_blank: Nekateri vaši pravilniki so še prazni.
         policies_missing: Napišite pravilnike trgovine.
         storefront_key_not_server_side: Ključ API vaše spletne trgovine ni strežniški. Ustvarite strežniški ključ in ga nastavite v trgovini.
         storefront_redirects: URL vaše spletne trgovine preusmerja na drug naslov. Shranite naslov, na katerega preusmerja.

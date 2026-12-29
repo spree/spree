@@ -6,6 +6,7 @@ fr:
         agent_address_mismatch: Votre boutique en ligne donne une autre adresse aux agents IA. Vérifiez qu'elle est connectée à cette boutique.
         agent_routes_missing: Votre boutique en ligne ne répond pas encore aux agents IA. Mettez-la à jour vers la dernière version.
         delivery_methods_missing: Ajoutez un mode de livraison.
+        policies_blank: Certaines de vos politiques sont encore vides.
         policies_missing: Rédigez les politiques de votre boutique.
         storefront_key_not_server_side: La clé API de votre boutique en ligne n'est pas une clé côté serveur. Créez une clé côté serveur et faites-la utiliser par la boutique.
         storefront_redirects: L'URL de votre boutique en ligne redirige vers une autre adresse. Enregistrez l'adresse vers laquelle elle redirige.

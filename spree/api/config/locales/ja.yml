@@ -6,6 +6,7 @@ ja:
         agent_address_mismatch: ストアフロントがAIエージェントに別のアドレスを伝えています。このストアに接続されているか確認してください。
         agent_routes_missing: ストアフロントはまだAIエージェントに応答しません。最新バージョンに更新してください。
         delivery_methods_missing: 配送方法を追加してください。
+        policies_blank: まだ内容が書かれていないポリシーがあります。
         policies_missing: ストアポリシーを作成してください。
         storefront_key_not_server_side: ストアフロントのAPIキーはサーバーサイド用ではありません。サーバーサイド用のキーを作成し、ストアフロントで使用してください。
         storefront_redirects: ストアフロントのURLは別のアドレスにリダイレクトされます。リダイレクト先のアドレスを保存してください。

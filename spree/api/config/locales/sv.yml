@@ -7,6 +7,7 @@ sv:
         agent_address_mismatch: Din webbutik ger AI-agenter en annan adress. Kontrollera att den är ansluten till den här butiken.
         agent_routes_missing: Din webbutik svarar inte AI-agenter ännu. Uppdatera den till den senaste versionen.
         delivery_methods_missing: Lägg till en leveransmetod.
+        policies_blank: Några av dina policyer är fortfarande tomma.
         policies_missing: Skriv butikens policyer.
         storefront_key_not_server_side: Din webbutiks API-nyckel är inte en servernyckel. Skapa en servernyckel och byt webbutiken till den.
         storefront_redirects: Din webbutiks URL omdirigerar till en annan adress. Spara adressen den omdirigerar till.

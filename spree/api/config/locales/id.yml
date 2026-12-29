@@ -6,6 +6,7 @@ id:
         agent_address_mismatch: Toko online Anda memberi agen AI alamat lain. Periksa apakah toko online itu terhubung ke toko ini.
         agent_routes_missing: Toko online Anda belum menjawab agen AI. Perbarui ke versi terbaru.
         delivery_methods_missing: Tambahkan metode pengiriman.
+        policies_blank: Beberapa kebijakan Anda masih kosong.
         policies_missing: Tulis kebijakan toko Anda.
         storefront_key_not_server_side: Kunci API toko online Anda bukan kunci sisi server. Buat kunci sisi server dan atur toko online agar memakainya.
         storefront_redirects: URL toko online Anda mengalihkan ke alamat lain. Simpan alamat tujuannya.

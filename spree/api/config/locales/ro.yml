@@ -6,6 +6,7 @@ ro:
         agent_address_mismatch: Magazinul tău online oferă agenților AI o altă adresă. Verifică dacă este conectat la acest magazin.
         agent_routes_missing: Magazinul tău online nu răspunde încă agenților AI. Actualizează-l la cea mai recentă versiune.
         delivery_methods_missing: Adaugă o metodă de livrare.
+        policies_blank: Unele dintre politicile tale sunt încă goale.
         policies_missing: Scrie politicile magazinului.
         storefront_key_not_server_side: Cheia API a magazinului tău online nu este una de server. Creează o cheie de server și setează magazinul să o folosească.
         storefront_redirects: URL-ul magazinului tău online redirecționează către altă adresă. Salvează adresa către care redirecționează.

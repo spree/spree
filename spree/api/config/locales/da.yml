@@ -6,6 +6,7 @@ da:
         agent_address_mismatch: Din webshop giver AI-agenter en anden adresse. Kontrollér, at den er forbundet til denne butik.
         agent_routes_missing: Din webshop svarer endnu ikke AI-agenter. Opdater den til den nyeste version.
         delivery_methods_missing: Tilføj en leveringsmetode.
+        policies_blank: Nogle af dine politikker er stadig tomme.
         policies_missing: Skriv butikkens politikker.
         storefront_key_not_server_side: Din webshops API-nøgle er ikke en servernøgle. Opret en servernøgle, og skift webshoppen til den.
         storefront_redirects: Din webshops URL omdirigerer til en anden adresse. Gem den adresse, den omdirigerer til.

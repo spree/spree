@@ -6,6 +6,7 @@ nb:
         agent_address_mismatch: Nettbutikken din gir KI-agenter en annen adresse. Kontroller at den er koblet til denne butikken.
         agent_routes_missing: Nettbutikken din svarer ikke KI-agenter ennå. Oppdater den til nyeste versjon.
         delivery_methods_missing: Legg til en leveringsmetode.
+        policies_blank: Noen av retningslinjene dine er fortsatt tomme.
         policies_missing: Skriv butikkens retningslinjer.
         storefront_key_not_server_side: API-nøkkelen til nettbutikken din er ikke en servernøkkel. Opprett en servernøkkel og bytt nettbutikken til den.
         storefront_redirects: URL-en til nettbutikken din videresender til en annen adresse. Lagre adressen den videresender til.
