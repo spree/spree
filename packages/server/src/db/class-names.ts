@@ -33,11 +33,16 @@ export function replaceClassName(db: NodePgDatabase, spreeClass: string, classNa
     }
   }
 
+  // Drizzle looks up a column's codecs just before it writes the column's value.
+  let isTypeValue = false
+
   codecs.codecsOf = (column, override) => {
     const all = codecsOf(column, override)
-    if (!isTypeName(column)) return all
+    isTypeValue = isTypeName(column)
+    if (!isTypeValue) return all
 
     const normalizeParam: Codec = (value, ...rest) => {
+      isTypeValue = false
       const wanted = value === spreeClass ? className : value
       return all.normalizeParam ? all.normalizeParam(wanted, ...rest) : wanted
     }
@@ -46,5 +51,9 @@ export function replaceClassName(db: NodePgDatabase, spreeClass: string, classNa
 
   // `inlineParams()` skips the codecs and writes the value into the SQL.
   const escapeString = dialect.escapeString.bind(dialect)
-  dialect.escapeString = (value) => escapeString(value === spreeClass ? className : value)
+  dialect.escapeString = (value) => {
+    const isReplaced = isTypeValue && value === spreeClass
+    isTypeValue = false
+    return escapeString(isReplaced ? className : value)
+  }
 }
