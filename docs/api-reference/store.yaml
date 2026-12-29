@@ -6323,8 +6323,9 @@ paths:
         bearer_auth: []
       description: |
         Registers a company and makes the signed-in customer its first member, with
-        the Admin role. Send the free-form answers from your registration form in
-        `registration`; they are stored on the company. The store's activation policy
+        the Admin role. Send values for the company fields the store defined in
+        `custom_fields`, and any other answers from your registration form in
+        `registration`; both are stored on the company. The store's activation policy
         decides whether the new company may already see its prices and check out. By
         default every company is active immediately. A customer can register one
         company per store. Rate-limited like customer registration.
@@ -6343,6 +6344,9 @@ paths:
             {
               name: 'Nowak Tools sp. z o.o.',
               registration: { vat_number: 'PL1234567890', employees: '50' },
+              // Company fields the store asks for. Each key is the `full_key` of a
+              // definition from `client.customFieldDefinitions.list()`.
+              custom_fields: [{ key: 'profile.industry', value: 'Construction' }],
             },
             { token: '<token>' },
           )
@@ -8689,6 +8693,11 @@ paths:
           const accountFields = await client.customFieldDefinitions.list({
             resource_type_eq: 'customer',
           })
+
+          // The fields to ask for when a customer registers a company.
+          const companyFields = await client.customFieldDefinitions.list({
+            resource_type_eq: 'company',
+          })
       x-spree-sdk-call: client.customFieldDefinitions.list
       parameters:
       - name: x-spree-api-key
@@ -10366,10 +10375,7 @@ paths:
       - Customers
       security:
       - api_key: []
-      description: |
-        Creates a new customer account and returns a JWT token. To register a
-        business and its first member with one form, send the business in `company`:
-        both are created, or neither is.
+      description: Creates a new customer account and returns a JWT token
       x-codeSamples:
       - lang: javascript
         label: Spree SDK
@@ -31234,19 +31240,6 @@ components:
           type: boolean
           description: True makes this the node's default shipping address, false
             gives that up, and leaving it out changes nothing.
-    CompanyRegistrationParams:
-      type: object
-      properties:
-        name:
-          type: string
-          example: Nowak Tools sp. z o.o.
-        registration:
-          type: object
-          additionalProperties: true
-          description: Free-form answers from the merchant's registration form, stored
-            on the company.
-      required:
-      - name
     CompletePaymentSessionParams:
       type: object
       properties:
@@ -31720,6 +31713,14 @@ components:
           additionalProperties: true
           description: Free-form answers from the merchant's registration form, stored
             on the company.
+        custom_fields:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomFieldEntryParams"
+          description: Values for the company fields shoppers fill in, listed by `GET
+            /store/custom_field_definitions?q[resource_type_eq]=company`. Each is
+            checked against its field's rules; an unknown key is refused, and a required
+            field cannot be left out.
       required:
       - name
     RegisterParams:
@@ -31763,13 +31764,6 @@ components:
           type: boolean
           description: Whether the customer ticked the storefront's terms of service
             box. Recorded as their consent.
-        company:
-          allOf:
-          - "$ref": "#/components/schemas/CompanyRegistrationParams"
-          description: A company to register together with the account, for a single
-            business sign-up form. The customer becomes its Admin. If either is refused,
-            neither is created, and the company's errors are listed under `company.`,
-            such as `company.name`.
       required:
       - email
       - password

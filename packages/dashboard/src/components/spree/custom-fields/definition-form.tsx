@@ -41,6 +41,7 @@ import {
 const WRITABLE_HELP_KEYS: Record<string, string> = {
   order: 'help_order',
   line_item: 'help_line_item',
+  company: 'help_company',
 }
 
 interface DefinitionFormFieldsProps {

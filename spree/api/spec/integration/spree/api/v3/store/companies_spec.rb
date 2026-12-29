@@ -96,8 +96,9 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       security [api_key: [], bearer_auth: []]
       description <<~DESC
         Registers a company and makes the signed-in customer its first member, with
-        the Admin role. Send the free-form answers from your registration form in
-        `registration`; they are stored on the company. The store's activation policy
+        the Admin role. Send values for the company fields the store defined in
+        `custom_fields`, and any other answers from your registration form in
+        `registration`; both are stored on the company. The store's activation policy
         decides whether the new company may already see its prices and check out. By
         default every company is active immediately. A customer can register one
         company per store. Rate-limited like customer registration.

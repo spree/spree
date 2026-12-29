@@ -9,8 +9,9 @@ module Spree
     #
     # The `validate` hook is the screening point (domain rules, fraud
     # checks); it fires only here — joining an existing company through
-    # {Spree::CompanyInvitations::Accept} is not founding one. Free-form
-    # registration answers land in `metadata['registration']`. Core
+    # {Spree::CompanyInvitations::Accept} is not founding one. Values for the
+    # company fields the merchant defined are written with the company;
+    # free-form answers land in `metadata['registration']`. Core
     # publishes `company.registered` and sends no mail.
     class Register < Spree::Workflow
       hooks :validate, :after_register
@@ -35,7 +36,10 @@ module Spree
       # @param registration [Hash, nil] free-form registration answers,
       #   stored under `metadata['registration']`
       # @param metadata [Hash, nil]
-      def perform(store:, customer:, name:, registration: nil, metadata: nil)
+      # @param custom_fields [Array<Hash>, nil] values for the company fields
+      #   shoppers fill in, as `[{ key: 'namespace.key', value: }]`. An empty
+      #   list is refused when the store requires one; nil skips the check
+      def perform(store:, customer:, name:, registration: nil, metadata: nil, custom_fields: nil)
         super
 
         step :check_registration_answers
@@ -56,12 +60,8 @@ module Spree
           step :create_membership
         end
 
-        # A registration can run inside the transaction that creates the
-        # founder's account, and nothing may be announced before it commits.
-        ApplicationRecord.current_transaction.after_commit do
-          step :publish_registered
-          run_hooks :after_register
-        end
+        step :publish_registered
+        run_hooks :after_register
         success(company)
       end
 
@@ -105,11 +105,9 @@ module Spree
 
       # Serializes concurrent registrations by the same customer: the second
       # request blocks here until the first commits, and the re-check then
-      # sees its root. The row is locked through a second instance: `lock!`
-      # reloads, which would drop the changes the callbacks of an account
-      # created in the same transaction still have to read.
+      # sees its root.
       def lock_founder
-        customer.class.lock.find(customer.id)
+        customer.lock!
       end
 
       def confirm_sole_founding
@@ -127,6 +125,8 @@ module Spree
           registered_by: customer,
           metadata: company_metadata
         )
+        # Written in the same save as the company, so a refused field leaves no company behind.
+        company.storefront_custom_field_values = custom_fields unless custom_fields.nil?
       end
 
       def company_metadata

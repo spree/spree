@@ -245,7 +245,7 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
   end
 
   describe 'storefront_writable' do
-    it 'is allowed on order, customer and line item fields that shoppers can see' do
+    it 'is allowed on order, customer, line item and company fields that shoppers can see' do
       expect(Spree::CustomFieldDefinition.new(
                namespace: 'custom',
                field_type: 'Spree::CustomFields::ShortText',
@@ -271,6 +271,15 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
                resource_type: 'Spree::LineItem',
                key: 'engraving',
                label: 'Engraving',
+               storefront_writable: true
+             )).to be_valid
+      expect(Spree::CustomFieldDefinition.new(
+               namespace: 'custom',
+               field_type: 'Spree::CustomFields::ShortText',
+               storefront_visible: true,
+               resource_type: 'Spree::Company',
+               key: 'industry',
+               label: 'Industry',
                storefront_writable: true
              )).to be_valid
       expect(described_class.enabled_resource_types).to include(a_hash_including(resource_type: 'line_item', storefront_writable: true))

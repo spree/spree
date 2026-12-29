@@ -185,6 +185,47 @@ RSpec.describe Spree::Api::V3::Store::CompaniesController, type: :controller do
       )
     end
 
+    context 'with custom fields' do
+      let!(:industry) do
+        create_custom_field_definition(
+          resource_type: 'Spree::Company',
+          label: 'Industry',
+          store: store,
+          namespace: 'profile',
+          key: 'industry',
+          storefront_writable: true,
+          validations: { required: true }
+        )
+      end
+
+      it 'writes them with the company' do
+        post :create, params: { name: 'Nowak Tools', custom_fields: [{ key: 'profile.industry', value: 'Construction' }],
+                                expand: 'custom_fields' }, as: :json
+
+        expect(response).to have_http_status(:created)
+        expect(json_response['custom_fields']).to contain_exactly(a_hash_including('key' => 'profile.industry', 'value' => 'Construction'))
+        founded = store.companies.find_by(name: 'Nowak Tools')
+        expect(founded.get_custom_field('profile.industry').value).to eq('Construction')
+        expect(founded.event_payload['custom_fields']).to contain_exactly(a_hash_including('key' => 'profile.industry'))
+      end
+
+      it 'refuses a registration missing a required field, creating no company' do
+        post :create, params: { name: 'Nowak Tools' }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response.dig('error', 'details')).to eq('custom_fields.profile.industry' => ["can't be blank"])
+        expect(store.companies.where(name: 'Nowak Tools')).to be_empty
+      end
+
+      it 'refuses an unknown key, creating no company' do
+        custom_fields = [{ key: 'profile.industry', value: 'Construction' }, { key: 'profile.tier', value: 'gold' }]
+        post :create, params: { name: 'Nowak Tools', custom_fields: custom_fields }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(store.companies.where(name: 'Nowak Tools')).to be_empty
+      end
+    end
+
     it 'refuses a second founding by the same customer' do
       Spree::CompanyMembership.create!(company: company, customer: user)
 

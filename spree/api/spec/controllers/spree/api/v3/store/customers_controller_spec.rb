@@ -89,34 +89,6 @@ RSpec.describe Spree::Api::V3::Store::CustomersController, type: :controller do
       end
     end
 
-    context 'with a company' do
-      it 'registers both and signs the customer in' do
-        post :create, params: valid_params.merge(company: { name: 'Nowak Tools', registration: { vat_number: 'PL123' } }), as: :json
-
-        expect(response).to have_http_status(:created)
-        expect(json_response['token']).to be_present
-        company = store.companies.find_by!(name: 'Nowak Tools')
-        expect(company.registered_by.email).to eq('newuser@example.com')
-        expect(company.metadata['registration']).to eq('vat_number' => 'PL123')
-      end
-
-      [{ name: '' }, {}, 'Nowak Tools'].each do |company|
-        it "refuses #{company.inspect} as a company, creating no account" do
-          expect { post :create, params: valid_params.merge(company: company), as: :json }.not_to change(Spree.customer_class, :count)
-
-          expect(response).to have_http_status(:unprocessable_content)
-          expect(json_response.dig('error', 'details')).to eq('company.name' => ["can't be blank"])
-        end
-      end
-
-      it 'refuses nested registration answers, creating no account' do
-        params = valid_params.merge(company: { name: 'Nowak Tools', registration: { address: { city: 'Warsaw' } } })
-
-        expect { post :create, params: params, as: :json }.not_to change(Spree.customer_class, :count)
-        expect(json_response.dig('error', 'message')).to include('Registration answers')
-      end
-    end
-
     it 'returns a token' do
       post :create, params: valid_params
 

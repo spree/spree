@@ -1025,7 +1025,7 @@ nl:
         custom_field_not_taken_by_product: is geen veld dat %{item} accepteert
         custom_field_not_translatable: "%{label} kan niet worden vertaald: dat kan alleen bij velden met korte tekst, lange tekst en opgemaakte tekst"
         custom_field_regex_mismatch: komt niet overeen met de vereiste notatie
-        custom_field_resource_not_storefront_writable: is alleen beschikbaar voor velden van bestellingen, klanten en bestelregels
+        custom_field_resource_not_storefront_writable: is alleen beschikbaar voor velden van bestellingen, klanten, bestelregels en bedrijven
         custom_field_single_choice_only: staat maar één keuze toe
         custom_field_sortable_single_choice_only: wordt niet ondersteund voor een keuzeveld dat meerdere waarden toestaat
         custom_field_too_long: is te lang (maximaal %{bound} tekens)

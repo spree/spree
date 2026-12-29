@@ -465,32 +465,24 @@ curl -X POST 'https://api.mystore.com/api/v3/store/companies' \
 
 </CodeGroup>
 
-### One form for the account and the company
-
-A business that is new to your store has no customer account yet. Send the company with the sign-up, and your storefront needs only one form and one request:
-
-```typescript Store SDK
-const { token, user } = await client.customers.create({
-  email: 'anna@nowaktools.example',
-  password: 'a-strong-password',
-  first_name: 'Anna',
-  last_name: 'Nowak',
-  company: {
-    name: 'Nowak Tools sp. z o.o.',
-    registration: { vat_number: 'PL1234567890' },
-  },
-})
-```
-
-Either both are created or neither is, so the customer can correct a refused form and send it again. An error on the company's own fields is listed under `company.`, such as `company.name`.
-
-### Registration answers
+A business that is new to your store needs a customer account first. You can still show one form: create the account with [`client.customers.create`](/developer/core-concepts/customers#registration), then register the company with the `token` it returns. If the company is refused, the customer is already signed in, so keep the form open and send only the company again.
 
 `registration` holds the answers from your own registration form. They are stored in the company's metadata for staff to review. You can send up to 50 answers with names of up to 100 characters. Each value is text of up to 1,000 characters, a number, `true`, `false` or `null`.
 
+For answers your team should see as labelled fields, define [custom fields](/developer/core-concepts/custom-fields#fields-shoppers-fill-in) on companies that customers fill in, and send their values in `custom_fields`:
+
+```typescript Store SDK
+const company = await client.companies.create({
+  name: 'Nowak Tools sp. z o.o.',
+  custom_fields: [{ key: 'profile.industry', value: 'Construction' }],
+})
+```
+
+Each value is checked against its field's rules, and leaving out a required field refuses the registration. After that, only staff can change these values.
+
 A customer can register one company per store, and only if they aren't already a member of one. Being a member of a division alone doesn't stop them. Staff can create more.
 
-Registering publishes a `company.registered` event, with the customer's ID (`customer_id`) and the answers (`registration`) in its metadata. Spree sends no email about it. The company also records who registered it: the Admin API returns their ID as `registered_by_id`, which is `null` for a company staff created.
+Registering publishes a `company.registered` event, with the customer's ID (`customer_id`) and the answers (`registration`) in its metadata. The event's `data` carries the company's storefront-visible custom fields. Spree sends no email about it. The company also records who registered it: the Admin API returns their ID as `registered_by_id`, which is `null` for a company staff created.
 
 To refuse some registrations, such as those from a blocked email domain, use the `companies.register.validate` [workflow](/developer/customization/workflows) hook. It doesn't run when someone joins a company through an invitation.
 

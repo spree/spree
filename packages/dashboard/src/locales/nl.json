@@ -1793,6 +1793,7 @@
           "label": "Zichtbaar in storefront"
         },
         "storefront_writable": {
+          "help_company": "Gevraagd wanneer een klant een bedrijf registreert. Vereist dat het veld zichtbaar is in de storefront.",
           "help_customer": "Gevraagd bij registratie en in het account van de klant. Vereist dat het veld zichtbaar is in de storefront.",
           "help_order": "Gevraagd bij het afrekenen en bewaard bij de bestelling. Vereist dat het veld zichtbaar is in de storefront.",
           "label": "Klanten vullen dit in",

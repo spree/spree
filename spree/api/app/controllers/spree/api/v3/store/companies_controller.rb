@@ -8,8 +8,6 @@ module Spree
         # of their company role, through the storefront access policy
         # (docs/plans/6.2-company-member-roles.md).
         class CompaniesController < ResourceController
-          include Spree::Api::V3::Store::CompanyRegistration
-
           prepend_before_action :require_authentication!
           rate_limit to: Spree::Api::Config[:rate_limit_register],
                      within: Spree::Api::Config[:rate_limit_window].seconds,
@@ -20,7 +18,13 @@ module Spree
           rate_limit_per_server_key 'register', only: :create
 
           request_params 'RegisterCompanyParams', action: :create do |body|
-            body.include_attributes Spree::Api::V3::Store::CompanyRegistrationRequestSchema
+            body.attribute :name, :string, required: true, example: 'Nowak Tools sp. z o.o.'
+            body.attribute :registration, :hash,
+                           description: "Free-form answers from the merchant's registration form, stored on the company."
+            body.attribute :custom_fields, :array, of: Spree::Api::V3::Store::CustomFieldValueRequestSchema, description: <<~TEXT.squish
+              Values for the company fields shoppers fill in, listed by `GET /store/custom_field_definitions?q[resource_type_eq]=company`.
+              Each is checked against its field's rules; an unknown key is refused, and a required field cannot be left out.
+            TEXT
           end
 
           request_params 'UpdateCompanyParams', action: :update do |body|
@@ -59,7 +63,24 @@ module Spree
           end
 
           def create_workflow_arguments
-            { store: current_store, customer: current_user, **company_registration(params) }
+            {
+              store: current_store,
+              customer: current_user,
+              name: permitted_params[:name],
+              registration: registration_answers,
+              # Always a list, so a registration that names no fields is still
+              # refused when the store requires one.
+              custom_fields: permitted_params[:custom_fields] || []
+            }
+          end
+
+          # The declared :hash type shapes the generated schema and the
+          # permitted list; it does not stop a caller sending a scalar or an
+          # array under the key, and this path reads the raw params. Anything
+          # else passes through for the workflow to refuse.
+          def registration_answers
+            value = params[:registration]
+            value.is_a?(ActionController::Parameters) ? value.to_unsafe_h : value
           end
 
           def serializer_class

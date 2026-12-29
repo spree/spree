@@ -10,7 +10,8 @@ module Spree
                                                      'endpoint; extensions may register more.'],
                    storefront_visible: :boolean,
                    storefront_writable: [:boolean, comment: 'Shoppers fill the field in: an order field at checkout, a customer field ' \
-                                                            'at registration and from their account.'],
+                                                            'at registration and from their account, a company field ' \
+                                                            'when they register the company.'],
                    searchable: :boolean,
                    sortable: :boolean,
                    collection_condition: :boolean,

@@ -3,9 +3,10 @@ module Spree
     module V3
       module Store
         # The custom fields a shopper fills in: an order's at checkout, a
-        # customer's at registration and from their account. Storefronts render
-        # their forms from this list, with each field's type, label and rules.
-        # Filter it with `q[resource_type_eq]=order` or `customer`.
+        # customer's at registration and from their account, a company's when it
+        # is registered. Storefronts render their forms from this list, with each
+        # field's type, label and rules. Filter it with
+        # `q[resource_type_eq]=order`, `customer` or `company`.
         class CustomFieldDefinitionsController < Store::ResourceController
           include Spree::Api::V3::HttpCaching
 

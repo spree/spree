@@ -750,6 +750,11 @@ export class StoreClient {
      * const accountFields = await client.customFieldDefinitions.list({
      *   resource_type_eq: 'customer',
      * })
+     *
+     * // The fields to ask for when a customer registers a company.
+     * const companyFields = await client.customFieldDefinitions.list({
+     *   resource_type_eq: 'company',
+     * })
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/store-api/custom-fields/list-the-custom-fields-shoppers-fill-in | API reference}
      */
@@ -2622,6 +2627,9 @@ export class StoreClient {
      *   {
      *     name: 'Nowak Tools sp. z o.o.',
      *     registration: { vat_number: 'PL1234567890', employees: '50' },
+     *     // Company fields the store asks for. Each key is the `full_key` of a
+     *     // definition from `client.customFieldDefinitions.list()`.
+     *     custom_fields: [{ key: 'profile.industry', value: 'Construction' }],
      *   },
      *   { token: '<token>' },
      * )

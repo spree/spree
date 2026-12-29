@@ -75,7 +75,7 @@ A definition's `field_type` and `resource_type` are fixed once it is created. An
 
 New definitions are admin-only: `storefront_visible` defaults to `false`, so send `true` for a field shoppers should see.
 
-Order, customer and line item fields can also be `storefront_writable`: shoppers fill them in through the Store API, an order field at checkout, a customer field at registration and from their account, and a line item field when they add a product to the cart. A writable field must also be `storefront_visible`. See [Fields shoppers fill in](#fields-shoppers-fill-in).
+Order, customer, line item and company fields can also be `storefront_writable`: shoppers fill them in through the Store API, an order field at checkout, a customer field at registration and from their account, a line item field when they add a product to the cart, and a company field when they register the company. A writable field must also be `storefront_visible`. See [Fields shoppers fill in](#fields-shoppers-fill-in).
 
 <Warning>
 `storefront_visible: false` genuinely withholds the field from the Store API — it is not hidden in the response, it is absent. Treat it as the boundary between what a customer may read and what only staff may.
@@ -270,6 +270,7 @@ A delivery date, a gift message or a customer's date of birth is input the shopp
 
 - **Order fields** are written on the cart during checkout. Completing checkout copies them to the order, and on a marketplace to every seller's order, where sellers read them.
 - **Customer fields** are written at registration and from the customer's account.
+- **Company fields** are written when a customer [registers a company](/developer/core-concepts/companies#registering-a-company). After that, only staff can change them.
 
 <CodeGroup>
 
@@ -307,7 +308,7 @@ A storefront renders its form from the list of writable fields, which carries ea
 
 ```typescript Store SDK
 const { data: fields } = await client.customFieldDefinitions.list({
-  resource_type_eq: 'order', // or 'customer' for registration and the account
+  resource_type_eq: 'order', // 'customer' for registration and the account, 'company' to register a company
 })
 ```
 
@@ -318,7 +319,7 @@ curl 'https://api.mystore.com/api/v3/store/custom_field_definitions?q[resource_t
 
 </CodeGroup>
 
-Values are written by each field's `full_key`, in `custom_fields` on the cart, the registration or the account update:
+Values are written by each field's `full_key`, in `custom_fields` on the cart, the registration, the account update or the company registration:
 
 <CodeGroup>
 
@@ -347,6 +348,7 @@ curl -X PATCH 'https://api.mystore.com/api/v3/store/carts/cart_xxx' \
 
 - A required order field the cart has no value for is a checkout requirement, with the code `custom_field_required` and the field's `full_key` as `field`. Checkout cannot complete until it is filled in. Orders that staff key in are not held up by it.
 - A registration that leaves out a required customer field is refused with `422`, and no account is created. An account update cannot blank one.
+- A company registration that leaves out a required company field is refused with `422`, and no company is created.
 
 Staff and Admin API writes treat `required` as advisory, as everywhere else.
 

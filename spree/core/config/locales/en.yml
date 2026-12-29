@@ -1050,7 +1050,7 @@ en:
         custom_field_not_taken_by_product: is not a field %{item} takes
         custom_field_not_translatable: "%{label} cannot be translated: only short text, long text and rich text fields are"
         custom_field_regex_mismatch: does not match the required format
-        custom_field_resource_not_storefront_writable: is available only for order, customer and line item fields
+        custom_field_resource_not_storefront_writable: is available only for order, customer, line item and company fields
         custom_field_single_choice_only: allows only one choice
         custom_field_sortable_single_choice_only: is not supported for a choice field that allows several values
         custom_field_too_long: is too long (maximum is %{bound} characters)

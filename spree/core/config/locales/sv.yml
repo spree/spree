@@ -1039,7 +1039,7 @@ sv:
         custom_field_not_taken_by_product: är inte ett fält som gäller för %{item}
         custom_field_not_translatable: "%{label} kan inte översättas: endast fält för kort text, lång text och formaterad text kan översättas"
         custom_field_regex_mismatch: matchar inte det format som krävs
-        custom_field_resource_not_storefront_writable: är endast tillgängligt för fält på ordrar, kunder och orderrader
+        custom_field_resource_not_storefront_writable: är endast tillgängligt för fält på ordrar, kunder, orderrader och företag
         custom_field_single_choice_only: tillåter bara ett val
         custom_field_sortable_single_choice_only: stöds inte för ett valfält som tillåter flera värden
         custom_field_too_long: är för långt (högst %{bound} tecken)

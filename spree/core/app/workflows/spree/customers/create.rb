@@ -49,18 +49,13 @@ module Spree
       # @param terms_of_service [Boolean, nil] whether the person ticked the
       #   storefront's terms box. Only a true value records a terms consent
       #   row — absent means "not asked", which is not agreement
-      # @param company [Hash, nil] a company to register with the account, as
-      #   Spree::Companies::Register arguments (`name:`, `registration:`). The
-      #   new customer becomes its Admin; a refused company leaves no account,
-      #   and its errors read `company.name`. Its `validate` hook runs inside
-      #   this workflow's transaction
       # @param created_by [Object, nil] the staff actor; nil for storefront
       #   self-registration
       def perform(store:, email: nil, password: nil, password_confirmation: nil,
                   first_name: nil, last_name: nil, phone: nil,
                   accepts_email_marketing: nil, metadata: nil, custom_fields: nil,
                   order: nil, password_required: nil, created_by: nil,
-                  terms_of_service: nil, ip_address: nil, user_agent: nil, company: nil)
+                  terms_of_service: nil, ip_address: nil, user_agent: nil)
         super
 
         step :adopt_existing_customer
@@ -75,7 +70,6 @@ module Spree
           step :create_customer
           step :link_order
           step :record_consent
-          step :register_company
         end
 
         step :link_newsletter_subscriber
@@ -142,25 +136,6 @@ module Spree
         # 'account' in the other, for the same instant.
         customer.consent_source = consent_source
         failure(customer) unless customer.save
-      end
-
-      def register_company
-        return if company.nil?
-
-        result = Spree.company_register_workflow.call(store: store, customer: customer, **company)
-        reject_company!(result.error.value) if result.failure?
-      end
-
-      # The account's own fields share this response, so the company's are
-      # named under `company.`.
-      def reject_company!(company_errors)
-        reject!(company_errors.to_s, customer) unless company_errors.is_a?(ActiveModel::Errors)
-
-        company_errors.each do |error|
-          attribute = error.attribute == :base ? :base : :"company.#{error.attribute}"
-          errors.add(attribute, error.raw_type, message: error.message)
-        end
-        failure(customer, errors)
       end
 
       # Records what the person actually agreed to.

@@ -26,6 +26,7 @@ module Spree
     publishes_lifecycle_events
     # Registered from the storefront rather than created by staff.
     publishes_event :registered
+    self.event_payload_expands = %w[custom_fields]
 
     KINDS = %w[company division].freeze
     MAX_DEPTH = 5
