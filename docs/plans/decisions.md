@@ -1,3 +1,17 @@
+## 2026-12-29: Customers can register a company only where the merchant turned it on
+
+**Context:** `POST /store/companies` let any signed-in customer register a company, and no setting turned it off. Most Spree stores sell to consumers. The storefront is getting a "Register your company" prompt, which must not appear in those stores.
+
+**Decision:** A store setting `company_registration`, off by default, decides whether customers can register a company. The Store API returns it on the store; `auto_approve_companies` stays out of it. While it is off, `Companies::Register` refuses with `company_registration_disabled`, answered as 403. Staff creating a company and people accepting an invitation are not affected.
+
+**Why:** Whether a store sells to businesses is the merchant's decision, so it is a setting and not an environment variable of the storefront. The workflow is the one path a customer founds a company through, and already reads `auto_approve_companies`, so a host app calling it from its own endpoint follows the setting too. 403 says the store does not offer this, as `channel_inactive` does; a 422 would tell a client to correct what it sent.
+
+**Rejected:** One setting with three values (closed, reviewed, automatic): two of them would change what `auto_approve_companies`, already in the API, means. Checking only in the controller, which leaves the workflow open to other callers. Hiding the prompt in the storefront alone, which leaves the endpoint open.
+
+**Consequences:** Amends the entry of 2026-12-26 that opened registration to any signed-in customer: that now holds only where the setting is on. Registration is unreleased, so no upgrade step is needed. On a `company_required` channel, `company_required` no longer implies that a buyer can register: a storefront reads the setting before it offers that.
+
+**Plans amended:** `6.2-b2b-company-self-registration.md`.
+
 ## 2026-12-29: A registered company waits for approval by default, and Spree emails both sides
 
 **Context:** The entry "Company status and basic approval are open source" of the same day left `auto_approve_companies` on by default and sent no mail. Any signed-in customer could register a company and see prices on a `company_required` channel until the merchant found the setting. A merchant who turned it off learned of a waiting company only by looking at the list, and the buyer never heard they were approved.

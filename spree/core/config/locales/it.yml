@@ -517,6 +517,7 @@ it:
     company_member_tree_changed: L'azienda è stata spostata durante il salvataggio di questa modifica. Riprovi.
     company_registration:
       already_registered: Ha già registrato un'azienda in questo negozio
+      disabled: Questo negozio non accetta registrazioni di aziende
       invalid_registration: Le risposte di registrazione possono avere al massimo %{count} campi con testo fino a %{length} caratteri, numeri o valori sì/no
     company_role_cannot_be_deleted: Questo ruolo è ancora assegnato a membri o inviti e non può essere eliminato
     company_role_name_cannot_be_changed: non può essere modificato per i ruoli Amministratore e Acquirente presenti in ogni azienda

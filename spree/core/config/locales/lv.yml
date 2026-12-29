@@ -457,6 +457,7 @@ lv:
     company_member_tree_changed: Uzņēmums tika pārvietots, kamēr šīs izmaiņas tika saglabātas. Mēģiniet vēlreiz.
     company_registration:
       already_registered: Jūs jau esat reģistrējis uzņēmumu šajā veikalā
+      disabled: Šis veikals nepieņem uzņēmumu reģistrācijas
       invalid_registration: Reģistrācijas atbildēs drīkst būt ne vairāk kā %{count} lauki ar tekstu līdz %{length} rakstzīmēm, skaitļiem vai jā/nē vērtībām
     company_role_cannot_be_deleted: Šī loma joprojām ir piešķirta dalībniekiem vai ielūgumiem, un to nevar dzēst
     company_role_name_cannot_be_changed: nevar mainīt lomām Administrators un Pircējs, kas ir katram uzņēmumam

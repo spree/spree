@@ -878,6 +878,7 @@ nl:
     company_member_tree_changed: Het bedrijf is verplaatst terwijl deze wijziging werd opgeslagen. Probeer het opnieuw.
     company_registration:
       already_registered: U hebt al een bedrijf geregistreerd in deze winkel
+      disabled: Deze winkel accepteert geen bedrijfsregistraties
       invalid_registration: Registratieantwoorden mogen maximaal %{count} velden bevatten met tekst van maximaal %{length} tekens, getallen of ja/nee-waarden
     company_role_cannot_be_deleted: Deze rol is nog in gebruik bij leden of uitnodigingen en kan niet worden verwijderd
     company_role_name_cannot_be_changed: kan niet worden gewijzigd voor de rollen Beheerder en Koper die elk bedrijf heeft

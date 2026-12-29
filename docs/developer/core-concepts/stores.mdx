@@ -43,6 +43,7 @@ erDiagram
 | `logo_url` | URL to the store's logo |
 | `facebook`, `twitter`, `instagram` | Social media links |
 | `storefront_access` | Store-wide default for [storefront access gating](/developer/core-concepts/channels#storefront-access-gating) (`public`, `prices_hidden`, `login_required`, `company_required`). Each channel can override it |
+| `company_registration` | Whether customers can [register a company](/developer/core-concepts/companies#registering-a-company) on the storefront. Off by default. Also returned by the Store API |
 | `auto_approve_companies` | Whether a [company a customer registers](/developer/core-concepts/companies#company-status-and-approval) is active right away. Off by default, so it waits for your team's approval |
 | `guest_checkout` | Store-wide default for whether orders can be placed without an account. Each channel can override it |
 

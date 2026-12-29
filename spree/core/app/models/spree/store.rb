@@ -150,6 +150,9 @@ module Spree
     preference :guest_checkout, :boolean, default: true
     # Store-level fallback for the channel-owned `storefront_access` posture.
     preference :storefront_access, :string, default: 'public', choices: -> { Spree::Channel::Gating::STOREFRONT_ACCESS }
+    # Whether customers may register a company on the storefront. Off by
+    # default: most stores sell to consumers.
+    preference :company_registration, :boolean, default: false
     # Whether a company a customer registers on the storefront may trade right
     # away. When off it waits as +pending+ until staff approve it.
     preference :auto_approve_companies, :boolean, default: false
@@ -234,7 +237,7 @@ module Spree
 
     # The settings the API reads and writes under their plain names.
     exposes_preferences :admin_locale, :timezone, :storefront_url, :weight_unit, :unit_system, :storefront_access, :guest_checkout,
-                        :auto_approve_companies,
+                        :company_registration, :auto_approve_companies,
                         :always_include_confirm_step, :company_field_enabled, :address_requires_company,
                         :address_requires_phone, :capture_method, :track_inventory_levels, :stock_reservations_enabled,
                         :low_stock_threshold, :tax_using_ship_address, :track_price_history,

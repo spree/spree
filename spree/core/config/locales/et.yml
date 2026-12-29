@@ -422,6 +422,7 @@ et:
     company_member_tree_changed: Ettevõte teisaldati selle muudatuse salvestamise ajal. Proovige uuesti.
     company_registration:
       already_registered: Olete selles poes juba ettevõtte registreerinud
+      disabled: See pood ei võta vastu ettevõtete registreerimisi
       invalid_registration: Registreerimisvastustes võib olla kuni %{count} välja, mille väärtus on kuni %{length} märgi pikkune tekst, arv või jah/ei
     company_role_cannot_be_deleted: See roll on endiselt liikmetel või kutsetel ja seda ei saa kustutada
     company_role_name_cannot_be_changed: ei saa muuta rollidel Administraator ja Ostja, mis on igal ettevõttel

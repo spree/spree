@@ -362,6 +362,7 @@ pt-BR:
     company_member_tree_changed: A empresa foi movida enquanto esta alteração era salva. Tente novamente.
     company_registration:
       already_registered: Você já registrou uma empresa nesta loja
+      disabled: Esta loja não aceita cadastros de empresas
       invalid_registration: As respostas do cadastro devem ter no máximo %{count} campos com texto de até %{length} caracteres, números ou valores sim/não
     company_role_cannot_be_deleted: Esta função ainda está atribuída a membros ou convites e não pode ser excluída
     company_role_name_cannot_be_changed: não pode ser alterado nas funções Administrador e Comprador que toda empresa tem

@@ -500,6 +500,7 @@ ar:
     company_member_tree_changed: نُقلت الشركة أثناء حفظ هذا التغيير. حاول مرة أخرى.
     company_registration:
       already_registered: لقد سجّلت شركة بالفعل في هذا المتجر
+      disabled: هذا المتجر لا يقبل تسجيل الشركات
       invalid_registration: يجب ألا تتجاوز إجابات التسجيل %{count} حقلاً، وتكون كل إجابة نصًا لا يزيد على %{length} حرف أو رقمًا أو نعم/لا
     company_role_cannot_be_deleted: لا يزال هذا الدور مستخدمًا لدى أعضاء أو دعوات ولا يمكن حذفه
     company_role_name_cannot_be_changed: لا يمكن تغييره لدوري المسؤول والمشتري الموجودين في كل شركة

@@ -450,6 +450,7 @@ ca:
     company_member_tree_changed: L'empresa s'ha mogut mentre es desava aquest canvi. Torneu-ho a provar.
     company_registration:
       already_registered: Ja heu registrat una empresa en aquesta botiga
+      disabled: Aquesta botiga no accepta registres d'empreses
       invalid_registration: Les respostes del registre han de tenir com a màxim %{count} camps amb text de fins a %{length} caràcters, números o valors sí/no
     company_role_cannot_be_deleted: Aquest rol encara el tenen membres o invitacions i no es pot suprimir
     company_role_name_cannot_be_changed: no es pot canviar en els rols Administrador i Comprador que té cada empresa

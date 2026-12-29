@@ -479,6 +479,7 @@ id:
     company_member_tree_changed: Perusahaan dipindahkan saat perubahan ini disimpan. Coba lagi.
     company_registration:
       already_registered: Anda sudah mendaftarkan perusahaan di toko ini
+      disabled: Toko ini tidak menerima pendaftaran perusahaan
       invalid_registration: Jawaban pendaftaran paling banyak %{count} kolom berisi teks hingga %{length} karakter, angka, atau nilai ya/tidak
     company_role_cannot_be_deleted: Peran ini masih dimiliki anggota atau undangan dan tidak dapat dihapus
     company_role_name_cannot_be_changed: tidak dapat diubah pada peran Admin dan Pembeli yang dimiliki setiap perusahaan

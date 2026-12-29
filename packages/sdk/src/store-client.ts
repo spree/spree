@@ -604,7 +604,8 @@ export class StoreClient {
     /**
      * Get the current store's name and default SEO metadata (`seo_title`,
      * `meta_description`) in the request locale. A field without a
-     * translation falls back to the store's default locale.
+     * translation falls back to the store's default locale. It also says
+     * whether customers can register a company (`company_registration`).
      *
      * @example
      * ```ts
@@ -2621,6 +2622,9 @@ export class StoreClient {
      * Registers a company and makes the signed-in customer its first member,
      * with the Admin role. Send the answers from your registration form in
      * `registration`. A customer can register one company per store.
+     *
+     * Fails with the code `company_registration_disabled` unless the store
+     * takes registrations: check `company_registration` from `store.get()`.
      *
      * @example
      * ```ts

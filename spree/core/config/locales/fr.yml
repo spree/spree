@@ -518,6 +518,7 @@ fr:
     company_member_tree_changed: L'entreprise a été déplacée pendant l'enregistrement de cette modification. Réessayez.
     company_registration:
       already_registered: Vous avez déjà enregistré une entreprise dans cette boutique
+      disabled: Cette boutique n'accepte pas l'enregistrement d'entreprises
       invalid_registration: Les réponses d'inscription doivent comporter au maximum %{count} champs contenant du texte de %{length} caractères au plus, des nombres ou des valeurs oui/non
     company_role_cannot_be_deleted: Ce rôle est encore attribué à des membres ou à des invitations et ne peut pas être supprimé
     company_role_name_cannot_be_changed: ne peut pas être modifié pour les rôles Administrateur et Acheteur, présents dans chaque entreprise

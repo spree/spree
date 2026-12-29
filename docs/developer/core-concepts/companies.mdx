@@ -470,7 +470,45 @@ Payment terms and net invoicing, quotes, and a packaged buyer portal are on the 
 
 ## Registering a company
 
-Staff don't have to create every company. Any signed-in customer can register one from the storefront, and becomes its first member with the Admin role. It waits for [your team's approval](#company-status-and-approval), unless you let companies in automatically:
+Staff don't have to create every company. Customers can register one from the storefront too, once you allow it. Registration is off by default, because most stores sell to consumers. Turn on `company_registration` on the store, or **Settings → Storefront & checkout → Company registration** in the dashboard:
+
+<CodeGroup>
+
+```typescript Admin SDK
+await adminClient.store.update({ company_registration: true })
+```
+
+```bash cURL
+curl -X PATCH 'https://api.mystore.com/api/v3/admin/store' \
+  -H 'X-Spree-API-Key: sk_xxx' \
+  -H 'Content-Type: application/json' \
+  -d '{"company_registration": true}'
+```
+
+</CodeGroup>
+
+The Store API returns the setting, so a storefront offers registration only in stores that take it:
+
+<CodeGroup>
+
+```typescript Store SDK
+const store = await client.store.get()
+
+if (store.company_registration) {
+  // Show "Register your company"
+}
+```
+
+```bash cURL
+curl 'https://api.mystore.com/api/v3/store/store' \
+  -H 'X-Spree-API-Key: pk_xxx'
+```
+
+</CodeGroup>
+
+While it is off, registering is refused with `403` and the code `company_registration_disabled`. Companies your team creates and [invitations](#adding-people) to an existing company work either way.
+
+A signed-in customer who registers a company becomes its first member with the Admin role. The company waits for [your team's approval](#company-status-and-approval), unless you let companies in automatically:
 
 <CodeGroup>
 
@@ -569,10 +607,10 @@ A status never affects two things:
 
 ### Showing the right message
 
-Pair approval with the [`company_required` storefront access](/developer/core-concepts/channels#storefront-access-gating) for a trade store: anyone browses the range, and only buyers for an active company see prices and check out. Hidden prices come with a `pricing_access` code. It is `approval_pending` while a company the customer buys for is waiting, and `company_required` when they have no company, or theirs was denied, suspended or closed. Read the company's `status` to tell those apart.
+Pair approval with the [`company_required` storefront access](/developer/core-concepts/channels#storefront-access-gating) for a trade store: anyone browses the range, and only buyers for an active company see prices and check out. Hidden prices come with a `pricing_access` code. It is `approval_pending` while a company the customer buys for is waiting, and `company_required` when they have no company, or theirs was denied, suspended or closed. Offer to register one only when the store's `company_registration` is on. Read the company's `status` to tell those apart.
 
 <Warning>
-  If you turn on `auto_approve_companies`, any signed-in customer can [register a company](#registering-a-company) and then see prices on a `company_required` channel. Leave it off to show prices only to businesses you have approved.
+  If you turn on both `company_registration` and `auto_approve_companies`, any signed-in customer can [register a company](#registering-a-company) and then see prices on a `company_required` channel. Leave automatic approval off to show prices only to businesses you have approved.
 </Warning>
 
 ### Using your own rules

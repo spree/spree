@@ -901,6 +901,7 @@ en:
     company_member_tree_changed: The company was moved while this change was saved. Try again.
     company_registration:
       already_registered: You have already registered a company on this store
+      disabled: This store does not accept company registrations
       invalid_registration: Registration answers must be at most %{count} fields of text up to %{length} characters, numbers or yes/no values
     company_role_cannot_be_deleted: This role is still held by members or invitations and cannot be deleted
     company_role_name_cannot_be_changed: cannot be changed on the Admin and Buyer roles every company has

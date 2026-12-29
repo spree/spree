@@ -37,6 +37,9 @@ module Spree
               description: "The storefront's public URL, the base for links in customer emails. Saving it also completes the storefront setup task."
             body.attribute :guest_checkout, :boolean,
               description: 'The store-wide default for guest checkout. Channels fall back to it.'
+            body.attribute :company_registration, :boolean,
+                           description: 'Whether customers can register a company on the storefront. Off by default. Companies staff ' \
+                                        'create and company invitations work either way.'
             body.attribute :auto_approve_companies, :boolean,
                            description: 'Whether a company a customer registers is active right away. When false, the default, it stays ' \
                                         '`pending`, with no prices or orders of its own, until staff approve it.'

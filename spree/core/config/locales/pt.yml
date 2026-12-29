@@ -400,6 +400,7 @@ pt:
     company_member_tree_changed: A empresa foi movida enquanto esta alteração era guardada. Tente novamente.
     company_registration:
       already_registered: Já registou uma empresa nesta loja
+      disabled: Esta loja não aceita registos de empresas
       invalid_registration: As respostas do registo devem ter no máximo %{count} campos com texto até %{length} caracteres, números ou valores sim/não
     company_role_cannot_be_deleted: Esta função ainda está atribuída a membros ou convites e não pode ser eliminada
     company_role_name_cannot_be_changed: não pode ser alterado nas funções Administrador e Comprador que todas as empresas têm

@@ -3,7 +3,8 @@ module Spree
     # Founds a company from the storefront
     # (docs/plans/6.2-b2b-company-self-registration.md): a signed-in customer
     # creates a root company and becomes its first member, holding its Admin
-    # role. The company waits as +pending+ for staff, or is active at once when
+    # role. Refused unless the store turned +company_registration+ on. The
+    # company waits as +pending+ for staff, or is active at once when
     # the store turned +auto_approve_companies+ on.
     #
     # The `validate` hook is the screening point (domain rules, fraud
@@ -41,6 +42,7 @@ module Spree
       def perform(store:, customer:, name:, registration: nil, metadata: nil, custom_fields: nil)
         super
 
+        step :ensure_registration_open
         step :check_registration_answers
         step :ensure_no_existing_root
         step :build_company
@@ -65,6 +67,12 @@ module Spree
       end
 
       private
+
+      def ensure_registration_open
+        return if store.preferred_company_registration
+
+        reject!(:company_registration_disabled, message: I18n.t('spree.company_registration.disabled'))
+      end
 
       def check_registration_answers
         return if registration.blank?

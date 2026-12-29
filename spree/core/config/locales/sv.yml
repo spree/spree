@@ -892,6 +892,7 @@ sv:
     company_member_tree_changed: Företaget flyttades medan ändringen sparades. Försök igen.
     company_registration:
       already_registered: Du har redan registrerat ett företag i den här butiken
+      disabled: Den här butiken tar inte emot företagsregistreringar
       invalid_registration: Registreringssvaren får innehålla högst %{count} fält med text på högst %{length} tecken, tal eller ja/nej-värden
     company_role_cannot_be_deleted: Den här rollen används fortfarande av medlemmar eller inbjudningar och kan inte tas bort
     company_role_name_cannot_be_changed: kan inte ändras för rollerna Administratör och Köpare som varje företag har
