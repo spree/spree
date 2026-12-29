@@ -258,6 +258,9 @@ function CompanyBody({ company }: { company: Company }) {
               <CircleAlertIcon />
               <AlertDescription>
                 {t('admin.companies.awaiting_email_confirmation')}
+                {canEdit &&
+                  status === 'pending' &&
+                  ` ${t('admin.companies.approve_before_confirmation')}`}
               </AlertDescription>
             </Alert>
           )}

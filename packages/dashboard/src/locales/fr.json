@@ -578,7 +578,8 @@
       }
     },
     "companies": {
-      "awaiting_email_confirmation": "Cette entreprise ne peut pas encore voir les prix ni commander, car le client qui l’a enregistrée n’a pas confirmé son adresse e-mail. Vous pouvez tout de même l’approuver.",
+      "approve_before_confirmation": "Vous pouvez tout de même l’approuver.",
+      "awaiting_email_confirmation": "Cette entreprise ne peut pas encore voir les prix ni commander, car le client qui l’a enregistrée n’a pas confirmé son adresse e-mail.",
       "add_cta": "Ajouter une entreprise",
       "add_sheet_title": "Nouvelle entreprise",
       "autocomplete": {
@@ -7770,7 +7771,7 @@
         "reset_url": "Le lien pour choisir un nouveau mot de passe.",
         "download_url": "Le lien pour télécharger l'export.",
         "expires_at": "Quand le lien cesse de fonctionner.",
-        "confirmation_url": "Le lien qui confirme l'abonnement ou la demande de données.",
+        "confirmation_url": "Le lien qui confirme l'abonnement, la demande de données ou l'adresse e-mail.",
         "kind": "Si la demande de données porte sur une copie (access) ou sur l'effacement (erasure).",
         "company": "L'entreprise concernée par l'e-mail.",
         "accept_url": "Le lien qui accepte l'invitation.",

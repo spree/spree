@@ -111,8 +111,9 @@ module Spree
         # RateLimitHeaders never runs for a 429. Endpoint throttles pass the
         # +limit+ that actually tripped so the header reports their ceiling,
         # not the API-wide one.
-        def render_rate_limited(limit: rate_limit_ceiling)
-          response.headers['Retry-After'] = Spree::Api::Config[:rate_limit_window].to_s
+        # An endpoint counted over its own window passes that as +retry_after+.
+        def render_rate_limited(limit: rate_limit_ceiling, retry_after: Spree::Api::Config[:rate_limit_window])
+          response.headers['Retry-After'] = retry_after.to_i.to_s
           response.headers['X-RateLimit-Limit'] = limit.to_s
           response.headers['X-RateLimit-Remaining'] = '0'
           render json: { error: { code: 'rate_limit_exceeded', message: 'Too many requests. Please retry later.' } },

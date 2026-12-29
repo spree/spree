@@ -6306,7 +6306,8 @@
       }
     },
     "companies": {
-      "awaiting_email_confirmation": "Esta empresa aún no puede ver precios ni hacer pedidos porque el cliente que la registró no ha confirmado su correo electrónico. Aun así, puedes aprobarla.",
+      "approve_before_confirmation": "Aun así, puedes aprobarla.",
+      "awaiting_email_confirmation": "Esta empresa aún no puede ver precios ni hacer pedidos porque el cliente que la registró no ha confirmado su correo electrónico.",
       "add_cta": "Agregar empresa",
       "add_sheet_title": "Nueva empresa",
       "autocomplete": {
@@ -7770,7 +7771,7 @@
         "reset_url": "El enlace para elegir una nueva contraseña.",
         "download_url": "El enlace para descargar la exportación.",
         "expires_at": "Cuándo deja de funcionar el enlace.",
-        "confirmation_url": "El enlace que confirma la suscripción o la solicitud de datos.",
+        "confirmation_url": "El enlace que confirma la suscripción, la solicitud de datos o el correo electrónico.",
         "kind": "Si la solicitud de datos pide una copia (access) o la eliminación (erasure).",
         "company": "La empresa de la que trata el correo.",
         "accept_url": "El enlace que acepta la invitación.",

@@ -21,8 +21,8 @@ module Spree
                        store: Rails.cache,
                        only: :create,
                        name: 'address',
-                       by: -> { Digest::SHA256.hexdigest("#{current_store.id}:#{submitted_email.downcase}") },
-                       with: -> { render_rate_limited(limit: Spree::Api::Config[:rate_limit_email_confirmation_per_address]) }
+                       by: -> { Digest::SHA256.hexdigest("#{current_store.id}:#{submitted_email.downcase(:fold)}") },
+                       with: -> { render_rate_limited(limit: Spree::Api::Config[:rate_limit_email_confirmation_per_address], retry_after: 1.hour) }
             rate_limit_per_server_key 'email_confirmation'
 
             skip_before_action :authenticate_user

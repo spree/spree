@@ -577,7 +577,8 @@
       }
     },
     "companies": {
-      "awaiting_email_confirmation": "此公司尚无法查看价格或下单，因为注册该公司的客户还未确认其电子邮箱地址。您仍然可以批准它。",
+      "approve_before_confirmation": "您仍然可以批准它。",
+      "awaiting_email_confirmation": "此公司尚无法查看价格或下单，因为注册该公司的客户还未确认其电子邮箱地址。",
       "add_cta": "添加公司",
       "add_sheet_title": "新建公司",
       "autocomplete": {
@@ -7752,7 +7753,7 @@
         "reset_url": "设置新密码的链接。",
         "download_url": "下载导出文件的链接。",
         "expires_at": "链接失效的时间。",
-        "confirmation_url": "确认订阅或数据请求的链接。",
+        "confirmation_url": "确认订阅、数据请求或电子邮箱地址的链接。",
         "kind": "数据请求是索取副本（access）还是要求删除（erasure）。",
         "company": "此邮件所涉及的公司。",
         "accept_url": "接受邀请的链接。",

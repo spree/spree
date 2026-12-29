@@ -88,6 +88,15 @@ describe Spree::CompanyEmailSubscriber do
           to have_enqueued_mail(Spree::CompanyMailer, :store_owner_notification_email).with(company.id).once
       end
 
+      it 'sends the notice on the retry when the queue refused it' do
+        founder.update!(email_confirmed_at: Time.current)
+        allow(Spree::CompanyMailer).to receive(:store_owner_notification_email).and_raise(ActiveJob::EnqueueError)
+        expect { call('customer.email_confirmed', founder) }.to raise_error(ActiveJob::EnqueueError)
+        allow(Spree::CompanyMailer).to receive(:store_owner_notification_email).and_call_original
+
+        expect { call('customer.email_confirmed', founder) }.to have_enqueued_mail(Spree::CompanyMailer, :store_owner_notification_email).once
+      end
+
       it 'does not wait when the store turned confirmation off' do
         allow_any_instance_of(Spree::Store).to receive(:preferred_require_company_email_confirmation).and_return(false)
 

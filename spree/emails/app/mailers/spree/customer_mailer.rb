@@ -22,14 +22,15 @@ module Spree
 
     # Asks a customer who registered a company to confirm their address
     # (`customer.email_confirmation_requested`). The storefront owns the page
-    # the link opens.
-    def email_confirmation_email(customer, confirmation_token, store)
+    # the link opens. An unsaved customer is a preview's sample.
+    def email_confirmation_email(customer, confirmation_token, store, expires_at: Spree::Config.customer_email_confirmation_expires_in.minutes.from_now)
       # The address may have been confirmed or changed while the job waited.
-      return message.perform_deliveries = false unless store.customers.find_by_token_for(:email_confirmation, confirmation_token) == customer
+      if customer.persisted? && store.customers.find_by_token_for(:email_confirmation, confirmation_token) != customer
+        return message.perform_deliveries = false
+      end
 
       @current_store = store
       @confirmation_url = append_token("#{store.storefront_url.to_s.chomp('/')}/account/confirm-email", confirmation_token)
-      expires_at = Spree::Config.customer_email_confirmation_expires_in.minutes.from_now
 
       with_store_locale(store) do
         mail_template(

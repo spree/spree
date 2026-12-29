@@ -578,7 +578,8 @@
       }
     },
     "companies": {
-      "awaiting_email_confirmation": "この会社を登録した顧客がメールアドレスを確認していないため、まだ価格の表示や注文ができません。承認は今すぐ行えます。",
+      "approve_before_confirmation": "承認は今すぐ行えます。",
+      "awaiting_email_confirmation": "この会社を登録した顧客がメールアドレスを確認していないため、まだ価格の表示や注文ができません。",
       "add_cta": "会社を追加",
       "add_sheet_title": "新しい会社",
       "autocomplete": {
@@ -7766,7 +7767,7 @@
         "reset_url": "新しいパスワードを選ぶためのリンクです。",
         "download_url": "エクスポートをダウンロードするためのリンクです。",
         "expires_at": "リンクが使えなくなる日時です。",
-        "confirmation_url": "購読またはデータの請求を確認するリンクです。",
+        "confirmation_url": "購読、データの請求、またはメールアドレスを確認するリンクです。",
         "kind": "データの請求がコピー（access）か削除（erasure）かです。",
         "company": "このメールの対象の会社です。",
         "accept_url": "招待を受け入れるリンクです。",

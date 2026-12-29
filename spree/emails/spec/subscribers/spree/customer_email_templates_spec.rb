@@ -25,7 +25,7 @@ RSpec.describe 'Customer email templates taken over by an integration' do
   end
 
   def event(payload, metadata = {})
-    double('Event', payload: payload, metadata: metadata)
+    double('Event', payload: payload, metadata: metadata, created_at: Time.current)
   end
 
   def completed_order

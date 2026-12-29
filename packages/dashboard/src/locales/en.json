@@ -578,7 +578,8 @@
       }
     },
     "companies": {
-      "awaiting_email_confirmation": "This company can’t see prices or order yet, because the customer who registered it hasn’t confirmed their email address. You can still approve it.",
+      "approve_before_confirmation": "You can still approve it.",
+      "awaiting_email_confirmation": "This company can’t see prices or order yet, because the customer who registered it hasn’t confirmed their email address.",
       "add_cta": "Add company",
       "add_sheet_title": "New company",
       "autocomplete": {
@@ -7767,7 +7768,7 @@
         "reset_url": "The link to choose a new password.",
         "download_url": "The link to download the export.",
         "expires_at": "When the link stops working.",
-        "confirmation_url": "The link that confirms the subscription or data request.",
+        "confirmation_url": "The link that confirms the subscription, data request or email address.",
         "kind": "Whether the data request asks for a copy (access) or for erasure (erasure).",
         "company": "The company the email is about.",
         "accept_url": "The link that accepts the invitation.",

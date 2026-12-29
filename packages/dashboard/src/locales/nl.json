@@ -579,7 +579,8 @@
       }
     },
     "companies": {
-      "awaiting_email_confirmation": "Dit bedrijf kan nog geen prijzen zien of bestellen, omdat de klant die het heeft geregistreerd het e-mailadres niet heeft bevestigd. Je kunt het wel alvast goedkeuren.",
+      "approve_before_confirmation": "Je kunt het wel alvast goedkeuren.",
+      "awaiting_email_confirmation": "Dit bedrijf kan nog geen prijzen zien of bestellen, omdat de klant die het heeft geregistreerd het e-mailadres niet heeft bevestigd.",
       "add_cta": "Bedrijf toevoegen",
       "add_sheet_title": "Nieuw bedrijf",
       "autocomplete": {
@@ -7767,7 +7768,7 @@
         "reset_url": "De link om een nieuw wachtwoord te kiezen.",
         "download_url": "De link om de export te downloaden.",
         "expires_at": "Wanneer de link niet meer werkt.",
-        "confirmation_url": "De link die het abonnement of het gegevensverzoek bevestigt.",
+        "confirmation_url": "De link die het abonnement, het gegevensverzoek of het e-mailadres bevestigt.",
         "kind": "Of het gegevensverzoek om een kopie (access) of om verwijdering (erasure) vraagt.",
         "company": "Het bedrijf waar de e-mail over gaat.",
         "accept_url": "De link waarmee de uitnodiging wordt geaccepteerd.",

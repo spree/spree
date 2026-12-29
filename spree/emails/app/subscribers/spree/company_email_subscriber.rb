@@ -45,7 +45,13 @@ module Spree
       # after a change: whoever sets the time sends the one email.
       return if Spree::Company.where(id: company.id, review_notified_at: nil).update_all(review_notified_at: Time.current).zero?
 
-      CompanyMailer.store_owner_notification_email(company.id).deliver_later
+      begin
+        CompanyMailer.store_owner_notification_email(company.id).deliver_later
+      rescue StandardError
+        # Nothing was queued, so the retry of this job has to find it unsent.
+        Spree::Company.where(id: company.id).update_all(review_notified_at: nil)
+        raise
+      end
     end
 
     def send_approved_email(event)

@@ -448,6 +448,15 @@ test.describe('companies', () => {
     await expect(page.getByText(/^active$/i)).toBeVisible({ timeout: 15_000 })
     await expect(page.getByRole('button', { name: /^approve$/i })).toHaveCount(0)
     await expect(unconfirmed).toBeVisible()
+    await expect(page.getByText(/you can still approve it/i)).toHaveCount(0)
+
+    // An account that hasn't confirmed its address is invited, not added.
+    const members = section(page, /^members/i)
+    await members.getByRole('button', { name: /add member/i }).click()
+    await page.locator('#member-email').fill(`unwanted-${stamp}@example.com`)
+    await page.getByRole('dialog').getByRole('button', { name: /^add$/i }).click()
+    await expect(members.getByText(/pending invitations/i)).toBeVisible({ timeout: 15_000 })
+    await expect(members.getByText(`unwanted-${stamp}@example.com`)).toBeVisible()
 
     await page.goto(`${COMPANIES_PATH(creds.store_id)}/${denied}`)
     await expect(page.getByText(/^pending$/i)).toBeVisible({ timeout: 15_000 })

@@ -578,7 +578,8 @@
       }
     },
     "companies": {
-      "awaiting_email_confirmation": "Công ty này chưa thể xem giá hoặc đặt hàng vì khách hàng đăng ký công ty chưa xác nhận địa chỉ email. Bạn vẫn có thể phê duyệt.",
+      "approve_before_confirmation": "Bạn vẫn có thể phê duyệt.",
+      "awaiting_email_confirmation": "Công ty này chưa thể xem giá hoặc đặt hàng vì khách hàng đăng ký công ty chưa xác nhận địa chỉ email.",
       "add_cta": "Thêm công ty",
       "add_sheet_title": "Công ty mới",
       "autocomplete": {
@@ -7767,7 +7768,7 @@
         "reset_url": "Link chọn mật khẩu mới.",
         "download_url": "Liên kết để tải xuống bản xuất.",
         "expires_at": "Khi liên kết ngừng hoạt động.",
-        "confirmation_url": "Liên kết xác nhận đăng ký hoặc yêu cầu dữ liệu.",
+        "confirmation_url": "Liên kết xác nhận đăng ký, yêu cầu dữ liệu hoặc địa chỉ email.",
         "kind": "Yêu cầu dữ liệu có yêu cầu sao chép (truy cập) hay xóa (xóa) hay không.",
         "company": "Công ty mà email nói đến.",
         "accept_url": "Liên kết chấp nhận lời mời.",

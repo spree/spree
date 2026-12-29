@@ -586,7 +586,8 @@
       }
     },
     "companies": {
-      "awaiting_email_confirmation": "Ta firma nie widzi jeszcze cen i nie może zamawiać, ponieważ klient, który ją zarejestrował, nie potwierdził swojego adresu e-mail. Mimo to możesz ją zatwierdzić.",
+      "approve_before_confirmation": "Mimo to możesz ją zatwierdzić.",
+      "awaiting_email_confirmation": "Ta firma nie widzi jeszcze cen i nie może zamawiać, ponieważ klient, który ją zarejestrował, nie potwierdził swojego adresu e-mail.",
       "add_cta": "Dodaj firmę",
       "add_sheet_title": "Nowa firma",
       "autocomplete": {
@@ -7838,7 +7839,7 @@
         "reset_url": "Link do ustawienia nowego hasła.",
         "download_url": "Link do pobrania eksportu.",
         "expires_at": "Kiedy link przestaje działać.",
-        "confirmation_url": "Link potwierdzający subskrypcję lub wniosek o dane.",
+        "confirmation_url": "Link potwierdzający subskrypcję, wniosek o dane lub adres e-mail.",
         "kind": "Czy wniosek o dane dotyczy kopii (access), czy usunięcia (erasure).",
         "company": "Firma, której dotyczy e-mail.",
         "accept_url": "Link przyjmujący zaproszenie.",

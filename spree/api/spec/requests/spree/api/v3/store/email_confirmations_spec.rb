@@ -34,8 +34,9 @@ RSpec.describe 'Store email confirmations', type: :request do
 
       [customer.email, 'nobody@example.com'].each do |email|
         per_address.times { |index| expect(ask_again(email, buyer_ip: "203.0.113.#{index}")).to have_http_status(:accepted) }
-        [email.upcase, "\u00a0#{email}"].each do |spelling|
-          expect(ask_again(spelling, buyer_ip: '198.51.100.1')).to have_http_status(:too_many_requests)
+        [email.upcase, "\u00a0#{email}"].each_with_index do |spelling, index|
+          expect(ask_again(spelling, buyer_ip: "198.51.100.#{index}")).to have_http_status(:too_many_requests)
+          expect(response.headers['Retry-After']).to eq('3600')
         end
       end
     end

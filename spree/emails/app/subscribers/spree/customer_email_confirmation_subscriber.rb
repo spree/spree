@@ -12,7 +12,9 @@ module Spree
       customer = store.customers.find_by(email: event.payload['email'])
       return unless customer
 
-      CustomerMailer.email_confirmation_email(customer, event.payload['confirmation_token'], store).deliver_later
+      # Counted from the request, when the token was made, not from delivery.
+      expires_at = event.created_at + Spree::Config.customer_email_confirmation_expires_in.minutes
+      CustomerMailer.email_confirmation_email(customer, event.payload['confirmation_token'], store, expires_at: expires_at).deliver_later
     end
   end
 end
