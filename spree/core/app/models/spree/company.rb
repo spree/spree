@@ -239,7 +239,7 @@ module Spree
     # @param customer [Object, nil]
     # @return [Boolean]
     def awaiting_email_confirmation_from?(customer)
-      return false if customer.nil?
+      return false if customer.nil? || customer.email_confirmed?
 
       nodes = self_and_ancestors
       nodes.all? { |node| node.active? || node.pending? } &&
