@@ -7,13 +7,14 @@ module Spree
       # back-office fields stay in one place.
       class CompanySerializer < BaseSerializer
         typelize name: :string,
-                 kind: [:string, enum: Spree::Company::KINDS, enum_type_name: 'CompanyKind'], parent_id: [:string, nullable: true],
+                 kind: [:string, enum: Spree::Company::KINDS, enum_type_name: 'CompanyKind'],
+                 status: [:string, enum: Spree::Company.statuses, enum_type_name: 'CompanyStatus'], parent_id: [:string, nullable: true],
                  po_number_required: :boolean,
                  permissions: [:string, multi: true, optional: true]
 
         # `po_number_required` is buyer-facing by design: the checkout marks
         # the PO field required from it.
-        attributes :name, :kind, :po_number_required
+        attributes :name, :kind, :status, :po_number_required
 
         prefixed_id_attributes :parent
 

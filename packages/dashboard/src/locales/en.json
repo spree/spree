@@ -607,7 +607,8 @@
       "messages": {
         "created": "Company created",
         "deleted": "Company deleted",
-        "updated": "Company updated"
+        "updated": "Company updated",
+        "status_updated": "Company status updated"
       },
       "search_placeholder": "Search companies",
       "sub_units": {
@@ -616,6 +617,32 @@
         "add_title": "New sub-unit of {{name}}",
         "empty": "No sub-units yet",
         "title": "Sub-units"
+      },
+      "status": {
+        "pending": "Pending",
+        "active": "Active",
+        "suspended": "Suspended",
+        "denied": "Denied",
+        "closed": "Closed"
+      },
+      "actions": {
+        "approve": "Approve",
+        "reactivate": "Reactivate",
+        "deny": "Deny",
+        "suspend": "Suspend",
+        "close": "Close"
+      },
+      "deny_confirm": {
+        "title": "Deny company?",
+        "message": "{{name}} gets no company prices and can't order. You can approve it later."
+      },
+      "suspend_confirm": {
+        "title": "Suspend company?",
+        "message": "{{name}} and its sub-units stop seeing company prices and can't order. Placed orders stay as they are, and you can reactivate it later."
+      },
+      "close_confirm": {
+        "title": "Close company?",
+        "message": "{{name}} and its sub-units can no longer order. Its record and orders stay, and you can reactivate it later."
       }
     },
     "company_addresses": {
@@ -2813,6 +2840,10 @@
             "values": "Values to existing option types",
             "types_and_values": "Option types and values"
           }
+        },
+        "auto_approve_companies": {
+          "label": "Approve new companies automatically",
+          "help": "A company a customer registers on your storefront is active right away. Turn this off to approve each one yourself."
         }
       },
       "store_credit": {

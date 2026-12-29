@@ -253,6 +253,10 @@ module Spree
         company_remove_member_workflow: 'Spree::Companies::RemoveMember',
         company_change_member_role_workflow: 'Spree::Companies::ChangeMemberRole',
         company_register_workflow: 'Spree::Companies::Register',
+        company_approve_workflow: 'Spree::Companies::Approve',
+        company_deny_workflow: 'Spree::Companies::Deny',
+        company_suspend_workflow: 'Spree::Companies::Suspend',
+        company_close_workflow: 'Spree::Companies::Close',
 
         # catalog-aware product visibility for a buyer
         products_for_context_service: 'Spree::Products::ForContext',

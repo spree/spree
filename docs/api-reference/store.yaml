@@ -6137,6 +6137,7 @@ paths:
                     id: comp_UkLWZg9DAJ
                     name: Acme Industrial
                     kind: company
+                    status: active
                     po_number_required: false
                     parent_id:
                     ancestors: []
@@ -6238,9 +6239,10 @@ paths:
           | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `parent_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `po_number_required` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
+          | `status` | One of `pending`, `active`, `suspended`, `denied`, `closed` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
 
-          **Sort by:** `created_at`, `id`, `kind`, `name`, `parent_id`, `po_number_required`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `created_at`, `id`, `kind`, `name`, `parent_id`, `po_number_required`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Company
         sortable:
@@ -6250,6 +6252,7 @@ paths:
         - name
         - parent_id
         - po_number_required
+        - status
         - updated_at
       responses:
         '200':
@@ -6261,6 +6264,7 @@ paths:
                 - id: comp_UkLWZg9DAJ
                   name: Acme Industrial
                   kind: company
+                  status: active
                   po_number_required: false
                   parent_id:
                   ancestors: []
@@ -6272,6 +6276,7 @@ paths:
                 - id: comp_gbHJdmfrXB
                   name: Berlin
                   kind: division
+                  status: active
                   po_number_required: false
                   parent_id: comp_UkLWZg9DAJ
                   ancestors:
@@ -6325,9 +6330,9 @@ paths:
         Registers a company and makes the signed-in customer its first member, with
         the Admin role. Send values for the company fields the store defined in
         `custom_fields`, and any other answers from your registration form in
-        `registration`; both are stored on the company. The store's activation policy
-        decides whether the new company may already see its prices and check out. By
-        default every company is active immediately. A customer can register one
+        `registration`; both are stored on the company. The new
+        company is `active` and may order right away, or `pending` until staff approve
+        it when the store turned `auto_approve_companies` off. A customer can register one
         company per store. Rate-limited like customer registration.
       x-codeSamples:
       - lang: javascript
@@ -6371,6 +6376,7 @@ paths:
                 id: comp_UkLWZg9DAJ
                 name: Nowak Tools sp. z o.o.
                 kind: company
+                status: active
                 po_number_required: false
                 parent_id:
                 ancestors: []
@@ -6465,6 +6471,7 @@ paths:
                 id: comp_UkLWZg9DAJ
                 name: Acme Industrial
                 kind: company
+                status: active
                 po_number_required: false
                 parent_id:
                 ancestors: []
@@ -6520,6 +6527,7 @@ paths:
                 id: comp_UkLWZg9DAJ
                 name: Acme Industrial Group
                 kind: company
+                status: active
                 po_number_required: false
                 parent_id:
                 ancestors: []
@@ -8572,6 +8580,7 @@ paths:
                   id: comp_UkLWZg9DAJ
                   name: Acme Industrial
                   kind: company
+                  status: active
                   po_number_required: false
                   parent_id:
                   ancestors: []
@@ -19103,6 +19112,7 @@ components:
             enum:
             - login_required
             - company_required
+            - approval_pending
           - type: string
             nullable: true
           description: The values listed are the built-in ones; extensions may add
@@ -20340,6 +20350,18 @@ components:
           enum:
           - company
           - division
+        status:
+          anyOf:
+          - type: string
+            enum:
+            - pending
+            - active
+            - suspended
+            - denied
+            - closed
+          - type: string
+          description: The values listed are the built-in ones; extensions may add
+            more.
         po_number_required:
           type: boolean
         parent_id:
@@ -20372,6 +20394,7 @@ components:
       - id
       - name
       - kind
+      - status
       - po_number_required
       - parent_id
       - ancestors
@@ -23542,6 +23565,7 @@ components:
             enum:
             - login_required
             - company_required
+            - approval_pending
           - type: string
             nullable: true
           description: The values listed are the built-in ones; extensions may add
@@ -26082,6 +26106,7 @@ components:
             enum:
             - login_required
             - company_required
+            - approval_pending
           - type: string
             nullable: true
           description: The values listed are the built-in ones; extensions may add
@@ -28338,6 +28363,7 @@ components:
             enum:
             - login_required
             - company_required
+            - approval_pending
           - type: string
             nullable: true
           description: The values listed are the built-in ones; extensions may add
@@ -30081,6 +30107,7 @@ components:
             enum:
             - login_required
             - company_required
+            - approval_pending
           - type: string
             nullable: true
           description: The values listed are the built-in ones; extensions may add
@@ -32169,6 +32196,13 @@ components:
         name: text
         parent_id: id
         po_number_required: boolean
+        status:
+          enum:
+          - pending
+          - active
+          - suspended
+          - denied
+          - closed
         updated_at: datetime
       associations: {}
       scopes:

@@ -89,6 +89,7 @@ export type StoreSettingsFormValues = z.infer<typeof storeSettingsFormSchema>
 /** The storefront, checkout and address settings, saved from their own page. */
 export const storefrontSettingsFormSchema = z.object({
   storefront_access: z.enum(STOREFRONT_ACCESSES),
+  auto_approve_companies: z.boolean(),
   guest_checkout: z.boolean(),
   always_include_confirm_step: z.boolean(),
   company_field_enabled: z.boolean(),

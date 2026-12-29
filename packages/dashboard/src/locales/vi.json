@@ -607,7 +607,8 @@
       "messages": {
         "created": "Công ty đã tạo",
         "deleted": "Công ty đã bị xóa",
-        "updated": "Công ty đã cập nhật"
+        "updated": "Công ty đã cập nhật",
+        "status_updated": "Đã cập nhật trạng thái công ty"
       },
       "search_placeholder": "Tìm kiếm công ty",
       "sub_units": {
@@ -616,6 +617,32 @@
         "add_title": "Nhóm nhỏ mới của {{name}}",
         "empty": "Chưa có đơn vị phụ nào",
         "title": "Tiểu đơn vị"
+      },
+      "status": {
+        "pending": "Đang chờ duyệt",
+        "active": "Đang hoạt động",
+        "suspended": "Bị đình chỉ",
+        "denied": "Bị từ chối",
+        "closed": "Đã đóng"
+      },
+      "actions": {
+        "approve": "Phê duyệt",
+        "reactivate": "Kích hoạt lại",
+        "deny": "Từ chối",
+        "suspend": "Đình chỉ",
+        "close": "Đóng"
+      },
+      "deny_confirm": {
+        "title": "Từ chối công ty?",
+        "message": "{{name}} sẽ không thấy giá dành cho công ty và không thể đặt hàng. Bạn có thể phê duyệt sau."
+      },
+      "suspend_confirm": {
+        "title": "Đình chỉ công ty?",
+        "message": "{{name}} và các đơn vị trực thuộc sẽ không còn thấy giá dành cho công ty và không thể đặt hàng. Các đơn hàng đã đặt được giữ nguyên và bạn có thể kích hoạt lại sau."
+      },
+      "close_confirm": {
+        "title": "Đóng công ty?",
+        "message": "{{name}} và các đơn vị trực thuộc không thể đặt hàng nữa. Hồ sơ và đơn hàng vẫn được giữ lại và bạn có thể kích hoạt lại sau."
       }
     },
     "company_addresses": {
@@ -2813,6 +2840,10 @@
             "values": "Giá trị cho các loại tùy chọn có sẵn",
             "types_and_values": "Loại tùy chọn và giá trị"
           }
+        },
+        "auto_approve_companies": {
+          "label": "Tự động phê duyệt công ty mới",
+          "help": "Công ty do khách hàng đăng ký trên cửa hàng của bạn sẽ hoạt động ngay. Tắt tùy chọn này để tự phê duyệt từng công ty."
         }
       },
       "store_credit": {

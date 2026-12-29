@@ -8,8 +8,30 @@ RSpec.describe Spree::Companies::ActivationPolicy, type: :model do
   let(:customer) { spree_customers(:jane) }
 
   describe '#active?' do
-    it 'activates every company by default' do
-      expect(policy.active?(Spree::Company.new)).to be(true)
+    let(:root) { Spree::Company.create!(name: 'Acme Corp 50', store: store) }
+    let(:division) { Spree::Company.create!(name: 'Acme Corp 51', store: store, kind: 'division', parent: root) }
+
+    it 'activates a company staff create' do
+      expect(policy.active?(division)).to be(true)
+    end
+
+    it 'answers no for every status but active' do
+      (Spree::Company.statuses - ['active']).each do |status|
+        root.status = status
+        expect(policy.active?(root)).to be(false), status
+      end
+    end
+
+    it 'stops a division when a company above it stops' do
+      root.update!(status: 'suspended')
+
+      expect(policy.active?(division.reload)).to be(false)
+    end
+
+    it 'leaves the parent trading when only a division stops' do
+      division.update!(status: 'suspended')
+
+      expect(policy.active?(root)).to be(true)
     end
   end
 
@@ -26,6 +48,20 @@ RSpec.describe Spree::Companies::ActivationPolicy, type: :model do
       Spree::CompanyMembership.create!(company: Spree::Company.create!(name: 'Acme Corp 21', store: store), customer: customer)
 
       expect(policy.pricing_access_code(user: customer, store: store)).to be_nil
+    end
+
+    it 'tells a member their company is waiting for approval' do
+      company = Spree::Company.create!(name: 'Acme Corp 52', store: store, status: 'pending')
+      Spree::CompanyMembership.create!(company: company, customer: customer)
+
+      expect(policy.pricing_access_code(user: customer, store: store)).to eq('approval_pending')
+    end
+
+    it 'does not call a denied company pending' do
+      company = Spree::Company.create!(name: 'Acme Corp 53', store: store, status: 'denied')
+      Spree::CompanyMembership.create!(company: company, customer: customer)
+
+      expect(policy.pricing_access_code(user: customer, store: store)).to eq('company_required')
     end
 
     # Left over from an installation that ran several stores.

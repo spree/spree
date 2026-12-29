@@ -743,6 +743,13 @@ Spree::Core::Engine.add_routes do
         # listed and created under their node and then addressed directly, so
         # a caller holding an entry id does not have to know its company.
         resources :companies, concerns: :custom_fieldable do
+          member do
+            patch :approve
+            patch :deny
+            patch :suspend
+            patch :close
+          end
+
           # The node's address book.
           resources :addresses, controller: 'companies/addresses'
 

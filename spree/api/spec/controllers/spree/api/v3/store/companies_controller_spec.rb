@@ -225,6 +225,15 @@ RSpec.describe Spree::Api::V3::Store::CompaniesController, type: :controller do
       expect(founded.memberships.map(&:customer)).to eq([user])
     end
 
+    it 'returns a pending company when the store approves companies itself' do
+      stub_store_preferences(auto_approve_companies: false)
+
+      post :create, params: { name: 'Nowak Tools' }, as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(json_response['status']).to eq('pending')
+    end
+
     it 'stores the free-form registration answers under metadata' do
       post :create, params: { name: 'Nowak Tools', registration: { vat_number: 'PL123', employees: '50' } }, as: :json
 

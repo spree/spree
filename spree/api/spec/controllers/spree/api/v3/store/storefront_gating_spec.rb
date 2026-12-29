@@ -109,6 +109,17 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
       expect(json_response['data'].first['pricing_access']).to be_nil
     end
 
+    it 'says a company is waiting for approval' do
+      company = Spree::Company.create!(name: 'Acme Corp 24', store: store, status: 'pending')
+      Spree::CompanyMembership.create!(company: company, customer: user)
+      request.headers['Authorization'] = "Bearer #{jwt_token}"
+
+      get :index
+
+      expect(json_response['data'].first['price']).to be_nil
+      expect(json_response['data'].first['pricing_access']).to eq('approval_pending')
+    end
+
     it 'keeps prices null while the company is not policy-active' do
       company = Spree::Company.create!(name: 'Acme Corp 22', store: store)
       Spree::CompanyMembership.create!(company: company, customer: user)

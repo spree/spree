@@ -22,10 +22,12 @@ module Spree
     include Spree::HasCustomFields
     include Spree::Metadata
     include Spree::HasExternalReferences
+    include Spree::HasStatus
 
     publishes_lifecycle_events
     # Registered from the storefront rather than created by staff.
     publishes_event :registered
+    publishes_events :approved, :denied, :suspended, :closed
     self.event_payload_expands = %w[custom_fields]
 
     KINDS = %w[company division].freeze
@@ -35,6 +37,11 @@ module Spree
     READ_ORDERS_KEY = 'read_company_orders'.freeze
 
     attribute :kind, :string, default: 'company'
+
+    # Moved by the Spree::Companies workflows. A node's own status: whether it
+    # may trade also depends on the nodes above it, so ask
+    # Spree.company_activation_policy rather than +active?+.
+    has_status :pending, :active, :suspended, :denied, :closed, default: :active
 
     belongs_to :store, class_name: 'Spree::Store', inverse_of: :companies
     belongs_to :parent, class_name: 'Spree::Company', optional: true, inverse_of: :children
@@ -117,7 +124,7 @@ module Spree
       where("#{table_name}.id IN (#{subtree_sql})")
     }
 
-    self.whitelisted_ransackable_attributes = %w[name kind parent_id po_number_required]
+    self.whitelisted_ransackable_attributes = %w[name kind status parent_id po_number_required]
     search_by :name
     self.whitelisted_ransackable_associations = %w[parent children memberships external_references]
 

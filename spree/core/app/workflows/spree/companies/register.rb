@@ -3,9 +3,8 @@ module Spree
     # Founds a company from the storefront
     # (docs/plans/6.2-b2b-company-self-registration.md): a signed-in customer
     # creates a root company and becomes its first member, holding its Admin
-    # role. Whether the company may trade is the activation policy's answer,
-    # so an approval flow turns this instant registration into an application
-    # without touching it.
+    # role. The company is active at once, or waits as +pending+ for staff when
+    # the store turned +auto_approve_companies+ off.
     #
     # The `validate` hook is the screening point (domain rules, fraud
     # checks); it fires only here — joining an existing company through
@@ -122,6 +121,7 @@ module Spree
         @company = store.companies.new(
           name: name,
           kind: 'company',
+          status: store.preferred_auto_approve_companies ? 'active' : 'pending',
           registered_by: customer,
           metadata: company_metadata
         )

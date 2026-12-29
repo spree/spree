@@ -12983,6 +12983,7 @@ paths:
           | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `parent_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `po_number_required` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
+          | `status` | One of `pending`, `active`, `suspended`, `denied`, `closed` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
 
           <Accordion title="Filters through associations">
@@ -12991,18 +12992,18 @@ paths:
 
           | Prefix | Attributes |
           |---|---|
-          | `children_` | `created_at`, `id`, `kind`, `name`, `parent_id`, `po_number_required`, `updated_at` |
+          | `children_` | `created_at`, `id`, `kind`, `name`, `parent_id`, `po_number_required`, `status`, `updated_at` |
           | `children_external_references_` | `created_at`, `external_id`, `id`, `resource_type`, `system`, `updated_at` |
           | `children_memberships_` | `created_at`, `id`, `updated_at` |
           | `external_references_` | `created_at`, `external_id`, `id`, `resource_type`, `system`, `updated_at` |
           | `memberships_` | `created_at`, `id`, `updated_at` |
-          | `parent_` | `created_at`, `id`, `kind`, `name`, `parent_id`, `po_number_required`, `updated_at` |
+          | `parent_` | `created_at`, `id`, `kind`, `name`, `parent_id`, `po_number_required`, `status`, `updated_at` |
           | `parent_external_references_` | `created_at`, `external_id`, `id`, `resource_type`, `system`, `updated_at` |
           | `parent_memberships_` | `created_at`, `id`, `updated_at` |
 
           </Accordion>
 
-          **Sort by:** `created_at`, `id`, `kind`, `name`, `parent_id`, `po_number_required`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `created_at`, `id`, `kind`, `name`, `parent_id`, `po_number_required`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Company
         sortable:
@@ -13012,6 +13013,7 @@ paths:
         - name
         - parent_id
         - po_number_required
+        - status
         - updated_at
       responses:
         '200':
@@ -13023,6 +13025,7 @@ paths:
                 - id: comp_UkLWZg9DAJ
                   name: Acme Industrial
                   kind: company
+                  status: active
                   po_number_required: false
                   parent_id:
                   ancestors: []
@@ -13107,6 +13110,7 @@ paths:
                 id: comp_gbHJdmfrXB
                 name: Globex Corporation
                 kind: company
+                status: active
                 po_number_required: false
                 parent_id:
                 ancestors: []
@@ -13197,6 +13201,7 @@ paths:
                 id: comp_UkLWZg9DAJ
                 name: Acme Industrial Group
                 kind: company
+                status: active
                 po_number_required: true
                 parent_id:
                 ancestors: []
@@ -13216,6 +13221,330 @@ paths:
             schema:
               "$ref": "#/components/schemas/CompanyUpdateParams"
         required: true
+  "/api/v3/admin/companies/{id}/approve":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Company prefixed ID
+      schema:
+        type: string
+    patch:
+      summary: Approve a company
+      operationId: companies_approve
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Lets a company trade: its members see its prices and can order for it. Approves a `pending` company, and brings back one that was `denied`, `suspended` or `closed`.
+
+
+        **Required scope:** `write_customers` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const company = await client.companies.approve('comp_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api patch /companies/{id}/approve
+      x-spree-sdk-call: client.companies.approve
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: company approved
+          content:
+            application/json:
+              example:
+                id: comp_UkLWZg9DAJ
+                name: Acme Industrial
+                kind: company
+                status: active
+                po_number_required: false
+                parent_id:
+                ancestors: []
+                external_references:
+                  erp: ACME-1
+                metadata: {}
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+                registered_by_id:
+                children_count: 0
+                members_count: 0
+              schema:
+                "$ref": "#/components/schemas/Company"
+        '422':
+          description: the company's status does not allow it
+          content:
+            application/json:
+              example:
+                error:
+                  code: processing_error
+                  message: Already active
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v3/admin/companies/{id}/deny":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Company prefixed ID
+      schema:
+        type: string
+    patch:
+      summary: Deny a company
+      operationId: companies_deny
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Turns down a `pending` company. Its members keep their account but get no company prices and can't order for it. Approving it later reverses this.
+
+
+        **Required scope:** `write_customers` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const company = await client.companies.deny('comp_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api patch /companies/{id}/deny
+      x-spree-sdk-call: client.companies.deny
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: company denied
+          content:
+            application/json:
+              example:
+                id: comp_UkLWZg9DAJ
+                name: Acme Industrial
+                kind: company
+                status: denied
+                po_number_required: false
+                parent_id:
+                ancestors: []
+                external_references:
+                  erp: ACME-1
+                metadata: {}
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+                registered_by_id:
+                children_count: 0
+                members_count: 0
+              schema:
+                "$ref": "#/components/schemas/Company"
+        '422':
+          description: the company's status does not allow it
+          content:
+            application/json:
+              example:
+                error:
+                  code: processing_error
+                  message: Only pending companies can be denied
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v3/admin/companies/{id}/suspend":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Company prefixed ID
+      schema:
+        type: string
+    patch:
+      summary: Suspend a company
+      operationId: companies_suspend
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Stops an `active` company, and every company below it, from seeing prices and ordering. Placed orders stay as they are. Approving it reverses this.
+
+
+        **Required scope:** `write_customers` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const company = await client.companies.suspend('comp_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api patch /companies/{id}/suspend
+      x-spree-sdk-call: client.companies.suspend
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: company suspended
+          content:
+            application/json:
+              example:
+                id: comp_UkLWZg9DAJ
+                name: Acme Industrial
+                kind: company
+                status: suspended
+                po_number_required: false
+                parent_id:
+                ancestors: []
+                external_references:
+                  erp: ACME-1
+                metadata: {}
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+                registered_by_id:
+                children_count: 0
+                members_count: 0
+              schema:
+                "$ref": "#/components/schemas/Company"
+        '422':
+          description: the company's status does not allow it
+          content:
+            application/json:
+              example:
+                error:
+                  code: processing_error
+                  message: Only active companies can be suspended
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v3/admin/companies/{id}/close":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Company prefixed ID
+      schema:
+        type: string
+    patch:
+      summary: Close a company
+      operationId: companies_close
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Ends business with an `active` or `suspended` company and keeps its record and orders. It stops trading as a suspended one does. Approving it reverses this.
+
+
+        **Required scope:** `write_customers` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const company = await client.companies.close('comp_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api patch /companies/{id}/close
+      x-spree-sdk-call: client.companies.close
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: company closed
+          content:
+            application/json:
+              example:
+                id: comp_UkLWZg9DAJ
+                name: Acme Industrial
+                kind: company
+                status: closed
+                po_number_required: false
+                parent_id:
+                ancestors: []
+                external_references:
+                  erp: ACME-1
+                metadata: {}
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+                registered_by_id:
+                children_count: 0
+                members_count: 0
+              schema:
+                "$ref": "#/components/schemas/Company"
+        '422':
+          description: the company's status does not allow it
+          content:
+            application/json:
+              example:
+                error:
+                  code: processing_error
+                  message: Only active or suspended companies can be closed
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
   "/api/v3/admin/companies/{company_id}/custom_fields":
     get:
       summary: List company custom fields
@@ -60134,6 +60463,7 @@ paths:
                 unit_system: imperial
                 storefront_access: public
                 guest_checkout: true
+                auto_approve_companies: true
                 always_include_confirm_step: false
                 company_field_enabled: false
                 address_requires_company: false
@@ -60519,6 +60849,7 @@ paths:
                 unit_system: imperial
                 storefront_access: public
                 guest_checkout: true
+                auto_approve_companies: true
                 always_include_confirm_step: false
                 company_field_enabled: false
                 address_requires_company: false
@@ -70866,6 +71197,18 @@ paths:
                   credential: false
                   deprecated: false
                   replaced_by:
+                - name: company.approved
+                  group: company
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: company.closed
+                  group: company
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
                 - name: company.created
                   group: company
                   credential_permission:
@@ -70878,7 +71221,19 @@ paths:
                   credential: false
                   deprecated: false
                   replaced_by:
+                - name: company.denied
+                  group: company
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
                 - name: company.registered
+                  group: company
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: company.suspended
                   group: company
                   credential_permission:
                   credential: false
@@ -72578,12 +72933,12 @@ paths:
                   replaced_by:
                 meta:
                   page: 1
-                  limit: 312
-                  count: 312
+                  limit: 316
+                  count: 316
                   pages: 1
                   from: 1
-                  to: 312
-                  in: 312
+                  to: 316
+                  in: 316
                   previous:
                   next:
               schema:
@@ -77471,6 +77826,18 @@ components:
           enum:
           - company
           - division
+        status:
+          anyOf:
+          - type: string
+            enum:
+            - pending
+            - active
+            - suspended
+            - denied
+            - closed
+          - type: string
+          description: The values listed are the built-in ones; extensions may add
+            more.
         po_number_required:
           type: boolean
         parent_id:
@@ -77529,6 +77896,7 @@ components:
       - id
       - name
       - kind
+      - status
       - po_number_required
       - parent_id
       - ancestors
@@ -93223,6 +93591,8 @@ components:
           - company_required
         guest_checkout:
           type: boolean
+        auto_approve_companies:
+          type: boolean
         always_include_confirm_step:
           type: boolean
         company_field_enabled:
@@ -93994,6 +94364,7 @@ components:
       - unit_system
       - storefront_access
       - guest_checkout
+      - auto_approve_companies
       - always_include_confirm_step
       - company_field_enabled
       - address_requires_company
@@ -106531,6 +106902,11 @@ components:
           type: boolean
           description: The store-wide default for guest checkout. Channels fall back
             to it.
+        auto_approve_companies:
+          type: boolean
+          description: Whether a company a customer registers is active right away.
+            When false it stays `pending`, with no prices or orders of its own, until
+            staff approve it.
         always_include_confirm_step:
           type: boolean
           description: Always show a confirmation step in checkout, even when no payment
@@ -107682,6 +108058,13 @@ components:
         name: text
         parent_id: id
         po_number_required: boolean
+        status:
+          enum:
+          - pending
+          - active
+          - suspended
+          - denied
+          - closed
         updated_at: datetime
       associations:
         children: Company

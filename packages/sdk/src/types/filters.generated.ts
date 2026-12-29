@@ -34,6 +34,7 @@ export type CompanyFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.TextFilters<'name'>
   & Filter.BooleanFilters<'po_number_required'>
   & Filter.EnumFilters<'kind', 'company' | 'division'>
+  & Filter.EnumFilters<'status', 'pending' | 'active' | 'suspended' | 'denied' | 'closed'>
 
 export type CompanyInvitationFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.TextFilters<'email'>
@@ -259,7 +260,7 @@ export type CompanyFilters = CompanyFields
   & Filter.OrFilters
   & CompanyFilterExtensions
 
-export type CompanySort = Filter.SortKey<'created_at' | 'id' | 'kind' | 'name' | 'parent_id' | 'po_number_required' | 'updated_at' | (keyof CompanySortExtensions & string)>
+export type CompanySort = Filter.SortKey<'created_at' | 'id' | 'kind' | 'name' | 'parent_id' | 'po_number_required' | 'status' | 'updated_at' | (keyof CompanySortExtensions & string)>
 
 /**
  * Filters your app adds to CompanyInvitation lists. Generate them with `spree filters types`,

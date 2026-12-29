@@ -104,6 +104,14 @@
     "payload": "Collection"
   },
   {
+    "name": "company.approved",
+    "payload": "Company"
+  },
+  {
+    "name": "company.closed",
+    "payload": "Company"
+  },
+  {
     "name": "company.created",
     "payload": "Company"
   },
@@ -112,7 +120,15 @@
     "payload": "Company"
   },
   {
+    "name": "company.denied",
+    "payload": "Company"
+  },
+  {
     "name": "company.registered",
+    "payload": "Company"
+  },
+  {
+    "name": "company.suspended",
     "payload": "Company"
   },
   {

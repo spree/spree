@@ -80,6 +80,18 @@ export function useUpdateCompany(id: string) {
   })
 }
 
+/** Moves a company between statuses; each move is its own endpoint. */
+export type CompanyStatusAction = 'approve' | 'deny' | 'suspend' | 'close'
+
+export function useCompanyStatusAction(id: string) {
+  return useResourceMutation<Company, Error, CompanyStatusAction>({
+    mutationFn: (action) => adminClient.companies[action](id),
+    invalidate: [['companies'], ['companies', id]],
+    successMessage: i18n.t('admin.companies.messages.status_updated'),
+    errorMessage: i18n.t('admin.errors.failed_to_update'),
+  })
+}
+
 export function useDeleteCompany() {
   const queryClient = useQueryClient()
   const buildKey = useResourceKeyBuilder()

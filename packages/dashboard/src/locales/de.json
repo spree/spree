@@ -607,7 +607,8 @@
       "messages": {
         "created": "Unternehmen erstellt",
         "deleted": "Unternehmen gelöscht",
-        "updated": "Unternehmen aktualisiert"
+        "updated": "Unternehmen aktualisiert",
+        "status_updated": "Unternehmensstatus aktualisiert"
       },
       "search_placeholder": "Unternehmen suchen",
       "sub_units": {
@@ -616,6 +617,32 @@
         "add_title": "Neue Untereinheit von {{name}}",
         "empty": "Noch keine Untereinheiten",
         "title": "Untereinheiten"
+      },
+      "status": {
+        "pending": "Offen",
+        "active": "Aktiv",
+        "suspended": "Gesperrt",
+        "denied": "Abgelehnt",
+        "closed": "Geschlossen"
+      },
+      "actions": {
+        "approve": "Freigeben",
+        "reactivate": "Reaktivieren",
+        "deny": "Ablehnen",
+        "suspend": "Sperren",
+        "close": "Schließen"
+      },
+      "deny_confirm": {
+        "title": "Unternehmen ablehnen?",
+        "message": "{{name}} erhält keine Firmenpreise und kann nicht bestellen. Sie können das Unternehmen später freigeben."
+      },
+      "suspend_confirm": {
+        "title": "Unternehmen sperren?",
+        "message": "{{name}} und die Untereinheiten sehen keine Firmenpreise mehr und können nicht bestellen. Aufgegebene Bestellungen bleiben unverändert, und Sie können das Unternehmen später reaktivieren."
+      },
+      "close_confirm": {
+        "title": "Unternehmen schließen?",
+        "message": "{{name}} und die Untereinheiten können nicht mehr bestellen. Datensatz und Bestellungen bleiben erhalten, und Sie können das Unternehmen später reaktivieren."
       }
     },
     "company_addresses": {
@@ -2813,6 +2840,10 @@
             "values": "Werte zu bestehenden Optionstypen",
             "types_and_values": "Optionstypen und Werte"
           }
+        },
+        "auto_approve_companies": {
+          "label": "Neue Unternehmen automatisch freigeben",
+          "help": "Ein Unternehmen, das ein Kunde in Ihrem Shop registriert, ist sofort aktiv. Schalten Sie dies aus, um jedes selbst freizugeben."
         }
       },
       "store_credit": {

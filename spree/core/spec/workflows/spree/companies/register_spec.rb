@@ -21,6 +21,13 @@ RSpec.describe Spree::Companies::Register do
     expect(company.store).to eq(store)
     expect(company.memberships.sole).to have_attributes(customer: customer, role: company.admin_role)
     expect(company.registered_by).to eq(customer)
+    expect(company).to be_active
+  end
+
+  it 'leaves the company waiting when the store approves companies itself' do
+    stub_store_preferences(auto_approve_companies: false)
+
+    expect(register.value).to be_pending
   end
 
   it 'stores the registration answers under metadata' do

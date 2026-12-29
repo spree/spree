@@ -2783,6 +2783,10 @@
             "values": "Valores a tipos de opción existentes",
             "types_and_values": "Tipos de opción y valores"
           }
+        },
+        "auto_approve_companies": {
+          "label": "Aprobar empresas nuevas automáticamente",
+          "help": "Una empresa que un cliente registra en tu tienda queda activa de inmediato. Desactivalo para aprobar cada una vos mismo."
         }
       },
       "store_credit": {
@@ -6323,7 +6327,8 @@
       "messages": {
         "created": "Empresa creada",
         "deleted": "Empresa eliminada",
-        "updated": "Empresa actualizada"
+        "updated": "Empresa actualizada",
+        "status_updated": "Estado de la empresa actualizado"
       },
       "search_placeholder": "Buscar empresas",
       "sub_units": {
@@ -6332,6 +6337,32 @@
         "add_title": "Nueva subunidad de {{name}}",
         "empty": "Todavía no hay subunidades",
         "title": "Subunidades"
+      },
+      "status": {
+        "pending": "Pendiente",
+        "active": "Activa",
+        "suspended": "Suspendida",
+        "denied": "Rechazada",
+        "closed": "Cerrada"
+      },
+      "actions": {
+        "approve": "Aprobar",
+        "reactivate": "Reactivar",
+        "deny": "Rechazar",
+        "suspend": "Suspender",
+        "close": "Cerrar"
+      },
+      "deny_confirm": {
+        "title": "¿Rechazar empresa?",
+        "message": "{{name}} no verá precios de empresa ni podrá hacer pedidos. Podés aprobarla después."
+      },
+      "suspend_confirm": {
+        "title": "¿Suspender empresa?",
+        "message": "{{name}} y sus subunidades dejan de ver precios de empresa y no pueden hacer pedidos. Los pedidos realizados no cambian, y podés reactivarla después."
+      },
+      "close_confirm": {
+        "title": "¿Cerrar empresa?",
+        "message": "{{name}} y sus subunidades ya no pueden hacer pedidos. Su registro y sus pedidos quedan, y podés reactivarla después."
       }
     },
     "product_types": {

@@ -7617,6 +7617,54 @@ export class AdminClient {
     delete: (id: string, options?: RequestOptions): Promise<void> =>
       this.request<void>('DELETE', `/companies/${id}`, options),
 
+    /**
+     * Lets a pending company trade, or brings back a denied, suspended or closed one.
+     *
+     * @example
+     * ```ts
+     * const company = await client.companies.approve('comp_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/companies/approve-a-company | API reference}
+     */
+    approve: (id: string, options?: RequestOptions): Promise<Company> =>
+      this.request<Company>('PATCH', `/companies/${id}/approve`, options),
+
+    /**
+     * Turns down a company waiting for approval.
+     *
+     * @example
+     * ```ts
+     * const company = await client.companies.deny('comp_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/companies/deny-a-company | API reference}
+     */
+    deny: (id: string, options?: RequestOptions): Promise<Company> =>
+      this.request<Company>('PATCH', `/companies/${id}/deny`, options),
+
+    /**
+     * Stops an active company, and every company below it, from ordering.
+     *
+     * @example
+     * ```ts
+     * const company = await client.companies.suspend('comp_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/companies/suspend-a-company | API reference}
+     */
+    suspend: (id: string, options?: RequestOptions): Promise<Company> =>
+      this.request<Company>('PATCH', `/companies/${id}/suspend`, options),
+
+    /**
+     * Ends business with a company and keeps its record and orders.
+     *
+     * @example
+     * ```ts
+     * const company = await client.companies.close('comp_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/companies/close-a-company | API reference}
+     */
+    close: (id: string, options?: RequestOptions): Promise<Company> =>
+      this.request<Company>('PATCH', `/companies/${id}/close`, options),
+
     addresses: {
       /**
        * @example

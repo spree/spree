@@ -1,3 +1,4 @@
+import { resolve } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 import {
   FIXTURE_PROMO_CUSTOMER_EMAIL,
@@ -11,6 +12,7 @@ import {
   section,
   withCustomFieldDefinition,
 } from './helpers'
+import { API_GEM_DIR, runRailsBootstrap } from './rails'
 
 const COMPANIES_PATH = (storeId: string) => `/${storeId}/companies`
 const CTA = /add company/i
@@ -53,6 +55,16 @@ async function addCompanyAddress(page: Page, label: string, address1: string) {
     .getByRole('dialog')
     .getByRole('button', { name: /^save$/i })
     .click()
+}
+
+/** Picks a status change from the open company's menu and confirms it. */
+async function chooseStatusAction(page: Page, action: RegExp) {
+  await page
+    .getByRole('button', { name: /more actions/i })
+    .first()
+    .click()
+  await page.getByRole('menuitem', { name: action }).click()
+  await page.getByRole('dialog').getByRole('button', { name: action }).last().click()
 }
 
 test.describe('companies', () => {
@@ -398,6 +410,52 @@ test.describe('companies', () => {
 
     await page.goto(companyUrl)
     await expect(certificates.getByText(renamed).first()).toBeVisible({ timeout: 15_000 })
+  })
+
+  test('approves a company that is waiting, and denies another', async ({ page }) => {
+    test.setTimeout(120_000)
+    const stamp = Date.now()
+    const { approved, denied } = JSON.parse(
+      runRailsBootstrap(
+        `
+        store = Spree::Store.default
+        create = ->(name) { Spree::Company.create!(store: store, name: name, status: 'pending').prefixed_id }
+        puts({ approved: create.call('E2E Waiting ${stamp}'), denied: create.call('E2E Unwanted ${stamp}') }.to_json)
+      `,
+        {
+          ...process.env,
+          RAILS_ENV: 'test',
+          DATABASE_URL: `sqlite3:${resolve(API_GEM_DIR, 'spec/dummy/db/spree_test_e2e.sqlite3')}`,
+        },
+      ),
+    )
+    const creds = await login(page)
+
+    await page.goto(`${COMPANIES_PATH(creds.store_id)}/${approved}`)
+    await expect(page.getByText(/^pending$/i)).toBeVisible({ timeout: 15_000 })
+    await page.getByRole('button', { name: /^approve$/i }).click()
+    await expect(page.getByText(/^active$/i)).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('button', { name: /^approve$/i })).toHaveCount(0)
+
+    await page.goto(`${COMPANIES_PATH(creds.store_id)}/${denied}`)
+    await expect(page.getByText(/^pending$/i)).toBeVisible({ timeout: 15_000 })
+    await chooseStatusAction(page, /^deny$/i)
+    await expect(page.getByText(/^denied$/i)).toBeVisible({ timeout: 15_000 })
+  })
+
+  test('suspends, reactivates and closes a company', async ({ page }) => {
+    const creds = await login(page)
+    await createCompany(page, creds.store_id, `E2E Lapsed ${Date.now()}`)
+    await expect(page.getByText(/^active$/i)).toBeVisible()
+
+    await chooseStatusAction(page, /^suspend$/i)
+    await expect(page.getByText(/^suspended$/i)).toBeVisible({ timeout: 15_000 })
+
+    await page.getByRole('button', { name: /^reactivate$/i }).click()
+    await expect(page.getByText(/^active$/i)).toBeVisible({ timeout: 15_000 })
+
+    await chooseStatusAction(page, /^close$/i)
+    await expect(page.getByText(/^closed$/i)).toBeVisible({ timeout: 15_000 })
   })
 
   test('deletes a company from the list', async ({ page }) => {

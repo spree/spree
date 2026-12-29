@@ -617,7 +617,8 @@
       "messages": {
         "created": "Firma utworzona",
         "deleted": "Firma usunięta",
-        "updated": "Firma zaktualizowana"
+        "updated": "Firma zaktualizowana",
+        "status_updated": "Zaktualizowano status firmy"
       },
       "search_placeholder": "Szukaj firm",
       "sub_units": {
@@ -626,6 +627,32 @@
         "add_title": "Nowa jednostka w {{name}}",
         "empty": "Brak jednostek podrzędnych",
         "title": "Jednostki podrzędne"
+      },
+      "status": {
+        "pending": "Oczekuje",
+        "active": "Aktywna",
+        "suspended": "Zawieszona",
+        "denied": "Odrzucona",
+        "closed": "Zamknięta"
+      },
+      "actions": {
+        "approve": "Zaakceptuj",
+        "reactivate": "Aktywuj ponownie",
+        "deny": "Odrzuć",
+        "suspend": "Zawieś",
+        "close": "Zamknij"
+      },
+      "deny_confirm": {
+        "title": "Odrzucić firmę?",
+        "message": "{{name}} nie zobaczy cen firmowych i nie będzie mogła zamawiać. Możesz ją zaakceptować później."
+      },
+      "suspend_confirm": {
+        "title": "Zawiesić firmę?",
+        "message": "{{name}} i jej jednostki podrzędne przestaną widzieć ceny firmowe i nie będą mogły zamawiać. Złożone zamówienia się nie zmienią, a firmę możesz później aktywować ponownie."
+      },
+      "close_confirm": {
+        "title": "Zamknąć firmę?",
+        "message": "{{name}} i jej jednostki podrzędne nie będą mogły już zamawiać. Dane i zamówienia zostaną zachowane, a firmę możesz później aktywować ponownie."
       }
     },
     "company_addresses": {
@@ -2831,6 +2858,10 @@
             "values": "Wartości do istniejących typów opcji",
             "types_and_values": "Typy opcji i wartości"
           }
+        },
+        "auto_approve_companies": {
+          "label": "Zatwierdzaj nowe firmy automatycznie",
+          "help": "Firma zarejestrowana przez klienta w Twoim sklepie jest od razu aktywna. Wyłącz, aby zatwierdzać każdą samodzielnie."
         }
       },
       "store_credit": {

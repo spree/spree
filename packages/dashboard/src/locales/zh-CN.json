@@ -605,7 +605,8 @@
       "messages": {
         "created": "公司已创建",
         "deleted": "公司已删除",
-        "updated": "公司已更新"
+        "updated": "公司已更新",
+        "status_updated": "公司状态已更新"
       },
       "search_placeholder": "搜索公司",
       "sub_units": {
@@ -614,6 +615,32 @@
         "add_title": "在 {{name}} 下新建子单位",
         "empty": "暂无子单位",
         "title": "子单位"
+      },
+      "status": {
+        "pending": "待批准",
+        "active": "活跃",
+        "suspended": "已暂停",
+        "denied": "已拒绝",
+        "closed": "已关闭"
+      },
+      "actions": {
+        "approve": "批准",
+        "reactivate": "重新启用",
+        "deny": "拒绝",
+        "suspend": "暂停",
+        "close": "关闭"
+      },
+      "deny_confirm": {
+        "title": "拒绝该公司？",
+        "message": "{{name}} 将看不到公司价格，也无法下单。之后可以批准。"
+      },
+      "suspend_confirm": {
+        "title": "暂停该公司？",
+        "message": "{{name}} 及其下级单位将看不到公司价格，也无法下单。已下的订单保持不变，之后可以重新启用。"
+      },
+      "close_confirm": {
+        "title": "关闭该公司？",
+        "message": "{{name}} 及其下级单位将无法再下单。其记录和订单会保留，之后可以重新启用。"
       }
     },
     "company_addresses": {
@@ -2808,6 +2835,10 @@
             "values": "向现有选项类型添加值",
             "types_and_values": "选项类型和值"
           }
+        },
+        "auto_approve_companies": {
+          "label": "自动批准新公司",
+          "help": "客户在您的店面注册的公司会立即启用。关闭此项即可自行逐个批准。"
         }
       },
       "store_credit": {

@@ -607,7 +607,8 @@
       "messages": {
         "created": "Entreprise créée",
         "deleted": "Entreprise supprimée",
-        "updated": "Entreprise mise à jour"
+        "updated": "Entreprise mise à jour",
+        "status_updated": "Statut de l'entreprise mis à jour"
       },
       "search_placeholder": "Rechercher des entreprises",
       "sub_units": {
@@ -616,6 +617,32 @@
         "add_title": "Nouvelle sous-unité de {{name}}",
         "empty": "Aucune sous-unité pour le moment",
         "title": "Sous-unités"
+      },
+      "status": {
+        "pending": "En attente",
+        "active": "Active",
+        "suspended": "Suspendue",
+        "denied": "Refusée",
+        "closed": "Fermée"
+      },
+      "actions": {
+        "approve": "Approuver",
+        "reactivate": "Réactiver",
+        "deny": "Refuser",
+        "suspend": "Suspendre",
+        "close": "Fermer"
+      },
+      "deny_confirm": {
+        "title": "Refuser l'entreprise ?",
+        "message": "{{name}} ne verra pas les prix entreprise et ne pourra pas commander. Vous pourrez l'approuver plus tard."
+      },
+      "suspend_confirm": {
+        "title": "Suspendre l'entreprise ?",
+        "message": "{{name}} et ses sous-unités ne voient plus les prix entreprise et ne peuvent plus commander. Les commandes passées restent inchangées, et vous pourrez la réactiver plus tard."
+      },
+      "close_confirm": {
+        "title": "Fermer l'entreprise ?",
+        "message": "{{name}} et ses sous-unités ne peuvent plus commander. Sa fiche et ses commandes sont conservées, et vous pourrez la réactiver plus tard."
       }
     },
     "company_addresses": {
@@ -2813,6 +2840,10 @@
             "values": "Des valeurs aux types d'option existants",
             "types_and_values": "Des types d'option et des valeurs"
           }
+        },
+        "auto_approve_companies": {
+          "label": "Approuver automatiquement les nouvelles entreprises",
+          "help": "Une entreprise enregistrée par un client sur votre boutique est active immédiatement. Désactivez cette option pour approuver chacune vous-même."
         }
       },
       "store_credit": {

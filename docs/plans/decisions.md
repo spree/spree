@@ -12,6 +12,20 @@
 
 **Plans amended:** none.
 
+## 2026-12-29: Company status and basic approval are open source
+
+**Context:** Under the 2026-12-26 decision registration was open source but approval was Enterprise. An account needs no confirmed email and a registered company was active at once, so a merchant without a developer had no way to choose who sees prices on a `company_required` channel.
+
+**Decision:** `spree_companies` gets a `status`: `pending`, `active`, `suspended`, `denied` or `closed`. Staff change it with approve, deny, suspend and close, each a workflow with its own Admin API action and event. The store setting `auto_approve_companies`, on by default, decides whether a registered company starts active or pending. The default activation policy reads the status of the company and every company above it, and answers `approval_pending` for a buyer whose company waits.
+
+**Why:** The setting is a decision a merchant makes, not a developer. One status on the company is what every rule already asks the policy about.
+
+**Rejected:** A `pending` flag without the other statuses, which leaves no way to stop a company that already trades.
+
+**Consequences:** Supersedes "no status column on `spree_companies`" (2026-08-30) and the part of 2026-12-26 that kept approval in Enterprise. Requirements per country or region, the review queue and requests for more information stay Enterprise, and move companies through these workflows. The migration marks existing companies active. Core sends no mail on a status change.
+
+**Plans amended:** `6.2-b2b-company-self-registration.md`.
+
 ## 2026-12-28: A refund given as store credit takes back the seller's earning
 
 **Context:** A return, claim or exchange can give the money back as store credit. That writes a `Spree::StoreCredit` naming the order and no `Spree::Refund`. `SellerTransferReversalSubscriber` heard refunds only, so the seller kept the earning for goods the marketplace had given the money back for. The 2026-09-22 entry on store credit left this open.

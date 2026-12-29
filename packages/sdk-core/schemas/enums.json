@@ -178,6 +178,18 @@
     ]
   },
   {
+    "name": "CompanyStatus",
+    "constant": "COMPANY_STATUSES",
+    "closed": false,
+    "values": [
+      "pending",
+      "active",
+      "suspended",
+      "denied",
+      "closed"
+    ]
+  },
+  {
     "name": "ConsentSource",
     "constant": "CONSENT_SOURCES",
     "closed": true,
@@ -733,7 +745,8 @@
     "closed": false,
     "values": [
       "login_required",
-      "company_required"
+      "company_required",
+      "approval_pending"
     ]
   },
   {

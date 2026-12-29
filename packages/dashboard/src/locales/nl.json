@@ -608,7 +608,8 @@
       "messages": {
         "created": "Bedrijf aangemaakt",
         "deleted": "Bedrijf verwijderd",
-        "updated": "Bedrijf bijgewerkt"
+        "updated": "Bedrijf bijgewerkt",
+        "status_updated": "Bedrijfsstatus bijgewerkt"
       },
       "search_placeholder": "Bedrijven zoeken",
       "sub_units": {
@@ -617,6 +618,32 @@
         "add_title": "Nieuwe subeenheid van {{name}}",
         "empty": "Nog geen subeenheden",
         "title": "Subeenheden"
+      },
+      "status": {
+        "pending": "In afwachting",
+        "active": "Actief",
+        "suspended": "Opgeschort",
+        "denied": "Afgewezen",
+        "closed": "Gesloten"
+      },
+      "actions": {
+        "approve": "Goedkeuren",
+        "reactivate": "Heractiveren",
+        "deny": "Afwijzen",
+        "suspend": "Opschorten",
+        "close": "Sluiten"
+      },
+      "deny_confirm": {
+        "title": "Bedrijf afwijzen?",
+        "message": "{{name}} krijgt geen bedrijfsprijzen en kan niet bestellen. Je kunt het bedrijf later goedkeuren."
+      },
+      "suspend_confirm": {
+        "title": "Bedrijf opschorten?",
+        "message": "{{name}} en de onderliggende eenheden zien geen bedrijfsprijzen meer en kunnen niet bestellen. Geplaatste bestellingen blijven ongewijzigd en je kunt het bedrijf later heractiveren."
+      },
+      "close_confirm": {
+        "title": "Bedrijf sluiten?",
+        "message": "{{name}} en de onderliggende eenheden kunnen niet meer bestellen. De gegevens en bestellingen blijven behouden en je kunt het bedrijf later heractiveren."
       }
     },
     "company_addresses": {
@@ -2813,6 +2840,10 @@
             "values": "Waarden bij bestaande optietypen",
             "types_and_values": "Optietypen en waarden"
           }
+        },
+        "auto_approve_companies": {
+          "label": "Nieuwe bedrijven automatisch goedkeuren",
+          "help": "Een bedrijf dat een klant in je winkel registreert, is direct actief. Zet dit uit om elk bedrijf zelf goed te keuren."
         }
       },
       "store_credit": {

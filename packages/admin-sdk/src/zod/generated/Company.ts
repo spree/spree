@@ -10,6 +10,7 @@ export const CompanySchema = z.object({
   id: z.string(),
   name: z.string(),
   kind: z.enum(COMPANY_KINDS),
+  status: z.string(),
   po_number_required: z.boolean(),
   parent_id: z.string().nullable(),
   ancestors: z.array(z.object({ id: z.string(), name: z.string(), kind: z.string() })),
@@ -28,6 +29,7 @@ export const CompanySchema = z.object({
   id: z.ZodType<Company['id']>;
   name: z.ZodType<Company['name']>;
   kind: z.ZodType<Company['kind']>;
+  status: z.ZodType<Company['status']>;
   po_number_required: z.ZodType<Company['po_number_required']>;
   parent_id: z.ZodType<Company['parent_id']>;
   ancestors: z.ZodType<Company['ancestors']>;

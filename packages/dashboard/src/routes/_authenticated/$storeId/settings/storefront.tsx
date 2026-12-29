@@ -42,6 +42,7 @@ function storeToFormValues(store: Store): StorefrontSettingsFormValues {
   return {
     storefront_access:
       (store.storefront_access as (typeof STOREFRONT_ACCESSES)[number]) ?? 'public',
+    auto_approve_companies: store.auto_approve_companies ?? true,
     guest_checkout: store.guest_checkout ?? true,
     always_include_confirm_step: store.always_include_confirm_step ?? false,
     company_field_enabled: store.company_field_enabled ?? false,
@@ -169,6 +170,13 @@ function StorefrontSettingsForm({ store }: { store: Store }) {
                       control={form.control}
                       options={accessOptions}
                       help={t('admin.fields.store.storefront_access.help')}
+                    />
+                    <SettingsSwitchField
+                      id="store-auto-approve-companies"
+                      label={t('admin.fields.store.auto_approve_companies.label')}
+                      help={t('admin.fields.store.auto_approve_companies.help')}
+                      name="auto_approve_companies"
+                      control={form.control}
                     />
                   </SettingsFieldGroup>
                 </CardContent>

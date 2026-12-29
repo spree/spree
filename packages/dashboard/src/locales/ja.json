@@ -607,7 +607,8 @@
       "messages": {
         "created": "会社を作成しました",
         "deleted": "会社を削除しました",
-        "updated": "会社を更新しました"
+        "updated": "会社を更新しました",
+        "status_updated": "会社のステータスを更新しました"
       },
       "search_placeholder": "会社を検索",
       "sub_units": {
@@ -616,6 +617,32 @@
         "add_title": "{{name}}の新しい下位組織",
         "empty": "下位組織はまだありません",
         "title": "下位組織"
+      },
+      "status": {
+        "pending": "承認待ち",
+        "active": "有効",
+        "suspended": "停止中",
+        "denied": "却下",
+        "closed": "終了"
+      },
+      "actions": {
+        "approve": "承認",
+        "reactivate": "再開",
+        "deny": "却下",
+        "suspend": "停止",
+        "close": "終了"
+      },
+      "deny_confirm": {
+        "title": "会社を却下しますか？",
+        "message": "{{name}}には会社向け価格が表示されず、注文もできません。後で承認できます。"
+      },
+      "suspend_confirm": {
+        "title": "会社を停止しますか？",
+        "message": "{{name}}とその下位組織は会社向け価格を見られなくなり、注文できなくなります。確定済みの注文は変わらず、後で再開できます。"
+      },
+      "close_confirm": {
+        "title": "会社との取引を終了しますか？",
+        "message": "{{name}}とその下位組織は注文できなくなります。記録と注文は残り、後で再開できます。"
       }
     },
     "company_addresses": {
@@ -2813,6 +2840,10 @@
             "values": "既存のオプションタイプへの値",
             "types_and_values": "オプションタイプと値"
           }
+        },
+        "auto_approve_companies": {
+          "label": "新しい会社を自動で承認",
+          "help": "顧客がストアで登録した会社はすぐに有効になります。自分で1社ずつ承認する場合はオフにしてください。"
         }
       },
       "store_credit": {
