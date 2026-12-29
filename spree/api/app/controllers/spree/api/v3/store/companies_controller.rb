@@ -50,8 +50,8 @@ module Spree
           protected
 
           def authorize_resource!(resource = @resource, action = action_name.to_sym)
-            # Any signed-in customer may register a company, so there is no
-            # company yet to hold a permission on.
+            # There is no company yet to hold a permission on. Whether the
+            # store takes registrations is the workflow's to answer.
             return if action == :create
 
             action == :show ? authorize_storefront_read!(resource) : authorize_storefront_write!(resource)
@@ -79,6 +79,15 @@ module Spree
               # refused when the store requires one.
               custom_fields: permitted_params[:custom_fields] || []
             }
+          end
+
+          # A closed registration is about the store, not about what was sent,
+          # so it has a code of its own and is no validation error.
+          def render_result_error(result, **)
+            errors = result.error.value
+            return super unless errors.is_a?(ActiveModel::Errors) && errors.of_kind?(:base, :company_registration_disabled)
+
+            render_error(code: ERROR_CODES[:company_registration_disabled], message: result.error.to_s, status: :forbidden)
           end
 
           # The declared :hash type shapes the generated schema and the

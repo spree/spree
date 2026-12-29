@@ -444,6 +444,7 @@ fa:
     company_member_tree_changed: هنگام ذخیرهٔ این تغییر، شرکت جابه‌جا شد. دوباره تلاش کنید.
     company_registration:
       already_registered: شما قبلاً یک شرکت در این فروشگاه ثبت کرده‌اید
+      disabled: این فروشگاه ثبت شرکت را نمی‌پذیرد
       invalid_registration: پاسخ‌های ثبت‌نام باید حداکثر %{count} فیلد شامل متن تا %{length} نویسه، عدد یا مقدار بله/خیر باشند
     company_role_cannot_be_deleted: این نقش هنوز به اعضا یا دعوت‌ها اختصاص دارد و نمی‌توان آن را حذف کرد
     company_role_name_cannot_be_changed: برای نقش‌های مدیر و خریدار که هر شرکت دارد قابل تغییر نیست

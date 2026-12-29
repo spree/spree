@@ -465,6 +465,7 @@ sk:
     company_member_tree_changed: Spoločnosť bola počas ukladania tejto zmeny presunutá. Skúste to znova.
     company_registration:
       already_registered: V tomto obchode ste už spoločnosť zaregistrovali
+      disabled: Tento obchod neprijíma registrácie spoločností
       invalid_registration: Registračné odpovede môžu mať najviac %{count} polí s textom do %{length} znakov, číslami alebo hodnotami áno/nie
     company_role_cannot_be_deleted: Túto rolu stále majú členovia alebo pozvánky a nemožno ju odstrániť
     company_role_name_cannot_be_changed: nemožno zmeniť pri rolách Správca a Kupujúci, ktoré má každá spoločnosť

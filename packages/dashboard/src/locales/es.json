@@ -2784,6 +2784,10 @@
             "types_and_values": "Tipos de opción y valores"
           }
         },
+        "company_registration": {
+          "label": "Registro de empresas",
+          "help": "Permite que los clientes que han iniciado sesión registren una empresa en tu tienda. Puedes seguir añadiendo empresas tú mismo, y las empresas pueden seguir invitando a personas."
+        },
         "auto_approve_companies": {
           "label": "Aprobar empresas nuevas automáticamente",
           "help": "Si está activado, una empresa que un cliente registra en tu tienda queda activa de inmediato. Si está desactivado, espera a que la apruebes."

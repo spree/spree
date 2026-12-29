@@ -475,6 +475,7 @@ ja:
     company_member_tree_changed: この変更の保存中に会社が移動されました。もう一度お試しください。
     company_registration:
       already_registered: このストアにはすでに会社を登録しています
+      disabled: このストアでは会社の登録を受け付けていません
       invalid_registration: 登録の回答は%{count}項目以内で、%{length}文字以内のテキスト、数値、またははい/いいえの値にしてください
     company_role_cannot_be_deleted: この役割はまだメンバーまたは招待に使用されているため、削除できません
     company_role_name_cannot_be_changed: は、すべての会社にある管理者と購入者の役割では変更できません

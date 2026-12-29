@@ -366,6 +366,7 @@ ko:
     company_member_tree_changed: 이 변경 사항을 저장하는 동안 회사가 이동되었습니다. 다시 시도하세요.
     company_registration:
       already_registered: 이 스토어에 이미 회사를 등록했습니다
+      disabled: 이 스토어는 회사 등록을 받지 않습니다
       invalid_registration: 등록 답변은 최대 %{count}개 항목이며, 각 값은 %{length}자 이하의 텍스트, 숫자 또는 예/아니요여야 합니다
     company_role_cannot_be_deleted: 이 역할은 아직 구성원이나 초대에 사용 중이므로 삭제할 수 없습니다
     company_role_name_cannot_be_changed: 은(는) 모든 회사에 있는 관리자 및 구매자 역할에서 변경할 수 없습니다

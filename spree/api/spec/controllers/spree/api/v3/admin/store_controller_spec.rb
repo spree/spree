@@ -430,7 +430,7 @@ RSpec.describe Spree::Api::V3::Admin::StoreController, type: :controller do
     end
 
     context 'with storefront-access gating params' do
-      let(:params) { { storefront_access: 'login_required', guest_checkout: false, auto_approve_companies: true } }
+      let(:params) { { storefront_access: 'login_required', guest_checkout: false, company_registration: true, auto_approve_companies: true } }
 
       it 'updates the store-wide gating defaults' do
         subject
@@ -438,6 +438,7 @@ RSpec.describe Spree::Api::V3::Admin::StoreController, type: :controller do
         store.reload
         expect(store.preferred_storefront_access).to eq('login_required')
         expect(store.preferred_guest_checkout).to eq(false)
+        expect(store.preferred_company_registration).to eq(true)
         expect(store.preferred_auto_approve_companies).to eq(true)
       end
     end

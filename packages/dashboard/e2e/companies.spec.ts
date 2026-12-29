@@ -419,6 +419,8 @@ test.describe('companies', () => {
       runRailsBootstrap(
         `
         store = Spree::Store.default
+        # Set in memory: other files share this store.
+        store.preferred_company_registration = true
         register = lambda do |name, email|
           customer = store.customers.create!(email: email, password: 'password123', password_confirmation: 'password123')
           Spree::Companies::Register.call(store: store, customer: customer, name: name).value.prefixed_id

@@ -491,6 +491,7 @@ tr:
     company_member_tree_changed: Bu değişiklik kaydedilirken şirket taşındı. Tekrar deneyin.
     company_registration:
       already_registered: Bu mağazada zaten bir şirket kaydettiniz
+      disabled: Bu mağaza şirket kaydı kabul etmiyor
       invalid_registration: Kayıt yanıtları en fazla %{count} alan içerebilir; her biri en fazla %{length} karakterlik metin, sayı veya evet/hayır değeri olmalıdır
     company_role_cannot_be_deleted: Bu rol hâlâ üyelerde veya davetlerde kullanılıyor ve silinemez
     company_role_name_cannot_be_changed: her şirkette bulunan Yönetici ve Alıcı rollerinde değiştirilemez

@@ -2841,6 +2841,10 @@
             "types_and_values": "Des types d'option et des valeurs"
           }
         },
+        "company_registration": {
+          "label": "Enregistrement d'entreprises",
+          "help": "Permet aux clients connectés d'enregistrer une entreprise sur votre boutique. Vous pouvez toujours ajouter des entreprises vous-même, et les entreprises peuvent toujours inviter des personnes."
+        },
         "auto_approve_companies": {
           "label": "Approuver automatiquement les nouvelles entreprises",
           "help": "Si cette option est activée, une entreprise enregistrée par un client sur votre boutique est active immédiatement. Sinon, elle attend votre approbation."

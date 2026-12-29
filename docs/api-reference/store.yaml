@@ -6334,6 +6334,9 @@ paths:
         company is `pending` until staff approve it, or `active` and may order right away
         when the store turned `auto_approve_companies` on. A customer can register one
         company per store. Rate-limited like customer registration.
+
+        Refused with `company_registration_disabled` unless the store turned on its
+        `company_registration` setting, which `GET /store` returns.
       x-codeSamples:
       - lang: javascript
         label: Spree SDK
@@ -6392,6 +6395,14 @@ paths:
                 - write_company_members
               schema:
                 "$ref": "#/components/schemas/Company"
+        '403':
+          description: the store does not take company registrations
+          content:
+            application/json:
+              example:
+                error:
+                  code: company_registration_disabled
+                  message: This store does not accept company registrations
         '422':
           description: already registered
           content:
@@ -17548,8 +17559,9 @@ paths:
       - api_key: []
       description: Returns the current store's name, default SEO metadata, logo, social
         accounts and customer support email, so a storefront can render its page metadata
-        and structured data. Translated fields use the requested locale; one without
-        a translation falls back to the store's default locale.
+        and structured data, and whether customers can register a company. Translated
+        fields use the requested locale; one without a translation falls back to the
+        store's default locale.
       x-codeSamples:
       - lang: javascript
         label: Spree SDK
@@ -17596,6 +17608,7 @@ paths:
                 customer_support_email: support@example.com
                 logo_url:
                 storefront_url:
+                company_registration: false
                 signing_jwk:
                   kty: EC
                   crv: P-256
@@ -30014,6 +30027,9 @@ components:
           nullable: true
           description: Where shoppers buy from this store, as the merchant set it.
             Null when it is not set.
+        company_registration:
+          type: boolean
+          description: Whether customers can register a company with this store.
         signing_jwk:
           type: object
           properties:
@@ -30063,6 +30079,7 @@ components:
       - customer_support_email
       - logo_url
       - storefront_url
+      - company_registration
       x-typelizer: true
     SupplierEvent:
       type: object
