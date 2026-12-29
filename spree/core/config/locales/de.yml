@@ -208,6 +208,10 @@ de:
           attributes:
             origin:
               must_be_origin_only: muss ein Ursprung (Schema und Host) ohne Pfad, Abfrage oder Fragment sein
+        spree/cart:
+          attributes:
+            company:
+              not_active: wurde noch nicht für Einkäufe aktiviert
         spree/classification:
           attributes:
             taxon_id:
@@ -493,6 +497,8 @@ de:
     channels: Vertriebskanäle
     checkout: Zur Kasse
     checkout_requirements:
+      company_activation_required: Für Bestellungen in diesem Shop ist ein aktives Firmenkonto erforderlich
+      company_selection_required: Wählen Sie aus, für welches Unternehmen diese Bestellung ist
       custom_field_invalid: "%{label} ist ungültig"
       custom_field_required: "%{label} ist erforderlich"
       email_required: E-Mail-Adresse ist erforderlich
@@ -507,6 +513,9 @@ de:
     company_member_last_manager: Dieses Mitglied ist das letzte, das die Mitglieder des Unternehmens verwalten kann. Geben Sie zuerst jemand anderem diese Rolle.
     company_member_not_permitted: Sie können dieses Mitglied nicht mehr ändern.
     company_member_tree_changed: Das Unternehmen wurde verschoben, während diese Änderung gespeichert wurde. Versuchen Sie es erneut.
+    company_registration:
+      already_registered: Sie haben in diesem Shop bereits ein Unternehmen registriert
+      invalid_registration: Registrierungsantworten dürfen höchstens %{count} Felder mit Text bis zu %{length} Zeichen, Zahlen oder Ja/Nein-Werten enthalten
     company_role_cannot_be_deleted: Diese Rolle wird noch von Mitgliedern oder Einladungen verwendet und kann nicht gelöscht werden
     company_role_name_cannot_be_changed: kann bei den Rollen Admin und Käufer, die jedes Unternehmen hat, nicht geändert werden
     company_role_not_grantable: Sie können keine Rolle mit Berechtigungen vergeben, die Sie selbst nicht haben

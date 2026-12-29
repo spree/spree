@@ -200,6 +200,10 @@ bg:
           attributes:
             origin:
               must_be_origin_only: трябва да бъде източник (схема и хост) без път, заявка или фрагмент
+        spree/cart:
+          attributes:
+            company:
+              not_active: все още не е активирана за покупки
         spree/credit_card:
           attributes:
             base:
@@ -464,6 +468,8 @@ bg:
     channels: Канали за продажби
     checkout: Плащане
     checkout_requirements:
+      company_activation_required: За поръчки в този магазин е необходим активен фирмен профил
+      company_selection_required: Изберете за коя компания е тази поръчка
       custom_field_invalid: Полето „%{label}“ е невалидно
       custom_field_required: Полето „%{label}“ е задължително
       email_required: Имейл адресът е задължителен
@@ -478,6 +484,9 @@ bg:
     company_member_last_manager: Този член е последният, който може да управлява членовете на фирмата. Първо дайте тази роля на друг.
     company_member_not_permitted: Вече не можете да променяте този член.
     company_member_tree_changed: Фирмата беше преместена, докато тази промяна се запазваше. Опитайте отново.
+    company_registration:
+      already_registered: Вече сте регистрирали компания в този магазин
+      invalid_registration: Отговорите при регистрация трябва да са най-много %{count} полета с текст до %{length} знака, числа или стойности да/не
     company_role_cannot_be_deleted: Тази роля все още се използва от членове или покани и не може да бъде изтрита
     company_role_name_cannot_be_changed: не може да се променя за ролите „Администратор“ и „Купувач“, които има всяка фирма
     company_role_not_grantable: Не можете да дадете роля с права, които нямате

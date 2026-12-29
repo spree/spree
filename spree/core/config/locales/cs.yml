@@ -208,6 +208,10 @@ cs:
           attributes:
             origin:
               must_be_origin_only: musí být původ (schéma a hostitel) bez cesty, dotazu nebo fragmentu
+        spree/cart:
+          attributes:
+            company:
+              not_active: zatím nebyla aktivována pro nákupy
         spree/classification:
           attributes:
             taxon_id:
@@ -513,6 +517,8 @@ cs:
     channels: Prodejní kanály
     checkout: K pokladně
     checkout_requirements:
+      company_activation_required: K objednávání v tomto obchodě je potřeba aktivní firemní účet
+      company_selection_required: Vyberte, pro kterou společnost je tato objednávka
       custom_field_invalid: Pole %{label} není platné
       custom_field_required: Pole %{label} je povinné
       email_required: E-mailová adresa je povinná
@@ -527,6 +533,9 @@ cs:
     company_member_last_manager: Tento člen je poslední, kdo může spravovat členy společnosti. Nejprve dejte tuto roli někomu jinému.
     company_member_not_permitted: Tohoto člena už nemůžete změnit.
     company_member_tree_changed: Společnost byla během ukládání této změny přesunuta. Zkuste to znovu.
+    company_registration:
+      already_registered: V tomto obchodě jste již společnost zaregistrovali
+      invalid_registration: Registrační odpovědi mohou mít nejvýše %{count} polí s textem do %{length} znaků, čísly nebo hodnotami ano/ne
     company_role_cannot_be_deleted: Tuto roli stále mají členové nebo pozvánky a nelze ji smazat
     company_role_name_cannot_be_changed: nelze změnit u rolí Správce a Kupující, které má každá společnost
     company_role_not_grantable: Nemůžete udělit roli s oprávněními, která sami nemáte

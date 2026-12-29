@@ -208,6 +208,10 @@ nb:
           attributes:
             origin:
               must_be_origin_only: må være et opphav (skjema og vert) uten sti, spørring eller fragment
+        spree/cart:
+          attributes:
+            company:
+              not_active: er ikke aktivert for kjøp ennå
         spree/classification:
           attributes:
             taxon_id:
@@ -485,6 +489,8 @@ nb:
     channels: Salgskanaler
     checkout: Til kassen
     checkout_requirements:
+      company_activation_required: Du må ha en aktiv firmakonto for å bestille i denne butikken
+      company_selection_required: Velg hvilket firma bestillingen er for
       custom_field_invalid: "%{label} er ugyldig"
       custom_field_required: "%{label} er påkrevd"
       email_required: E-postadresse er påkrevd
@@ -499,6 +505,9 @@ nb:
     company_member_last_manager: Dette medlemmet er det siste som kan administrere firmaets medlemmer. Gi først noen andre den rollen.
     company_member_not_permitted: Du kan ikke lenger endre dette medlemmet.
     company_member_tree_changed: Firmaet ble flyttet mens denne endringen ble lagret. Prøv igjen.
+    company_registration:
+      already_registered: Du har allerede registrert et firma i denne butikken
+      invalid_registration: Registreringssvar kan ha høyst %{count} felter med tekst på opptil %{length} tegn, tall eller ja/nei-verdier
     company_role_cannot_be_deleted: Denne rollen brukes fortsatt av medlemmer eller invitasjoner og kan ikke slettes
     company_role_name_cannot_be_changed: kan ikke endres for rollene Administrator og Kjøper, som alle firmaer har
     company_role_not_grantable: Du kan ikke gi en rolle med tillatelser du ikke har selv

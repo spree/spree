@@ -163,6 +163,10 @@ fa:
           attributes:
             origin:
               must_be_origin_only: باید یک مبدأ (طرح و میزبان) بدون مسیر، پرس‌وجو یا قطعه باشد
+        spree/cart:
+          attributes:
+            company:
+              not_active: هنوز برای خرید فعال نشده است
         spree/credit_card:
           attributes:
             base:
@@ -419,6 +423,8 @@ fa:
     channels: کانال‌های فروش
     checkout: تصفیه حساب
     checkout_requirements:
+      company_activation_required: برای ثبت سفارش در این فروشگاه به یک حساب شرکتی فعال نیاز است
+      company_selection_required: انتخاب کنید این سفارش برای کدام شرکت است
       custom_field_invalid: "%{label} نامعتبر است"
       custom_field_required: "%{label} الزامی است"
       email_required: آدرس ایمیل الزامی است
@@ -433,6 +439,9 @@ fa:
     company_member_last_manager: این عضو آخرین کسی است که می‌تواند اعضای شرکت را مدیریت کند. ابتدا این نقش را به شخص دیگری بدهید.
     company_member_not_permitted: دیگر نمی‌توانید این عضو را تغییر دهید.
     company_member_tree_changed: هنگام ذخیرهٔ این تغییر، شرکت جابه‌جا شد. دوباره تلاش کنید.
+    company_registration:
+      already_registered: شما قبلاً یک شرکت در این فروشگاه ثبت کرده‌اید
+      invalid_registration: پاسخ‌های ثبت‌نام باید حداکثر %{count} فیلد شامل متن تا %{length} نویسه، عدد یا مقدار بله/خیر باشند
     company_role_cannot_be_deleted: این نقش هنوز به اعضا یا دعوت‌ها اختصاص دارد و نمی‌توان آن را حذف کرد
     company_role_name_cannot_be_changed: برای نقش‌های مدیر و خریدار که هر شرکت دارد قابل تغییر نیست
     company_role_not_grantable: نمی‌توانید نقشی با مجوزهایی که خودتان ندارید بدهید

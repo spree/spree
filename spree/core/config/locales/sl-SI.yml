@@ -90,6 +90,10 @@ sl-SI:
           attributes:
             origin:
               must_be_origin_only: mora biti izvor (shema in gostitelj) brez poti, poizvedbe ali fragmenta
+        spree/cart:
+          attributes:
+            company:
+              not_active: še ni aktivirano za nakupe
         spree/gift_card:
           attributes:
             base:
@@ -343,6 +347,8 @@ sl-SI:
     channels: Prodajni kanali
     checkout: Naročilo
     checkout_requirements:
+      company_activation_required: Za naročanje v tej trgovini potrebujete aktiven račun podjetja
+      company_selection_required: Izberite, za katero podjetje je to naročilo
       custom_field_invalid: Polje %{label} ni veljavno
       custom_field_required: Polje %{label} je obvezno
       email_required: E-poštni naslov je obvezen
@@ -356,6 +362,9 @@ sl-SI:
     company_member_last_manager: Ta član je zadnji, ki lahko upravlja člane podjetja. Najprej dodelite to vlogo komu drugemu.
     company_member_not_permitted: Tega člana ne morete več spremeniti.
     company_member_tree_changed: Podjetje je bilo med shranjevanjem te spremembe premaknjeno. Poskusite znova.
+    company_registration:
+      already_registered: V tej trgovini ste že registrirali podjetje
+      invalid_registration: Odgovori ob registraciji imajo lahko največ %{count} polj z besedilom do %{length} znakov, številkami ali vrednostmi da/ne
     company_role_cannot_be_deleted: To vlogo še vedno imajo člani ali povabila, zato je ni mogoče izbrisati
     company_role_name_cannot_be_changed: ni mogoče spremeniti pri vlogah Skrbnik in Kupec, ki ju ima vsako podjetje
     company_role_not_grantable: Ne morete dodeliti vloge z dovoljenji, ki jih sami nimate

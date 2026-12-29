@@ -207,6 +207,10 @@ uk:
           attributes:
             origin:
               must_be_origin_only: має бути джерелом (схема та хост) без шляху, запиту або фрагмента
+        spree/cart:
+          attributes:
+            company:
+              not_active: ще не активована для покупок
         spree/classification:
           attributes:
             taxon_id:
@@ -494,6 +498,8 @@ uk:
     channels: Канали продажу
     checkout: Оформлення замовлення
     checkout_requirements:
+      company_activation_required: Щоб оформлювати замовлення в цьому магазині, потрібен активний обліковий запис компанії
+      company_selection_required: Виберіть, для якої компанії це замовлення
       custom_field_invalid: Поле «%{label}» заповнено неправильно
       custom_field_required: Поле «%{label}» є обов'язковим
       email_required: Потрібна адреса електронної пошти
@@ -508,6 +514,9 @@ uk:
     company_member_last_manager: Цей учасник — останній, хто може керувати учасниками компанії. Спершу надайте цю роль комусь іншому.
     company_member_not_permitted: Ви більше не можете змінювати цього учасника.
     company_member_tree_changed: Компанію було переміщено під час збереження цієї зміни. Спробуйте ще раз.
+    company_registration:
+      already_registered: Ви вже зареєстрували компанію в цьому магазині
+      invalid_registration: 'Відповіді під час реєстрації можуть містити щонайбільше %{count} полів: текст до %{length} символів, числа або значення так/ні'
     company_role_cannot_be_deleted: Цю роль досі мають учасники або запрошення, тому її не можна видалити
     company_role_name_cannot_be_changed: не можна змінити для ролей «Адміністратор» і «Покупець», які має кожна компанія
     company_role_not_grantable: Не можна надати роль із дозволами, яких ви не маєте

@@ -193,6 +193,10 @@ ja:
           attributes:
             origin:
               must_be_origin_only: はパス、クエリ、フラグメントを含まないオリジン（スキームとホスト）である必要があります
+        spree/cart:
+          attributes:
+            company:
+              not_active: はまだ購入用に有効化されていません
         spree/gift_card:
           attributes:
             base:
@@ -451,6 +455,8 @@ ja:
     channels: 販売チャネル
     checkout: レジに進む
     checkout_requirements:
+      company_activation_required: このストアで注文するには、有効な会社アカウントが必要です
+      company_selection_required: この注文の対象となる会社を選択してください
       custom_field_invalid: "%{label}が無効です"
       custom_field_required: "%{label}は必須です"
       email_required: メールアドレスは必須です
@@ -464,6 +470,9 @@ ja:
     company_member_last_manager: このメンバーは、会社のメンバーを管理できる最後の人です。先に別の人にその役割を割り当ててください。
     company_member_not_permitted: このメンバーを変更できなくなりました。
     company_member_tree_changed: この変更の保存中に会社が移動されました。もう一度お試しください。
+    company_registration:
+      already_registered: このストアにはすでに会社を登録しています
+      invalid_registration: 登録の回答は%{count}項目以内で、%{length}文字以内のテキスト、数値、またははい/いいえの値にしてください
     company_role_cannot_be_deleted: この役割はまだメンバーまたは招待に使用されているため、削除できません
     company_role_name_cannot_be_changed: は、すべての会社にある管理者と購入者の役割では変更できません
     company_role_not_grantable: 自分が持っていない権限を含む役割は割り当てられません

@@ -287,6 +287,10 @@ nl:
               thresholds_should_be_positive_number: moeten allemaal een drempel groter dan 0 hebben
               thresholds_should_be_unique: mogen geen drempel herhalen
               values_should_be_percent: moeten allemaal een waarde tussen 0% en 100% hebben
+        spree/cart:
+          attributes:
+            company:
+              not_active: is nog niet geactiveerd voor aankopen
         spree/catalog:
           attributes:
             base:

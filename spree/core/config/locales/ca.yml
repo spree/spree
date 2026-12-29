@@ -175,6 +175,10 @@ ca:
           attributes:
             origin:
               must_be_origin_only: ha de ser un origen (esquema i amfitrió) sense ruta, consulta ni fragment
+        spree/cart:
+          attributes:
+            company:
+              not_active: encara no s'ha activat per comprar
         spree/gift_card:
           attributes:
             base:
@@ -426,6 +430,8 @@ ca:
     channels: Canals de venda
     checkout: Pagar
     checkout_requirements:
+      company_activation_required: Cal un compte d'empresa actiu per fer comandes en aquesta botiga
+      company_selection_required: Trieu per a quina empresa és aquesta comanda
       custom_field_invalid: El camp %{label} no és vàlid
       custom_field_required: El camp %{label} és obligatori
       email_required: L'adreça de correu electrònic és obligatòria
@@ -439,6 +445,9 @@ ca:
     company_member_last_manager: Aquest membre és l'últim que pot gestionar els membres de l'empresa. Doneu primer aquest rol a una altra persona.
     company_member_not_permitted: Ja no podeu modificar aquest membre.
     company_member_tree_changed: L'empresa s'ha mogut mentre es desava aquest canvi. Torneu-ho a provar.
+    company_registration:
+      already_registered: Ja heu registrat una empresa en aquesta botiga
+      invalid_registration: Les respostes del registre han de tenir com a màxim %{count} camps amb text de fins a %{length} caràcters, números o valors sí/no
     company_role_cannot_be_deleted: Aquest rol encara el tenen membres o invitacions i no es pot suprimir
     company_role_name_cannot_be_changed: no es pot canviar en els rols Administrador i Comprador que té cada empresa
     company_role_not_grantable: No podeu donar un rol amb permisos que no teniu

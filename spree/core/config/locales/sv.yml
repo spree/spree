@@ -288,6 +288,10 @@ sv:
               thresholds_should_be_positive_number: måste alla ha ett tröskelvärde som är större än 0
               thresholds_should_be_unique: får inte upprepa ett tröskelvärde
               values_should_be_percent: måste alla ha ett värde mellan 0 % och 100 %
+        spree/cart:
+          attributes:
+            company:
+              not_active: har ännu inte aktiverats för köp
         spree/catalog:
           attributes:
             base:

@@ -192,6 +192,10 @@ ku:
           attributes:
             origin:
               must_be_origin_only: divê bingehek be (şema û hostê) bê rê, lêpirsîn an perçe
+        spree/cart:
+          attributes:
+            company:
+              not_active: hîn ji bo kirînê nehatiye çalakkirin
         spree/credit_card:
           attributes:
             base:
@@ -455,6 +459,8 @@ ku:
     channels: Kanalên firotinê
     checkout: Checkout
     checkout_requirements:
+      company_activation_required: Ji bo dayîna fermanan li vê firoşgehê hesabekî çalak ê pargîdaniyê pêwîst e
+      company_selection_required: Hilbijêrin ku ev ferman ji bo kîjan pargîdaniyê ye
       custom_field_invalid: "%{label} ne derbasdar e"
       custom_field_required: "%{label} pêwîst e"
       email_required: Navnîşana e-nameyê pêwîst e
@@ -469,6 +475,9 @@ ku:
     company_member_last_manager: Ev endam kesê dawî ye ku dikare endamên şîrketê bi rê ve bibe. Pêşî vê rolê bidin kesekî din.
     company_member_not_permitted: Hûn êdî nikarin vî endamî biguherînin.
     company_member_tree_changed: Dema ku ev guhertin dihat tomarkirin şîrket hat veguhastin. Dîsa biceribînin.
+    company_registration:
+      already_registered: We berê pargîdaniyek li vê firoşgehê tomar kiriye
+      invalid_registration: Bersivên tomarkirinê divê herî zêde %{count} qad bin, bi nivîsa heta %{length} tîpan, hejmar an nirxên erê/na
     company_role_cannot_be_deleted: Ev rol hîn jî ji aliyê endam an vexwendinan ve tê bikaranîn û nayê jêbirin
     company_role_name_cannot_be_changed: ji bo rolên Rêveber û Kiryar ên ku her şîrket hene nayê guhertin
     company_role_not_grantable: Hûn nikarin roleke bi destûrên ku we nînin bidin

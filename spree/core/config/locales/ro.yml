@@ -193,6 +193,10 @@ ro:
           attributes:
             origin:
               must_be_origin_only: trebuie să fie o origine (schemă și gazdă) fără cale, interogare sau fragment
+        spree/cart:
+          attributes:
+            company:
+              not_active: nu a fost încă activată pentru cumpărături
         spree/credit_card:
           attributes:
             base:
@@ -451,6 +455,8 @@ ro:
     channels: Canale de vânzare
     checkout: Efectuați plata
     checkout_requirements:
+      company_activation_required: Pentru a plasa comenzi în acest magazin este necesar un cont de firmă activ
+      company_selection_required: Alegeți pentru ce firmă este această comandă
       custom_field_invalid: Câmpul %{label} nu este valid
       custom_field_required: Câmpul %{label} este obligatoriu
       email_required: Adresa de e-mail este obligatorie
@@ -465,6 +471,9 @@ ro:
     company_member_last_manager: Acest membru este ultimul care poate gestiona membrii companiei. Acordați mai întâi acest rol altcuiva.
     company_member_not_permitted: Nu mai puteți modifica acest membru.
     company_member_tree_changed: Compania a fost mutată în timp ce se salva această modificare. Încercați din nou.
+    company_registration:
+      already_registered: Ați înregistrat deja o firmă în acest magazin
+      invalid_registration: Răspunsurile de înregistrare pot avea cel mult %{count} câmpuri cu text de până la %{length} caractere, numere sau valori da/nu
     company_role_cannot_be_deleted: Acest rol este încă atribuit unor membri sau invitații și nu poate fi șters
     company_role_name_cannot_be_changed: nu poate fi schimbat pentru rolurile Administrator și Cumpărător, pe care le are fiecare companie
     company_role_not_grantable: Nu puteți acorda un rol cu permisiuni pe care nu le aveți

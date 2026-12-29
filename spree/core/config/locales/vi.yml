@@ -204,6 +204,10 @@ vi:
           attributes:
             origin:
               must_be_origin_only: phải là một origin (lược đồ và máy chủ) không có đường dẫn, truy vấn hoặc fragment
+        spree/cart:
+          attributes:
+            company:
+              not_active: chưa được kích hoạt để mua hàng
         spree/classification:
           attributes:
             taxon_id:
@@ -481,6 +485,8 @@ vi:
     channels: Kênh bán hàng
     checkout: Thủ tục mua hàng
     checkout_requirements:
+      company_activation_required: Cần có tài khoản công ty đang hoạt động để đặt hàng tại cửa hàng này
+      company_selection_required: Chọn công ty cho đơn hàng này
       custom_field_invalid: "%{label} không hợp lệ"
       custom_field_required: Bắt buộc nhập %{label}
       email_required: Bắt buộc nhập địa chỉ email
@@ -495,6 +501,9 @@ vi:
     company_member_last_manager: Thành viên này là người cuối cùng có thể quản lý thành viên của công ty. Trước tiên hãy trao vai trò đó cho người khác.
     company_member_not_permitted: Bạn không thể thay đổi thành viên này nữa.
     company_member_tree_changed: Công ty đã được di chuyển trong khi thay đổi này được lưu. Hãy thử lại.
+    company_registration:
+      already_registered: Bạn đã đăng ký một công ty tại cửa hàng này
+      invalid_registration: Câu trả lời đăng ký chỉ được có tối đa %{count} trường, gồm văn bản không quá %{length} ký tự, số hoặc giá trị có/không
     company_role_cannot_be_deleted: Vai trò này vẫn được gán cho thành viên hoặc lời mời nên không thể xóa
     company_role_name_cannot_be_changed: không thể thay đổi đối với vai trò Quản trị và Người mua mà công ty nào cũng có
     company_role_not_grantable: Bạn không thể trao vai trò có những quyền mà bạn không có

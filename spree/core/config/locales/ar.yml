@@ -205,6 +205,10 @@ ar:
           attributes:
             origin:
               must_be_origin_only: يجب أن يكون أصلًا (المخطط والمضيف) بدون مسار أو استعلام أو جزء
+        spree/cart:
+          attributes:
+            company:
+              not_active: لم يتم تفعيلها للشراء بعد
         spree/credit_card:
           attributes:
             base:
@@ -475,6 +479,8 @@ ar:
     channels: قنوات المبيعات
     checkout: الدفع
     checkout_requirements:
+      company_activation_required: يلزم وجود حساب شركة نشط لتقديم الطلبات في هذا المتجر
+      company_selection_required: اختر الشركة التي يخصها هذا الطلب
       custom_field_invalid: حقل %{label} غير صالح
       custom_field_required: حقل %{label} مطلوب
       email_required: البريد الإلكتروني مطلوب
@@ -489,6 +495,9 @@ ar:
     company_member_last_manager: هذا العضو هو آخر من يمكنه إدارة أعضاء الشركة. امنح هذا الدور لشخص آخر أولاً.
     company_member_not_permitted: لم يعد بإمكانك تغيير هذا العضو.
     company_member_tree_changed: نُقلت الشركة أثناء حفظ هذا التغيير. حاول مرة أخرى.
+    company_registration:
+      already_registered: لقد سجّلت شركة بالفعل في هذا المتجر
+      invalid_registration: يجب ألا تتجاوز إجابات التسجيل %{count} حقلاً، وتكون كل إجابة نصًا لا يزيد على %{length} حرف أو رقمًا أو نعم/لا
     company_role_cannot_be_deleted: لا يزال هذا الدور مستخدمًا لدى أعضاء أو دعوات ولا يمكن حذفه
     company_role_name_cannot_be_changed: لا يمكن تغييره لدوري المسؤول والمشتري الموجودين في كل شركة
     company_role_not_grantable: لا يمكنك منح دور يتضمن أذونات لا تملكها

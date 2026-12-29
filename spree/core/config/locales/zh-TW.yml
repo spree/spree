@@ -207,6 +207,10 @@ zh-TW:
           attributes:
             origin:
               must_be_origin_only: 必須是來源（協定與主機），不可包含路徑、查詢字串或片段
+        spree/cart:
+          attributes:
+            company:
+              not_active: 尚未啟用，無法用於採購
         spree/classification:
           attributes:
             taxon_id:
@@ -492,6 +496,8 @@ zh-TW:
     channels: 銷售通路
     checkout: 結帳
     checkout_requirements:
+      company_activation_required: 在本商店下單需要有效的公司帳戶
+      company_selection_required: 請選擇此訂單所屬的公司
       custom_field_invalid: "%{label}無效"
       custom_field_required: "%{label}為必填"
       email_required: 電子郵件地址為必填
@@ -506,6 +512,9 @@ zh-TW:
     company_member_last_manager: 該成員是最後一位可以管理公司成員的人。請先將該角色授予其他人。
     company_member_not_permitted: 您無法再變更該成員。
     company_member_tree_changed: 儲存此變更時公司已被移動。請再試一次。
+    company_registration:
+      already_registered: 您已在本商店註冊過公司
+      invalid_registration: 註冊回答最多 %{count} 個欄位，內容可為不超過 %{length} 個字元的文字、數字或是/否值
     company_role_cannot_be_deleted: 仍有成員或邀請使用該角色，無法刪除
     company_role_name_cannot_be_changed: 無法變更，因為管理員和採購員是每個公司都有的角色
     company_role_not_grantable: 您不能授予包含您所沒有的權限的角色

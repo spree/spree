@@ -36,6 +36,10 @@ es-EC:
         sign_in_count: Cantidad de inicios de sesión
     errors:
       models:
+        spree/cart:
+          attributes:
+            company:
+              not_active: aún no se ha activado para comprar
         spree/gift_card:
           attributes:
             base:
@@ -129,6 +133,8 @@ es-EC:
     channel: Canal de ventas
     channels: Canales de ventas
     checkout_requirements:
+      company_activation_required: Se necesita una cuenta de empresa activa para hacer pedidos en esta tienda
+      company_selection_required: Elija para qué empresa es este pedido
       custom_field_invalid: El campo %{label} no es válido
       custom_field_required: El campo %{label} es obligatorio
       email_required: El correo electrónico es obligatorio
@@ -140,6 +146,9 @@ es-EC:
     company_member_last_manager: Este miembro es el último que puede gestionar los miembros de la empresa. Asigne antes ese rol a otra persona.
     company_member_not_permitted: Ya no puede modificar este miembro.
     company_member_tree_changed: La empresa se movió mientras se guardaba este cambio. Inténtelo de nuevo.
+    company_registration:
+      already_registered: Ya ha registrado una empresa en esta tienda
+      invalid_registration: Las respuestas del registro deben tener como máximo %{count} campos con texto de hasta %{length} caracteres, números o valores sí/no
     company_role_cannot_be_deleted: Este rol todavía lo tienen miembros o invitaciones y no se puede eliminar
     company_role_name_cannot_be_changed: no se puede cambiar en los roles Administrador y Comprador que tiene cada empresa
     company_role_not_grantable: No puede asignar un rol con permisos que usted no tiene
