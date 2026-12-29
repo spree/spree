@@ -161,14 +161,18 @@ RSpec.describe Spree::Api::V3::Admin::Orders::PaymentsController, type: :control
     end
 
     it 'neither records nor updates a payment by a reference a create names' do
+      order = spree_orders(:placed)
       check = Spree::PaymentMethod::Check.create!(name: 'Check 1')
+      recorded = create_payment(order: order, payment_method: check, amount: 1)
+      recorded.set_external_id('adyen', 'PSP0000000000002')
 
       expect do
-        post :create, params: { order_id: spree_orders(:placed).prefixed_id, payment_method_id: check.prefixed_id,
-                                amount: '10', external_references: { adyen: 'PSP0000000000001', erp: 'P-1' } }, as: :json
-      end.not_to(change { payment.reload.attributes })
+        post :create, params: { order_id: order.prefixed_id, payment_method_id: check.prefixed_id,
+                                amount: '10', external_references: { adyen: 'PSP0000000000002', erp: 'P-1' } }, as: :json
+      end.not_to(change { recorded.reload.attributes })
 
       expect(response).to have_http_status(:created)
+      expect(json_response['id']).not_to eq(recorded.prefixed_id)
       expect(json_response['external_references']).to eq({})
     end
   end

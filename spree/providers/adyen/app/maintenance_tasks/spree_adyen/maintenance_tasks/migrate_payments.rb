@@ -80,6 +80,12 @@ module SpreeAdyen
         Spree::PaymentSession.unscoped.exists?(payment_method_id: payment.payment_method_id, external_id: payment.response_code)
       end
 
+      # A payment whose reference could not be recorded still has it as its
+      # response code, unless that is a session's id.
+      def psp_reference_of(payment)
+        PspReference.of(payment) || (payment.response_code unless session_payment?(payment))
+      end
+
       def move_custom_fields(payment)
         capture_field = payment.get_custom_field(CAPTURE_FIELD)
         cancellation_field = payment.get_custom_field(CANCELLATION_FIELD)
@@ -117,7 +123,7 @@ module SpreeAdyen
 
         if status == 'capture_pending'
           payment.capture_events.create!(amount: payment.amount, status: 'completed',
-                                         transaction_id: capture_reference || PspReference.of(payment))
+                                         transaction_id: capture_reference || psp_reference_of(payment))
           payment.update_columns(status: 'completed', updated_at: Time.current)
         else
           payment.update_columns(status: 'void', updated_at: Time.current)

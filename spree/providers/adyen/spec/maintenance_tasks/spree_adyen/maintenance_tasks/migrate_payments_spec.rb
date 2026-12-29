@@ -94,6 +94,27 @@ RSpec.describe SpreeAdyen::MaintenanceTasks::MigratePayments do
     expect(payment.reload.external_id_for('adyen')).to eq('PSPLEGACY0000007')
   end
 
+  it "keeps a capture_pending payment's reference on its capture event when the order is gone" do
+    orphan = legacy_payment(response_code: 'PSPLEGACY0000008', status: 'capture_pending')
+    orphan.update_columns(order_id: nil)
+
+    run_task
+
+    expect(orphan.reload.capture_events.sole.transaction_id).to eq('PSPLEGACY0000008')
+  end
+
+  it 'never records a session id as the reference of a capture' do
+    Spree::PaymentSessions::Adyen.create!(
+      order: order, payment_method: gateway, amount: order.total, currency: order.currency,
+      external_id: 'CSSESSIONLEGACY2', status: 'completed'
+    )
+    payment = legacy_payment(response_code: 'CSSESSIONLEGACY2', status: 'capture_pending')
+
+    run_task
+
+    expect(payment.reload.capture_events.sole.transaction_id).to be_nil
+  end
+
   it 'moves the 5.x custom field references and removes the values and their definitions' do
     payment = legacy_payment
     capture_event = Spree::PaymentCaptureEvent.create!(payment: payment, amount: 10)
