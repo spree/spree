@@ -1,7 +1,7 @@
 import { ID_PREFIXES } from '@spree/core'
 import { sql } from 'drizzle-orm'
 import { boolean, index, integer, snakeCase, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
-import { prefixedId, softDelete, timestamps, typeName } from '../../db/columns'
+import { preferences, prefixedId, softDelete, timestamps, typeName } from '../../db/columns'
 
 const TAX_PROVIDER_CLASSES = {
   internal: 'Spree::TaxProvider::Internal',
@@ -25,6 +25,7 @@ export const markets = snakeCase.table(
     default: boolean().notNull(),
     position: integer().notNull(),
     taxProvider: typeName(TAX_PROVIDER_CLASSES),
+    preferences: preferences(),
     ...timestamps,
     ...softDelete,
   },

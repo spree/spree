@@ -10521,6 +10521,7 @@
           "spree_line_items",
           "spree_media",
           "spree_orders",
+          "spree_payments",
           "spree_products",
           "spree_returns",
           "spree_sellers",
@@ -13358,6 +13359,11 @@
         "name": "position",
         "type": "integer",
         "null": false
+      },
+      {
+        "name": "preferences",
+        "type": "json",
+        "null": true
       },
       {
         "name": "store_id",
@@ -18069,6 +18075,18 @@
       {
         "name": "custom_fields",
         "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "payment"
+          }
+        ]
+      },
+      {
+        "name": "external_references",
+        "target": "spree_external_references",
         "kind": "has_many",
         "foreign_key": "resource_id",
         "conditions": [

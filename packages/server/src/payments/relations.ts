@@ -160,6 +160,11 @@ export const paymentsRelations = (tables: typeof schema) =>
         to: r.customFields.resourceId,
         where: { resourceType: 'payment' },
       }),
+      externalReferences: r.many.externalReferences({
+        from: r.payments.id,
+        to: r.externalReferences.resourceId,
+        where: { resourceType: 'payment' },
+      }),
     },
     refundReasons: {
       store: r.one.stores({ from: r.refundReasons.storeId, to: r.stores.id, where: notDeleted }),
