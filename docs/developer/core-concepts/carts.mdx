@@ -227,12 +227,12 @@ A cart tells you what it still needs before it can be completed:
 }
 ```
 
-Every entry has the same four fields. Branch on `code` — `message` is translated prose
+Every entry has these four fields. An entry about one line item also has its `line_item_id`. Branch on `code` — `message` is translated prose
 meant for a person, and `step` is only a grouping hint.
 
 This is what lets you design your own checkout. Spree tells you what's missing; you decide how and when to ask for it — one long page, a few steps, or whatever suits your storefront.
 
-Ten checks run on every cart read:
+These checks run on every cart read:
 
 | `code` | `step` | Raised when |
 |---|---|---|
@@ -244,7 +244,10 @@ Ten checks run on every cart read:
 | `delivery_unavailable` | `delivery` | Part of an item cannot be delivered to the shipping address |
 | `not_available_in_market` | `cart` | An item's product is [not sold in the cart's market](/developer/core-concepts/markets#product-availability-by-market), for example after the customer switched country |
 | `payment_required` | `payment` | The total isn't covered by payments |
+| `gift_card_paid_with_balance` | `payment` | The cart buys a gift card, and a gift card or store credit is applied to it |
 | `po_number_required` | `address` | A company requires a purchase-order number |
+| `company_unavailable` | `address` | The buyer can no longer purchase for the company on the cart |
+| `custom_field_required` | `payment`, or the last step before `complete` when nothing is owed. `cart` for a line item field | A [required custom field](/developer/core-concepts/custom-fields#fields-shoppers-fill-in) has no value. `field` is its full key |
 | `order_minimum_not_met` | `cart` | Below the order minimum, with the shortfall in the message |
 
 <Warning>
@@ -308,8 +311,8 @@ five steps will show two that never apply.
 Checkout introspection lives on the cart, not the order. An order has already been
 placed, so `current_step` and `requirements` do not appear on it.
 
-To add your own step or requirement, see
-[Customizing checkout](/developer/customization/checkout).
+To add your own, see
+[Add a checkout step or requirement](/developer/how-to/custom-checkout-requirement).
 
 ## Checkout
 

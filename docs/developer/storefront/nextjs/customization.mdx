@@ -114,6 +114,10 @@ To customize API behavior, modify the server actions in `src/lib/data/`. Each fi
 
 These server actions call `@spree/sdk` directly, using helpers in `src/lib/spree/` for auth cookies and locale resolution. You can add custom logic, caching strategies, or additional transformations as needed.
 
+## Checkout
+
+Order [custom fields](/developer/core-concepts/custom-fields#fields-shoppers-fill-in) that shoppers can write show up at checkout on their own, under **Order details**. To add a section of your own, or to require something only for some carts, follow [Add a checkout step or requirement](/developer/how-to/custom-checkout-requirement).
+
 ## Adding New Pages
 
 Follow the existing App Router pattern with localized routes. Place pages under the `(storefront)` route group to inherit the shared header/footer layout:
