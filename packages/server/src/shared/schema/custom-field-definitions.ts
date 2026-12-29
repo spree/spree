@@ -11,18 +11,18 @@ import {
 import { prefixedId, timestamps, translationColumns, typeName } from '../../db/columns'
 
 /** The types of custom field Spree has, with the class each is stored as. */
-export const CUSTOM_FIELD_TYPES = {
-  short_text: 'Spree::CustomFields::ShortText',
-  long_text: 'Spree::CustomFields::LongText',
-  rich_text: 'Spree::CustomFields::RichText',
-  number: 'Spree::CustomFields::Number',
-  boolean: 'Spree::CustomFields::Boolean',
-  json: 'Spree::CustomFields::Json',
-  date: 'Spree::CustomFields::Date',
-  date_time: 'Spree::CustomFields::DateTime',
-  choice: 'Spree::CustomFields::Choice',
-}
-export type CustomFieldType = keyof typeof CUSTOM_FIELD_TYPES
+export const CUSTOM_FIELD_TYPES = [
+  'short_text',
+  'long_text',
+  'rich_text',
+  'number',
+  'boolean',
+  'json',
+  'date',
+  'date_time',
+  'choice',
+] as const
+export type CustomFieldType = (typeof CUSTOM_FIELD_TYPES)[number]
 
 /** The rules a value has to follow. Which ones apply depends on the field's type. */
 export interface CustomFieldValidations {
@@ -45,7 +45,7 @@ export const customFieldDefinitions = snakeCase.table(
     namespace: varchar().notNull(),
     key: varchar().notNull(),
     label: varchar().notNull(),
-    fieldType: typeName<CustomFieldType>(CUSTOM_FIELD_TYPES).notNull(),
+    fieldType: typeName(CUSTOM_FIELD_TYPES, { module: 'Spree::CustomFields' }).notNull(),
     resourceType: typeName().notNull(),
     validations: jsonb().$type<CustomFieldValidations>(),
     /** Shoppers can see the field; otherwise only staff can. */

@@ -9,19 +9,13 @@ import {
   typeName,
 } from '../../db/columns'
 
-const PAYMENT_SESSION_CLASSES = {
-  bogus: 'Spree::PaymentSessions::Bogus',
-  // From Spree's own gems.
-  adyen: 'Spree::PaymentSessions::Adyen',
-  paypal_checkout: 'Spree::PaymentSessions::PaypalCheckout',
-  stripe: 'Spree::PaymentSessions::Stripe',
-}
+const PAYMENT_SESSION_TYPES = ['bogus'] as const
 
 export const paymentSessions = snakeCase.table(
   'spree_payment_sessions',
   {
     id: prefixedId(ID_PREFIXES.payment_session).primaryKey(),
-    type: typeName(PAYMENT_SESSION_CLASSES).notNull(),
+    type: typeName(PAYMENT_SESSION_TYPES, { module: 'Spree::PaymentSessions' }).notNull(),
     status: varchar({ enum: PAYMENT_SESSION_STATUSES }).notNull(),
     orderId: prefixedId(ID_PREFIXES.order),
     paymentMethodId: prefixedId(ID_PREFIXES.payment_method).notNull(),
@@ -51,18 +45,13 @@ export const paymentSessions = snakeCase.table(
 export type PaymentSession = typeof paymentSessions.$inferSelect
 export type PaymentSessionId = PaymentSession['id']
 
-const PAYMENT_SETUP_SESSION_CLASSES = {
-  bogus: 'Spree::PaymentSetupSessions::Bogus',
-  // From Spree's own gems.
-  adyen: 'Spree::PaymentSetupSessions::Adyen',
-  stripe: 'Spree::PaymentSetupSessions::Stripe',
-}
+const PAYMENT_SETUP_SESSION_TYPES = ['bogus'] as const
 
 export const paymentSetupSessions = snakeCase.table(
   'spree_payment_setup_sessions',
   {
     id: prefixedId(ID_PREFIXES.payment_setup_session).primaryKey(),
-    type: typeName(PAYMENT_SETUP_SESSION_CLASSES),
+    type: typeName(PAYMENT_SETUP_SESSION_TYPES, { module: 'Spree::PaymentSetupSessions' }),
     status: varchar({ enum: PAYMENT_SETUP_SESSION_STATUSES }).notNull(),
     customerId: prefixedId(ID_PREFIXES.customer),
     paymentMethodId: prefixedId(ID_PREFIXES.payment_method).notNull(),

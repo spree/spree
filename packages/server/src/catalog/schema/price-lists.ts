@@ -45,21 +45,21 @@ export const priceLists = snakeCase.table(
 export type PriceList = typeof priceLists.$inferSelect
 export type PriceListId = PriceList['id']
 
-const PRICE_RULE_CLASSES = {
-  channel_rule: 'Spree::PriceRules::ChannelRule',
-  customer_group_rule: 'Spree::PriceRules::CustomerGroupRule',
-  market_rule: 'Spree::PriceRules::MarketRule',
-  user_rule: 'Spree::PriceRules::UserRule',
-  volume_rule: 'Spree::PriceRules::VolumeRule',
-  zone_rule: 'Spree::PriceRules::ZoneRule',
-}
+const PRICE_RULE_TYPES = [
+  'channel_rule',
+  'customer_group_rule',
+  'market_rule',
+  'user_rule',
+  'volume_rule',
+  'zone_rule',
+] as const
 
 /** A condition a buyer meets to get the prices of a list. */
 export const priceRules = snakeCase.table(
   'spree_price_rules',
   {
     id: prefixedId(ID_PREFIXES.price_rule).primaryKey(),
-    type: typeName(PRICE_RULE_CLASSES).notNull(),
+    type: typeName(PRICE_RULE_TYPES, { module: 'Spree::PriceRules' }).notNull(),
     priceListId: prefixedId(ID_PREFIXES.price_list).notNull(),
     preferences: preferences(),
     ...timestamps,

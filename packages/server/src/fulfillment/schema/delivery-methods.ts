@@ -18,20 +18,8 @@ import {
   typeName,
 } from '../../db/columns'
 
-const FULFILLMENT_PROVIDER_CLASSES = {
-  digital: 'Spree::FulfillmentProvider::Digital',
-  manual: 'Spree::FulfillmentProvider::Manual',
-  pickup: 'Spree::FulfillmentProvider::Pickup',
-  pickup_point: 'Spree::FulfillmentProvider::PickupPoint',
-  // From Spree's own gems.
-  easy_post: 'SpreeEasyPost::FulfillmentProvider',
-}
-const RATE_PROVIDER_CLASSES = {
-  freight: 'Spree::DeliveryRateProvider::Freight',
-  internal: 'Spree::DeliveryRateProvider::Internal',
-  // From Spree's own gems.
-  easy_post: 'SpreeEasyPost::DeliveryRateProvider',
-}
+const FULFILLMENT_PROVIDERS = ['digital', 'manual', 'pickup', 'pickup_point'] as const
+const RATE_PROVIDERS = ['freight', 'internal'] as const
 
 export const deliveryMethods = snakeCase.table(
   'spree_delivery_methods',
@@ -51,9 +39,15 @@ export const deliveryMethods = snakeCase.table(
     estimatedTransitBusinessDaysMin: integer(),
     estimatedTransitBusinessDaysMax: integer(),
     storefrontVisible: boolean().notNull(),
-    fulfillmentProvider: typeName(FULFILLMENT_PROVIDER_CLASSES),
-    pickupPointProvider: typeName(),
-    rateProvider: typeName(RATE_PROVIDER_CLASSES),
+    fulfillmentProvider: typeName(FULFILLMENT_PROVIDERS, {
+      module: 'Spree::FulfillmentProvider',
+      family: 'FulfillmentProvider',
+    }),
+    pickupPointProvider: typeName([], { family: 'PickupPointProvider' }),
+    rateProvider: typeName(RATE_PROVIDERS, {
+      module: 'Spree::DeliveryRateProvider',
+      family: 'DeliveryRateProvider',
+    }),
     markupFlat: money(),
     markupPercent: numeric({ precision: 8, scale: 2 }),
     availableToSellers: boolean().notNull(),
@@ -75,20 +69,20 @@ export const deliveryMethods = snakeCase.table(
 export type DeliveryMethod = typeof deliveryMethods.$inferSelect
 export type DeliveryMethodId = DeliveryMethod['id']
 
-const DELIVERY_METHOD_RULE_CLASSES = {
-  channel_rule: 'Spree::DeliveryMethodRules::ChannelRule',
-  company_rule: 'Spree::DeliveryMethodRules::CompanyRule',
-  excluded_products_rule: 'Spree::DeliveryMethodRules::ExcludedProductsRule',
-  item_total_rule: 'Spree::DeliveryMethodRules::ItemTotalRule',
-  volume_rule: 'Spree::DeliveryMethodRules::VolumeRule',
-  weight_rule: 'Spree::DeliveryMethodRules::WeightRule',
-}
+const DELIVERY_METHOD_RULE_TYPES = [
+  'channel_rule',
+  'company_rule',
+  'excluded_products_rule',
+  'item_total_rule',
+  'volume_rule',
+  'weight_rule',
+] as const
 
 export const deliveryMethodRules = snakeCase.table(
   'spree_delivery_method_rules',
   {
     id: prefixedId(ID_PREFIXES.delivery_method_rule).primaryKey(),
-    type: typeName(DELIVERY_METHOD_RULE_CLASSES).notNull(),
+    type: typeName(DELIVERY_METHOD_RULE_TYPES, { module: 'Spree::DeliveryMethodRules' }).notNull(),
     deliveryMethodId: prefixedId(ID_PREFIXES.delivery_method).notNull(),
     active: boolean(),
     preferences: preferences(),

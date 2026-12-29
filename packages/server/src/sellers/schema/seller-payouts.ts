@@ -8,11 +8,7 @@ import { sql } from 'drizzle-orm'
 import { index, snakeCase, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
 import { metadata, money, prefixedId, timestamps, typeName } from '../../db/columns'
 
-const PAYOUT_PROVIDER_CLASSES = {
-  system: 'Spree::PayoutProvider::System',
-  // From Spree's own gems.
-  stripe: 'SpreeStripe::PayoutProvider',
-}
+const PAYOUT_PROVIDERS = ['system'] as const
 
 export const sellerPayouts = snakeCase.table(
   'spree_seller_payouts',
@@ -23,7 +19,10 @@ export const sellerPayouts = snakeCase.table(
     sellerId: prefixedId(ID_PREFIXES.seller).notNull(),
     amount: money().notNull(),
     currency: varchar().notNull(),
-    provider: typeName(PAYOUT_PROVIDER_CLASSES).notNull(),
+    provider: typeName(PAYOUT_PROVIDERS, {
+      module: 'Spree::PayoutProvider',
+      family: 'PayoutProvider',
+    }).notNull(),
     reference: varchar(),
     periodStart: timestamp(),
     periodEnd: timestamp(),
@@ -58,7 +57,10 @@ export const sellerTransfers = snakeCase.table(
     storeCreditId: prefixedId(ID_PREFIXES.store_credit),
     amount: money().notNull(),
     currency: varchar().notNull(),
-    provider: typeName(PAYOUT_PROVIDER_CLASSES).notNull(),
+    provider: typeName(PAYOUT_PROVIDERS, {
+      module: 'Spree::PayoutProvider',
+      family: 'PayoutProvider',
+    }).notNull(),
     reference: varchar(),
     /** What the provider moved, which may be in another currency. */
     settledAmount: money().notNull(),

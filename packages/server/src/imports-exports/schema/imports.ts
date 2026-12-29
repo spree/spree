@@ -2,13 +2,13 @@ import { ID_PREFIXES, IMPORT_ROW_STATUSES, IMPORT_STATUSES } from '@spree/core'
 import { index, integer, snakeCase, text, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
 import { polymorphicId, preferences, prefixedId, timestamps, typeName } from '../../db/columns'
 
-const IMPORT_CLASSES = {
-  customers: 'Spree::Imports::Customers',
-  price_list_prices: 'Spree::Imports::PriceListPrices',
-  product_translations: 'Spree::Imports::ProductTranslations',
-  products: 'Spree::Imports::Products',
-  purchase_orders: 'Spree::Imports::PurchaseOrders',
-}
+const IMPORT_TYPES = [
+  'customers',
+  'price_list_prices',
+  'product_translations',
+  'products',
+  'purchase_orders',
+] as const
 
 export const imports = snakeCase.table(
   'spree_imports',
@@ -16,7 +16,7 @@ export const imports = snakeCase.table(
     id: prefixedId(ID_PREFIXES.import).primaryKey(),
     storeId: prefixedId(ID_PREFIXES.store),
     number: varchar().notNull(),
-    type: typeName(IMPORT_CLASSES).notNull(),
+    type: typeName(IMPORT_TYPES, { module: 'Spree::Imports' }).notNull(),
     status: varchar({ enum: IMPORT_STATUSES }).notNull(),
     userId: prefixedId(ID_PREFIXES.admin_user).notNull(),
     sellerId: prefixedId(ID_PREFIXES.seller),

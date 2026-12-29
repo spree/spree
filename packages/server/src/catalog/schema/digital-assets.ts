@@ -2,9 +2,7 @@ import { ID_PREFIXES } from '@spree/core'
 import { index, integer, snakeCase } from 'drizzle-orm/pg-core'
 import { metadata, prefixedId, timestamps, typeName } from '../../db/columns'
 
-const DIGITAL_ASSET_PROVIDER_TYPE_CLASSES = {
-  file: 'Spree::DigitalAssetProvider::File',
-}
+const DIGITAL_ASSET_PROVIDERS = ['file'] as const
 
 export const digitalAssets = snakeCase.table(
   'spree_digital_assets',
@@ -13,7 +11,10 @@ export const digitalAssets = snakeCase.table(
     variantId: prefixedId(ID_PREFIXES.variant),
     authorizedClicks: integer(),
     authorizedDays: integer(),
-    providerType: typeName(DIGITAL_ASSET_PROVIDER_TYPE_CLASSES),
+    providerType: typeName(DIGITAL_ASSET_PROVIDERS, {
+      module: 'Spree::DigitalAssetProvider',
+      family: 'DigitalAssetProvider',
+    }),
     metadata: metadata(),
     ...timestamps,
   },

@@ -72,19 +72,19 @@ export const commissionRateValues = snakeCase.table(
 export type CommissionRateValue = typeof commissionRateValues.$inferSelect
 export type CommissionRateValueId = CommissionRateValue['id']
 
-const COMMISSION_RULE_CLASSES = {
-  category_rule: 'Spree::CommissionRules::CategoryRule',
-  item_total_rule: 'Spree::CommissionRules::ItemTotalRule',
-  product_rule: 'Spree::CommissionRules::ProductRule',
-  seller_rule: 'Spree::CommissionRules::SellerRule',
-}
+const COMMISSION_RULE_TYPES = [
+  'category_rule',
+  'item_total_rule',
+  'product_rule',
+  'seller_rule',
+] as const
 
 /** A condition a sale must meet for the rate to apply. All of a rate's rules must hold. */
 export const commissionRules = snakeCase.table(
   'spree_commission_rules',
   {
     id: prefixedId(ID_PREFIXES.commission_rule).primaryKey(),
-    type: typeName(COMMISSION_RULE_CLASSES).notNull(),
+    type: typeName(COMMISSION_RULE_TYPES, { module: 'Spree::CommissionRules' }).notNull(),
     commissionRateId: prefixedId(ID_PREFIXES.commission_rate).notNull(),
     preferences: preferences(),
     ...timestamps,

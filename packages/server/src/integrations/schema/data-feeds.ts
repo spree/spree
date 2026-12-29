@@ -10,10 +10,7 @@ import {
 } from 'drizzle-orm/pg-core'
 import { prefixedId, timestamps, typeName } from '../../db/columns'
 
-const DATA_FEED_CLASSES = {
-  google: 'Spree::DataFeed::Google',
-  openai: 'Spree::DataFeed::OpenAi',
-}
+const DATA_FEED_TYPES = ['google', 'openai'] as const
 
 export const dataFeeds = snakeCase.table(
   'spree_data_feeds',
@@ -22,7 +19,10 @@ export const dataFeeds = snakeCase.table(
     storeId: prefixedId(ID_PREFIXES.store),
     name: varchar(),
     slug: varchar(),
-    type: typeName(DATA_FEED_CLASSES),
+    type: typeName(DATA_FEED_TYPES, {
+      module: 'Spree::DataFeed',
+      classes: { openai: 'Spree::DataFeed::OpenAi' },
+    }),
     marketId: prefixedId(ID_PREFIXES.market),
     active: boolean(),
     /** Set when a product changed and the files wait to be made again. */

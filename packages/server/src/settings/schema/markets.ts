@@ -3,12 +3,7 @@ import { sql } from 'drizzle-orm'
 import { boolean, index, integer, snakeCase, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
 import { preferences, prefixedId, softDelete, timestamps, typeName } from '../../db/columns'
 
-const TAX_PROVIDER_CLASSES = {
-  internal: 'Spree::TaxProvider::Internal',
-  // From Spree's own gems.
-  avalara: 'SpreeAvalara::TaxProvider',
-  stripe_tax: 'SpreeStripeTax::TaxProvider',
-}
+const TAX_PROVIDERS = ['internal'] as const
 
 export const markets = snakeCase.table(
   'spree_markets',
@@ -24,7 +19,7 @@ export const markets = snakeCase.table(
     taxInclusive: boolean().notNull(),
     default: boolean().notNull(),
     position: integer().notNull(),
-    taxProvider: typeName(TAX_PROVIDER_CLASSES),
+    taxProvider: typeName(TAX_PROVIDERS, { module: 'Spree::TaxProvider', family: 'TaxProvider' }),
     preferences: preferences(),
     ...timestamps,
     ...softDelete,

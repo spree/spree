@@ -2,29 +2,35 @@ import { ID_PREFIXES } from '@spree/core'
 import { index, snakeCase, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
 import { preferences, prefixedId, timestamps, typeName } from '../../db/columns'
 
-const PROMOTION_RULE_CLASSES = {
-  category: 'Spree::Promotion::Rules::Category',
-  channel: 'Spree::Promotion::Rules::Channel',
-  collection: 'Spree::Promotion::Rules::Collection',
-  country: 'Spree::Promotion::Rules::Country',
-  currency: 'Spree::Promotion::Rules::Currency',
-  customer: 'Spree::Promotion::Rules::User',
-  customer_group: 'Spree::Promotion::Rules::CustomerGroup',
-  customer_logged_in: 'Spree::Promotion::Rules::UserLoggedIn',
-  first_order: 'Spree::Promotion::Rules::FirstOrder',
-  item_total: 'Spree::Promotion::Rules::ItemTotal',
-  market: 'Spree::Promotion::Rules::Market',
-  one_use_per_user: 'Spree::Promotion::Rules::OneUsePerUser',
-  option_value: 'Spree::Promotion::Rules::OptionValue',
-  product: 'Spree::Promotion::Rules::Product',
-  tag: 'Spree::Promotion::Rules::Tag',
-}
+const PROMOTION_RULE_TYPES = [
+  'category',
+  'channel',
+  'collection',
+  'country',
+  'currency',
+  'customer',
+  'customer_group',
+  'customer_logged_in',
+  'first_order',
+  'item_total',
+  'market',
+  'one_use_per_user',
+  'option_value',
+  'product',
+  'tag',
+] as const
 
 export const promotionRules = snakeCase.table(
   'spree_promotion_rules',
   {
     id: prefixedId(ID_PREFIXES.promotion_rule).primaryKey(),
-    type: typeName(PROMOTION_RULE_CLASSES),
+    type: typeName(PROMOTION_RULE_TYPES, {
+      module: 'Spree::Promotion::Rules',
+      classes: {
+        customer: 'Spree::Promotion::Rules::User',
+        customer_logged_in: 'Spree::Promotion::Rules::UserLoggedIn',
+      },
+    }),
     promotionId: prefixedId(ID_PREFIXES.promotion),
     preferences: preferences(),
     ...timestamps,

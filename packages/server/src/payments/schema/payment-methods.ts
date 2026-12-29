@@ -9,16 +9,12 @@ import {
   typeName,
 } from '../../db/columns'
 
-const PAYMENT_METHOD_CLASSES = {
-  bogus: 'Spree::Gateway::Bogus',
-  check: 'Spree::PaymentMethod::Check',
-  custom_payment_source_method: 'Spree::Gateway::CustomPaymentSourceMethod',
-  store_credit: 'Spree::PaymentMethod::StoreCredit',
-  // From Spree's own gems.
-  adyen: 'SpreeAdyen::Gateway',
-  paypal_checkout: 'SpreePaypalCheckout::Gateway',
-  stripe: 'SpreeStripe::Gateway',
-}
+const PAYMENT_METHOD_TYPES = [
+  'bogus',
+  'check',
+  'custom_payment_source_method',
+  'store_credit',
+] as const
 
 export const paymentMethods = snakeCase.table(
   'spree_payment_methods',
@@ -26,7 +22,14 @@ export const paymentMethods = snakeCase.table(
     id: prefixedId(ID_PREFIXES.payment_method).primaryKey(),
     storeId: prefixedId(ID_PREFIXES.store),
     name: varchar(),
-    type: typeName(PAYMENT_METHOD_CLASSES),
+    type: typeName(PAYMENT_METHOD_TYPES, {
+      module: 'Spree::Gateway',
+      family: 'Gateway',
+      classes: {
+        check: 'Spree::PaymentMethod::Check',
+        store_credit: 'Spree::PaymentMethod::StoreCredit',
+      },
+    }),
     description: text(),
     active: boolean(),
     position: integer(),
@@ -42,19 +45,19 @@ export const paymentMethods = snakeCase.table(
 export type PaymentMethod = typeof paymentMethods.$inferSelect
 export type PaymentMethodId = PaymentMethod['id']
 
-const PAYMENT_METHOD_RULE_CLASSES = {
-  channel_rule: 'Spree::PaymentMethodRules::ChannelRule',
-  company_rule: 'Spree::PaymentMethodRules::CompanyRule',
-  customer_group_rule: 'Spree::PaymentMethodRules::CustomerGroupRule',
-  market_rule: 'Spree::PaymentMethodRules::MarketRule',
-  order_total_rule: 'Spree::PaymentMethodRules::OrderTotalRule',
-}
+const PAYMENT_METHOD_RULE_TYPES = [
+  'channel_rule',
+  'company_rule',
+  'customer_group_rule',
+  'market_rule',
+  'order_total_rule',
+] as const
 
 export const paymentMethodRules = snakeCase.table(
   'spree_payment_method_rules',
   {
     id: prefixedId(ID_PREFIXES.payment_method_rule).primaryKey(),
-    type: typeName(PAYMENT_METHOD_RULE_CLASSES).notNull(),
+    type: typeName(PAYMENT_METHOD_RULE_TYPES, { module: 'Spree::PaymentMethodRules' }).notNull(),
     paymentMethodId: prefixedId(ID_PREFIXES.payment_method).notNull(),
     preferences: preferences(),
     ...timestamps,

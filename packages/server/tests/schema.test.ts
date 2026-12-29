@@ -2,7 +2,7 @@ import { ID_PREFIXES } from '@spree/core'
 import { type Column, getTableName, is, type Relation, type SQL, Table } from 'drizzle-orm'
 import { getTableConfig, PgDialect } from 'drizzle-orm/pg-core'
 import { describe, expect, it } from 'vitest'
-import { polymorphicPrefixes } from '../src/db/columns'
+import { polymorphicPrefixes, typeNamesOf } from '../src/db/columns'
 import { relations } from '../src/db/relations'
 import * as schema from '../src/db/schema'
 import { leftOut } from './left-out'
@@ -173,6 +173,7 @@ describe.each(Object.entries(railsTables))('%s', (tableName, facts) => {
       if (!class_names || name in columnsLeftOut) continue
       const column = columnNamed(key, name)
 
+      expect([...(typeNamesOf(column) ?? [])].sort()).toEqual(Object.keys(class_names))
       for (const [short, className] of Object.entries(class_names)) {
         expect(column.mapToDriverValue(short)).toBe(className)
         expect(column.mapFromDriverValue(className)).toBe(short)

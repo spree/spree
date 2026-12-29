@@ -87,25 +87,25 @@ export const collectionPublications = snakeCase.table(
 export type CollectionPublication = typeof collectionPublications.$inferSelect
 export type CollectionPublicationId = CollectionPublication['id']
 
-const COLLECTION_RULE_CLASSES = {
-  available_on: 'Spree::CollectionRules::AvailableOn',
-  category: 'Spree::CollectionRules::Category',
-  custom_field: 'Spree::CollectionRules::CustomField',
-  in_stock: 'Spree::CollectionRules::InStock',
-  price: 'Spree::CollectionRules::Price',
-  product_type: 'Spree::CollectionRules::ProductType',
-  sale: 'Spree::CollectionRules::Sale',
-  seller: 'Spree::CollectionRules::Seller',
-  tag: 'Spree::CollectionRules::Tag',
-  title: 'Spree::CollectionRules::Title',
-}
+const COLLECTION_RULE_TYPES = [
+  'available_on',
+  'category',
+  'custom_field',
+  'in_stock',
+  'price',
+  'product_type',
+  'sale',
+  'seller',
+  'tag',
+  'title',
+] as const
 
 /** A condition a product meets to be in an automatic collection. */
 export const collectionRules = snakeCase.table(
   'spree_collection_rules',
   {
     id: prefixedId(ID_PREFIXES.collection_rule).primaryKey(),
-    type: typeName(COLLECTION_RULE_CLASSES).notNull(),
+    type: typeName(COLLECTION_RULE_TYPES, { module: 'Spree::CollectionRules' }).notNull(),
     collectionId: prefixedId(ID_PREFIXES.collection).notNull(),
     value: varchar(),
     matchPolicy: varchar().notNull(),

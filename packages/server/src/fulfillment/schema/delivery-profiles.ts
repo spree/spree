@@ -2,10 +2,7 @@ import { ID_PREFIXES } from '@spree/core'
 import { boolean, index, integer, snakeCase, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
 import { prefixedId, timestamps, typeName } from '../../db/columns'
 
-const DELIVERY_PROFILE_CLASSES = {
-  digital: 'Spree::DeliveryProfiles::Digital',
-  shipping: 'Spree::DeliveryProfiles::Shipping',
-}
+const DELIVERY_PROFILE_TYPES = ['digital', 'shipping'] as const
 
 export const deliveryProfiles = snakeCase.table(
   'spree_delivery_profiles',
@@ -13,7 +10,7 @@ export const deliveryProfiles = snakeCase.table(
     id: prefixedId(ID_PREFIXES.delivery_profile).primaryKey(),
     storeId: prefixedId(ID_PREFIXES.store),
     name: varchar(),
-    type: typeName(DELIVERY_PROFILE_CLASSES),
+    type: typeName(DELIVERY_PROFILE_TYPES, { module: 'Spree::DeliveryProfiles' }),
     default: boolean().notNull(),
     position: integer(),
     ...timestamps,

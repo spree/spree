@@ -11,20 +11,12 @@ import {
 } from 'drizzle-orm/pg-core'
 import { prefixedId, timestamps, typeName } from '../../db/columns'
 
-const INTEGRATION_CLASSES = {
-  // From Spree's own gems.
-  avalara: 'SpreeAvalara::Integration',
-  easy_post: 'SpreeEasyPost::Integration',
-  klaviyo: 'Spree::Integrations::Klaviyo',
-  stripe_tax: 'SpreeStripeTax::Integration',
-}
-
 export const integrations = snakeCase.table(
   'spree_integrations',
   {
     id: prefixedId(ID_PREFIXES.integration).primaryKey(),
     storeId: prefixedId(ID_PREFIXES.store).notNull(),
-    type: typeName(INTEGRATION_CLASSES).notNull(),
+    type: typeName([], { family: 'Integration' }).notNull(),
     active: boolean().notNull(),
     ...timestamps,
   },

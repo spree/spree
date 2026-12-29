@@ -2,14 +2,25 @@ import { type Column, getColumns } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { snakeCase } from 'drizzle-orm/pg-core'
 import { describe, expect, it } from 'vitest'
-import { calculators, exports, polymorphicId, prefixedId, typeName } from '../src/db'
+import {
+  calculators,
+  exports,
+  paymentMethods,
+  polymorphicId,
+  prefixedId,
+  promotionRules,
+  typeName,
+} from '../src/db'
 import { prefixPolymorphicIds } from '../src/db/polymorphic-ids'
 
 const table = snakeCase.table('examples', {
   id: prefixedId('prod').primaryKey(),
   ownerType: typeName(),
   ownerId: polymorphicId(['customer']),
-  subjectType: typeName({ verified_review: 'Reviews::VerifiedReview', review: 'Reviews::Entry' }),
+  subjectType: typeName(['verified_review', 'review'], {
+    module: 'Reviews',
+    classes: { review: 'Reviews::Entry' },
+  }),
   renamed: prefixedId('prod', 'spree_product_id'),
   createdByType: typeName(),
   createdById: polymorphicId(['admin_user']),
@@ -74,7 +85,23 @@ describe('typeName', () => {
 
   it('writes the class an app listed for a name', () => {
     expect(subjectType?.mapToDriverValue('verified_review')).toBe('Reviews::VerifiedReview')
-    expect(subjectType?.mapToDriverValue('variant')).toBe('Spree::Variant')
+    expect(subjectType?.mapToDriverValue('review')).toBe('Reviews::Entry')
+  })
+
+  it("names a provider after its own module, as Spree's API does", () => {
+    const { type } = getColumns(paymentMethods)
+
+    expect(type.mapFromDriverValue('SpreePaypalCheckout::Gateway')).toBe('paypal_checkout')
+    expect(type.mapToDriverValue('paypal_checkout')).toBe('SpreePaypalCheckout::Gateway')
+    expect(type.mapFromDriverValue('AcmePay::Gateway')).toBe('acme_pay')
+    expect(type.mapFromDriverValue('Spree::Gateway')).toBe('gateway')
+  })
+
+  it("reads and writes a rule an extension added to Spree's module", () => {
+    const { type } = getColumns(promotionRules)
+
+    expect(type.mapFromDriverValue('Spree::Promotion::Rules::FirstMonday')).toBe('first_monday')
+    expect(type.mapToDriverValue('first_monday')).toBe('Spree::Promotion::Rules::FirstMonday')
   })
 
   it('filters by a class name as it is', () => {

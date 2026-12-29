@@ -11,21 +11,21 @@ import {
 } from 'drizzle-orm/pg-core'
 import { metadata, preferences, prefixedId, timestamps, typeName } from '../../db/columns'
 
-const SELLER_REQUIREMENT_CLASSES = {
-  accept_terms: 'Spree::SellerRequirements::AcceptTerms',
-  attestation: 'Spree::SellerRequirements::Attestation',
-  billing_address: 'Spree::SellerRequirements::BillingAddress',
-  complete_profile: 'Spree::SellerRequirements::CompleteProfile',
-  delivery_method: 'Spree::SellerRequirements::DeliveryMethod',
-  document: 'Spree::SellerRequirements::Document',
-  minimum_products: 'Spree::SellerRequirements::MinimumProducts',
-  operator_review: 'Spree::SellerRequirements::OperatorReview',
-  package_type: 'Spree::SellerRequirements::PackageType',
-  payout_account: 'Spree::SellerRequirements::PayoutAccount',
-  policy: 'Spree::SellerRequirements::Policy',
-  required_custom_fields: 'Spree::SellerRequirements::RequiredCustomFields',
-  returns_address: 'Spree::SellerRequirements::ReturnsAddress',
-}
+const SELLER_REQUIREMENT_TYPES = [
+  'accept_terms',
+  'attestation',
+  'billing_address',
+  'complete_profile',
+  'delivery_method',
+  'document',
+  'minimum_products',
+  'operator_review',
+  'package_type',
+  'payout_account',
+  'policy',
+  'required_custom_fields',
+  'returns_address',
+] as const
 
 /** What a seller must provide before they can sell. */
 export const sellerRequirements = snakeCase.table(
@@ -34,7 +34,7 @@ export const sellerRequirements = snakeCase.table(
     id: prefixedId(ID_PREFIXES.seller_requirement).primaryKey(),
     storeId: prefixedId(ID_PREFIXES.store).notNull(),
     name: varchar(),
-    type: typeName(SELLER_REQUIREMENT_CLASSES).notNull(),
+    type: typeName(SELLER_REQUIREMENT_TYPES, { module: 'Spree::SellerRequirements' }).notNull(),
     description: text(),
     position: integer().notNull(),
     active: boolean().notNull(),

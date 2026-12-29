@@ -192,9 +192,9 @@ const db = createReadOnlyDb({ schema: { reviews }, relations: [relations] })
 await db.query.products.findFirst({ with: { reviews: true, variants: true } })
 ```
 
-A key that can point at several tables uses `polymorphicId()`, with the Spree types it can point at, then your own with their ID prefixes: `subjectId: polymorphicId(['product'], { review: 'review' })`, next to `subjectType`. A column that stores a class name uses `typeName()`. List your classes outside `Spree`, so that a filter finds them: `typeName({ verified_review: 'Reviews::VerifiedReview' })`.
+A key that can point at several tables uses `polymorphicId()`, with the Spree types it can point at, then your own with their ID prefixes: `subjectId: polymorphicId(['product'], { review: 'review' })`, next to `subjectType`. A column that stores a class name uses `typeName()`. Name the module your classes are in when it is not `Spree`: `typeName(['verified_review'], { module: 'Reviews' })` reads and filters `Reviews::VerifiedReview` as `verified_review`.
 
-An extension can also store its own classes in Spree's tables, such as a rule for order routing. Reading gives the short name, but a filter needs the class name: `where: { type: 'AcmeFresh::OrderRouting::RefrigeratedRule' }`.
+An extension or a provider can also store its own classes in Spree's tables, such as a promotion rule or a payment gateway. Reading gives the short name the API uses: `SpreeStripe::Gateway` is `stripe`, and `AcmePay::Gateway` is `acme_pay`. A filter takes the short name when the class is in the module Spree uses (`Spree::Promotion::Rules::FirstMonday`) or in a provider's module that starts with `Spree` (`SpreeStripe::Gateway`). For any other class, filter by the class name: `where: { type: 'AcmePay::Gateway' }`.
 
 Your relations are added to Spree's. A name Spree already uses is refused when the connection is created.
 

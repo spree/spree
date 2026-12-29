@@ -9,18 +9,18 @@ import {
   typeName,
 } from '../../db/columns'
 
-const PROMOTION_ACTION_CLASSES = {
-  create_adjustment: 'Spree::Promotion::Actions::CreateAdjustment',
-  create_item_adjustments: 'Spree::Promotion::Actions::CreateItemAdjustments',
-  create_line_items: 'Spree::Promotion::Actions::CreateLineItems',
-  free_shipping: 'Spree::Promotion::Actions::FreeShipping',
-}
+const PROMOTION_ACTION_TYPES = [
+  'create_adjustment',
+  'create_item_adjustments',
+  'create_line_items',
+  'free_shipping',
+] as const
 
 export const promotionActions = snakeCase.table(
   'spree_promotion_actions',
   {
     id: prefixedId(ID_PREFIXES.promotion_action).primaryKey(),
-    type: typeName(PROMOTION_ACTION_CLASSES),
+    type: typeName(PROMOTION_ACTION_TYPES, { module: 'Spree::Promotion::Actions' }),
     promotionId: prefixedId(ID_PREFIXES.promotion),
     position: integer(),
     createdAt: timestamp(),
@@ -51,17 +51,17 @@ export const promotionActionLineItems = snakeCase.table(
 
 export type PromotionActionLineItem = typeof promotionActionLineItems.$inferSelect
 
-const CALCULATOR_CLASSES = {
-  digital_delivery: 'Spree::Calculator::Shipping::DigitalDelivery',
-  flat_percent_item_total: 'Spree::Calculator::Shipping::FlatPercentItemTotal',
-  flat_rate: 'Spree::Calculator::Shipping::FlatRate',
-  flexi_rate: 'Spree::Calculator::Shipping::FlexiRate',
-  per_item: 'Spree::Calculator::Shipping::PerItem',
-  percent_on_line_item: 'Spree::Calculator::PercentOnLineItem',
-  price_sack: 'Spree::Calculator::Shipping::PriceSack',
-  tiered_flat_rate: 'Spree::Calculator::TieredFlatRate',
-  tiered_percent: 'Spree::Calculator::TieredPercent',
-}
+const CALCULATOR_TYPES = [
+  'digital_delivery',
+  'flat_percent_item_total',
+  'flat_rate',
+  'flexi_rate',
+  'per_item',
+  'percent_on_line_item',
+  'price_sack',
+  'tiered_flat_rate',
+  'tiered_percent',
+] as const
 
 /** Works out an amount: the price of a delivery method, or what a promotion takes off. */
 export const calculators = snakeCase.table(
@@ -73,7 +73,14 @@ export const calculators = snakeCase.table(
      * `flat_percent_item_total` of their own. A filter on one of these finds only those of
      * delivery methods; for a promotion, use the class name: `Spree::Calculator::FlatRate`.
      */
-    type: typeName(CALCULATOR_CLASSES),
+    type: typeName(CALCULATOR_TYPES, {
+      module: 'Spree::Calculator::Shipping',
+      classes: {
+        percent_on_line_item: 'Spree::Calculator::PercentOnLineItem',
+        tiered_flat_rate: 'Spree::Calculator::TieredFlatRate',
+        tiered_percent: 'Spree::Calculator::TieredPercent',
+      },
+    }),
     calculableType: typeName<'delivery_method' | 'promotion_action'>(),
     calculableId: polymorphicId(['delivery_method', 'promotion_action']),
     preferences: preferences(),
