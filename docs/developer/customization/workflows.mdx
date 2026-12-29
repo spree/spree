@@ -518,10 +518,10 @@ failed request when a merchant is editing.
 | `companies.change_member_role` | `after_change` | lifecycle | After the new role is saved (in transaction) |
 | `companies.remove_member` | `validate` | validate | Before a member is removed from a company |
 | `companies.remove_member` | `after_remove` | lifecycle | After the membership is deleted (in transaction) |
-| `company_invitations.accept` | `validate` | validate | After the invitation is checked as still pending, before a new customer is registered or any membership is created |
+| `company_invitations.accept` | `validate` | validate | After the invitation is checked as still pending, before a new customer is registered or any membership is created. A new customer then goes through `customers.create`, its hooks included |
 | `company_invitations.accept` | `after_accept` | lifecycle | After the membership is created and the invitation marked accepted (in transaction). `workflow.membership` is the new membership |
-| `customers.create` | `validate` | validate | After the customer is built, before it is saved — the registration-policy veto (bot screening, B2B approval) |
-| `customers.create` | `after_create` | lifecycle | After the customer is created and the newsletter subscriber linked |
+| `customers.create` | `validate` | validate | After the customer is built, before it is saved — the registration-policy veto (bot screening, B2B approval). Runs in a transaction when the customer registers by accepting a company invitation, so keep slow requests out of it |
+| `customers.create` | `after_create` | lifecycle | After the customer is created and the newsletter subscriber linked. For a customer registering by accepting a company invitation this is in the transaction, and undone if joining is refused, so leave outside effects to a [subscriber](/developer/customization/subscribers) |
 | `customers.anonymize` | `validate` | validate | Before a customer's personal data is erased — reject for an open dispute, a fraud investigation or a legal hold |
 | `customers.anonymize` | `after_anonymize` | lifecycle | After the data is erased |
 | `data_requests.fulfill` | `before_fulfill` | lifecycle | After the request is marked processing, before the export is built or the erasure runs |

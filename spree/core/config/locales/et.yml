@@ -412,7 +412,10 @@ et:
     city: Linn
     color_code: Värvikood
     company: Ettevõte
+    company_invitation_accepted: See kutse on juba vastu võetud. Jätkamiseks logige oma kontole sisse.
     company_invitation_account_exists: on juba kontoga seotud. Kutse vastuvõtmiseks logige sellesse sisse või lähtestage parool
+    company_invitation_expired: See kutse on aegunud. Küsige uus kutse.
+    company_invitation_revoked: See kutse on tagasi võetud.
     company_member_already_member: on juba selle ettevõtte liige
     company_member_last_manager: See liige on viimane, kes saab ettevõtte liikmeid hallata. Andke see roll enne kellelegi teisele.
     company_member_not_permitted: Te ei saa seda liiget enam muuta.

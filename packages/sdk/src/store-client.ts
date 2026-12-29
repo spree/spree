@@ -11,6 +11,7 @@ import { getParams, transformListParams, uploadFile } from '@spree/sdk-core'
 import type { RequestOptions, StoreRequestFn } from './request-options'
 import type {
   AcceptCompanyInvitationParams,
+  AcceptedCompanyInvitation,
   AddCompanyMemberParams,
   AddLineItemParams,
   Address,
@@ -2968,6 +2969,10 @@ export class StoreClient {
     /**
      * Pass `expand: ['company']` to get the company the invitation is to.
      *
+     * A token that no longer works throws a `404` `SpreeError` whose `code` says
+     * why: `company_invitation_accepted`, `company_invitation_revoked` or
+     * `company_invitation_expired`. An unknown token is `record_not_found`.
+     *
      * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/look-up-an-invitation | API reference}
      */
     lookup: (
@@ -2983,16 +2988,21 @@ export class StoreClient {
     /**
      * Accepts by token: pass a registration payload for a new account (it is
      * created with the invited email), or call authenticated to bind the
-     * invitation to the signed-in customer. Returns the created membership.
+     * invitation to the signed-in customer. Returns the created membership, and
+     * the new customer's session when it registered one. A token that no longer
+     * works throws the same errors as `lookup`.
      *
      * @example
      * ```ts
      * // Unauthenticated: the token from the invite email is the credential, and the
-     * // registration payload creates the account with the invited address.
+     * // registration payload creates the account with the invited address. The new
+     * // customer is signed in: `token` and `refresh_token` come with the membership.
      * const membership = await client.companyInvitations.accept('<invitation-token>', {
      *   first_name: 'Ada',
      *   password: 'a-strong-password',
      *   password_confirmation: 'a-strong-password',
+     *   accepts_email_marketing: true,
+     *   terms_of_service: true,
      * })
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/accept-an-invitation | API reference}
@@ -3001,8 +3011,8 @@ export class StoreClient {
       token: string,
       params?: AcceptCompanyInvitationParams,
       options?: RequestOptions,
-    ): Promise<CompanyMembership> =>
-      this.request<CompanyMembership>('POST', `/company_invitations/${token}/accept`, {
+    ): Promise<AcceptedCompanyInvitation> =>
+      this.request<AcceptedCompanyInvitation>('POST', `/company_invitations/${token}/accept`, {
         ...options,
         body: params ?? {},
       }),

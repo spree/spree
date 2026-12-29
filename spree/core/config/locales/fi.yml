@@ -470,7 +470,10 @@ fi:
     city: Postitoimipaikka
     color_code: Värikoodi
     company: Yritys
+    company_invitation_accepted: Tämä kutsu on jo hyväksytty. Jatka kirjautumalla tilillesi.
     company_invitation_account_exists: on jo käytössä tilillä. Hyväksy kutsu kirjautumalla tilille tai palauttamalla sen salasana
+    company_invitation_expired: Tämä kutsu on vanhentunut. Pyydä uusi kutsu.
+    company_invitation_revoked: Tämä kutsu on peruttu.
     company_member_already_member: on jo tämän yrityksen jäsen
     company_member_last_manager: Tämä jäsen on viimeinen, joka voi hallita yrityksen jäseniä. Anna rooli ensin jollekulle toiselle.
     company_member_not_permitted: Et voi enää muuttaa tätä jäsentä.

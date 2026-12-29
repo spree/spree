@@ -440,7 +440,10 @@ ca:
       ship_address_required: L'adreça d'enviament és obligatòria
     city: Ciutat
     color_code: Codi de color
+    company_invitation_accepted: Aquesta invitació ja s'ha acceptat. Inicieu la sessió al vostre compte per continuar.
     company_invitation_account_exists: ja té un compte. Inicieu-hi la sessió, o restabliu-ne la contrasenya, per acceptar aquesta invitació
+    company_invitation_expired: Aquesta invitació ha caducat. Demaneu-ne una de nova.
+    company_invitation_revoked: Aquesta invitació s'ha retirat.
     company_member_already_member: ja és membre d'aquesta empresa
     company_member_last_manager: Aquest membre és l'últim que pot gestionar els membres de l'empresa. Doneu primer aquest rol a una altra persona.
     company_member_not_permitted: Ja no podeu modificar aquest membre.

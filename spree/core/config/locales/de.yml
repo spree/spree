@@ -508,7 +508,10 @@ de:
     city: Ort
     color_code: Farbcode
     company: Firma
+    company_invitation_accepted: Diese Einladung wurde bereits angenommen. Melden Sie sich in Ihrem Konto an, um fortzufahren.
     company_invitation_account_exists: hat bereits ein Konto. Melden Sie sich damit an oder setzen Sie das Passwort zurück, um diese Einladung anzunehmen
+    company_invitation_expired: Diese Einladung ist abgelaufen. Bitten Sie um eine neue.
+    company_invitation_revoked: Diese Einladung wurde zurückgezogen.
     company_member_already_member: ist bereits Mitglied dieses Unternehmens
     company_member_last_manager: Dieses Mitglied ist das letzte, das die Mitglieder des Unternehmens verwalten kann. Geben Sie zuerst jemand anderem diese Rolle.
     company_member_not_permitted: Sie können dieses Mitglied nicht mehr ändern.

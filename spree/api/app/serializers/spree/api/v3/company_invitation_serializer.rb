@@ -18,15 +18,7 @@ module Spree
 
         prefixed_id_attributes :role
 
-        # Derived, not a column: expiry is a date fact, acceptance and
-        # revocation are stamps.
-        attribute :status do |invitation|
-          if invitation.accepted? then 'accepted'
-          elsif invitation.revoked? then 'revoked'
-          elsif invitation.expired? then 'expired'
-          else 'pending'
-          end
-        end
+        attributes :status
 
         one :role, resource: proc { Spree.api.company_role_serializer }
         one :company, resource: proc { Spree.api.company_serializer }, if: proc { expand?('company') }

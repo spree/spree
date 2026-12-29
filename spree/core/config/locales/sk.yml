@@ -455,7 +455,10 @@ sk:
     city: Mesto/Obec
     color_code: Kód farby
     company: Spoločnosť
+    company_invitation_accepted: Táto pozvánka už bola prijatá. Ak chcete pokračovať, prihláste sa do svojho účtu.
     company_invitation_account_exists: už má účet. Ak chcete túto pozvánku prijať, prihláste sa doň alebo obnovte jeho heslo
+    company_invitation_expired: Platnosť tejto pozvánky vypršala. Požiadajte o novú.
+    company_invitation_revoked: Táto pozvánka bola zrušená.
     company_member_already_member: už je členom tejto spoločnosti
     company_member_last_manager: Tento člen je posledný, kto môže spravovať členov spoločnosti. Najprv dajte túto rolu niekomu inému.
     company_member_not_permitted: Tohto člena už nemôžete zmeniť.

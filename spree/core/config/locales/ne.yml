@@ -500,7 +500,10 @@ ne:
     city: शहर / नगर
     color_code: रङ कोड
     company: कम्पनी
+    company_invitation_accepted: यो निमन्त्रणा पहिले नै स्वीकार गरिसकिएको छ। जारी राख्न आफ्नो खातामा लग इन गर्नुहोस्।
     company_invitation_account_exists: को खाता पहिले नै छ। यो निमन्त्रणा स्वीकार गर्न त्यसमा लग इन गर्नुहोस् वा यसको पासवर्ड रिसेट गर्नुहोस्
+    company_invitation_expired: यो निमन्त्रणाको म्याद सकिएको छ। नयाँ निमन्त्रणा माग्नुहोस्।
+    company_invitation_revoked: यो निमन्त्रणा फिर्ता लिइएको छ।
     company_member_already_member: पहिले नै यस कम्पनीको सदस्य हो
     company_member_last_manager: यो सदस्य कम्पनीका सदस्यहरू व्यवस्थापन गर्न सक्ने अन्तिम व्यक्ति हो। पहिले त्यो भूमिका अरू कसैलाई दिनुहोस्।
     company_member_not_permitted: तपाईं अब यो सदस्यलाई परिवर्तन गर्न सक्नुहुन्न।

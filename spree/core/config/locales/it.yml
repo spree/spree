@@ -507,7 +507,10 @@ it:
     city: Città
     color_code: Codice colore
     company: Azienda
+    company_invitation_accepted: Questo invito è già stato accettato. Acceda al suo account per continuare.
     company_invitation_account_exists: ha già un account. Acceda a quell'account, o ne reimposti la password, per accettare questo invito
+    company_invitation_expired: Questo invito è scaduto. Ne richieda uno nuovo.
+    company_invitation_revoked: Questo invito è stato ritirato.
     company_member_already_member: è già membro di questa azienda
     company_member_last_manager: Questo membro è l'ultimo che può gestire i membri dell'azienda. Assegni prima quel ruolo a qualcun altro.
     company_member_not_permitted: Non può più modificare questo membro.

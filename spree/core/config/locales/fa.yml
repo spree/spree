@@ -434,7 +434,10 @@ fa:
     city: شهر
     color_code: کد رنگ
     company: کمپانی
+    company_invitation_accepted: این دعوت قبلاً پذیرفته شده است. برای ادامه وارد حساب کاربری خود شوید.
     company_invitation_account_exists: از قبل حساب کاربری دارد. برای پذیرش این دعوت، وارد آن شوید یا گذرواژه‌اش را بازنشانی کنید
+    company_invitation_expired: این دعوت منقضی شده است. دعوت جدیدی درخواست کنید.
+    company_invitation_revoked: این دعوت پس گرفته شده است.
     company_member_already_member: از قبل عضو این شرکت است
     company_member_last_manager: این عضو آخرین کسی است که می‌تواند اعضای شرکت را مدیریت کند. ابتدا این نقش را به شخص دیگری بدهید.
     company_member_not_permitted: دیگر نمی‌توانید این عضو را تغییر دهید.

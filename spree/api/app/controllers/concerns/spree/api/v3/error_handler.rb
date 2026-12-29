@@ -28,6 +28,12 @@ module Spree
           record_not_found: 'record_not_found',
           resource_invalid: 'resource_invalid',
 
+          # Company invitation errors: a real token that can no longer be
+          # accepted, by the invitation's status
+          company_invitation_accepted: 'company_invitation_accepted',
+          company_invitation_revoked: 'company_invitation_revoked',
+          company_invitation_expired: 'company_invitation_expired',
+
           # Channel errors
           channel_mismatch: 'channel_mismatch',
           channel_inactive: 'channel_inactive',

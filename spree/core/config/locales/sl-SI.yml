@@ -357,7 +357,10 @@ sl-SI:
       ship_address_required: Naslov za dostavo je obvezen
     city: Mesto
     color_code: Koda barve
+    company_invitation_accepted: To povabilo je že sprejeto. Za nadaljevanje se prijavite v svoj račun.
     company_invitation_account_exists: že ima račun. Za sprejem tega povabila se prijavite vanj ali ponastavite njegovo geslo
+    company_invitation_expired: To povabilo je poteklo. Prosite za novo.
+    company_invitation_revoked: To povabilo je umaknjeno.
     company_member_already_member: je že član tega podjetja
     company_member_last_manager: Ta član je zadnji, ki lahko upravlja člane podjetja. Najprej dodelite to vlogo komu drugemu.
     company_member_not_permitted: Tega člana ne morete več spremeniti.

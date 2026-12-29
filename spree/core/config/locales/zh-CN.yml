@@ -491,7 +491,10 @@ zh-CN:
     city: 城市
     color_code: 颜色代码
     company: 公司
+    company_invitation_accepted: 此邀请已被接受。请登录您的账户以继续。
     company_invitation_account_exists: 已有账户。请登录该账户或重置其密码，以接受此邀请
+    company_invitation_expired: 此邀请已过期。请索取新的邀请。
+    company_invitation_revoked: 此邀请已被撤回。
     company_member_already_member: 已是该公司的成员
     company_member_last_manager: 该成员是最后一个可以管理公司成员的人。请先将该角色授予其他人。
     company_member_not_permitted: 您无法再更改该成员。

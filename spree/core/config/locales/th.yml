@@ -461,7 +461,10 @@ th:
     city: เขต หรือ อำเภอ
     color_code: รหัสสี
     company: บริษัท
+    company_invitation_accepted: คำเชิญนี้ได้รับการตอบรับแล้ว โปรดเข้าสู่ระบบบัญชีของคุณเพื่อดำเนินการต่อ
     company_invitation_account_exists: มีบัญชีอยู่แล้ว โปรดเข้าสู่ระบบบัญชีนั้นหรือรีเซ็ตรหัสผ่านเพื่อตอบรับคำเชิญนี้
+    company_invitation_expired: คำเชิญนี้หมดอายุแล้ว โปรดขอคำเชิญใหม่
+    company_invitation_revoked: คำเชิญนี้ถูกถอนแล้ว
     company_member_already_member: เป็นสมาชิกของบริษัทนี้อยู่แล้ว
     company_member_last_manager: สมาชิกคนนี้เป็นคนสุดท้ายที่จัดการสมาชิกของบริษัทได้ โปรดมอบบทบาทนี้ให้ผู้อื่นก่อน
     company_member_not_permitted: คุณไม่สามารถเปลี่ยนแปลงสมาชิกคนนี้ได้อีกต่อไป

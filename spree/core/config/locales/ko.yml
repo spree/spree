@@ -356,7 +356,10 @@ ko:
       payment_required: 결제 수단을 추가하세요
       ship_address_required: 배송 주소는 필수입니다
     color_code: 색상 코드
+    company_invitation_accepted: 이 초대는 이미 수락되었습니다. 계속하려면 계정에 로그인하세요.
     company_invitation_account_exists: 은(는) 이미 계정이 있습니다. 이 초대를 수락하려면 해당 계정에 로그인하거나 비밀번호를 재설정하세요
+    company_invitation_expired: 이 초대는 만료되었습니다. 새 초대를 요청하세요.
+    company_invitation_revoked: 이 초대는 철회되었습니다.
     company_member_already_member: 은(는) 이미 이 회사의 구성원입니다
     company_member_last_manager: 이 구성원은 회사 구성원을 관리할 수 있는 마지막 사람입니다. 먼저 다른 사람에게 이 역할을 부여하세요.
     company_member_not_permitted: 더 이상 이 구성원을 변경할 수 없습니다.

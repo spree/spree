@@ -496,7 +496,10 @@ vi:
     city: Thành phố
     color_code: Mã màu
     company: Công ty
+    company_invitation_accepted: Lời mời này đã được chấp nhận. Hãy đăng nhập vào tài khoản của bạn để tiếp tục.
     company_invitation_account_exists: đã có tài khoản. Hãy đăng nhập vào tài khoản đó hoặc đặt lại mật khẩu để chấp nhận lời mời này
+    company_invitation_expired: Lời mời này đã hết hạn. Hãy yêu cầu lời mời mới.
+    company_invitation_revoked: Lời mời này đã bị thu hồi.
     company_member_already_member: đã là thành viên của công ty này
     company_member_last_manager: Thành viên này là người cuối cùng có thể quản lý thành viên của công ty. Trước tiên hãy trao vai trò đó cho người khác.
     company_member_not_permitted: Bạn không thể thay đổi thành viên này nữa.

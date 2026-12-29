@@ -8546,7 +8546,10 @@ paths:
       description: |
         Shows what is being joined, so the acceptance page can render before the invitee
         has an account. Deliberately unauthenticated — the token from the email is the
-        credential. Spent, revoked and expired tokens are not found.
+        credential. A token that no longer works answers 404 with a code that says why:
+        `company_invitation_accepted`, `company_invitation_revoked` or
+        `company_invitation_expired`. Nothing else about the invitation is returned. An
+        unknown token answers `record_not_found`.
       parameters:
       - name: x-spree-api-key
         in: header
@@ -8592,13 +8595,13 @@ paths:
               schema:
                 "$ref": "#/components/schemas/CompanyInvitation"
         '404':
-          description: token spent, revoked or expired
+          description: token unknown, or its invitation accepted, revoked or expired
           content:
             application/json:
               example:
                 error:
-                  code: record_not_found
-                  message: Company invitation not found
+                  code: company_invitation_expired
+                  message: This invitation has expired. Ask for a new one.
   "/api/v3/store/company_invitations/{token}/accept":
     parameters:
     - name: token
@@ -8615,9 +8618,17 @@ paths:
       security:
       - api_key: []
       description: |
-        Turns the invitation into a membership. Send a registration payload to create the
-        account — it is always created with the invited email — or call it authenticated as
-        the customer who owns that email to bind the invitation to the existing account.
+        Turns the invitation into a membership. There are two ways to call it:
+
+        - **Someone new** sends what `POST /customers` takes, without the email: the account
+          is always created with the invited one. The account and the membership are created
+          together or not at all, and the response adds `token`, `refresh_token` and `user`
+          to the membership, so the person is signed in.
+        - **Someone with an account** calls it signed in as the customer who owns that email.
+          They keep the session they have, so the response is the membership alone. Without
+          signing in, the request is refused with an error on `email`.
+
+        A token that no longer works answers 404 with the same codes as the lookup.
       x-codeSamples:
       - lang: javascript
         label: Spree SDK
@@ -8630,11 +8641,14 @@ paths:
           })
 
           // Unauthenticated: the token from the invite email is the credential, and the
-          // registration payload creates the account with the invited address.
+          // registration payload creates the account with the invited address. The new
+          // customer is signed in: `token` and `refresh_token` come with the membership.
           const membership = await client.companyInvitations.accept('<invitation-token>', {
             first_name: 'Ada',
             password: 'a-strong-password',
             password_confirmation: 'a-strong-password',
+            accepts_email_marketing: true,
+            terms_of_service: true,
           })
       x-spree-sdk-call: client.companyInvitations.accept
       parameters:
@@ -8662,8 +8676,55 @@ paths:
                   - read_company_profile
                   - read_company_addresses
                   - write_company_carts
+                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoxMDM4NjM5MTMzLCJ1c2VyX3R5cGUiOiJjdXN0b21lciIsImp0aSI6ImY1NmIzNzdkLTc2ZjYtNGJkMC1hYzRjLWIyY2E1OGU0YWU1ZCIsImlzcyI6InNwcmVlIiwiYXVkIjoic3RvcmVfYXBpIiwiZXhwIjoxNzY4NDgyMDAwfQ.hl2WDytU3n7NHvVaQ1Jm8EhY7IEkn4neU7DlRM83NDE
+                refresh_token: 1MojZi8urg2HgXvvYGtH9ZwN
+                user:
+                  id: cust_uEKYihh2YK
+                  email: new@acme.test
+                  first_name: Ada
+                  last_name:
+                  phone:
+                  accepts_email_marketing: true
+                  email_marketing_consent_updated_at: '2026-01-15T12:00:00Z'
+                  full_name: Ada
+                  available_store_credit_total: '0.00'
+                  display_available_store_credit_total: "$0.00"
+                  addresses: []
+                  default_billing_address:
+                  default_shipping_address:
+                  newsletter_subscriber:
+                    id: sub_UkLWZg9DAJ
+                    email: new@acme.test
+                    created_at: '2026-01-15T12:00:00.000Z'
+                    updated_at: '2026-01-15T12:00:00.000Z'
+                    verified: true
+                    verified_at: '2026-01-15T12:00:00Z'
+                    customer_id:
+                  customer_groups: []
               schema:
-                "$ref": "#/components/schemas/CompanyMembership"
+                "$ref": "#/components/schemas/AcceptedCompanyInvitation"
+        '404':
+          description: token unknown, or its invitation accepted, revoked or expired
+          content:
+            application/json:
+              example:
+                error:
+                  code: company_invitation_accepted
+                  message: This invitation has already been accepted. Sign in to your
+                    account to continue.
+        '422':
+          description: the invited email already has an account, or a field is refused
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: Email already has an account. Sign in to it, or reset its
+                    password, to accept this invitation
+                  details:
+                    email:
+                    - already has an account. Sign in to it, or reset its password,
+                      to accept this invitation
       requestBody:
         content:
           application/json:
@@ -30296,6 +30357,21 @@ components:
       - is_default
       - is_private
       x-typelizer: true
+    AcceptedCompanyInvitation:
+      description: The membership an accepted invitation became, with a session when
+        accepting registered the customer
+      allOf:
+      - "$ref": "#/components/schemas/CompanyMembership"
+      - type: object
+        properties:
+          token:
+            type: string
+            description: JWT access token
+          refresh_token:
+            type: string
+            description: Refresh token for obtaining new access tokens
+          user:
+            "$ref": "#/components/schemas/Customer"
     CountryCode:
       type: string
       enum:
@@ -30928,20 +31004,40 @@ components:
     AcceptCompanyInvitationParams:
       type: object
       properties:
-        first_name:
-          type: string
-          example: Ada
-        last_name:
-          type: string
-          example: Lovelace
-        phone:
-          type: string
         password:
           type: string
           example: a-strong-password
         password_confirmation:
           type: string
           example: a-strong-password
+        first_name:
+          type: string
+          example: John
+        last_name:
+          type: string
+          example: Doe
+        phone:
+          type: string
+          example: "+1 555 123 4567"
+        accepts_email_marketing:
+          type: boolean
+        metadata:
+          type: object
+          additionalProperties: true
+          description: Write-only key-value metadata.
+        custom_fields:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomFieldEntryParams"
+          description: Values for the customer fields shoppers fill in, listed by
+            `GET /store/custom_field_definitions?q[resource_type_eq]=customer`. Each
+            is checked against its field's rules; an unknown key is refused, and a
+            required field cannot be left out at registration or blanked later. Fields
+            not named keep their values.
+        terms_of_service:
+          type: boolean
+          description: Whether the person ticked the storefront's terms of service
+            box. Recorded as their consent.
     AddCompanyMemberParams:
       type: object
       properties:

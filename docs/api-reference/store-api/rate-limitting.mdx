@@ -159,7 +159,7 @@ If you're self-hosting Spree, set the limits with environment variables or in an
 | `rate_limit_per_server_key` | `SPREE_RATE_LIMIT_PER_SERVER_KEY` | 600 | Requests on a server-side key that name no shopper, per key |
 | `rate_limit_per_secret_key` | `SPREE_RATE_LIMIT_PER_SECRET_KEY` | 600 | All Admin API requests, per secret key |
 | `rate_limit_login` | `SPREE_RATE_LIMIT_LOGIN` | 5 | Sign-in attempts, per client IP |
-| `rate_limit_register` | `SPREE_RATE_LIMIT_REGISTER` | 3 | Sign-ups and newsletter requests, per client IP |
+| `rate_limit_register` | `SPREE_RATE_LIMIT_REGISTER` | 3 | Sign-ups (by accepting a company invitation too) and newsletter requests, per client IP |
 | `rate_limit_refresh` | `SPREE_RATE_LIMIT_REFRESH` | 10 | Token refreshes and sign-outs, and requests to connect an application to a customer's account, per client IP |
 | `rate_limit_password_reset` | `SPREE_RATE_LIMIT_PASSWORD_RESET` | 3 | Password resets and data requests, per client IP |
 | `rate_limit_window` | `SPREE_RATE_LIMIT_WINDOW` | 60 | Window length in seconds |

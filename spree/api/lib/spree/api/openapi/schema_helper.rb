@@ -152,6 +152,15 @@ module Spree
             Rails.logger.warn "Failed to load Typelizer schemas: #{e.message}"
           end
 
+          # The session is there only for a person who has just registered.
+          schemas[:AcceptedCompanyInvitation] = {
+            description: 'The membership an accepted invitation became, with a session when accepting registered the customer',
+            allOf: [
+              { '$ref' => '#/components/schemas/CompanyMembership' },
+              { type: :object, properties: schemas[:AuthResponse][:properties] }
+            ]
+          }
+
           schemas
         end
 

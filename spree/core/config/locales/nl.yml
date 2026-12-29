@@ -866,7 +866,10 @@ nl:
         description: Rekent dit tarief alleen als de verkoper een van de geselecteerde verkopers is
         name: Verkoper
     company: Bedrijf
+    company_invitation_accepted: Deze uitnodiging is al geaccepteerd. Log in op uw account om verder te gaan.
     company_invitation_account_exists: heeft al een account. Log daarop in, of stel het wachtwoord opnieuw in, om deze uitnodiging te accepteren
+    company_invitation_expired: Deze uitnodiging is verlopen. Vraag om een nieuwe.
+    company_invitation_revoked: Deze uitnodiging is ingetrokken.
     company_invitations:
       not_pending: Deze uitnodiging is niet meer in afwachting en kan niet worden ingetrokken.
     company_member_already_member: is al lid van dit bedrijf

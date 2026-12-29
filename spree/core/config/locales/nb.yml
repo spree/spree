@@ -500,7 +500,10 @@ nb:
     city: Sted
     color_code: Fargekode
     company: Firma
+    company_invitation_accepted: Denne invitasjonen er allerede godtatt. Logg inn på kontoen din for å fortsette.
     company_invitation_account_exists: har allerede en konto. Logg inn på den, eller tilbakestill passordet, for å godta denne invitasjonen
+    company_invitation_expired: Denne invitasjonen er utløpt. Be om en ny.
+    company_invitation_revoked: Denne invitasjonen er trukket tilbake.
     company_member_already_member: er allerede medlem av dette firmaet
     company_member_last_manager: Dette medlemmet er det siste som kan administrere firmaets medlemmer. Gi først noen andre den rollen.
     company_member_not_permitted: Du kan ikke lenger endre dette medlemmet.

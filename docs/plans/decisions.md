@@ -1,3 +1,17 @@
+## 2026-12-29: Accepting a company invitation is a full registration, and a dead link says why
+
+**Context:** `POST /store/company_invitations/:token/accept` registered a person with less than `POST /store/customers`: it skipped the store's required customer fields without a word, recorded no consent and returned no session. The account was committed before the membership, so a refusal in between left an account that had joined nothing. An expired, withdrawn or used token read as an unknown one. The storefront worked around this with two requests.
+
+**Decision:** Accepting while signed out takes everything registration takes except the email, through the same request fields, arguments and session code, and has registration's rate limit. The account and the membership are one transaction. The response stays the membership, with `token`, `refresh_token` and `user` added only for an account the request created. A signed-in customer keeps the session they have. A token whose invitation is accepted, withdrawn or expired still answers 404, on lookup and accept, with `company_invitation_accepted`, `company_invitation_revoked` or `company_invitation_expired`. Only the code is returned, not the company or the email.
+
+**Why:** The emailed token proves who the invitation was sent to, which is enough to create that person's account but not to open one that exists. The locks are taken before the customer registers, so nothing can change in between, and two submissions of one form make one account. Keeping 404 means a client written for 6.1 still treats such a link as dead.
+
+**Rejected:** Answering the lookup with 200 and a `status`, because a 6.1 client would show the acceptance form for a dead invitation. Answering 410, for the same compatibility. Returning the company or the email for a dead token: a page needs neither to say "sign in" or "ask for a new one", and an old link may have been forwarded.
+
+**Consequences:** The 2026-11-27 decision that invitation acceptance skips required customer fields is superseded; the checkout account box still skips them. The hooks of `customers.create` run inside a transaction, holding the lock on the company's tree, when the customer registers by accepting an invitation.
+
+**Plans amended:** `6.2-company-member-roles.md`, `6.0-6.1-custom-fields-roadmap.md` (Shopper writes), `6.0-b2b-companies-and-catalogs.md`.
+
 ## 2026-12-28: An Admin API filter may reach what an expand may show
 
 **Context:** `Admin::EmbedPermissions` drops an `expand` path to records the caller's permissions do not cover. Filters and sorts were not checked, so a caller who could list one resource could filter it by the attributes of another and learn them from which rows came back.

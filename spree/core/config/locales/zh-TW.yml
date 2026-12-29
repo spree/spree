@@ -507,7 +507,10 @@ zh-TW:
     city: 城市
     color_code: 顏色代碼
     company: 公司名
+    company_invitation_accepted: 此邀請已被接受。請登入您的帳戶以繼續。
     company_invitation_account_exists: 已有帳戶。請登入該帳戶或重設其密碼，以接受此邀請
+    company_invitation_expired: 此邀請已過期。請索取新的邀請。
+    company_invitation_revoked: 此邀請已被撤回。
     company_member_already_member: 已是該公司的成員
     company_member_last_manager: 該成員是最後一位可以管理公司成員的人。請先將該角色授予其他人。
     company_member_not_permitted: 您無法再變更該成員。

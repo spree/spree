@@ -468,7 +468,10 @@ hu:
     city: Város / Város
     color_code: Színkód
     company: Cég
+    company_invitation_accepted: Ezt a meghívót már elfogadták. A folytatáshoz jelentkezzen be a fiókjába.
     company_invitation_account_exists: címhez már tartozik fiók. A meghívó elfogadásához jelentkezzen be, vagy állítsa vissza a fiók jelszavát
+    company_invitation_expired: Ez a meghívó lejárt. Kérjen újat.
+    company_invitation_revoked: Ezt a meghívót visszavonták.
     company_member_already_member: már tagja ennek a cégnek
     company_member_last_manager: Ez a tag az utolsó, aki kezelheti a cég tagjait. Előbb adja át ezt a szerepkört valaki másnak.
     company_member_not_permitted: Ezt a tagot már nem módosíthatja.

@@ -38,6 +38,25 @@ describe Spree::CompanyInvitations::Accept do
       expect(invitation.reload).to be_pending
     end
 
+    it 'leaves no account behind when joining is refused after registering' do
+      key = 'company_invitations.accept.after_accept'
+      handler = ->(workflow) { workflow.reject!('Seat limit reached') }
+      Spree.hooks.register(key, handler)
+
+      result = described_class.call(
+        invitation: invitation,
+        customer_attributes: { password: 'Sup3r-secret', terms_of_service: true }
+      )
+
+      expect(result).to be_failure
+      expect(store.customers.lookup_by_email('new@example.com')).to be_nil
+      expect(Spree::ConsentRecord.where(email: 'new@example.com')).to be_empty
+      expect(company.memberships).to be_empty
+      expect(invitation.reload).to be_pending
+    ensure
+      Spree.hooks.unregister(key, handler)
+    end
+
     it 'fails when registration fails and leaves the invitation pending' do
       result = described_class.call(invitation: invitation, customer_attributes: { password: 'short' })
 
@@ -123,8 +142,8 @@ describe Spree::CompanyInvitations::Accept do
     end
   end
 
-  # Another request gets in after the first check, while the customer registers.
-  context 'when something changes while the customer registers' do
+  # Another request gets in after the first check, before the locks are held.
+  context 'when something changes before the locks are held' do
     let(:inviter) do
       Spree::CompanyMembership.create!(company: company, customer: spree_customers(:jane), role: company.admin_role).customer
     end
@@ -139,15 +158,19 @@ describe Spree::CompanyInvitations::Accept do
     let(:customer_attributes) { { password: 'Sup3r-secret', password_confirmation: 'Sup3r-secret' } }
 
     def accept_while(&change)
-      allow(Spree.customer_create_workflow).to receive(:call).and_wrap_original do |register, **args|
-        register.call(**args).tap { change.call }
+      allow(Spree::Company).to receive(:lock).and_wrap_original do |lock|
+        change.call
+        lock.call
       end
 
       described_class.call(invitation: invitation, customer_attributes: customer_attributes)
     end
 
     it 'refuses an invitation withdrawn meanwhile' do
-      expect(accept_while { Spree::CompanyInvitation.find(invitation.id).revoke! }).to be_failure
+      result = accept_while { Spree::CompanyInvitation.find(invitation.id).revoke! }
+
+      expect(result.error.value).to eq(:invitation_not_pending)
+      expect(store.customers.lookup_by_email(invitation.email)).to be_nil
       expect(company.memberships.pluck(:customer_id)).to contain_exactly(inviter.id)
       expect(invitation.reload).not_to be_accepted
     end
@@ -156,6 +179,7 @@ describe Spree::CompanyInvitations::Accept do
       result = accept_while { company.memberships.find_by!(customer: inviter).update!(role: company.buyer_role) }
 
       expect(result).to be_failure
+      expect(store.customers.lookup_by_email(invitation.email)).to be_nil
       expect(company.memberships.pluck(:customer_id)).to contain_exactly(inviter.id)
     end
   end

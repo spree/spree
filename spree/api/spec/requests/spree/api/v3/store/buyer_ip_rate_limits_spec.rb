@@ -115,6 +115,21 @@ RSpec.describe 'Store API rate limits by buyer IP', type: :request do
       expect(counters.keys.grep(/login-server-key/)).to be_empty
     end
 
+    it 'limits registering through a company invitation, but not accepting one signed in' do
+      headers = { 'X-Spree-Api-Key' => key.token, 'X-Spree-Buyer-IP' => '198.51.100.1' }
+      path = '/api/v3/store/company_invitations/unknown/accept'
+
+      Spree::Api::Config[:rate_limit_register].times { post path, headers: headers, as: :json }
+      expect(response).to have_http_status(:not_found)
+
+      post path, headers: headers, as: :json
+      expect(response).to have_http_status(:too_many_requests)
+      expect(counters.keys.grep(/register-server-key/)).to be_present
+
+      post path, headers: headers.merge('Authorization' => "Bearer #{jwt_token}"), as: :json
+      expect(response).to have_http_status(:not_found)
+    end
+
     it 'records the buyer address on the refresh token' do
       post '/api/v3/store/auth/login',
            params: { email: customer.email, password: 'password123' },

@@ -466,7 +466,10 @@ ro:
     city: Oraș / Localitate
     color_code: Cod de culoare
     company: Firma
+    company_invitation_accepted: Această invitație a fost deja acceptată. Conectați-vă la contul dvs. pentru a continua.
     company_invitation_account_exists: are deja un cont. Conectați-vă la el sau resetați-i parola pentru a accepta această invitație
+    company_invitation_expired: Această invitație a expirat. Solicitați una nouă.
+    company_invitation_revoked: Această invitație a fost retrasă.
     company_member_already_member: este deja membru al acestei companii
     company_member_last_manager: Acest membru este ultimul care poate gestiona membrii companiei. Acordați mai întâi acest rol altcuiva.
     company_member_not_permitted: Nu mai puteți modifica acest membru.

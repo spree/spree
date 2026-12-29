@@ -889,7 +889,10 @@ en:
         description: Charges this rate only when the seller is one of the selected
         name: Seller
     company: Company
+    company_invitation_accepted: This invitation has already been accepted. Sign in to your account to continue.
     company_invitation_account_exists: already has an account. Sign in to it, or reset its password, to accept this invitation
+    company_invitation_expired: This invitation has expired. Ask for a new one.
+    company_invitation_revoked: This invitation has been withdrawn.
     company_invitations:
       not_pending: This invitation is no longer pending and cannot be revoked.
     company_member_already_member: is already a member of this company

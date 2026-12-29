@@ -487,7 +487,10 @@ da:
     city: By
     color_code: Farvekode
     company: Firma
+    company_invitation_accepted: Denne invitation er allerede accepteret. Log ind på din konto for at fortsætte.
     company_invitation_account_exists: har allerede en konto. Log ind på den, eller nulstil adgangskoden, for at acceptere denne invitation
+    company_invitation_expired: Denne invitation er udløbet. Bed om en ny.
+    company_invitation_revoked: Denne invitation er trukket tilbage.
     company_member_already_member: er allerede medlem af denne virksomhed
     company_member_last_manager: Dette medlem er det sidste, der kan administrere virksomhedens medlemmer. Giv først en anden den rolle.
     company_member_not_permitted: Du kan ikke længere ændre dette medlem.
