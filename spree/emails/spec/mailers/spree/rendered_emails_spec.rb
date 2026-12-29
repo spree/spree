@@ -102,13 +102,16 @@ describe 'rendered emails', type: :mailer do
   end
 
   def registered_company(status:)
-    Spree::Company.create!(
+    founder = create_customer(email: "founder-#{status}@example.com", first_name: payload)
+    company = Spree::Company.create!(
       store: store,
       name: payload,
       status: status,
-      registered_by: create_customer(email: "founder-#{status}@example.com", first_name: payload),
+      registered_by: founder,
       metadata: { registration: { payload => payload } }
     )
+    company.memberships.create!(customer: founder, role: company.admin_role)
+    company
   end
 
   def gift_wrap_field

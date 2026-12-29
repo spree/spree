@@ -99,8 +99,11 @@ describe Spree::CompanyMailer, type: :mailer do
   end
 
   describe '#approved_email' do
+    let(:founder) { create_customer(email: 'founder@example.com') }
     let(:company) do
-      Spree::Company.create!(store: store, name: 'Nowak Tools', registered_by: create_customer(email: 'founder@example.com'))
+      Spree::Company.create!(store: store, name: 'Nowak Tools', registered_by: founder).tap do |company|
+        company.memberships.create!(customer: founder, role: company.admin_role)
+      end
     end
 
     it 'tells the customer who registered the company, with a link to the storefront' do
@@ -120,6 +123,12 @@ describe Spree::CompanyMailer, type: :mailer do
     it 'sends nothing while a company above it cannot trade' do
       parent = Spree::Company.create!(store: store, name: 'Holding', status: 'suspended')
       company.update!(parent: parent)
+
+      expect { described_class.approved_email(company).deliver_now }.not_to change { ActionMailer::Base.deliveries.count }
+    end
+
+    it 'sends nothing to a customer who no longer belongs to the company' do
+      company.memberships.sole.destroy!
 
       expect { described_class.approved_email(company).deliver_now }.not_to change { ActionMailer::Base.deliveries.count }
     end

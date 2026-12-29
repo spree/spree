@@ -560,7 +560,7 @@ curl -X PATCH 'https://api.mystore.com/api/v3/admin/store' \
 
 `status` can't be set through an update. Each change is its own request and publishes an event: `company.approved`, `company.denied`, `company.suspended` or `company.closed`.
 
-Approving a company emails the customer who registered it, also when it was denied, suspended or closed before. Nobody is emailed about a company staff created, or while a company above it isn't active. Spree sends no email when a company is denied, suspended or closed, so subscribe to those events to tell the customer. To change the approval email or send your own, see [Emails](/developer/customization/emails).
+Approving a company emails the customer who registered it, also when it was denied, suspended or closed before. Nobody is emailed about a company staff created, when that customer is no longer a member of it, or while a company above it isn't active. Spree sends no email when a company is denied, suspended or closed, so subscribe to those events to tell the customer. To change the approval email or send your own, see [Emails](/developer/customization/emails).
 
 A status never affects two things:
 

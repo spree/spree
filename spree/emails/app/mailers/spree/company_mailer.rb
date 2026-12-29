@@ -59,9 +59,11 @@ module Spree
     # @param company [Spree::Company, Integer]
     def approved_email(company)
       load_company(company)
-      # The policy and not the status alone: an approved company under a
-      # suspended parent can't order, which is what the email promises.
-      return message.perform_deliveries = false unless @company.registered_by && Spree.company_activation_policy.active?(@company)
+      # Whoever registered it may have left before staff brought it back. The
+      # policy and not the status alone: an approved company under a suspended
+      # parent can't order, which is what the email promises.
+      return message.perform_deliveries = false unless @company.customers.include?(@company.registered_by) &&
+                                                       Spree.company_activation_policy.active?(@company)
 
       with_store_locale(current_store) do
         mail_template(
