@@ -53,8 +53,9 @@ module Spree
     # @param metadata [Hash] SpreeAdyen::Result#to_h
     def apply_settlement_metadata(payment, metadata)
       result = SpreeAdyen::Result.from_h(metadata)
+      SpreeAdyen::PspReference.record(payment, result.psp_reference)
       payment.metadata = payment.metadata.merge(
-        'adyen_psp_reference' => result.psp_reference, 'adyen_variant' => result.variant,
+        'adyen_variant' => result.variant,
         AWAITING_AUTHORISATION => (true if result.pending? && !result.authorised?)
       ).compact
       payment.assign_attributes(result.risk_codes)
@@ -70,7 +71,10 @@ module Spree
     # shopper may have been refused, then paid in the same session.
     def refused_attempt_reference(metadata)
       reference = metadata.to_h['reference'].presence
-      return if reference.nil? || own_payment&.metadata.to_h['adyen_psp_reference'] == reference
+      return if reference.nil?
+
+      payment = own_payment
+      return if payment && SpreeAdyen::PspReference.of(payment) == reference
 
       reference
     end
@@ -78,7 +82,7 @@ module Spree
     # The PSP reference, written on the capture event of a payment that settles
     # as captured, so a late CAPTURE_FAILED finds it.
     def capture_reference_for_settlement(payment)
-      payment.metadata['adyen_psp_reference']
+      SpreeAdyen::PspReference.of(payment)
     end
 
     private
@@ -87,7 +91,7 @@ module Spree
     # carries no checks, before the authorisation webhook that does.
     # Only blanks are filled, so a check already recorded is never replaced.
     def record_card_checks(payment, result)
-      return if payment.nil? || payment.metadata['adyen_psp_reference'] != result.psp_reference
+      return if payment.nil? || SpreeAdyen::PspReference.of(payment) != result.psp_reference
 
       codes = result.risk_codes.compact
       codes = codes.except(:avs_response) if payment.avs_response.present?

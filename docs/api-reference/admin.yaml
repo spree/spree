@@ -43608,6 +43608,7 @@ paths:
                     metadata: {}
                     created_at: '2026-01-15T12:00:00.000Z'
                     updated_at: '2026-01-15T12:00:00.000Z'
+                  external_references: {}
                   metadata: {}
                   avs_response:
                   cvv_response_code:
@@ -43713,6 +43714,7 @@ paths:
                 source_type:
                 source_id:
                 source:
+                external_references: {}
                 metadata: {}
                 avs_response:
                 cvv_response_code:
@@ -43835,6 +43837,7 @@ paths:
                   metadata: {}
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
+                external_references: {}
                 metadata: {}
                 avs_response:
                 cvv_response_code:
@@ -43937,6 +43940,7 @@ paths:
                   metadata: {}
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
+                external_references: {}
                 metadata: {}
                 avs_response:
                 cvv_response_code:
@@ -44054,6 +44058,7 @@ paths:
                   metadata: {}
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
+                external_references: {}
                 metadata: {}
                 avs_response: D
                 cvv_response_code:
@@ -44167,6 +44172,7 @@ paths:
                   metadata: {}
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
+                external_references: {}
                 metadata: {}
                 avs_response:
                 cvv_response_code:
@@ -86558,6 +86564,8 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/CustomField"
+        external_references:
+          type: object
         metadata:
           type: object
         avs_response:

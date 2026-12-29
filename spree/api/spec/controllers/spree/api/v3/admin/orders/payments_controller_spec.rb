@@ -150,6 +150,29 @@ RSpec.describe Spree::Api::V3::Admin::Orders::PaymentsController, type: :control
     end
   end
 
+  describe 'external references' do
+    before { payment.set_external_id('adyen', 'PSP0000000000001') }
+
+    it "returns the provider's reference and finds the payment by it" do
+      get :show, params: { order_id: order_with_payment.prefixed_id, id: 'external:adyen:PSP0000000000001' }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response).to include('id' => payment.prefixed_id, 'external_references' => { 'adyen' => 'PSP0000000000001' })
+    end
+
+    it 'neither records nor updates a payment by a reference a create names' do
+      check = Spree::PaymentMethod::Check.create!(name: 'Check 1')
+
+      expect do
+        post :create, params: { order_id: spree_orders(:placed).prefixed_id, payment_method_id: check.prefixed_id,
+                                amount: '10', external_references: { adyen: 'PSP0000000000001', erp: 'P-1' } }, as: :json
+      end.not_to(change { payment.reload.attributes })
+
+      expect(response).to have_http_status(:created)
+      expect(json_response['external_references']).to eq({})
+    end
+  end
+
   describe 'POST #create' do
     let(:order) { spree_orders(:placed) }
     let(:payment_method) { Spree::PaymentMethod::Check.create!(name: 'Check 1') }

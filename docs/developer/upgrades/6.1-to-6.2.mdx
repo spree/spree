@@ -72,6 +72,7 @@ Then run the data steps with `spree upgrade` (`bin/rails spree:upgrade` without 
 | `revoke_oauth_tokens_for_unknown_addresses` | Disconnects AI assistants that were connected at an address your store does not list. Set `SPREE_HOST` and `SPREE_OAUTH_ADDITIONAL_ORIGINS` first. See [Assistants sign in only at your store's own addresses](#assistants-sign-in-only-at-your-stores-own-addresses). |
 | `add_stripe_refund_webhook_events` | Only with `spree_stripe`. Subscribes your Stripe webhook endpoints to refund events and settles refunds Stripe has finished meanwhile. Run it straight after deploying. See [Stripe refunds wait for Stripe's answer](#stripe-refunds-wait-for-stripes-answer). |
 | `report_unsettled_stripe_refunds` | Only with `spree_stripe`. Lists refunds completed in Spree that Stripe reports as failed, canceled, still pending or waiting for action. Changes nothing. See [Stripe refunds wait for Stripe's answer](#stripe-refunds-wait-for-stripes-answer). |
+| `record_adyen_psp_references` | Only with `spree_adyen`. Copies each Adyen payment's PSP reference from its metadata to its external references. See [Adyen payments keep their PSP reference as an external reference](#adyen-payments-keep-their-psp-reference-as-an-external-reference). |
 
 ## Behavior changes
 
@@ -225,6 +226,12 @@ A refund that an earlier version saved as completed stays completed, even if Str
 
 Then decide what to do with each refund it lists.
 
+### Adyen payments keep their PSP reference as an external reference
+
+The PSP reference is the ID Adyen knows a payment by. Spree now keeps it as the payment's `adyen` [external reference](/developer/core-concepts/external-references) instead of in its metadata. In the Admin API, read `external_references.adyen` where you read `metadata.adyen_psp_reference`: payments taken on 6.2 no longer have that metadata key.
+
+The `record_adyen_psp_references` step copies the references of earlier payments and leaves their metadata as it is. Until it has run, Spree reads them from the metadata and prints a deprecation warning. Spree 6.5 stops reading them there.
+
 ### Store credit refunds take back a seller's earning
 
 This applies to marketplaces. A return, claim or exchange can give the customer's money back as store credit instead of refunding their payment. Such a refund now takes back the seller's share of it, as a refund to the payment does: Spree writes a `refund_reversal` seller transfer when the store credit is created. With [Stripe Connect](/integrations/payments/stripe-connect) the seller's share of the Stripe transfer is reversed as well.
@@ -339,4 +346,5 @@ Everything below keeps working until the release named. Ruby methods print a dep
 | `Spree::DataFeed#formatted_url` | The storefront's `/{country}/{locale}/feeds/{slug}.xml` | 6.5 |
 | `Spree::Dependencies.company_add_member_service=` | `company_add_member_workflow=`. An override set under the old key is no longer used. See [Company members have roles](#company-members-have-roles). | 6.5 |
 | `Spree::Dependencies.company_invitation_accept_service=` | `company_invitation_accept_workflow=`. An override set under the old key is no longer used. See [Company members have roles](#company-members-have-roles). | 6.5 |
+| An Adyen PSP reference kept only in payment metadata (`adyen_psp_reference`) | The payment's `adyen` external reference. See [Adyen payments keep their PSP reference as an external reference](#adyen-payments-keep-their-psp-reference-as-an-external-reference). | 6.5 |
 | Spree's factories (`spree/testing_support/factories`) and those of the provider gems | `spree/testing_support/record_fixtures`, or factories of your own. See [Spree's test factories are deprecated](#sprees-test-factories-are-deprecated). | 7.0 |

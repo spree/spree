@@ -20,9 +20,8 @@ module AdyenHelpers
       amount: amount || order.total,
       status: status,
       source: nil,
-      skip_source_requirement: true,
-      metadata: psp_reference ? { 'adyen_psp_reference' => psp_reference } : {}
-    )
+      skip_source_requirement: true
+    ).tap { |payment| SpreeAdyen::PspReference.record(payment, psp_reference) }
   end
 
   def adyen_json(body, status: 200)

@@ -26,6 +26,20 @@
 
 **Plans amended:** `6.2-b2b-company-self-registration.md`.
 
+## 2026-12-29: A payment provider's id for a payment is an External Reference
+
+**Context:** Adyen kept its PSP reference in payment metadata, so a webhook found its payment by loading the waiting payments and comparing their JSON in Ruby.
+
+**Decision:** `Spree::Payment` includes `Spree::HasExternalReferences`, and the Adyen provider records the PSP reference under `adyen`. The Admin API returns a payment's references but never accepts them, and a create that names one does not update the payment holding it.
+
+**Why:** An external reference is another system's key for a record, unique per store and indexed, which is what a webhook looks up. A capture or refund is sent to the payment the reference names, so only the provider writes it.
+
+**Rejected:** Moving Adyen's cancellation references too: a payment can have several, and a record has one reference per system.
+
+**Consequences:** 6.2 copies earlier references with `record_adyen_psp_references` and reads the metadata, with a warning, until 6.5. Stripe and PayPal still keep their ids in metadata.
+
+**Plans amended:** `6.0-adyen-payment-provider.md` (Key Decisions 6 and 28, Design Details, Constraints).
+
 ## 2026-12-28: A refund given as store credit takes back the seller's earning
 
 **Context:** A return, claim or exchange can give the money back as store credit. That writes a `Spree::StoreCredit` naming the order and no `Spree::Refund`. `SellerTransferReversalSubscriber` heard refunds only, so the seller kept the earning for goods the marketplace had given the money back for. The 2026-09-22 entry on store credit left this open.

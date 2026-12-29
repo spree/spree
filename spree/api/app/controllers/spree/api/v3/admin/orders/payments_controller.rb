@@ -119,10 +119,16 @@ module Spree
               Spree::Payment
             end
 
+            # Read-only here: the payment provider writes them, and a capture
+            # or refund is sent to the payment they name.
+            def external_reference_params
+              []
+            end
+
             # Read by can_authorize, can_capture, captured_amount and the
             # number, which counts the order's earlier payments.
             def collection_includes
-              [:payment_method, :capture_events, :payment_session, :source, { order: :payments }]
+              [:payment_method, :capture_events, :payment_session, :source, :external_references, { order: :payments }]
             end
 
             def serializer_class

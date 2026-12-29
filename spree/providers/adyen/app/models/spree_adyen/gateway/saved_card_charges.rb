@@ -55,7 +55,7 @@ module SpreeAdyen
       private
 
       def charged_without_session?(payment)
-        payment.response_code.present? && payment.response_code == payment.metadata['adyen_psp_reference']
+        payment.response_code.present? && payment.response_code == PspReference.of(payment)
       end
 
       # Adyen already holds the authorisation, so the card is not charged
@@ -129,7 +129,7 @@ module SpreeAdyen
 
       def unanswered_charge?(payment)
         sent = payment.metadata[CHARGE_SENT].to_h
-        sent['attempt'] == charge_refusals(payment) && payment.metadata['adyen_psp_reference'].blank?
+        sent['attempt'] == charge_refusals(payment) && PspReference.of(payment).blank?
       end
 
       def charge_refusals(payment)
@@ -152,9 +152,8 @@ module SpreeAdyen
             return failure(amount_mismatch(result, money), outcome_unknown: true)
           end
 
-          payment.update_columns(
-            metadata: payment.metadata.merge('adyen_psp_reference' => result.psp_reference, 'adyen_variant' => result.variant).compact
-          )
+          payment.update_columns(metadata: payment.metadata.merge('adyen_variant' => result.variant).compact)
+          record_charge_reference(payment, result.psp_reference)
           return success(result.psp_reference, reference: result.psp_reference, risk_codes: result.risk_codes)
         end
 
@@ -172,6 +171,15 @@ module SpreeAdyen
         else
           failure(I18n.t('spree.adyen.errors.charge_unconfirmed', result: result.result_code.presence || 'no result'), outcome_unknown: true)
         end
+      end
+
+      # Adyen holds the money by now, so a reference that cannot be saved is
+      # reported and the payment still recorded as authorised.
+      def record_charge_reference(payment, psp_reference)
+        PspReference.record(payment, psp_reference)
+      rescue ActiveRecord::RecordInvalid => e
+        Rails.error.report(e, handled: true, severity: :error,
+                              context: { payment_id: payment.id, psp_reference: psp_reference }, source: 'spree_adyen')
       end
 
       # A refusal reason code as a failure kind; nil, recorded as declined, for

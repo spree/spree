@@ -274,7 +274,7 @@ module Spree
           def completed_group(group)
             Spree::OrderGroup.includes(
               :customer, :ship_address, :bill_address,
-              { payments: %i[payment_method source] },
+              { payments: %i[payment_method source external_references] },
               { orders: [:seller, :market, :gift_card, :customer, { line_items: { variant: :prices } }] }
             ).preload_associations_lazily.find(group.id)
           end

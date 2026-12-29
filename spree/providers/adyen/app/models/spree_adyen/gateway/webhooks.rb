@@ -46,13 +46,12 @@ module SpreeAdyen
         raise Spree::PaymentMethod::WebhookSignatureError
       end
 
-      # A cancel names the payment by its PSP reference, which lives in
-      # metadata: only payments waiting on Adyen are read, and compared in
-      # Ruby. Captures and refunds are found by core's default.
+      # A cancel names the payment by its PSP reference. Captures and refunds
+      # are found by core's default.
       def modification_record(action, reference)
         return super unless VOID_OUTCOMES.include?(action.to_sym)
 
-        payment_with_psp_reference(payments.requested, reference)
+        PspReference.find_payment(payments.requested, reference)
       end
 
       private
@@ -142,17 +141,10 @@ module SpreeAdyen
         automatic_capture ? original : psp
       end
 
-      # Bounded to payments mid-capture, or left processing by a capture whose
-      # answer never came, and compared in Ruby: no JSON queries.
+      # Only payments mid-capture, or left processing by a capture whose
+      # answer never came.
       def payment_awaiting_capture(original)
-        payment_with_psp_reference(payments.processing, original)
-      end
-
-      def payment_with_psp_reference(scope, psp_reference)
-        return if psp_reference.blank?
-
-        id, = scope.pluck(:id, :metadata).find { |_id, metadata| metadata&.dig('adyen_psp_reference') == psp_reference }
-        payments.find(id) if id
+        PspReference.find_payment(payments.processing, original)
       end
     end
   end
