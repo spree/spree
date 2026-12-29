@@ -50,6 +50,20 @@ RSpec.describe SpreeAdyen::MaintenanceTasks::MigratePayments do
     expect(run.tallies['converted']).to eq(1)
   end
 
+  it 'copies the reference a session payment taken since 6.0 keeps in metadata' do
+    Spree::PaymentSessions::Adyen.create!(
+      order: order, payment_method: gateway, amount: order.total, currency: order.currency,
+      external_id: 'CSSESSION6000001', status: 'completed'
+    )
+    payment = legacy_payment(response_code: 'CSSESSION6000001')
+    payment.update_columns(metadata: { 'adyen_psp_reference' => 'PSPSESSION600001' })
+
+    run = run_task
+
+    expect(payment.reload.external_id_for('adyen')).to eq('PSPSESSION600001')
+    expect(run.tallies['converted']).to eq(1)
+  end
+
   it 'counts a payment-session payment without a PSP reference as unrecoverable' do
     Spree::PaymentSessions::Adyen.create!(
       order: order,

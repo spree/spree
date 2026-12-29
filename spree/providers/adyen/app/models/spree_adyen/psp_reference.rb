@@ -14,7 +14,8 @@ module SpreeAdyen
       # @param payment [Spree::Payment]
       # @return [String, nil]
       def of(payment)
-        payment.external_references.detect { |reference| reference.system == SYSTEM }&.external_id || legacy(payment)
+        payment.external_references.detect { |reference| reference.system == SYSTEM }&.external_id ||
+          charged(payment) || legacy(payment)
       end
 
       # An unsaved payment gets the reference when it is saved.
@@ -34,10 +35,19 @@ module SpreeAdyen
       def find_payment(payments, psp_reference)
         return if psp_reference.blank?
 
-        payments.with_external_id(SYSTEM, psp_reference).first || find_legacy_payment(payments, psp_reference)
+        payments.with_external_id(SYSTEM, psp_reference).first ||
+          payments.where(response_code: psp_reference).find { |payment| charged(payment) } ||
+          find_legacy_payment(payments, psp_reference)
       end
 
       private
+
+      # A saved card charged with no session has the reference as its response
+      # code too, so a charge whose external reference could not be saved can
+      # still be captured, cancelled and refunded.
+      def charged(payment)
+        payment.response_code.presence if payment.metadata.to_h.key?(Gateway::SavedCardCharges::CHARGE_SENT)
+      end
 
       def legacy(payment)
         psp_reference = payment.metadata.to_h[LEGACY_METADATA_KEY].presence

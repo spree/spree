@@ -14,6 +14,19 @@ RSpec.describe SpreeAdyen::PspReference do
     )
   end
 
+  it 'finds a saved card charge whose reference was not saved by its response code, never a session payment' do
+    charge = adyen_session_payment(gateway: gateway, psp_reference: nil)
+    charge.update_columns(response_code: 'PSPCHARGE0000001', metadata: { 'adyen_charge_sent' => { 'attempt' => 0 } })
+
+    expect(described_class.of(charge)).to eq('PSPCHARGE0000001')
+    expect(described_class.find_payment(gateway.payments.pending, 'PSPCHARGE0000001')).to eq(charge)
+
+    charge.update_columns(metadata: {})
+
+    expect(described_class.of(charge)).to be_nil
+    expect(described_class.find_payment(gateway.payments.pending, 'PSPCHARGE0000001')).to be_nil
+  end
+
   # As 6.0 and 6.1 recorded it, before the upgrade step has run.
   context 'with a payment that keeps its reference in metadata' do
     let!(:payment) do

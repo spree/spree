@@ -48,9 +48,11 @@ module SpreeAdyen
       private
 
       def record_psp_reference(payment)
-        return false if PspReference.of(payment).present?
+        return false if payment.external_id_for(PspReference::SYSTEM).present?
 
-        if session_payment?(payment)
+        # A payment 6.0 took, or this step converted before 6.2, has it in metadata.
+        psp_reference = payment.metadata.to_h[PspReference::LEGACY_METADATA_KEY].presence
+        if psp_reference.nil? && session_payment?(payment)
           Rails.logger.warn("[spree_adyen] migrate_adyen_payments: payment #{payment.id} has no PSP reference; handle it in Adyen")
           tally(:unrecoverable)
           return true
@@ -65,7 +67,7 @@ module SpreeAdyen
           return true
         end
 
-        PspReference.record(payment, payment.response_code)
+        PspReference.record(payment, psp_reference || payment.response_code)
         tally(:converted)
         true
       rescue ActiveRecord::RecordInvalid => e

@@ -915,6 +915,12 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
 
       expect(result).to be_success
       expect(staff_payment.reload).to have_attributes(status: 'pending', response_code: 'PSPCHARGE0000001')
+
+      capture = stub_request(:post, "#{payments_url}/PSPCHARGE0000001/captures").
+                to_return(adyen_json({ 'pspReference' => 'CAPTURE00000009', 'status' => 'received' }, status: 201))
+      gateway.capture(Spree::Money.new(order.total, currency: order.currency), staff_payment.response_code)
+
+      expect(capture).to have_been_requested.once
     end
 
     it 'makes no second charge for a payment Adyen already authorised' do

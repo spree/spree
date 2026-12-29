@@ -174,7 +174,8 @@ module SpreeAdyen
       end
 
       # Adyen holds the money by now, so a reference that cannot be saved is
-      # reported and the payment still recorded as authorised.
+      # reported and the payment still recorded as authorised. Its response code
+      # names it to Adyen instead.
       def record_charge_reference(payment, psp_reference)
         PspReference.record(payment, psp_reference)
       rescue ActiveRecord::RecordInvalid => e
