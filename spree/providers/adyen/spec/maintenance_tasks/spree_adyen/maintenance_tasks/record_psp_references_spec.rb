@@ -49,6 +49,13 @@ RSpec.describe SpreeAdyen::MaintenanceTasks::RecordPspReferences do
     expect(last.reload.external_id_for('adyen')).to eq('PSPOLD0000000002')
   end
 
+  it 'carries on past a payment whose order is gone' do
+    orphan = payment_with_metadata('PSPOLD0000000002')
+    orphan.update_columns(order_id: nil)
+
+    expect(run_task.tallies).to eq('recorded' => 1, 'without_owner' => 1)
+  end
+
   it 'reports without writing in a dry run' do
     expect(run_task(dry_run: true).tallies).to eq('would_record' => 1)
     expect(payment.reload.external_references).to be_empty

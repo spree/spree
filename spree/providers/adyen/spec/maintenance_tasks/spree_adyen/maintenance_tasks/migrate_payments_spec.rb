@@ -69,6 +69,17 @@ RSpec.describe SpreeAdyen::MaintenanceTasks::MigratePayments do
     expect(Rails.logger).to have_received(:warn).with(/payment #{payment.id} has no PSP reference/)
   end
 
+  it 'carries on past a payment whose order is gone' do
+    orphan = legacy_payment
+    orphan.update_columns(order_id: nil)
+    payment = legacy_payment(response_code: 'PSPLEGACY0000007')
+
+    run = run_task
+
+    expect(run.tallies).to include('without_owner' => 1, 'converted' => 1)
+    expect(payment.reload.external_id_for('adyen')).to eq('PSPLEGACY0000007')
+  end
+
   it 'moves the 5.x custom field references and removes the values and their definitions' do
     payment = legacy_payment
     capture_event = Spree::PaymentCaptureEvent.create!(payment: payment, amount: 10)

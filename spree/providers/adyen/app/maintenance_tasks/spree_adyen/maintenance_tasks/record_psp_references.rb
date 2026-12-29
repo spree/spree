@@ -16,6 +16,8 @@ module SpreeAdyen
       def process(payment)
         psp_reference = payment.metadata.to_h[PspReference::LEGACY_METADATA_KEY].presence
         return tally(:without_reference) if psp_reference.nil?
+        # Its order is gone, and with it the store a reference belongs to.
+        return tally(:without_owner) if payment.owner.nil?
         return tally(:would_record) if dry_run?
 
         PspReference.record(payment, psp_reference)

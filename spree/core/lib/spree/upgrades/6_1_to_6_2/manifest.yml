@@ -133,6 +133,7 @@ steps:
       with a deprecation warning; Spree 6.5 stops reading them there.
 
       The metadata stays as it is. Payments that have no reference in it are
-      counted as without_reference. One whose reference another payment of the
+      counted as without_reference, and those whose order no longer exists as
+      without_owner. One whose reference another payment of the
       store already carries is logged and counted as refused. Idempotent, and
       supports a dry run.

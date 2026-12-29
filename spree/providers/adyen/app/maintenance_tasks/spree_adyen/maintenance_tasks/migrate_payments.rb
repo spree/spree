@@ -55,6 +55,11 @@ module SpreeAdyen
           tally(:unrecoverable)
           return true
         end
+        # Its order is gone, and with it the store a reference belongs to.
+        if payment.owner.nil?
+          tally(:without_owner)
+          return true
+        end
         if dry_run?
           tally(:would_convert)
           return true
