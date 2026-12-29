@@ -10366,7 +10366,10 @@ paths:
       - Customers
       security:
       - api_key: []
-      description: Creates a new customer account and returns a JWT token
+      description: |
+        Creates a new customer account and returns a JWT token. To register a
+        business and its first member with one form, send the business in `company`:
+        both are created, or neither is.
       x-codeSamples:
       - lang: javascript
         label: Spree SDK
@@ -31231,6 +31234,19 @@ components:
           type: boolean
           description: True makes this the node's default shipping address, false
             gives that up, and leaving it out changes nothing.
+    CompanyRegistrationParams:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Nowak Tools sp. z o.o.
+        registration:
+          type: object
+          additionalProperties: true
+          description: Free-form answers from the merchant's registration form, stored
+            on the company.
+      required:
+      - name
     CompletePaymentSessionParams:
       type: object
       properties:
@@ -31747,6 +31763,13 @@ components:
           type: boolean
           description: Whether the customer ticked the storefront's terms of service
             box. Recorded as their consent.
+        company:
+          allOf:
+          - "$ref": "#/components/schemas/CompanyRegistrationParams"
+          description: A company to register together with the account, for a single
+            business sign-up form. The customer becomes its Admin. If either is refused,
+            neither is created, and the company's errors are listed under `company.`,
+            such as `company.name`.
       required:
       - email
       - password

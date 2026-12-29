@@ -37,6 +37,9 @@ module Spree
 
     belongs_to :store, class_name: 'Spree::Store', inverse_of: :companies
     belongs_to :parent, class_name: 'Spree::Company', optional: true, inverse_of: :children
+    # The customer who registered the company from the storefront. Nil for a
+    # company staff created.
+    belongs_to :registered_by, class_name: Spree.customer_class.to_s, optional: true
     has_many :children, class_name: 'Spree::Company', foreign_key: :parent_id,
                         inverse_of: :parent, dependent: :destroy
 

@@ -18,6 +18,7 @@ export const CompanySchema = z.object({
   metadata: z.record(z.string(), z.unknown()).nullable(),
   created_at: z.string(),
   updated_at: z.string(),
+  registered_by_id: z.string().nullable(),
   children_count: z.number(),
   members_count: z.number(),
   get children() { return z.array(CompanySchema).optional(); },
@@ -35,6 +36,7 @@ export const CompanySchema = z.object({
   metadata: z.ZodType<Company['metadata']>;
   created_at: z.ZodType<Company['created_at']>;
   updated_at: z.ZodType<Company['updated_at']>;
+  registered_by_id: z.ZodType<Company['registered_by_id']>;
   children_count: z.ZodType<Company['children_count']>;
   members_count: z.ZodType<Company['members_count']>;
   children: z.ZodOptional<z.ZodType<Exclude<Company['children'], undefined>>>;

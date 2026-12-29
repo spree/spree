@@ -13031,6 +13031,7 @@ paths:
                   metadata: {}
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
+                  registered_by_id:
                   children_count: 0
                   members_count: 0
                 meta:
@@ -13114,6 +13115,7 @@ paths:
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
+                registered_by_id:
                 children_count: 0
                 members_count: 0
               schema:
@@ -13203,6 +13205,7 @@ paths:
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
+                registered_by_id:
                 children_count: 0
                 members_count: 0
               schema:
@@ -14813,6 +14816,7 @@ paths:
                 wishlists: []
                 custom_fields: []
                 companies: []
+                registered_companies: []
                 tax_identifiers: []
                 exported_at: '2026-01-15T12:00:00Z'
               schema:
@@ -77500,6 +77504,11 @@ components:
           type: string
         updated_at:
           type: string
+        registered_by_id:
+          type: string
+          nullable: true
+          description: The customer who registered the company from the storefront.
+            Null when staff created it
         children_count:
           type: number
         members_count:
@@ -77527,6 +77536,7 @@ components:
       - metadata
       - created_at
       - updated_at
+      - registered_by_id
       - children_count
       - members_count
       x-typelizer: true

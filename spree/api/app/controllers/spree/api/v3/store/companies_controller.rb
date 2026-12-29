@@ -8,6 +8,8 @@ module Spree
         # of their company role, through the storefront access policy
         # (docs/plans/6.2-company-member-roles.md).
         class CompaniesController < ResourceController
+          include Spree::Api::V3::Store::CompanyRegistration
+
           prepend_before_action :require_authentication!
           rate_limit to: Spree::Api::Config[:rate_limit_register],
                      within: Spree::Api::Config[:rate_limit_window].seconds,
@@ -18,9 +20,7 @@ module Spree
           rate_limit_per_server_key 'register', only: :create
 
           request_params 'RegisterCompanyParams', action: :create do |body|
-            body.attribute :name, :string, required: true, example: 'Nowak Tools sp. z o.o.'
-            body.attribute :registration, :hash,
-                           description: "Free-form answers from the merchant's registration form, stored on the company."
+            body.include_attributes Spree::Api::V3::Store::CompanyRegistrationRequestSchema
           end
 
           request_params 'UpdateCompanyParams', action: :update do |body|
@@ -59,21 +59,7 @@ module Spree
           end
 
           def create_workflow_arguments
-            {
-              store: current_store,
-              customer: current_user,
-              name: permitted_params[:name],
-              registration: registration_answers
-            }
-          end
-
-          # The declared :hash type shapes the generated schema and the
-          # permitted list; it does not stop a caller sending a scalar or an
-          # array under the key, and this path reads the raw params. Anything
-          # else passes through for the workflow to refuse.
-          def registration_answers
-            value = params[:registration]
-            value.is_a?(ActionController::Parameters) ? value.to_unsafe_h : value
+            { store: current_store, customer: current_user, **company_registration(params) }
           end
 
           def serializer_class

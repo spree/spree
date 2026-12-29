@@ -20,6 +20,7 @@ RSpec.describe Spree::Companies::Register do
     expect(company.parent_id).to be_nil
     expect(company.store).to eq(store)
     expect(company.memberships.sole).to have_attributes(customer: customer, role: company.admin_role)
+    expect(company.registered_by).to eq(customer)
   end
 
   it 'stores the registration answers under metadata' do
@@ -47,14 +48,14 @@ RSpec.describe Spree::Companies::Register do
     expect(Spree::Events).to have_received(:publish).with('company.registered', anything, anything)
   end
 
-  it 'carries the registration answers in the company.registered metadata' do
+  it 'names the customer and carries their answers in the company.registered metadata' do
     allow(Spree::Events).to receive(:enabled?).and_return(true)
     allow(Spree::Events).to receive(:publish)
 
     register(registration: { vat_number: 'PL123' })
 
     expect(Spree::Events).to have_received(:publish).with(
-      'company.registered', anything, { registration: { 'vat_number' => 'PL123' } }
+      'company.registered', anything, { customer_id: customer.prefixed_id, registration: { 'vat_number' => 'PL123' } }
     )
   end
 

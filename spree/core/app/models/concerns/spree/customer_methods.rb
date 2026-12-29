@@ -122,6 +122,8 @@ module Spree
       has_many :company_memberships, class_name: 'Spree::CompanyMembership', foreign_key: :customer_id,
                                      dependent: :destroy, inverse_of: :customer
       has_many :companies, through: :company_memberships, class_name: 'Spree::Company'
+      has_many :registered_companies, class_name: 'Spree::Company', foreign_key: :registered_by_id,
+                                      dependent: :nullify, inverse_of: :registered_by
       belongs_to :ship_address, class_name: 'Spree::Address', optional: true
       belongs_to :bill_address, class_name: 'Spree::Address', optional: true
 

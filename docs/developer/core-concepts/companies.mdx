@@ -465,9 +465,32 @@ curl -X POST 'https://api.mystore.com/api/v3/store/companies' \
 
 </CodeGroup>
 
+### One form for the account and the company
+
+A business that is new to your store has no customer account yet. Send the company with the sign-up, and your storefront needs only one form and one request:
+
+```typescript Store SDK
+const { token, user } = await client.customers.create({
+  email: 'anna@nowaktools.example',
+  password: 'a-strong-password',
+  first_name: 'Anna',
+  last_name: 'Nowak',
+  company: {
+    name: 'Nowak Tools sp. z o.o.',
+    registration: { vat_number: 'PL1234567890' },
+  },
+})
+```
+
+Either both are created or neither is, so the customer can correct a refused form and send it again. An error on the company's own fields is listed under `company.`, such as `company.name`.
+
+### Registration answers
+
 `registration` holds the answers from your own registration form. They are stored in the company's metadata for staff to review. You can send up to 50 answers with names of up to 100 characters. Each value is text of up to 1,000 characters, a number, `true`, `false` or `null`.
 
-A customer can register one company per store, and only if they aren't already a member of one. Being a member of a division alone doesn't stop them. Staff can create more. Registering publishes a `company.registered` event with the answers in its metadata. Spree sends no email about it.
+A customer can register one company per store, and only if they aren't already a member of one. Being a member of a division alone doesn't stop them. Staff can create more.
+
+Registering publishes a `company.registered` event, with the customer's ID (`customer_id`) and the answers (`registration`) in its metadata. Spree sends no email about it. The company also records who registered it: the Admin API returns their ID as `registered_by_id`, which is `null` for a company staff created.
 
 To refuse some registrations, such as those from a blocked email domain, use the `companies.register.validate` [workflow](/developer/customization/workflows) hook. It doesn't run when someone joins a company through an invitation.
 

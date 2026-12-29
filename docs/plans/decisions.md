@@ -88,7 +88,7 @@ A reversal needs an earning to reverse. Money given back before the earning is w
 
 **Context:** On 2026-11-02 registration moved to Enterprise, because instant registration lets anyone with an email address reach prices on a `company_required` channel. The company member roles plan meanwhile assumed registration endpoints in core 6.2.
 
-**Decision:** `POST /store/companies`, the `Companies::Register` workflow and the `company.registered` event ship in open source in 6.2, as designed on 2026-08-30 with the answer limits of 2026-11-01. The person who registers gets the company's Admin role. Verification requirements, the review queue and approval stay Enterprise.
+**Decision:** `POST /store/companies`, the `Companies::Register` workflow and the `company.registered` event ship in open source in 6.2, as designed on 2026-08-30 with the answer limits of 2026-11-01. The person who registers gets the company's Admin role. A business without an account signs up with one request: `POST /store/customers` takes the company too and creates both or neither. The company records the customer who registered it as `registered_by`. Verification requirements, the review queue and approval stay Enterprise.
 
 **Consequences:** Supersedes 2026-11-02. Under the default policy, `company_required` shows prices to any customer who registers a company, and the docs say so. A store that vets businesses replaces the activation policy or refuses registrations in the `companies.register.validate` hook.
 

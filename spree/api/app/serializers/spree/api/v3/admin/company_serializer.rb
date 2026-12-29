@@ -6,9 +6,13 @@ module Spree
           include Concerns::ExternalReferencesAttribute
 
           typelize children_count: :number, members_count: :number,
+                   registered_by_id: [:string, nullable: true, comment: 'The customer who registered the company from the ' \
+                                                                        'storefront. Null when staff created it'],
                    metadata: 'Record<string, unknown> | null'
 
           attributes :metadata, created_at: :iso8601, updated_at: :iso8601
+
+          prefixed_id_attributes :registered_by
 
           # Saves the dashboard a request per row just to render the tree
           # expander and "3 members".

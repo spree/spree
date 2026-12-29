@@ -13,7 +13,11 @@ RSpec.describe 'Customers API', type: :request, swagger_doc: 'api-reference/stor
       consumes 'application/json'
       produces 'application/json'
       security [api_key: []]
-      description 'Creates a new customer account and returns a JWT token'
+      description <<~DESC
+        Creates a new customer account and returns a JWT token. To register a
+        business and its first member with one form, send the business in `company`:
+        both are created, or neither is.
+      DESC
 
       sdk_example 'customers/create'
 

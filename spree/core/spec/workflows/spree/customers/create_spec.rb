@@ -8,6 +8,54 @@ RSpec.describe Spree::Customers::Create do
   before { Spree.hooks.clear! }
   after { Spree.hooks.clear! }
 
+  describe 'with a company' do
+    def sign_up(company, email: 'founder@customer.com')
+      described_class.call(store: store, email: email, password: 'password123', company: company)
+    end
+
+    let(:published) { [] }
+
+    before do
+      allow(Spree::Events).to receive(:enabled?).and_return(true)
+      allow(Spree::Events).to receive(:publish) { |name, *| published << [name, ApplicationRecord.current_transaction.open?] }
+    end
+
+    it 'registers the company with the account as its Admin' do
+      result = sign_up({ name: 'Acme Trading', registration: { vat_number: 'PL123' } })
+
+      expect(result).to be_success
+      company = store.companies.find_by!(name: 'Acme Trading')
+      expect(company.registered_by).to eq(result.value)
+      expect(company.memberships.sole).to have_attributes(customer: result.value, role: company.admin_role)
+      expect(company.metadata['registration']).to eq('vat_number' => 'PL123')
+    end
+
+    it 'announces the company only once the account is committed' do
+      sign_up({ name: 'Acme Trading' })
+
+      expect(published).to include(['company.registered', false])
+    end
+
+    it 'keeps no account when the company is refused, and announces nothing' do
+      result = sign_up({ name: '' })
+
+      expect(result).to be_failure
+      expect(result.error.value.messages).to eq('company.name': ["can't be blank"])
+      expect(Spree.customer_class.find_by(email: 'founder@customer.com')).to be_nil
+      expect(published.map(&:first)).not_to include('company.registered', 'customer.created')
+    end
+
+    it 'keeps no account when a hook refuses the business' do
+      Spree.hooks.register('companies.register.validate') { |workflow| workflow.reject!('not in our trade') }
+
+      result = sign_up({ name: 'Acme Trading' })
+
+      expect(result.error.to_s).to eq('not in our trade')
+      expect(Spree.customer_class.find_by(email: 'founder@customer.com')).to be_nil
+      expect(store.companies.where(name: 'Acme Trading')).to be_empty
+    end
+  end
+
   describe 'self-registration' do
     subject(:result) do
       described_class.call(

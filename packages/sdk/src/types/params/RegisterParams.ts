@@ -1,5 +1,6 @@
 // This file is auto-generated from the request schemas in docs/api-reference by `pnpm generate:params`. Do not edit directly.
 
+import type { CompanyRegistrationParams } from './CompanyRegistrationParams'
 import type { CustomFieldEntryParams } from './CustomFieldEntryParams'
 
 export type RegisterParams = {
@@ -23,4 +24,10 @@ export type RegisterParams = {
    * Whether the customer ticked the storefront's terms of service box. Recorded as their consent.
    */
   terms_of_service?: boolean
+  /**
+   * A company to register together with the account, for a single business sign-up form. The
+   * customer becomes its Admin. If either is refused, neither is created, and the company's errors
+   * are listed under `company.`, such as `company.name`.
+   */
+  company?: CompanyRegistrationParams
 }

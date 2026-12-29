@@ -44,6 +44,7 @@ module Spree
           wishlists: wishlists,
           custom_fields: custom_fields,
           companies: companies,
+          registered_companies: registered_companies,
           tax_identifiers: tax_identifiers,
           exported_at: Time.current.iso8601
         }
@@ -345,6 +346,12 @@ module Spree
             company: membership.company&.name,
             created_at: membership.created_at&.iso8601
           }
+        end
+      end
+
+      def registered_companies
+        customer.registered_companies.map do |company|
+          { company: company.name, created_at: company.created_at&.iso8601 }
         end
       end
 

@@ -4,6 +4,7 @@ module Spree
       module Store
         class CustomersController < Store::BaseController
           include Spree::Api::V3::CurrentPasswordConfirmation
+          include Spree::Api::V3::Store::CompanyRegistration
 
           allow_guest_storefront_access!
           rate_limit to: Spree::Api::Config[:rate_limit_register],
@@ -36,6 +37,12 @@ module Spree
             body.attribute :terms_of_service, :boolean,
               permit: false,
               description: "Whether the customer ticked the storefront's terms of service box. Recorded as their consent."
+            body.attribute :company, :object, permit: false, shape: Spree::Api::V3::Store::CompanyRegistrationRequestSchema,
+                                              description: <<~TEXT.squish
+                                                A company to register together with the account, for a single business sign-up form.
+                                                The customer becomes its Admin. If either is refused, neither is created, and the
+                                                company's errors are listed under `company.`, such as `company.name`.
+                                              TEXT
           end
 
           request_params 'UpdateCustomerParams', action: :update do |body|
@@ -67,7 +74,8 @@ module Spree
               **permitted_params.except(:current_password, :custom_fields).to_h.symbolize_keys,
               # Always a list, so a registration that names no fields is still
               # refused when the store requires one.
-              custom_fields: permitted_params[:custom_fields] || []
+              custom_fields: permitted_params[:custom_fields] || [],
+              company: (company_registration(params[:company]) unless params[:company].nil?)
             )
 
             if result.success?

@@ -56,8 +56,12 @@ module Spree
           step :create_membership
         end
 
-        step :publish_registered
-        run_hooks :after_register
+        # A registration can run inside the transaction that creates the
+        # founder's account, and nothing may be announced before it commits.
+        ApplicationRecord.current_transaction.after_commit do
+          step :publish_registered
+          run_hooks :after_register
+        end
         success(company)
       end
 
@@ -101,9 +105,11 @@ module Spree
 
       # Serializes concurrent registrations by the same customer: the second
       # request blocks here until the first commits, and the re-check then
-      # sees its root.
+      # sees its root. The row is locked through a second instance: `lock!`
+      # reloads, which would drop the changes the callbacks of an account
+      # created in the same transaction still have to read.
       def lock_founder
-        customer.lock!
+        customer.class.lock.find(customer.id)
       end
 
       def confirm_sole_founding
@@ -118,6 +124,7 @@ module Spree
         @company = store.companies.new(
           name: name,
           kind: 'company',
+          registered_by: customer,
           metadata: company_metadata
         )
       end
@@ -137,11 +144,12 @@ module Spree
         failure(membership) unless membership.save
       end
 
-      # The Store serializer carries no metadata, so the answers ride the
-      # event's metadata for whoever reviews the registration.
+      # The event's payload is the Store API's company, which names neither the
+      # founder nor their answers, so both ride the event's metadata for
+      # whoever reviews the registration.
       def publish_registered
         answers = company.metadata['registration']
-        company.publish_event('company.registered', nil, answers.present? ? { registration: answers } : {})
+        company.publish_event('company.registered', nil, { customer_id: customer.prefixed_id, registration: answers }.compact)
       end
     end
   end
