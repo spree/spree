@@ -516,6 +516,16 @@ failed request when a merchant is editing.
 | `companies.add_member` | `after_add` | lifecycle | After the membership or invitation is saved (in transaction) |
 | `companies.change_member_role` | `validate` | validate | Before a member is given another of their company's roles |
 | `companies.change_member_role` | `after_change` | lifecycle | After the new role is saved (in transaction) |
+| `companies.register` | `validate` | validate | After a customer's company is built, before it is saved. The place to screen registrations, such as those from a blocked email domain. `workflow.company` is the company being registered. Doesn't run when someone joins through an invitation |
+| `companies.register` | `after_register` | lifecycle | After the company and the customer's membership are saved and `company.registered` is published. `workflow.membership` is the new membership |
+| `companies.approve` | `validate` | validate | Before staff make a company active |
+| `companies.approve` | `after_approve` | lifecycle | After the status is saved and `company.approved` is published |
+| `companies.deny` | `validate` | validate | Before staff deny a pending company |
+| `companies.deny` | `after_deny` | lifecycle | After the status is saved and `company.denied` is published |
+| `companies.suspend` | `validate` | validate | Before staff suspend an active company |
+| `companies.suspend` | `after_suspend` | lifecycle | After the status is saved and `company.suspended` is published |
+| `companies.close` | `validate` | validate | Before staff close an active or suspended company |
+| `companies.close` | `after_close` | lifecycle | After the status is saved and `company.closed` is published |
 | `companies.remove_member` | `validate` | validate | Before a member is removed from a company |
 | `companies.remove_member` | `after_remove` | lifecycle | After the membership is deleted (in transaction) |
 | `company_invitations.accept` | `validate` | validate | After the invitation is checked as still pending, before a new customer is registered or any membership is created |
