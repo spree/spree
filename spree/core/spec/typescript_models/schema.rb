@@ -110,7 +110,7 @@ module TypescriptModels
 
     # Other specs define models of their own, which stay loaded.
     def from_core(models)
-      models.select { |model| model.name && Object.const_source_location(model.name)&.first.to_s.start_with?(Spree::Core::Engine.root.join('app').to_s) }
+      models.select { |model| model.name&.safe_constantize == model && Object.const_source_location(model.name)&.first.to_s.start_with?(Spree::Core::Engine.root.join('app').to_s) }
     end
 
     # The types the association can point at, with the id prefix of each.
