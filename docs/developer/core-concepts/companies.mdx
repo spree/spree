@@ -166,7 +166,7 @@ Each role is a list of **permission keys**, stored on the role. The Admin and Bu
 | `read_company_profile` / `write_company_profile` | See / edit the company's name and custom fields |
 | `read_company_addresses` / `write_company_addresses` | See / manage the address book |
 | `write_company_carts` | Buy for the company, with its addresses, prices and catalogs |
-| `read_company_orders` | See every order placed for the company, not only their own |
+| `read_company_orders` | See every order placed for the company, not only their own, with its invoices and the documents your staff shared |
 | `read_company_members` / `write_company_members` | See / manage members and invitations |
 
 ### Gating a storefront on permissions
@@ -266,6 +266,37 @@ curl 'https://api.mystore.com/api/v3/store/companies/comp_xxx/orders' \
 </CodeGroup>
 
 That subtree rollup is the feature a finance team actually asks for: one place showing what the whole organization spent, without chasing individual accounts. It needs `read_company_orders`; without it, the same call lists only the buyer's own orders, so one orders page serves every role.
+
+Each order names who placed it in `buyer`, with their `id` and `full_name`. Compare the id with the signed-in customer's to mark their own orders; an email can change.
+
+Open one of them through the company, with its paperwork:
+
+<CodeGroup>
+
+```typescript Store SDK
+const order = await client.companies.orders.get('comp_xxx', 'or_xxx')
+
+const { data: invoices } = await client.companies.orders.invoices.list('comp_xxx', 'or_xxx')
+const { data: documents } = await client.companies.orders.documents.list('comp_xxx', 'or_xxx')
+```
+
+```bash cURL
+curl 'https://api.mystore.com/api/v3/store/companies/comp_xxx/orders/or_xxx' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'Authorization: Bearer $CUSTOMER_JWT'
+
+curl 'https://api.mystore.com/api/v3/store/companies/comp_xxx/orders/or_xxx/invoices' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'Authorization: Bearer $CUSTOMER_JWT'
+```
+
+</CodeGroup>
+
+The same rule applies: a colleague's order is found only with `read_company_orders`. What a colleague sees stops short of what the buyer sees:
+
+- Gift card codes are masked and download links are left out.
+- Documents your staff share are listed. Files the buyer uploaded themselves are not, because they may be private.
+- Nothing can be changed. Returns, claims, uploads and invoice requests stay with the customer who placed the order.
 
 ## The shared address book
 

@@ -176,8 +176,16 @@ Spree::Core::Engine.add_routes do
           resources :roles, only: [:index], controller: 'companies/roles'
           # DELETE revokes the invitation rather than erasing the record.
           resources :invitations, only: [:index, :destroy], controller: 'companies/invitations'
-          # Completed purchases across the node's subtree.
-          resources :orders, only: [:index], controller: 'companies/orders'
+          # Completed purchases across the node's subtree, read only: anything
+          # that changes an order stays under /orders, with whoever placed it.
+          resources :orders, only: [:index, :show], controller: 'companies/orders' do
+            resources :invoices, only: [:index], controller: 'companies/orders/invoices' do
+              get :download, on: :member
+            end
+            resources :documents, only: [:index], controller: 'companies/orders/documents' do
+              get :download, on: :member
+            end
+          end
         end
 
         # The invitee has no company yet — and no account — so the token flow

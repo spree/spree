@@ -68,6 +68,7 @@ export { OauthRedirectSchema, type OauthRedirect } from './OauthRedirect';
 export { OptionTypeSchema, type OptionType } from './OptionType';
 export { OptionValueSchema, type OptionValue } from './OptionValue';
 export { OrderSchema, type Order } from './Order';
+export { OrderBuyerSchema, type OrderBuyer } from './OrderBuyer';
 export { OrderChangeEventSchema, type OrderChangeEvent } from './OrderChangeEvent';
 export { OrderDocumentSchema, type OrderDocument } from './OrderDocument';
 export { OrderGroupSchema, type OrderGroup } from './OrderGroup';

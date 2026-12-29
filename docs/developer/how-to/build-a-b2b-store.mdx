@@ -670,7 +670,7 @@ curl 'https://api.mystore.com/api/v3/store/companies/comp_xxx/orders' \
 
 </CodeGroup>
 
-This rollup is what a finance team asks for: one place that shows what the whole organization spent. It needs the Admin role; a Buyer gets only their own orders from the same call. Through the same Store API, Admins also manage their colleagues, pending invitations and the address book. Show those pages from each company's `permissions`.
+This rollup is what a finance team asks for: one place that shows what the whole organization spent. It needs the Admin role; a Buyer gets only their own orders from the same call. Each order names its `buyer`, and `client.companies.orders.get` opens one, with its [invoices and shared documents](/developer/core-concepts/companies#buying-for-a-company). Through the same Store API, Admins also manage their colleagues, pending invitations and the address book. Show those pages from each company's `permissions`.
 
 ## Take orders on account
 

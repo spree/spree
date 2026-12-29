@@ -561,6 +561,7 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       description <<~DESC
         Completed orders placed for this node and every node below it, so a parent sees what its
         divisions bought. Without `read_company_orders` the list holds only the caller's own orders.
+        `buyer` says who placed each one.
       DESC
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
@@ -572,7 +573,10 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
         let!(:order) do
           spree_products(:placed_goods).update_columns(name: 'Denim Shirt', slug: 'denim-shirt')
           spree_fulfillments(:placed).update_columns(number: 'R123456789-F1')
-          spree_orders(:placed).tap { |o| o.update_columns(company_id: company.id, number: 'R123456789', email: 'jane@example.com') }
+          buyer = create_customer(email: 'jane.buyer@example.com', first_name: 'Jane', last_name: 'Doe')
+          spree_orders(:placed).tap do |o|
+            o.update_columns(company_id: company.id, number: 'R123456789', email: buyer.email, customer_id: buyer.id)
+          end
         end
         let(:company_id) { company.prefixed_id }
         let(:'x-spree-api-key') { api_key.token }
@@ -582,6 +586,194 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
           expect(JSON.parse(response.body)['data'].map { |o| o['id'] }).to include(order.prefixed_id)
         end
       end
+    end
+  end
+
+  describe 'reading one company order' do
+    let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
+    let(:colleague) { create_customer(email: 'jane.buyer@example.com', first_name: 'Jane', last_name: 'Doe') }
+    let(:order) do
+      spree_products(:placed_goods).update_columns(name: 'Denim Shirt', slug: 'denim-shirt')
+      spree_fulfillments(:placed).update_columns(number: 'R123456789-F1')
+      spree_orders(:placed).tap do |order|
+        order.update_columns(company_id: company.id, number: 'R123456789', email: colleague.email, customer_id: colleague.id)
+      end
+    end
+    let(:company_id) { company.prefixed_id }
+    let(:order_id) { order.prefixed_id }
+    let(:'x-spree-api-key') { api_key.token }
+    let(:Authorization) { "Bearer #{jwt_token}" }
+
+    def pdf(filename)
+      { io: StringIO.new("%PDF-1.4\n%file\n%%EOF\n"), filename: filename, content_type: 'application/pdf' }
+    end
+
+    path '/api/v3/store/companies/{company_id}/orders/{id}' do
+      parameter name: :company_id, in: :path, type: :string, required: true, description: 'Company node ID (comp_...)'
+      parameter name: :id, in: :path, type: :string, required: true,
+                description: 'Prefixed ID of the order, of the cart it was placed from, or of its order group'
+
+      get 'Get a company purchase' do
+        tags 'Companies'
+        produces 'application/json'
+        security [api_key: [], bearer_auth: []]
+        description <<~DESC
+          One completed order placed for this node or a node below it. Without `read_company_orders` only the
+          caller's own orders are found; anyone else's is a 404. Read only: returns, claims, uploads and invoice
+          requests stay with the customer who placed the order.
+
+          Takes the same ids as `GET /orders/{id}`. The company's list holds one order per seller; the id of a
+          checkout that reached several sellers, or of its cart, answers with the **order group** instead, with
+          those orders inside it.
+
+          `buyer` says who placed it. Gift card codes are masked and download links left
+          out: they belong to the buyer.
+        DESC
+        sdk_example 'companies/orders-get'
+
+        parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+        parameter name: 'Authorization', in: :header, type: :string, required: true
+        parameter name: :expand, in: :query, type: :string, required: false,
+                  description: 'Comma-separated associations to expand, such as `custom_fields`.'
+        parameter name: :fields, in: :query, type: :string, required: false,
+                  description: 'Comma-separated list of fields to include (e.g., number,total). id is always included.'
+
+        response '200', 'order found' do
+          let(:id) { order_id }
+
+          schema '$ref' => '#/components/schemas/Order'
+
+          run_test! do |response|
+            expect(JSON.parse(response.body)).to include('buyer' => { 'id' => colleague.prefixed_id, 'full_name' => 'Jane Doe' })
+          end
+        end
+
+        response '404', 'order not placed for the company' do
+          let(:id) { spree_orders(:other_placed).prefixed_id }
+
+          schema '$ref' => '#/components/schemas/ErrorResponse'
+
+          run_test!
+        end
+      end
+    end
+
+    path '/api/v3/store/companies/{company_id}/orders/{order_id}/invoices' do
+      parameter name: :company_id, in: :path, type: :string, required: true, description: 'Company node ID (comp_...)'
+      parameter name: :order_id, in: :path, type: :string, required: true
+
+      get "List a company purchase's invoices" do
+        tags 'Companies'
+        produces 'application/json'
+        security [api_key: [], bearer_auth: []]
+        description <<~DESC
+          The invoices, receipts and credit notes on one of the company's orders, whoever placed it. Needs
+          `read_company_orders` for a colleague's order.
+        DESC
+        sdk_example 'companies/orders-invoices-list'
+
+        parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+        parameter name: 'Authorization', in: :header, type: :string, required: true
+        pagination_parameters
+        filter_parameters_for
+
+        response '200', 'invoices listed' do
+          let!(:invoice) { create_invoice }
+
+          run_test! do |response|
+            expect(JSON.parse(response.body)['data'].pluck('id')).to eq([invoice.prefixed_id])
+          end
+        end
+      end
+    end
+
+    path '/api/v3/store/companies/{company_id}/orders/{order_id}/invoices/{id}/download' do
+      parameter name: :company_id, in: :path, type: :string, required: true, description: 'Company node ID (comp_...)'
+      parameter name: :order_id, in: :path, type: :string, required: true
+      parameter name: :id, in: :path, type: :string, required: true
+
+      get "Download a company purchase's invoice" do
+        tags 'Companies'
+        produces 'application/pdf'
+        security [api_key: [], bearer_auth: []]
+        description 'Streams the PDF to whoever may read the order through the company.'
+
+        parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+        parameter name: 'Authorization', in: :header, type: :string, required: true
+
+        response '200', 'the PDF' do
+          let(:id) { create_invoice.prefixed_id }
+
+          schema type: :string, format: :binary
+
+          run_test! { |response| expect(response.body).to start_with('%PDF') }
+        end
+      end
+    end
+
+    path '/api/v3/store/companies/{company_id}/orders/{order_id}/documents' do
+      parameter name: :company_id, in: :path, type: :string, required: true, description: 'Company node ID (comp_...)'
+      parameter name: :order_id, in: :path, type: :string, required: true
+
+      get "List a company purchase's documents" do
+        tags 'Companies'
+        produces 'application/json'
+        security [api_key: [], bearer_auth: []]
+        description <<~DESC
+          The documents the merchant made visible on one of the company's orders. What the buyer uploaded
+          themselves is listed only for the buyer. Needs `read_company_orders` for a colleague's order.
+        DESC
+        sdk_example 'companies/orders-documents-list'
+
+        parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+        parameter name: 'Authorization', in: :header, type: :string, required: true
+        pagination_parameters
+        filter_parameters_for
+
+        response '200', 'documents listed' do
+          let!(:document) { create_document }
+
+          run_test! do |response|
+            expect(JSON.parse(response.body)['data'].pluck('id')).to eq([document.prefixed_id])
+          end
+        end
+      end
+    end
+
+    path '/api/v3/store/companies/{company_id}/orders/{order_id}/documents/{id}/download' do
+      parameter name: :company_id, in: :path, type: :string, required: true, description: 'Company node ID (comp_...)'
+      parameter name: :order_id, in: :path, type: :string, required: true
+      parameter name: :id, in: :path, type: :string, required: true
+
+      get "Download a company purchase's document" do
+        tags 'Companies'
+        produces 'application/octet-stream'
+        security [api_key: [], bearer_auth: []]
+        description 'Streams the file to whoever may list it.'
+
+        parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+        parameter name: 'Authorization', in: :header, type: :string, required: true
+
+        response '200', 'the file' do
+          let(:id) { create_document.prefixed_id }
+
+          schema type: :string, format: :binary
+
+          run_test! { |response| expect(response.body).to start_with('%PDF') }
+        end
+      end
+    end
+
+    def create_invoice
+      issuer = Spree::BusinessEntity.create!(store: store, name: 'Acme Trading GmbH')
+      Spree::Invoice.create!(
+        order: order, store: store, issuer: issuer, kind: 'invoice', source: 'uploaded', number: 'INV-2026-0001',
+        issued_on: Date.current, currency: 'USD', total: 100, net_total: 81.30, tax_total: 18.70, file: pdf('INV-2026-0001.pdf')
+      )
+    end
+
+    def create_document
+      Spree::OrderDocument.create!(order: order, store: store, label: 'Specification', customer_visible: true, file: pdf('specification.pdf'))
     end
   end
 

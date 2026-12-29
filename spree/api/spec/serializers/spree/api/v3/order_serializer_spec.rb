@@ -56,4 +56,27 @@ RSpec.describe Spree::Api::V3::OrderSerializer do
   it 'is left out of the Admin API order, which has its own discounts endpoint' do
     expect(serialize(Spree::Api::V3::Admin::OrderSerializer, order)).not_to have_key('manual_discounts')
   end
+
+  # Only a company's own order endpoints say who the buyer is.
+  describe 'the buyer' do
+    let(:buyer) { create_customer(email: 'buyer@example.com', first_name: 'Ada', last_name: 'Buyer') }
+    let(:group) { Spree::OrderGroup.create!(store: store, customer: buyer, currency: 'USD', email: buyer.email) }
+
+    before { order.update!(customer: buyer, order_group: group) }
+
+    it 'is left out of what guests, the customer and webhooks receive' do
+      [serialize(described_class, order), serialize(Spree::Api::V3::OrderGroupSerializer, group.reload),
+       order.event_payload, group.event_payload].each do |payload|
+        expect(payload.keys.map(&:to_s)).not_to include('buyer')
+      end
+    end
+
+    it 'is left out of the Admin API, which expands the customer' do
+      [serialize(Spree::Api::V3::Admin::OrderSerializer, order, show_buyer: true),
+       serialize(Spree::Api::V3::Admin::OrderGroupSerializer, group.reload, show_buyer: true)].each do |payload|
+        expect(payload).to include('customer_id' => buyer.prefixed_id)
+        expect(payload).not_to have_key('buyer')
+      end
+    end
+  end
 end

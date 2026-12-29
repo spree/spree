@@ -29,9 +29,13 @@ module Spree
             end
 
             def set_parent
-              @parent = @company = storefront_access_policy.
-                        scope(current_store.companies).
-                        find_by_prefix_id!(params[:company_id])
+              @parent = @company = find_company
+            end
+
+            def find_company
+              storefront_access_policy.
+                scope(current_store.companies).
+                find_by_prefix_id!(params[:company_id])
             end
           end
         end

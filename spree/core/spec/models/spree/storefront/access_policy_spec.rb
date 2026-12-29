@@ -337,6 +337,32 @@ RSpec.describe Spree::Storefront::AccessPolicy, type: :model do
       end
     end
 
+    describe '#company_order_documents_scope' do
+      let(:order) { spree_orders(:placed).tap { |order| order.update!(company: company) } }
+      let!(:shared) { create_document('Specification') }
+      let!(:uploaded) { create_document('Tax form', uploaded_by_customer: true) }
+      let(:documents) { order.order_documents.customer_visible }
+
+      before { join(company, company.admin_role) }
+
+      def create_document(label, **attributes)
+        Spree::OrderDocument.create!(
+          order: order, store: store, label: label, customer_visible: true,
+          file: { io: StringIO.new("%PDF-1.4\n%%EOF\n"), filename: 'doc.pdf', content_type: 'application/pdf' }, **attributes
+        )
+      end
+
+      it "keeps a colleague's uploads out" do
+        expect(policy.company_order_documents_scope(order, documents)).to contain_exactly(shared)
+      end
+
+      it 'gives the buyer their own uploads' do
+        order.update!(customer: user)
+
+        expect(policy.company_order_documents_scope(order, documents)).to contain_exactly(shared, uploaded)
+      end
+    end
+
     # The override point keeps working: a subclass narrowing standing narrows
     # every key answer with it.
     it 'honours a subclass that narrows company_standing?' do

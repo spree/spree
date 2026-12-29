@@ -6085,6 +6085,7 @@ paths:
                   customer_id: cust_uEKYihh2YK
                   role_id: crole_UkLWZg9DAJ
                   email: shopper@example.com
+                  full_name: Olivia Shopper
                   role:
                     id: crole_UkLWZg9DAJ
                     name: admin
@@ -6475,6 +6476,7 @@ paths:
                   customer_id: cust_uEKYihh2YK
                   role_id: crole_UkLWZg9DAJ
                   email: shopper@example.com
+                  full_name: Olivia Shopper
                   role:
                     id: crole_UkLWZg9DAJ
                     name: admin
@@ -6655,6 +6657,7 @@ paths:
                 customer_id: cust_KAVhaLQ5Q8
                 role_id: crole_UkLWZg9DAJ
                 email: jane@example.com
+                full_name: Jane Doe
                 role:
                   id: crole_UkLWZg9DAJ
                   name: admin
@@ -7289,6 +7292,7 @@ paths:
       description: |
         Completed orders placed for this node and every node below it, so a parent sees what its
         divisions bought. Without `read_company_orders` the list holds only the caller's own orders.
+        `buyer` says who placed each one.
       parameters:
       - name: x-spree-api-key
         in: header
@@ -7411,10 +7415,13 @@ paths:
                   channel_id: ch_UkLWZg9DAJ
                   company_id: comp_UkLWZg9DAJ
                   company_name: Acme Industrial
+                  buyer:
+                    id: cust_OtPa0yrJLh
+                    full_name: Jane Doe
                   po_document_filename:
                   po_document_byte_size:
                   number: R123456789
-                  email: jane@example.com
+                  email: jane.buyer@example.com
                   customer_note:
                   po_number:
                   currency: USD
@@ -7660,6 +7667,719 @@ paths:
                 required:
                 - data
                 - meta
+  "/api/v3/store/companies/{company_id}/orders/{id}":
+    parameters:
+    - name: company_id
+      in: path
+      required: true
+      description: Company node ID (comp_...)
+      schema:
+        type: string
+    - name: id
+      in: path
+      required: true
+      description: Prefixed ID of the order, of the cart it was placed from, or of
+        its order group
+      schema:
+        type: string
+    get:
+      summary: Get a company purchase
+      operationId: companies_orders_get
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |
+        One completed order placed for this node or a node below it. Without `read_company_orders` only the
+        caller's own orders are found; anyone else's is a 404. Read only: returns, claims, uploads and invoice
+        requests stay with the customer who placed the order.
+
+        Takes the same ids as `GET /orders/{id}`. The company's list holds one order per seller; the id of a
+        checkout that reached several sellers, or of its cart, answers with the **order group** instead, with
+        those orders inside it.
+
+        `buyer` says who placed it. Gift card codes are masked and download links left
+        out: they belong to the buyer.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          // Whoever placed it. Compare `order.buyer?.id` with the signed-in customer's id.
+          const order = await client.companies.orders.get(
+            'comp_86Rf07xd4z',
+            'or_abc123',
+            {},
+            { token: '<token>' },
+          )
+      x-spree-sdk-call: client.companies.orders.get
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: expand
+        in: query
+        required: false
+        description: Comma-separated associations to expand, such as `custom_fields`.
+        schema:
+          type: string
+      - name: fields
+        in: query
+        required: false
+        description: Comma-separated list of fields to include (e.g., number,total).
+          id is always included.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: order found
+          content:
+            application/json:
+              example:
+                id: or_xijetLmoCp
+                market_id: mkt_UkLWZg9DAJ
+                withdrawal_period_ends_at:
+                within_withdrawal_period: true
+                shipping_eq_billing_address: false
+                cart_id:
+                channel_id: ch_UkLWZg9DAJ
+                company_id: comp_UkLWZg9DAJ
+                company_name: Acme Industrial
+                buyer:
+                  id: cust_OtPa0yrJLh
+                  full_name: Jane Doe
+                po_document_filename:
+                po_document_byte_size:
+                number: R123456789
+                email: jane.buyer@example.com
+                customer_note:
+                po_number:
+                currency: USD
+                locale: en
+                total_quantity: 1
+                coupon_code:
+                fulfillment_status:
+                payment_status:
+                completed_at: '2026-01-15T11:00:00.000Z'
+                item_total: '10.00'
+                display_item_total: "$10.00"
+                discount_total: '0.00'
+                display_discount_total: "$0.00"
+                tax_total: '0.00'
+                display_tax_total: "$0.00"
+                included_tax_total: '0.00'
+                display_included_tax_total: "$0.00"
+                additional_tax_total: '0.00'
+                display_additional_tax_total: "$0.00"
+                delivery_total: '100.00'
+                display_delivery_total: "$100.00"
+                fee_total: '0.00'
+                display_fee_total: "$0.00"
+                gift_card_total: '0.00'
+                display_gift_card_total: "$0.00"
+                store_credit_total: '0.00'
+                display_store_credit_total: "$0.00"
+                total: '110.00'
+                display_total: "$110.00"
+                amount_due: '110.00'
+                display_amount_due: "$110.00"
+                covered_by_store_credit: false
+                payments: []
+                adjustment_total: '0.00'
+                display_adjustment_total: "$0.00"
+                discounts: []
+                manual_discounts: []
+                fees: []
+                items:
+                - id: li_xijetLmoCp
+                  variant_id: variant_m2ZYK2x3nO
+                  seller_id:
+                  preorder: false
+                  preorder_ships_at:
+                  quantity: 1
+                  currency: USD
+                  name: Denim Shirt
+                  slug: denim-shirt
+                  options_text: ''
+                  gift_card: false
+                  price: '10.00'
+                  display_price: "$10.00"
+                  total: '10.00'
+                  display_total: "$10.00"
+                  adjustment_total: '0.00'
+                  display_adjustment_total: "$0.00"
+                  additional_tax_total: '0.00'
+                  display_additional_tax_total: "$0.00"
+                  included_tax_total: '0.00'
+                  display_included_tax_total: "$0.00"
+                  discount_total: '0.00'
+                  display_discount_total: "$0.00"
+                  pre_tax_amount: '10.00'
+                  display_pre_tax_amount: "$10.00"
+                  discounted_amount: '10.00'
+                  display_discounted_amount: "$10.00"
+                  display_compare_at_amount: "$0.00"
+                  compare_at_amount:
+                  thumbnail_url:
+                  option_values: []
+                  recipient:
+                  gift_cards: []
+                fulfillments:
+                - id: ful_xijetLmoCp
+                  number: R123456789-F1
+                  tracking: U10000
+                  tracking_url:
+                  pickup_point_data:
+                  selected_delivery_rate_id: dr_xijetLmoCp
+                  unpriced: false
+                  cost: '100.00'
+                  display_cost: "$100.00"
+                  total: '100.00'
+                  display_total: "$100.00"
+                  discount_total: '0.00'
+                  display_discount_total: "$0.00"
+                  additional_tax_total: '0.00'
+                  display_additional_tax_total: "$0.00"
+                  included_tax_total: '0.00'
+                  display_included_tax_total: "$0.00"
+                  tax_total: '0.00'
+                  display_tax_total: "$0.00"
+                  status: unfulfilled
+                  fulfillment_type: shipping
+                  fulfilled_at:
+                  delivered_at:
+                  items:
+                  - item_id: li_xijetLmoCp
+                    variant_id: variant_m2ZYK2x3nO
+                    quantity: 1
+                  deliveries:
+                  - id: dlv_xijetLmoCp
+                    tracking_number: U10000
+                    carrier:
+                    carrier_name:
+                    service:
+                    status: pending
+                    tracking_url:
+                    estimated_delivery_at:
+                    delivered_at:
+                  delivery_method:
+                    id: dm_ODR0XwJLhN
+                    name: UPS
+                    code: ups
+                    estimated_transit_business_days_min:
+                    estimated_transit_business_days_max:
+                    digital: false
+                    pickup: false
+                    pickup_point: false
+                  stock_location:
+                    id: sloc_xrEzu6oCpe
+                    name: Warehouse
+                    address1: 1600 Pennsylvania Ave NW
+                    city: Washington
+                    zipcode: '20500'
+                    country_code: US
+                    country_name: United States
+                    state_code: AL
+                    state_text: AL
+                    country_iso: US
+                    state_abbr: AL
+                    pickup_ready_in_minutes:
+                    pickup_instructions:
+                  pickup_location:
+                  delivery_rates:
+                  - id: dr_xijetLmoCp
+                    delivery_method_id: dm_ODR0XwJLhN
+                    name: UPS
+                    selected: true
+                    cost: '100.00'
+                    total: '100.00'
+                    additional_tax_total: '0.00'
+                    included_tax_total: '0.00'
+                    tax_total: '0.00'
+                    carrier:
+                    service_level:
+                    estimated_delivery_date:
+                    unpriced: false
+                    freight_summary:
+                    display_cost: "$100.00"
+                    display_total: "$100.00"
+                    display_additional_tax_total: "$0.00"
+                    display_included_tax_total: "$0.00"
+                    display_tax_total: "$0.00"
+                    delivery_method:
+                      id: dm_ODR0XwJLhN
+                      name: UPS
+                      code: ups
+                      estimated_transit_business_days_min:
+                      estimated_transit_business_days_max:
+                      digital: false
+                      pickup: false
+                      pickup_point: false
+                billing_address:
+                  id: addr_reqSuJClYt
+                  label:
+                  first_name: John
+                  last_name: Doe
+                  full_name: John Doe
+                  address1: 5252 Lovely Street
+                  address2: Northwest
+                  postal_code: '10118'
+                  city: New York
+                  phone: 555-555-0199
+                  company: Company
+                  country_name: United States
+                  country_code: US
+                  state_text: NY
+                  state_code: NY
+                  quick_checkout: false
+                  is_default_billing: false
+                  is_default_shipping: false
+                  state_abbr: NY
+                  country_iso: US
+                  state_name: New York
+                  owner:
+                shipping_address:
+                  id: addr_tngxASyJwv
+                  label:
+                  first_name: John
+                  last_name: Doe
+                  full_name: John Doe
+                  address1: 5170 Lovely Street
+                  address2: Northwest
+                  postal_code: '10118'
+                  city: New York
+                  phone: 555-555-0199
+                  company: Company
+                  country_name: United States
+                  country_code: US
+                  state_text: NY
+                  state_code: NY
+                  quick_checkout: false
+                  is_default_billing: false
+                  is_default_shipping: false
+                  state_abbr: NY
+                  country_iso: US
+                  state_name: New York
+                  owner:
+                gift_card:
+                market:
+                  id: mkt_UkLWZg9DAJ
+                  name: United States
+                  currency: USD
+                  default_locale: en
+                  tax_inclusive: false
+                  default: true
+                  country_codes:
+                  - US
+                  country_isos:
+                  - US
+                  supported_locales:
+                  - en
+              schema:
+                "$ref": "#/components/schemas/Order"
+        '404':
+          description: order not placed for the company
+          content:
+            application/json:
+              example:
+                error:
+                  code: order_not_found
+                  message: Order not found
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v3/store/companies/{company_id}/orders/{order_id}/invoices":
+    parameters:
+    - name: company_id
+      in: path
+      required: true
+      description: Company node ID (comp_...)
+      schema:
+        type: string
+    - name: order_id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: List a company purchase's invoices
+      operationId: companies_orders_invoices_list
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |
+        The invoices, receipts and credit notes on one of the company's orders, whoever placed it. Needs
+        `read_company_orders` for a colleague's order.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          const { data: invoices } = await client.companies.orders.invoices.list(
+            'comp_86Rf07xd4z',
+            'or_abc123',
+            {},
+            { token: '<token>' },
+          )
+      x-spree-sdk-call: client.companies.orders.invoices.list
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        description: Page number
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        description: Number of records per page
+        schema:
+          type: integer
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[number_cont]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/store-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `currency` | One of the `CurrencyCode` codes | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `issued_on` | Date | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `issuer_type` | Type | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `kind` | One of `invoice`, `receipt`, `credit_note` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `number` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `order_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `supplied_on` | Date | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `total` | Amount | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `currency`, `id`, `issued_on`, `issuer_type`, `kind`, `number`, `order_id`, `supplied_on`, `total`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: Invoice
+        sortable:
+        - currency
+        - id
+        - issued_on
+        - issuer_type
+        - kind
+        - number
+        - order_id
+        - supplied_on
+        - total
+        - updated_at
+      responses:
+        '200':
+          description: invoices listed
+          content:
+            application/json:
+              example:
+                data:
+                - id: invc_UkLWZg9DAJ
+                  kind: invoice
+                  number: INV-2026-0001
+                  currency: USD
+                  issued_on: '2026-01-15'
+                  supplied_on:
+                  total: '100.00'
+                  net_total: '81.30'
+                  tax_total: '18.70'
+                  original_invoice_id:
+                  issuer_type: business_entity
+                  issuer_name: Acme Trading GmbH
+                  file_filename: INV-2026-0001.pdf
+                  file_byte_size: 21
+                  file_content_type: application/pdf
+                  download_url: "/api/v3/store/companies/comp_UkLWZg9DAJ/orders/or_xijetLmoCp/invoices/invc_UkLWZg9DAJ/download"
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/Invoice"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
+  "/api/v3/store/companies/{company_id}/orders/{order_id}/invoices/{id}/download":
+    parameters:
+    - name: company_id
+      in: path
+      required: true
+      description: Company node ID (comp_...)
+      schema:
+        type: string
+    - name: order_id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Download a company purchase's invoice
+      operationId: companies_orders_invoices_download
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: Streams the PDF to whoever may read the order through the company.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: the PDF
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+  "/api/v3/store/companies/{company_id}/orders/{order_id}/documents":
+    parameters:
+    - name: company_id
+      in: path
+      required: true
+      description: Company node ID (comp_...)
+      schema:
+        type: string
+    - name: order_id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: List a company purchase's documents
+      operationId: companies_orders_documents_list
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |
+        The documents the merchant made visible on one of the company's orders. What the buyer uploaded
+        themselves is listed only for the buyer. Needs `read_company_orders` for a colleague's order.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          const { data: documents } = await client.companies.orders.documents.list(
+            'comp_86Rf07xd4z',
+            'or_abc123',
+            {},
+            { token: '<token>' },
+          )
+      x-spree-sdk-call: client.companies.orders.documents.list
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        description: Page number
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        description: Number of records per page
+        schema:
+          type: integer
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[label_cont]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/store-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `customer_visible` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `label` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `customer_visible`, `id`, `label`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: OrderDocument
+        sortable:
+        - created_at
+        - customer_visible
+        - id
+        - label
+        - updated_at
+      responses:
+        '200':
+          description: documents listed
+          content:
+            application/json:
+              example:
+                data:
+                - id: odoc_UkLWZg9DAJ
+                  label: Specification
+                  uploaded_by_customer: false
+                  file_filename: specification.pdf
+                  file_byte_size: 21
+                  file_content_type: application/pdf
+                  download_url: "/api/v3/store/companies/comp_UkLWZg9DAJ/orders/or_xijetLmoCp/documents/odoc_UkLWZg9DAJ/download"
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/OrderDocument"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
+  "/api/v3/store/companies/{company_id}/orders/{order_id}/documents/{id}/download":
+    parameters:
+    - name: company_id
+      in: path
+      required: true
+      description: Company node ID (comp_...)
+      schema:
+        type: string
+    - name: order_id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Download a company purchase's document
+      operationId: companies_orders_documents_download
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: Streams the file to whoever may list it.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: the file
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
   "/api/v3/store/company_invitations/{token}":
     parameters:
     - name: token
@@ -7785,6 +8505,7 @@ paths:
                 customer_id: cust_uEKYihh2YK
                 role_id: crole_gbHJdmfrXB
                 email: new@acme.test
+                full_name: Ada
                 role:
                   id: crole_gbHJdmfrXB
                   name: buyer
@@ -19407,6 +20128,10 @@ components:
         email:
           type: string
           nullable: true
+        full_name:
+          type: string
+          nullable: true
+          description: The member's name. Null when their account has none.
         role:
           "$ref": "#/components/schemas/CompanyRole"
         company:
@@ -19417,6 +20142,7 @@ components:
       - customer_id
       - role_id
       - email
+      - full_name
       - role
       x-typelizer: true
     CompanyRole:
@@ -24624,6 +25350,19 @@ components:
       - option_type_label
       - image_url
       x-typelizer: true
+    OrderBuyer:
+      type: object
+      properties:
+        id:
+          type: string
+        full_name:
+          type: string
+          nullable: true
+          description: The buyer's name. Null when their account has none.
+      required:
+      - id
+      - full_name
+      x-typelizer: true
     OrderChangeEvent:
       type: object
       properties:
@@ -24907,6 +25646,15 @@ components:
           - ZWL
           - ZWN
           - ZWR
+        buyer:
+          anyOf:
+          - "$ref": "#/components/schemas/OrderBuyer"
+          - type: object
+            nullable: true
+            enum:
+            -
+          description: The customer who placed it. Sent only by the company order
+            endpoints. Null when no account holds it.
         item_total:
           type: string
           nullable: true
@@ -25136,6 +25884,15 @@ components:
         company_name:
           type: string
           nullable: true
+        buyer:
+          anyOf:
+          - "$ref": "#/components/schemas/OrderBuyer"
+          - type: object
+            nullable: true
+            enum:
+            -
+          description: The customer who placed it. Sent only by the company order
+            endpoints. Null when no account holds it.
         po_document_filename:
           type: string
           nullable: true

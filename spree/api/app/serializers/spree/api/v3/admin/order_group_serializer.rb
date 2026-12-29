@@ -20,6 +20,7 @@ module Spree
                    created_at: :string, updated_at: :string
 
           prefixed_id_attributes :customer
+          _attributes.delete(:buyer)
 
           attribute :cart_id do |group|
             Spree::Cart.prefixed_id_for(group.cart_id)

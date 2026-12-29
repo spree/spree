@@ -11,6 +11,7 @@ export const CompanyMembershipSchema = z.object({
   customer_id: z.string(),
   role_id: z.string(),
   email: z.string().nullable(),
+  full_name: z.string().nullable(),
   role: CompanyRoleSchema,
   get company() { return CompanySchema.optional(); },
   created_at: z.string(),
@@ -22,6 +23,7 @@ export const CompanyMembershipSchema = z.object({
   customer_id: z.ZodType<CompanyMembership['customer_id']>;
   role_id: z.ZodType<CompanyMembership['role_id']>;
   email: z.ZodType<CompanyMembership['email']>;
+  full_name: z.ZodType<CompanyMembership['full_name']>;
   role: z.ZodType<CompanyMembership['role']>;
   company: z.ZodOptional<z.ZodType<Exclude<CompanyMembership['company'], undefined>>>;
   created_at: z.ZodType<CompanyMembership['created_at']>;

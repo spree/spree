@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { CurrencyCode, ORDER_FULFILLMENT_STATUSES, ORDER_PAYMENT_STATUSES } from '@spree/sdk-core';
 import { AddressSchema } from './Address';
 import { OrderSchema } from './Order';
+import { OrderBuyerSchema } from './OrderBuyer';
 import { PaymentSchema } from './Payment';
 
 export const OrderGroupSchema = z.object({
@@ -10,6 +11,7 @@ export const OrderGroupSchema = z.object({
   number: z.string(),
   email: z.string().nullable(),
   currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]),
+  buyer: OrderBuyerSchema.nullable().optional(),
   item_total: z.string().nullable(),
   display_item_total: z.string().nullable(),
   discount_total: z.string().nullable(),
