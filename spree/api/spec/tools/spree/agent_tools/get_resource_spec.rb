@@ -48,6 +48,13 @@ RSpec.describe Spree::AgentTools::GetResource do
     expect(result[:record]).to include('items', 'payments')
   end
 
+  it 'refuses a dotted name whose nested association the item does not offer' do
+    result = tool.call(resource: 'orders', id: order.number, expand: ['items.nonexistent'])
+
+    expect(result[:error]).to include('items.nonexistent (items offers')
+    expect(result[:error]).to include('variant')
+  end
+
   it 'refuses a dotted name whose first association is not offered' do
     result = tool.call(resource: 'orders', id: order.number, expand: ['line_items.variant'])
 

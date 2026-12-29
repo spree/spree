@@ -63,19 +63,21 @@ module Spree
       # reading a record that silently lacks what it asked for.
       #
       # A dotted name such as `items.variant` is the API's own way to expand
-      # inside an expanded association, so it is checked by the association
-      # it starts with. Comparing the whole name refused every nested expand,
-      # and an agent that wanted an order's items with their variants retried
-      # until it was reported stuck.
+      # inside an expanded association. Each segment is checked against the
+      # serializer the one before it is written with. Comparing the whole name
+      # against the top-level list refused every nested expand, and an agent
+      # that wanted an order's items with their variants retried until it was
+      # reported stuck; checking only the first segment would let a mistyped
+      # tail through, and the API drops that tail without a word.
       def expansions(entry, expand)
         requested = expand_names(expand)
         return [[], nil] if requested.empty?
 
         offered = entry.expandable_associations
-        unknown = requested.reject { |name| offered.include?(name.split('.').first) }
-        return [requested, nil] if unknown.empty?
+        refused = requested.filter_map { |name| refusal_for(entry, name) }
+        return [requested, nil] if refused.empty?
 
-        [nil, { error: "#{entry.key} cannot expand #{unknown.to_sentence}.",
+        [nil, { error: "#{entry.key} cannot expand #{refused.to_sentence}.",
                 expandable: offered }]
       end
 
@@ -93,6 +95,33 @@ module Spree
       def expand_names(expand)
         names = Array(expand).flat_map { |value| expand_values(value) }.flat_map { |name| name.to_s.split(',') }
         names.map { |name| name.strip.delete_prefix('"').delete_suffix('"').strip.downcase }.compact_blank.uniq
+      end
+
+      # Why a requested name cannot be expanded, or nil when it can. Walks
+      # the name one segment at a time; past an association whose serializer
+      # cannot be told without a record, the rest is left to the API.
+      def refusal_for(entry, name)
+        segments = name.split('.', -1)
+        return "#{name} (an empty segment)" if segments.any?(&:blank?)
+
+        serializer = entry.serializer_class
+        offered = entry.expandable_associations
+        segments.each_with_index do |segment, index|
+          unless offered.include?(segment)
+            return name if index.zero?
+
+            parent = segments.first(index).join('.')
+            return "#{name} (#{parent} offers #{offered.presence&.to_sentence || 'nothing to expand'})"
+          end
+
+          serializer = ResourceMap.nested_serializer(serializer, segment)
+          return nil if serializer.nil?
+
+          offered = ResourceMap.expandable_associations_of(serializer)
+        end
+        nil
+      rescue NameError
+        nil
       end
 
       def expand_values(value)

@@ -8,7 +8,17 @@ RSpec.describe Spree::AgentTools::GetResource do
   subject(:tool) { described_class.new(context) }
 
   let(:context) { Spree::AgentTools::Context.new(store: @default_store, user: spree_admin_users(:admin)) }
-  let(:entry) { instance_double(Spree::AgentTools::ResourceMap::Entry, key: 'orders', expandable_associations: %w[items payments]) }
+  let(:item_serializer) { Class.new }
+  let(:entry) do
+    instance_double(Spree::AgentTools::ResourceMap::Entry, key: 'orders', serializer_class: Class.new,
+                                                           expandable_associations: %w[items payments])
+  end
+
+  before do
+    allow(Spree::AgentTools::ResourceMap).to receive(:nested_serializer).and_return(nil)
+    allow(Spree::AgentTools::ResourceMap).to receive(:nested_serializer).with(entry.serializer_class, 'items').and_return(item_serializer)
+    allow(Spree::AgentTools::ResourceMap).to receive(:expandable_associations_of).with(item_serializer).and_return(%w[variant tax_lines])
+  end
 
   def expansions(expand)
     tool.expansions(entry, expand)
@@ -38,6 +48,22 @@ RSpec.describe Spree::AgentTools::GetResource do
     _, refusal = expansions(['[1]x'])
 
     expect(refusal[:error]).to include('1]x')
+  end
+
+  it 'refuses a dotted name whose later segment the association does not offer' do
+    _, refusal = expansions(['items.nonexistent'])
+
+    expect(refusal[:error]).to eq('orders cannot expand items.nonexistent (items offers variant and tax_lines).')
+  end
+
+  it 'refuses a dotted name with an empty segment' do
+    _, refusal = expansions(['items..variant'])
+
+    expect(refusal[:error]).to include('items..variant (an empty segment)')
+  end
+
+  it 'leaves the rest to the API past an association whose serializer it cannot tell' do
+    expect(expansions(['payments.anything'])).to eq([['payments.anything'], nil])
   end
 
   it 'refuses a name the resource does not offer and lists the ones it does' do

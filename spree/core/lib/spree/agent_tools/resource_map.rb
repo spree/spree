@@ -230,40 +230,9 @@ module Spree
         #
         # @return [Array<String>]
         def expandable_associations
-          @expandable_associations ||= begin
-            # Walked up the chain rather than read off one file: a serializer
-            # inherits most of its conditional associations from the Store
-            # API one it extends.
-            classes = Array(serializer_class&.ancestors).select do |ancestor|
-              ancestor.is_a?(Class) && ancestor.name.to_s.include?('Serializer')
-            end
-
-            classes.flat_map { |klass| expand_names_in(klass) }.uniq.sort
-          rescue StandardError
-            []
-          end
-        end
-
-        def expand_names_in(klass)
-          file = serializer_file(klass)
-          return [] if file.nil?
-
-          # Comment lines are skipped: the base serializer explains `expand?`
-          # with an example, which put `variants` on every resource's list.
-          code = File.readlines(file).reject { |line| line.lstrip.start_with?('#') }.join
-          code.scan(/expand\?\('([a-z_]+)'\)/).flatten
+          @expandable_associations ||= ResourceMap.expandable_associations_of(serializer_class)
         rescue StandardError
           []
-        end
-
-        # The file the autoloader maps the class to, under whichever engine
-        # holds it. `const_source_location` is the fallback: it names the file
-        # that first touched the constant, which for a serializer another one
-        # inherits from was the subclass's file.
-        def serializer_file(klass)
-          relative = "#{klass.name.underscore}.rb"
-          found = Rails.autoloaders.main.dirs.lazy.map { |dir| File.join(dir, relative) }.find { |path| File.exist?(path) }
-          found || Object.const_source_location(klass.name)&.first.then { |path| path if path && File.exist?(path) }
         end
 
         # The STI family this resource is, when its rows are selected by a
@@ -592,10 +561,70 @@ module Spree
           all.select { |entry| entry.readable_by?(context) }
         end
 
+        # The associations a serializer includes when asked, read from its
+        # source and the serializers it inherits from: a serializer inherits
+        # most of its conditional associations from the Store API one it
+        # extends.
+        #
+        # @param serializer [Class, nil]
+        # @return [Array<String>]
+        def expandable_associations_of(serializer)
+          classes = Array(serializer&.ancestors).select do |ancestor|
+            ancestor.is_a?(Class) && ancestor.name.to_s.include?('Serializer')
+          end
+
+          classes.flat_map { |klass| expand_names_in(klass) }.uniq.sort
+        rescue StandardError
+          []
+        end
+
+        # The serializer an expanded association is written with, so a dotted
+        # expand such as `items.variant` can be checked one level down. Read
+        # off the association's declaration. Nil when that cannot be told
+        # without a record, such as a serializer chosen per object.
+        #
+        # @param serializer [Class, nil]
+        # @param name [String] the association's key in the response
+        # @return [Class, nil]
+        def nested_serializer(serializer, name)
+          attribute = serializer&._attributes&.[](name.to_sym)
+          attribute = attribute.instance_variable_get(:@body) if attribute.is_a?(Alba::ConditionalAttribute)
+          return unless attribute.is_a?(Alba::Association)
+
+          resource = attribute.instance_variable_get(:@resource)
+          resource = resource.call if resource.is_a?(Proc) && resource.arity.zero?
+          resource = resource.to_s.safe_constantize if resource.is_a?(String) || resource.is_a?(Symbol)
+          resource if resource.is_a?(Class)
+        rescue StandardError
+          nil
+        end
+
         private
 
         def entries
           @entries ||= {}
+        end
+
+        def expand_names_in(klass)
+          file = serializer_file(klass)
+          return [] if file.nil?
+
+          # Comment lines are skipped: the base serializer explains `expand?`
+          # with an example, which put `variants` on every resource's list.
+          code = File.readlines(file).reject { |line| line.lstrip.start_with?('#') }.join
+          code.scan(/expand\?\('([a-z_]+)'\)/).flatten
+        rescue StandardError
+          []
+        end
+
+        # The file the autoloader maps the class to, under whichever engine
+        # holds it. `const_source_location` is the fallback: it names the file
+        # that first touched the constant, which for a serializer another one
+        # inherits from was the subclass's file.
+        def serializer_file(klass)
+          relative = "#{klass.name.underscore}.rb"
+          found = Rails.autoloaders.main.dirs.lazy.map { |dir| File.join(dir, relative) }.find { |path| File.exist?(path) }
+          found || Object.const_source_location(klass.name)&.first.then { |path| path if path && File.exist?(path) }
         end
 
         def derive_mutex
