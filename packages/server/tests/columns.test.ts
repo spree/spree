@@ -1,13 +1,15 @@
 import { type Column, getColumns } from 'drizzle-orm'
+import { drizzle } from 'drizzle-orm/node-postgres'
 import { snakeCase } from 'drizzle-orm/pg-core'
 import { describe, expect, it } from 'vitest'
 import { polymorphicId, prefixedId, typeName } from '../src/db'
+import { prefixPolymorphicIds } from '../src/db/polymorphic-ids'
 
 const table = snakeCase.table('examples', {
   id: prefixedId('prod').primaryKey(),
   ownerType: typeName(),
   ownerId: polymorphicId(['customer']),
-  subjectType: typeName({ verified_review: 'Reviews::VerifiedReview' }),
+  subjectType: typeName({ verified_review: 'Reviews::VerifiedReview', review: 'Reviews::Entry' }),
   renamed: prefixedId('prod', 'spree_product_id'),
 })
 const { id, ownerType, ownerId, subjectType, renamed } = getColumns(table) as Record<string, Column>
@@ -62,8 +64,35 @@ describe('typeName', () => {
     expect(ownerType?.mapFromDriverValue('Reviews::VerifiedReview')).toBe('verified_review')
   })
 
+  it('reads a listed class by its name, whatever the class is called', () => {
+    expect(subjectType?.mapFromDriverValue('Reviews::Entry')).toBe('review')
+  })
+
   it('writes the class an app listed for a name', () => {
     expect(subjectType?.mapToDriverValue('verified_review')).toBe('Reviews::VerifiedReview')
     expect(subjectType?.mapToDriverValue('variant')).toBe('Spree::Variant')
   })
+})
+
+it('prefixes a polymorphic id only for a listed type', () => {
+  const db = drizzle.mock()
+  prefixPolymorphicIds(db)
+  // Drizzle's types mark the dialect as internal.
+  const { dialect } = db as unknown as {
+    dialect: { mapperGenerators: { rows(selected: unknown[]): (rows: unknown[]) => unknown } }
+  }
+  const read = dialect.mapperGenerators.rows([
+    { fieldType: 'Column', field: ownerType, path: ['type'] },
+    { fieldType: 'Column', field: ownerId, path: ['id'] },
+  ])
+
+  expect(
+    read([
+      ['Spree::Customer', 12345],
+      ['Extensions::Constructor', 12345],
+    ]),
+  ).toEqual([
+    { type: 'customer', id: 'cust_A6das1igzR' },
+    { type: 'constructor', id: 'A6das1igzR' },
+  ])
 })

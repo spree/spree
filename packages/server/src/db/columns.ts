@@ -73,26 +73,31 @@ export const polymorphicPrefixes = (column: Column): Prefixes | undefined =>
 /**
  * A column that stores a Ruby class name, read and filtered by the short name
  * the API uses: `Spree::Variant` is `variant`. `Known` lists the names Spree
- * itself stores; an extension may store others. A filter turns the name back into
- * `Spree::Variant`, so list each class outside `Spree` in `classNames`:
+ * itself stores; an extension may store others. List in `classNames` each class
+ * whose short name does not lead back to it by adding `Spree::`:
  * `typeName({ verified_review: 'Reviews::VerifiedReview' })`. `column` names the
  * database column when the field has another name.
  */
-export const typeName = <Known extends string>(
-  classNames: Record<string, string> = {},
+export function typeName<Known extends string>(
+  classNames: { readonly [Name in Known]?: string } = {},
   column = '',
-) =>
-  customType<{ data: Known | (string & {}); driverData: string }>({
+) {
+  const toClass = new Map(Object.entries<string | undefined>(classNames))
+  const toName = new Map([...toClass].map(([name, className]) => [className, name]))
+
+  return customType<{ data: Known | (string & {}); driverData: string }>({
     dataType: () => 'varchar',
     toDriver: (name) =>
-      classNames[name] ??
+      toClass.get(name) ??
       `Spree::${name.replace(/(?:^|_)([a-z0-9])/g, (_, char) => char.toUpperCase())}`,
     fromDriver: (className) =>
+      toName.get(className) ??
       className
         .slice(className.lastIndexOf(':') + 1)
         .replace(/([A-Z]+)(?=[A-Z][a-z])|([a-z\d])(?=[A-Z])/g, '$1$2_')
         .toLowerCase(),
   })(column)
+}
 
 /** An amount of money, as a string: `'129.9900'`. */
 export const money = () => numeric({ precision: 19, scale: 4 })

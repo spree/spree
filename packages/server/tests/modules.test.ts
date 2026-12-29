@@ -39,6 +39,11 @@ describe('translated', () => {
     expect(translated(row, 'de')).toEqual(row)
   })
 
+  it('falls back through every part of a locale', () => {
+    const chinese = { ...row, translations: [{ locale: 'zh-Hant', name: '燈', createdAt: at }] }
+    expect(translated(chinese, 'zh-Hant-TW').name).toBe('燈')
+  })
+
   it('falls back to a default language that is itself a translation', () => {
     const renamed = {
       ...row,

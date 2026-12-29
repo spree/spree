@@ -74,8 +74,11 @@ function prefixer(selected: Selected[]): Change | undefined {
     changes.push((row) => {
       const parent = read(row, path.slice(0, -1)) as Row | null
       const name = path.at(-1) as string
-      const prefix = prefixes[read(row, typePath) as string]
-      if (parent?.[name] && prefix) parent[name] = `${prefix}_${parent[name]}`
+      const typeName = read(row, typePath) as string
+      // An app's class can have the name of a property every object has.
+      if (parent?.[name] && Object.hasOwn(prefixes, typeName)) {
+        parent[name] = `${prefixes[typeName]}_${parent[name]}`
+      }
     })
   }
 
