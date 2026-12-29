@@ -139,7 +139,9 @@ module TypescriptModels
     # `((status)::text = 'open'::text)` for `status = 'open'`, and an array for `IN`.
     # Its types are lowercase, unlike the class names in a string.
     def plain_condition(sql)
-      sql&.gsub(/::(character varying|[a-z]+)(\[\])?|[()"]/, '')&.gsub(/= ANY ARRAY\[(.*?)\]/, 'IN \1')&.downcase
+      return if sql.nil?
+
+      sql.gsub(/::(character varying|[a-z]+)(\[\])?|[()"]/, '').gsub(/= ANY ARRAY\[(.*?)\]/, 'IN \1').downcase
     end
 
     # The constraints the database enforces, not every column that holds an id.
