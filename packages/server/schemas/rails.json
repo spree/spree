@@ -28027,7 +28027,7 @@
           "kind"
         ],
         "unique": true,
-        "where": "owner_type <> 'spree::businessentity'"
+        "where": "owner_type <> 'Spree::BusinessEntity'"
       },
       {
         "columns": [
