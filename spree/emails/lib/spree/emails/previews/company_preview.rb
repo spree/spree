@@ -9,7 +9,7 @@ class Spree::CompanyPreview < ActionMailer::Preview
   end
 
   def store_owner_notification_email
-    Spree::CompanyMailer.store_owner_notification_email(Spree::Company.pending.last)
+    Spree::CompanyMailer.store_owner_notification_email(in_preview_locale(Spree::Company.pending.last))
   end
 
   def approved_email
@@ -17,6 +17,20 @@ class Spree::CompanyPreview < ActionMailer::Preview
     registered = Spree::Company.joins(:memberships).
                  where("#{Spree::CompanyMembership.table_name}.customer_id = #{Spree::Company.table_name}.registered_by_id")
 
-    Spree::CompanyMailer.approved_email(registered.reorder(id: :desc).find { |company| Spree.company_activation_policy.active?(company) })
+    company = registered.reorder(id: :desc).find { |candidate| Spree.company_activation_policy.active?(candidate) }
+
+    Spree::CompanyMailer.approved_email(in_preview_locale(company))
+  end
+
+  private
+
+  # Overridden in memory when the preview toolbar requests a locale (the change
+  # is never saved). Email to staff follows the store's admin language.
+  def in_preview_locale(company)
+    return company if company.nil? || locale.blank?
+
+    company.store = Spree::PreviewData.store(locale)
+    company.store.preferred_admin_locale = locale
+    company
   end
 end

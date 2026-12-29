@@ -45,6 +45,9 @@ module Spree
       dup = store.dup
       dup.id = store.id # keep prefixed-id / URL helpers working
       dup.default_locale = locale.to_s.downcase
+      # Names are stored per language, and the store may have none in this one.
+      name = store.name
+      I18n.with_locale(dup.default_locale) { dup.name = name }
       dup.readonly!
       dup
     end
