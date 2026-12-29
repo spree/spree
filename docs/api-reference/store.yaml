@@ -7908,6 +7908,7 @@ paths:
                   full_name: Jane Doe
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: R123456789
                 email: jane.buyer@example.com
                 customer_note:
@@ -7954,6 +7955,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Denim Shirt
