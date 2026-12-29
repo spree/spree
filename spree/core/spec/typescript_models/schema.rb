@@ -1,6 +1,6 @@
 module TypescriptModels
   # What Rails knows about the tables `@spree/server/db` covers: columns, value
-  # lists, id prefixes, indexes and associations. The package's tests compare its
+  # lists, id prefixes, indexes, foreign keys and associations. The package's tests compare its
   # Drizzle models with this file, so a migration or an association changed in Ruby
   # fails until the TypeScript model follows.
   class Schema
@@ -65,6 +65,7 @@ module TypescriptModels
         id_prefix: model.try(:_prefix_id_prefix),
         columns: columns(model),
         indexes: indexes(model),
+        foreign_keys: foreign_keys(model),
         associations: associations(model),
         **files(model)
       }
@@ -132,6 +133,13 @@ module TypescriptModels
       model.connection.indexes(model.table_name).
         map { |index| { columns: Array(index.columns), unique: index.unique } }.
         sort_by { |index| index[:columns].join(',') }
+    end
+
+    # The constraints the database enforces, not every column that holds an id.
+    def foreign_keys(model)
+      model.connection.foreign_keys(model.table_name).
+        map { |key| { columns: Array(key.column), references: key.to_table, on_delete: key.on_delete }.compact }.
+        sort_by { |key| key[:columns].join(',') }
     end
 
     def associations(model)

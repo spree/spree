@@ -351,6 +351,7 @@
         "unique": false
       }
     ],
+    "foreign_keys": [],
     "associations": [
       {
         "name": "custom_fields",
@@ -688,6 +689,7 @@
         "unique": false
       }
     ],
+    "foreign_keys": [],
     "associations": [
       {
         "name": "bill_address",
@@ -821,6 +823,7 @@
         "unique": true
       }
     ],
+    "foreign_keys": [],
     "associations": [
       {
         "name": "translated_model",
@@ -881,6 +884,7 @@
         "unique": false
       }
     ],
+    "foreign_keys": [],
     "associations": [
       {
         "name": "custom_field_definition",
@@ -949,6 +953,7 @@
         "unique": true
       }
     ],
+    "foreign_keys": [],
     "associations": [
       {
         "name": "translated_model",
@@ -1096,6 +1101,7 @@
         "unique": true
       }
     ],
+    "foreign_keys": [],
     "associations": [
       {
         "name": "choices",
@@ -1171,6 +1177,7 @@
         "unique": true
       }
     ],
+    "foreign_keys": [],
     "associations": [
       {
         "name": "translated_model",
@@ -1306,6 +1313,7 @@
         "unique": false
       }
     ],
+    "foreign_keys": [],
     "associations": [
       {
         "name": "custom_field_definition",
@@ -1483,6 +1491,7 @@
         "unique": true
       }
     ],
+    "foreign_keys": [],
     "associations": [
       {
         "name": "addresses",
@@ -1686,6 +1695,7 @@
         "unique": true
       }
     ],
+    "foreign_keys": [],
     "associations": [
       {
         "name": "resource",
@@ -1859,6 +1869,7 @@
         "unique": false
       }
     ],
+    "foreign_keys": [],
     "associations": [
       {
         "name": "cart",
@@ -2095,6 +2106,7 @@
         "unique": false
       }
     ],
+    "foreign_keys": [],
     "associations": [
       {
         "name": "custom_fields",
@@ -2775,6 +2787,7 @@
         "unique": false
       }
     ],
+    "foreign_keys": [],
     "associations": [
       {
         "name": "approver",
@@ -2990,6 +3003,14 @@
           "locale"
         ],
         "unique": true
+      }
+    ],
+    "foreign_keys": [
+      {
+        "columns": [
+          "spree_product_id"
+        ],
+        "references": "spree_products"
       }
     ],
     "associations": [
@@ -3321,6 +3342,7 @@
         "unique": false
       }
     ],
+    "foreign_keys": [],
     "associations": [
       {
         "name": "custom_fields",
@@ -3472,6 +3494,7 @@
         "unique": true
       }
     ],
+    "foreign_keys": [],
     "associations": [
       {
         "name": "asset",
@@ -3797,6 +3820,7 @@
         "unique": false
       }
     ],
+    "foreign_keys": [],
     "associations": [
       {
         "name": "associated_media",

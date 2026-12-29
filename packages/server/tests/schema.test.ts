@@ -32,6 +32,13 @@ const SQL_TYPES: Record<string, string> = {
   jsonb: 'json',
 }
 
+/** Rails gives no name to the default, which refuses the delete. */
+const RAILS_ON_DELETE: Record<string, string> = {
+  cascade: 'cascade',
+  restrict: 'restrict',
+  'set null': 'nullify',
+}
+
 function describeColumn(column: Column): RailsColumn {
   const sqlType = column.getSQLType().replace(/\(.*/, '')
   const facts: RailsColumn = {
@@ -180,6 +187,21 @@ describe.each(Object.entries(railsTables))('%s', (tableName, facts) => {
       a.columns.join().localeCompare(b.columns.join())
 
     expect(inModel.sort(byColumns)).toEqual(inRails.sort(byColumns))
+  })
+
+  it('has the foreign keys the database enforces, and no others', () => {
+    const inModel = getTableConfig(table).foreignKeys.map((foreignKey) => {
+      const { columns, foreignTable } = foreignKey.reference()
+      return {
+        columns: columns.map(({ name }) => name),
+        references: getTableName(foreignTable),
+        on_delete: RAILS_ON_DELETE[foreignKey.onDelete ?? ''],
+      }
+    })
+    const byColumns = (a: { columns: string[] }, b: { columns: string[] }) =>
+      a.columns.join().localeCompare(b.columns.join())
+
+    expect(inModel.sort(byColumns)).toEqual([...facts.foreign_keys].sort(byColumns))
   })
 
   it('has the relations Rails declares, and no others', () => {

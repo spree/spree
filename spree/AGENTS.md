@@ -57,7 +57,12 @@ end
 
 - A migration, association or value list that changes a table `@spree/server/db` covers (`TypescriptModels::Schema::MODELS`) updates its TypeScript model in the same pull request, and a new model with `has_prefix_id` adds its prefix to `ID_PREFIXES` in `packages/core/src/id-prefixes.ts`. Refresh the facts with `UPDATE_TYPESCRIPT_MODELS=1 pnpm test:rspec core spec/typescript_models/schema_spec.rb`, then change `packages/server/src` until `pnpm --filter @spree/server test` passes (`docs/plans/6.2-typescript-models.md`).
 - New migrations target `ActiveRecord::Migration[8.1]`; existing ones keep `[7.2]`. **Never edit a migration that has shipped.**
-- No foreign key constraints. `null: false` on required columns.
+- `null: false` on required columns.
+- **A new table has a foreign key constraint on every reference it can**, with its `on_delete` chosen: `t.references :product, null: false, foreign_key: { to_table: :spree_products, on_delete: :cascade }`. Existing columns stay without one.
+  - `:cascade` for a row that means nothing without its parent, `:nullify` for an optional link, and no `on_delete`, which refuses the delete, for history such as payments.
+  - The database cascades without callbacks or events. Where those matter, `dependent: :destroy` on the parent removes the rows first. `dependent: :destroy_async` runs after the parent is gone, so it cannot be combined with a constraint that refuses the delete.
+  - No constraint on a polymorphic reference, or on one to a customer or an admin user: an app can use its own tables for those (`Spree.customer_class`, `Spree.admin_user_class`).
+  - A soft delete only updates the row, so no `on_delete` runs.
 - No defaults on string or status columns (the creating workflow sets them); integer, decimal and boolean columns do carry defaults.
 - Must run on PostgreSQL, MySQL and SQLite: guard JSON with `t.respond_to?(:jsonb) ? t.jsonb(...) : t.json(...)`. One `metadata` JSON column per table; `preferences` columns are JSON, secrets are `:password` preferences in an encrypted `secret_preferences` text column (`docs/plans/6.0-json-preferences.md`).
 - Data transformations go in rake tasks, never migrations. Soft delete is `paranoia` plus a `deleted_at` column.

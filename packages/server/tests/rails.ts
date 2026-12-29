@@ -34,6 +34,8 @@ export interface RailsTable {
   id_prefix: string | null
   columns: RailsColumn[]
   indexes: { columns: string[]; unique: boolean }[]
+  /** The constraints the database enforces; most ids have none. */
+  foreign_keys: { columns: string[]; references: string; on_delete?: string }[]
   associations: RailsAssociation[]
   /** The places a file can have on the record. */
   files?: Record<string, { private_document: boolean }>

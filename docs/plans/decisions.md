@@ -8022,3 +8022,13 @@ Rejected: keeping roles Enterprise-only (the open-source portal could not restra
 **Consequences:** An area's relations are a function of the tables. The app's table must be in Spree's database, have integer ids and use Spree's names for the fields Spree joins on. CI cannot check it. A relations part that was defined with Spree's own customers is refused when the app replaced them.
 
 **Plans:** `6.2-typescript-models.md` (Key Decisions, Constraints on Current Work).
+
+## 2026-12-29 — New tables have foreign key constraints
+
+**Context:** Spree's migrations add no foreign key constraints, by rule; only a few translation tables and payment sources have them. Rails alone keeps the links between records right, so a bulk delete or a write from outside Rails can leave rows that point at nothing. A TypeScript application on the same tables would not have Rails' `dependent:` to rely on.
+
+**Decision:** A new table has a constraint on every reference that can have one, with its `on_delete` chosen for each link. Polymorphic references cannot have one, and references to customers and admin users do not, since an app can use its own tables for both.
+
+**Consequences:** Existing columns stay without constraints: adding them needs rows that point at nothing cleaned up first. A cascade in the database runs no callbacks and sends no events, so a model that needs either keeps `dependent: :destroy`. The schema check compares the constraints of the covered tables with the TypeScript models.
+
+**Plans:** `6.2-typescript-models.md` ("Keeping the models in step with Rails"). Earlier plans that say a reference has no foreign key keep that decision.
