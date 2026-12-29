@@ -109,6 +109,32 @@ RSpec.describe Spree::Api::V3::Store::CompaniesController, type: :controller do
       expect(response).to have_http_status(:forbidden)
     end
 
+    context 'when the company waits for its registrant to confirm their email' do
+      let(:registrant) { create_customer(email: 'registrant@example.com') }
+      let(:company) { Spree::Company.create!(store: store, name: 'Acme Industrial', status: 'active', registered_by: registrant) }
+
+      before { Spree::CompanyMembership.create!(company: company, customer: registrant, role: company.admin_role) }
+
+      it 'says so to the registrant, until they confirm' do
+        request.headers['Authorization'] = "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(registrant)}"
+
+        get :show, params: { id: company.prefixed_id }, as: :json
+        expect(json_response).to include('status' => 'active', 'awaiting_email_confirmation' => true)
+
+        registrant.update!(email_confirmed_at: Time.current)
+        get :show, params: { id: company.prefixed_id }, as: :json
+        expect(json_response['awaiting_email_confirmation']).to be(false)
+      end
+
+      it 'does not tell a colleague' do
+        Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role)
+
+        get :show, params: { id: company.prefixed_id }, as: :json
+
+        expect(json_response['awaiting_email_confirmation']).to be(false)
+      end
+    end
+
     it '404s a node the member has no standing over' do
       get :show, params: { id: company.prefixed_id }, as: :json
 

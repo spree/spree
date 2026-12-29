@@ -8,7 +8,8 @@ module Spree
           typelize children_count: :number, members_count: :number,
                    registered_by_id: [:string, nullable: true, comment: 'The customer who registered the company from the ' \
                                                                         'storefront. Null when staff created it'],
-                   awaiting_email_confirmation: [:boolean, comment: 'Whether the company cannot trade, whatever its status, because ' \
+                   awaiting_email_confirmation: [:boolean, optional: false,
+                                                           comment: 'Whether the company cannot trade, whatever its status, because ' \
                                                                     'the customer who registered it has not confirmed their email'],
                    metadata: 'Record<string, unknown> | null'
 

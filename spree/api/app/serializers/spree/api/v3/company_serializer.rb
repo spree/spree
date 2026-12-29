@@ -10,7 +10,10 @@ module Spree
                  kind: [:string, enum: Spree::Company::KINDS, enum_type_name: 'CompanyKind'],
                  status: [:string, enum: Spree::Company.statuses, enum_type_name: 'CompanyStatus'], parent_id: [:string, nullable: true],
                  po_number_required: :boolean,
-                 permissions: [:string, multi: true, optional: true]
+                 permissions: [:string, multi: true, optional: true],
+                 awaiting_email_confirmation: [:boolean, optional: true,
+                                                         comment: 'Whether the company cannot trade, whatever its status, until the signed-in ' \
+                                                                  'customer, who registered it, confirms their email. False for other members']
 
         # `po_number_required` is buyer-facing by design: the checkout marks
         # the PO field required from it.
@@ -33,6 +36,13 @@ module Spree
         # Store API requests send it; event payloads have no buyer.
         attribute :permissions, if: proc { params[:storefront_access_policy] } do |company|
           params[:storefront_access_policy].permission_keys(on: company)
+        end
+
+        # Only the registrant is told: whether a colleague confirmed their
+        # email is not a member's to know.
+        attribute :awaiting_email_confirmation, if: proc { params[:storefront_access_policy] } do |company|
+          viewer = params[:storefront_access_policy].user
+          viewer.present? && company.registered_by_id == viewer.id && company.awaiting_email_confirmation?
         end
 
         # Part of the profile, so a buyer without the key to read it gets the

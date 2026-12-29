@@ -6279,6 +6279,7 @@ paths:
                     - read_company_orders
                     - read_company_members
                     - write_company_members
+                    awaiting_email_confirmation: false
               schema:
                 type: object
                 properties:
@@ -6401,6 +6402,7 @@ paths:
                   - read_company_addresses
                   - read_company_carts
                   - write_company_carts
+                  awaiting_email_confirmation: false
                 - id: comp_gbHJdmfrXB
                   name: Berlin
                   kind: division
@@ -6416,6 +6418,7 @@ paths:
                   - read_company_addresses
                   - read_company_carts
                   - write_company_carts
+                  awaiting_email_confirmation: false
                 meta:
                   page: 1
                   limit: 25
@@ -6524,6 +6527,7 @@ paths:
                 - read_company_orders
                 - read_company_members
                 - write_company_members
+                awaiting_email_confirmation: true
               schema:
                 "$ref": "#/components/schemas/Company"
         '403':
@@ -6627,6 +6631,7 @@ paths:
                 - read_company_orders
                 - read_company_members
                 - write_company_members
+                awaiting_email_confirmation: false
               schema:
                 "$ref": "#/components/schemas/Company"
         '404':
@@ -6683,6 +6688,7 @@ paths:
                 - read_company_orders
                 - read_company_members
                 - write_company_members
+                awaiting_email_confirmation: false
               schema:
                 "$ref": "#/components/schemas/Company"
       requestBody:
@@ -8732,6 +8738,7 @@ paths:
                   parent_id:
                   ancestors: []
                   permissions: []
+                  awaiting_email_confirmation: false
                 company_name: Acme Industrial
                 store_name: Spree Test Store
               schema:
@@ -20598,6 +20605,11 @@ components:
           type: array
           items:
             type: string
+        awaiting_email_confirmation:
+          type: boolean
+          description: Whether the company cannot trade, whatever its status, until
+            the signed-in customer, who registered it, confirms their email. False
+            for other members
         custom_fields:
           type: array
           items:

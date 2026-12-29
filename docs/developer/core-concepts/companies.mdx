@@ -569,11 +569,15 @@ await client.emailConfirmations.create({ email: 'buyer@example.com' })
 
 `confirm` signs nobody in. It fails with `email_confirmation_token_invalid` when the link was used, has expired or belongs to an earlier address. `create` gives the same answer for every address, so it never tells who has an account, and sends at most five emails an hour to one address.
 
-While they wait, the customer sees `pricing_access: 'email_confirmation_required'`, and checkout names the same code. It comes before `approval_pending`, because it is the step they can take themselves. Their colleagues see `approval_pending`. They also can't invite members: that request fails with `email_confirmation_required`. `email_confirmed` on the customer says whether the address is confirmed.
+While they wait, the customer sees `pricing_access: 'email_confirmation_required'`, and checkout names the same code. It comes before `approval_pending`, because it is the step they can take themselves. Their colleagues see `approval_pending`.
+
+`pricing_access` and checkout only name this code on [`company_required`](/developer/core-concepts/channels#storefront-access-gating) channels. On every channel, the company itself carries `awaiting_email_confirmation`: true for the customer who has to confirm, and false for their colleagues. Use it on the company page, because an `active` company can still be waiting.
+
+Until they confirm, they also can't invite members: that request fails with `email_confirmation_required`. `email_confirmed` on the customer says whether the address is confirmed.
 
 An address is also confirmed when the customer accepts a [company invitation](#adding-people) sent to it, or resets their password with the emailed link. Changing the email clears it: the company stops trading until the new address is confirmed. Spree doesn't email a new address by itself, so offer to send the link after a change.
 
-Your team can approve a company before the address is confirmed. The Admin API returns `awaiting_email_confirmation` on the company, and the dashboard says so on its page. Only the customer who registered the company has to confirm, and only while they are a member of it. Companies staff created never wait.
+Your team can approve a company before the address is confirmed. In the Admin API `awaiting_email_confirmation` is true for as long as the company waits, whoever asks, and the dashboard says so on its page. Only the customer who registered the company has to confirm, and only while they are a member of it. Companies staff created never wait.
 
 To let companies in without a confirmed address, turn off `require_company_email_confirmation` on the store, or **Settings → Storefront & checkout → Require a confirmed email for registered companies** in the dashboard. That releases the companies that are waiting.
 

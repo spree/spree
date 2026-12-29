@@ -13030,13 +13030,13 @@ paths:
                   po_number_required: false
                   parent_id:
                   ancestors: []
+                  awaiting_email_confirmation: false
                   external_references:
                     erp: ACME-1
                   metadata: {}
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   registered_by_id:
-                  awaiting_email_confirmation: false
                   children_count: 0
                   members_count: 0
                 meta:
@@ -13116,13 +13116,13 @@ paths:
                 po_number_required: false
                 parent_id:
                 ancestors: []
+                awaiting_email_confirmation: false
                 external_references:
                   erp: GLBX-42
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 registered_by_id:
-                awaiting_email_confirmation: false
                 children_count: 0
                 members_count: 0
               schema:
@@ -13208,13 +13208,13 @@ paths:
                 po_number_required: true
                 parent_id:
                 ancestors: []
+                awaiting_email_confirmation: false
                 external_references:
                   erp: ACME-1
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 registered_by_id:
-                awaiting_email_confirmation: false
                 children_count: 0
                 members_count: 0
               schema:
@@ -13286,13 +13286,13 @@ paths:
                 po_number_required: false
                 parent_id:
                 ancestors: []
+                awaiting_email_confirmation: false
                 external_references:
                   erp: ACME-1
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 registered_by_id:
-                awaiting_email_confirmation: false
                 children_count: 0
                 members_count: 0
               schema:
@@ -13368,13 +13368,13 @@ paths:
                 po_number_required: false
                 parent_id:
                 ancestors: []
+                awaiting_email_confirmation: false
                 external_references:
                   erp: ACME-1
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 registered_by_id:
-                awaiting_email_confirmation: false
                 children_count: 0
                 members_count: 0
               schema:
@@ -13450,13 +13450,13 @@ paths:
                 po_number_required: false
                 parent_id:
                 ancestors: []
+                awaiting_email_confirmation: false
                 external_references:
                   erp: ACME-1
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 registered_by_id:
-                awaiting_email_confirmation: false
                 children_count: 0
                 members_count: 0
               schema:
@@ -13532,13 +13532,13 @@ paths:
                 po_number_required: false
                 parent_id:
                 ancestors: []
+                awaiting_email_confirmation: false
                 external_references:
                   erp: ACME-1
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 registered_by_id:
-                awaiting_email_confirmation: false
                 children_count: 0
                 members_count: 0
               schema:
@@ -77935,6 +77935,10 @@ components:
             - id
             - name
             - kind
+        awaiting_email_confirmation:
+          type: boolean
+          description: Whether the company cannot trade, whatever its status, because
+            the customer who registered it has not confirmed their email
         custom_fields:
           type: array
           items:
@@ -77953,10 +77957,6 @@ components:
           nullable: true
           description: The customer who registered the company from the storefront.
             Null when staff created it
-        awaiting_email_confirmation:
-          type: boolean
-          description: Whether the company cannot trade, whatever its status, because
-            the customer who registered it has not confirmed their email
         children_count:
           type: number
         members_count:
@@ -77981,12 +77981,12 @@ components:
       - po_number_required
       - parent_id
       - ancestors
+      - awaiting_email_confirmation
       - external_references
       - metadata
       - created_at
       - updated_at
       - registered_by_id
-      - awaiting_email_confirmation
       - children_count
       - members_count
       x-typelizer: true
