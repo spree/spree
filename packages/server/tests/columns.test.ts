@@ -9,6 +9,7 @@ import {
   polymorphicId,
   prefixedId,
   promotionRules,
+  sellerPayouts,
   typeName,
 } from '../src/db'
 import { prefixPolymorphicIds } from '../src/db/polymorphic-ids'
@@ -95,6 +96,15 @@ describe('typeName', () => {
     expect(type.mapToDriverValue('paypal_checkout')).toBe('SpreePaypalCheckout::Gateway')
     expect(type.mapFromDriverValue('AcmePay::Gateway')).toBe('acme_pay')
     expect(type.mapFromDriverValue('Spree::Gateway')).toBe('gateway')
+  })
+
+  it('names a provider nested in several modules as Rails does for its kind', () => {
+    const { type } = getColumns(paymentMethods)
+    const { provider } = getColumns(sellerPayouts)
+
+    expect(type.mapFromDriverValue('MyShop::Payments::Gateway')).toBe('my_shop/payments')
+    expect(type.mapFromDriverValue('Spree::Acme::Gateway')).toBe('acme')
+    expect(provider.mapFromDriverValue('MyShop::Payments::PayoutProvider')).toBe('payments')
   })
 
   it("reads and writes a rule an extension added to Spree's module", () => {

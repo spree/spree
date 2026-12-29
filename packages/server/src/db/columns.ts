@@ -83,6 +83,8 @@ export interface RubyClasses<Name extends string> {
    * name: with the family `Gateway`, `SpreeStripe::Gateway` is `stripe`.
    */
   family?: string
+  /** Whether the name has all the provider's modules, not only the last: `my_shop/payments`. */
+  fullPath?: boolean
   /** The full class name for each name that does not follow the rule. */
   classes?: { readonly [Known in Name]?: string }
 }
@@ -105,7 +107,7 @@ const typeNames = new WeakMap<object, readonly string[]>()
  */
 export function typeName<Name extends string>(
   names: readonly Name[] = [],
-  { module = 'Spree', family, classes = {} }: RubyClasses<Name> = {},
+  { module = 'Spree', family, fullPath = false, classes = {} }: RubyClasses<Name> = {},
   column = '',
 ) {
   const toClass = new Map(Object.entries<string | undefined>(classes))
@@ -123,8 +125,10 @@ export function typeName<Name extends string>(
   typeNames.set(toDriver, names)
 
   const fromDriver = (className: string) => {
-    const [leaf = '', parent = ''] = className.split('::').reverse()
-    const provider = leaf === family && parent.replace(/^Spree/, '')
+    const modules = className.split('::')
+    const leaf = modules.pop() ?? ''
+    const path = fullPath ? modules.join('/') : (modules.at(-1) ?? '')
+    const provider = leaf === family && path.replace(/^Spree\/?/, '')
     return toName.get(className) ?? underscore(provider || leaf)
   }
 

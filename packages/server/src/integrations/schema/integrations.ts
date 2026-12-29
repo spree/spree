@@ -16,7 +16,7 @@ export const integrations = snakeCase.table(
   {
     id: prefixedId(ID_PREFIXES.integration).primaryKey(),
     storeId: prefixedId(ID_PREFIXES.store).notNull(),
-    type: typeName([], { family: 'Integration' }).notNull(),
+    type: typeName([], { family: 'Integration', fullPath: true }).notNull(),
     active: boolean().notNull(),
     ...timestamps,
   },

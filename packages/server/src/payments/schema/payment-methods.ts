@@ -25,6 +25,7 @@ export const paymentMethods = snakeCase.table(
     type: typeName(PAYMENT_METHOD_TYPES, {
       module: 'Spree::Gateway',
       family: 'Gateway',
+      fullPath: true,
       classes: {
         check: 'Spree::PaymentMethod::Check',
         store_credit: 'Spree::PaymentMethod::StoreCredit',
