@@ -4856,6 +4856,24 @@
         "null": false
       },
       {
+        "name": "registered_by_id",
+        "type": "integer",
+        "null": true,
+        "references": "cust"
+      },
+      {
+        "name": "status",
+        "type": "string",
+        "null": false,
+        "values": [
+          "pending",
+          "active",
+          "suspended",
+          "denied",
+          "closed"
+        ]
+      },
+      {
         "name": "store_id",
         "type": "integer",
         "null": false,
@@ -4871,6 +4889,18 @@
       {
         "columns": [
           "parent_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "registered_by_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "status"
         ],
         "unique": false
       },
@@ -4971,6 +5001,13 @@
         "target": "spree_companies",
         "kind": "belongs_to",
         "foreign_key": "parent_id",
+        "conditions": []
+      },
+      {
+        "name": "registered_by",
+        "target": "spree_customers",
+        "kind": "belongs_to",
+        "foreign_key": "registered_by_id",
         "conditions": []
       },
       {
@@ -6986,6 +7023,13 @@
         "target": "spree_promotion_rules",
         "kind": "has_many",
         "through": "promotion_rule_users",
+        "conditions": []
+      },
+      {
+        "name": "registered_companies",
+        "target": "spree_companies",
+        "kind": "has_many",
+        "foreign_key": "registered_by_id",
         "conditions": []
       },
       {

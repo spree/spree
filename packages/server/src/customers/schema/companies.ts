@@ -1,4 +1,4 @@
-import { COMPANY_KINDS, ID_PREFIXES } from '@spree/core'
+import { COMPANY_KINDS, COMPANY_STATUSES, ID_PREFIXES } from '@spree/core'
 import {
   boolean,
   index,
@@ -22,10 +22,18 @@ export const companies = snakeCase.table(
     defaultBillAddressId: prefixedId(ID_PREFIXES.address),
     defaultShipAddressId: prefixedId(ID_PREFIXES.address),
     poNumberRequired: boolean().notNull(),
+    /** The customer who registered the company. Null when staff created it. */
+    registeredById: prefixedId(ID_PREFIXES.customer),
+    status: varchar({ enum: COMPANY_STATUSES }).notNull(),
     metadata: metadata(),
     ...timestamps,
   },
-  (t) => [index().on(t.parentId), index().on(t.storeId)],
+  (t) => [
+    index().on(t.parentId),
+    index().on(t.registeredById),
+    index().on(t.status),
+    index().on(t.storeId),
+  ],
 )
 
 export type Company = typeof companies.$inferSelect

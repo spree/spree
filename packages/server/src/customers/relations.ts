@@ -29,6 +29,7 @@ export const customersRelations = (tables: typeof schema) =>
         to: r.addresses.id,
       }),
       parent: r.one.companies({ from: r.companies.parentId, to: r.companies.id }),
+      registeredBy: r.one.customers({ from: r.companies.registeredById, to: r.customers.id }),
       store: r.one.stores({ from: r.companies.storeId, to: r.stores.id, where: notDeleted }),
       addresses: r.many.addresses({
         from: r.companies.id,
@@ -194,6 +195,10 @@ export const customersRelations = (tables: typeof schema) =>
       promotionRules: r.many.promotionRules({
         from: r.customers.id.through(r.promotionRuleUsers.customerId),
         to: r.promotionRules.id.through(r.promotionRuleUsers.promotionRuleId),
+      }),
+      registeredCompanies: r.many.companies({
+        from: r.customers.id,
+        to: r.companies.registeredById,
       }),
       roleUsers: r.many.roleUsers({
         from: r.customers.id,
