@@ -8,14 +8,16 @@ module Spree
       description 'Fetch one record in full by its id, e.g. prod_86Rf07xd4z, or by what the ' \
                   'merchant calls it: an order\'s number, a product\'s slug, a customer\'s email. ' \
                   'A record\'s associations are left out unless asked for: name them ' \
-                  'in expand to see a product\'s variants or an order\'s items. ' \
+                  'in expand to see a product\'s variants or an order\'s items, and reach ' \
+                  'one level further with a dot, e.g. items.variant. ' \
                   'describe_resource lists which ones a resource offers.'
       permission nil
 
       param :resource, description: 'Resource key — call describe_resource for the list', required: true
       param :id, description: 'The record id as shown in search results, or its number, slug or email', required: true
       param :expand, type: :array, items: :string,
-                     description: 'Associations to include, e.g. ["variants"] on a product or ["items", "payments"] on an order'
+                     description: 'Associations to include, e.g. ["variants"] on a product or ["items", "payments"] on an order. ' \
+                                  'Name one inside another with a dot, e.g. ["items.variant"] or ["variants.prices"]'
       param :parent_id, description: PARENT_ID_DESCRIPTION
 
       def call(resource:, id:, expand: nil, parent_id: nil)
@@ -59,17 +61,23 @@ module Spree
       # An association the serializer does not offer is named back rather than
       # ignored, so a model that guessed learns the real list instead of
       # reading a record that silently lacks what it asked for.
+      #
+      # A dotted name such as `items.variant` is the API's own way to expand
+      # inside an expanded association. Each segment is checked against the
+      # serializer the one before it is written with. Comparing the whole name
+      # against the top-level list refused every nested expand, and an agent
+      # that wanted an order's items with their variants retried until it was
+      # reported stuck; checking only the first segment would let a mistyped
+      # tail through, and the API drops that tail without a word.
       def expansions(entry, expand)
-        # Agents often send the list as one comma-separated string, which read
-        # as a single unknown name and was refused every time.
-        requested = Array(expand).flat_map { |name| name.to_s.split(',') }.map(&:strip).compact_blank
+        requested = expand_names(expand)
         return [[], nil] if requested.empty?
 
         offered = entry.expandable_associations
-        unknown = requested - offered
-        return [requested, nil] if unknown.empty?
+        refused = requested.filter_map { |name| refusal_for(entry, name) }
+        return [requested, nil] if refused.empty?
 
-        [nil, { error: "#{entry.key} cannot expand #{unknown.to_sentence}.",
+        [nil, { error: "#{entry.key} cannot expand #{refused.to_sentence}.",
                 expandable: offered }]
       end
 
@@ -80,6 +88,52 @@ module Spree
       end
 
       private
+
+      # Agents send the list in more shapes than the schema asks for: one
+      # comma-separated string, or the array itself JSON-encoded into a
+      # string. Each read as a single unknown name and was refused every time.
+      def expand_names(expand)
+        names = Array(expand).flat_map { |value| expand_values(value) }.flat_map { |name| name.to_s.split(',') }
+        names.map { |name| name.strip.delete_prefix('"').delete_suffix('"').strip.downcase }.compact_blank.uniq
+      end
+
+      # Why a requested name cannot be expanded, or nil when it can. Walks
+      # the name one segment at a time; past an association whose serializer
+      # cannot be told without a record, the rest is left to the API.
+      def refusal_for(entry, name)
+        segments = name.split('.', -1)
+        return "#{name} (an empty segment)" if segments.any?(&:blank?)
+
+        serializer = entry.serializer_class
+        offered = entry.expandable_associations
+        segments.each_with_index do |segment, index|
+          unless offered.include?(segment)
+            return name if index.zero?
+
+            parent = segments.first(index).join('.')
+            return "#{name} (#{parent} offers #{offered.presence&.to_sentence || 'nothing to expand'})"
+          end
+
+          serializer = ResourceMap.nested_serializer(serializer, segment)
+          return nil if serializer.nil?
+
+          # Below the top level an always-included association can be passed
+          # through as well, such as an item's option_values.
+          offered = (ResourceMap.expandable_associations_of(serializer) + ResourceMap.association_names_of(serializer)).uniq.sort
+        end
+        nil
+      rescue NameError
+        nil
+      end
+
+      def expand_values(value)
+        return [value] unless value.is_a?(String) && value.lstrip.start_with?('[')
+
+        # A string that opens with a bracket parses to a list or not at all.
+        JSON.parse(value)
+      rescue JSON::ParserError
+        [value.delete_prefix('[').delete_suffix(']')]
+      end
 
       def dispatch
         @dispatch ||= ApiDispatch.new(context)
