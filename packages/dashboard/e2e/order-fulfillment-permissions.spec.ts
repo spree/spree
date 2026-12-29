@@ -35,5 +35,13 @@ test.describe('order fulfillment permissions', () => {
     await expect(fulfillments).toHaveCount(0)
     await expect(page.getByRole('heading', { level: 2, name: /^items/i })).toBeVisible()
     await expect(page.getByText(/still to fulfill/i)).toHaveCount(0)
+
+    // Without the fulfillments the editor cannot tell which units shipped.
+    await expect(page.getByRole('link', { name: 'Edit order' })).toHaveCount(0)
+    await page.goto(`/${session.store_id}/orders/${order.id}/edit`)
+    await expect(page.getByText(/permission to view fulfillments/i)).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(page.getByRole('heading', { level: 2, name: /^items/i })).toHaveCount(0)
   })
 })

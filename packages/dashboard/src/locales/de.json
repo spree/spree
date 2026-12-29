@@ -4008,6 +4008,7 @@
           "unit_price": "Einzelpreis"
         },
         "empty": "Diese Bestellung enthält keine Artikel.",
+        "fulfillments_hidden": "Zum Bearbeiten der Artikel einer aufgegebenen Bestellung benötigen Sie die Berechtigung, Lieferungen anzusehen.",
         "fully_fulfilled": "Diese Bestellung ist vollständig abgewickelt und kann nicht mehr bearbeitet werden.",
         "items_title": "Artikel",
         "saved_not_reloaded": "Gespeichert, aber die Bestellung konnte nicht neu geladen werden. Aktualisiere die Seite, um die aktuellen Summen zu sehen.",

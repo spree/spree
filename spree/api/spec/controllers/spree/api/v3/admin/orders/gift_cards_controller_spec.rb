@@ -155,6 +155,27 @@ RSpec.describe Spree::Api::V3::Admin::Orders::GiftCardsController, type: :contro
         expect(response).to have_http_status(:no_content)
       end
     end
+
+    context 'when a card the caller may not update is applied while the request waits for the order' do
+      let!(:other_card) { Spree::GiftCard.create!(amount: 10, store: store) }
+
+      before do
+        order.update_column(:gift_card_id, nil)
+        allow(controller).to receive(:authorize!).and_call_original
+        allow(controller).to receive(:authorize!).with(:update, other_card).and_raise(CanCan::AccessDenied)
+        allow(controller).to receive(:with_order_lock).and_wrap_original do |original, &block|
+          Spree::Order.where(id: order.id).update_all(gift_card_id: other_card.id)
+          original.call(&block)
+        end
+      end
+
+      it 'checks the card it would remove and leaves it applied' do
+        delete :destroy, params: { order_id: order.prefixed_id, id: other_card.prefixed_id }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+        expect(order.reload.gift_card).to eq(other_card)
+      end
+    end
   end
 
   describe 'permission enforcement' do

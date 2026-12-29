@@ -37,9 +37,9 @@ module Spree
 
             # DELETE /api/v3/admin/orders/:order_id/gift_cards/:id
             def destroy
-              authorize!(:update, @parent.gift_card) if @parent.gift_card
-
               with_order_lock do
+                # Under the lock, so the card checked is the card removed.
+                authorize!(:update, @parent.gift_card) if @parent.gift_card
                 result = @parent.remove_gift_card
 
                 if result.success?

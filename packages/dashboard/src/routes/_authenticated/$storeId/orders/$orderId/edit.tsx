@@ -77,7 +77,10 @@ function OrderEditPage() {
 
   // The header hides its edit link on fulfilled orders, but the URL stays
   // reachable — and the per-row clamps below would still allow additions.
-  if (GONE_STATUSES.includes(order.fulfillment_status ?? '')) {
+  // A placed order arrives without its fulfillments for a caller that may not
+  // read them, and the editor could not keep shipped units from being removed.
+  const fulfillmentsHidden = Boolean(order.completed_at) && !order.fulfillments
+  if (GONE_STATUSES.includes(order.fulfillment_status ?? '') || fulfillmentsHidden) {
     return (
       <ResourceLayout
         header={
@@ -90,7 +93,13 @@ function OrderEditPage() {
         main={
           <Alert variant="warning">
             <InfoIcon />
-            <AlertDescription>{t('admin.orders.edit.fully_fulfilled')}</AlertDescription>
+            <AlertDescription>
+              {t(
+                fulfillmentsHidden
+                  ? 'admin.orders.edit.fulfillments_hidden'
+                  : 'admin.orders.edit.fully_fulfilled',
+              )}
+            </AlertDescription>
           </Alert>
         }
       />

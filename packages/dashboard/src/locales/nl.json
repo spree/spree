@@ -4008,6 +4008,7 @@
           "unit_price": "Stuksprijs"
         },
         "empty": "Deze bestelling heeft geen artikelen.",
+        "fulfillments_hidden": "Je hebt toestemming nodig om verzendingen te bekijken om de artikelen van een geplaatste bestelling te bewerken.",
         "fully_fulfilled": "Deze bestelling is volledig afgehandeld en kan niet meer worden bewerkt.",
         "items_title": "Artikelen",
         "saved_not_reloaded": "Opgeslagen, maar de bestelling kon niet opnieuw worden geladen. Vernieuw de pagina om de meest recente totalen te zien.",

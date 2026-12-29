@@ -4010,6 +4010,7 @@
           "unit_price": "Prix unitaire"
         },
         "empty": "Cette commande ne contient aucun article.",
+        "fulfillments_hidden": "Vous devez pouvoir consulter les expéditions pour modifier les articles d’une commande passée.",
         "fully_fulfilled": "Cette commande est entièrement traitée et ne peut plus être modifiée.",
         "items_title": "Articles",
         "saved_not_reloaded": "Enregistré, mais la commande n'a pas pu être rechargée. Actualisez la page pour voir les derniers totaux.",
