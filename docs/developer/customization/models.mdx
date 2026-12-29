@@ -55,9 +55,12 @@ Attributes follow the familiar `name:type:index` form, with Spree's conventions 
 | `active:boolean` | A non-null boolean column that defaults to `false` |
 | `active:boolean{true}` | The same, defaulting to `true` |
 | `content:text` | A non-null text column, for longer content |
-| `user:belongs_to` | A reference with the class name resolved |
+| `product:belongs_to` | A required reference with a foreign key; deleting the product deletes the record |
+| `user:belongs_to` | A required reference to the customer class, without a foreign key, because an application can use its own table for customers |
 
 Every attribute except a boolean is validated as present.
+
+A foreign key points at the table of the `Spree::` model with the same name. If the reference is to another table, or the record should outlive the one it points at, change the line in the migration before you run it. The database deletes the record without callbacks or events.
 
 ### Options
 

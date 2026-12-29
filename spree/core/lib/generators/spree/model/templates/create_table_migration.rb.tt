@@ -2,7 +2,7 @@ class <%= migration_class_name %> < ActiveRecord::Migration[<%= ActiveRecord::Mi
   def change
     create_table :<%= table_name %><%= primary_key_type %> do |t|
 <% if includes_store_concern? -%>
-      t.references :store, null: false, index: true, foreign_key: false
+      t.references :store, null: false, foreign_key: { to_table: :spree_stores, on_delete: :cascade }
 
 <% end -%>
 <% attributes.reject(&:reference?).reject(&:virtual?).each do |attribute| -%>
@@ -16,7 +16,7 @@ class <%= migration_class_name %> < ActiveRecord::Migration[<%= ActiveRecord::Mi
 <% end -%>
 <% end -%>
 <% attributes.select(&:reference?).each do |attribute| -%>
-      t.references :<%= attribute.name %>, null: false, index: true, foreign_key: false<%= ', polymorphic: true' if attribute.polymorphic? %>
+      t.references :<%= attribute.name %>, null: false, foreign_key: <%= foreign_key_expr(attribute) %><%= ', polymorphic: true' if attribute.polymorphic? %>
 <% end -%>
 <% if paranoid? -%>
       t.datetime :deleted_at

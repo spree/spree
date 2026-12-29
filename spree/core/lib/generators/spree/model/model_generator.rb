@@ -115,23 +115,39 @@ module Spree
         "spree_#{super.delete_prefix('spree_')}"
       end
 
-      # Resolution: explicit class hint in attribute spec → Spree.customer_class
-      # for user-named columns → Spree.admin_user_class for admin-user-named
-      # columns → Spree::<CamelCasedName> default. The Rails attribute parser
-      # splits on `:` so explicit hints can only be unqualified names; users
-      # needing a namespace edit the generated belongs_to.
+      # Resolution: explicit class hint in attribute spec → the customer or admin
+      # user class for the columns named after them → Spree::<CamelCasedName>
+      # default. The Rails attribute parser splits on `:` so explicit hints can
+      # only be unqualified names; users needing a namespace edit the generated
+      # belongs_to.
       def belongs_to_class_name_expr(attribute)
-        explicit = attribute.attr_options.keys.find { |k| k.to_s.match?(/\A(::)?[A-Z]/) }
-        return "'#{explicit}'" if explicit
+        account_class = account_class_for(attribute)
+        return %("::\#{Spree.#{account_class}}") if account_class
 
-        case attribute.name
-        when 'user', 'user_id'
-          '"::#{Spree.customer_class}"'
-        when 'admin_user', 'admin_user_id', 'created_by', 'created_by_id',
-             'approver', 'approver_id', 'canceler', 'canceler_id'
-          '"::#{Spree.admin_user_class}"'
-        else
-          "'Spree::#{attribute.name.camelize}'"
+        "'#{class_hint(attribute) || "Spree::#{attribute.name.camelize}"}'"
+      end
+
+      # A generated reference is required, so its row goes with the record it
+      # points at. A polymorphic reference cannot have a constraint, and an app
+      # can use its own tables for customers and admin users.
+      def foreign_key_expr(attribute)
+        return 'false' if attribute.polymorphic? || account_class_for(attribute)
+
+        class_name = belongs_to_class_name_expr(attribute).delete("'").delete_prefix('::')
+        table = class_name.safe_constantize.try(:table_name) || class_name.tableize.tr('/', '_')
+        "{ to_table: :#{table}, on_delete: :cascade }"
+      end
+
+      def class_hint(attribute)
+        attribute.attr_options.keys.find { |key| key.to_s.match?(/\A(::)?[A-Z]/) }
+      end
+
+      def account_class_for(attribute)
+        return if class_hint(attribute)
+
+        case attribute.name.delete_suffix('_id')
+        when 'user', 'customer' then :customer_class
+        when 'admin_user', 'created_by', 'approver', 'canceler' then :admin_user_class
         end
       end
 
