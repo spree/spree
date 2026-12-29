@@ -115,12 +115,23 @@ RSpec.describe Spree::Api::V3::Store::CompaniesController, type: :controller do
 
       before { Spree::CompanyMembership.create!(company: company, customer: registrant, role: company.admin_role) }
 
-      it 'says so to the registrant, until they confirm' do
+      it 'says so to the registrant while confirming would let it trade' do
         request.headers['Authorization'] = "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(registrant)}"
 
         get :show, params: { id: company.prefixed_id }, as: :json
         expect(json_response).to include('status' => 'active', 'awaiting_email_confirmation' => true)
 
+        # A division can't trade while the company above it waits.
+        nested = Spree::Company.create!(store: store, kind: 'division', parent: division, name: 'Mitte')
+        get :index, as: :json
+        expect(json_response['data'].to_h { |row| [row['id'], row['awaiting_email_confirmation']] }).
+          to eq([company, division, nested].to_h { |node| [node.prefixed_id, true] })
+
+        company.update!(status: 'suspended')
+        get :show, params: { id: division.prefixed_id }, as: :json
+        expect(json_response['awaiting_email_confirmation']).to be(false)
+
+        company.update!(status: 'active')
         registrant.update!(email_confirmed_at: Time.current)
         get :show, params: { id: company.prefixed_id }, as: :json
         expect(json_response['awaiting_email_confirmation']).to be(false)

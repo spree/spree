@@ -571,7 +571,7 @@ await client.emailConfirmations.create({ email: 'buyer@example.com' })
 
 While they wait, the customer sees `pricing_access: 'email_confirmation_required'`, and checkout names the same code. It comes before `approval_pending`, because it is the step they can take themselves. Their colleagues see `approval_pending`.
 
-`pricing_access` and checkout only name this code on [`company_required`](/developer/core-concepts/channels#storefront-access-gating) channels. On every channel, the company itself carries `awaiting_email_confirmation`: true for the customer who has to confirm, and false for their colleagues. Use it on the company page, because an `active` company can still be waiting.
+`pricing_access` and checkout only name this code on [`company_required`](/developer/core-concepts/channels#storefront-access-gating) channels. On every channel, the company itself carries `awaiting_email_confirmation`: true for the customer who has to confirm, and false for their colleagues. The divisions below it carry the same value. It is false for a company that was denied, suspended or closed, because confirming wouldn't bring it back. Use it on the company page, because an `active` company can still be waiting.
 
 Until they confirm, they also can't invite members: that request fails with `email_confirmation_required`. `email_confirmed` on the customer says whether the address is confirmed.
 

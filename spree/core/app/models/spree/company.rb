@@ -231,6 +231,21 @@ module Spree
       registrant.present? && !registrant.email_confirmed?
     end
 
+    # Whether this customer is the one whose unconfirmed email address holds
+    # the company back, through a company above it included: the tree rule of
+    # {Spree::Companies::ActivationPolicy}. Not once any of them was denied,
+    # suspended or closed: confirming would not bring the company back.
+    #
+    # @param customer [Object, nil]
+    # @return [Boolean]
+    def awaiting_email_confirmation_from?(customer)
+      return false if customer.nil?
+
+      nodes = self_and_ancestors
+      nodes.all? { |node| node.active? || node.pending? } &&
+        nodes.any? { |node| node.registered_by_id == customer.id && node.awaiting_email_confirmation? }
+    end
+
     # @return [ActiveRecord::Relation] this node and everything below it
     def self_and_descendants
       self.class.subtree_of(self)

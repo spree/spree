@@ -20607,9 +20607,10 @@ components:
             type: string
         awaiting_email_confirmation:
           type: boolean
-          description: Whether the company cannot trade, whatever its status, until
-            the signed-in customer, who registered it, confirms their email. False
-            for other members
+          description: Whether the company cannot trade, even when active, until the
+            signed-in customer, who registered it or a company above it, confirms
+            their email. False for other members, and for a company that was denied,
+            suspended or closed
         custom_fields:
           type: array
           items:
