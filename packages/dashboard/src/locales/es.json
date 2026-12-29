@@ -2793,7 +2793,7 @@
           "help": "Si está activado, una empresa que un cliente registra en tu tienda queda activa de inmediato. Si está desactivado, espera a que la apruebes."
         },
         "require_company_email_confirmation": {
-          "label": "Exigir un correo confirmado para las empresas nuevas",
+          "label": "Exigir un correo confirmado para las empresas registradas",
           "help": "Si está activado, una empresa registrada por un cliente solo puede ver precios y hacer pedidos cuando ese cliente haya confirmado su correo electrónico. Spree le envía el enlace."
         }
       },

@@ -2852,7 +2852,7 @@
           "help": "Wenn eingeschaltet, ist ein Unternehmen, das ein Kunde in Ihrem Shop registriert, sofort aktiv. Wenn ausgeschaltet, wartet es auf Ihre Freigabe."
         },
         "require_company_email_confirmation": {
-          "label": "Bestätigte E-Mail-Adresse für neue Unternehmen verlangen",
+          "label": "Bestätigte E-Mail-Adresse für registrierte Unternehmen verlangen",
           "help": "Wenn aktiviert, sieht ein von einem Kunden registriertes Unternehmen erst Preise und kann erst bestellen, wenn dieser Kunde seine E-Mail-Adresse bestätigt hat. Spree sendet ihm den Link."
         }
       },

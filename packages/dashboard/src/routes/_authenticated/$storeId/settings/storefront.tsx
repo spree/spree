@@ -183,23 +183,22 @@ function StorefrontSettingsForm({ store }: { store: Store }) {
                       control={form.control}
                     />
                     {companyRegistration && (
-                      <>
-                        <SettingsSwitchField
-                          id="store-auto-approve-companies"
-                          label={t('admin.fields.store.auto_approve_companies.label')}
-                          help={t('admin.fields.store.auto_approve_companies.help')}
-                          name="auto_approve_companies"
-                          control={form.control}
-                        />
-                        <SettingsSwitchField
-                          id="store-require-company-email-confirmation"
-                          label={t('admin.fields.store.require_company_email_confirmation.label')}
-                          help={t('admin.fields.store.require_company_email_confirmation.help')}
-                          name="require_company_email_confirmation"
-                          control={form.control}
-                        />
-                      </>
+                      <SettingsSwitchField
+                        id="store-auto-approve-companies"
+                        label={t('admin.fields.store.auto_approve_companies.label')}
+                        help={t('admin.fields.store.auto_approve_companies.help')}
+                        name="auto_approve_companies"
+                        control={form.control}
+                      />
                     )}
+                    {/* Always shown: it also holds companies registered before registration was turned off. */}
+                    <SettingsSwitchField
+                      id="store-require-company-email-confirmation"
+                      label={t('admin.fields.store.require_company_email_confirmation.label')}
+                      help={t('admin.fields.store.require_company_email_confirmation.help')}
+                      name="require_company_email_confirmation"
+                      control={form.control}
+                    />
                   </SettingsFieldGroup>
                 </CardContent>
                 <StorefrontSyncCard className="border-border-subtle border-t" />

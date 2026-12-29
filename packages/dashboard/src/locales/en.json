@@ -2852,7 +2852,7 @@
           "help": "When on, a company a customer registers on your storefront is active right away. When off, it waits for you to approve it."
         },
         "require_company_email_confirmation": {
-          "label": "Require a confirmed email for new companies",
+          "label": "Require a confirmed email for registered companies",
           "help": "When on, a company a customer registers can see prices and order only once that customer has confirmed their email address. Spree emails them the link."
         }
       },

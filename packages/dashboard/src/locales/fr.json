@@ -2852,7 +2852,7 @@
           "help": "Si cette option est activée, une entreprise enregistrée par un client sur votre boutique est active immédiatement. Sinon, elle attend votre approbation."
         },
         "require_company_email_confirmation": {
-          "label": "Exiger un e-mail confirmé pour les nouvelles entreprises",
+          "label": "Exiger un e-mail confirmé pour les entreprises enregistrées",
           "help": "Si cette option est activée, une entreprise enregistrée par un client ne peut voir les prix et commander qu’une fois que ce client a confirmé son adresse e-mail. Spree lui envoie le lien."
         }
       },

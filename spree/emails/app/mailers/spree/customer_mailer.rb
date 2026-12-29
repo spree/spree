@@ -25,8 +25,9 @@ module Spree
     # the link opens. An unsaved customer is a preview's sample.
     def email_confirmation_email(customer, confirmation_token, store, expires_at: Spree::Config.customer_email_confirmation_expires_in.minutes.from_now)
       # The address may have been confirmed or changed while the job waited.
-      if customer.persisted? && store.customers.find_by_token_for(:email_confirmation, confirmation_token) != customer
-        return message.perform_deliveries = false
+      if customer.persisted?
+        addressee = store.customers.find_by_token_for(:email_confirmation, confirmation_token)
+        return message.perform_deliveries = false unless addressee == customer && addressee.email == customer.email
       end
 
       @current_store = store

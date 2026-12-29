@@ -2870,7 +2870,7 @@
           "help": "Gdy włączone, firma zarejestrowana przez klienta w Twoim sklepie jest od razu aktywna. Gdy wyłączone, czeka na Twoje zatwierdzenie."
         },
         "require_company_email_confirmation": {
-          "label": "Wymagaj potwierdzonego adresu e-mail dla nowych firm",
+          "label": "Wymagaj potwierdzonego adresu e-mail dla zarejestrowanych firm",
           "help": "Gdy włączone, firma zarejestrowana przez klienta widzi ceny i może zamawiać dopiero, gdy ten klient potwierdzi swój adres e-mail. Spree wysyła mu link."
         }
       },

@@ -33,6 +33,15 @@ describe Spree::CustomerMailer, type: :mailer do
   end
 
   describe '#email_confirmation_email' do
+    it 'never sends the link to an address other than the one it confirms' do
+      customer = create_customer(email: 'first@example.com')
+      token = customer.generate_token_for(:email_confirmation)
+      stale = Spree.customer_class.find(customer.id).tap { |record| record.email = 'second@example.com' }
+
+      expect { described_class.email_confirmation_email(stale, token, store).deliver_now }.
+        not_to(change { ActionMailer::Base.deliveries.count })
+    end
+
     let(:token) { user.generate_token_for(:email_confirmation) }
 
     it 'links to the storefront page that confirms the address' do
