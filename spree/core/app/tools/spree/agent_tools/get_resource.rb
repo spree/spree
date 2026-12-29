@@ -91,10 +91,8 @@ module Spree
       # comma-separated string, or the array itself JSON-encoded into a
       # string. Each read as a single unknown name and was refused every time.
       def expand_names(expand)
-        Array(expand).flat_map { |value| expand_values(value) }
-                     .flat_map { |name| name.to_s.split(',') }
-                     .map { |name| name.strip.delete_prefix('"').delete_suffix('"').strip.downcase }
-                     .compact_blank.uniq
+        names = Array(expand).flat_map { |value| expand_values(value) }.flat_map { |name| name.to_s.split(',') }
+        names.map { |name| name.strip.delete_prefix('"').delete_suffix('"').strip.downcase }.compact_blank.uniq
       end
 
       def expand_values(value)
