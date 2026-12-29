@@ -284,7 +284,8 @@ describe Spree::WebhookPayloadRedaction do
 
     it 'removes a secret from JSON kept as text in other JSON' do
       link = 'https://shop.test/f?a=1&b="2"'
-      text = { link: link }.to_json.gsub('/', '\\/')
+      # Writes / as \/, as some endpoints do.
+      text = JSON.generate({ link: link }, script_safe: true)
 
       2.times do
         text = { body: text }.to_json
