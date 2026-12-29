@@ -9,6 +9,7 @@ RSpec.describe Spree::AgentTools::GetResource do
 
   let(:context) { Spree::AgentTools::Context.new(store: @default_store, user: spree_admin_users(:admin)) }
   let(:item_serializer) { Class.new }
+  let(:option_value_serializer) { Class.new }
   let(:entry) do
     instance_double(Spree::AgentTools::ResourceMap::Entry, key: 'orders', serializer_class: Class.new,
                                                            expandable_associations: %w[items payments])
@@ -19,6 +20,9 @@ RSpec.describe Spree::AgentTools::GetResource do
     allow(Spree::AgentTools::ResourceMap).to receive(:nested_serializer).with(entry.serializer_class, 'items').and_return(item_serializer)
     allow(Spree::AgentTools::ResourceMap).to receive(:expandable_associations_of).with(item_serializer).and_return(%w[variant tax_lines])
     allow(Spree::AgentTools::ResourceMap).to receive(:association_names_of).with(item_serializer).and_return(%w[option_values variant])
+    allow(Spree::AgentTools::ResourceMap).to receive(:nested_serializer).with(item_serializer, 'option_values').and_return(option_value_serializer)
+    allow(Spree::AgentTools::ResourceMap).to receive(:expandable_associations_of).with(option_value_serializer).and_return(%w[option_type])
+    allow(Spree::AgentTools::ResourceMap).to receive(:association_names_of).with(option_value_serializer).and_return([])
   end
 
   def expansions(expand)
@@ -59,6 +63,13 @@ RSpec.describe Spree::AgentTools::GetResource do
 
   it 'passes through an association the item always includes' do
     expect(expansions(['items.option_values'])).to eq([['items.option_values'], nil])
+  end
+
+  it 'still checks a child below an association the item always includes' do
+    expect(expansions(['items.option_values.option_type'])).to eq([['items.option_values.option_type'], nil])
+
+    _, refusal = expansions(['items.option_values.nonexistent'])
+    expect(refusal[:error]).to eq('orders cannot expand items.option_values.nonexistent (items.option_values offers option_type).')
   end
 
   it 'refuses a dotted name with an empty segment' do

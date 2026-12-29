@@ -49,9 +49,12 @@ RSpec.describe Spree::AgentTools::GetResource do
   end
 
   it 'passes a nested expand through an association the item always includes' do
+    order.line_items.first.variant.option_values << spree_option_values(:large)
+
     result = tool.call(resource: 'orders', id: order.number, expand: ['items.option_values.option_type'])
 
     expect(result[:error]).to be_nil
+    expect(result.dig(:record, 'items').first['option_values'].first).to include('option_type')
   end
 
   it 'refuses a dotted name whose nested association the item does not offer' do
