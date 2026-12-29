@@ -12,7 +12,6 @@ export const productTranslations = snakeCase.table(
     description: text(),
     metaTitle: varchar(),
     metaDescription: text(),
-    metaKeywords: varchar(),
     ...translationColumns,
     ...softDelete,
   },

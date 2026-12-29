@@ -28,9 +28,12 @@ describe('prefixedId', () => {
     expect(id?.mapToDriverValue(`prod_${encoded}`)).toBe(number)
   })
 
-  it.each(['cust_UkLWZg9DAJ', 'UkLWZg9DAJ', 'prod_', 'prod_!', '1', ''])('refuses %j', (value) => {
-    expect(() => id?.mapToDriverValue(value)).toThrow('is not a valid "prod_" id')
-  })
+  it.each(['cust_UkLWZg9DAJ', 'UkLWZg9DAJ', 'prod_', 'prod_!', 'prod1', '1', ''])(
+    'refuses %j',
+    (value) => {
+      expect(() => id?.mapToDriverValue(value)).toThrow('is not a valid "prod_" id')
+    },
+  )
 
   it('takes the name of a column whose field has another name', () => {
     expect(renamed?.name).toBe('spree_product_id')

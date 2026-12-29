@@ -32,7 +32,7 @@ module TypescriptModels
 
     # @return [String] the file's contents
     def render
-      "#{JSON.pretty_generate(data)}\n"
+      "#{JSON.pretty_generate({ id_prefixes: id_prefixes, **data })}\n"
     end
 
     # @return [Hash] facts by table name
@@ -41,6 +41,15 @@ module TypescriptModels
     end
 
     private
+
+    # The prefix of every model in core, covered or not, by API type name. A
+    # subclass that shares its parent's table shares its prefix too.
+    def id_prefixes
+      models # loads every model
+      from_core(Spree::Base.descendants).
+        select { |model| model.base_class? && model._prefix_id_prefix }.
+        to_h { |model| [Spree::Base.polymorphic_api_type(model.name), model._prefix_id_prefix] }.sort.to_h
+    end
 
     def models
       @models ||= begin

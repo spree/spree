@@ -22,7 +22,7 @@ function encode(id: string | number): string {
 function decode(id: string, prefix?: string): number {
   const separator = id.indexOf('_')
   const [number] = sqids.decode(id.slice(separator + 1))
-  const samePrefix = prefix === undefined || id.slice(0, separator) === prefix
+  const samePrefix = prefix === undefined || id.startsWith(`${prefix}_`)
 
   if (!samePrefix || number === undefined || !Number.isSafeInteger(number)) {
     throw new Error(`"${id}" is not a valid ${prefix ? `"${prefix}_" ` : ''}id`)

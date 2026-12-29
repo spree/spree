@@ -11,6 +11,11 @@ if [ ! -d server ]; then
   echo "scripts/test/typescript-models: no server/ here; run it in a worktree (pnpm wt:setup)" >&2
   exit 1
 fi
+# Rails loads these files itself, so unsetting the variable is not enough.
+if grep -qsE '^[[:space:]]*(export[[:space:]]+)?DATABASE_URL[[:space:]]*[=:]' server/.env server/.env.local server/.env.test server/.env.test.local; then
+  echo "scripts/test/typescript-models: remove DATABASE_URL from server/.env*; this run would reset that database" >&2
+  exit 1
+fi
 
 records="$(mktemp)"
 trap 'rm -f "$records"' EXIT

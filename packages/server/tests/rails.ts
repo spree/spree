@@ -42,7 +42,12 @@ export interface RailsTable {
 /** `files` is a query, not a table. */
 export type TableKey = Exclude<keyof typeof relations, 'files'>
 
-export const railsTables = facts as unknown as Record<string, RailsTable>
+const { id_prefixes, ...tables } = facts
+
+/** The id prefix of every model in Rails, not only the covered ones. */
+export const railsIdPrefixes: Record<string, string> = id_prefixes
+
+export const railsTables = tables as unknown as Record<string, RailsTable>
 
 export const tableOf = (key: TableKey) => relations[key].table
 

@@ -12,6 +12,7 @@ import {
   keyOf,
   type RailsAssociation,
   type RailsColumn,
+  railsIdPrefixes,
   railsTables,
   relationNames,
   type TableKey,
@@ -131,11 +132,8 @@ it('keeps the storage tables out of what it exports', () => {
   expect(tables.map(getTableName).filter((name) => !name.startsWith('spree_'))).toEqual([])
 })
 
-it('has the id prefix Rails gives each model', () => {
-  const inRails = Object.values(railsTables).filter(({ id_prefix }) => id_prefix)
-  expect(ID_PREFIXES).toMatchObject(
-    Object.fromEntries(inRails.map(({ model, id_prefix }) => [model, id_prefix])),
-  )
+it('has the id prefix Rails gives each model, and no others', () => {
+  expect(ID_PREFIXES).toEqual(railsIdPrefixes)
 })
 
 describe.each(Object.entries(railsTables))('%s', (tableName, facts) => {

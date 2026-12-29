@@ -64,6 +64,7 @@ export const leftOut: Record<string, Record<string, string>> = {
   },
   spree_product_translations: {
     id: NO_PUBLIC_ID,
+    meta_keywords: 'no longer translated; Rails reads the keywords from the product',
   },
   spree_products: {
     variant_count: COUNTER,
