@@ -135,10 +135,11 @@ module TypescriptModels
         sort_by { |index| index[:columns].join(',') }
     end
 
-    # Each database writes the condition of an index in its own way:
-    # `((status)::text = 'open'::text)` is `status = 'open'`.
+    # Each database writes the condition of an index in its own way: PostgreSQL has
+    # `((status)::text = 'open'::text)` for `status = 'open'`, and an array for `IN`.
+    # Its types are lowercase, unlike the class names in a string.
     def plain_condition(sql)
-      sql&.gsub(/::(character varying|\w+)|[()"]/, '')&.downcase
+      sql&.gsub(/::(character varying|[a-z]+)(\[\])?|[()"]/, '')&.gsub(/= ANY ARRAY\[(.*?)\]/, 'IN \1')&.downcase
     end
 
     # The constraints the database enforces, not every column that holds an id.
