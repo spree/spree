@@ -1987,6 +1987,12 @@
         "name": {
           "placeholder": "p. ej., Europa"
         },
+        "return_window_days": {
+          "help": "Cuántos días después del pedido pueden los clientes solicitar una devolución o un cambio. Déjalo en blanco para no poner límite.",
+          "label": "Plazo de devolución",
+          "placeholder": "Sin límite",
+          "suffix": "días"
+        },
         "supported_locales": {
           "help": "Idiomas adicionales a los que los compradores pueden cambiar. El idioma predeterminado siempre está incluido.",
           "label": "Idiomas admitidos"
@@ -1998,6 +2004,12 @@
         "tax_provider": {
           "help": "Qué motor calcula los impuestos de los pedidos de este mercado.",
           "label": "Motor de impuestos"
+        },
+        "withdrawal_period_days": {
+          "help": "Cuántos días después de la entrega pueden los clientes desistir de la compra. La ley de la UE exige al menos 14. Déjalo en blanco si no tienen ese derecho en este mercado.",
+          "label": "Plazo de desistimiento",
+          "placeholder": "Ninguno",
+          "suffix": "días"
         }
       },
       "match_policy": {

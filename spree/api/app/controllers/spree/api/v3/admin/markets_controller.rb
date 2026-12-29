@@ -37,6 +37,16 @@ module Spree
                            nullable: true,
                            description: 'The company that sells in this market, printed on its invoices. ' \
                                         "Null uses the store's default business entity."
+            body.attribute :return_window_days, :integer,
+                           nullable: true,
+                           example: 30,
+                           description: 'How many days after ordering a customer can open a return or an exchange, 30 unless set. ' \
+                                        'Null means no limit. Staff can open one at any time.'
+            body.attribute :withdrawal_period_days, :integer,
+                           nullable: true,
+                           example: 14,
+                           description: 'How many days after delivery a customer can withdraw from the purchase, 14 unless set, ' \
+                                        'the minimum in the EU. Null means the market grants no such right.'
             body.attribute :default, :boolean,
               description: 'Setting true demotes the previous default market of the store.'
             body.attribute :position, :integer, description: 'Sort order within the store; lower comes first.'

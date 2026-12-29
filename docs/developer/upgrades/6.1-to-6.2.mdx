@@ -262,7 +262,7 @@ A method saved earlier with a negative amount keeps working and is offered as fr
 
 Before 6.2, setting `preferred_return_window_days` or `preferred_withdrawal_period_days` on a market reported success but stored nothing, so every market used 30 and 14 days. Both are now saved, and `nil` is kept too: no return limit, or no withdrawal period.
 
-Existing markets keep using 30 and 14 days until you set a value. If you set one before the upgrade, set it again.
+Existing markets keep using 30 and 14 days until you set a value. If you set one before the upgrade, set it again, in **Settings → Markets** or with `return_window_days` and `withdrawal_period_days` in the Admin API.
 
 ### Admin API filters need the scope of the records they reach
 

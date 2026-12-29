@@ -2044,6 +2044,12 @@
         "name": {
           "placeholder": "ví dụ: Châu Âu"
         },
+        "return_window_days": {
+          "help": "Số ngày sau khi đặt hàng khách hàng có thể yêu cầu trả hoặc đổi hàng. Để trống nếu không giới hạn.",
+          "label": "Thời hạn trả hàng",
+          "placeholder": "Không giới hạn",
+          "suffix": "ngày"
+        },
         "supported_locales": {
           "help": "Người mua hàng có thể chuyển sang ngôn ngữ bổ sung. Ngôn ngữ mặc định luôn được bao gồm.",
           "label": "Các ngôn ngữ được hỗ trợ"
@@ -2055,6 +2061,12 @@
         "tax_provider": {
           "help": "Máy nào tính thuế cho đơn hàng ở thị trường này.",
           "label": "Công cụ tính thuế"
+        },
+        "withdrawal_period_days": {
+          "help": "Số ngày sau khi giao hàng khách hàng có thể hủy việc mua. Luật EU yêu cầu ít nhất 14 ngày. Để trống nếu khách hàng không có quyền này tại thị trường này.",
+          "label": "Thời hạn hủy mua",
+          "placeholder": "Không có",
+          "suffix": "ngày"
         }
       },
       "match_policy": {

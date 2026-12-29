@@ -2044,6 +2044,12 @@
         "name": {
           "placeholder": "ex. Europe"
         },
+        "return_window_days": {
+          "help": "Pendant combien de jours après la commande les clients peuvent demander un retour ou un échange. Laissez vide pour ne fixer aucune limite.",
+          "label": "Délai de retour",
+          "placeholder": "Sans limite",
+          "suffix": "jours"
+        },
         "supported_locales": {
           "help": "Langues supplémentaires vers lesquelles les acheteurs peuvent basculer. La langue par défaut est toujours incluse.",
           "label": "Langues prises en charge"
@@ -2055,6 +2061,12 @@
         "tax_provider": {
           "help": "Ce qui calcule la taxe pour les commandes de ce marché.",
           "label": "Moteur de calcul"
+        },
+        "withdrawal_period_days": {
+          "help": "Pendant combien de jours après la livraison les clients peuvent se rétracter. Le droit de l'UE impose au moins 14 jours. Laissez vide si ce droit n'existe pas sur ce marché.",
+          "label": "Délai de rétractation",
+          "placeholder": "Aucun",
+          "suffix": "jours"
         }
       },
       "match_policy": {

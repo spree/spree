@@ -2044,6 +2044,12 @@
         "name": {
           "placeholder": "z. B. Europa"
         },
+        "return_window_days": {
+          "help": "Wie viele Tage nach der Bestellung Kunden eine Rückgabe oder einen Umtausch anfordern können. Leer lassen für keine Begrenzung.",
+          "label": "Rückgabefrist",
+          "placeholder": "Unbegrenzt",
+          "suffix": "Tage"
+        },
         "supported_locales": {
           "help": "Weitere Sprachen, zu denen Käufer wechseln können. Die Standardsprache ist immer enthalten.",
           "label": "Unterstützte Sprachen"
@@ -2055,6 +2061,12 @@
         "tax_provider": {
           "help": "Womit die Steuer für Bestellungen in diesem Markt berechnet wird.",
           "label": "Steuerberechnung"
+        },
+        "withdrawal_period_days": {
+          "help": "Wie viele Tage nach der Lieferung Kunden den Kauf widerrufen können. Das EU-Recht verlangt mindestens 14. Leer lassen, wenn in diesem Markt kein Widerrufsrecht besteht.",
+          "label": "Widerrufsfrist",
+          "placeholder": "Keine",
+          "suffix": "Tage"
         }
       },
       "match_policy": {

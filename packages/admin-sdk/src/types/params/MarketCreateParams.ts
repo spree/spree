@@ -26,6 +26,16 @@ export type MarketCreateParams = {
    * business entity.
    */
   business_entity_id?: string | null
+  /**
+   * How many days after ordering a customer can open a return or an exchange, 30 unless set. Null
+   * means no limit. Staff can open one at any time.
+   */
+  return_window_days?: number | null
+  /**
+   * How many days after delivery a customer can withdraw from the purchase, 14 unless set, the
+   * minimum in the EU. Null means the market grants no such right.
+   */
+  withdrawal_period_days?: number | null
   /** Setting true demotes the previous default market of the store. */
   default?: boolean
   /** Sort order within the store; lower comes first. */
