@@ -18,7 +18,7 @@ namespace :spree do
         model.acted_by_associations.each do |name|
           count = model.
                   where.not(:"#{name}_id" => nil).
-                  where(:"#{name}_type" => nil).
+                  where("#{name}_type": [nil, '']).
                   in_batches.
                   sum { |batch| batch.update_all(:"#{name}_type" => actor_type) }
 

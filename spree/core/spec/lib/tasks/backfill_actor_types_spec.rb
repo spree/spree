@@ -38,6 +38,15 @@ describe 'spree:upgrade:backfill_actor_types' do
     expect(order.reload.canceler_type).to eq(admin_user_type)
   end
 
+  it 'names it on an order with an empty type too' do
+    order = canceled_order(admin_user)
+    order.update_columns(canceler_type: '')
+
+    subject.invoke
+
+    expect(order.reload.canceler_type).to eq(admin_user_type)
+  end
+
   it 'covers every model that declares an actor' do
     purchase_order = Spree::PurchaseOrder.create!(
       store: store,
