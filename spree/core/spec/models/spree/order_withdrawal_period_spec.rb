@@ -106,15 +106,9 @@ RSpec.describe 'Spree::Order withdrawal period' do
   end
 
   describe 'when the market grants no withdrawal right' do
-    # Stubbed rather than persisted: a market row whose preferences column is
-    # NULL cannot store a nil override — the getter falls back to the declared
-    # default. That is pre-existing behaviour shared with
-    # `return_window_days`, so this asserts the reading, not the writing.
-    before { allow(market).to receive(:preferred_withdrawal_period_days).and_return(nil) }
+    before { market.update!(preferred_withdrawal_period_days: nil) }
 
     it 'reports no deadline' do
-      allow(order).to receive(:market).and_return(market)
-
       expect(order.withdrawal_period_ends_at).to be_nil
       expect(order).not_to be_within_withdrawal_period
     end

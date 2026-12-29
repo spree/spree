@@ -76,6 +76,8 @@ module Spree
     # Nil disables the notice for markets with no such right.
     preference :withdrawal_period_days, :integer, default: 14, nullable: true
 
+    exposes_preferences :return_window_days, :withdrawal_period_days
+
     #
     # Validations
     #

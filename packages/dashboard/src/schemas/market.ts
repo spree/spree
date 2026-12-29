@@ -3,11 +3,21 @@ import type { LocaleCode } from '@spree/core'
 import {
   countryCodeSchema,
   currencyCodeSchema,
+  i18n,
   storedLocaleCodeSchema,
 } from '@spree/dashboard-core'
 import { requiredMessage } from '@spree/dashboard-ui'
 import type { DefaultValues } from 'react-hook-form'
 import { z } from 'zod/v4'
+
+// Emptied, the input sends null: no return limit, or no right to withdraw.
+const nullableDays = (field: 'return_window_days' | 'withdrawal_period_days') => {
+  const error = () =>
+    i18n.t('admin.validation.positive_number', {
+      field: i18n.t(`admin.fields.market.${field}.label`),
+    })
+  return z.union([z.null(), z.coerce.number({ error }).int({ error }).min(1, { error })])
+}
 
 export const marketFormSchema = z.object({
   name: z.string().min(1, { error: requiredMessage('name') }),
@@ -28,6 +38,8 @@ export const marketFormSchema = z.object({
   tax_provider: z.string().optional(),
   // Empty means the store's default business entity.
   business_entity_id: z.string().optional(),
+  return_window_days: nullableDays('return_window_days'),
+  withdrawal_period_days: nullableDays('withdrawal_period_days'),
 })
 
 export type MarketFormValues = z.infer<typeof marketFormSchema>
@@ -41,6 +53,9 @@ export const MARKET_DEFAULTS: DefaultValues<MarketFormValues> = {
   country_codes: [],
   tax_provider: '',
   business_entity_id: '',
+  // What a market the API creates without them gets.
+  return_window_days: 30,
+  withdrawal_period_days: 14,
 }
 
 export function marketValuesToParams(v: MarketFormValues): MarketCreateParams & MarketUpdateParams {
@@ -56,5 +71,7 @@ export function marketValuesToParams(v: MarketFormValues): MarketCreateParams & 
     country_codes: v.country_codes,
     tax_provider: v.tax_provider || null,
     business_entity_id: v.business_entity_id || null,
+    return_window_days: v.return_window_days,
+    withdrawal_period_days: v.withdrawal_period_days,
   }
 }

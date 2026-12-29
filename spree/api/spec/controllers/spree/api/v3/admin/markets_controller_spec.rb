@@ -89,5 +89,23 @@ RSpec.describe Spree::Api::V3::Admin::MarketsController, type: :controller do
       expect(response).to have_http_status(:ok)
       expect(market.reload.tax_provider).to be_blank
     end
+
+    it 'saves the return window and withdrawal period, and null for neither' do
+      expect do
+        patch :update, params: { id: market.prefixed_id, return_window_days: 60, withdrawal_period_days: nil }, as: :json
+      end.to change { market.reload.return_window_days }.from(30).to(60).
+        and change { market.reload.withdrawal_period_days }.from(14).to(nil)
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response).to include('return_window_days' => 60, 'withdrawal_period_days' => nil)
+    end
+
+    it 'refuses a window of no days, under the name the client sent' do
+      patch :update, params: { id: market.prefixed_id, return_window_days: 0 }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['details']).to have_key('return_window_days')
+      expect(market.reload.return_window_days).to eq(30)
+    end
   end
 end

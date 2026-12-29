@@ -15,6 +15,8 @@ module Spree
           # default; the selectable values come from /admin/tax_providers.
           api_type_attributes :tax_provider
 
+          preference_attributes Spree::Market
+
           # Nil means the store's default business entity.
           prefixed_id_attributes :business_entity
 

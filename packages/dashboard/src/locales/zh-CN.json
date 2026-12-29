@@ -2039,6 +2039,12 @@
         "name": {
           "placeholder": "例如：欧洲"
         },
+        "return_window_days": {
+          "help": "客户下单后可申请退货或换货的天数。留空表示不限。",
+          "label": "退货期限",
+          "placeholder": "不限",
+          "suffix": "天"
+        },
         "supported_locales": {
           "help": "购物者可切换到的其他语言。始终包含默认语言区域。",
           "label": "支持的语言区域"
@@ -2050,6 +2056,12 @@
         "tax_provider": {
           "help": "用于计算该市场订单税费的引擎。",
           "label": "税费计算引擎"
+        },
+        "withdrawal_period_days": {
+          "help": "送达后客户可撤回购买的天数。欧盟法律要求至少 14 天。如果客户在此市场没有该权利，请留空。",
+          "label": "撤回期",
+          "placeholder": "无",
+          "suffix": "天"
         }
       },
       "match_policy": {

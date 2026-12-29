@@ -258,6 +258,12 @@ A delivery method's calculator no longer accepts an amount or a percentage below
 
 A method saved earlier with a negative amount keeps working and is offered as free. Its other settings can still be edited, and its next price has to be zero or more. A custom calculator that inherits from `Spree::ShippingCalculator` gets the same check on its `:money` and `:decimal` preferences, and a custom calculator or rate provider that returns a negative price is offered as free.
 
+### A market's return window and withdrawal period are saved
+
+Before 6.2, setting `preferred_return_window_days` or `preferred_withdrawal_period_days` on a market reported success but stored nothing, so every market used 30 and 14 days. Both are now saved, and `nil` is kept too: no return limit, or no withdrawal period.
+
+Existing markets keep using 30 and 14 days until you set a value. If you set one before the upgrade, set it again, in **Settings → Markets** or with `return_window_days` and `withdrawal_period_days` in the Admin API.
+
 ### Admin API filters need the scope of the records they reach
 
 On the Admin API, a filter or a sort that reaches another kind of record now needs the permission that `expand` needs for it. Filtering gift cards by `q[orders_email_eq]` needs `read_orders`, filtering store credits by `q[customer_email_cont]` needs `read_customers`, and filtering products by a seller's attributes needs `read_sellers`. This covers orders, payments, customers, gift cards, store credits, sellers and payment methods, for API keys and for staff roles alike. A filter by role needs `read_staff`. See [Scopes](/api-reference/admin-api/authentication).

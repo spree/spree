@@ -2044,6 +2044,12 @@
         "name": {
           "placeholder": "例: ヨーロッパ"
         },
+        "return_window_days": {
+          "help": "注文後、顧客が返品または交換を依頼できる日数。空欄にすると無制限になります。",
+          "label": "返品期間",
+          "placeholder": "無制限",
+          "suffix": "日"
+        },
         "supported_locales": {
           "help": "買い物客が切り替えられるほかの言語です。既定の言語は常に含まれます。",
           "label": "対応する言語"
@@ -2055,6 +2061,12 @@
         "tax_provider": {
           "help": "このマーケットの注文の税を計算するエンジンです。",
           "label": "税のエンジン"
+        },
+        "withdrawal_period_days": {
+          "help": "配達後、顧客が購入を撤回できる日数。EU法では14日以上が必要です。このマーケットにその権利がない場合は空欄にします。",
+          "label": "撤回期間",
+          "placeholder": "なし",
+          "suffix": "日"
         }
       },
       "match_policy": {

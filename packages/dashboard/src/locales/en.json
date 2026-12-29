@@ -2044,6 +2044,12 @@
         "name": {
           "placeholder": "e.g. Europe"
         },
+        "return_window_days": {
+          "help": "How many days after ordering customers can ask for a return or an exchange. Leave blank for no limit.",
+          "label": "Return window",
+          "placeholder": "No limit",
+          "suffix": "days"
+        },
         "supported_locales": {
           "help": "Additional languages shoppers can switch to. The default locale is always included.",
           "label": "Supported locales"
@@ -2055,6 +2061,12 @@
         "tax_provider": {
           "help": "Which engine calculates tax for orders in this market.",
           "label": "Tax engine"
+        },
+        "withdrawal_period_days": {
+          "help": "How many days after delivery customers can withdraw from the purchase. EU law requires at least 14. Leave blank if they have no such right in this market.",
+          "label": "Withdrawal period",
+          "placeholder": "None",
+          "suffix": "days"
         }
       },
       "match_policy": {

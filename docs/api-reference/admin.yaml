@@ -29263,6 +29263,8 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_provider:
+                  return_window_days: 30
+                  withdrawal_period_days: 14
                   business_entity_id:
                 - id: mkt_gbHJdmfrXB
                   name: EU
@@ -29277,6 +29279,8 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_provider:
+                  return_window_days: 30
+                  withdrawal_period_days: 14
                   business_entity_id:
                 meta:
                   page: 1
@@ -29375,6 +29379,8 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 tax_provider:
+                return_window_days: 60
+                withdrawal_period_days: 14
                 business_entity_id:
               schema:
                 "$ref": "#/components/schemas/Market"
@@ -29479,6 +29485,8 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 tax_provider:
+                return_window_days: 30
+                withdrawal_period_days: 14
                 business_entity_id:
               schema:
                 "$ref": "#/components/schemas/Market"
@@ -29563,6 +29571,8 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 tax_provider:
+                return_window_days: 30
+                withdrawal_period_days: 14
                 business_entity_id:
               schema:
                 "$ref": "#/components/schemas/Market"
@@ -33354,6 +33364,8 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_provider:
+                  return_window_days: 30
+                  withdrawal_period_days: 14
                   business_entity_id:
                 agent_user_agent:
                 agent_profile_url:
@@ -37257,6 +37269,8 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_provider:
+                  return_window_days: 30
+                  withdrawal_period_days: 14
                   business_entity_id:
                 external_references: {}
                 agent_name:
@@ -38741,6 +38755,8 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_provider:
+                  return_window_days: 30
+                  withdrawal_period_days: 14
                   business_entity_id:
                 external_references: {}
                 agent_name:
@@ -39116,6 +39132,8 @@ paths:
                     created_at: '2026-01-15T12:00:00.000Z'
                     updated_at: '2026-01-15T12:00:00.000Z'
                     tax_provider:
+                    return_window_days: 30
+                    withdrawal_period_days: 14
                     business_entity_id:
                   external_references: {}
                   agent_name:
@@ -39363,6 +39381,8 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_provider:
+                  return_window_days: 30
+                  withdrawal_period_days: 14
                   business_entity_id:
                 external_references: {}
                 agent_name:
@@ -39531,6 +39551,8 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_provider:
+                  return_window_days: 30
+                  withdrawal_period_days: 14
                   business_entity_id:
                 external_references: {}
                 agent_name:
@@ -39689,6 +39711,8 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_provider:
+                  return_window_days: 30
+                  withdrawal_period_days: 14
                   business_entity_id:
                 external_references: {}
                 agent_name:
@@ -39906,6 +39930,8 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_provider:
+                  return_window_days: 30
+                  withdrawal_period_days: 14
                   business_entity_id:
                 external_references: {}
                 agent_name:
@@ -40096,6 +40122,8 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_provider:
+                  return_window_days: 30
+                  withdrawal_period_days: 14
                   business_entity_id:
                 external_references: {}
                 agent_name:
@@ -40247,6 +40275,8 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_provider:
+                  return_window_days: 30
+                  withdrawal_period_days: 14
                   business_entity_id:
                 external_references: {}
                 agent_name:
@@ -40392,6 +40422,8 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_provider:
+                  return_window_days: 30
+                  withdrawal_period_days: 14
                   business_entity_id:
                 external_references: {}
                 agent_name:
@@ -40542,6 +40574,8 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_provider:
+                  return_window_days: 30
+                  withdrawal_period_days: 14
                   business_entity_id:
                 external_references: {}
                 agent_name:
@@ -84001,6 +84035,12 @@ components:
           nullable: true
           description: 'Tax provider; null uses the store default. Built-in: internal.
             Provider gems register more.'
+        return_window_days:
+          type: number
+          nullable: true
+        withdrawal_period_days:
+          type: number
+          nullable: true
         business_entity_id:
           type: string
           nullable: true
@@ -84016,6 +84056,8 @@ components:
       - created_at
       - updated_at
       - tax_provider
+      - return_window_days
+      - withdrawal_period_days
       - business_entity_id
       x-typelizer: true
     Media:
@@ -86688,6 +86730,7 @@ components:
       - source_type
       - source_id
       - source
+      - external_references
       - metadata
       - avs_response
       - cvv_response_code
@@ -103026,6 +103069,20 @@ components:
           description: The company that sells in this market, printed on its invoices.
             Null uses the store's default business entity.
           nullable: true
+        return_window_days:
+          type: integer
+          description: How many days after ordering a customer can open a return or
+            an exchange, 30 unless set. Null means no limit. Staff can open one at
+            any time.
+          example: 30
+          nullable: true
+        withdrawal_period_days:
+          type: integer
+          description: How many days after delivery a customer can withdraw from the
+            purchase, 14 unless set, the minimum in the EU. Null means the market
+            grants no such right.
+          example: 14
+          nullable: true
         default:
           type: boolean
           description: Setting true demotes the previous default market of the store.
@@ -103087,6 +103144,20 @@ components:
           type: string
           description: The company that sells in this market, printed on its invoices.
             Null uses the store's default business entity.
+          nullable: true
+        return_window_days:
+          type: integer
+          description: How many days after ordering a customer can open a return or
+            an exchange, 30 unless set. Null means no limit. Staff can open one at
+            any time.
+          example: 30
+          nullable: true
+        withdrawal_period_days:
+          type: integer
+          description: How many days after delivery a customer can withdraw from the
+            purchase, 14 unless set, the minimum in the EU. Null means the market
+            grants no such right.
+          example: 14
           nullable: true
         default:
           type: boolean

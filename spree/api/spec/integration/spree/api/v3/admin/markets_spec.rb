@@ -86,6 +86,8 @@ RSpec.describe 'Admin Markets API', type: :request, swagger_doc: 'api-reference/
             default_locale: 'fr',
             supported_locales: ['fr', 'en'],
             tax_inclusive: true,
+            return_window_days: 60,
+            withdrawal_period_days: 14,
             country_codes: [other_country.iso]
           }
         end
@@ -97,6 +99,8 @@ RSpec.describe 'Admin Markets API', type: :request, swagger_doc: 'api-reference/
           expect(data['name']).to eq('France only')
           expect(data['currency']).to eq('EUR')
           expect(data['tax_inclusive']).to be true
+          expect(data['return_window_days']).to eq(60)
+          expect(data['withdrawal_period_days']).to eq(14)
           expect(data['supported_locales']).to match_array(%w[en fr])
           expect(data['country_codes']).to eq(['FR'])
         end

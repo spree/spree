@@ -2044,6 +2044,12 @@
         "name": {
           "placeholder": "bijv. Europa"
         },
+        "return_window_days": {
+          "help": "Hoeveel dagen na de bestelling klanten om een retour of omruiling kunnen vragen. Laat leeg voor geen limiet.",
+          "label": "Retourtermijn",
+          "placeholder": "Geen limiet",
+          "suffix": "dagen"
+        },
         "supported_locales": {
           "help": "Extra talen waarnaar shoppers kunnen overschakelen. De standaardtaal is altijd inbegrepen.",
           "label": "Ondersteunde talen"
@@ -2055,6 +2061,12 @@
         "tax_provider": {
           "help": "Welke engine de belasting berekent voor bestellingen in deze markt.",
           "label": "Belastingengine"
+        },
+        "withdrawal_period_days": {
+          "help": "Hoeveel dagen na levering klanten de aankoop kunnen herroepen. EU-recht vereist minstens 14. Laat leeg als ze dat recht in deze markt niet hebben.",
+          "label": "Herroepingstermijn",
+          "placeholder": "Geen",
+          "suffix": "dagen"
         }
       },
       "match_policy": {

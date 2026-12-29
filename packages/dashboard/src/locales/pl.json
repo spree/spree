@@ -2062,6 +2062,12 @@
         "name": {
           "placeholder": "np. Europa"
         },
+        "return_window_days": {
+          "help": "Ile dni po złożeniu zamówienia klienci mogą poprosić o zwrot lub wymianę. Pozostaw puste, aby nie ustawiać limitu.",
+          "label": "Czas na zwrot",
+          "placeholder": "Bez limitu",
+          "suffix": "dni"
+        },
         "supported_locales": {
           "help": "Dodatkowe języki, na które kupujący mogą się przełączyć. Domyślne ustawienia regionalne są zawsze uwzględnione.",
           "label": "Obsługiwane ustawienia regionalne"
@@ -2073,6 +2079,12 @@
         "tax_provider": {
           "help": "Co nalicza podatek dla zamówień na tym rynku.",
           "label": "Mechanizm podatkowy"
+        },
+        "withdrawal_period_days": {
+          "help": "Ile dni po dostawie klienci mogą odstąpić od umowy. Prawo UE wymaga co najmniej 14. Pozostaw puste, jeśli na tym rynku nie mają takiego prawa.",
+          "label": "Czas na odstąpienie od umowy",
+          "placeholder": "Brak",
+          "suffix": "dni"
         }
       },
       "match_policy": {
