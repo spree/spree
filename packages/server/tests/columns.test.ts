@@ -103,7 +103,10 @@ describe('typeName', () => {
     const { provider } = getColumns(sellerPayouts)
 
     expect(type.mapFromDriverValue('MyShop::Payments::Gateway')).toBe('my_shop/payments')
+    expect(type.mapFromDriverValue('SpreeMyShop::Payments::Gateway')).toBe('my_shop/payments')
+    expect(type.mapToDriverValue('my_shop/payments')).toBe('SpreeMyShop::Payments::Gateway')
     expect(type.mapFromDriverValue('Spree::Acme::Gateway')).toBe('acme')
+    expect(type.mapFromDriverValue('Spree::SpreeStripe::Gateway')).toBe('stripe')
     expect(provider.mapFromDriverValue('MyShop::Payments::PayoutProvider')).toBe('payments')
   })
 

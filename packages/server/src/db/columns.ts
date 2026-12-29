@@ -90,7 +90,7 @@ export interface RubyClasses<Name extends string> {
 }
 
 const camelize = (name: string) =>
-  name.replace(/(?:^|_)([a-z0-9])/g, (_, char) => char.toUpperCase())
+  name.replace(/(?:^|_|(?<=\/))([a-z0-9])/g, (_, char) => char.toUpperCase()).replaceAll('/', '::')
 
 const underscore = (name: string) =>
   name.replace(/([A-Z]+)(?=[A-Z][a-z])|([a-z\d])(?=[A-Z])/g, '$1$2_').toLowerCase()
@@ -128,7 +128,7 @@ export function typeName<Name extends string>(
     const modules = className.split('::')
     const leaf = modules.pop() ?? ''
     const path = fullPath ? modules.join('/') : (modules.at(-1) ?? '')
-    const provider = leaf === family && path.replace(/^Spree\/?/, '')
+    const provider = leaf === family && path.replace(/^(Spree\/)?(Spree)?/, '')
     return toName.get(className) ?? underscore(provider || leaf)
   }
 
