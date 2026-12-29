@@ -131,10 +131,10 @@ Associating a size guide with products takes four pieces: a column on the produc
       </Tab>
     </Tabs>
 
-    Rails writes the reference as required, with a foreign key to a `size_guides` table. Spree's tables carry the `spree_` prefix, and existing products have no size guide, so change the line to an optional reference without a database foreign key, as Spree's own migrations do:
+    Rails writes the reference as required, with a foreign key to a `size_guides` table. Spree's tables carry the `spree_` prefix, and existing products have no size guide, so change the line to an optional reference that points at `spree_size_guides`. `on_delete: :nullify` makes the database clear the reference when a size guide is deleted:
 
     ```ruby server/db/migrate/XXXXXXXXXXXXXX_add_size_guide_to_spree_products.rb
-    add_reference :spree_products, :size_guide, foreign_key: false
+    add_reference :spree_products, :size_guide, foreign_key: { to_table: :spree_size_guides, on_delete: :nullify }
     ```
 
     Then run the migration with `spree migrate`, or `bin/rails db:migrate` without the CLI.
@@ -146,7 +146,7 @@ Associating a size guide with products takes four pieces: a column on the produc
     has_many :products, class_name: 'Spree::Product', dependent: :nullify
     ```
 
-    `dependent: :nullify` clears the reference when a size guide is deleted, rather than deleting the products that used it.
+    `dependent: :nullify` does the same in Rails: deleting a size guide clears the reference and keeps the products that used it.
 
     The product side goes in a concern that Spree includes in `Spree::Product`, a [model extension](#extending-a-spree-model):
 

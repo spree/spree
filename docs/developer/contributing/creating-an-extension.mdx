@@ -51,8 +51,8 @@ Create the migration in `db/migrate/`:
 class CreateSpreeReviews < ActiveRecord::Migration[8.1]
   def change
     create_table :spree_reviews do |t|
-      t.references :store, null: false, index: true, foreign_key: false
-      t.references :product, null: false, index: true, foreign_key: false
+      t.references :store, null: false, foreign_key: { to_table: :spree_stores, on_delete: :cascade }
+      t.references :product, null: false, foreign_key: { to_table: :spree_products, on_delete: :cascade }
       t.integer :rating, null: false
       t.text :body
       t.boolean :approved, null: false, default: false
@@ -88,7 +88,9 @@ A few Spree conventions are at work here:
 
 - **Reviews belong to a store.** `Spree::SingleStoreResource` fills in the store for new records, and the API only returns the current store's reviews. Commerce data is always per store.
 - **Prefixed IDs.** `has_prefix_id` gives every review an ID like `review_k5nR8xLq` in API responses. Integer database IDs are never exposed.
-- **No foreign key constraints** on business tables, and `class_name` on every association.
+- **Foreign keys say what happens on delete.** Use `on_delete: :cascade` for a row that means nothing without the record it points at, and `on_delete: :nullify` for an optional link. Without `on_delete`, the database refuses to delete a product that has a review, so your extension would block the merchant. The database removes the rows without running callbacks or publishing events.
+- **Some references have no foreign key.** The database cannot check a polymorphic reference. A reference to a customer or an admin user takes `foreign_key: false`, because an application can use its own tables for both.
+- **`class_name` on every association.**
 - **Lifecycle events.** `publishes_lifecycle_events` makes the model emit `review.created`, `review.updated` and `review.deleted`, which subscribers and [webhooks](/developer/core-concepts/webhooks) can react to.
 
 ## Expose it through the API
