@@ -2841,6 +2841,10 @@
             "types_and_values": "Optionstypen und Werte"
           }
         },
+        "company_registration": {
+          "label": "Unternehmensregistrierung",
+          "help": "Angemeldete Kunden können in Ihrem Shop ein Unternehmen registrieren. Sie können Unternehmen weiterhin selbst anlegen, und Unternehmen können weiterhin Personen einladen."
+        },
         "auto_approve_companies": {
           "label": "Neue Unternehmen automatisch freigeben",
           "help": "Wenn eingeschaltet, ist ein Unternehmen, das ein Kunde in Ihrem Shop registriert, sofort aktiv. Wenn ausgeschaltet, wartet es auf Ihre Freigabe."

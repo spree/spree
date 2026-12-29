@@ -506,6 +506,7 @@ vi:
     company_member_tree_changed: Công ty đã được di chuyển trong khi thay đổi này được lưu. Hãy thử lại.
     company_registration:
       already_registered: Bạn đã đăng ký một công ty tại cửa hàng này
+      disabled: Cửa hàng này không nhận đăng ký công ty
       invalid_registration: Câu trả lời đăng ký chỉ được có tối đa %{count} trường, gồm văn bản không quá %{length} ký tự, số hoặc giá trị có/không
     company_role_cannot_be_deleted: Vai trò này vẫn được gán cho thành viên hoặc lời mời nên không thể xóa
     company_role_name_cannot_be_changed: không thể thay đổi đối với vai trò Quản trị và Người mua mà công ty nào cũng có

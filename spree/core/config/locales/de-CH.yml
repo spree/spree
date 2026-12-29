@@ -194,6 +194,7 @@ de-CH:
     company_member_tree_changed: Das Unternehmen wurde verschoben, während diese Änderung gespeichert wurde. Versuchen Sie es erneut.
     company_registration:
       already_registered: Sie haben in diesem Shop bereits ein Unternehmen registriert
+      disabled: Dieser Shop nimmt keine Unternehmensregistrierungen an
       invalid_registration: Registrierungsantworten dürfen höchstens %{count} Felder mit Text bis zu %{length} Zeichen, Zahlen oder Ja/Nein-Werten enthalten
     company_role_cannot_be_deleted: Diese Rolle wird noch von Mitgliedern oder Einladungen verwendet und kann nicht gelöscht werden
     company_role_name_cannot_be_changed: kann bei den Rollen Admin und Käufer, die jedes Unternehmen hat, nicht geändert werden

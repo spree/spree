@@ -480,6 +480,7 @@ ku:
     company_member_tree_changed: Dema ku ev guhertin dihat tomarkirin şîrket hat veguhastin. Dîsa biceribînin.
     company_registration:
       already_registered: We berê pargîdaniyek li vê firoşgehê tomar kiriye
+      disabled: Ev firoşgeh tomarkirina pargîdaniyan qebûl nake
       invalid_registration: Bersivên tomarkirinê divê herî zêde %{count} qad bin, bi nivîsa heta %{length} tîpan, hejmar an nirxên erê/na
     company_role_cannot_be_deleted: Ev rol hîn jî ji aliyê endam an vexwendinan ve tê bikaranîn û nayê jêbirin
     company_role_name_cannot_be_changed: ji bo rolên Rêveber û Kiryar ên ku her şîrket hene nayê guhertin

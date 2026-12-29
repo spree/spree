@@ -480,6 +480,7 @@ fi:
     company_member_tree_changed: Yritys siirrettiin, kun tätä muutosta tallennettiin. Yritä uudelleen.
     company_registration:
       already_registered: Olet jo rekisteröinyt yrityksen tähän kauppaan
+      disabled: Tämä kauppa ei ota vastaan yritysrekisteröintejä
       invalid_registration: Rekisteröintivastauksissa saa olla enintään %{count} kenttää, joissa on enintään %{length} merkin teksti, luku tai kyllä/ei-arvo
     company_role_cannot_be_deleted: Tämä rooli on yhä jäsenillä tai kutsuissa, eikä sitä voi poistaa
     company_role_name_cannot_be_changed: ei voi muuttaa Ylläpitäjä- ja Ostaja-rooleissa, jotka ovat jokaisella yrityksellä

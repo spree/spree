@@ -2841,6 +2841,10 @@
             "types_and_values": "Option types and values"
           }
         },
+        "company_registration": {
+          "label": "Company registration",
+          "help": "Lets signed-in customers register a company on your storefront. You can still add companies yourself, and companies can still invite people."
+        },
         "auto_approve_companies": {
           "label": "Approve new companies automatically",
           "help": "When on, a company a customer registers on your storefront is active right away. When off, it waits for you to approve it."

@@ -367,6 +367,7 @@ sl-SI:
     company_member_tree_changed: Podjetje je bilo med shranjevanjem te spremembe premaknjeno. Poskusite znova.
     company_registration:
       already_registered: V tej trgovini ste že registrirali podjetje
+      disabled: Ta trgovina ne sprejema registracij podjetij
       invalid_registration: Odgovori ob registraciji imajo lahko največ %{count} polj z besedilom do %{length} znakov, številkami ali vrednostmi da/ne
     company_role_cannot_be_deleted: To vlogo še vedno imajo člani ali povabila, zato je ni mogoče izbrisati
     company_role_name_cannot_be_changed: ni mogoče spremeniti pri vlogah Skrbnik in Kupec, ki ju ima vsako podjetje

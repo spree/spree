@@ -6,6 +6,8 @@ RSpec.describe Spree::Companies::Register do
   let(:store) { @default_store }
   let(:customer) { create_customer(email: 'founder@example.com') }
 
+  before { stub_store_preferences(company_registration: true) }
+
   def register(**arguments)
     described_class.call(store: store, customer: customer, name: 'Acme Trading', **arguments)
   end
@@ -22,6 +24,16 @@ RSpec.describe Spree::Companies::Register do
     expect(company.memberships.sole).to have_attributes(customer: customer, role: company.admin_role)
     expect(company.registered_by).to eq(customer)
     expect(company).to be_pending
+  end
+
+  it 'refuses when the store does not let customers register companies' do
+    stub_store_preferences(company_registration: false)
+
+    result = register
+
+    expect(result).to be_failure
+    expect(result.error.value.of_kind?(:base, :company_registration_disabled)).to be(true)
+    expect(store.companies.where(name: 'Acme Trading')).to be_empty
   end
 
   it 'activates the company at once when the store approves companies automatically' do

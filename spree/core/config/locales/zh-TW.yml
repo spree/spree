@@ -517,6 +517,7 @@ zh-TW:
     company_member_tree_changed: 儲存此變更時公司已被移動。請再試一次。
     company_registration:
       already_registered: 您已在本商店註冊過公司
+      disabled: 本商店不接受公司註冊
       invalid_registration: 註冊回答最多 %{count} 個欄位，內容可為不超過 %{length} 個字元的文字、數字或是/否值
     company_role_cannot_be_deleted: 仍有成員或邀請使用該角色，無法刪除
     company_role_name_cannot_be_changed: 無法變更，因為管理員和採購員是每個公司都有的角色

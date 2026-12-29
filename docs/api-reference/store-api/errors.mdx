@@ -73,6 +73,12 @@ Validation errors include an additional `details` field with per-field error mes
 | `record_not_found` | 404 | Resource doesn't exist or isn't accessible in the current store |
 | `resource_invalid` | 422 | Resource couldn't be saved |
 
+### Company Registration Errors
+
+| Code | Status | Description |
+|------|--------|-------------|
+| `company_registration_disabled` | 403 | The store does not let customers register companies. Read `company_registration` from `GET /api/v3/store/store` before showing the form. |
+
 ### Company Invitation Errors
 
 | Code | Status | Description |

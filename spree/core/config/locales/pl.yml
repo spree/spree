@@ -518,6 +518,7 @@ pl:
     company_member_tree_changed: Firma została przeniesiona podczas zapisywania tej zmiany. Spróbuj ponownie.
     company_registration:
       already_registered: Masz już zarejestrowaną firmę w tym sklepie
+      disabled: Ten sklep nie przyjmuje rejestracji firm
       invalid_registration: Odpowiedzi rejestracyjne mogą mieć najwyżej %{count} pól z tekstem do %{length} znaków, liczbami lub wartościami tak/nie
     company_role_cannot_be_deleted: Ta rola jest nadal przypisana do członków lub zaproszeń i nie można jej usunąć
     company_role_name_cannot_be_changed: nie może zostać zmieniona w rolach Administrator i Kupujący, które ma każda firma

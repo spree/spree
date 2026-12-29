@@ -60452,6 +60452,7 @@ paths:
                 customer_support_email: support@example.com
                 logo_url:
                 storefront_url:
+                company_registration: false
                 metadata: {}
                 code: spree_1
                 default_currency: USD
@@ -60838,6 +60839,7 @@ paths:
                 customer_support_email: support@example.com
                 logo_url:
                 storefront_url:
+                company_registration: false
                 metadata: {}
                 code: spree_1
                 default_currency: USD
@@ -92571,6 +92573,9 @@ components:
           nullable: true
           description: Where shoppers buy from this store, as the merchant set it.
             Null when it is not set.
+        company_registration:
+          type: boolean
+          description: Whether customers can register a company with this store.
         custom_fields:
           type: array
           items:
@@ -94355,6 +94360,7 @@ components:
       - customer_support_email
       - logo_url
       - storefront_url
+      - company_registration
       - metadata
       - code
       - default_currency
@@ -106910,6 +106916,11 @@ components:
           type: boolean
           description: The store-wide default for guest checkout. Channels fall back
             to it.
+        company_registration:
+          type: boolean
+          description: Whether customers can register a company on the storefront.
+            Off by default. Companies staff create and company invitations work either
+            way.
         auto_approve_companies:
           type: boolean
           description: Whether a company a customer registers is active right away.

@@ -501,7 +501,7 @@ Channels decide *where* a buyer is shopping. A wholesale channel is an ordinary 
 | `public` | Yes | Yes | An open storefront, which is the default |
 | `prices_hidden` | Yes | No, prices come back `null` | A trade catalog you want found by search engines, with pricing only after sign-in |
 | `login_required` | No, reads return `401` | No | A closed wholesale portal |
-| `company_required` | Yes | No, and neither do signed-in customers without an active company | A trade store with a visible range, where only company members see prices and order. Customers can [register a company](/developer/core-concepts/companies#registering-a-company) themselves, and you can [approve each one first](/developer/core-concepts/companies#company-status-and-approval) |
+| `company_required` | Yes | No, and neither do signed-in customers without an active company | A trade store with a visible range, where only company members see prices and order. You can let customers [register a company](/developer/core-concepts/companies#registering-a-company) themselves, and [approve each one first](/developer/core-concepts/companies#company-status-and-approval) |
 
 The gate is enforced by the Store API, not by the storefront, so a storefront app cannot loosen it. Signed-in customers are gated only by `company_required`. A companion setting, guest checkout, decides whether an order can be placed without an account.
 

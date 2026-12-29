@@ -212,6 +212,8 @@ RSpec.describe Spree::Api::V3::Store::CompaniesController, type: :controller do
   end
 
   describe 'POST #create' do
+    before { stub_store_preferences(store, company_registration: true) }
+
     it 'registers a root company with the caller as its Admin' do
       post :create, params: { name: 'Nowak Tools' }, as: :json
 
@@ -224,6 +226,17 @@ RSpec.describe Spree::Api::V3::Store::CompaniesController, type: :controller do
       expect(founded.kind).to eq('company')
       expect(founded.parent_id).to be_nil
       expect(founded.memberships.map(&:customer)).to eq([user])
+    end
+
+    it 'answers with a code of its own when the store does not take registrations' do
+      stub_store_preferences(store, company_registration: false)
+
+      post :create, params: { name: 'Nowak Tools' }, as: :json
+
+      expect(response).to have_http_status(:forbidden)
+      expect(json_response['error']).to eq(
+        'code' => 'company_registration_disabled', 'message' => 'This store does not accept company registrations'
+      )
     end
 
     it 'stores the free-form registration answers under metadata' do
