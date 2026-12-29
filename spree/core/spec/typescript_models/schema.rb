@@ -131,8 +131,14 @@ module TypescriptModels
 
     def indexes(model)
       model.connection.indexes(model.table_name).
-        map { |index| { columns: Array(index.columns), unique: index.unique } }.
+        map { |index| { columns: Array(index.columns), unique: index.unique, where: plain_condition(index.where) }.compact }.
         sort_by { |index| index[:columns].join(',') }
+    end
+
+    # Each database writes the condition of an index in its own way:
+    # `((status)::text = 'open'::text)` is `status = 'open'`.
+    def plain_condition(sql)
+      sql&.gsub(/::(character varying|\w+)|[()"]/, '')&.downcase
     end
 
     # The constraints the database enforces, not every column that holds an id.

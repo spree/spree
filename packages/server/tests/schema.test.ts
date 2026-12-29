@@ -1,6 +1,6 @@
 import { ID_PREFIXES } from '@spree/core'
-import { type Column, getTableName, is, type Relation, Table } from 'drizzle-orm'
-import { getTableConfig } from 'drizzle-orm/pg-core'
+import { type Column, getTableName, is, type Relation, type SQL, Table } from 'drizzle-orm'
+import { getTableConfig, PgDialect } from 'drizzle-orm/pg-core'
 import { describe, expect, it } from 'vitest'
 import { polymorphicPrefixes } from '../src/db/columns'
 import { relations } from '../src/db/relations'
@@ -31,6 +31,13 @@ const SQL_TYPES: Record<string, string> = {
   timestamp: 'datetime',
   jsonb: 'json',
 }
+
+/** The condition of an index as the facts write it: `deleted_at is null`. */
+const plainCondition = (condition: SQL) =>
+  new PgDialect()
+    .sqlToQuery(condition.inlineParams())
+    .sql.replace(/"\w+"\.|[()"]/g, '')
+    .toLowerCase()
 
 /** What a foreign key does on a delete or an update; Rails has no name for the default. */
 const railsAction = (action = 'no action') =>
@@ -176,6 +183,7 @@ describe.each(Object.entries(railsTables))('%s', (tableName, facts) => {
     const inModel = getTableConfig(table).indexes.map(({ config }) => ({
       columns: config.columns.map((column) => (column as Column).name),
       unique: config.unique ?? false,
+      where: config.where && plainCondition(config.where),
     }))
     const inRails = facts.indexes.filter(({ columns }) =>
       columns.every((column) => !(column in columnsLeftOut)),

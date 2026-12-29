@@ -3264,7 +3264,8 @@
         "columns": [
           "market_availability"
         ],
-        "unique": false
+        "unique": false,
+        "where": "market_availability is not null"
       },
       {
         "columns": [

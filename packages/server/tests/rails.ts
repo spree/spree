@@ -33,7 +33,8 @@ export interface RailsTable {
   model: string
   id_prefix: string | null
   columns: RailsColumn[]
-  indexes: { columns: string[]; unique: boolean }[]
+  /** `where` is the condition of an index that covers only some rows. */
+  indexes: { columns: string[]; unique: boolean; where?: string }[]
   /** The constraints the database enforces; most ids have none. */
   foreign_keys: {
     columns: string[]
