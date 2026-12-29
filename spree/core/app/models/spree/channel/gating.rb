@@ -1,8 +1,7 @@
 module Spree
   class Channel
-    # Storefront access gating for a channel. Decides what an anonymous
-    # (not-logged-in) visitor may see and whether an order may be placed
-    # without an account. Both controls fall back to the owning Store when the
+    # Storefront access gating for a channel. Decides what a visitor may
+    # see and whether an order may be placed without an account. Both controls fall back to the owning Store when the
     # channel preference is unset, mirroring +OrderRouting::HasStrategyPreference+.
     module Gating
       extend ActiveSupport::Concern

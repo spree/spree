@@ -79,8 +79,8 @@ module Spree
         return false if key.to_s.length > MAX_REGISTRATION_KEY_LENGTH
 
         case value
-        when String then value.length <= MAX_REGISTRATION_VALUE_LENGTH
-        when Numeric, true, false, nil then true
+        when String, Numeric then value.to_s.length <= MAX_REGISTRATION_VALUE_LENGTH
+        when true, false, nil then true
         else false
         end
       end

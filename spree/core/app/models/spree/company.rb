@@ -166,12 +166,17 @@ module Spree
       # Counting keys inherited from a membership higher up: a member who may
       # not buy browses and buys as an individual. A customer holds a handful
       # of memberships at most, so the keys are read in Ruby, where write
-      # implies read.
-      Spree::CompanyMembership.
-        eager_load(:company).
-        where(customer_id: customer.id, table_name => { store_id: store.id }).
-        map(&:company).uniq.
-        select { |company| company.purchasable_by?(customer) }
+      # implies read, and from one load, as every priced request on a
+      # +company_required+ channel asks this.
+      memberships = Spree::CompanyMembership.
+                    eager_load(:company, :role).
+                    where(customer_id: customer.id, table_name => { store_id: store.id }).to_a
+      buying_node_ids = memberships.select { |membership| membership.granted_keys.include?(BUY_KEY) }.map(&:company_id)
+      return [] if buying_node_ids.empty?
+
+      memberships.map(&:company).uniq.select do |company|
+        company.id.in?(buying_node_ids) || company.ancestors.any? { |node| node.id.in?(buying_node_ids) }
+      end
     end
 
     # @return [Array<Spree::Company>] parent chain, nearest first (leaf → root)

@@ -120,6 +120,21 @@ module Spree
         !company_active?
       end
 
+      # Why a signed-in buyer's sale is refused on a +company_required+
+      # channel. Two remedies, two codes: a buyer who may buy for an active
+      # company (the same test that shows them prices) only has to say which
+      # one the order is for, while everyone else has to register or join
+      # one, or wait for activation. A guest's remedy is signing in, so they
+      # get no code here.
+      #
+      # @return [String, nil] a checkout requirement code, nil when nothing is missing
+      def company_requirement_code
+        return if customer.nil? || !company_activation_missing?
+
+        access_code = Spree.company_activation_policy.pricing_access_code(user: customer, store: store)
+        access_code.nil? ? 'company_selection_required' : 'company_activation_required'
+      end
+
       private
 
       def company_id_changing?

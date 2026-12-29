@@ -84,6 +84,21 @@ RSpec.describe 'Store API rate limits by buyer IP', type: :request do
       expect(response).to have_http_status(:too_many_requests)
     end
 
+    it 'limits company registration per buyer, and caps it across every buyer address' do
+      headers = { 'X-Spree-Api-Key' => key.token, 'X-Spree-Buyer-IP' => '203.0.113.7', 'Authorization' => "Bearer #{jwt_token}" }
+      register = lambda do |buyer_ip|
+        post '/api/v3/store/companies', params: { name: '' }, headers: headers.merge('X-Spree-Buyer-IP' => buyer_ip), as: :json
+        response
+      end
+
+      Spree::Api::Config[:rate_limit_register].times { expect(register.call('203.0.113.7')).to have_http_status(:unprocessable_content) }
+      expect(register.call('203.0.113.7')).to have_http_status(:too_many_requests)
+      expect(register.call('198.51.100.1')).to have_http_status(:unprocessable_content)
+
+      counters["rate-limit:spree/api/v3/store/companies:register-server-key:#{key.id}"] = Spree::Api::Config[:rate_limit_per_key]
+      expect(register.call('198.51.100.2')).to have_http_status(:too_many_requests)
+    end
+
     it 'reports the password reset limit, not the general one, when it is reached' do
       headers = { 'X-Spree-Api-Key' => key.token, 'X-Spree-Buyer-IP' => '198.51.100.1' }
       (Spree::Api::Config[:rate_limit_password_reset] + 1).times do

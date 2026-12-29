@@ -118,6 +118,16 @@ RSpec.shared_examples 'a company host' do
     end
   end
 
+  describe '#company_requirement_code' do
+    it 'is nil for a guest, whose remedy is signing in' do
+      company_channel = Spree::Channel.create!(name: 'Trade', code: 'trade', store: store, preferred_storefront_access: 'company_required')
+      record.update!(channel: company_channel)
+      record.customer = nil
+
+      expect(record.company_requirement_code).to be_nil
+    end
+  end
+
   describe '#company_legal_entity' do
     it 'reads through the resolved node to its legal entity' do
       division = Spree::Company.create!(name: 'Acme Corp 5', store: store, kind: 'division', parent: company)

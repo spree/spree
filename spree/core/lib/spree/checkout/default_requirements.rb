@@ -62,29 +62,17 @@ module Spree
       def completion_requirements
         errors = stock_errors + quantity_rule_errors + assortment_errors + payment_rule_errors
         errors << req('address', 'email', I18n.t('spree.guest_checkout_not_allowed'), code: 'guest_checkout_not_allowed') if @cart.guest_checkout_disallowed?
-        errors << company_requirement if company_requirement_unmet?
-        errors
+        errors << company_requirement
+        errors.compact
       end
 
-      # Signed-in buyers only: a guest's remedy is signing in, which
-      # guest_checkout_not_allowed already says. A buyer who lost the company
-      # their cart names is told so by company_unavailable.
-      def company_requirement_unmet?
-        return false if @cart.customer.nil? || keyed_in_by_staff? || @cart.company_standing_lost?
-
-        @cart.company_activation_missing?
-      end
-
-      # Two remedies, two codes: a buyer who may buy for an active company
-      # (the same test that shows them prices) only has to say which one the
-      # order is for, while everyone else has to register or join one, or
-      # wait for activation.
+      # A buyer who lost the company their cart names is told so by
+      # company_unavailable.
       def company_requirement
-        access_code = Spree.company_activation_policy.
-                      pricing_access_code(user: @cart.customer, store: @cart.store)
-        code = access_code.nil? ? 'company_selection_required' : 'company_activation_required'
+        return if keyed_in_by_staff? || @cart.company_standing_lost?
 
-        req('address', 'company', I18n.t("spree.checkout_requirements.#{code}"), code: code)
+        code = @cart.company_requirement_code
+        req('address', 'company', I18n.t("spree.checkout_requirements.#{code}"), code: code) if code
       end
 
       # Re-checked at completion because an agreement can change between the

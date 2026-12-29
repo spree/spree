@@ -37,7 +37,8 @@ module Spree
                 # Rules apply here too, so a method they exclude cannot be
                 # reached by naming its id.
                 return render_payment_method_unavailable unless payment_method.eligible_for_order?(@cart)
-                return render_company_unavailable if @cart.company_standing_lost?
+                refusal_code = company_refusal_code
+                return render_company_refused(refusal_code) if refusal_code
 
                 @payment_session = payment_method.create_payment_session(
                   order: @cart,
@@ -65,7 +66,9 @@ module Spree
                 # The cart may have changed since the session was created, and
                 # a new amount must still be one the rules allow.
                 return render_payment_method_unavailable unless @payment_session.payment_method.eligible_for_order?(@cart)
-                return render_company_unavailable if @cart.company_standing_lost?
+                refusal_code = company_refusal_code
+                return render_company_refused(refusal_code) if refusal_code
+
                 # Its provider-side payment is in the old currency, and the cart cancels it.
                 return render_currency_changed unless @payment_session.currency.to_s.casecmp?(@cart.currency.to_s)
 
@@ -98,7 +101,8 @@ module Spree
               # already completed answers with its result, and one in flight
               # may already hold the buyer's money. Its status is read after
               # the standing, so a session completed meanwhile is not refused.
-              return render_company_unavailable if @cart.company_standing_lost? && @payment_session.reload.pending?
+              refusal_code = company_refusal_code
+              return render_company_refused(refusal_code) if refusal_code && @payment_session.reload.pending?
 
               result = Spree.payment_session_complete_workflow.call(
                 payment_session: @payment_session.reload,
@@ -142,11 +146,16 @@ module Spree
             end
 
             # Checkout refuses a cart naming a company its buyer has left, and
-            # money taken for one would be stranded on it.
-            def render_company_unavailable
+            # one without an active company on a channel that requires it.
+            # Money taken for either would be stranded on the cart.
+            def company_refusal_code
+              @cart.company_standing_lost? ? 'company_unavailable' : @cart.company_requirement_code
+            end
+
+            def render_company_refused(code)
               render_error(
-                code: 'company_unavailable',
-                message: I18n.t('spree.checkout_requirements.company_unavailable'),
+                code: code,
+                message: I18n.t("spree.checkout_requirements.#{code}"),
                 status: :unprocessable_content
               )
             end

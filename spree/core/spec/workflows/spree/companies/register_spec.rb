@@ -67,6 +67,13 @@ RSpec.describe Spree::Companies::Register do
     expect(customer.company_memberships.count).to eq(0)
   end
 
+  it 'keeps no company when its founder cannot be made a member' do
+    allow_any_instance_of(Spree::CompanyMembership).to receive(:save).and_return(false)
+
+    expect(register).to be_failure
+    expect(store.companies.where(name: 'Acme Trading')).to be_empty
+  end
+
   describe 'registration answers' do
     it 'accepts scalar answers' do
       result = register(registration: { vat_number: 'PL123', employees: 50, exporter: true, fax: nil })
@@ -90,6 +97,10 @@ RSpec.describe Spree::Companies::Register do
 
     it 'refuses an over-long answer' do
       expect(register(registration: { notes: 'a' * (described_class::MAX_REGISTRATION_VALUE_LENGTH + 1) })).to be_failure
+    end
+
+    it 'refuses an over-long number' do
+      expect(register(registration: { employees: 10**described_class::MAX_REGISTRATION_VALUE_LENGTH })).to be_failure
     end
 
     it 'refuses an over-long question' do

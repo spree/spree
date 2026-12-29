@@ -251,6 +251,7 @@ RSpec.describe Spree::Api::V3::Store::OrdersController, type: :controller do
 
       expect(response).to have_http_status(:ok)
       expect(json_response['total']).to be_present
+      expect(json_response['items'].first['price']).to be_present
       expect(json_response['pricing_access']).to be_nil
     end
   end

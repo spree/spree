@@ -7,9 +7,12 @@ module Spree
       #
       # - +login_required+ → 401 on every gated read for unauthenticated requests
       # - +prices_hidden+  → price fields serialized as +null+ for guests
+      # - +company_required+ → price fields serialized as +null+ for guests and
+      #   for customers who may not buy for an active company
       #
       # "Guest" means no authenticated customer (publishable key or guest cart
-      # token without a customer JWT). Logged-in customers are never gated.
+      # token without a customer JWT). Only +company_required+ gates a
+      # logged-in customer.
       module StorefrontGating
         extend ActiveSupport::Concern
 

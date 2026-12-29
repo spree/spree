@@ -79,6 +79,38 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
       expect(json_response['error']['code']).to eq('company_unavailable')
     end
 
+    context 'on a channel that sells to companies only' do
+      let(:create_session) { post :create, params: { cart_id: order.prefixed_id, payment_method_id: payment_method.prefixed_id } }
+
+      before { order.channel.update!(preferred_storefront_access: 'company_required') }
+
+      it 'refuses a buyer without an active company' do
+        expect { create_session }.not_to change(Spree::PaymentSession, :count)
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['code']).to eq('company_activation_required')
+      end
+
+      it 'asks a buyer with several companies to choose one' do
+        ['Acme Corp 4', 'Acme Corp 5'].each do |name|
+          Spree::CompanyMembership.create!(company: Spree::Company.create!(name: name, store: store), customer: user)
+        end
+
+        expect { create_session }.not_to change(Spree::PaymentSession, :count)
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['code']).to eq('company_selection_required')
+      end
+
+      it 'takes payment from a member of an active company' do
+        Spree::CompanyMembership.create!(company: Spree::Company.create!(name: 'Acme Corp 6', store: store), customer: user)
+
+        create_session
+
+        expect(response).to have_http_status(:created)
+      end
+    end
+
     it 'passes external_data to the gateway' do
       post :create, params: {
         cart_id: order.prefixed_id,
@@ -350,6 +382,16 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(json_response['error']['code']).to eq('company_unavailable')
+      expect(payment_session.reload).to be_pending
+    end
+
+    it 'refuses a pending session of a buyer without a company on a channel that sells to companies only' do
+      order.channel.update!(preferred_storefront_access: 'company_required')
+      expect(Spree.payment_session_complete_workflow).not_to receive(:call)
+
+      patch :complete, params: { cart_id: order.prefixed_id, id: payment_session.to_param }
+
+      expect(json_response['error']['code']).to eq('company_activation_required')
       expect(payment_session.reload).to be_pending
     end
 
