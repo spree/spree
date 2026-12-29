@@ -1,6 +1,9 @@
 import { type AnyRelations, type EmptyRelations, getTableName } from 'drizzle-orm'
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres'
 import { Pool, type PoolClient, type PoolConfig } from 'pg'
+import type { customers as spreeCustomers } from '../customers/schema'
+import { replaceClassName } from './class-names'
+import type { CustomersTable, ReplacedCustomers } from './customers-table'
 import { createDecrypt, parseEnvelope } from './encryption'
 import {
   type AnyRelationsPart,
@@ -9,14 +12,24 @@ import {
   type Tables,
 } from './merge-relations'
 import { prefixPolymorphicIds } from './polymorphic-ids'
+import { relationsBetween } from './relations'
+import * as spreeSchema from './schema'
+
+type SpreeCustomers = typeof spreeCustomers
 
 const READ_ONLY = '-c default_transaction_read_only=on'
 
-export interface ReadOnlyDbOptions<Schema extends Tables, Parts extends AnyRelationsPart[]> {
+export interface ReadOnlyDbOptions<
+  Schema extends Tables,
+  Parts extends AnyRelationsPart[],
+  Customers extends CustomersTable = SpreeCustomers,
+> {
   /** The project's own tables. */
   schema?: Schema
   /** The relations a project and its extensions add, each from `defineRelationsPart`. */
   relations?: [...Parts]
+  /** The app's own customers, when it replaced `Spree.customer_class`. */
+  customers?: ReplacedCustomers<Customers>
   /** Connections in the pool; 2 by default. */
   max?: number
 }
@@ -41,7 +54,8 @@ type Reads<Relations extends AnyRelations> = Omit<
 export type ReadOnlyDb<
   Schema extends Tables = EmptyRelations,
   Parts extends AnyRelationsPart[] = [],
-> = Reads<MergedRelations<Schema, Parts>> & { $client: Pool }
+  Customers extends CustomersTable = SpreeCustomers,
+> = Reads<MergedRelations<Schema, Parts, Customers>> & { $client: Pool }
 
 /** The database Rails uses, from the same environment variables. */
 export function connectionConfig(env: NodeJS.ProcessEnv = process.env): PoolConfig {
@@ -123,24 +137,38 @@ function refuseWritable(client: PoolClient, done: (error?: Error) => void): void
 export function createReadOnlyDb<
   Schema extends Tables = EmptyRelations,
   Parts extends AnyRelationsPart[] = [],
+  Customers extends CustomersTable = SpreeCustomers,
 >({
   schema,
   relations,
+  customers,
   max = 2,
-}: ReadOnlyDbOptions<Schema, Parts> = {}): ReadOnlyDb<Schema, Parts> {
+}: ReadOnlyDbOptions<Schema, Parts, Customers> = {}): ReadOnlyDb<Schema, Parts, Customers> {
   const client = new Pool({ ...connectionConfig(), max, verify: refuseWritable })
   // The pool replaces a lost connection; without a listener Node.js would exit.
   client.on('error', ({ message }) => {
     console.warn(`[@spree/server] Lost an idle database connection: ${message}`)
   })
 
-  const db = drizzle({ client, relations: mergeRelations(schema, relations) })
+  const merged = mergeRelations(
+    schema,
+    relations,
+    customers &&
+      relationsBetween({
+        ...spreeSchema,
+        customers: customers.table,
+      } as unknown as typeof spreeSchema),
+  )
+  const db = drizzle({ client, relations: merged })
+  if (customers) {
+    replaceClassName(db as unknown as NodePgDatabase, 'Spree::Customer', customers.className)
+  }
   decryptStrings(db as unknown as NodePgDatabase)
   prefixPolymorphicIds(db as unknown as NodePgDatabase)
 
   const transaction = db.transaction.bind(db)
   db.transaction = (run, config) => transaction(run, { ...config, accessMode: 'read only' })
-  return db as unknown as ReadOnlyDb<Schema, Parts>
+  return db as unknown as ReadOnlyDb<Schema, Parts, Customers>
 }
 
 /**

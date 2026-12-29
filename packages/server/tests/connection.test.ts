@@ -6,6 +6,7 @@ import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 import {
   cartFilters,
   createReadOnlyDb,
+  ID_PREFIXES,
   type OrderId,
   orderFilters,
   prefixedId,
@@ -143,6 +144,27 @@ describe('added tables and relations', () => {
     )
     expect(() => mergeRelations({ products: reviews })).toThrow('already has a table')
     expect(() => mergeRelations({}, [reviewRelations])).toThrow('missing from the schema option')
+  })
+
+  it('refuses a part that was defined without the customers in use', () => {
+    const users = snakeCase.table('users', {
+      id: prefixedId(ID_PREFIXES.customer).primaryKey(),
+      storeId: prefixedId(ID_PREFIXES.store),
+      billAddressId: prefixedId(ID_PREFIXES.address),
+      shipAddressId: prefixedId(ID_PREFIXES.address),
+    })
+    const part = (tables: typeof own) =>
+      defineRelationsPart(tables, (r) => ({
+        reviews: { author: r.one.customers({ from: r.reviews.productId, to: r.customers.id }) },
+      }))
+    const customers = { table: users, className: 'User' }
+    const options = { schema: { reviews }, customers }
+
+    expect(() => createReadOnlyDb({ ...options, relations: [part(own)] })).toThrow(
+      'The relation "reviews.author" was defined with other tables',
+    )
+    const swapped = { ...own, customers: users } as unknown as typeof own
+    expect(() => createReadOnlyDb({ ...options, relations: [part(swapped)] })).not.toThrow()
   })
 
   it('types the merged result, and offers no way to write', () => {

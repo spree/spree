@@ -1,11 +1,13 @@
 import { readFileSync } from 'node:fs'
-import { type Column, defineRelationsPart, eq, getTableName, sql } from 'drizzle-orm'
+import { and, type Column, defineRelationsPart, eq, getTableName, sql } from 'drizzle-orm'
 import { alias, snakeCase, varchar } from 'drizzle-orm/pg-core'
+import { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   cartFilters,
   createReadOnlyDb,
   customFieldValue,
+  ID_PREFIXES,
   notDeleted,
   orderFilters,
   prefixedId,
@@ -373,22 +375,87 @@ it('reaches the deleted target of a polymorphic association', async () => {
   expect(media?.viewableVariant).toBeNull()
 })
 
+/** The database this suite reads, however it was configured. */
+function databaseUrl(): URL {
+  const { DATABASE_URL, DATABASE_HOST, DATABASE_PORT, DATABASE_USERNAME, DATABASE_NAME } =
+    process.env
+  if (DATABASE_URL) return new URL(DATABASE_URL)
+
+  const url = new URL(`postgres://postgres@localhost/${DATABASE_NAME}`)
+  // A parameter, because a host name cannot hold the path of a socket.
+  if (DATABASE_HOST) url.searchParams.set('host', DATABASE_HOST)
+  if (DATABASE_PORT) url.port = DATABASE_PORT
+  if (DATABASE_USERNAME) url.username = DATABASE_USERNAME
+  return url
+}
+
+it('reads the customers of an app that replaced the customer class', async () => {
+  const customer = expected.records.find(({ table }) => table === 'spree_customers')
+  const id = customer?.attributes.id as `cust_${string}`
+  // The app's class and column names differ from Spree's.
+  const writer = new Client(databaseUrl().toString())
+  await writer.connect()
+  await writer.query(`
+    create table legacy_users as select id as user_no, store_id, email as email_address,
+      bill_address_id, ship_address_id, 'gold'::varchar as loyalty_tier from spree_customers;
+    create temporary table copied as select * from spree_addresses
+      where owner_type = 'Spree::Customer' and deleted_at is null;
+    update copied set id = id + 1000000, owner_type = 'User', city = 'Legacy';
+    insert into spree_addresses select * from copied;
+  `)
+  const users = snakeCase.table('legacy_users', {
+    id: prefixedId(ID_PREFIXES.customer, 'user_no').primaryKey(),
+    storeId: prefixedId(ID_PREFIXES.store),
+    email: varchar('email_address').notNull(),
+    billAddressId: prefixedId(ID_PREFIXES.address),
+    shipAddressId: prefixedId(ID_PREFIXES.address),
+    loyaltyTier: varchar(),
+  })
+  const own = createReadOnlyDb({ customers: { table: users, className: 'User' } })
+
+  try {
+    const order = await own.query.orders.findFirst({
+      where: { customer: { id, loyaltyTier: 'gold' } },
+      with: { customer: { with: { addresses: true, billAddress: true } } },
+    })
+    expect(order?.customer).toMatchObject({ id, loyaltyTier: 'gold' })
+    expect(order?.customer?.email).toBe(customer?.attributes.email)
+    expect(order?.customer?.billAddress).not.toBeNull()
+    // Only the ones of the app's class, under the name and the id the API shows.
+    expect(order?.customer?.addresses).toEqual([
+      expect.objectContaining({ city: 'Legacy', ownerType: 'customer', ownerId: id }),
+    ])
+
+    const { addresses } = schema
+    const selected = await own
+      .select({ ownerType: addresses.ownerType, ownerId: addresses.ownerId })
+      .from(addresses)
+      .where(and(eq(addresses.ownerType, 'customer'), eq(addresses.ownerId, id)))
+    expect(selected).toEqual([{ ownerType: 'customer', ownerId: id }])
+    const owned = await own.query.addresses.findFirst({
+      where: { city: 'Legacy' },
+      with: { ownerCustomer: true },
+    })
+    expect(owned?.ownerCustomer?.id).toBe(id)
+
+    const { params } = own.query.customers.findFirst({ with: { files: true } }).toSQL()
+    expect(params).toContain('User')
+    expect(params).not.toContain('Spree::Customer')
+
+    // Another connection still reads Spree's own customers.
+    const usual = await db.query.customers.findFirst({ where: { id }, with: { addresses: true } })
+    expect(usual?.addresses.map(({ city }) => city)).not.toContain('Legacy')
+  } finally {
+    await own.$client.end()
+    await writer.query(
+      "delete from spree_addresses where owner_type = 'User'; drop table legacy_users",
+    )
+    await writer.end()
+  }
+})
+
 describe('the connection', () => {
   const update = 'update spree_products set name = name'
-
-  /** The database this suite reads, however it was configured. */
-  function databaseUrl(): URL {
-    const { DATABASE_URL, DATABASE_HOST, DATABASE_PORT, DATABASE_USERNAME, DATABASE_NAME } =
-      process.env
-    if (DATABASE_URL) return new URL(DATABASE_URL)
-
-    const url = new URL(`postgres://postgres@localhost/${DATABASE_NAME}`)
-    // A parameter, because a host name cannot hold the path of a socket.
-    if (DATABASE_HOST) url.searchParams.set('host', DATABASE_HOST)
-    if (DATABASE_PORT) url.port = DATABASE_PORT
-    if (DATABASE_USERNAME) url.username = DATABASE_USERNAME
-    return url
-  }
 
   it('refuses to write', async () => {
     await expect(db.$client.query(update)).rejects.toThrow('read-only transaction')

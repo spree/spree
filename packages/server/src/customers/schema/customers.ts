@@ -12,7 +12,7 @@ import { metadata, prefixedId, timestamps } from '../../db/columns'
 
 /**
  * Spree's customer table. An app that replaced the customer model with
- * `Spree.customer_class` declares its own table to read the other one.
+ * `Spree.customer_class` passes its own table to `createReadOnlyDb`.
  */
 export const customers = snakeCase.table(
   'spree_customers',

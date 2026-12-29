@@ -1,10 +1,18 @@
-import type { EmptyRelations, Table, TableRelationalConfig } from 'drizzle-orm'
-import { relations } from './relations'
+import {
+  type EmptyRelations,
+  is,
+  Relation,
+  type Table,
+  type TableRelationalConfig,
+} from 'drizzle-orm'
+import type { customers } from '../customers/schema'
+import type { CustomersTable } from './customers-table'
+import { relations as spreeRelations } from './relations'
 
 export type Tables = Record<string, Table>
 export type AnyRelationsPart = Record<string, TableRelationalConfig>
 
-type SpreeRelations = typeof relations
+type SpreeRelations = typeof spreeRelations
 type UnionToIntersection<U> = (U extends unknown ? (value: U) => void : never) extends (
   value: infer I,
 ) => void
@@ -20,11 +28,17 @@ type AddedRelations<Parts extends AnyRelationsPart[], Name> = UnionToIntersectio
 >
 
 /** Spree's relations with the ones each part adds, table by table. */
-export type MergedRelations<Schema extends Tables, Parts extends AnyRelationsPart[]> = {
+export type MergedRelations<
+  Schema extends Tables,
+  Parts extends AnyRelationsPart[],
+  Customers extends CustomersTable = typeof customers,
+> = {
   [Name in keyof SpreeRelations | keyof Schema]: {
-    table: Name extends keyof SpreeRelations
-      ? SpreeRelations[Name]['table']
-      : Schema[Name & keyof Schema]
+    table: Name extends 'customers'
+      ? Customers
+      : Name extends keyof SpreeRelations
+        ? SpreeRelations[Name]['table']
+        : Schema[Name & keyof Schema]
     name: Name & string
     relations: (Name extends keyof SpreeRelations
       ? SpreeRelations[Name]['relations']
@@ -36,11 +50,13 @@ export type MergedRelations<Schema extends Tables, Parts extends AnyRelationsPar
 /**
  * Drizzle combines relation parts with an object spread, so a part that adds one
  * relation to `products` would replace all of Spree's. This merges each table's
- * relations instead, and refuses a name that is already taken.
+ * relations instead, and refuses a name that is already taken. `relations` are
+ * Spree's own.
  */
 export function mergeRelations<Schema extends Tables, Parts extends AnyRelationsPart[]>(
   ownTables?: Schema,
   parts: [...Parts] | [] = [],
+  relations: SpreeRelations = spreeRelations,
 ): MergedRelations<Schema, Parts> {
   const merged: Record<string, TableRelationalConfig> = {}
   for (const [name, config] of Object.entries(relations)) {
@@ -65,9 +81,30 @@ export function mergeRelations<Schema extends Tables, Parts extends AnyRelations
         if (relationName in target.relations) {
           throw new Error(`"${name}" already has a relation named "${relationName}"`)
         }
+        refuseReplacedTable(`${name}.${relationName}`, relation, merged)
         target.relations[relationName] = relation
       }
     }
   }
   return merged as MergedRelations<Schema, Parts>
+}
+
+/** A part defined with Spree's customers would join a table the app does not use. */
+function refuseReplacedTable(
+  name: string,
+  relation: unknown,
+  tables: Record<string, TableRelationalConfig>,
+): void {
+  if (!is(relation, Relation)) return
+
+  const [sourceName] = name.split('.')
+  const source = tables[sourceName as string]
+  const target = tables[relation.targetTableName]
+  const isReplaced =
+    relation.sourceTable !== source?.table || (target && relation.targetTable !== target.table)
+  if (!isReplaced) return
+
+  throw new Error(
+    `The relation "${name}" was defined with other tables than the ones in use. Pass the same tables to defineRelationsPart: { ...schema, customers: yourTable }`,
+  )
 }

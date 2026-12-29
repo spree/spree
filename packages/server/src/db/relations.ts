@@ -13,10 +13,13 @@ import { catalogRelations } from '../catalog/relations'
 import { customersRelations } from '../customers/relations'
 import { ordersRelations } from '../orders/relations'
 import { sharedRelations } from '../shared/relations'
+import * as schema from './schema'
 
-export const relations = {
-  ...catalogRelations,
-  ...customersRelations,
-  ...ordersRelations,
-  ...sharedRelations,
-}
+export const relationsBetween = (tables: typeof schema) => ({
+  ...catalogRelations(tables),
+  ...customersRelations(tables),
+  ...ordersRelations(tables),
+  ...sharedRelations(tables),
+})
+
+export const relations = relationsBetween(schema)

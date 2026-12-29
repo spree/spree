@@ -70,6 +70,8 @@ export function polymorphicId(types: readonly SpreeType[], ownPrefixes: Prefixes
 export const polymorphicPrefixes = (column: Column): Prefixes | undefined =>
   prefixesByConverter.get(column.mapToDriverValue)
 
+const typeNameConverters = new WeakSet<object>()
+
 /**
  * A column that stores a Ruby class name, read and filtered by the short name
  * the API uses: `Spree::Variant` is `variant`. `Known` lists the names Spree
@@ -85,11 +87,14 @@ export function typeName<Known extends string>(
   const toClass = new Map(Object.entries<string | undefined>(classNames))
   const toName = new Map([...toClass].map(([name, className]) => [className, name]))
 
+  const toDriver = (name: string) =>
+    toClass.get(name) ??
+    `Spree::${name.replace(/(?:^|_)([a-z0-9])/g, (_, char) => char.toUpperCase())}`
+  typeNameConverters.add(toDriver)
+
   return customType<{ data: Known | (string & {}); driverData: string }>({
     dataType: () => 'varchar',
-    toDriver: (name) =>
-      toClass.get(name) ??
-      `Spree::${name.replace(/(?:^|_)([a-z0-9])/g, (_, char) => char.toUpperCase())}`,
+    toDriver,
     fromDriver: (className) =>
       toName.get(className) ??
       className
@@ -98,6 +103,10 @@ export function typeName<Known extends string>(
         .toLowerCase(),
   })(column)
 }
+
+/** Whether a column was declared with `typeName`. */
+export const isTypeName = (column: Column): boolean =>
+  typeNameConverters.has(column.mapToDriverValue)
 
 /** An amount of money, as a string: `'129.9900'`. */
 export const money = () => numeric({ precision: 19, scale: 4 })

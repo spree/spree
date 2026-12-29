@@ -49,7 +49,7 @@ Things to know:
 - **Names are camelCase.** The API and event payloads say `completed_at`; the model says `completedAt`.
 - **IDs are prefixed strings,** such as `or_UkLWZg9DAJ`, in results and in filters. An ID from an event or the API goes straight into a query.
 - **Amounts are strings.** Never turn one into a number to calculate with it.
-- **Type names follow Spree's own classes.** If your app replaces the customer or staff class (`Spree.customer_class`, `Spree.admin_user_class`), columns such as `createdByType` and `ownerType` hold the name of your class, where the API still says `customer` or `admin_user`.
+- **Type names follow Spree's own classes.** If your app replaces the customer class (`Spree.customer_class`), pass it to the connection; see [Use your own customers table](#use-your-own-customers-table). If it replaces the staff class (`Spree.admin_user_class`), columns such as `createdByType` hold the name of your class, where the API still says `admin_user`.
 - **Related records come in no particular order,** even where Rails sorts them. Sort in the query: `with: { variants: { orderBy: { position: 'asc' } } }`.
 - **Statuses are typed with the ones Spree ships.** A status your app or an extension adds is returned, but its type does not name it.
 - **Times have milliseconds, the database has microseconds.** A record's `updatedAt` is therefore slightly earlier than the stored value: filtering for exactly that time finds nothing, and filtering for later times returns the same record again. A script that remembers where it stopped must accept a record twice.
@@ -182,3 +182,30 @@ await db.query.products.findFirst({ with: { reviews: true, variants: true } })
 A key that can point at several tables uses `polymorphicId()`, with the Spree types it can point at, then your own with their ID prefixes: `subjectId: polymorphicId(['product'], { review: 'review' })`, next to `subjectType`. A column that stores a class name uses `typeName()`. List your classes outside `Spree`, so that a filter finds them: `typeName({ verified_review: 'Reviews::VerifiedReview' })`.
 
 Your relations are added to Spree's. A name Spree already uses is refused when the connection is created.
+
+## Use your own customers table
+
+If your app keeps its customers in a table of its own, with `Spree.customer_class` set to your class, describe the table and pass it with the name of the class:
+
+```ts
+const users = snakeCase.table('users', {
+  id: prefixedId(ID_PREFIXES.customer).primaryKey(),
+  storeId: prefixedId(ID_PREFIXES.store),
+  billAddressId: prefixedId(ID_PREFIXES.address),
+  shipAddressId: prefixedId(ID_PREFIXES.address),
+  email: varchar('email_address').notNull(),
+  loyaltyTier: varchar(),
+})
+
+const db = createReadOnlyDb({ customers: { table: users, className: 'User' } })
+
+const order = await db.query.orders.findFirst({ where: { id }, with: { customer: true } })
+order?.customer?.loyaltyTier
+```
+
+- The first four fields are required, under these names; the columns can have other ones, as `email` does here. Add the rest as you need them.
+- `className` is the class as Rails stores it in columns such as `owner_type`. It reads as `customer`, like in the API.
+- The table must be in the same PostgreSQL database as Spree's, with integer IDs.
+- In `defineRelationsPart` and in joins, use your table in place of Spree's: `{ ...schema, customers: users }`.
+
+If your accounts are in another database or service, let customers [sign in through it](https://spreecommerce.org/docs/developer/how-to/custom-api-authentication) instead. Spree then creates a customer on the first login.
