@@ -15,7 +15,10 @@ interface Codecs {
  */
 export function replaceClassName(db: NodePgDatabase, spreeClass: string, className: string): void {
   // Drizzle's types mark the dialect as internal.
-  const { codecs } = (db as unknown as { dialect: { codecs: Codecs } }).dialect
+  const { dialect } = db as unknown as {
+    dialect: { codecs: Codecs; escapeString(value: string): string }
+  }
+  const { codecs } = dialect
   const get = codecs.get.bind(codecs)
   const codecsOf = codecs.codecsOf.bind(codecs)
 
@@ -40,4 +43,8 @@ export function replaceClassName(db: NodePgDatabase, spreeClass: string, classNa
     }
     return { ...all, normalizeParam }
   }
+
+  // `inlineParams()` skips the codecs and writes the value into the SQL.
+  const escapeString = dialect.escapeString.bind(dialect)
+  dialect.escapeString = (value) => escapeString(value === spreeClass ? className : value)
 }

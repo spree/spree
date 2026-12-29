@@ -100,8 +100,11 @@ function refuseReplacedTable(
   const [sourceName] = name.split('.')
   const source = tables[sourceName as string]
   const target = tables[relation.targetTableName]
+  const joinTable = tables[relation.through?.source[0]?._.tableName ?? '']
   const isReplaced =
-    relation.sourceTable !== source?.table || (target && relation.targetTable !== target.table)
+    relation.sourceTable !== source?.table ||
+    (target && relation.targetTable !== target.table) ||
+    (joinTable && relation.throughTable !== joinTable.table)
   if (!isReplaced) return
 
   throw new Error(

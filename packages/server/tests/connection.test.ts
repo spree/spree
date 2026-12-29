@@ -165,6 +165,22 @@ describe('added tables and relations', () => {
     )
     const swapped = { ...own, customers: users } as unknown as typeof own
     expect(() => createReadOnlyDb({ ...options, relations: [part(swapped)] })).not.toThrow()
+
+    const throughCustomers = (tables: typeof own) =>
+      defineRelationsPart(tables, (r) => ({
+        reviews: {
+          billAddresses: r.many.addresses({
+            from: r.reviews.productId.through(r.customers.id),
+            to: r.addresses.id.through(r.customers.billAddressId),
+          }),
+        },
+      }))
+    expect(() => createReadOnlyDb({ ...options, relations: [throughCustomers(own)] })).toThrow(
+      'The relation "reviews.billAddresses" was defined with other tables',
+    )
+    expect(() =>
+      createReadOnlyDb({ ...options, relations: [throughCustomers(swapped)] }),
+    ).not.toThrow()
   })
 
   it('types the merged result, and offers no way to write', () => {

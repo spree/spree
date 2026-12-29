@@ -432,6 +432,8 @@ it('reads the customers of an app that replaced the customer class', async () =>
       .from(addresses)
       .where(and(eq(addresses.ownerType, 'customer'), eq(addresses.ownerId, id)))
     expect(selected).toEqual([{ ownerType: 'customer', ownerId: id }])
+    const isOwned = eq(addresses.ownerType, 'customer').inlineParams()
+    expect(await own.$count(addresses, isOwned)).toBe(1)
     const owned = await own.query.addresses.findFirst({
       where: { city: 'Legacy' },
       with: { ownerCustomer: true },
