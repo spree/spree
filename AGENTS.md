@@ -29,6 +29,7 @@ Feature plans live in `docs/plans/`, written from `docs/plans/_template.md` — 
 | `packages/dashboard-plugin-example` | Reference dashboard plugin used by the plugin docs |
 | `packages/sdk`, `admin-sdk`, `seller-sdk` | TypeScript clients for the Store, Admin and Seller APIs |
 | `packages/mcp` | `@spree/mcp` — the store MCP server for shoppers' agents (UCP, Store API, server-side publishable key), which the storefront mounts at `/mcp` |
+| `packages/server` | `@spree/server` — server-only TypeScript; `@spree/server/db` holds Drizzle models of Spree's tables and a read-only connection |
 | `packages/core` | `@spree/core` — universal TypeScript with no HTTP: code lists, enums, money helpers, filter vocabulary |
 | `packages/sdk-core` | Private shared HTTP, retry and error layer for the SDKs |
 | `packages/cli`, `packages/create-spree-app` | `@spree/cli` and project scaffolding |
@@ -98,6 +99,7 @@ pnpm test:changed                     # specs covering this branch's changes —
 pnpm test:changed -- --list           # what would run, and which changes have no spec
 pnpm test:rspec core spec/models/spree/state_spec.rb:7   # targeted run in one engine
 pnpm test:rspec api                   # a full engine suite (queued machine-wide)
+pnpm test:typescript-models           # the @spree/server/db models against records Rails builds
 ```
 
 Run `pnpm test:changed` before every push, and for changes under `packages/` the `pnpm turbo` tasks it prints. Claude's commit gate refuses a push until `test:changed` has passed on the files in that commit (Markdown-only changes excepted). The full suite is CI's job: push and watch `gh pr checks --watch`. Run a full suite locally only to reproduce a CI failure, or when a change touches everything (a fixture, a migration, `Spree::Base`). Engines: `core`, `api`, `emails`, `dashboard`, `opentelemetry`, `avalara`, `stripe_tax`, `easypost`, `meilisearch`, `stripe`.

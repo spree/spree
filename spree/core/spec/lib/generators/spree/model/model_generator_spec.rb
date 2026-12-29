@@ -161,9 +161,10 @@ RSpec.describe Spree::ModelGenerator, type: :generator do
       expect(result[:model]).to include("belongs_to :product, class_name: 'Spree::Product'")
     end
 
-    it 'resolves to Spree.customer_class for user/user_id attributes' do
-      result = run_generator(['UserPreference', 'user:references'])
+    it 'resolves to Spree.customer_class for user and customer attributes' do
+      result = run_generator(['UserPreference', 'user:references', 'customer:references'])
 
+      expect(result[:model]).to match(/belongs_to :customer, class_name: "::.*Spree\.customer_class/)
       expect(result[:model]).to include('belongs_to :user, class_name: "::#{Spree.customer_class}"')
     end
 
@@ -232,16 +233,59 @@ RSpec.describe Spree::ModelGenerator, type: :generator do
       expect(result[:migration]).to include("t.decimal :rating, null: false\n")
     end
 
-    it 'explicitly sets foreign_key: false on t.references to match Spree conventions' do
-      result = run_generator(['Variant', 'product:references'])
+    it 'adds a foreign key to the table of the model a reference points at' do
+      result = run_generator(['Note', 'product:references', 'size_guide:references', 'category:references{TaxonCategory}'])
 
-      expect(result[:migration]).to include('t.references :product, null: false, index: true, foreign_key: false')
+      { product: :spree_products, size_guide: :spree_size_guides, category: :taxon_categories }.each do |name, table|
+        expect(result[:migration]).to include("t.references :#{name}, null: false, foreign_key: { to_table: :#{table}, on_delete: :cascade }")
+      end
     end
 
-    it 'preserves polymorphic: true on polymorphic references' do
+    it 'finds the class of a hint inside Spree first, as the association does' do
+      result = run_generator(['Note', 'item:references{Product}'])
+
+      expect(result[:migration]).to include('t.references :item, null: false, foreign_key: { to_table: :spree_products, on_delete: :cascade }')
+    end
+
+    it 'follows the table name and the key type of a model outside Spree' do
+      stub_const('Brandbook', Class.new do
+        def self.table_exists? = true
+        def self.table_name = 'catalog.brandbooks'
+        def self.primary_key = 'id'
+        def self.columns_hash = { 'id' => Struct.new(:type).new(:uuid) }
+      end)
+      result = run_generator(['Note', 'brandbook:references{Brandbook}'])
+
+      expect(result[:migration]).to include(
+        't.references :brandbook, null: false, type: :uuid, foreign_key: { to_table: :"catalog.brandbooks", on_delete: :cascade }'
+      )
+    end
+
+    it 'adds no foreign key to a polymorphic reference' do
       result = run_generator(['CustomField', 'resource:references{polymorphic}'])
 
-      expect(result[:migration]).to include('polymorphic: true')
+      expect(result[:migration]).to include('t.references :resource, null: false, foreign_key: false, polymorphic: true')
+    end
+
+    it 'adds no foreign key to a customer or an admin user, whose tables an app can replace' do
+      result = run_generator(['Audit', 'user:references', 'customer:references', 'created_by:references'])
+
+      %w[user customer created_by].each do |name|
+        expect(result[:migration]).to include("t.references :#{name}, null: false, foreign_key: false\n")
+      end
+    end
+
+    it 'adds no foreign key to a customer named by a class hint' do
+      result = run_generator(['Note', "buyer:references{#{Spree.customer_class.name.demodulize}}"])
+
+      expect(result[:migration]).to include("t.references :buyer, null: false, foreign_key: false\n")
+    end
+
+    it 'warns when it cannot read the key type of the target' do
+      allow(Spree::Product).to receive(:table_exists?).and_raise(ActiveRecord::ConnectionNotEstablished)
+
+      expect { run_generator(['Note', 'product:references']) }.to output(/Could not read the table of Spree::Product/).to_stdout
+      expect(File.read(Dir[File.join(destination, 'db/migrate/*.rb')].first)).to include('t.references :product, null: false, foreign_key: {')
     end
 
     it 'adds a deleted_at column + index when --paranoid is set' do
@@ -254,7 +298,7 @@ RSpec.describe Spree::ModelGenerator, type: :generator do
     it 'adds a store reference by default' do
       result = run_generator(['Brand', 'name:string'])
 
-      expect(result[:migration]).to include('t.references :store, null: false, index: true, foreign_key: false')
+      expect(result[:migration]).to include('t.references :store, null: false, foreign_key: { to_table: :spree_stores, on_delete: :cascade }')
     end
 
     it 'omits the store reference when --no-store-scoped is set' do
@@ -273,13 +317,6 @@ RSpec.describe Spree::ModelGenerator, type: :generator do
       result = run_generator(['Country', 'iso:string:uniq', '--no-store-scoped'])
 
       expect(result[:migration]).to include('add_index :spree_countries, :iso, unique: true')
-    end
-
-    it 'does not add a foreign key constraint anywhere' do
-      result = run_generator(['Variant', 'product:references', 'name:string'])
-
-      expect(result[:migration]).not_to match(/foreign_key:\s*true/)
-      expect(result[:migration]).not_to include('add_foreign_key')
     end
   end
 end

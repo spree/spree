@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Checks the models of @spree/server/db against records Rails builds: resets this
+# worktree's test database, fills it, and reads it through the models.
+source "$(dirname "${BASH_SOURCE[0]}")/../worktree/lib.sh"
+
+root="$(worktree_root)"
+cd "$root"
+# It would win over the test database's name, and that database is reset.
+unset DATABASE_URL
+if [ ! -d server ]; then
+  echo "scripts/test/typescript-models: no server/ here; run it in a worktree (pnpm wt:setup)" >&2
+  exit 1
+fi
+# Rails loads these files itself, so unsetting the variable is not enough.
+if grep -qsE '^[[:space:]]*(export[[:space:]]+)?DATABASE_URL[[:space:]]*[=:]' server/.env server/.env.local server/.env.test server/.env.test.local; then
+  echo "scripts/test/typescript-models: remove DATABASE_URL from server/.env*; this run would reset that database" >&2
+  exit 1
+fi
+
+records="$(mktemp)"
+trap 'rm -f "$records"' EXIT
+
+(
+  cd server
+  export RAILS_ENV=test
+  bin/rails db:create db:test:prepare
+  bin/rails runner "$root/spree/core/spec/typescript_models/build_records.rb" "$records"
+)
+
+pnpm --filter @spree/core build
+TYPESCRIPT_MODELS_RECORDS="$records" pnpm --filter @spree/server test:integration

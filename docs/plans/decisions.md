@@ -7973,3 +7973,62 @@ Rejected: keeping roles Enterprise-only (the open-source portal could not restra
 **Consequences:** The 2026-08-25 "OSS trusts every member" decision, the companies plan's "never by role" and "no governance fields" constraints (for roles), and the admin RBAC plan's "company roles share nothing with the catalog" are superseded. New company permissions are catalog scopes for the `company` audience, never a second registry. `Spree::Role`, `Spree::Ability` and `RoleGrantGuard` are untouched. Enterprise's `b2b-companies.md` must drop its own `Spree::CompanyRole`, join table and vocabulary and build on core's model.
 
 **Plans:** `6.2-company-member-roles.md` (new), `6.0-b2b-companies-and-catalogs.md` and `6.0-admin-rbac.md` (superseding notes).
+## 2026-12-16 — TypeScript models decrypt encrypted values with the keys Rails uses
+
+**Context:** `6.2-typescript-models.md` left every encrypted column out of the generated models, so ciphertext would never reach a handler. Two things undo that reasoning. The subscribers worker runs in the same container as Rails and inherits its environment, encryption keys included, so keeping the keys from it protects nothing. And the generator, which runs when Spree is released, cannot see the `encrypts :email` a project adds to a covered model: that column would reach handlers as ciphertext under an ordinary field name.
+
+**Decision:** `@spree/server/db` decrypts values in Rails' Active Record Encryption format, reading the `ACTIVE_RECORD_ENCRYPTION_*` variables the starter sets. It recognises an encrypted value by its envelope when reading, so it needs no list of encrypted columns. It supports AES-256-GCM with PBKDF2 key derivation (SHA-256, or SHA-1 through `SPREE_ENCRYPTION_HASH_DIGEST`), deterministic values, compression and columns that mix plain and encrypted rows, with one key per variable as the starter sets them. Spree's credential columns (seven attributes: secret preferences, OAuth tokens, webhook signing keys, gateway customer profile ids, IP addresses) stay out of the models. A value that cannot be decrypted (no key, keys only in Rails credentials, a rotated-out key, key references) reads as `null` with a warning.
+
+**Consequences:** Rails' encryption format is reimplemented in TypeScript; fixtures encrypted by Ruby in every supported mode keep the two in step in CI. A handler never receives ciphertext and never fails because of encryption. A new Spree credential column is added to the generator's exclusions.
+
+**Plans:** `6.2-typescript-models.md` (Key Decisions, new "Encrypted values" section), `6.2-typescript-subscribers.md` (Reading the database).
+
+## 2026-12-17 — TypeScript models are generated once, then maintained by hand and tested
+
+**Context:** `6.2-typescript-models.md` regenerated the Drizzle models from the Rails models on every change, and rejected hand-written models because nothing would notice them falling behind a migration. The models are also meant to be the starting point of the TypeScript-native next major, which needs a reviewed, tested set of models it can take over, not output overwritten on every release.
+
+**Decision:** The models are written by hand and from then on maintained by hand (revised the same day, see the next entry: no scaffold). CI checks every covered table against the Rails schema: each column is in the model with matching type and nullability or on a list of columns left out with a reason, and the same holds for associations, enum and state-machine values (typed as unions), id prefixes and the class-name map. A spec builds records with Spree's factories and the package's tests read them through the models and compare with what Rails returned. Associations follow Rails: `belongs_to`, `has_one`, `has_many` and `has_many :through` a join table become Drizzle 1.0 relations under their camelCase Rails names; polymorphic associations, soft-deleted targets and simple scoped associations become relations with a predefined filter; chained `:through` and scopes with Ruby logic are left out and listed. Rails scopes subscribers use are exported as typed filter objects.
+
+**Consequences:** A migration that changes a covered table, an association, an enum or a state machine updates the TypeScript model in the same pull request. Each model ships with a test. In the next major the scaffold and the schema check against Rails are retired and the models become the schema's source.
+
+**Plans:** `6.2-typescript-models.md` (Key Decisions, new "How the models are written", "Associations", "Scopes" and "Testing the models" sections; open questions on custom fields and status unions closed), `6.2-typescript-subscribers.md` (wording).
+
+## 2026-12-17 — TypeScript models are written TypeScript first, without a generator
+
+**Context:** A preview of the product model, written as the planned scaffold would, read as a copy of the Rails model: integer ids decoded at every call site, counter caches, Rails scopes, no exported types. The models are meant to be the base of the TypeScript-native next major, so they should read as idiomatic Drizzle.
+
+**Decision:** No generator. `Customer`, `Cart`, `Order` and `Product` are written by hand first and become the reference; AI agents draft the remaining models against them and a written model style, and every model is reviewed. The style follows Drizzle's documented conventions: one file per table, `snakeCase.table`, exported inferred types, `enum` unions, shared column helpers, indexes as the database has them, named filters rather than scopes, Rails internals (counter caches, deprecated columns, credentials) left out. Ids are prefixed strings in TypeScript through a column type, replacing `decodeId` at call sites. `customers` always maps to `spree_customers`; the TypeScript models do not follow `Spree.customer_class`.
+
+**Consequences:** The schema check and the fixture tests are the only automated safety net, so neither is optional. The prefixed-id column type depends on Drizzle applying custom types to filters and relations; the prototype confirms it, and if it fails ids fall back to numbers with `decodeId`. An app that swapped the customer class declares its own Drizzle table to read it. A project or extension adds tables and relations, including new relations on Spree's models, through a Drizzle relations part that `@spree/server/db` merges one table at a time, since Drizzle's own spread would replace Spree's relations on that table.
+
+**Plans:** `6.2-typescript-models.md` (Key Decisions, new "Model style" section, "How the models are written", "Associations", "Filters", Migration Path), `6.2-typescript-subscribers.md` (handler example).
+
+## 2026-12-28 — TypeScript models: deleted rows, polymorphic keys and how the work is split
+
+**Context:** Building the first part of `6.2-typescript-models.md` settled its open question about soft-deleted rows, and raised one the plan had not seen: a polymorphic key (`viewable_id`) has no fixed id prefix.
+
+**Decision:** A top-level query through `@spree/server/db` returns soft-deleted rows, and a handler adds the exported `notDeleted` filter; relations keep leaving them out as Rails does. A polymorphic key reads as the full prefixed id when the query also selects its type, and as the encoded id alone otherwise; a filter takes both. An association that can point at many kinds of record (custom fields, external references) is only read from the record's side. The central models are written by an agent and reviewed line by line by a person, instead of written by a person. The first pull request holds the package, the checks, the central models and the modules many models share (custom fields, external references, files, metadata, translations); a second adds the remaining models. Active Storage tables are never exported, because the next major moves away from them: a `files` relation gives the facts of a file in the words of the files API, and a handler reads its URL from the API.
+
+**Consequences:** Code that queries a table with `deletedAt` adds `notDeleted` or means to read deleted rows. The polymorphic side of an association (`viewableProduct`) returns a deleted target, unlike in Rails. Drizzle stays pinned to an exact version until 1.0 is final.
+
+**Plans:** `6.2-typescript-models.md` (Key Decisions, "Testing the models", "Keeping the models in step with Rails", Migration Path), `6.2-typescript-subscribers.md` (soft deletes).
+
+## 2026-12-29 — TypeScript models: an app's own customer and staff tables
+
+**Context:** The entry of 2026-12-17 fixed `customers` to `spree_customers`. Stores that move to Spree with a large existing system keep their own accounts table through `Spree.customer_class` or `Spree.admin_user_class`, and the TypeScript models would show them no customers, or the wrong ones.
+
+**Decision:** `createReadOnlyDb` takes the app's table and the name of its Ruby class. Every relation to a customer then reads that table, and type columns read and filter the class as `customer`. Both are given together. The option covers customers first and staff with the staff model. The part of the 2026-12-17 entry about `Spree.customer_class` is superseded.
+
+**Consequences:** An area's relations are a function of the tables. The app's table must be in Spree's database, have integer ids and use Spree's names for the fields Spree joins on. CI cannot check it. A relations part that was defined with Spree's own customers is refused when the app replaced them.
+
+**Plans:** `6.2-typescript-models.md` (Key Decisions, Constraints on Current Work).
+
+## 2026-12-29 — New tables have foreign key constraints
+
+**Context:** Spree's migrations add no foreign key constraints, by rule; only a few translation tables and payment sources have them. Rails alone keeps the links between records right, so a bulk delete or a write from outside Rails can leave rows that point at nothing. A TypeScript application on the same tables would not have Rails' `dependent:` to rely on.
+
+**Decision:** A new table has a constraint on every reference that can have one, with its `on_delete` chosen for each link. Polymorphic references cannot have one, and references to customers and admin users do not, since an app can use its own tables for both.
+
+**Consequences:** Existing columns stay without constraints: adding them needs rows that point at nothing cleaned up first. A cascade in the database runs no callbacks and sends no events, so a model that needs either keeps `dependent: :destroy`. The schema check compares the constraints of the covered tables with the TypeScript models.
+
+**Plans:** `6.2-typescript-models.md` ("Keeping the models in step with Rails"). Earlier plans that say a reference has no foreign key keep that decision.

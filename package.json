@@ -46,6 +46,7 @@
     "wt:e2e": "scripts/worktree/e2e.sh",
     "test:changed": "scripts/test/changed",
     "test:rspec": "scripts/test/rspec",
+    "test:typescript-models": "scripts/test/typescript-models",
     "test:slots": "scripts/test/with-slot --status",
     "check:scripts": "tsc -p scripts && node --test 'scripts/**/*.test.mts'",
     "docs:dev": "cd docs && mint dev --port 3333",

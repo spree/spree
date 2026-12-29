@@ -32,6 +32,7 @@ jobs:
       backend: ${{ steps.filter.outputs.backend }}
       frontend: ${{ steps.filter.outputs.frontend }}
       dashboard-e2e: ${{ steps.filter.outputs.dashboard-e2e }}
+      typescript-models: ${{ steps.filter.outputs.typescript-models }}
       # A release is a pull request from chore/release-<version>, then its
       # squash merge on main, which release-on-merge.yml publishes from.
       mysql: ${{ steps.filter.outputs.mysql == 'true' || startsWith(github.head_ref, 'chore/release-') || startsWith(github.event.head_commit.message, 'Released Spree ') }}
@@ -52,6 +53,7 @@ jobs:
               - "scripts/lint/translations"
               # The API specs check these against the Rails app.
               - "packages/sdk-core/schemas/**"
+              - "packages/server/schemas/**"
               - ".github/workflows/ci.yml"
               - ".github/workflows/backend.yml"
             mysql:
@@ -79,6 +81,16 @@ jobs:
               - "scripts/tsconfig.json"
               - ".github/workflows/ci.yml"
               - ".github/workflows/frontend.yml"
+            typescript-models:
+              - "packages/server/**"
+              - "packages/core/src/**"
+              - "spree/core/app/models/**"
+              - "spree/core/db/migrate/**"
+              - "spree/core/lib/spree/testing_support/**"
+              - "spree/core/spec/typescript_models/**"
+              - "pnpm-lock.yaml"
+              - ".github/workflows/ci.yml"
+              - ".github/workflows/typescript-models.yml"
             # The part of the frontend suite the Dashboard E2E job tests: the
             # packages the Dashboard and Seller Panel are built from. An API
             # change that matters to them also regenerates their types, so it
@@ -124,6 +136,12 @@ jobs:
     with:
       dashboard-e2e: ${{ needs.changes.outputs.dashboard-e2e == 'true' }}
 
+  typescript-models-suite:
+    name: 'TypeScript models'
+    needs: changes
+    if: needs.changes.outputs.typescript-models == 'true'
+    uses: ./.github/workflows/typescript-models.yml
+
   # The two checks branch protection requires. Each fails on any failed or
   # cancelled job in its suite, and passes when the suite passed or was skipped.
   backend:
@@ -145,7 +163,7 @@ jobs:
 
   frontend:
     name: 'frontend'
-    needs: [changes, frontend-suite]
+    needs: [changes, frontend-suite, typescript-models-suite]
     if: always()
     runs-on: ubuntu-latest
     steps:
