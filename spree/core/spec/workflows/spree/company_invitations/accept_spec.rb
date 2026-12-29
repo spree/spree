@@ -57,6 +57,23 @@ describe Spree::CompanyInvitations::Accept do
       Spree.hooks.unregister(key, handler)
     end
 
+    it 'subscribes a customer who opted in even when a hook saves them again' do
+      key = 'customers.create.after_create'
+      handler = ->(workflow) { workflow.customer.update!(last_name: 'Lovelace') }
+      Spree.hooks.register(key, handler)
+
+      result = described_class.call(
+        invitation: invitation,
+        customer_attributes: { password: 'Sup3r-secret', accepts_email_marketing: true }
+      )
+
+      subscriber = Spree::NewsletterSubscriber.find_by!(email: 'new@example.com', store: store)
+      expect(subscriber).to be_verified
+      expect(subscriber.customer).to eq(result.value.customer)
+    ensure
+      Spree.hooks.unregister(key, handler)
+    end
+
     it 'fails when registration fails and leaves the invitation pending' do
       result = described_class.call(invitation: invitation, customer_attributes: { password: 'short' })
 

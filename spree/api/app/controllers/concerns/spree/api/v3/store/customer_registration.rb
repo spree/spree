@@ -19,9 +19,9 @@ module Spree
               # on, not an attribute of the customer row.
               terms_of_service: params[:terms_of_service],
               # Where and from what the agreement was made. A consent record
-              # without them says only that someone ticked a box.
-              ip_address: client_ip,
-              user_agent: request.user_agent,
+              # without them says only that someone ticked a box. The user agent
+              # is cut to what the column holds: MySQL refuses a longer one.
+              **request_env_for_token,
               **attributes.except(:custom_fields).to_h.symbolize_keys,
               # Always a list, so a registration that names no fields is still
               # refused when the store requires one.

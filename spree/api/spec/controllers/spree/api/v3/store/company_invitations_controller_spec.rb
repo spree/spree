@@ -114,6 +114,15 @@ RSpec.describe Spree::Api::V3::Store::CompanyInvitationsController, type: :contr
         )
       end
 
+      it 'keeps only as much of a long user agent as the consent column holds' do
+        request.headers['User-Agent'] = 'Storefront/1.0 ' * 30
+
+        post :accept, params: { token: invitation.token, password: 'Sup3r-secret', terms_of_service: true }, as: :json
+
+        expect(response).to have_http_status(:created)
+        expect(Spree::ConsentRecord.find_by!(owner: invitation.reload.customer).user_agent.length).to eq(255)
+      end
+
       context 'when the store requires a customer field' do
         before do
           create_custom_field_definition(

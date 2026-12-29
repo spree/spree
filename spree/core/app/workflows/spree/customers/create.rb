@@ -73,6 +73,7 @@ module Spree
         end
 
         step :link_newsletter_subscriber
+        step :subscribe_to_newsletter
         run_hooks :after_create
         success(order ? customer.reload : customer)
       end
@@ -248,6 +249,17 @@ module Spree
       def link_newsletter_subscriber
         subscriber = Spree::NewsletterSubscriber.find_by(email: customer.email, store: store)
         Spree::Newsletter::LinkUser.new(subscriber: subscriber, user: customer).call
+      end
+
+      # The model subscribes a customer who opted in once their row commits,
+      # but only if that was its last save in the transaction. When a caller's
+      # transaction is still open (accepting a company invitation), a hook that
+      # saves the customer again would lose the subscription. Subscribing twice
+      # changes nothing.
+      def subscribe_to_newsletter
+        ActiveRecord.after_all_transactions_commit do
+          Spree::NewsletterSubscriber.subscribe(email: customer.email, customer: customer, store: store) if customer.accepts_email_marketing?
+        end
       end
     end
   end
