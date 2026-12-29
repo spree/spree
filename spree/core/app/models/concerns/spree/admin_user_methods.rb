@@ -167,7 +167,7 @@ module Spree
 
       model.
         where(:"#{name}_id" => id).
-        where(:"#{name}_type" => [self.class.polymorphic_name, nil, '']).
+        where("#{name}_type": [self.class.polymorphic_name, nil, '']).
         update_all(columns)
     end
   end
