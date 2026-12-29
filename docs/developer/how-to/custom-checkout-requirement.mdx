@@ -16,7 +16,7 @@ A new requirement needs both. How much you write depends on what you are asking 
 |---|---|
 | [Always ask for a value](#always-ask-for-a-value), such as a delivery date | No code: a required custom field |
 | [Ask only some shoppers](#ask-only-when-a-rule-applies), such as companies for a VAT number | A custom field and a rule in Spree |
-| [Check the answer](#check-the-answer), such as a delivery date that is too soon | A rule and its message in Spree, and a check for wallet buttons in the storefront |
+| [Check the answer](#check-the-answer), such as a delivery date that is too soon | A rule and its message in Spree |
 | [Add a step](#add-a-step), such as an age check | A custom field and a step in Spree. A section of its own in the storefront is optional |
 
 All of them keep the answer in a [custom field](/developer/core-concepts/custom-fields). Its value is validated, shown to staff in the dashboard, printed in order emails and included in webhooks. The Next.js storefront also shows the input for you.
@@ -198,22 +198,9 @@ A [validation rule](/developer/core-concepts/custom-fields#validation-rules) on 
 
     Without it, the message is "Delivery date is invalid", with the field's label in the shopper's language.
   </Step>
-  <Step title="Hold back wallet buttons">
-    Apple Pay and Google Pay charge from their own sheet, which can't ask for another date. The Next.js storefront hides them for `custom_field_required`, but does not know your code. Add it to `canOfferExpressCheckout`:
-
-    ```typescript src/lib/utils/express-checkout.ts
-    if (
-      cart.requirements?.some(({ code }) => code === "delivery_date_too_soon")
-    ) {
-      return false;
-    }
-    ```
-
-    Without this, a shopper can pay before Spree refuses the order.
-  </Step>
 </Steps>
 
-The Next.js storefront shows this message in the section named by `step`, not beside the input, so name the field in it.
+The Next.js storefront shows the message beside the date, and hides wallet buttons such as Apple Pay until the shopper picks a day the rule accepts.
 
 ## Add a step
 
@@ -279,7 +266,7 @@ A step is a stage of checkout with its own requirements. This example asks shopp
     ```
 
     - `satisfied:` checks for `true`. `has_custom_field?` is not enough for a yes or no field: a box that was ticked and then cleared is saved as `false`, which still counts as a value.
-    - `code: 'custom_field_required'` places the message beside the checkbox and hides wallet buttons, as in the VAT number rule.
+    - `field:` is the custom field's key. The Next.js storefront uses it to show the message beside the checkbox, and hides wallet buttons until the box is ticked.
     - `message:` replaces the text Spree would write from the label, which reads badly here: "I am 18 or older is required".
   </Step>
   <Step title="Check it through the API">
@@ -438,7 +425,7 @@ Go through these on a test store:
 
 - A cart the rule does not apply to checks out as before.
 - With the value missing, **Pay now** shows your message and takes no payment.
-- With the value missing, no wallet buttons are shown.
+- With the value missing or refused by your rule, no wallet buttons are shown.
 - With the value given, it is still there after a reload, and is on the order after checkout.
 - Completing the cart through the API without the value is refused:
 
