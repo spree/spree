@@ -442,6 +442,116 @@ Limits are set per member or per node, with a reset period — £5,000 a month f
 
 Payment terms and net invoicing, quotes, and a packaged buyer portal are on the Enterprise roadmap — [talk to the team](https://spreecommerce.org/enterprise/) if those matter to your timeline.
 
+## Registering a company
+
+Staff don't have to create every company. Any signed-in customer can register one from the storefront, and becomes its first member with the Admin role. It is active right away, unless you [approve companies yourself](#company-status-and-approval):
+
+<CodeGroup>
+
+```typescript Store SDK
+const company = await client.companies.create({
+  name: 'Nowak Tools sp. z o.o.',
+  registration: { vat_number: 'PL1234567890', employees: '50' },
+})
+```
+
+```bash cURL
+curl -X POST 'https://api.mystore.com/api/v3/store/companies' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'Authorization: Bearer <customer-jwt>' \
+  -H 'Content-Type: application/json' \
+  -d '{"name": "Nowak Tools sp. z o.o.", "registration": {"vat_number": "PL1234567890", "employees": "50"}}'
+```
+
+</CodeGroup>
+
+A business that is new to your store needs a customer account first. You can still show one form: create the account with [`client.customers.create`](/developer/core-concepts/customers#registration), then register the company with the `token` it returns. If the company is refused, the customer is already signed in, so keep the form open and send only the company again.
+
+`registration` holds the answers from your own registration form. They are stored in the company's metadata for staff to review. You can send up to 50 answers with names of up to 100 characters. Each value is text of up to 1,000 characters, a number, `true`, `false` or `null`.
+
+For answers your team should see as labelled fields, define [custom fields](/developer/core-concepts/custom-fields#fields-shoppers-fill-in) on companies that customers fill in, and send their values in `custom_fields`:
+
+```typescript Store SDK
+const company = await client.companies.create({
+  name: 'Nowak Tools sp. z o.o.',
+  custom_fields: [{ key: 'profile.industry', value: 'Construction' }],
+})
+```
+
+Each value is checked against its field's rules, and leaving out a required field refuses the registration. Members whose role has `write_company_profile`, such as Admins, can change the values later with `client.companies.update`, but can't blank a required one.
+
+A customer can register one company per store, and only if they aren't already a member of one. Being a member of a division alone doesn't stop them. Staff can create more.
+
+Registering publishes a `company.registered` event, with the customer's ID (`customer_id`) and the answers (`registration`) in its metadata. The event's `data` carries the company's storefront-visible custom fields. Spree sends no email about it. The company also records who registered it: the Admin API returns their ID as `registered_by_id`, which is `null` for a company staff created.
+
+To refuse some registrations, such as those from a blocked email domain, use the `companies.register.validate` [workflow](/developer/customization/workflows) hook. It doesn't run when someone joins a company through an invitation.
+
+## Company status and approval
+
+Every company has a `status`. Only an `active` company, with every company above it active too, can see its catalogs and prices, be named on a cart and use its tax exemptions.
+
+| Status | Meaning | Change it with |
+|---|---|---|
+| `pending` | Registered on the storefront and waiting for your team | `approve`, `deny` |
+| `active` | Can see prices and order. Companies staff create start here | `suspend`, `close` |
+| `suspended` | Stopped for now | `approve`, `close` |
+| `denied` | Turned down before it ever traded | `approve` |
+| `closed` | You no longer do business with it | `approve` |
+
+By default a registered company is `active` right away. To approve companies yourself, turn off `auto_approve_companies` on the store, or **Settings → Storefront & checkout → Approve new companies automatically** in the dashboard. New registrations then start as `pending`:
+
+<CodeGroup>
+
+```typescript Admin SDK
+await adminClient.store.update({ auto_approve_companies: false })
+
+const { data: waiting } = await adminClient.companies.list({ status_eq: 'pending' })
+
+await adminClient.companies.approve('comp_xxx')
+```
+
+```bash cURL
+curl -X PATCH 'https://api.mystore.com/api/v3/admin/companies/comp_xxx/approve' \
+  -H 'X-Spree-API-Key: sk_xxx'
+```
+
+</CodeGroup>
+
+`status` can't be set through an update. Each change is its own request and publishes an event: `company.approved`, `company.denied`, `company.suspended` or `company.closed`. Spree sends no email about them, so subscribe to the events to tell the customer.
+
+A status never affects two things:
+
+- **Company pages.** Members of a company that isn't active keep its pages, address book, members and invitations, so they can finish setting it up while they wait.
+- **Placed orders.** Their company, tax registration and exemptions stay as they were.
+
+### Showing the right message
+
+Pair approval with the [`company_required` storefront access](/developer/core-concepts/channels#storefront-access-gating) for a trade store: anyone browses the range, and only buyers for an active company see prices and check out. Hidden prices come with a `pricing_access` code. It is `approval_pending` while a company the customer buys for is waiting, and `company_required` when they have no company, or theirs was denied, suspended or closed. Read the company's `status` to tell those apart.
+
+<Warning>
+  While companies are approved automatically, any signed-in customer can [register a company](#registering-a-company) and then see prices on a `company_required` channel. Turn off automatic approval to show prices only to businesses you have approved.
+</Warning>
+
+### Using your own rules
+
+One class decides whether a company may act. Replace it to add rules of your own, such as a credit check:
+
+```ruby server/config/initializers/spree.rb
+Spree::Dependencies.company_activation_policy_class = 'CreditCheckedActivationPolicy'
+```
+
+```ruby server/app/models/credit_checked_activation_policy.rb
+class CreditCheckedActivationPolicy < Spree::Companies::ActivationPolicy
+  def active?(company)
+    super && company.root.metadata['credit_hold'].blank?
+  end
+end
+```
+
+<Card title="Business verification requires a Spree Enterprise licence" icon="lock" href="https://spreecommerce.org/enterprise/">
+  Verification requirements per country or region, a review queue and requests for more information are part of Spree Enterprise.
+</Card>
+
 ## Managing companies as staff
 
 <CodeGroup>

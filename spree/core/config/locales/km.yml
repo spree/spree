@@ -195,6 +195,10 @@ km:
           attributes:
             origin:
               must_be_origin_only: ត្រូវតែជា origin (scheme និង host) ដោយគ្មាន path, query ឬ fragment
+        spree/cart:
+          attributes:
+            company:
+              not_active: មិនទាន់ត្រូវបានធ្វើឱ្យសកម្មសម្រាប់ការទិញនៅឡើយទេ
         spree/credit_card:
           attributes:
             base:
@@ -456,6 +460,8 @@ km:
     channels: ឆានែលលក់
     checkout: បង់ប្រាក់
     checkout_requirements:
+      company_activation_required: ត្រូវមានគណនីក្រុមហ៊ុនសកម្ម ដើម្បីបញ្ជាទិញនៅហាងនេះ
+      company_selection_required: ជ្រើសរើសក្រុមហ៊ុនសម្រាប់ការបញ្ជាទិញនេះ
       custom_field_invalid: "%{label}មិនត្រឹមត្រូវ"
       custom_field_required: តម្រូវឱ្យមាន%{label}
       email_required: តម្រូវឱ្យមានអាសយដ្ឋានអ៊ីមែល
@@ -470,6 +476,9 @@ km:
     company_member_last_manager: សមាជិកនេះជាអ្នកចុងក្រោយដែលអាចគ្រប់គ្រងសមាជិករបស់ក្រុមហ៊ុន។ សូមផ្តល់តួនាទីនេះទៅអ្នកផ្សេងជាមុនសិន។
     company_member_not_permitted: អ្នកមិនអាចផ្លាស់ប្តូរសមាជិកនេះទៀតទេ។
     company_member_tree_changed: ក្រុមហ៊ុនត្រូវបានផ្លាស់ទីខណៈពេលរក្សាទុកការផ្លាស់ប្តូរនេះ។ សូមព្យាយាមម្តងទៀត។
+    company_registration:
+      already_registered: អ្នកបានចុះឈ្មោះក្រុមហ៊ុនមួយនៅហាងនេះរួចហើយ
+      invalid_registration: ចម្លើយចុះឈ្មោះត្រូវមានយ៉ាងច្រើន %{count} វាល ដែលជាអត្ថបទមិនលើសពី %{length} តួអក្សរ លេខ ឬតម្លៃបាទ/ទេ
     company_role_cannot_be_deleted: តួនាទីនេះនៅមានសមាជិក ឬការអញ្ជើញប្រើប្រាស់ ហើយមិនអាចលុបបានទេ
     company_role_name_cannot_be_changed: មិនអាចផ្លាស់ប្តូរបានទេ សម្រាប់តួនាទីអ្នកគ្រប់គ្រង និងអ្នកទិញ ដែលក្រុមហ៊ុននីមួយៗមាន
     company_role_not_grantable: អ្នកមិនអាចផ្តល់តួនាទីដែលមានសិទ្ធិដែលអ្នកគ្មានបានទេ

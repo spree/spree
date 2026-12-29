@@ -30,6 +30,8 @@ module Spree
           line_item.variant&.preorder_ships_at&.iso8601 if line_item.variant&.preorder?
         end
 
+        pricing_access_attribute
+
         attributes :quantity, :currency, :name, :slug, :options_text
 
         attribute :gift_card, &:gift_card?

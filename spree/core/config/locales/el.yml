@@ -205,6 +205,10 @@ el:
           attributes:
             origin:
               must_be_origin_only: πρέπει να είναι μια προέλευση (σχήμα και host) χωρίς διαδρομή, ερώτημα ή τμήμα
+        spree/cart:
+          attributes:
+            company:
+              not_active: δεν έχει ενεργοποιηθεί ακόμη για αγορές
         spree/gift_card:
           attributes:
             base:
@@ -460,6 +464,8 @@ el:
     channels: Κανάλια πωλήσεων
     checkout: Πληρωμή
     checkout_requirements:
+      company_activation_required: Απαιτείται ενεργός εταιρικός λογαριασμός για παραγγελίες σε αυτό το κατάστημα
+      company_selection_required: Επιλέξτε για ποια εταιρεία είναι αυτή η παραγγελία
       custom_field_invalid: Το πεδίο «%{label}» δεν είναι έγκυρο
       custom_field_required: Το πεδίο «%{label}» είναι υποχρεωτικό
       email_required: Απαιτείται διεύθυνση email
@@ -474,6 +480,9 @@ el:
     company_member_last_manager: Αυτό το μέλος είναι το τελευταίο που μπορεί να διαχειρίζεται τα μέλη της εταιρείας. Δώστε πρώτα αυτόν τον ρόλο σε κάποιον άλλον.
     company_member_not_permitted: Δεν μπορείτε πλέον να αλλάξετε αυτό το μέλος.
     company_member_tree_changed: Η εταιρεία μετακινήθηκε κατά την αποθήκευση αυτής της αλλαγής. Δοκιμάστε ξανά.
+    company_registration:
+      already_registered: Έχετε ήδη καταχωρίσει μια εταιρεία σε αυτό το κατάστημα
+      invalid_registration: Οι απαντήσεις εγγραφής μπορούν να έχουν έως %{count} πεδία με κείμενο έως %{length} χαρακτήρες, αριθμούς ή τιμές ναι/όχι
     company_role_cannot_be_deleted: Αυτός ο ρόλος χρησιμοποιείται ακόμη από μέλη ή προσκλήσεις και δεν μπορεί να διαγραφεί
     company_role_name_cannot_be_changed: δεν μπορεί να αλλάξει στους ρόλους Διαχειριστής και Αγοραστής που έχει κάθε εταιρεία
     company_role_not_grantable: Δεν μπορείτε να δώσετε ρόλο με δικαιώματα που δεν έχετε

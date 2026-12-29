@@ -607,7 +607,8 @@
       "messages": {
         "created": "Công ty đã tạo",
         "deleted": "Công ty đã bị xóa",
-        "updated": "Công ty đã cập nhật"
+        "updated": "Công ty đã cập nhật",
+        "status_updated": "Đã cập nhật trạng thái công ty"
       },
       "search_placeholder": "Tìm kiếm công ty",
       "sub_units": {
@@ -616,6 +617,32 @@
         "add_title": "Nhóm nhỏ mới của {{name}}",
         "empty": "Chưa có đơn vị phụ nào",
         "title": "Tiểu đơn vị"
+      },
+      "status": {
+        "pending": "Đang chờ duyệt",
+        "active": "Đang hoạt động",
+        "suspended": "Bị đình chỉ",
+        "denied": "Bị từ chối",
+        "closed": "Đã đóng"
+      },
+      "actions": {
+        "approve": "Phê duyệt",
+        "reactivate": "Kích hoạt lại",
+        "deny": "Từ chối",
+        "suspend": "Đình chỉ",
+        "close": "Đóng"
+      },
+      "deny_confirm": {
+        "title": "Từ chối công ty?",
+        "message": "{{name}} sẽ không thấy giá dành cho công ty và không thể đặt hàng. Bạn có thể phê duyệt sau."
+      },
+      "suspend_confirm": {
+        "title": "Đình chỉ công ty?",
+        "message": "{{name}} và các đơn vị trực thuộc sẽ không còn thấy giá dành cho công ty và không thể đặt hàng. Các đơn hàng đã đặt được giữ nguyên và bạn có thể kích hoạt lại sau."
+      },
+      "close_confirm": {
+        "title": "Đóng công ty?",
+        "message": "{{name}} và các đơn vị trực thuộc không thể đặt hàng nữa. Hồ sơ và đơn hàng vẫn được giữ lại và bạn có thể kích hoạt lại sau."
       }
     },
     "company_addresses": {
@@ -1274,7 +1301,7 @@
         "company_onboarding": {
           "benefits": {
             "agreement": {
-              "description": "Việc phê duyệt một công ty sẽ cung cấp cho công ty đó danh mục và giá cả. Bạn có thể tạm dừng tài khoản sau đó và khôi phục nó.",
+              "description": "Việc phê duyệt một công ty sẽ cung cấp cho công ty đó danh mục và giá cả chỉ trong một bước.",
               "title": "Phê duyệt với các điều khoản"
             },
             "checklist": {
@@ -1286,7 +1313,7 @@
               "title": "Hỏi thêm thông tin"
             }
           },
-          "intro": "Khi một doanh nghiệp đăng ký trên cửa hàng của bạn, Spree Enterprise sẽ giữ tài khoản của doanh nghiệp đó để xem xét. Doanh nghiệp có thể duyệt danh mục của bạn với mức giá ẩn trong khi nhóm của bạn kiểm tra thông tin chi tiết, yêu cầu bất kỳ điều gì còn thiếu và phê duyệt danh mục đó.",
+          "intro": "Bạn có thể phê duyệt hoặc từ chối từng doanh nghiệp đăng ký trên cửa hàng của mình. Spree Enterprise bổ sung các bước kiểm tra trước quyết định đó: doanh nghiệp hoàn thành danh sách yêu cầu của bạn trong khi nhóm của bạn xem xét thông tin và yêu cầu những gì còn thiếu.",
           "nav": "Giới thiệu",
           "steps": {
             "approve": {
@@ -1306,7 +1333,7 @@
               "title": "Kiểm tra"
             }
           },
-          "subtitle": "Xem lại đăng ký kinh doanh trước khi họ có thể mua.",
+          "subtitle": "Kiểm tra đăng ký của doanh nghiệp theo yêu cầu của riêng bạn.",
           "title": "Giới thiệu công ty"
         },
         "lots": {
@@ -1609,6 +1636,7 @@
           "inherit": "Kế thừa từ cửa hàng",
           "label": "Quyền truy cập cửa hàng trực tuyến",
           "options": {
+            "company_required": "Chỉ thành viên công ty - giá và thanh toán chỉ dành cho thành viên của một công ty đang hoạt động",
             "login_required": "Yêu cầu đăng nhập - khách truy cập phải đăng nhập để duyệt",
             "prices_hidden": "Giá ẩn - khách truy cập phải đăng nhập để xem giá",
             "public": "Công khai - bất kỳ ai cũng có thể duyệt và xem giá"
@@ -1792,6 +1820,7 @@
           "label": "Hiển thị trên cửa hàng trực tuyến"
         },
         "storefront_writable": {
+          "help_company": "Được hỏi khi khách hàng đăng ký công ty và trong hồ sơ công ty. Trường phải hiển thị trên cửa hàng.",
           "help_customer": "Được hỏi khi đăng ký và trong tài khoản khách hàng. Trường phải hiển thị trên cửa hàng.",
           "help_order": "Được hỏi khi thanh toán và lưu cùng đơn hàng. Trường phải hiển thị trên cửa hàng.",
           "label": "Khách hàng điền",
@@ -2639,6 +2668,7 @@
           "help": "Mặc định trên toàn cửa hàng cho những gì khách truy cập ẩn danh có thể nhìn thấy. Các kênh có thể ghi đè điều này. Khi giá bị ẩn, khách phải đăng nhập để thanh toán.",
           "label": "Quyền truy cập cửa hàng trực tuyến",
           "options": {
+            "company_required": "Chỉ thành viên công ty - giá và thanh toán chỉ dành cho thành viên của một công ty đang hoạt động",
             "login_required": "Yêu cầu đăng nhập - khách truy cập phải đăng nhập để duyệt",
             "prices_hidden": "Giá ẩn - khách truy cập phải đăng nhập để xem giá",
             "public": "Công khai - bất kỳ ai cũng có thể duyệt và xem giá"
@@ -2810,6 +2840,10 @@
             "values": "Giá trị cho các loại tùy chọn có sẵn",
             "types_and_values": "Loại tùy chọn và giá trị"
           }
+        },
+        "auto_approve_companies": {
+          "label": "Tự động phê duyệt công ty mới",
+          "help": "Công ty do khách hàng đăng ký trên cửa hàng của bạn sẽ hoạt động ngay. Tắt tùy chọn này để tự phê duyệt từng công ty."
         }
       },
       "store_credit": {

@@ -20,6 +20,8 @@ module Spree
 
         prefixed_id_attributes :product
 
+        pricing_access_attribute
+
         attribute :gift_card, &:gift_card?
 
         attributes :sku, :barcode, :options_text, :track_inventory, :media_count

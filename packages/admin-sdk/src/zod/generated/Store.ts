@@ -34,6 +34,7 @@ export const StoreSchema = z.object({
   unit_system: z.enum(UNIT_SYSTEMS),
   storefront_access: z.enum(STOREFRONT_ACCESSES),
   guest_checkout: z.boolean(),
+  auto_approve_companies: z.boolean(),
   always_include_confirm_step: z.boolean(),
   company_field_enabled: z.boolean(),
   address_requires_company: z.boolean(),

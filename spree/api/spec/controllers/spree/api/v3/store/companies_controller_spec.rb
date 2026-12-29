@@ -151,6 +151,55 @@ RSpec.describe Spree::Api::V3::Store::CompaniesController, type: :controller do
       expect(company.reload.name).to eq('Acme Industrial')
     end
 
+    context 'with custom fields' do
+      let!(:industry) do
+        create_custom_field_definition(
+          resource_type: 'Spree::Company',
+          label: 'Industry',
+          store: store,
+          namespace: 'profile',
+          key: 'industry',
+          storefront_writable: true,
+          validations: { required: true }
+        )
+      end
+
+      before { company.set_custom_field('profile.industry', 'Construction') }
+
+      def update_industry(value)
+        patch :update, params: { id: company.prefixed_id, custom_fields: [{ key: 'profile.industry', value: value }],
+                                 expand: 'custom_fields' }, as: :json
+      end
+
+      it 'lets an Admin change them' do
+        Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role)
+
+        update_industry('Retail')
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['custom_fields']).to contain_exactly(a_hash_including('key' => 'profile.industry', 'value' => 'Retail'))
+      end
+
+      it 'refuses to blank a required one' do
+        Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role)
+
+        update_industry('')
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response.dig('error', 'details')).to eq('custom_fields.profile.industry' => ["can't be blank"])
+        expect(company.reload.get_custom_field('profile.industry').value).to eq('Construction')
+      end
+
+      it 'is forbidden to a Buyer' do
+        Spree::CompanyMembership.create!(company: company, customer: user)
+
+        update_industry('Retail')
+
+        expect(response).to have_http_status(:forbidden)
+        expect(company.reload.get_custom_field('profile.industry').value).to eq('Construction')
+      end
+    end
+
     it 'never lets a member re-parent or retype the node' do
       Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role)
       other_root = Spree::Company.create!(name: 'Acme Corp 6', store: store)
@@ -159,6 +208,121 @@ RSpec.describe Spree::Api::V3::Store::CompaniesController, type: :controller do
 
       expect(division.reload.parent).to eq(company)
       expect(division.kind).to eq('division')
+    end
+  end
+
+  describe 'POST #create' do
+    it 'registers a root company with the caller as its Admin' do
+      post :create, params: { name: 'Nowak Tools' }, as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(json_response['name']).to eq('Nowak Tools')
+      expect(json_response['permissions']).to include('write_company_members', 'write_company_carts')
+
+      founded = store.companies.find_by(name: 'Nowak Tools')
+      expect(founded.kind).to eq('company')
+      expect(founded.parent_id).to be_nil
+      expect(founded.memberships.map(&:customer)).to eq([user])
+    end
+
+    it 'returns a pending company when the store approves companies itself' do
+      stub_store_preferences(auto_approve_companies: false)
+
+      post :create, params: { name: 'Nowak Tools' }, as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(json_response['status']).to eq('pending')
+    end
+
+    it 'stores the free-form registration answers under metadata' do
+      post :create, params: { name: 'Nowak Tools', registration: { vat_number: 'PL123', employees: '50' } }, as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(store.companies.find_by(name: 'Nowak Tools').metadata['registration']).to eq(
+        'vat_number' => 'PL123', 'employees' => '50'
+      )
+    end
+
+    context 'with custom fields' do
+      let!(:industry) do
+        create_custom_field_definition(
+          resource_type: 'Spree::Company',
+          label: 'Industry',
+          store: store,
+          namespace: 'profile',
+          key: 'industry',
+          storefront_writable: true,
+          validations: { required: true }
+        )
+      end
+
+      it 'writes them with the company' do
+        post :create, params: { name: 'Nowak Tools', custom_fields: [{ key: 'profile.industry', value: 'Construction' }],
+                                expand: 'custom_fields' }, as: :json
+
+        expect(response).to have_http_status(:created)
+        expect(json_response['custom_fields']).to contain_exactly(a_hash_including('key' => 'profile.industry', 'value' => 'Construction'))
+        founded = store.companies.find_by(name: 'Nowak Tools')
+        expect(founded.get_custom_field('profile.industry').value).to eq('Construction')
+        expect(founded.event_payload['custom_fields']).to contain_exactly(a_hash_including('key' => 'profile.industry'))
+      end
+
+      it 'refuses a registration missing a required field, creating no company' do
+        post :create, params: { name: 'Nowak Tools' }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response.dig('error', 'details')).to eq('custom_fields.profile.industry' => ["can't be blank"])
+        expect(store.companies.where(name: 'Nowak Tools')).to be_empty
+      end
+
+      it 'refuses an unknown key, creating no company' do
+        custom_fields = [{ key: 'profile.industry', value: 'Construction' }, { key: 'profile.tier', value: 'gold' }]
+        post :create, params: { name: 'Nowak Tools', custom_fields: custom_fields }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(store.companies.where(name: 'Nowak Tools')).to be_empty
+      end
+    end
+
+    it 'refuses a second founding by the same customer' do
+      Spree::CompanyMembership.create!(company: company, customer: user)
+
+      post :create, params: { name: 'Second Business' }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include('already registered')
+      expect(store.companies.where(name: 'Second Business')).to be_empty
+    end
+
+    # The declared :hash type does not filter the raw params this path reads,
+    # so a scalar under the key reaches the workflow, which refuses it.
+    it 'refuses registration answers that are not a hash' do
+      post :create, params: { name: 'Nowak Tools', registration: 'not-a-hash' }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(store.companies.where(name: 'Nowak Tools')).to be_empty
+    end
+
+    it 'refuses nested registration answers' do
+      post :create, params: { name: 'Nowak Tools', registration: { address: { city: 'Warsaw' } } }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include('Registration answers')
+      expect(store.companies.where(name: 'Nowak Tools')).to be_empty
+    end
+
+    it 'refuses an invalid registration' do
+      post :create, params: { name: '' }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
+    it '401s a guest' do
+      request.headers['Authorization'] = nil
+
+      post :create, params: { name: 'Nowak Tools' }, as: :json
+
+      expect(response).to have_http_status(:unauthorized)
     end
   end
 end

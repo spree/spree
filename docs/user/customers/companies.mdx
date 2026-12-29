@@ -23,6 +23,7 @@ The list shows one row for every company and every division, with a division's p
 |---|---|
 | **Name** | What the business is called. A division also names the company it sits under. |
 | **Kind** | Whether the row is a **Company**, which is a legal entity of its own, or a **Division** of one. |
+| **Status** | Whether the business can order. See [<u>Approving a Company</u>](#approving-a-company). |
 | **Members** | How many people buy for this part of the business, counting every sub-unit beneath it as well. |
 | **Sub-units** | How many divisions or companies sit directly under it. |
 | **Created at** and **Updated at** | When the record was added and when it last changed. |
@@ -44,6 +45,26 @@ A company is created with a name and nothing else. Everything the business needs
 ![A new company's page, with every card still empty](/docs/images/user/customers/companies/2-new-company.png)
 
 The company's page opens with every card empty, ready for its sub-units, members, addresses, tax details and exemptions.
+
+## Approving a Company
+
+Customers can register their own company from your storefront. It is active right away, unless you turn off **Approve new companies automatically** in [<u>Storefront & Checkout</u>](/user/settings/storefront). New companies then wait as **Pending** until your team decides. Use the **Status** filter on the list to find them.
+
+A company's status shows under its name on its page:
+
+| Status | What it means |
+|---|---|
+| **Pending** | Waiting for you to approve it. Its members can't see company prices or order for it yet. |
+| **Active** | Can see its prices and order. Companies you create yourself start here. |
+| **Suspended** | Stopped for now, for example while a payment is overdue. |
+| **Denied** | You turned it down. |
+| **Closed** | You no longer do business with it. Its record and orders stay. |
+
+To let a company order, click **Approve**, or **Reactivate** if it was denied, suspended or closed. **Deny**, **Suspend** and **Close** are in the menu at the top of the page.
+
+<Note>Suspending or closing a company also stops every sub-unit below it, although each sub-unit keeps showing its own status. Orders already placed are not affected.</Note>
+
+<Note>Spree does not email customers when you approve or deny their company, so let them know yourself.</Note>
 
 ## Sub-units
 

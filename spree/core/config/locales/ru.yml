@@ -200,6 +200,10 @@ ru:
           attributes:
             origin:
               must_be_origin_only: должен быть источником (схема и хост) без пути, запроса или фрагмента
+        spree/cart:
+          attributes:
+            company:
+              not_active: ещё не активирована для покупок
         spree/credit_card:
           attributes:
             base:
@@ -498,6 +502,8 @@ ru:
     channels: Каналы продаж
     checkout: Оформление заказа
     checkout_requirements:
+      company_activation_required: Для оформления заказов в этом магазине нужна активная учётная запись компании
+      company_selection_required: Выберите, для какой компании этот заказ
       custom_field_invalid: Поле «%{label}» заполнено неверно
       custom_field_required: Поле «%{label}» обязательно для заполнения
       email_required: Требуется адрес электронной почты
@@ -512,6 +518,9 @@ ru:
     company_member_last_manager: Этот участник — последний, кто может управлять участниками компании. Сначала назначьте эту роль кому-то другому.
     company_member_not_permitted: Вы больше не можете изменять этого участника.
     company_member_tree_changed: Компания была перемещена во время сохранения этого изменения. Попробуйте ещё раз.
+    company_registration:
+      already_registered: Вы уже зарегистрировали компанию в этом магазине
+      invalid_registration: 'Ответы при регистрации могут содержать не более %{count} полей: текст до %{length} символов, числа или значения да/нет'
     company_role_cannot_be_deleted: Эта роль всё ещё назначена участникам или приглашениям, её нельзя удалить
     company_role_name_cannot_be_changed: нельзя изменить у ролей «Администратор» и «Покупатель», которые есть в каждой компании
     company_role_not_grantable: Нельзя назначить роль с правами, которых у вас нет

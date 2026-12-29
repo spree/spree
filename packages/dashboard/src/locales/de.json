@@ -607,7 +607,8 @@
       "messages": {
         "created": "Unternehmen erstellt",
         "deleted": "Unternehmen gelöscht",
-        "updated": "Unternehmen aktualisiert"
+        "updated": "Unternehmen aktualisiert",
+        "status_updated": "Unternehmensstatus aktualisiert"
       },
       "search_placeholder": "Unternehmen suchen",
       "sub_units": {
@@ -616,6 +617,32 @@
         "add_title": "Neue Untereinheit von {{name}}",
         "empty": "Noch keine Untereinheiten",
         "title": "Untereinheiten"
+      },
+      "status": {
+        "pending": "Offen",
+        "active": "Aktiv",
+        "suspended": "Gesperrt",
+        "denied": "Abgelehnt",
+        "closed": "Geschlossen"
+      },
+      "actions": {
+        "approve": "Freigeben",
+        "reactivate": "Reaktivieren",
+        "deny": "Ablehnen",
+        "suspend": "Sperren",
+        "close": "Schließen"
+      },
+      "deny_confirm": {
+        "title": "Unternehmen ablehnen?",
+        "message": "{{name}} erhält keine Firmenpreise und kann nicht bestellen. Sie können das Unternehmen später freigeben."
+      },
+      "suspend_confirm": {
+        "title": "Unternehmen sperren?",
+        "message": "{{name}} und die Untereinheiten sehen keine Firmenpreise mehr und können nicht bestellen. Aufgegebene Bestellungen bleiben unverändert, und Sie können das Unternehmen später reaktivieren."
+      },
+      "close_confirm": {
+        "title": "Unternehmen schließen?",
+        "message": "{{name}} und die Untereinheiten können nicht mehr bestellen. Datensatz und Bestellungen bleiben erhalten, und Sie können das Unternehmen später reaktivieren."
       }
     },
     "company_addresses": {
@@ -1274,7 +1301,7 @@
         "company_onboarding": {
           "benefits": {
             "agreement": {
-              "description": "Mit der Freigabe erhält die Firma ihren Katalog und ihre Preise. Sie können ein Konto später sperren und wiederherstellen.",
+              "description": "Mit der Freigabe erhält die Firma in einem Schritt ihren Katalog und ihre Preise.",
               "title": "Mit Konditionen freigeben"
             },
             "checklist": {
@@ -1286,7 +1313,7 @@
               "title": "Weitere Angaben anfordern"
             }
           },
-          "intro": "Wenn sich eine Firma in Ihrem Onlineshop registriert, hält Spree Enterprise ihr Konto zur Prüfung zurück. Die Firma kann Ihren Katalog ohne Preise durchsuchen, während Ihr Team ihre Angaben prüft, Fehlendes anfordert und sie freigibt.",
+          "intro": "Sie können jede Firma, die sich in Ihrem Onlineshop registriert, freigeben oder ablehnen. Spree Enterprise ergänzt die Prüfung vor dieser Entscheidung: Die Firma arbeitet Ihre Checkliste ab, während Ihr Team ihre Angaben prüft und Fehlendes anfordert.",
           "nav": "Onboarding",
           "steps": {
             "approve": {
@@ -1306,7 +1333,7 @@
               "title": "Angaben machen"
             }
           },
-          "subtitle": "Prüfen Sie Registrierungen von Firmen, bevor sie bestellen können.",
+          "subtitle": "Prüfen Sie Registrierungen von Firmen anhand Ihrer eigenen Anforderungen.",
           "title": "Prüfung neuer Firmen"
         },
         "lots": {
@@ -1609,6 +1636,7 @@
           "inherit": "Vom Store übernehmen",
           "label": "Storefront-Zugriff",
           "options": {
+            "company_required": "Nur Firmenmitglieder — Preise und Checkout nur für Mitglieder eines aktiven Unternehmens",
             "login_required": "Anmeldung erforderlich – Besucher müssen sich anmelden, um zu stöbern",
             "prices_hidden": "Preise verborgen – Besucher müssen sich anmelden, um Preise zu sehen",
             "public": "Öffentlich – alle können stöbern und Preise sehen"
@@ -1792,6 +1820,7 @@
           "label": "Im Storefront sichtbar"
         },
         "storefront_writable": {
+          "help_company": "Wird abgefragt, wenn ein Kunde ein Unternehmen registriert, und im Unternehmensprofil. Das Feld muss im Storefront sichtbar sein.",
           "help_customer": "Wird bei der Registrierung und im Kundenkonto abgefragt. Das Feld muss im Storefront sichtbar sein.",
           "help_order": "Wird beim Checkout abgefragt und mit der Bestellung gespeichert. Das Feld muss im Storefront sichtbar sein.",
           "label": "Von Kunden ausgefüllt",
@@ -2639,6 +2668,7 @@
           "help": "Store-weite Vorgabe dafür, was anonyme Besucher sehen. Vertriebskanäle können dies überschreiben. Wenn Preise verborgen sind, müssen Gäste sich zum Bezahlen anmelden.",
           "label": "Storefront-Zugriff",
           "options": {
+            "company_required": "Nur Firmenmitglieder — Preise und Checkout nur für Mitglieder eines aktiven Unternehmens",
             "login_required": "Anmeldung erforderlich – Besucher müssen sich anmelden, um zu stöbern",
             "prices_hidden": "Preise verborgen – Besucher müssen sich anmelden, um Preise zu sehen",
             "public": "Öffentlich – alle können stöbern und Preise sehen"
@@ -2810,6 +2840,10 @@
             "values": "Werte zu bestehenden Optionstypen",
             "types_and_values": "Optionstypen und Werte"
           }
+        },
+        "auto_approve_companies": {
+          "label": "Neue Unternehmen automatisch freigeben",
+          "help": "Ein Unternehmen, das ein Kunde in Ihrem Shop registriert, ist sofort aktiv. Schalten Sie dies aus, um jedes selbst freizugeben."
         }
       },
       "store_credit": {

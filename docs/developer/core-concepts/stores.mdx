@@ -42,7 +42,8 @@ erDiagram
 | `mail_from_address` | Sender address for transactional emails |
 | `logo_url` | URL to the store's logo |
 | `facebook`, `twitter`, `instagram` | Social media links |
-| `storefront_access` | Store-wide default for anonymous [storefront access gating](/developer/core-concepts/channels#storefront-access-gating) (`public`, `prices_hidden`, `login_required`). Each channel can override it |
+| `storefront_access` | Store-wide default for [storefront access gating](/developer/core-concepts/channels#storefront-access-gating) (`public`, `prices_hidden`, `login_required`, `company_required`). Each channel can override it |
+| `auto_approve_companies` | Whether a [company a customer registers](/developer/core-concepts/companies#company-status-and-approval) is active right away. On by default |
 | `guest_checkout` | Store-wide default for whether orders can be placed without an account. Each channel can override it |
 
 ## Fetching Store Information
@@ -125,7 +126,7 @@ A single Online Store channel can serve multiple markets (one storefront → man
 
 ### Storefront access defaults
 
-The store sets the fallback for **storefront access gating** — whether anonymous visitors may browse, see prices, or must sign in first — via `storefront_access` (`public`, `prices_hidden`, `login_required`) and the companion `guest_checkout` control. Each channel inherits these unless it sets its own value, so you can gate a whole store or just one channel (e.g. a `login_required` wholesale channel on an otherwise `public` store). The full behavior of each mode and how the Store API enforces it lives in [Channels → Storefront Access Gating](/developer/core-concepts/channels#storefront-access-gating).
+The store sets the fallback for **storefront access gating** — whether visitors may browse, see prices, must sign in first, or need a company account — via `storefront_access` (`public`, `prices_hidden`, `login_required`, `company_required`) and the companion `guest_checkout` control. Each channel inherits these unless it sets its own value, so you can gate a whole store or just one channel (e.g. a `login_required` wholesale channel on an otherwise `public` store). The full behavior of each mode and how the Store API enforces it lives in [Channels → Storefront Access Gating](/developer/core-concepts/channels#storefront-access-gating).
 
 ## Store Resources
 

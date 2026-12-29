@@ -62,7 +62,17 @@ module Spree
       def completion_requirements
         errors = stock_errors + quantity_rule_errors + assortment_errors + payment_rule_errors
         errors << req('address', 'email', I18n.t('spree.guest_checkout_not_allowed'), code: 'guest_checkout_not_allowed') if @cart.guest_checkout_disallowed?
-        errors
+        errors << company_requirement
+        errors.compact
+      end
+
+      # A buyer who lost the company their cart names is told so by
+      # company_unavailable.
+      def company_requirement
+        return if keyed_in_by_staff? || @cart.company_standing_lost?
+
+        code = @cart.company_requirement_code
+        req('address', 'company', I18n.t("spree.checkout_requirements.#{code}"), code: code) if code
       end
 
       # Re-checked at completion because an agreement can change between the

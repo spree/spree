@@ -27,6 +27,15 @@ RSpec.describe Spree::Api::V3::Store::DataFeedsController, type: :controller do
       get :show, params: { slug: 'google', country: market.default_country.iso.downcase, locale: market.default_locale }
     end
 
+    # The file carries every price, so it is no more public than they are.
+    it 'refuses the file while prices are for company members only' do
+      store.default_channel.update!(preferred_storefront_access: 'company_required')
+
+      request_feed
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+
     # A proxy that compresses the file turns a strong ETag into a weak one.
     it 'sends a weak ETag, which survives a proxy that compresses the file' do
       request_feed

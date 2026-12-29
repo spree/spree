@@ -607,7 +607,8 @@
       "messages": {
         "created": "Entreprise créée",
         "deleted": "Entreprise supprimée",
-        "updated": "Entreprise mise à jour"
+        "updated": "Entreprise mise à jour",
+        "status_updated": "Statut de l'entreprise mis à jour"
       },
       "search_placeholder": "Rechercher des entreprises",
       "sub_units": {
@@ -616,6 +617,32 @@
         "add_title": "Nouvelle sous-unité de {{name}}",
         "empty": "Aucune sous-unité pour le moment",
         "title": "Sous-unités"
+      },
+      "status": {
+        "pending": "En attente",
+        "active": "Active",
+        "suspended": "Suspendue",
+        "denied": "Refusée",
+        "closed": "Fermée"
+      },
+      "actions": {
+        "approve": "Approuver",
+        "reactivate": "Réactiver",
+        "deny": "Refuser",
+        "suspend": "Suspendre",
+        "close": "Fermer"
+      },
+      "deny_confirm": {
+        "title": "Refuser l'entreprise ?",
+        "message": "{{name}} ne verra pas les prix entreprise et ne pourra pas commander. Vous pourrez l'approuver plus tard."
+      },
+      "suspend_confirm": {
+        "title": "Suspendre l'entreprise ?",
+        "message": "{{name}} et ses sous-unités ne voient plus les prix entreprise et ne peuvent plus commander. Les commandes passées restent inchangées, et vous pourrez la réactiver plus tard."
+      },
+      "close_confirm": {
+        "title": "Fermer l'entreprise ?",
+        "message": "{{name}} et ses sous-unités ne peuvent plus commander. Sa fiche et ses commandes sont conservées, et vous pourrez la réactiver plus tard."
       }
     },
     "company_addresses": {
@@ -1274,7 +1301,7 @@
         "company_onboarding": {
           "benefits": {
             "agreement": {
-              "description": "L'approbation donne à l'entreprise son catalogue et ses prix. Vous pouvez suspendre un compte plus tard, puis le rétablir.",
+              "description": "L'approbation donne à l'entreprise son catalogue et ses prix en une seule étape.",
               "title": "Approuver avec des conditions"
             },
             "checklist": {
@@ -1286,7 +1313,7 @@
               "title": "Demander plus d'informations"
             }
           },
-          "intro": "Lorsqu'une entreprise s'inscrit sur votre boutique, Spree Enterprise met son compte en attente de validation. Elle peut parcourir votre catalogue sans voir les prix pendant que votre équipe vérifie ses informations, demande les éléments manquants et l'approuve.",
+          "intro": "Vous pouvez approuver ou refuser chaque entreprise qui s'inscrit sur votre boutique. Spree Enterprise ajoute les vérifications avant cette décision : l'entreprise remplit votre liste de contrôle pendant que votre équipe examine ses informations et demande les éléments manquants.",
           "nav": "Validation",
           "steps": {
             "approve": {
@@ -1306,7 +1333,7 @@
               "title": "Vérification"
             }
           },
-          "subtitle": "Examinez les inscriptions d'entreprises avant qu'elles puissent acheter.",
+          "subtitle": "Vérifiez les inscriptions d'entreprises selon vos propres exigences.",
           "title": "Validation des entreprises"
         },
         "lots": {
@@ -1609,6 +1636,7 @@
           "inherit": "Hériter de la boutique",
           "label": "Accès à la vitrine",
           "options": {
+            "company_required": "Membres d'entreprise uniquement — prix et paiement réservés aux membres d'une entreprise active",
             "login_required": "Connexion requise — les visiteurs doivent se connecter pour parcourir",
             "prices_hidden": "Prix masqués — les visiteurs doivent se connecter pour voir les prix",
             "public": "Public — tout le monde peut parcourir et voir les prix"
@@ -1792,6 +1820,7 @@
           "label": "Visible sur la boutique"
         },
         "storefront_writable": {
+          "help_company": "Demandé lorsqu'un client enregistre une entreprise et dans le profil de l'entreprise. Le champ doit être visible sur la boutique.",
           "help_customer": "Demandé à l'inscription et dans le compte client. Le champ doit être visible sur la boutique.",
           "help_order": "Demandé lors du paiement et conservé avec la commande. Le champ doit être visible sur la boutique.",
           "label": "Rempli par les clients",
@@ -2639,6 +2668,7 @@
           "help": "Valeur par défaut à l'échelle de la boutique pour ce que les visiteurs anonymes peuvent voir. Les canaux peuvent la remplacer. Lorsque les prix sont masqués, les invités doivent se connecter pour passer à la caisse.",
           "label": "Accès à la vitrine",
           "options": {
+            "company_required": "Membres d'entreprise uniquement — prix et paiement réservés aux membres d'une entreprise active",
             "login_required": "Connexion requise — les visiteurs doivent se connecter pour parcourir",
             "prices_hidden": "Prix masqués — les visiteurs doivent se connecter pour voir les prix",
             "public": "Public — tout le monde peut parcourir et voir les prix"
@@ -2810,6 +2840,10 @@
             "values": "Des valeurs aux types d'option existants",
             "types_and_values": "Des types d'option et des valeurs"
           }
+        },
+        "auto_approve_companies": {
+          "label": "Approuver automatiquement les nouvelles entreprises",
+          "help": "Une entreprise enregistrée par un client sur votre boutique est active immédiatement. Désactivez cette option pour approuver chacune vous-même."
         }
       },
       "store_credit": {

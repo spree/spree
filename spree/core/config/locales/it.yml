@@ -207,6 +207,10 @@ it:
           attributes:
             origin:
               must_be_origin_only: deve essere un'origine (schema e host) senza percorso, query o frammento
+        spree/cart:
+          attributes:
+            company:
+              not_active: non è ancora stata attivata per gli acquisti
         spree/classification:
           attributes:
             taxon_id:
@@ -492,6 +496,8 @@ it:
     channels: Canali di vendita
     checkout: Checkout
     checkout_requirements:
+      company_activation_required: Per ordinare in questo negozio è necessario un account aziendale attivo
+      company_selection_required: Scelga per quale azienda è questo ordine
       custom_field_invalid: Il campo %{label} non è valido
       custom_field_required: Il campo %{label} è obbligatorio
       email_required: L'indirizzo email è obbligatorio
@@ -506,6 +512,9 @@ it:
     company_member_last_manager: Questo membro è l'ultimo che può gestire i membri dell'azienda. Assegni prima quel ruolo a qualcun altro.
     company_member_not_permitted: Non può più modificare questo membro.
     company_member_tree_changed: L'azienda è stata spostata durante il salvataggio di questa modifica. Riprovi.
+    company_registration:
+      already_registered: Ha già registrato un'azienda in questo negozio
+      invalid_registration: Le risposte di registrazione possono avere al massimo %{count} campi con testo fino a %{length} caratteri, numeri o valori sì/no
     company_role_cannot_be_deleted: Questo ruolo è ancora assegnato a membri o inviti e non può essere eliminato
     company_role_name_cannot_be_changed: non può essere modificato per i ruoli Amministratore e Acquirente presenti in ogni azienda
     company_role_not_grantable: Non può assegnare un ruolo con autorizzazioni che lei non possiede

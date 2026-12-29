@@ -7,7 +7,7 @@ import type {
   CompanyRole,
   Customer,
 } from '@spree/admin-sdk'
-import { COMPANY_KINDS } from '@spree/core'
+import { COMPANY_KINDS, COMPANY_STATUSES, subsetOf } from '@spree/core'
 import {
   mapSpreeErrorsToForm,
   PageHeader,
@@ -63,6 +63,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  StatusBadge,
   Switch,
   Table,
   TableBody,
@@ -73,11 +74,13 @@ import {
   useConfirm,
 } from '@spree/dashboard-ui'
 import {
+  BanIcon,
   Building2Icon,
   CircleAlertIcon,
   EllipsisVerticalIcon,
   InfoIcon,
   MapPinIcon,
+  PauseIcon,
   PlusIcon,
   TrashIcon,
   UserPenIcon,
@@ -96,6 +99,7 @@ import { ResourceDetailSkeleton } from '../../../../components/spree/route-pendi
 import { TaxExemptionCertificatesCard } from '../../../../components/spree/tax-exemption-certificates-card'
 import { TaxIdentifiersCard } from '../../../../components/spree/tax-identifiers-card'
 import {
+  type CompanyStatusAction,
   useAddCompanyMember,
   useCompany,
   useCompanyAddresses,
@@ -103,6 +107,7 @@ import {
   useCompanyInvitations,
   useCompanyMemberships,
   useCompanyRoles,
+  useCompanyStatusAction,
   useCompanyTaxIdentifiers,
   useCreateCompany,
   useCreateCompanyTaxIdentifier,
@@ -126,6 +131,11 @@ import {
   companyFormSchema,
   companyValuesToParams,
 } from '../../../../schemas/company'
+
+// Mirrors the workflow guards, so staff are never offered a move the server
+// would refuse.
+const APPROVABLE = subsetOf(COMPANY_STATUSES, ['pending', 'denied', 'suspended', 'closed'])
+const CLOSABLE = subsetOf(COMPANY_STATUSES, ['active', 'suspended'])
 
 export const Route = createFileRoute('/_authenticated/$storeId/companies/$companyId')({
   component: CompanyDetailPage,
@@ -155,9 +165,12 @@ function CompanyBody({ company }: { company: Company }) {
   const { storeId } = Route.useParams()
   const navigate = useNavigate()
   const { permissions } = usePermissions()
+  const confirm = useConfirm()
   const deleteMutation = useDeleteCompany()
+  const statusMutation = useCompanyStatusAction(company.id)
 
   const canEdit = permissions.can('update', Subject.Company)
+  const status = company.status
   const isDivision = company.kind === 'division'
   // The nearest self-or-ancestor legal entity — where a division's tax
   // registrations actually live. Ancestors arrive root-first.
@@ -170,13 +183,65 @@ function CompanyBody({ company }: { company: Company }) {
     navigate({ to: '/$storeId/companies', params: { storeId } })
   }
 
+  // Taking standing away is confirmed first; giving it is one click.
+  async function changeStatus(action: CompanyStatusAction) {
+    if (action !== 'approve') {
+      const ok = await confirm({
+        title: t(`admin.companies.${action}_confirm.title`),
+        message: t(`admin.companies.${action}_confirm.message`, { name: company.name }),
+        variant: 'destructive',
+        confirmLabel: t(`admin.companies.actions.${action}`),
+      })
+      if (!ok) return
+    }
+    await statusMutation.mutateAsync(action).catch(() => undefined)
+  }
+
   return (
     <ResourceLayout
       header={
         <PageHeader
           title={company.name}
           subtitle={<AncestorBreadcrumb company={company} />}
-          badges={<CompanyKindBadge kind={company.kind} />}
+          badges={
+            <>
+              <StatusBadge status={status} label={t(`admin.companies.status.${status}`)} />
+              <CompanyKindBadge kind={company.kind} />
+            </>
+          }
+          actions={
+            canEdit && APPROVABLE.includes(status) ? (
+              <Button disabled={statusMutation.isPending} onClick={() => changeStatus('approve')}>
+                {status === 'pending'
+                  ? t('admin.companies.actions.approve')
+                  : t('admin.companies.actions.reactivate')}
+              </Button>
+            ) : undefined
+          }
+          destructiveItems={
+            canEdit ? (
+              <>
+                {status === 'pending' && (
+                  <DropdownMenuItem variant="destructive" onClick={() => changeStatus('deny')}>
+                    <BanIcon className="size-4" />
+                    {t('admin.companies.actions.deny')}
+                  </DropdownMenuItem>
+                )}
+                {status === 'active' && (
+                  <DropdownMenuItem variant="destructive" onClick={() => changeStatus('suspend')}>
+                    <PauseIcon className="size-4" />
+                    {t('admin.companies.actions.suspend')}
+                  </DropdownMenuItem>
+                )}
+                {CLOSABLE.includes(status) && (
+                  <DropdownMenuItem variant="destructive" onClick={() => changeStatus('close')}>
+                    <BanIcon className="size-4" />
+                    {t('admin.companies.actions.close')}
+                  </DropdownMenuItem>
+                )}
+              </>
+            ) : undefined
+          }
           backTo="companies"
           resource={company}
           endpoint={`/api/v3/admin/companies/${company.id}`}

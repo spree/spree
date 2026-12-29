@@ -1579,6 +1579,7 @@
           "inherit": "Heredar de la tienda",
           "label": "Acceso del storefront",
           "options": {
+            "company_required": "Solo miembros de empresa — precios y pago solo para miembros de una empresa activa",
             "login_required": "Requiere inicio de sesión: los visitantes deben iniciar sesión para navegar",
             "prices_hidden": "Precios ocultos: los visitantes deben iniciar sesión para verlos",
             "public": "Público: cualquiera puede navegar y ver los precios"
@@ -1762,6 +1763,7 @@
           "label": "Visible en el storefront"
         },
         "storefront_writable": {
+          "help_company": "Se solicita cuando un cliente registra una empresa y en el perfil de la empresa. El campo debe ser visible en la tienda.",
           "help_customer": "Se solicita al registrarse y en la cuenta del cliente. El campo debe ser visible en la tienda.",
           "help_order": "Se solicita al finalizar la compra y se guarda con el pedido. El campo debe ser visible en la tienda.",
           "label": "Lo completan los clientes",
@@ -2609,6 +2611,7 @@
           "help": "Predeterminado de toda la tienda sobre lo que pueden ver los visitantes anónimos. Los canales pueden reemplazarlo. Cuando los precios están ocultos, los invitados deben iniciar sesión para finalizar la compra.",
           "label": "Acceso del storefront",
           "options": {
+            "company_required": "Solo miembros de empresa — precios y pago solo para miembros de una empresa activa",
             "login_required": "Requiere inicio de sesión: los visitantes deben iniciar sesión para navegar",
             "prices_hidden": "Precios ocultos: los visitantes deben iniciar sesión para verlos",
             "public": "Público: cualquiera puede navegar y ver los precios"
@@ -2780,6 +2783,10 @@
             "values": "Valores a tipos de opción existentes",
             "types_and_values": "Tipos de opción y valores"
           }
+        },
+        "auto_approve_companies": {
+          "label": "Aprobar empresas nuevas automáticamente",
+          "help": "Una empresa que un cliente registra en tu tienda queda activa de inmediato. Desactivalo para aprobar cada una vos mismo."
         }
       },
       "store_credit": {
@@ -6320,7 +6327,8 @@
       "messages": {
         "created": "Empresa creada",
         "deleted": "Empresa eliminada",
-        "updated": "Empresa actualizada"
+        "updated": "Empresa actualizada",
+        "status_updated": "Estado de la empresa actualizado"
       },
       "search_placeholder": "Buscar empresas",
       "sub_units": {
@@ -6329,6 +6337,32 @@
         "add_title": "Nueva subunidad de {{name}}",
         "empty": "Todavía no hay subunidades",
         "title": "Subunidades"
+      },
+      "status": {
+        "pending": "Pendiente",
+        "active": "Activa",
+        "suspended": "Suspendida",
+        "denied": "Rechazada",
+        "closed": "Cerrada"
+      },
+      "actions": {
+        "approve": "Aprobar",
+        "reactivate": "Reactivar",
+        "deny": "Rechazar",
+        "suspend": "Suspender",
+        "close": "Cerrar"
+      },
+      "deny_confirm": {
+        "title": "¿Rechazar empresa?",
+        "message": "{{name}} no verá precios de empresa ni podrá hacer pedidos. Podés aprobarla después."
+      },
+      "suspend_confirm": {
+        "title": "¿Suspender empresa?",
+        "message": "{{name}} y sus subunidades dejan de ver precios de empresa y no pueden hacer pedidos. Los pedidos realizados no cambian, y podés reactivarla después."
+      },
+      "close_confirm": {
+        "title": "¿Cerrar empresa?",
+        "message": "{{name}} y sus subunidades ya no pueden hacer pedidos. Su registro y sus pedidos quedan, y podés reactivarla después."
       }
     },
     "product_types": {
@@ -7423,7 +7457,7 @@
         "company_onboarding": {
           "benefits": {
             "agreement": {
-              "description": "Al aprobar una empresa, recibe su catálogo y sus precios. Podés suspender una cuenta más adelante y restablecerla.",
+              "description": "Al aprobar una empresa, recibe su catálogo y sus precios en un solo paso.",
               "title": "Aprobar con condiciones"
             },
             "checklist": {
@@ -7435,7 +7469,7 @@
               "title": "Pedir más información"
             }
           },
-          "intro": "Cuando una empresa se registra en tu tienda online, Spree Enterprise deja su cuenta pendiente de revisión. La empresa puede recorrer tu catálogo sin ver precios mientras tu equipo revisa sus datos, pide lo que falta y la aprueba.",
+          "intro": "Podés aprobar o rechazar cada empresa que se registra en tu tienda online. Spree Enterprise agrega las verificaciones previas a esa decisión: la empresa completa tu lista de requisitos mientras tu equipo revisa sus datos y pide lo que falta.",
           "nav": "Onboarding",
           "steps": {
             "approve": {
@@ -7455,7 +7489,7 @@
               "title": "Verificación"
             }
           },
-          "subtitle": "Revisá los registros de empresas antes de que puedan comprar.",
+          "subtitle": "Revisá los registros de empresas según tus propios requisitos.",
           "title": "Onboarding de empresas"
         },
         "lots": {

@@ -96,6 +96,45 @@ module Spree
         resolved_company&.legal_entity
       end
 
+      # Whether the sale's company may use its agreements on it: tax
+      # exemptions and payment terms. A placed order is not asked again:
+      # deactivating a company months later must not restate a sale that was
+      # legitimate when placed (docs/plans/6.2-b2b-company-self-registration.md).
+      #
+      # @param node [Spree::Company, nil] the resolved company, when the caller already read it
+      # @return [Boolean] false when the sale is for no company
+      def company_active?(node = resolved_company)
+        return false if node.nil?
+        return true if is_a?(Spree::Order) && completed?
+
+        Spree.company_activation_policy.active?(node)
+      end
+
+      # Whether a +company_required+ channel must refuse completion. The staff
+      # exemption lives with the checkout requirement that consumes this.
+      #
+      # @return [Boolean]
+      def company_activation_missing?
+        return false if channel.blank? || !channel.storefront_company_required?
+
+        !company_active?
+      end
+
+      # Why a signed-in buyer's sale is refused on a +company_required+
+      # channel. Two remedies, two codes: a buyer who may buy for an active
+      # company (the same test that shows them prices) only has to say which
+      # one the order is for, while everyone else has to register or join
+      # one, or wait for activation. A guest's remedy is signing in, so they
+      # get no code here.
+      #
+      # @return [String, nil] a checkout requirement code, nil when nothing is missing
+      def company_requirement_code
+        return if customer.nil? || !company_activation_missing?
+
+        access_code = Spree.company_activation_policy.pricing_access_code(user: customer, store: store)
+        access_code.nil? ? 'company_selection_required' : 'company_activation_required'
+      end
+
       private
 
       def company_id_changing?
@@ -111,9 +150,12 @@ module Spree
 
       def customer_has_standing_over_company
         return if company.nil?
-        return if company.purchasable_by?(customer)
+        return errors.add(:company, :invalid) unless company.purchasable_by?(customer)
+        # Distinct from :invalid so a storefront can tell "not yours" from
+        # "not active".
+        return if Spree.company_activation_policy.active?(company)
 
-        errors.add(:company, :invalid)
+        errors.add(:company, :not_active)
       end
 
       # Deliberately not memoized. An instance variable survives #reload, so a

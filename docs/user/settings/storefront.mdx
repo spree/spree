@@ -13,10 +13,12 @@ Where your storefront lives and who can see it before signing in. This is the di
 
 - **Storefront URL** - The address customers shop at. Emails and the dashboard link to it. Click **Connect**, or **Change** once one is set, to open the connect panel: it saves the URL and allows your storefront to call the Store API from that address.
   Shoppers' AI assistants also find your store at this address, and their checkout links open there. See [<u>the store MCP server</u>](/developer/mcp/store#get-your-store-ready).
-- **Storefront access** - The store-wide default for anonymous visitors:
+- **Storefront access** - The store-wide default for what visitors can see:
   - **Public** - Anyone can browse and see prices.
   - **Prices hidden** - Visitors must sign in to see prices. Guests must sign in to check out.
   - **Login required** - Visitors must sign in to browse at all.
+  - **Company members only** - Anyone can browse, but only members of an active [<u>company</u>](/user/customers/companies) see prices and check out.
+- **Approve new companies automatically** - Whether a company a customer registers on your storefront can order right away. Turn it off to [<u>approve each one yourself</u>](/user/customers/companies#approving-a-company).
 
 ### Storefront sync
 
@@ -36,10 +38,11 @@ When you change the storefront URL, sync moves to the new address and keeps its 
 
 <Note>Storefront access and guest checkout are defaults that a sales channel can override. If you change one here and a storefront does not behave as expected, check that channel's own settings rather than changing this again.</Note>
 
-The two restricted options do different things, and the difference matters:
+The restricted options do different things, and the difference matters:
 
 - **Prices hidden** is how most wholesale and trade stores work. A visitor can browse the range and see what you sell, but not what it costs, until you have approved their account.
 - **Login required** goes further and closes the catalogue as well. A visitor sees nothing at all until they sign in, so choose it only when the range itself is confidential.
+- **Company members only** keeps the range visible, but signing in is not enough to see prices or order: the customer has to belong to an active company. Customers can register a company themselves from your storefront, and it is active right away. To decide who gets in, turn off **Approve new companies automatically**.
 
 ## Checkout
 

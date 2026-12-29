@@ -605,7 +605,8 @@
       "messages": {
         "created": "公司已创建",
         "deleted": "公司已删除",
-        "updated": "公司已更新"
+        "updated": "公司已更新",
+        "status_updated": "公司状态已更新"
       },
       "search_placeholder": "搜索公司",
       "sub_units": {
@@ -614,6 +615,32 @@
         "add_title": "在 {{name}} 下新建子单位",
         "empty": "暂无子单位",
         "title": "子单位"
+      },
+      "status": {
+        "pending": "待批准",
+        "active": "活跃",
+        "suspended": "已暂停",
+        "denied": "已拒绝",
+        "closed": "已关闭"
+      },
+      "actions": {
+        "approve": "批准",
+        "reactivate": "重新启用",
+        "deny": "拒绝",
+        "suspend": "暂停",
+        "close": "关闭"
+      },
+      "deny_confirm": {
+        "title": "拒绝该公司？",
+        "message": "{{name}} 将看不到公司价格，也无法下单。之后可以批准。"
+      },
+      "suspend_confirm": {
+        "title": "暂停该公司？",
+        "message": "{{name}} 及其下级单位将看不到公司价格，也无法下单。已下的订单保持不变，之后可以重新启用。"
+      },
+      "close_confirm": {
+        "title": "关闭该公司？",
+        "message": "{{name}} 及其下级单位将无法再下单。其记录和订单会保留，之后可以重新启用。"
       }
     },
     "company_addresses": {
@@ -1269,7 +1296,7 @@
         "company_onboarding": {
           "benefits": {
             "agreement": {
-              "description": "企业获批后即可使用其专属目录和价格。您之后可以暂停账户，也可以恢复。",
+              "description": "企业获批后，一步即可获得其专属目录和价格。",
               "title": "按您的条款批准"
             },
             "checklist": {
@@ -1281,7 +1308,7 @@
               "title": "补充信息"
             }
           },
-          "intro": "当企业在您的网店注册时，Spree Enterprise 会将其账户置于待审核状态。企业可以浏览商品目录，但看不到价格；与此同时，您的团队核实其资料、索取缺少的信息并批准申请。",
+          "intro": "您可以批准或拒绝在您的网店注册的每家企业。Spree Enterprise 会在做出决定之前增加核查环节：企业填写您的核查清单，您的团队核实其资料并索取缺少的信息。",
           "nav": "企业入驻",
           "steps": {
             "approve": {
@@ -1301,7 +1328,7 @@
               "title": "核实"
             }
           },
-          "subtitle": "在企业可以购买前审核其注册申请。",
+          "subtitle": "按照您自己的要求核查企业注册申请。",
           "title": "企业入驻"
         },
         "lots": {
@@ -1604,6 +1631,7 @@
           "inherit": "继承店铺设置",
           "label": "店铺访问权限",
           "options": {
+            "company_required": "仅限企业成员 — 仅活跃企业的成员可查看价格和结账",
             "login_required": "需要登录 — 访客须登录后才能浏览",
             "prices_hidden": "隐藏价格 — 访客须登录后才能查看价格",
             "public": "公开 — 任何人都可以浏览并查看价格"
@@ -1787,6 +1815,7 @@
           "label": "在网店中显示"
         },
         "storefront_writable": {
+          "help_company": "在顾客注册公司时和公司资料中填写。该字段必须在店面中可见。",
           "help_customer": "在注册时和顾客账户中填写。该字段必须在店面中可见。",
           "help_order": "在结账时填写，并随订单保存。该字段必须在店面中可见。",
           "label": "由顾客填写",
@@ -2634,6 +2663,7 @@
           "help": "店铺范围内的默认设置，控制匿名访客可以看到的内容。渠道可以覆盖此设置。隐藏价格时，访客须登录后才能结账。",
           "label": "店铺访问权限",
           "options": {
+            "company_required": "仅限企业成员 — 仅活跃企业的成员可查看价格和结账",
             "login_required": "需要登录 — 访客须登录后才能浏览",
             "prices_hidden": "隐藏价格 — 访客须登录后才能查看价格",
             "public": "公开 — 任何人都可以浏览并查看价格"
@@ -2805,6 +2835,10 @@
             "values": "向现有选项类型添加值",
             "types_and_values": "选项类型和值"
           }
+        },
+        "auto_approve_companies": {
+          "label": "自动批准新公司",
+          "help": "客户在您的店面注册的公司会立即启用。关闭此项即可自行逐个批准。"
         }
       },
       "store_credit": {

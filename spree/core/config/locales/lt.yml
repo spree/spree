@@ -208,6 +208,10 @@ lt:
           attributes:
             origin:
               must_be_origin_only: turi būti kilmė (schema ir pagrindinis kompiuteris) be kelio, užklausos ar fragmento
+        spree/cart:
+          attributes:
+            company:
+              not_active: dar neaktyvuota pirkimams
         spree/classification:
           attributes:
             taxon_id:
@@ -485,6 +489,8 @@ lt:
     channels: Pardavimo kanalai
     checkout: Pirkti
     checkout_requirements:
+      company_activation_required: Norint pateikti užsakymus šioje parduotuvėje, reikia aktyvios įmonės paskyros
+      company_selection_required: Pasirinkite, kuriai įmonei skirtas šis užsakymas
       custom_field_invalid: Laukas „%{label}“ neteisingas
       custom_field_required: Laukas „%{label}“ privalomas
       email_required: El. pašto adresas privalomas
@@ -499,6 +505,9 @@ lt:
     company_member_last_manager: Šis narys yra paskutinis, galintis valdyti įmonės narius. Pirmiausia suteikite šį vaidmenį kam nors kitam.
     company_member_not_permitted: Šio nario keisti nebegalite.
     company_member_tree_changed: Įmonė buvo perkelta, kol buvo įrašomas šis pakeitimas. Bandykite dar kartą.
+    company_registration:
+      already_registered: Šioje parduotuvėje jau užregistravote įmonę
+      invalid_registration: 'Registracijos atsakymuose gali būti ne daugiau kaip %{count} laukų: tekstas iki %{length} simbolių, skaičiai arba taip/ne reikšmės'
     company_role_cannot_be_deleted: Šį vaidmenį vis dar turi nariai arba kvietimai, todėl jo ištrinti negalima
     company_role_name_cannot_be_changed: negali būti keičiamas Administratoriaus ir Pirkėjo vaidmenims, kuriuos turi kiekviena įmonė
     company_role_not_grantable: Negalite suteikti vaidmens su leidimais, kurių patys neturite

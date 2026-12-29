@@ -22,8 +22,13 @@ module Spree
     include Spree::HasCustomFields
     include Spree::Metadata
     include Spree::HasExternalReferences
+    include Spree::HasStatus
 
     publishes_lifecycle_events
+    # Registered from the storefront rather than created by staff.
+    publishes_event :registered
+    publishes_events :approved, :denied, :suspended, :closed
+    self.event_payload_expands = %w[custom_fields]
 
     KINDS = %w[company division].freeze
     MAX_DEPTH = 5
@@ -33,8 +38,16 @@ module Spree
 
     attribute :kind, :string, default: 'company'
 
+    # Moved by the Spree::Companies workflows. A node's own status: whether it
+    # may trade also depends on the nodes above it, so ask
+    # Spree.company_activation_policy rather than +active?+.
+    has_status :pending, :active, :suspended, :denied, :closed, default: :active
+
     belongs_to :store, class_name: 'Spree::Store', inverse_of: :companies
     belongs_to :parent, class_name: 'Spree::Company', optional: true, inverse_of: :children
+    # The customer who registered the company from the storefront. Nil for a
+    # company staff created.
+    belongs_to :registered_by, class_name: Spree.customer_class.to_s, optional: true
     has_many :children, class_name: 'Spree::Company', foreign_key: :parent_id,
                         inverse_of: :parent, dependent: :destroy
 
@@ -111,7 +124,7 @@ module Spree
       where("#{table_name}.id IN (#{subtree_sql})")
     }
 
-    self.whitelisted_ransackable_attributes = %w[name kind parent_id po_number_required]
+    self.whitelisted_ransackable_attributes = %w[name kind status parent_id po_number_required]
     search_by :name
     self.whitelisted_ransackable_associations = %w[parent children memberships external_references]
 
@@ -130,28 +143,51 @@ module Spree
     # Scoped to the store: a membership at a company in another store must
     # never resolve to that business here, and its agreement decide this sale.
     #
+    # Only companies the activation policy answers active for count: a buyer
+    # whose second membership is on a company not yet active is still
+    # unambiguous, and an inactive company must not price or exempt a sale
+    # (docs/plans/6.2-b2b-company-self-registration.md).
+    #
     # @param store [Spree::Store, nil]
     # @param customer [Object, nil]
     # @return [Spree::Company, nil]
     def self.sole_standing_for(store:, customer:)
-      return nil if store.nil?
+      policy = Spree.company_activation_policy
+      # Lazy, so a policy that reads the database is asked about no more
+      # companies than "exactly one, or not" needs.
+      active_companies = purchasable_for(store: store, customer: customer).lazy.select { |company| policy.active?(company) }.first(2)
+
+      active_companies.one? ? active_companies.first : nil
+    end
+
+    # The companies the customer holds a membership on and may buy for,
+    # whether or not the activation policy lets them trade.
+    #
+    # @param store [Spree::Store, nil]
+    # @param customer [Object, nil]
+    # @return [Array<Spree::Company>]
+    def self.purchasable_for(store:, customer:)
+      return [] if store.nil?
       # Matching a bare id would resolve a company for anything answering
       # #id — an admin user sharing an id with a customer, a value object off
       # a request — so the type is checked rather than assumed. Standing is a
       # customer's fact about a business, and nothing else has it.
-      return nil unless customer.is_a?(Spree.customer_class)
+      return [] unless customer.is_a?(Spree.customer_class)
 
-      # Only the companies the customer may buy for, counting keys inherited
-      # from a membership higher up: a member who may not buy browses and buys
-      # as an individual. A customer holds a handful of memberships at most,
-      # so the keys are read in Ruby, where write implies read.
-      companies = Spree::CompanyMembership.
-                  eager_load(:company).
-                  where(customer_id: customer.id, table_name => { store_id: store.id }).
-                  map(&:company).uniq.
-                  select { |company| company.permission_keys_for(customer).include?(BUY_KEY) }
+      # Counting keys inherited from a membership higher up: a member who may
+      # not buy browses and buys as an individual. A customer holds a handful
+      # of memberships at most, so the keys are read in Ruby, where write
+      # implies read, and from one load, as every priced request on a
+      # +company_required+ channel asks this.
+      memberships = Spree::CompanyMembership.
+                    eager_load(:company, :role).
+                    where(customer_id: customer.id, table_name => { store_id: store.id }).to_a
+      buying_node_ids = memberships.select { |membership| membership.granted_keys.include?(BUY_KEY) }.map(&:company_id)
+      return [] if buying_node_ids.empty?
 
-      companies.one? ? companies.first : nil
+      memberships.map(&:company).uniq.select do |company|
+        company.id.in?(buying_node_ids) || company.ancestors.any? { |node| node.id.in?(buying_node_ids) }
+      end
     end
 
     # @return [Array<Spree::Company>] parent chain, nearest first (leaf → root)

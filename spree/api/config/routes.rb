@@ -166,7 +166,9 @@ Spree::Core::Engine.add_routes do
         # (docs/plans/6.2-company-member-roles.md).
         get 'account/companies', to: 'account/companies#index'
 
-        resources :companies, only: [:index, :show, :update] do
+        # POST registers a company and makes the caller its Admin
+        # (docs/plans/6.2-b2b-company-self-registration.md).
+        resources :companies, only: [:index, :create, :show, :update] do
           resources :addresses, only: [:index, :create, :update, :destroy],
                                 controller: 'companies/addresses'
           # POST takes customer_email — a membership for an existing customer,
@@ -741,6 +743,13 @@ Spree::Core::Engine.add_routes do
         # listed and created under their node and then addressed directly, so
         # a caller holding an entry id does not have to know its company.
         resources :companies, concerns: :custom_fieldable do
+          member do
+            patch :approve
+            patch :deny
+            patch :suspend
+            patch :close
+          end
+
           # The node's address book.
           resources :addresses, controller: 'companies/addresses'
 

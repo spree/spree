@@ -150,6 +150,10 @@ pt-BR:
           attributes:
             origin:
               must_be_origin_only: deve ser uma origem (esquema e host) sem caminho, consulta ou fragmento
+        spree/cart:
+          attributes:
+            company:
+              not_active: ainda não foi ativada para compras
         spree/classification:
           attributes:
             taxon_id:
@@ -339,6 +343,8 @@ pt-BR:
       out_of_stock: "%{li_name} foi removido porque foi esgotado"
     checkout: Finalizar Compra
     checkout_requirements:
+      company_activation_required: É necessária uma conta de empresa ativa para fazer pedidos nesta loja
+      company_selection_required: Escolha para qual empresa é este pedido
       custom_field_invalid: O campo %{label} é inválido
       custom_field_required: O campo %{label} é obrigatório
       line_items_required: Adicione pelo menos um item ao seu carrinho
@@ -351,6 +357,9 @@ pt-BR:
     company_member_last_manager: Este membro é o último que pode gerenciar os membros da empresa. Atribua essa função a outra pessoa primeiro.
     company_member_not_permitted: Você não pode mais alterar este membro.
     company_member_tree_changed: A empresa foi movida enquanto esta alteração era salva. Tente novamente.
+    company_registration:
+      already_registered: Você já registrou uma empresa nesta loja
+      invalid_registration: As respostas do cadastro devem ter no máximo %{count} campos com texto de até %{length} caracteres, números ou valores sim/não
     company_role_cannot_be_deleted: Esta função ainda está atribuída a membros ou convites e não pode ser excluída
     company_role_name_cannot_be_changed: não pode ser alterado nas funções Administrador e Comprador que toda empresa tem
     company_role_not_grantable: Você não pode atribuir uma função com permissões que não possui

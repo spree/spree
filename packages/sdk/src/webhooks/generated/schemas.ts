@@ -100,8 +100,13 @@ type WebhookEventName =
   | 'collection.published'
   | 'collection.unpublished'
   | 'collection.updated'
+  | 'company.approved'
+  | 'company.closed'
   | 'company.created'
   | 'company.deleted'
+  | 'company.denied'
+  | 'company.registered'
+  | 'company.suspended'
   | 'company.updated'
   | 'company_invitation.accepted'
   | 'company_invitation.created'
@@ -414,8 +419,13 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'collection.published': CollectionSchema,
   'collection.unpublished': CollectionSchema,
   'collection.updated': CollectionSchema,
+  'company.approved': CompanySchema,
+  'company.closed': CompanySchema,
   'company.created': CompanySchema,
   'company.deleted': CompanySchema,
+  'company.denied': CompanySchema,
+  'company.registered': CompanySchema,
+  'company.suspended': CompanySchema,
   'company.updated': CompanySchema,
   'company_invitation.accepted': CompanyInvitationSchema,
   'company_invitation.created': CompanyInvitationSchema,

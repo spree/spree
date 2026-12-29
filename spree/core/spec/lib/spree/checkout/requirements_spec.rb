@@ -249,6 +249,100 @@ RSpec.describe Spree::Checkout::Requirements do
     end
   end
 
+  describe 'company activation requirement' do
+    let(:customer) { spree_customers(:jane) }
+    let(:channel) { Spree::Channel.create!(name: 'Trade', code: 'trade', store: store, preferred_storefront_access: 'company_required') }
+    let(:cart) { Spree::Cart.create!(store: store, customer: customer, channel: channel) }
+
+    subject { described_class.new(cart).call(completion: true) }
+
+    it 'refuses completion without a company on a company_required channel' do
+      expect(subject).to include(
+        a_hash_including(step: 'address', field: 'company', code: 'company_activation_required')
+      )
+    end
+
+    it 'passes with standing over an active company' do
+      company = Spree::Company.create!(name: 'Acme Corp 21', store: store)
+      Spree::CompanyMembership.create!(company: company, customer: customer)
+      cart.reload
+
+      expect(subject).not_to include(a_hash_including(code: 'company_activation_required'))
+    end
+
+    it 'refuses when the resolved company is not policy-active' do
+      company = Spree::Company.create!(name: 'Acme Corp 22', store: store)
+      Spree::CompanyMembership.create!(company: company, customer: customer)
+      cart.reload
+
+      with_company_activation_policy(inactive: [company]) do
+        expect(subject).to include(a_hash_including(code: 'company_activation_required'))
+      end
+    end
+
+    # Completion-only: the buyer browses and builds the basket freely — the
+    # storefront reads the pricing_access code to explain the state.
+    it 'stays out of the advisory cart-phase feed' do
+      expect(described_class.new(cart).call).
+        not_to include(a_hash_including(code: 'company_activation_required'))
+    end
+
+    it 'does not gate other postures' do
+      ordinary_cart = Spree::Cart.create!(store: store, customer: customer)
+
+      expect(described_class.new(ordinary_cart).call(completion: true)).
+        not_to include(a_hash_including(code: 'company_activation_required'))
+    end
+
+    # A guest's actionable gate is authentication, not joining a company.
+    it 'sends a guest to the sign-in gate, not the company one' do
+      guest_cart = Spree::Cart.create!(store: store, customer: nil, channel: channel)
+
+      codes = described_class.new(guest_cart).call(completion: true).pluck(:code)
+
+      expect(codes).to include('guest_checkout_not_allowed')
+      expect(codes).not_to include('company_activation_required')
+    end
+
+    # An admin keying an order in is exempt — their authority is the
+    # credential, not a membership.
+    it 'does not gate an order keyed in by staff' do
+      staff_order = Spree::Order.create!(email: customer.email, store: store, customer: customer, channel: channel)
+      staff_order.update_columns(created_by_id: spree_admin_users(:admin).id)
+      staff_order.reload
+
+      expect(described_class.new(staff_order).call(completion: true)).
+        not_to include(a_hash_including(code: 'company_activation_required'))
+    end
+
+    # One remedy: the cart names a company they can no longer buy for.
+    it 'leaves a buyer who lost the named company to company_unavailable' do
+      company = Spree::Company.create!(name: 'Acme Corp 40', store: store)
+      membership = Spree::CompanyMembership.create!(company: company, customer: customer)
+      cart.update!(company: company)
+      membership.destroy!
+      cart.reload
+
+      codes = subject.pluck(:code)
+
+      expect(codes).to include('company_unavailable')
+      expect(codes).not_to include('company_activation_required', 'company_selection_required')
+    end
+
+    # Two distinct remediations: a buyer whose standing already covers an
+    # active company just has to pick which one the order is for.
+    it 'asks a multi-company buyer to choose, not to join one' do
+      Spree::CompanyMembership.create!(company: Spree::Company.create!(name: 'Acme Corp 23', store: store), customer: customer)
+      Spree::CompanyMembership.create!(company: Spree::Company.create!(name: 'Acme Corp 24', store: store), customer: customer)
+      cart.reload
+
+      codes = subject.pluck(:code)
+
+      expect(codes).to include('company_selection_required')
+      expect(codes).not_to include('company_activation_required')
+    end
+  end
+
   describe 'po_number requirement' do
     let(:customer) { create_customer(email: 'customer1@example.com', store: store) }
     let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store, po_number_required: true) }

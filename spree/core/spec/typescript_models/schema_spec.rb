@@ -9,8 +9,12 @@ RSpec.describe TypescriptModels::Schema do
 
     File.write(path, described_class.new.render) if ENV['UPDATE_TYPESCRIPT_MODELS']
 
-    expect(File.read(path)).to eq(described_class.new.render),
-                               'Regenerate it, then update packages/server/src to match: ' \
-                               'UPDATE_TYPESCRIPT_MODELS=1 pnpm test:rspec core spec/typescript_models/schema_spec.rb'
+    committed = File.read(path)
+    # MySQL has no partial indexes, so its schema carries no conditions to compare.
+    committed.gsub!(/,\n\s*"where": "(?:[^"\\]|\\.)*"/, '') unless Spree::Base.connection.supports_partial_index?
+
+    expect(committed).to eq(described_class.new.render),
+                         'Regenerate it, then update packages/server/src to match: ' \
+                         'UPDATE_TYPESCRIPT_MODELS=1 pnpm test:rspec core spec/typescript_models/schema_spec.rb'
   end
 end

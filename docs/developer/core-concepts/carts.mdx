@@ -255,9 +255,11 @@ These checks run on every cart read:
   cart reports is the *advisory* set. Completing one additionally checks stock
   (`out_of_stock`, `discontinued`), negotiated quantity rules
   (`quantity_rule_violated`), whether each product is still in the buyer's
-  [catalogs](/developer/core-concepts/catalogs) (`not_orderable`) and the guest-checkout policy
-  (`guest_checkout_not_allowed`) — each of which has to load line items, so they are
-  held back to keep reading a cart cheap. Treat a failed completion as a normal path,
+  [catalogs](/developer/core-concepts/catalogs) (`not_orderable`), the guest-checkout policy
+  (`guest_checkout_not_allowed`) and, on a
+  [`company_required` channel](/developer/core-concepts/channels#storefront-access-gating),
+  the buyer's company (`company_activation_required`, `company_selection_required`).
+  They are held back to keep reading a cart cheap. Treat a failed completion as a normal path,
   not an exception.
 </Warning>
 

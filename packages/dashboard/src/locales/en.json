@@ -607,7 +607,8 @@
       "messages": {
         "created": "Company created",
         "deleted": "Company deleted",
-        "updated": "Company updated"
+        "updated": "Company updated",
+        "status_updated": "Company status updated"
       },
       "search_placeholder": "Search companies",
       "sub_units": {
@@ -616,6 +617,32 @@
         "add_title": "New sub-unit of {{name}}",
         "empty": "No sub-units yet",
         "title": "Sub-units"
+      },
+      "status": {
+        "pending": "Pending",
+        "active": "Active",
+        "suspended": "Suspended",
+        "denied": "Denied",
+        "closed": "Closed"
+      },
+      "actions": {
+        "approve": "Approve",
+        "reactivate": "Reactivate",
+        "deny": "Deny",
+        "suspend": "Suspend",
+        "close": "Close"
+      },
+      "deny_confirm": {
+        "title": "Deny company?",
+        "message": "{{name}} gets no company prices and can't order. You can approve it later."
+      },
+      "suspend_confirm": {
+        "title": "Suspend company?",
+        "message": "{{name}} and its sub-units stop seeing company prices and can't order. Placed orders stay as they are, and you can reactivate it later."
+      },
+      "close_confirm": {
+        "title": "Close company?",
+        "message": "{{name}} and its sub-units can no longer order. Its record and orders stay, and you can reactivate it later."
       }
     },
     "company_addresses": {
@@ -1274,7 +1301,7 @@
         "company_onboarding": {
           "benefits": {
             "agreement": {
-              "description": "Approving a company gives it its catalog and prices. You can suspend an account later and restore it.",
+              "description": "Approving a company gives it its catalog and prices in one step.",
               "title": "Approve with terms"
             },
             "checklist": {
@@ -1286,7 +1313,7 @@
               "title": "Ask for more information"
             }
           },
-          "intro": "When a business signs up on your storefront, Spree Enterprise holds its account for review. The business can browse your catalog with prices hidden while your team checks its details, asks for anything missing and approves it.",
+          "intro": "You can approve or deny each business that signs up on your storefront. Spree Enterprise adds the checks before that decision: the business completes your checklist while your team reviews its details and asks for anything missing.",
           "nav": "Onboarding",
           "steps": {
             "approve": {
@@ -1306,7 +1333,7 @@
               "title": "Check"
             }
           },
-          "subtitle": "Review business sign-ups before they can buy.",
+          "subtitle": "Check business sign-ups against your own requirements.",
           "title": "Company onboarding"
         },
         "lots": {
@@ -1609,6 +1636,7 @@
           "inherit": "Inherit from store",
           "label": "Storefront access",
           "options": {
+            "company_required": "Company members only — prices and checkout only for members of an active company",
             "login_required": "Login required — visitors must sign in to browse",
             "prices_hidden": "Prices hidden — visitors must sign in to see prices",
             "public": "Public — anyone can browse and see prices"
@@ -1792,6 +1820,7 @@
           "label": "Visible on storefront"
         },
         "storefront_writable": {
+          "help_company": "Asked when a customer registers a company, and in the company's profile. Requires the field to be visible on the storefront.",
           "help_customer": "Asked at registration and in the customer's account. Requires the field to be visible on the storefront.",
           "help_order": "Asked at checkout, and kept with the order. Requires the field to be visible on the storefront.",
           "label": "Customers fill this in",
@@ -2639,6 +2668,7 @@
           "help": "Store-wide default for what anonymous visitors can see. Channels can override this. When prices are hidden, guests must sign in to check out.",
           "label": "Storefront access",
           "options": {
+            "company_required": "Company members only — prices and checkout only for members of an active company",
             "login_required": "Login required — visitors must sign in to browse",
             "prices_hidden": "Prices hidden — visitors must sign in to see prices",
             "public": "Public — anyone can browse and see prices"
@@ -2810,6 +2840,10 @@
             "values": "Values to existing option types",
             "types_and_values": "Option types and values"
           }
+        },
+        "auto_approve_companies": {
+          "label": "Approve new companies automatically",
+          "help": "A company a customer registers on your storefront is active right away. Turn this off to approve each one yourself."
         }
       },
       "store_credit": {

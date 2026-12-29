@@ -194,6 +194,10 @@ fi:
           attributes:
             origin:
               must_be_origin_only: on oltava alkuperä (skeema ja isäntä) ilman polkua, kyselyä tai fragmenttia
+        spree/cart:
+          attributes:
+            company:
+              not_active: ei ole vielä aktivoitu ostamista varten
         spree/credit_card:
           attributes:
             base:
@@ -455,6 +459,8 @@ fi:
     channels: Myyntikanavat
     checkout: Kassa
     checkout_requirements:
+      company_activation_required: Tilaaminen tästä kaupasta edellyttää aktiivista yritystiliä
+      company_selection_required: Valitse, mille yritykselle tämä tilaus on
       custom_field_invalid: "%{label} on virheellinen"
       custom_field_required: "%{label} vaaditaan"
       email_required: Sähköpostiosoite vaaditaan
@@ -469,6 +475,9 @@ fi:
     company_member_last_manager: Tämä jäsen on viimeinen, joka voi hallita yrityksen jäseniä. Anna rooli ensin jollekulle toiselle.
     company_member_not_permitted: Et voi enää muuttaa tätä jäsentä.
     company_member_tree_changed: Yritys siirrettiin, kun tätä muutosta tallennettiin. Yritä uudelleen.
+    company_registration:
+      already_registered: Olet jo rekisteröinyt yrityksen tähän kauppaan
+      invalid_registration: Rekisteröintivastauksissa saa olla enintään %{count} kenttää, joissa on enintään %{length} merkin teksti, luku tai kyllä/ei-arvo
     company_role_cannot_be_deleted: Tämä rooli on yhä jäsenillä tai kutsuissa, eikä sitä voi poistaa
     company_role_name_cannot_be_changed: ei voi muuttaa Ylläpitäjä- ja Ostaja-rooleissa, jotka ovat jokaisella yrityksellä
     company_role_not_grantable: Et voi antaa roolia, jossa on oikeuksia, joita sinulla ei ole

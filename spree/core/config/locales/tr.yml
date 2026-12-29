@@ -200,6 +200,10 @@ tr:
           attributes:
             origin:
               must_be_origin_only: yalnızca bir kaynak (şema ve ana bilgisayar) olmalıdır; yol, sorgu veya parça içermemelidir
+        spree/cart:
+          attributes:
+            company:
+              not_active: henüz satın alma için etkinleştirilmedi
         spree/credit_card:
           attributes:
             base:
@@ -466,6 +470,8 @@ tr:
     channels: Satış kanalları
     checkout: Ödeme
     checkout_requirements:
+      company_activation_required: Bu mağazada sipariş vermek için etkin bir şirket hesabı gerekir
+      company_selection_required: Bu siparişin hangi şirket için olduğunu seçin
       custom_field_invalid: "%{label} geçersiz"
       custom_field_required: "%{label} gereklidir"
       email_required: E-posta adresi gereklidir
@@ -480,6 +486,9 @@ tr:
     company_member_last_manager: Bu üye, şirketin üyelerini yönetebilen son kişidir. Önce bu rolü başka birine verin.
     company_member_not_permitted: Bu üyeyi artık değiştiremezsiniz.
     company_member_tree_changed: Bu değişiklik kaydedilirken şirket taşındı. Tekrar deneyin.
+    company_registration:
+      already_registered: Bu mağazada zaten bir şirket kaydettiniz
+      invalid_registration: Kayıt yanıtları en fazla %{count} alan içerebilir; her biri en fazla %{length} karakterlik metin, sayı veya evet/hayır değeri olmalıdır
     company_role_cannot_be_deleted: Bu rol hâlâ üyelerde veya davetlerde kullanılıyor ve silinemez
     company_role_name_cannot_be_changed: her şirkette bulunan Yönetici ve Alıcı rollerinde değiştirilemez
     company_role_not_grantable: Sahip olmadığınız izinleri içeren bir rol veremezsiniz

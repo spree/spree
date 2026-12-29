@@ -198,6 +198,10 @@ id:
           attributes:
             origin:
               must_be_origin_only: harus berupa origin (skema dan host) tanpa path, query, atau fragment
+        spree/cart:
+          attributes:
+            company:
+              not_active: belum diaktifkan untuk pembelian
         spree/gift_card:
           attributes:
             base:
@@ -454,6 +458,8 @@ id:
     channels: Saluran penjualan
     checkout: Checkout
     checkout_requirements:
+      company_activation_required: Akun perusahaan yang aktif diperlukan untuk memesan di toko ini
+      company_selection_required: Pilih perusahaan untuk pesanan ini
       custom_field_invalid: "%{label} tidak valid"
       custom_field_required: "%{label} wajib diisi"
       email_required: Alamat email wajib diisi
@@ -468,6 +474,9 @@ id:
     company_member_last_manager: Anggota ini adalah yang terakhir yang dapat mengelola anggota perusahaan. Berikan peran itu kepada orang lain terlebih dahulu.
     company_member_not_permitted: Anda tidak dapat lagi mengubah anggota ini.
     company_member_tree_changed: Perusahaan dipindahkan saat perubahan ini disimpan. Coba lagi.
+    company_registration:
+      already_registered: Anda sudah mendaftarkan perusahaan di toko ini
+      invalid_registration: Jawaban pendaftaran paling banyak %{count} kolom berisi teks hingga %{length} karakter, angka, atau nilai ya/tidak
     company_role_cannot_be_deleted: Peran ini masih dimiliki anggota atau undangan dan tidak dapat dihapus
     company_role_name_cannot_be_changed: tidak dapat diubah pada peran Admin dan Pembeli yang dimiliki setiap perusahaan
     company_role_not_grantable: Anda tidak dapat memberikan peran dengan izin yang tidak Anda miliki

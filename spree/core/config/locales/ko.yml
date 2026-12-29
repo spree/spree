@@ -90,6 +90,10 @@ ko:
           attributes:
             origin:
               must_be_origin_only: 은(는) 경로, 쿼리 또는 프래그먼트가 없는 출처(스킴 및 호스트)여야 합니다
+        spree/cart:
+          attributes:
+            company:
+              not_active: 아직 구매용으로 활성화되지 않았습니다
         spree/gift_card:
           attributes:
             base:
@@ -343,6 +347,8 @@ ko:
     channel: 판매 채널
     channels: 판매 채널
     checkout_requirements:
+      company_activation_required: 이 스토어에서 주문하려면 활성화된 회사 계정이 필요합니다
+      company_selection_required: 이 주문이 어느 회사를 위한 것인지 선택하세요
       custom_field_invalid: "%{label}이(가) 올바르지 않습니다"
       custom_field_required: "%{label}은(는) 필수입니다"
       email_required: 이메일 주소는 필수입니다
@@ -355,6 +361,9 @@ ko:
     company_member_last_manager: 이 구성원은 회사 구성원을 관리할 수 있는 마지막 사람입니다. 먼저 다른 사람에게 이 역할을 부여하세요.
     company_member_not_permitted: 더 이상 이 구성원을 변경할 수 없습니다.
     company_member_tree_changed: 이 변경 사항을 저장하는 동안 회사가 이동되었습니다. 다시 시도하세요.
+    company_registration:
+      already_registered: 이 스토어에 이미 회사를 등록했습니다
+      invalid_registration: 등록 답변은 최대 %{count}개 항목이며, 각 값은 %{length}자 이하의 텍스트, 숫자 또는 예/아니요여야 합니다
     company_role_cannot_be_deleted: 이 역할은 아직 구성원이나 초대에 사용 중이므로 삭제할 수 없습니다
     company_role_name_cannot_be_changed: 은(는) 모든 회사에 있는 관리자 및 구매자 역할에서 변경할 수 없습니다
     company_role_not_grantable: 본인에게 없는 권한이 포함된 역할은 부여할 수 없습니다

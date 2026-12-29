@@ -573,6 +573,15 @@ RSpec.describe Spree::Customers::Anonymize do
 
       expect(Spree::CompanyMembership.where(id: membership.id)).to be_empty
     end
+
+    it 'is no longer named as the one who registered the company' do
+      company = membership.company
+      company.update!(registered_by: customer)
+
+      result
+
+      expect(company.reload.registered_by_id).to be_nil
+    end
   end
 
   # Deleting a file is not something a rollback can undo.

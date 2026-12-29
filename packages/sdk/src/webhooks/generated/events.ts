@@ -105,8 +105,13 @@ export interface WebhookEventMap {
   'collection.published': Collection
   'collection.unpublished': Collection
   'collection.updated': Collection
+  'company.approved': Company
+  'company.closed': Company
   'company.created': Company
   'company.deleted': Company
+  'company.denied': Company
+  'company.registered': Company
+  'company.suspended': Company
   'company.updated': Company
   'company_invitation.accepted': CompanyInvitation
   'company_invitation.created': CompanyInvitation

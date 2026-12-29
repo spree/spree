@@ -1155,6 +1155,7 @@ paths:
                   po_number_required: false
                   po_document_filename:
                   po_document_byte_size:
+                  pricing_access:
                   number: cart_AvSiZSs1ig
                   token: cart_token_filled
                   email:
@@ -1226,6 +1227,7 @@ paths:
                     seller_id:
                     preorder: false
                     preorder_ships_at:
+                    pricing_access:
                     quantity: 1
                     currency: USD
                     name: Denim Shirt
@@ -1298,6 +1300,7 @@ paths:
                   po_number_required: false
                   po_document_filename:
                   po_document_byte_size:
+                  pricing_access:
                   number: cart_FzIiJLGX8N
                   token: cart_token_other_filled
                   email:
@@ -1369,6 +1372,7 @@ paths:
                     seller_id:
                     preorder: false
                     preorder_ships_at:
+                    pricing_access:
                     quantity: 1
                     currency: USD
                     name: Canvas Tote
@@ -1536,6 +1540,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: cart_KBJ6jH5Q8Y
                 token: jBrNbC8FSNyavqebdqu7e3uL
                 email:
@@ -1719,6 +1724,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: cart_AvSiZSs1ig
                 token: cart_token_filled
                 email:
@@ -1935,6 +1941,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: cart_AvSiZSs1ig
                 token: cart_token_filled
                 email:
@@ -2006,6 +2013,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Denim Shirt
@@ -2197,6 +2205,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: cart_AvSiZSs1ig
                 token: cart_token_filled
                 email: shopper@example.com
@@ -2261,6 +2270,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Denim Shirt
@@ -2472,6 +2482,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: cart_AvSiZSs1ig
                 token: s1YJgwon8ycMUG9EDDHXECs8
                 email:
@@ -2543,6 +2554,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Denim Shirt
@@ -2676,6 +2688,7 @@ paths:
                 company_name:
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: R1001
                 email: shopper@example.com
                 customer_note:
@@ -2752,6 +2765,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Denim Jacket
@@ -3030,6 +3044,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: cart_AvSiZSs1ig
                 token: cart_token_filled
                 email:
@@ -3103,6 +3118,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Candlestick
@@ -3257,6 +3273,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: cart_AvSiZSs1ig
                 token: cart_token_filled
                 email:
@@ -3328,6 +3345,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Candlestick
@@ -3482,6 +3500,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: cart_AvSiZSs1ig
                 token: cart_token_filled
                 email: shopper@example.com
@@ -3543,6 +3562,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Candlestick
@@ -3887,6 +3907,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: cart_AvSiZSs1ig
                 token: cart_token_filled
                 email:
@@ -3982,6 +4003,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Candlestick
@@ -4143,6 +4165,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: cart_AvSiZSs1ig
                 token: cart_token_filled
                 email:
@@ -4242,6 +4265,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Candlestick
@@ -4390,6 +4414,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: cart_LYd8ERpHOn
                 token: cart_token_empty
                 email:
@@ -4461,6 +4486,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Shirt
@@ -4494,6 +4520,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Wool Scarf
@@ -4667,6 +4694,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: cart_LYd8ERpHOn
                 token: cart_token_empty
                 email:
@@ -4742,6 +4770,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Shirt
@@ -4881,6 +4910,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: cart_LYd8ERpHOn
                 token: cart_token_empty
                 email:
@@ -5586,6 +5616,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: cart_AvSiZSs1ig
                 token: cart_token_filled
                 email:
@@ -5681,6 +5712,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Candlestick
@@ -5802,6 +5834,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: cart_AvSiZSs1ig
                 token: cart_token_filled
                 email:
@@ -5873,6 +5906,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Candlestick
@@ -6103,6 +6137,7 @@ paths:
                     id: comp_UkLWZg9DAJ
                     name: Acme Industrial
                     kind: company
+                    status: active
                     po_number_required: false
                     parent_id:
                     ancestors: []
@@ -6204,9 +6239,10 @@ paths:
           | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `parent_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `po_number_required` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
+          | `status` | One of `pending`, `active`, `suspended`, `denied`, `closed` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
 
-          **Sort by:** `created_at`, `id`, `kind`, `name`, `parent_id`, `po_number_required`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `created_at`, `id`, `kind`, `name`, `parent_id`, `po_number_required`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Company
         sortable:
@@ -6216,6 +6252,7 @@ paths:
         - name
         - parent_id
         - po_number_required
+        - status
         - updated_at
       responses:
         '200':
@@ -6227,6 +6264,7 @@ paths:
                 - id: comp_UkLWZg9DAJ
                   name: Acme Industrial
                   kind: company
+                  status: active
                   po_number_required: false
                   parent_id:
                   ancestors: []
@@ -6238,6 +6276,7 @@ paths:
                 - id: comp_gbHJdmfrXB
                   name: Berlin
                   kind: division
+                  status: active
                   po_number_required: false
                   parent_id: comp_UkLWZg9DAJ
                   ancestors:
@@ -6279,6 +6318,105 @@ paths:
                 error:
                   code: authentication_required
                   message: Authentication required
+    post:
+      summary: Register a company
+      operationId: companies_create
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |
+        Registers a company and makes the signed-in customer its first member, with
+        the Admin role. Send values for the company fields the store defined in
+        `custom_fields`, and any other answers from your registration form in
+        `registration`; both are stored on the company. The new
+        company is `active` and may order right away, or `pending` until staff approve
+        it when the store turned `auto_approve_companies` off. A customer can register one
+        company per store. Rate-limited like customer registration.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          const company = await client.companies.create(
+            {
+              name: 'Nowak Tools sp. z o.o.',
+              registration: { vat_number: 'PL1234567890', employees: '50' },
+              // Company fields the store asks for. Each key is the `full_key` of a
+              // definition from `client.customFieldDefinitions.list()`.
+              custom_fields: [{ key: 'profile.industry', value: 'Construction' }],
+            },
+            { token: '<token>' },
+          )
+      x-spree-sdk-call: client.companies.create
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '201':
+          description: company registered
+          content:
+            application/json:
+              example:
+                id: comp_UkLWZg9DAJ
+                name: Nowak Tools sp. z o.o.
+                kind: company
+                status: active
+                po_number_required: false
+                parent_id:
+                ancestors: []
+                permissions:
+                - read_company_profile
+                - write_company_profile
+                - read_company_addresses
+                - write_company_addresses
+                - read_company_carts
+                - write_company_carts
+                - read_company_orders
+                - read_company_members
+                - write_company_members
+              schema:
+                "$ref": "#/components/schemas/Company"
+        '422':
+          description: already registered
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: You have already registered a company on this store
+                  details:
+                    base:
+                    - You have already registered a company on this store
+        '401':
+          description: not authenticated
+          content:
+            application/json:
+              example:
+                error:
+                  code: authentication_required
+                  message: Authentication required
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/RegisterCompanyParams"
+        required: true
   "/api/v3/store/companies/{id}":
     parameters:
     - name: id
@@ -6333,6 +6471,7 @@ paths:
                 id: comp_UkLWZg9DAJ
                 name: Acme Industrial
                 kind: company
+                status: active
                 po_number_required: false
                 parent_id:
                 ancestors: []
@@ -6364,8 +6503,10 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
-      description: Renames the node. Needs `write_company_profile`. Structure — the
-        parent and the kind — is managed by the merchant, not by buyers.
+      description: |
+        Renames the node or changes the custom fields the store lets customers fill in. Needs
+        `write_company_profile`. Structure — the parent and the kind — is managed by the
+        merchant, not by buyers.
       parameters:
       - name: x-spree-api-key
         in: header
@@ -6386,6 +6527,7 @@ paths:
                 id: comp_UkLWZg9DAJ
                 name: Acme Industrial Group
                 kind: company
+                status: active
                 po_number_required: false
                 parent_id:
                 ancestors: []
@@ -7420,6 +7562,7 @@ paths:
                     full_name: Jane Doe
                   po_document_filename:
                   po_document_byte_size:
+                  pricing_access:
                   number: R123456789
                   email: jane.buyer@example.com
                   customer_note:
@@ -7466,6 +7609,7 @@ paths:
                     seller_id:
                     preorder: false
                     preorder_ships_at:
+                    pricing_access:
                     quantity: 1
                     currency: USD
                     name: Denim Shirt
@@ -7764,6 +7908,7 @@ paths:
                   full_name: Jane Doe
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: R123456789
                 email: jane.buyer@example.com
                 customer_note:
@@ -7810,6 +7955,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Denim Shirt
@@ -8436,6 +8582,7 @@ paths:
                   id: comp_UkLWZg9DAJ
                   name: Acme Industrial
                   kind: company
+                  status: active
                   po_number_required: false
                   parent_id:
                   ancestors: []
@@ -8558,6 +8705,11 @@ paths:
           // The fields to ask for at registration and in the customer's account.
           const accountFields = await client.customFieldDefinitions.list({
             resource_type_eq: 'customer',
+          })
+
+          // The fields to ask for when a customer registers a company.
+          const companyFields = await client.customFieldDefinitions.list({
+            resource_type_eq: 'company',
           })
       x-spree-sdk-call: client.customFieldDefinitions.list
       parameters:
@@ -9650,6 +9802,7 @@ paths:
                   company_name:
                   po_document_filename:
                   po_document_byte_size:
+                  pricing_access:
                   number: R123456789
                   email: shopper@example.com
                   customer_note:
@@ -9696,6 +9849,7 @@ paths:
                     seller_id:
                     preorder: false
                     preorder_ships_at:
+                    pricing_access:
                     quantity: 1
                     currency: USD
                     name: Denim Shirt
@@ -9986,6 +10140,7 @@ paths:
                 company_name:
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: R123456789
                 email: shopper@example.com
                 customer_note:
@@ -10032,6 +10187,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Denim Shirt
@@ -14714,6 +14870,7 @@ paths:
                 company_name:
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: R123456789
                 email: guest@example.com
                 customer_note:
@@ -14767,6 +14924,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Denim Shirt
@@ -16222,6 +16380,7 @@ paths:
               example:
                 data:
                 - id: prod_AWVQ8Fs1ig
+                  pricing_access:
                   name: Shirt
                   slug: shirt
                   gift_card: false
@@ -16529,6 +16688,7 @@ paths:
               example:
                 data:
                 - id: prod_AWVQ8Fs1ig
+                  pricing_access:
                   name: Shirt
                   slug: shirt
                   gift_card: false
@@ -16563,6 +16723,7 @@ paths:
                   original_price:
                   seller_id:
                 - id: prod_krSudRKT9M
+                  pricing_access:
                   name: Cap
                   slug: cap
                   gift_card: false
@@ -16688,6 +16849,7 @@ paths:
             application/json:
               example:
                 id: prod_AWVQ8Fs1ig
+                pricing_access:
                 name: Shirt
                 slug: shirt
                 gift_card: false
@@ -17846,6 +18008,7 @@ paths:
                 variant:
                   id: variant_FLVApruGX8
                   product_id: prod_FLVApruGX8
+                  pricing_access:
                   gift_card: false
                   sku: LINEN-SHIRT
                   barcode:
@@ -17935,6 +18098,7 @@ paths:
                 variant:
                   id: variant_AWVQ8Fs1ig
                   product_id: prod_AWVQ8Fs1ig
+                  pricing_access:
                   gift_card: false
                   sku: SHIRT
                   barcode:
@@ -18944,6 +19108,17 @@ components:
         po_document_byte_size:
           type: number
           nullable: true
+        pricing_access:
+          anyOf:
+          - type: string
+            enum:
+            - login_required
+            - company_required
+            - approval_pending
+          - type: string
+            nullable: true
+          description: The values listed are the built-in ones; extensions may add
+            more.
         number:
           type: string
           deprecated: true
@@ -20177,6 +20352,18 @@ components:
           enum:
           - company
           - division
+        status:
+          anyOf:
+          - type: string
+            enum:
+            - pending
+            - active
+            - suspended
+            - denied
+            - closed
+          - type: string
+          description: The values listed are the built-in ones; extensions may add
+            more.
         po_number_required:
           type: boolean
         parent_id:
@@ -20209,6 +20396,7 @@ components:
       - id
       - name
       - kind
+      - status
       - po_number_required
       - parent_id
       - ancestors
@@ -23373,6 +23561,17 @@ components:
         preorder_ships_at:
           type: string
           nullable: true
+        pricing_access:
+          anyOf:
+          - type: string
+            enum:
+            - login_required
+            - company_required
+            - approval_pending
+          - type: string
+            nullable: true
+          description: The values listed are the built-in ones; extensions may add
+            more.
         quantity:
           type: number
         currency:
@@ -25903,6 +26102,17 @@ components:
         po_document_byte_size:
           type: number
           nullable: true
+        pricing_access:
+          anyOf:
+          - type: string
+            enum:
+            - login_required
+            - company_required
+            - approval_pending
+          - type: string
+            nullable: true
+          description: The values listed are the built-in ones; extensions may add
+            more.
         number:
           type: string
         email:
@@ -28149,6 +28359,17 @@ components:
       properties:
         id:
           type: string
+        pricing_access:
+          anyOf:
+          - type: string
+            enum:
+            - login_required
+            - company_required
+            - approval_pending
+          - type: string
+            nullable: true
+          description: The values listed are the built-in ones; extensions may add
+            more.
         name:
           type: string
         slug:
@@ -29882,6 +30103,17 @@ components:
           type: string
         product_id:
           type: string
+        pricing_access:
+          anyOf:
+          - type: string
+            enum:
+            - login_required
+            - company_required
+            - approval_pending
+          - type: string
+            nullable: true
+          description: The values listed are the built-in ones; extensions may add
+            more.
         gift_card:
           type: boolean
           description: True when the variant is a gift card denomination; its price
@@ -31501,6 +31733,27 @@ components:
           description: The refresh token from the login response.
       required:
       - refresh_token
+    RegisterCompanyParams:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Nowak Tools sp. z o.o.
+        registration:
+          type: object
+          additionalProperties: true
+          description: Free-form answers from the merchant's registration form, stored
+            on the company.
+        custom_fields:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomFieldEntryParams"
+          description: Values for the company fields shoppers fill in, listed by `GET
+            /store/custom_field_definitions?q[resource_type_eq]=company`. Each is
+            checked against its field's rules; an unknown key is refused, and a required
+            field cannot be left out.
+      required:
+      - name
     RegisterParams:
       type: object
       properties:
@@ -31724,6 +31977,14 @@ components:
         name:
           type: string
           example: Acme Industrial Group
+        custom_fields:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomFieldEntryParams"
+          description: Values for the company fields shoppers fill in, listed by `GET
+            /store/custom_field_definitions?q[resource_type_eq]=company`. Each is
+            checked against its field's rules; an unknown key is refused, and a required
+            field cannot be blanked. Fields not named keep their values.
     UpdateCustomerParams:
       type: object
       properties:
@@ -31937,6 +32198,13 @@ components:
         name: text
         parent_id: id
         po_number_required: boolean
+        status:
+          enum:
+          - pending
+          - active
+          - suspended
+          - denied
+          - closed
         updated_at: datetime
       associations: {}
       scopes:

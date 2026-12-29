@@ -68,6 +68,66 @@ RSpec.shared_examples 'a company host' do
     end
   end
 
+  describe 'an explicitly named company the policy deactivates' do
+    before do
+      Spree::CompanyMembership.create!(company: company, customer: record.customer)
+      record.update!(company: company)
+    end
+
+    # Attribution, the address book and buyer process are not commercial
+    # privileges: the named node stands. What an inactive company loses is
+    # its agreements (Catalog.for_company) and its exemptions
+    # (Tax::ResolveExemptions), gated where those are read.
+    it 'keeps the named node while inactive' do
+      with_company_activation_policy(inactive: [company]) do
+        expect(record.resolved_company).to eq(company)
+        expect(record.company_legal_entity).to eq(company)
+        expect(record.b2b?).to be(true)
+      end
+    end
+  end
+
+  describe '#company_activation_missing?' do
+    let(:company_channel) { Spree::Channel.create!(name: 'Trade', code: 'trade', store: store, preferred_storefront_access: 'company_required') }
+
+    it 'is false on the other postures' do
+      expect(record.company_activation_missing?).to be(false)
+    end
+
+    context 'on a company_required channel' do
+      before { record.update!(channel: company_channel) }
+
+      it 'is true when the sale resolves to no company' do
+        expect(record.company_activation_missing?).to be(true)
+      end
+
+      it 'is false once the buyer resolves to an active company' do
+        Spree::CompanyMembership.create!(company: company, customer: record.customer)
+
+        expect(record.reload.company_activation_missing?).to be(false)
+      end
+
+      it 'is true when the resolved company is not policy-active' do
+        Spree::CompanyMembership.create!(company: company, customer: record.customer)
+        record.update!(company: company)
+
+        with_company_activation_policy(inactive: [company]) do
+          expect(record.company_activation_missing?).to be(true)
+        end
+      end
+    end
+  end
+
+  describe '#company_requirement_code' do
+    it 'is nil for a guest, whose remedy is signing in' do
+      company_channel = Spree::Channel.create!(name: 'Trade', code: 'trade', store: store, preferred_storefront_access: 'company_required')
+      record.update!(channel: company_channel)
+      record.customer = nil
+
+      expect(record.company_requirement_code).to be_nil
+    end
+  end
+
   describe '#company_legal_entity' do
     it 'reads through the resolved node to its legal entity' do
       division = Spree::Company.create!(name: 'Acme Corp 5', store: store, kind: 'division', parent: company)
@@ -131,6 +191,17 @@ RSpec.describe Spree::Purchase::Company do
       order.update_columns(company_id: company.id)
 
       expect(Spree::Order.find(order.id).resolved_company).to eq(company)
+    end
+
+    # A placed order is history: deactivating the company later must not
+    # rewrite which business the sale was for.
+    it 'keeps the stamped node even when the policy deactivates it' do
+      company = Spree::Company.create!(name: 'Acme Corp 21', store: store)
+      order.update_columns(company_id: company.id)
+
+      with_company_activation_policy(inactive: [company]) do
+        expect(Spree::Order.find(order.id).resolved_company).to eq(company)
+      end
     end
 
     it 'does not lose it when the buyer later joins a second company' do
@@ -288,6 +359,17 @@ RSpec.describe Spree::Purchase::Company do
         Spree::CompanyMembership.create!(company: other, customer: customer)
 
         expect(cart.reload.resolved_company).to eq(other)
+      end
+    end
+
+    it 'refuses an inactive company with a distinct error' do
+      Spree::CompanyMembership.create!(company: company, customer: customer)
+
+      with_company_activation_policy(inactive: [company]) do
+        cart.company = company
+
+        expect(cart).not_to be_valid
+        expect(cart.errors.details[:company]).to include(error: :not_active)
       end
     end
   end

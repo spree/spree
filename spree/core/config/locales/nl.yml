@@ -287,6 +287,10 @@ nl:
               thresholds_should_be_positive_number: moeten allemaal een drempel groter dan 0 hebben
               thresholds_should_be_unique: mogen geen drempel herhalen
               values_should_be_percent: moeten allemaal een waarde tussen 0% en 100% hebben
+        spree/cart:
+          attributes:
+            company:
+              not_active: is nog niet geactiveerd voor aankopen
         spree/catalog:
           attributes:
             base:
@@ -799,6 +803,8 @@ nl:
     channels: Verkoopkanalen
     checkout: Afrekenen
     checkout_requirements:
+      company_activation_required: Je hebt een actief bedrijfsaccount nodig om in deze winkel te bestellen
+      company_selection_required: Kies voor welk bedrijf deze bestelling is
       company_unavailable: Je kunt niet meer voor dit bedrijf kopen. Verwijder het of kies een ander bedrijf.
       custom_field_invalid: "%{label} is ongeldig"
       custom_field_required: "%{label} is verplicht"
@@ -867,6 +873,9 @@ nl:
     company_member_last_manager: Dit lid is het laatste dat de leden van het bedrijf kan beheren. Geef eerst iemand anders die rol.
     company_member_not_permitted: U kunt dit lid niet meer wijzigen.
     company_member_tree_changed: Het bedrijf is verplaatst terwijl deze wijziging werd opgeslagen. Probeer het opnieuw.
+    company_registration:
+      already_registered: U hebt al een bedrijf geregistreerd in deze winkel
+      invalid_registration: Registratieantwoorden mogen maximaal %{count} velden bevatten met tekst van maximaal %{length} tekens, getallen of ja/nee-waarden
     company_role_cannot_be_deleted: Deze rol is nog in gebruik bij leden of uitnodigingen en kan niet worden verwijderd
     company_role_name_cannot_be_changed: kan niet worden gewijzigd voor de rollen Beheerder en Koper die elk bedrijf heeft
     company_role_not_grantable: U kunt geen rol geven met rechten die u zelf niet hebt
@@ -1016,7 +1025,7 @@ nl:
         custom_field_not_taken_by_product: is geen veld dat %{item} accepteert
         custom_field_not_translatable: "%{label} kan niet worden vertaald: dat kan alleen bij velden met korte tekst, lange tekst en opgemaakte tekst"
         custom_field_regex_mismatch: komt niet overeen met de vereiste notatie
-        custom_field_resource_not_storefront_writable: is alleen beschikbaar voor velden van bestellingen, klanten en bestelregels
+        custom_field_resource_not_storefront_writable: is alleen beschikbaar voor velden van bestellingen, klanten, bestelregels en bedrijven
         custom_field_single_choice_only: staat maar één keuze toe
         custom_field_sortable_single_choice_only: wordt niet ondersteund voor een keuzeveld dat meerdere waarden toestaat
         custom_field_too_long: is te lang (maximaal %{bound} tekens)

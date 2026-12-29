@@ -608,7 +608,8 @@
       "messages": {
         "created": "Bedrijf aangemaakt",
         "deleted": "Bedrijf verwijderd",
-        "updated": "Bedrijf bijgewerkt"
+        "updated": "Bedrijf bijgewerkt",
+        "status_updated": "Bedrijfsstatus bijgewerkt"
       },
       "search_placeholder": "Bedrijven zoeken",
       "sub_units": {
@@ -617,6 +618,32 @@
         "add_title": "Nieuwe subeenheid van {{name}}",
         "empty": "Nog geen subeenheden",
         "title": "Subeenheden"
+      },
+      "status": {
+        "pending": "In afwachting",
+        "active": "Actief",
+        "suspended": "Opgeschort",
+        "denied": "Afgewezen",
+        "closed": "Gesloten"
+      },
+      "actions": {
+        "approve": "Goedkeuren",
+        "reactivate": "Heractiveren",
+        "deny": "Afwijzen",
+        "suspend": "Opschorten",
+        "close": "Sluiten"
+      },
+      "deny_confirm": {
+        "title": "Bedrijf afwijzen?",
+        "message": "{{name}} krijgt geen bedrijfsprijzen en kan niet bestellen. Je kunt het bedrijf later goedkeuren."
+      },
+      "suspend_confirm": {
+        "title": "Bedrijf opschorten?",
+        "message": "{{name}} en de onderliggende eenheden zien geen bedrijfsprijzen meer en kunnen niet bestellen. Geplaatste bestellingen blijven ongewijzigd en je kunt het bedrijf later heractiveren."
+      },
+      "close_confirm": {
+        "title": "Bedrijf sluiten?",
+        "message": "{{name}} en de onderliggende eenheden kunnen niet meer bestellen. De gegevens en bestellingen blijven behouden en je kunt het bedrijf later heractiveren."
       }
     },
     "company_addresses": {
@@ -1274,7 +1301,7 @@
         "company_onboarding": {
           "benefits": {
             "agreement": {
-              "description": "Door een bedrijf goed te keuren krijgt het zijn catalogus en prijzen. Je kunt een account later opschorten en herstellen.",
+              "description": "Door een bedrijf goed te keuren krijgt het in één stap zijn catalogus en prijzen.",
               "title": "Goedkeuren met voorwaarden"
             },
             "checklist": {
@@ -1286,7 +1313,7 @@
               "title": "Om meer informatie vragen"
             }
           },
-          "intro": "Wanneer een bedrijf zich registreert op je storefront, houdt Spree Enterprise het account vast voor beoordeling. Het bedrijf kan je catalogus bekijken zonder prijzen terwijl je team de gegevens controleert, om ontbrekende informatie vraagt en het goedkeurt.",
+          "intro": "Je kunt elk bedrijf dat zich registreert op je storefront goedkeuren of afwijzen. Spree Enterprise voegt de controles vóór die beslissing toe: het bedrijf vult je checklist in terwijl je team de gegevens controleert en om ontbrekende informatie vraagt.",
           "nav": "Onboarding",
           "steps": {
             "approve": {
@@ -1306,7 +1333,7 @@
               "title": "Controleren"
             }
           },
-          "subtitle": "Beoordeel registraties van bedrijven voordat ze kunnen kopen.",
+          "subtitle": "Toets registraties van bedrijven aan je eigen eisen.",
           "title": "Onboarding van bedrijven"
         },
         "lots": {
@@ -1609,6 +1636,7 @@
           "inherit": "Overnemen van winkel",
           "label": "Toegang tot storefront",
           "options": {
+            "company_required": "Alleen bedrijfsleden — prijzen en afrekenen alleen voor leden van een actief bedrijf",
             "login_required": "Inloggen vereist — bezoekers moeten inloggen om te browsen",
             "prices_hidden": "Prijzen verborgen — bezoekers moeten inloggen om prijzen te zien",
             "public": "Openbaar — iedereen kan browsen en prijzen zien"
@@ -1792,6 +1820,7 @@
           "label": "Zichtbaar in storefront"
         },
         "storefront_writable": {
+          "help_company": "Gevraagd wanneer een klant een bedrijf registreert en in het bedrijfsprofiel. Vereist dat het veld zichtbaar is in de storefront.",
           "help_customer": "Gevraagd bij registratie en in het account van de klant. Vereist dat het veld zichtbaar is in de storefront.",
           "help_order": "Gevraagd bij het afrekenen en bewaard bij de bestelling. Vereist dat het veld zichtbaar is in de storefront.",
           "label": "Klanten vullen dit in",
@@ -2639,6 +2668,7 @@
           "help": "Standaardinstelling voor de hele winkel voor wat anonieme bezoekers kunnen zien. Kanalen kunnen dit overschrijven. Als prijzen verborgen zijn, moeten gasten inloggen om af te rekenen.",
           "label": "Toegang tot storefront",
           "options": {
+            "company_required": "Alleen bedrijfsleden — prijzen en afrekenen alleen voor leden van een actief bedrijf",
             "login_required": "Inloggen vereist — bezoekers moeten inloggen om te browsen",
             "prices_hidden": "Prijzen verborgen — bezoekers moeten inloggen om prijzen te zien",
             "public": "Openbaar — iedereen kan browsen en prijzen zien"
@@ -2810,6 +2840,10 @@
             "values": "Waarden bij bestaande optietypen",
             "types_and_values": "Optietypen en waarden"
           }
+        },
+        "auto_approve_companies": {
+          "label": "Nieuwe bedrijven automatisch goedkeuren",
+          "help": "Een bedrijf dat een klant in je winkel registreert, is direct actief. Zet dit uit om elk bedrijf zelf goed te keuren."
         }
       },
       "store_credit": {

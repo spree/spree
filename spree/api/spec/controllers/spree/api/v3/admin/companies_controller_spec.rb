@@ -234,4 +234,52 @@ RSpec.describe Spree::Api::V3::Admin::CompaniesController, type: :controller do
       expect(Spree::Company.count).to eq(0)
     end
   end
+
+  describe 'status changes' do
+    # A staff token alone: the shared headers carry a secret key, which would
+    # authorize the request by itself.
+    let(:headers) { { 'Authorization' => "Bearer #{admin_jwt_token}" } }
+
+    { approve: %w[pending active], deny: %w[pending denied], suspend: %w[active suspended], close: %w[active closed] }.
+      each do |action, (from, to)|
+        it "moves a company from #{from} to #{to} with #{action}" do
+          company.update!(status: from)
+
+          patch action, params: { id: company.prefixed_id }, as: :json
+
+          expect(response).to have_http_status(:ok)
+          expect(json_response['status']).to eq(to)
+        end
+      end
+
+    it 'explains a refused change' do
+      patch :deny, params: { id: company.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['message']).to eq('Only pending companies can be denied')
+    end
+
+    it 'finds no company of another store' do
+      other = Spree::Company.create!(name: 'Acme Corp 60', store: spree_stores(:other), status: 'pending')
+
+      patch :approve, params: { id: other.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:not_found)
+      expect(other.reload).to be_pending
+    end
+
+    it 'does not take a status through an update' do
+      patch :update, params: { id: company.prefixed_id, status: 'suspended' }, as: :json
+
+      expect(company.reload).to be_active
+    end
+
+    it 'filters by status' do
+      waiting = Spree::Company.create!(name: 'Acme Corp 61', store: store, status: 'pending')
+
+      get :index, params: { q: { status_eq: 'pending' } }, as: :json
+
+      expect(json_response['data'].pluck('id')).to eq([waiting.prefixed_id])
+    end
+  end
 end

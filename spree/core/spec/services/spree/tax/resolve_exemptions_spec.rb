@@ -47,6 +47,39 @@ describe Spree::Tax::ResolveExemptions do
       expect(exemption.state_code).to eq('BE')
     end
 
+    # Certificates stay on file but stop applying while the policy says the
+    # business may not act commercially.
+    it 'resolves nothing while the company is not policy-active' do
+      Spree::TaxExemptionCertificate.create!(
+        certificate_number: 'DE-RESALE-9',
+        tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale'),
+        status: 'verified',
+        verified_at: Time.current,
+        company: company
+      )
+
+      with_company_activation_policy(inactive: [company]) do
+        expect(described_class.call(order: order.reload).value).to eq([])
+      end
+    end
+
+    # A placed order is history: its tax has to stay explainable, the same
+    # way its tax registration is frozen at completion.
+    it 'keeps a completed order exempt after the company is deactivated' do
+      Spree::TaxExemptionCertificate.create!(
+        certificate_number: 'DE-RESALE-8',
+        tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale'),
+        status: 'verified',
+        verified_at: Time.current,
+        company: company
+      )
+      order.update_columns(completed_at: Time.current)
+
+      with_company_activation_policy(inactive: [company]) do
+        expect(described_class.call(order: order.reload).value.map(&:reason_code)).to eq(['RESALE'])
+      end
+    end
+
     it 'returns one entry per certificate' do
       { 'RESALE' => 'Resale', 'GOVERNMENT' => 'Government' }.each do |code, name|
         Spree::TaxExemptionCertificate.create!(

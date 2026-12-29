@@ -189,6 +189,12 @@ RSpec.describe Spree::Customers::DataExport do
     # The fixture carts are for buyer@example.com.
     let(:customer) { spree_customers(:jane) }
 
+    it 'discloses the companies they registered, a member of them or not' do
+      Spree::Company.create!(name: 'Acme Corp 7', store: store, registered_by: customer)
+
+      expect(payload[:registered_companies].pluck(:company)).to eq(['Acme Corp 7'])
+    end
+
     it 'discloses the tracking and merchant notes held against the account' do
       customer.update_columns(metadata: { 'crm_segment' => 'wholesale' })
 

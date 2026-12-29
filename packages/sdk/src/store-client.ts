@@ -89,6 +89,7 @@ import type {
   ProductListResponse,
   ProductLookupParams,
   RefreshTokenParams,
+  RegisterCompanyParams,
   RegisterParams,
   RequestNewsletterUnsubscribeParams,
   RequestPasswordResetParams,
@@ -748,6 +749,11 @@ export class StoreClient {
      * // The fields to ask for at registration and in the customer's account.
      * const accountFields = await client.customFieldDefinitions.list({
      *   resource_type_eq: 'customer',
+     * })
+     *
+     * // The fields to ask for when a customer registers a company.
+     * const companyFields = await client.customFieldDefinitions.list({
+     *   resource_type_eq: 'company',
      * })
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/store-api/custom-fields/list-the-custom-fields-shoppers-fill-in | API reference}
@@ -2610,6 +2616,29 @@ export class StoreClient {
   }
 
   readonly companies = {
+    /**
+     * Registers a company and makes the signed-in customer its first member,
+     * with the Admin role. Send the answers from your registration form in
+     * `registration`. A customer can register one company per store.
+     *
+     * @example
+     * ```ts
+     * const company = await client.companies.create(
+     *   {
+     *     name: 'Nowak Tools sp. z o.o.',
+     *     registration: { vat_number: 'PL1234567890', employees: '50' },
+     *     // Company fields the store asks for. Each key is the `full_key` of a
+     *     // definition from `client.customFieldDefinitions.list()`.
+     *     custom_fields: [{ key: 'profile.industry', value: 'Construction' }],
+     *   },
+     *   { token: '<token>' },
+     * )
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/register-a-company | API reference}
+     */
+    create: (params: RegisterCompanyParams, options?: RequestOptions): Promise<Company> =>
+      this.request<Company>('POST', '/companies', { ...options, body: params }),
+
     /**
      * Every company the buyer may act for, divisions below their own
      * companies included, each with the buyer's `permissions` on it.

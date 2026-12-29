@@ -617,7 +617,8 @@
       "messages": {
         "created": "Firma utworzona",
         "deleted": "Firma usunięta",
-        "updated": "Firma zaktualizowana"
+        "updated": "Firma zaktualizowana",
+        "status_updated": "Zaktualizowano status firmy"
       },
       "search_placeholder": "Szukaj firm",
       "sub_units": {
@@ -626,6 +627,32 @@
         "add_title": "Nowa jednostka w {{name}}",
         "empty": "Brak jednostek podrzędnych",
         "title": "Jednostki podrzędne"
+      },
+      "status": {
+        "pending": "Oczekuje",
+        "active": "Aktywna",
+        "suspended": "Zawieszona",
+        "denied": "Odrzucona",
+        "closed": "Zamknięta"
+      },
+      "actions": {
+        "approve": "Zaakceptuj",
+        "reactivate": "Aktywuj ponownie",
+        "deny": "Odrzuć",
+        "suspend": "Zawieś",
+        "close": "Zamknij"
+      },
+      "deny_confirm": {
+        "title": "Odrzucić firmę?",
+        "message": "{{name}} nie zobaczy cen firmowych i nie będzie mogła zamawiać. Możesz ją zaakceptować później."
+      },
+      "suspend_confirm": {
+        "title": "Zawiesić firmę?",
+        "message": "{{name}} i jej jednostki podrzędne przestaną widzieć ceny firmowe i nie będą mogły zamawiać. Złożone zamówienia się nie zmienią, a firmę możesz później aktywować ponownie."
+      },
+      "close_confirm": {
+        "title": "Zamknąć firmę?",
+        "message": "{{name}} i jej jednostki podrzędne nie będą mogły już zamawiać. Dane i zamówienia zostaną zachowane, a firmę możesz później aktywować ponownie."
       }
     },
     "company_addresses": {
@@ -1292,7 +1319,7 @@
         "company_onboarding": {
           "benefits": {
             "agreement": {
-              "description": "Zatwierdzona firma otrzymuje swój katalog i ceny. Konto możesz później zawiesić i przywrócić.",
+              "description": "Zatwierdzona firma otrzymuje swój katalog i ceny w jednym kroku.",
               "title": "Zatwierdzenie na Twoich warunkach"
             },
             "checklist": {
@@ -1304,7 +1331,7 @@
               "title": "Prośba o dodatkowe informacje"
             }
           },
-          "intro": "Gdy firma zarejestruje się w Twoim sklepie, Spree Enterprise wstrzymuje jej konto do weryfikacji. Firma może przeglądać katalog bez widocznych cen, a Twój zespół w tym czasie sprawdza jej dane, prosi o brakujące informacje i zatwierdza konto.",
+          "intro": "Każdą firmę, która zarejestruje się w Twoim sklepie, możesz zatwierdzić lub odrzucić. Spree Enterprise dodaje weryfikację przed tą decyzją: firma uzupełnia Twoją listę wymagań, a Twój zespół sprawdza jej dane i prosi o brakujące informacje.",
           "nav": "Onboarding",
           "steps": {
             "approve": {
@@ -1324,7 +1351,7 @@
               "title": "Wymagania"
             }
           },
-          "subtitle": "Weryfikuj rejestracje firm, zanim będą mogły kupować.",
+          "subtitle": "Sprawdzaj rejestracje firm według własnych wymagań.",
           "title": "Rejestracja firm"
         },
         "lots": {
@@ -1627,6 +1654,7 @@
           "inherit": "Dziedzicz ze sklepu",
           "label": "Dostęp do sklepu",
           "options": {
+            "company_required": "Tylko członkowie firm — ceny i zamówienia tylko dla członków aktywnej firmy",
             "login_required": "Wymagane logowanie — odwiedzający muszą się zalogować, aby przeglądać",
             "prices_hidden": "Ceny ukryte — odwiedzający muszą się zalogować, aby zobaczyć ceny",
             "public": "Publiczny — każdy może przeglądać i widzieć ceny"
@@ -1810,6 +1838,7 @@
           "label": "Widoczne w sklepie"
         },
         "storefront_writable": {
+          "help_company": "Pytamy o nie, gdy klient rejestruje firmę, i w profilu firmy. Pole musi być widoczne w sklepie.",
           "help_customer": "Pytamy o nie przy rejestracji i na koncie klienta. Pole musi być widoczne w sklepie.",
           "help_order": "Pytamy o nie przy składaniu zamówienia i zapisujemy w zamówieniu. Pole musi być widoczne w sklepie.",
           "label": "Wypełniane przez klientów",
@@ -2657,6 +2686,7 @@
           "help": "Domyślne ustawienie dla całego sklepu określające, co widzą anonimowi odwiedzający. Kanały mogą je nadpisać. Gdy ceny są ukryte, goście muszą się zalogować, aby sfinalizować zakup.",
           "label": "Dostęp do sklepu",
           "options": {
+            "company_required": "Tylko członkowie firm — ceny i zamówienia tylko dla członków aktywnej firmy",
             "login_required": "Wymagane logowanie — odwiedzający muszą się zalogować, aby przeglądać",
             "prices_hidden": "Ceny ukryte — odwiedzający muszą się zalogować, aby zobaczyć ceny",
             "public": "Publiczny — każdy może przeglądać i widzieć ceny"
@@ -2828,6 +2858,10 @@
             "values": "Wartości do istniejących typów opcji",
             "types_and_values": "Typy opcji i wartości"
           }
+        },
+        "auto_approve_companies": {
+          "label": "Zatwierdzaj nowe firmy automatycznie",
+          "help": "Firma zarejestrowana przez klienta w Twoim sklepie jest od razu aktywna. Wyłącz, aby zatwierdzać każdą samodzielnie."
         }
       },
       "store_credit": {

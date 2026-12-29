@@ -140,6 +140,10 @@ et:
           attributes:
             origin:
               must_be_origin_only: peab olema päritolu (skeem ja host) ilma teekonna, päringu või fragmendita
+        spree/cart:
+          attributes:
+            company:
+              not_active: ei ole veel ostmiseks aktiveeritud
         spree/credit_card:
           attributes:
             base:
@@ -397,6 +401,8 @@ et:
     channels: Müügikanalid
     checkout: Vormista tellimus
     checkout_requirements:
+      company_activation_required: Selles poes tellimiseks on vaja aktiivset ettevõtte kontot
+      company_selection_required: Valige, millise ettevõtte jaoks see tellimus on
       custom_field_invalid: "%{label} on vigane"
       custom_field_required: "%{label} on nõutav"
       email_required: E-posti aadress on nõutav
@@ -411,6 +417,9 @@ et:
     company_member_last_manager: See liige on viimane, kes saab ettevõtte liikmeid hallata. Andke see roll enne kellelegi teisele.
     company_member_not_permitted: Te ei saa seda liiget enam muuta.
     company_member_tree_changed: Ettevõte teisaldati selle muudatuse salvestamise ajal. Proovige uuesti.
+    company_registration:
+      already_registered: Olete selles poes juba ettevõtte registreerinud
+      invalid_registration: Registreerimisvastustes võib olla kuni %{count} välja, mille väärtus on kuni %{length} märgi pikkune tekst, arv või jah/ei
     company_role_cannot_be_deleted: See roll on endiselt liikmetel või kutsetel ja seda ei saa kustutada
     company_role_name_cannot_be_changed: ei saa muuta rollidel Administraator ja Ostja, mis on igal ettevõttel
     company_role_not_grantable: Te ei saa anda rolli õigustega, mida teil endal pole

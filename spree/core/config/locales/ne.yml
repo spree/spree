@@ -208,6 +208,10 @@ ne:
           attributes:
             origin:
               must_be_origin_only: पथ, क्वेरी वा फ्र्यागमेन्ट बिनाको एक अरिजिन (स्किम र होस्ट) हुनुपर्छ
+        spree/cart:
+          attributes:
+            company:
+              not_active: खरिदका लागि अझै सक्रिय गरिएको छैन
         spree/classification:
           attributes:
             taxon_id:
@@ -485,6 +489,8 @@ ne:
     channels: बिक्री च्यानलहरू
     checkout: चेकआउट
     checkout_requirements:
+      company_activation_required: यस स्टोरमा अर्डर गर्न सक्रिय कम्पनी खाता आवश्यक छ
+      company_selection_required: यो अर्डर कुन कम्पनीका लागि हो छान्नुहोस्
       custom_field_invalid: "%{label} अमान्य छ"
       custom_field_required: "%{label} आवश्यक छ"
       email_required: इमेल ठेगाना आवश्यक छ
@@ -499,6 +505,9 @@ ne:
     company_member_last_manager: यो सदस्य कम्पनीका सदस्यहरू व्यवस्थापन गर्न सक्ने अन्तिम व्यक्ति हो। पहिले त्यो भूमिका अरू कसैलाई दिनुहोस्।
     company_member_not_permitted: तपाईं अब यो सदस्यलाई परिवर्तन गर्न सक्नुहुन्न।
     company_member_tree_changed: यो परिवर्तन सुरक्षित गर्दा कम्पनी सारियो। फेरि प्रयास गर्नुहोस्।
+    company_registration:
+      already_registered: तपाईंले यस स्टोरमा पहिले नै एउटा कम्पनी दर्ता गर्नुभएको छ
+      invalid_registration: दर्ताका जवाफहरू बढीमा %{count} फिल्ड हुनुपर्छ, जसमा %{length} अक्षरसम्मको पाठ, संख्या वा हो/होइन मान हुन सक्छ
     company_role_cannot_be_deleted: यो भूमिका अझै सदस्य वा निमन्त्रणाहरूमा प्रयोग भइरहेको छ र मेटाउन सकिँदैन
     company_role_name_cannot_be_changed: प्रत्येक कम्पनीमा हुने प्रशासक र खरिदकर्ता भूमिकाहरूमा परिवर्तन गर्न सकिँदैन
     company_role_not_grantable: तपाईं आफूसँग नभएका अनुमतिहरू भएको भूमिका दिन सक्नुहुन्न

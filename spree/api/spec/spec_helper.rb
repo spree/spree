@@ -45,6 +45,7 @@ require 'spree/testing_support/record_fixtures'
 require 'spree/testing_support/jobs'
 require 'spree/testing_support/store'
 require 'spree/testing_support/preferences'
+require 'spree/testing_support/company_activation_policy'
 require 'spree/testing_support/tax_identifier_validators'
 require 'spree/testing_support/image_helpers'
 require 'spree/testing_support/editable_email_templates'
@@ -74,6 +75,7 @@ RSpec.configure do |config|
   config.use_transactional_fixtures = true
 
   config.include Spree::TestingSupport::Preferences
+  config.include Spree::TestingSupport::CompanyActivationPolicy
   config.include Spree::TestingSupport::ImageHelpers
   config.include ActiveSupport::Testing::TimeHelpers
 

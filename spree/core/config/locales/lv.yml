@@ -181,6 +181,10 @@ lv:
           attributes:
             origin:
               must_be_origin_only: jābūt avotam (shēma un resursdators) bez ceļa, vaicājuma vai fragmenta
+        spree/cart:
+          attributes:
+            company:
+              not_active: vēl nav aktivizēts pirkumiem
         spree/gift_card:
           attributes:
             base:
@@ -433,6 +437,8 @@ lv:
     channels: Tirdzniecības kanāli
     checkout: Pasūtīt
     checkout_requirements:
+      company_activation_required: Lai veiktu pasūtījumus šajā veikalā, ir nepieciešams aktīvs uzņēmuma konts
+      company_selection_required: Izvēlieties, kuram uzņēmumam ir šis pasūtījums
       custom_field_invalid: Lauks “%{label}” nav derīgs
       custom_field_required: Lauks “%{label}” ir obligāts
       email_required: Nepieciešama e-pasta adrese
@@ -446,6 +452,9 @@ lv:
     company_member_last_manager: Šis dalībnieks ir pēdējais, kas var pārvaldīt uzņēmuma dalībniekus. Vispirms piešķiriet šo lomu kādam citam.
     company_member_not_permitted: Jūs vairs nevarat mainīt šo dalībnieku.
     company_member_tree_changed: Uzņēmums tika pārvietots, kamēr šīs izmaiņas tika saglabātas. Mēģiniet vēlreiz.
+    company_registration:
+      already_registered: Jūs jau esat reģistrējis uzņēmumu šajā veikalā
+      invalid_registration: Reģistrācijas atbildēs drīkst būt ne vairāk kā %{count} lauki ar tekstu līdz %{length} rakstzīmēm, skaitļiem vai jā/nē vērtībām
     company_role_cannot_be_deleted: Šī loma joprojām ir piešķirta dalībniekiem vai ielūgumiem, un to nevar dzēst
     company_role_name_cannot_be_changed: nevar mainīt lomām Administrators un Pircējs, kas ir katram uzņēmumam
     company_role_not_grantable: Jūs nevarat piešķirt lomu ar atļaujām, kuru jums nav

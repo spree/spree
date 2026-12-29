@@ -192,6 +192,10 @@ th:
           attributes:
             origin:
               must_be_origin_only: ต้องเป็น origin (สคีมาและโฮสต์) เท่านั้น โดยไม่มี path, query หรือ fragment
+        spree/cart:
+          attributes:
+            company:
+              not_active: ยังไม่ได้เปิดใช้งานสำหรับการซื้อ
         spree/gift_card:
           attributes:
             base:
@@ -446,6 +450,8 @@ th:
     channels: ช่องทางการขาย
     checkout: สั่งซื้อ
     checkout_requirements:
+      company_activation_required: ต้องมีบัญชีบริษัทที่ใช้งานอยู่จึงจะสั่งซื้อในร้านค้านี้ได้
+      company_selection_required: เลือกว่าคำสั่งซื้อนี้เป็นของบริษัทใด
       custom_field_invalid: "%{label}ไม่ถูกต้อง"
       custom_field_required: จำเป็นต้องระบุ%{label}
       email_required: จำเป็นต้องระบุที่อยู่อีเมล
@@ -460,6 +466,9 @@ th:
     company_member_last_manager: สมาชิกคนนี้เป็นคนสุดท้ายที่จัดการสมาชิกของบริษัทได้ โปรดมอบบทบาทนี้ให้ผู้อื่นก่อน
     company_member_not_permitted: คุณไม่สามารถเปลี่ยนแปลงสมาชิกคนนี้ได้อีกต่อไป
     company_member_tree_changed: บริษัทถูกย้ายขณะบันทึกการเปลี่ยนแปลงนี้ โปรดลองอีกครั้ง
+    company_registration:
+      already_registered: คุณได้ลงทะเบียนบริษัทในร้านค้านี้แล้ว
+      invalid_registration: คำตอบการลงทะเบียนต้องมีไม่เกิน %{count} ช่อง โดยเป็นข้อความไม่เกิน %{length} อักขระ ตัวเลข หรือค่าใช่/ไม่ใช่
     company_role_cannot_be_deleted: บทบาทนี้ยังมีสมาชิกหรือคำเชิญใช้อยู่ จึงลบไม่ได้
     company_role_name_cannot_be_changed: ไม่สามารถเปลี่ยนได้สำหรับบทบาทผู้ดูแลและผู้ซื้อที่ทุกบริษัทมี
     company_role_not_grantable: คุณไม่สามารถมอบบทบาทที่มีสิทธิ์ซึ่งคุณไม่มีได้

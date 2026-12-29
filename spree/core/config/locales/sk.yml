@@ -176,6 +176,10 @@ sk:
           attributes:
             origin:
               must_be_origin_only: musí byť pôvod (schéma a hostiteľ) bez cesty, dopytu alebo fragmentu
+        spree/cart:
+          attributes:
+            company:
+              not_active: zatiaľ nebola aktivovaná na nákupy
         spree/gift_card:
           attributes:
             base:
@@ -440,6 +444,8 @@ sk:
     channels: Predajné kanály
     checkout: Platba
     checkout_requirements:
+      company_activation_required: Na objednávanie v tomto obchode je potrebný aktívny firemný účet
+      company_selection_required: Vyberte, pre ktorú spoločnosť je táto objednávka
       custom_field_invalid: Pole %{label} nie je platné
       custom_field_required: Pole %{label} je povinné
       email_required: E-mailová adresa je povinná
@@ -454,6 +460,9 @@ sk:
     company_member_last_manager: Tento člen je posledný, kto môže spravovať členov spoločnosti. Najprv dajte túto rolu niekomu inému.
     company_member_not_permitted: Tohto člena už nemôžete zmeniť.
     company_member_tree_changed: Spoločnosť bola počas ukladania tejto zmeny presunutá. Skúste to znova.
+    company_registration:
+      already_registered: V tomto obchode ste už spoločnosť zaregistrovali
+      invalid_registration: Registračné odpovede môžu mať najviac %{count} polí s textom do %{length} znakov, číslami alebo hodnotami áno/nie
     company_role_cannot_be_deleted: Túto rolu stále majú členovia alebo pozvánky a nemožno ju odstrániť
     company_role_name_cannot_be_changed: nemožno zmeniť pri rolách Správca a Kupujúci, ktoré má každá spoločnosť
     company_role_not_grantable: Nemôžete udeliť rolu s oprávneniami, ktoré sami nemáte

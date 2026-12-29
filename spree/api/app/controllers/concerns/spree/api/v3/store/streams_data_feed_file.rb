@@ -36,7 +36,7 @@ module Spree
             # channel's guest policy applies, whichever channel the key is
             # bound to.
             channel = current_store.default_channel
-            if channel&.storefront_login_required? || channel&.storefront_prices_hidden?
+            unless channel.nil? || channel.resolved_storefront_access == 'public'
               return render_authentication_required(I18n.t('spree.api.errors.storefront_login_required'))
             end
 

@@ -77,6 +77,80 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
     end
   end
 
+  describe 'company_required storefront access' do
+    before { channel.update!(preferred_storefront_access: 'company_required') }
+
+    it 'lets a guest browse with prices null and a login_required reason' do
+      get :index
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['data'].first['price']).to be_nil
+      expect(json_response['data'].first['pricing_access']).to eq('login_required')
+    end
+
+    it 'nulls prices for a customer without a company, naming company_required' do
+      request.headers['Authorization'] = "Bearer #{jwt_token}"
+
+      get :index
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['data'].first['price']).to be_nil
+      expect(json_response['data'].first['pricing_access']).to eq('company_required')
+    end
+
+    it 'shows prices to a member of an active company' do
+      Spree::CompanyMembership.create!(company: Spree::Company.create!(name: 'Acme Corp 21', store: store), customer: user)
+      request.headers['Authorization'] = "Bearer #{jwt_token}"
+
+      get :index
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['data'].first['price']).to be_present
+      expect(json_response['data'].first['pricing_access']).to be_nil
+    end
+
+    it 'says a company is waiting for approval' do
+      company = Spree::Company.create!(name: 'Acme Corp 24', store: store, status: 'pending')
+      Spree::CompanyMembership.create!(company: company, customer: user)
+      request.headers['Authorization'] = "Bearer #{jwt_token}"
+
+      get :index
+
+      expect(json_response['data'].first['price']).to be_nil
+      expect(json_response['data'].first['pricing_access']).to eq('approval_pending')
+    end
+
+    it 'keeps prices null while the company is not policy-active' do
+      company = Spree::Company.create!(name: 'Acme Corp 22', store: store)
+      Spree::CompanyMembership.create!(company: company, customer: user)
+      request.headers['Authorization'] = "Bearer #{jwt_token}"
+
+      with_company_activation_policy(inactive: [company]) do
+        get :index
+      end
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['data'].first['price']).to be_nil
+      expect(json_response['data'].first['pricing_access']).to eq('company_required')
+    end
+  end
+
+  describe 'pricing_access on the other postures' do
+    it 'is null when prices are visible' do
+      get :index
+
+      expect(json_response['data'].first['pricing_access']).to be_nil
+    end
+
+    it 'is login_required for a prices_hidden guest' do
+      channel.update!(preferred_storefront_access: 'prices_hidden')
+
+      get :index
+
+      expect(json_response['data'].first['pricing_access']).to eq('login_required')
+    end
+  end
+
   describe 'login_required storefront access' do
     before { channel.update!(preferred_storefront_access: 'login_required') }
 
@@ -173,6 +247,24 @@ RSpec.describe Spree::Api::V3::Store::OrdersController, type: :controller do
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
     request.headers['X-Spree-Channel'] = channel.code
+  end
+
+  describe 'company_required and receipts' do
+    before { channel.update!(preferred_storefront_access: 'company_required') }
+
+    # Money already taken is the buyer's record of purchase — the posture
+    # protects catalog prices, never a receipt.
+    it 'still shows a gated customer the totals of their own completed order' do
+      order = spree_orders(:placed).tap { |order| order.update!(channel: channel, customer: user) }
+      request.headers['Authorization'] = "Bearer #{jwt_token}"
+
+      get :show, params: { id: order.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['total']).to be_present
+      expect(json_response['items'].first['price']).to be_present
+      expect(json_response['pricing_access']).to be_nil
+    end
   end
 
   describe 'login_required gate' do

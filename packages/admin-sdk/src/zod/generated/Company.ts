@@ -10,6 +10,7 @@ export const CompanySchema = z.object({
   id: z.string(),
   name: z.string(),
   kind: z.enum(COMPANY_KINDS),
+  status: z.string(),
   po_number_required: z.boolean(),
   parent_id: z.string().nullable(),
   ancestors: z.array(z.object({ id: z.string(), name: z.string(), kind: z.string() })),
@@ -18,6 +19,7 @@ export const CompanySchema = z.object({
   metadata: z.record(z.string(), z.unknown()).nullable(),
   created_at: z.string(),
   updated_at: z.string(),
+  registered_by_id: z.string().nullable(),
   children_count: z.number(),
   members_count: z.number(),
   get children() { return z.array(CompanySchema).optional(); },
@@ -27,6 +29,7 @@ export const CompanySchema = z.object({
   id: z.ZodType<Company['id']>;
   name: z.ZodType<Company['name']>;
   kind: z.ZodType<Company['kind']>;
+  status: z.ZodType<Company['status']>;
   po_number_required: z.ZodType<Company['po_number_required']>;
   parent_id: z.ZodType<Company['parent_id']>;
   ancestors: z.ZodType<Company['ancestors']>;
@@ -35,6 +38,7 @@ export const CompanySchema = z.object({
   metadata: z.ZodType<Company['metadata']>;
   created_at: z.ZodType<Company['created_at']>;
   updated_at: z.ZodType<Company['updated_at']>;
+  registered_by_id: z.ZodType<Company['registered_by_id']>;
   children_count: z.ZodType<Company['children_count']>;
   members_count: z.ZodType<Company['members_count']>;
   children: z.ZodOptional<z.ZodType<Exclude<Company['children'], undefined>>>;
