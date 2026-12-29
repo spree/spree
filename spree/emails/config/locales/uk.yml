@@ -1,6 +1,19 @@
 ---
 uk:
   spree:
+    company_mailer:
+      approved_email:
+        action: Почати покупки
+        heading: Вашу компанію схвалено
+        instructions: Компанія %{company} тепер може робити замовлення в %{store}. Увійдіть, щоб побачити свої ціни та оформити замовлення.
+        subject: Компанію %{company} схвалено в %{store}
+      store_owner_notification_email:
+        action: Переглянути компанію
+        answers: Відповіді під час реєстрації
+        heading: Нова компанія на розгляд
+        instructions: Компанія %{company} зареєструвалася в %{store} і чекає на ваше схвалення.
+        registered_by: Хто зареєстрував
+        subject: 'Нова компанія на розгляд: %{company}'
     customer_mailer:
       password_reset_email:
         action: Скинути пароль

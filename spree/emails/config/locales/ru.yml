@@ -1,6 +1,19 @@
 ---
 ru:
   spree:
+    company_mailer:
+      approved_email:
+        action: Начать покупки
+        heading: Ваша компания одобрена
+        instructions: Компания %{company} теперь может делать заказы в %{store}. Войдите, чтобы увидеть свои цены и оформить заказ.
+        subject: Компания %{company} одобрена в %{store}
+      store_owner_notification_email:
+        action: Проверить компанию
+        answers: Ответы при регистрации
+        heading: Новая компания на проверку
+        instructions: Компания %{company} зарегистрировалась в %{store} и ждёт вашего одобрения.
+        registered_by: Кто зарегистрировал
+        subject: 'Новая компания на проверку: %{company}'
     customer_mailer:
       password_reset_email:
         action: Сбросить пароль

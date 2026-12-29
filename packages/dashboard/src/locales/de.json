@@ -2616,7 +2616,7 @@
           "label": "Store-Name"
         },
         "new_order_notifications_email": {
-          "help": "Empfänger von Benachrichtigungen über „neue Bestellung aufgegeben“. Leer lassen, um zu deaktivieren.",
+          "help": "Empfänger von Benachrichtigungen über „neue Bestellung aufgegeben“ und über neue Unternehmen, die auf Ihre Freigabe warten. Leer lassen, um zu deaktivieren.",
           "label": "Benachrichtigungen über neue Bestellungen",
           "placeholder": "ops@yourstore.com"
         },
@@ -2843,7 +2843,7 @@
         },
         "auto_approve_companies": {
           "label": "Neue Unternehmen automatisch freigeben",
-          "help": "Ein Unternehmen, das ein Kunde in Ihrem Shop registriert, ist sofort aktiv. Schalten Sie dies aus, um jedes selbst freizugeben."
+          "help": "Wenn eingeschaltet, ist ein Unternehmen, das ein Kunde in Ihrem Shop registriert, sofort aktiv. Wenn ausgeschaltet, wartet es auf Ihre Freigabe."
         }
       },
       "store_credit": {
@@ -7653,6 +7653,7 @@
         "customer_mailer_data_export_email": "Export persönlicher Daten bereit",
         "customer_mailer_data_request_confirmation_email": "Bestätigung der Datenanfrage",
         "newsletter_mailer_email_confirmation": "Newsletter-Bestätigung",
+        "company_mailer_approved_email": "Unternehmen freigegeben",
         "company_mailer_invitation_email": "Firmeneinladung",
         "spree_base_mailer": "E-Mail-Layout",
         "shared_line_item": "Artikel",
@@ -7758,7 +7759,7 @@
         "expires_at": "Wann der Link nicht mehr funktioniert.",
         "confirmation_url": "Der Link, der das Abonnement oder die Datenanfrage bestätigt.",
         "kind": "Ob die Datenanfrage eine Kopie (access) oder die Löschung (erasure) verlangt.",
-        "company": "Die Firma, zu der der Kunde eingeladen ist.",
+        "company": "Das Unternehmen, um das es in der E-Mail geht.",
         "accept_url": "Der Link, der die Einladung annimmt.",
         "store": "Ihr Shop: Name, Links, Logo und Branding.",
         "locale": "Die Sprache, in der die E-Mail gesendet wird.",

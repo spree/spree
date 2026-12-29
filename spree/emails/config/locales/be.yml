@@ -1,6 +1,19 @@
 ---
 be:
   spree:
+    company_mailer:
+      approved_email:
+        action: Пачаць пакупкі
+        heading: Вашу кампанію ўхвалена
+        instructions: Кампанія %{company} цяпер можа рабіць заказы ў %{store}. Увайдзіце, каб убачыць свае цэны і зрабіць заказ.
+        subject: Кампанію %{company} ухвалена ў %{store}
+      store_owner_notification_email:
+        action: Праверыць кампанію
+        answers: Адказы пры рэгістрацыі
+        heading: Новая кампанія на разгляд
+        instructions: Кампанія %{company} зарэгістравалася ў %{store} і чакае вашага ўхвалення.
+        registered_by: Хто зарэгістраваў
+        subject: 'Новая кампанія на разгляд: %{company}'
     customer_mailer:
       password_reset_email:
         action: Скінуць пароль

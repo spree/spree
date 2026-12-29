@@ -1,7 +1,8 @@
 module Spree
-  # Functional mail for the company directory — currently the invitation that
-  # brings a not-yet-registered buyer into a company node. Like the staff
-  # invitation, this is transactional, not marketing: the no-welcome-email
+  # Functional mail about companies: the invitation that brings a
+  # not-yet-registered buyer into a company node, the notice to the store that
+  # a registered company waits for review, and the news of its approval to
+  # whoever registered it. Transactional, not marketing: the no-welcome-email
   # rule on customer creation is untouched.
   class CompanyMailer < BaseMailer
     # The invite carries the plaintext token; the storefront owns the
@@ -28,7 +29,64 @@ module Spree
       end
     end
 
+    # Tells the store that a company registered on the storefront waits for a
+    # decision. The answers are what a shopper typed, so the template prints
+    # them as escaped text only.
+    #
+    # @param company [Spree::Company, Integer]
+    def store_owner_notification_email(company)
+      load_company(company)
+      # Staff may have decided, or cleared the address, while the job waited.
+      return message.perform_deliveries = false unless @company.pending? && current_store.new_order_notifications_email.present?
+
+      with_store_locale(current_store, staff_locale(nil, current_store)) do
+        mail_template(
+          {
+            company: email_data(@company, Spree.api.company_serializer, expand: ['custom_fields']),
+            customer: email_data(@company.registered_by, Spree::Emails::CustomerSerializer),
+            answers: registration_answers,
+            review_url: "#{Spree::Stores::DashboardUrl.call(store: current_store)}/#{current_store.prefixed_id}/companies/#{@company.prefixed_id}"
+          },
+          to: current_store.new_order_notifications_email, store_url: current_store.formatted_url
+        )
+      end
+    end
+
+    # Tells the customer who registered a company that it may order. Also sent
+    # when staff bring back a denied, suspended or closed company, so the
+    # wording holds for a first approval and for a return.
+    #
+    # @param company [Spree::Company, Integer]
+    def approved_email(company)
+      load_company(company)
+      # Whoever registered it may have left before staff brought it back. The
+      # policy and not the status alone: an approved company under a suspended
+      # parent can't order, which is what the email promises.
+      return message.perform_deliveries = false unless @company.customers.include?(@company.registered_by) &&
+                                                       Spree.company_activation_policy.active?(@company)
+
+      with_store_locale(current_store) do
+        mail_template(
+          { company: email_data(@company, Spree.api.company_serializer) },
+          to: @company.registered_by.email, store_url: current_store.storefront_url
+        )
+      end
+    end
+
     private
+
+    def load_company(company)
+      @company = company.respond_to?(:id) ? company : Spree::Company.find(company)
+      @current_store = @company.store
+    end
+
+    # Staff can edit metadata, so its shape is checked again here.
+    def registration_answers
+      answers = @company.metadata.to_h['registration']
+      return [] unless answers.is_a?(Hash)
+
+      answers.map { |question, answer| { question: question, answer: answer.to_s } }
+    end
 
     def invitation_base_url(store)
       "#{store.storefront_url.to_s.chomp('/')}/account/company-invitation"

@@ -1,6 +1,19 @@
 ---
 nb:
   spree:
+    company_mailer:
+      approved_email:
+        action: Begynn å handle
+        heading: Bedriften din er godkjent
+        instructions: "%{company} kan nå bestille hos %{store}. Logg inn for å se prisene dine og legge inn en bestilling."
+        subject: "%{company} er godkjent hos %{store}"
+      store_owner_notification_email:
+        action: Vurder bedriften
+        answers: Svar fra registreringen
+        heading: Ny bedrift til vurdering
+        instructions: "%{company} har registrert seg hos %{store} og venter på din godkjenning."
+        registered_by: Registrert av
+        subject: 'Ny bedrift til vurdering: %{company}'
     customer_mailer:
       password_reset_email:
         action: Tilbakestill passord

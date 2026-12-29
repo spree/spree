@@ -48,7 +48,9 @@ The company's page opens with every card empty, ready for its sub-units, members
 
 ## Approving a Company
 
-Customers can register their own company from your storefront. It is active right away, unless you turn off **Approve new companies automatically** in [<u>Storefront & Checkout</u>](/user/settings/storefront). New companies then wait as **Pending** until your team decides. Use the **Status** filter on the list to find them.
+Customers can register their own company from your storefront. New companies wait as **Pending** until your team decides. Use the **Status** filter on the list to find them. To let them in without a review, turn on **Approve new companies automatically** in [<u>Storefront & Checkout</u>](/user/settings/storefront).
+
+Spree emails you about each company that waits, at the **New order notifications** address in [<u>Email settings</u>](/user/settings/emails). The email says who registered it, shows what they filled in and links to the company's page. If that address is empty, no email is sent.
 
 A company's status shows under its name on its page:
 
@@ -64,7 +66,7 @@ To let a company order, click **Approve**, or **Reactivate** if it was denied, s
 
 <Note>Suspending or closing a company also stops every sub-unit below it, although each sub-unit keeps showing its own status. Orders already placed are not affected.</Note>
 
-<Note>Spree does not email customers when you approve or deny their company, so let them know yourself.</Note>
+<Note>When you approve or reactivate a company, Spree emails the customer who registered it, if they are still a member. It does not email anyone when you deny, suspend or close one, so let them know yourself. Companies you created have nobody to email.</Note>
 
 ## Sub-units
 

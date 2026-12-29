@@ -1,6 +1,19 @@
 ---
 hu:
   spree:
+    company_mailer:
+      approved_email:
+        action: Vásárlás megkezdése
+        heading: Cégét jóváhagytuk
+        instructions: "%{company} mostantól rendelhet itt: %{store}. Jelentkezzen be az árai megtekintéséhez és a rendeléshez."
+        subject: "%{company} jóváhagyva itt: %{store}"
+      store_owner_notification_email:
+        action: Cég áttekintése
+        answers: Regisztrációs válaszok
+        heading: Új cég vár jóváhagyásra
+        instructions: "%{company} regisztrált itt: %{store}, és az Ön jóváhagyására vár."
+        registered_by: Regisztrálta
+        subject: 'Új cég vár jóváhagyásra: %{company}'
     customer_mailer:
       password_reset_email:
         action: Jelszó visszaállítása

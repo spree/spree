@@ -1,6 +1,19 @@
 ---
 th:
   spree:
+    company_mailer:
+      approved_email:
+        action: เริ่มช้อปปิ้ง
+        heading: บริษัทของคุณได้รับการอนุมัติแล้ว
+        instructions: "%{company} สามารถสั่งซื้อที่ %{store} ได้แล้ว เข้าสู่ระบบเพื่อดูราคาของคุณและสั่งซื้อ"
+        subject: "%{company} ได้รับการอนุมัติที่ %{store} แล้ว"
+      store_owner_notification_email:
+        action: ตรวจสอบบริษัท
+        answers: คำตอบตอนลงทะเบียน
+        heading: บริษัทใหม่รอตรวจสอบ
+        instructions: "%{company} ลงทะเบียนที่ %{store} และกำลังรอการอนุมัติจากคุณ"
+        registered_by: ลงทะเบียนโดย
+        subject: 'บริษัทใหม่รอตรวจสอบ: %{company}'
     customer_mailer:
       password_reset_email:
         action: ตั้งรหัสผ่านใหม่

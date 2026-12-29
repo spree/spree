@@ -1,6 +1,19 @@
 ---
 tr:
   spree:
+    company_mailer:
+      approved_email:
+        action: Alışverişe başla
+        heading: Şirketiniz onaylandı
+        instructions: "%{company} artık %{store} mağazasından sipariş verebilir. Fiyatlarınızı görmek ve sipariş vermek için giriş yapın."
+        subject: "%{company}, %{store} mağazasında onaylandı"
+      store_owner_notification_email:
+        action: Şirketi incele
+        answers: Kayıt yanıtları
+        heading: İncelenecek yeni şirket
+        instructions: "%{company}, %{store} mağazasına kaydoldu ve onayınızı bekliyor."
+        registered_by: Kaydeden
+        subject: 'İncelenecek yeni şirket: %{company}'
     customer_mailer:
       password_reset_email:
         action: Parolayı Sıfırla

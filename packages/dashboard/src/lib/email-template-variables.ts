@@ -181,6 +181,9 @@ export const EMAIL_TEMPLATE_VARIABLES: Record<string, EmailTemplateVariable[]> =
     variable('company', ['name'] as const satisfies FieldsOf<Company>),
     variable('accept_url'),
   ],
+  'spree.company_mailer.approved_email': [
+    variable('company', ['name'] as const satisfies FieldsOf<Company>),
+  ],
 }
 
 /** The variables a template receives: its own, then the shared ones. */

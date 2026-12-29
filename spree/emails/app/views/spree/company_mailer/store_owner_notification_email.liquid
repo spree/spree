@@ -1,0 +1,30 @@
+---
+subject: "{{ 'company_mailer.store_owner_notification_email.subject' | t: company: company.name }}"
+---
+<mj-section>
+  <mj-column css-class="hero">
+    <mj-text mj-class="heading">{{ 'company_mailer.store_owner_notification_email.heading' | t }}</mj-text>
+    <mj-text mj-class="lead">{{ 'company_mailer.store_owner_notification_email.instructions' | t: company: company.name, store: store.name }}</mj-text>
+    <mj-button href="{{ review_url }}">{{ 'company_mailer.store_owner_notification_email.action' | t }}</mj-button>
+  </mj-column>
+</mj-section>
+{% if customer %}
+<mj-section>
+  <mj-column>
+    <mj-text mj-class="section-heading">{{ 'company_mailer.store_owner_notification_email.registered_by' | t }}</mj-text>
+    {% if customer.full_name != blank %}<mj-text mj-class="body" padding="0">{{ customer.full_name }}</mj-text>{% endif %}
+    <mj-text mj-class="body" padding="0">{{ customer.email }}</mj-text>
+  </mj-column>
+</mj-section>
+{% endif %}
+{% if answers != empty or company.custom_fields != empty %}
+<mj-section>
+  <mj-column>
+    <mj-text mj-class="section-heading">{{ 'company_mailer.store_owner_notification_email.answers' | t }}</mj-text>
+    {% render 'spree/shared/custom_fields', fields: company.custom_fields %}
+    {% for item in answers %}
+      <mj-text mj-class="body" padding="0 0 16px">{{ item.question }}: {{ item.answer | escape | newline_to_br | raw }}</mj-text>
+    {% endfor %}
+  </mj-column>
+</mj-section>
+{% endif %}

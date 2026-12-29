@@ -2,6 +2,11 @@
 en:
   spree:
     company_mailer:
+      approved_email:
+        action: Start shopping
+        heading: Your company is approved
+        instructions: "%{company} can now order on %{store}. Sign in to see your prices and place an order."
+        subject: "%{company} is approved on %{store}"
       invitation_email:
         action: Accept invitation
         expiry_notice: This invitation link will expire in 30 days.
@@ -10,6 +15,13 @@ en:
         instructions: You have been invited to join %{company} on %{store}. Accept the invitation to start purchasing on the company's behalf.
         subject: invitation to join %{company}
         title: Join %{company}
+      store_owner_notification_email:
+        action: Review company
+        answers: Registration answers
+        heading: New company to review
+        instructions: "%{company} registered on %{store} and is waiting for your approval."
+        registered_by: Registered by
+        subject: 'New company to review: %{company}'
     customer_mailer:
       data_export_email:
         action: Download Your Data

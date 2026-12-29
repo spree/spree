@@ -1,6 +1,19 @@
 ---
 pl:
   spree:
+    company_mailer:
+      approved_email:
+        action: Rozpocznij zakupy
+        heading: Twoja firma została zatwierdzona
+        instructions: Firma %{company} może już składać zamówienia w %{store}. Zaloguj się, aby zobaczyć swoje ceny i złożyć zamówienie.
+        subject: Firma %{company} została zatwierdzona w %{store}
+      store_owner_notification_email:
+        action: Sprawdź firmę
+        answers: Odpowiedzi z rejestracji
+        heading: Nowa firma do sprawdzenia
+        instructions: Firma %{company} zarejestrowała się w %{store} i czeka na Twoje zatwierdzenie.
+        registered_by: Zarejestrowana przez
+        subject: 'Nowa firma do sprawdzenia: %{company}'
     customer_mailer:
       password_reset_email:
         action: Zresetuj hasło

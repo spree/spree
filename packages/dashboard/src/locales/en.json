@@ -2616,7 +2616,7 @@
           "label": "Store name"
         },
         "new_order_notifications_email": {
-          "help": "Recipient of \"new order placed\" notifications. Leave blank to disable.",
+          "help": "Recipient of \"new order placed\" notifications, and of notices that a new company waits for your approval. Leave blank to disable.",
           "label": "New order notifications",
           "placeholder": "ops@yourstore.com"
         },
@@ -2843,7 +2843,7 @@
         },
         "auto_approve_companies": {
           "label": "Approve new companies automatically",
-          "help": "A company a customer registers on your storefront is active right away. Turn this off to approve each one yourself."
+          "help": "When on, a company a customer registers on your storefront is active right away. When off, it waits for you to approve it."
         }
       },
       "store_credit": {
@@ -7653,6 +7653,7 @@
         "customer_mailer_data_export_email": "Personal data export ready",
         "customer_mailer_data_request_confirmation_email": "Data request confirmation",
         "newsletter_mailer_email_confirmation": "Newsletter confirmation",
+        "company_mailer_approved_email": "Company approved",
         "company_mailer_invitation_email": "Company invitation",
         "spree_base_mailer": "Email layout",
         "shared_line_item": "Item",
@@ -7758,7 +7759,7 @@
         "expires_at": "When the link stops working.",
         "confirmation_url": "The link that confirms the subscription or data request.",
         "kind": "Whether the data request asks for a copy (access) or for erasure (erasure).",
-        "company": "The company the customer is invited to.",
+        "company": "The company the email is about.",
         "accept_url": "The link that accepts the invitation.",
         "store": "Your store: name, links, logo and branding.",
         "locale": "The language the email is sent in.",

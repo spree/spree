@@ -1,6 +1,19 @@
 ---
 km:
   spree:
+    company_mailer:
+      approved_email:
+        action: ចាប់ផ្តើមទិញទំនិញ
+        heading: ក្រុមហ៊ុនរបស់អ្នកត្រូវបានអនុម័ត
+        instructions: ឥឡូវនេះ %{company} អាចបញ្ជាទិញនៅ %{store} បាន។ សូមចូលគណនីដើម្បីមើលតម្លៃរបស់អ្នក និងធ្វើការបញ្ជាទិញ។
+        subject: "%{company} ត្រូវបានអនុម័តនៅ %{store}"
+      store_owner_notification_email:
+        action: ពិនិត្យក្រុមហ៊ុន
+        answers: ចម្លើយពេលចុះឈ្មោះ
+        heading: ក្រុមហ៊ុនថ្មីត្រូវពិនិត្យ
+        instructions: "%{company} បានចុះឈ្មោះនៅ %{store} ហើយកំពុងរង់ចាំការអនុម័តពីអ្នក។"
+        registered_by: ចុះឈ្មោះដោយ
+        subject: ក្រុមហ៊ុនថ្មីត្រូវពិនិត្យ៖ %{company}
     customer_mailer:
       password_reset_email:
         action: កំណត់ពាក្យសម្ងាត់ឡើងវិញ

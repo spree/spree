@@ -2,6 +2,11 @@
 zh-TW:
   spree:
     company_mailer:
+      approved_email:
+        action: 開始購物
+        heading: 你的公司已通過核准
+        instructions: "%{company} 現在可以在 %{store} 下單。登入即可查看你的價格並下單。"
+        subject: "%{company} 已在 %{store} 通過核准"
       invitation_email:
         action: 接受邀請
         expiry_notice: 此邀請連結將在 30 天後過期。
@@ -10,6 +15,13 @@ zh-TW:
         instructions: 你受邀加入 %{store} 上的 %{company}，接受邀請即可開始代表公司採購。
         subject: 邀請你加入 %{company}
         title: 加入 %{company}
+      store_owner_notification_email:
+        action: 審核公司
+        answers: 註冊時的回答
+        heading: 有新公司待審核
+        instructions: "%{company} 已在 %{store} 註冊，正在等待你的核准。"
+        registered_by: 註冊人
+        subject: 有新公司待審核：%{company}
     customer_mailer:
       data_export_email:
         action: 下載你的資料

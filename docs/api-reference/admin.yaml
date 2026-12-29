@@ -60469,7 +60469,7 @@ paths:
                 unit_system: imperial
                 storefront_access: public
                 guest_checkout: true
-                auto_approve_companies: true
+                auto_approve_companies: false
                 always_include_confirm_step: false
                 company_field_enabled: false
                 address_requires_company: false
@@ -60855,7 +60855,7 @@ paths:
                 unit_system: imperial
                 storefront_access: public
                 guest_checkout: true
-                auto_approve_companies: true
+                auto_approve_companies: false
                 always_include_confirm_step: false
                 company_field_enabled: false
                 address_requires_company: false
@@ -106913,8 +106913,8 @@ components:
         auto_approve_companies:
           type: boolean
           description: Whether a company a customer registers is active right away.
-            When false it stays `pending`, with no prices or orders of its own, until
-            staff approve it.
+            When false, the default, it stays `pending`, with no prices or orders
+            of its own, until staff approve it.
         always_include_confirm_step:
           type: boolean
           description: Always show a confirmation step in checkout, even when no payment

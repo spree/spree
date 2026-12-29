@@ -1,6 +1,19 @@
 ---
 ca:
   spree:
+    company_mailer:
+      approved_email:
+        action: Comença a comprar
+        heading: La teva empresa està aprovada
+        instructions: "%{company} ja pot fer comandes a %{store}. Inicia la sessió per veure els teus preus i fer una comanda."
+        subject: "%{company} està aprovada a %{store}"
+      store_owner_notification_email:
+        action: Revisa l'empresa
+        answers: Respostes del registre
+        heading: Nova empresa per revisar
+        instructions: "%{company} s'ha registrat a %{store} i espera la teva aprovació."
+        registered_by: Registrada per
+        subject: 'Nova empresa per revisar: %{company}'
     customer_mailer:
       password_reset_email:
         action: Restableix la contrasenya

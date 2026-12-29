@@ -101,6 +101,19 @@ describe 'rendered emails', type: :mailer do
     )
   end
 
+  def registered_company(status:)
+    founder = create_customer(email: "founder-#{status}@example.com", first_name: payload)
+    company = Spree::Company.create!(
+      store: store,
+      name: payload,
+      status: status,
+      registered_by: founder,
+      metadata: { registration: { payload => payload } }
+    )
+    company.memberships.create!(customer: founder, role: company.admin_role)
+    company
+  end
+
   def gift_wrap_field
     create_custom_field_definition(
       field_type: 'Spree::CustomFields::Choice',
@@ -172,6 +185,8 @@ describe 'rendered emails', type: :mailer do
                                                                       email: 'colleague1@example.com',
                                                                       company: company
                                                                     )),
+      'company to review' => Spree::CompanyMailer.store_owner_notification_email(registered_company(status: 'pending')),
+      'company approved' => Spree::CompanyMailer.approved_email(registered_company(status: 'active')),
       'seller approved' => Spree::SellerMailer.approved_email(seller),
       'seller suspended' => Spree::SellerMailer.suspended_email(seller),
       'seller rejected' => Spree::SellerMailer.rejected_email(seller)

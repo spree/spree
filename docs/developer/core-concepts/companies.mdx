@@ -470,7 +470,7 @@ Payment terms and net invoicing, quotes, and a packaged buyer portal are on the 
 
 ## Registering a company
 
-Staff don't have to create every company. Any signed-in customer can register one from the storefront, and becomes its first member with the Admin role. It is active right away, unless you [approve companies yourself](#company-status-and-approval):
+Staff don't have to create every company. Any signed-in customer can register one from the storefront, and becomes its first member with the Admin role. It waits for [your team's approval](#company-status-and-approval), unless you let companies in automatically:
 
 <CodeGroup>
 
@@ -508,7 +508,7 @@ Each value is checked against its field's rules, and leaving out a required fiel
 
 A customer can register one company per store, and only if they aren't already a member of one. Being a member of a division alone doesn't stop them. Staff can create more.
 
-Registering publishes a `company.registered` event, with the customer's ID (`customer_id`) and the answers (`registration`) in its metadata. The event's `data` carries the company's storefront-visible custom fields. Spree sends no email about it. The company also records who registered it: the Admin API returns their ID as `registered_by_id`, which is `null` for a company staff created.
+Registering publishes a `company.registered` event, with the customer's ID (`customer_id`) and the answers (`registration`) in its metadata. The event's `data` carries the company's storefront-visible custom fields. While the company waits for approval, Spree also emails the store's new order notifications address, with who registered it, their answers and a link to review it. The company also records who registered it: the Admin API returns their ID as `registered_by_id`, which is `null` for a company staff created.
 
 To refuse some registrations, such as those from a blocked email domain, use the `companies.register.validate` [workflow](/developer/customization/workflows) hook. It doesn't run when someone joins a company through an invitation.
 
@@ -524,13 +524,11 @@ Every company has a `status`. Only an `active` company, with every company above
 | `denied` | Turned down before it ever traded | `approve` |
 | `closed` | You no longer do business with it | `approve` |
 
-By default a registered company is `active` right away. To approve companies yourself, turn off `auto_approve_companies` on the store, or **Settings → Storefront & checkout → Approve new companies automatically** in the dashboard. New registrations then start as `pending`:
+By default a registered company starts as `pending`, and your team approves or denies it:
 
 <CodeGroup>
 
 ```typescript Admin SDK
-await adminClient.store.update({ auto_approve_companies: false })
-
 const { data: waiting } = await adminClient.companies.list({ status_eq: 'pending' })
 
 await adminClient.companies.approve('comp_xxx')
@@ -543,7 +541,26 @@ curl -X PATCH 'https://api.mystore.com/api/v3/admin/companies/comp_xxx/approve' 
 
 </CodeGroup>
 
-`status` can't be set through an update. Each change is its own request and publishes an event: `company.approved`, `company.denied`, `company.suspended` or `company.closed`. Spree sends no email about them, so subscribe to the events to tell the customer.
+To make registered companies `active` right away instead, turn on `auto_approve_companies` on the store, or **Settings → Storefront & checkout → Approve new companies automatically** in the dashboard. Turning it on doesn't approve companies that are already waiting:
+
+<CodeGroup>
+
+```typescript Admin SDK
+await adminClient.store.update({ auto_approve_companies: true })
+```
+
+```bash cURL
+curl -X PATCH 'https://api.mystore.com/api/v3/admin/store' \
+  -H 'X-Spree-API-Key: sk_xxx' \
+  -H 'Content-Type: application/json' \
+  -d '{"auto_approve_companies": true}'
+```
+
+</CodeGroup>
+
+`status` can't be set through an update. Each change is its own request and publishes an event: `company.approved`, `company.denied`, `company.suspended` or `company.closed`.
+
+Approving a company emails the customer who registered it, also when it was denied, suspended or closed before. Nobody is emailed about a company staff created, when that customer is no longer a member of it, or while a company above it isn't active. Spree sends no email when a company is denied, suspended or closed, so subscribe to those events to tell the customer. To change the approval email or send your own, see [Emails](/developer/customization/emails).
 
 A status never affects two things:
 
@@ -555,7 +572,7 @@ A status never affects two things:
 Pair approval with the [`company_required` storefront access](/developer/core-concepts/channels#storefront-access-gating) for a trade store: anyone browses the range, and only buyers for an active company see prices and check out. Hidden prices come with a `pricing_access` code. It is `approval_pending` while a company the customer buys for is waiting, and `company_required` when they have no company, or theirs was denied, suspended or closed. Read the company's `status` to tell those apart.
 
 <Warning>
-  While companies are approved automatically, any signed-in customer can [register a company](#registering-a-company) and then see prices on a `company_required` channel. Turn off automatic approval to show prices only to businesses you have approved.
+  If you turn on `auto_approve_companies`, any signed-in customer can [register a company](#registering-a-company) and then see prices on a `company_required` channel. Leave it off to show prices only to businesses you have approved.
 </Warning>
 
 ### Using your own rules

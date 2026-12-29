@@ -25,6 +25,7 @@ These are the emails your customers receive. Every one of their templates receiv
 | `spree/customer_mailer/data_request_confirmation_email` | `kind`, `confirmation_url`, `expires_at` |
 | `spree/newsletter_mailer/email_confirmation` | `confirmation_url` |
 | `spree/company_mailer/invitation_email` | `company`, `accept_url` |
+| `spree/company_mailer/approved_email` | `company` |
 
 ## Values
 
@@ -142,7 +143,7 @@ Each object's fields, and the fields of the objects nested in it. Format an amou
 
 ### `company`
 
-- `company`: `id`, `name`, `kind`, `po_number_required`, `parent_id`, `ancestors`
+- `company`: `id`, `name`, `kind`, `status`, `po_number_required`, `parent_id`, `ancestors`
 
 ## Custom fields
 

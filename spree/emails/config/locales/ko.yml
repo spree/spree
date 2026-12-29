@@ -1,6 +1,19 @@
 ---
 ko:
   spree:
+    company_mailer:
+      approved_email:
+        action: 쇼핑 시작하기
+        heading: 회사가 승인되었습니다
+        instructions: 이제 %{company}에서 %{store}에 주문할 수 있습니다. 로그인하여 가격을 확인하고 주문하세요.
+        subject: "%{store}에서 %{company} 승인 완료"
+      store_owner_notification_email:
+        action: 회사 검토
+        answers: 등록 시 답변
+        heading: 검토할 새 회사
+        instructions: "%{company}에서 %{store}에 등록했으며 승인을 기다리고 있습니다."
+        registered_by: 등록한 사람
+        subject: '검토할 새 회사: %{company}'
     customer_mailer:
       password_reset_email:
         action: 비밀번호 재설정

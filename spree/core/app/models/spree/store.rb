@@ -152,7 +152,7 @@ module Spree
     preference :storefront_access, :string, default: 'public', choices: -> { Spree::Channel::Gating::STOREFRONT_ACCESS }
     # Whether a company a customer registers on the storefront may trade right
     # away. When off it waits as +pending+ until staff approve it.
-    preference :auto_approve_companies, :boolean, default: true
+    preference :auto_approve_companies, :boolean, default: false
     # Canonical storefront origin used in customer-facing emails and links,
     # e.g. "https://myshop.com" — see #storefront_url for the fallback chain.
     preference :storefront_url, :string, format: :url

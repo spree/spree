@@ -2611,7 +2611,7 @@
           "label": "店铺名称"
         },
         "new_order_notifications_email": {
-          "help": "“新订单已下单”通知的接收人。留空则禁用。",
+          "help": "“新订单已下单”通知以及新公司等待您批准的通知的接收人。留空则禁用。",
           "label": "新订单通知",
           "placeholder": "ops@yourstore.com"
         },
@@ -2838,7 +2838,7 @@
         },
         "auto_approve_companies": {
           "label": "自动批准新公司",
-          "help": "客户在您的店面注册的公司会立即启用。关闭此项即可自行逐个批准。"
+          "help": "开启后，客户在您的店面注册的公司会立即启用。关闭后，公司需等待您的批准。"
         }
       },
       "store_credit": {
@@ -7638,6 +7638,7 @@
         "customer_mailer_data_export_email": "个人数据导出已就绪",
         "customer_mailer_data_request_confirmation_email": "数据请求确认",
         "newsletter_mailer_email_confirmation": "订阅确认",
+        "company_mailer_approved_email": "公司已获批准",
         "company_mailer_invitation_email": "公司邀请",
         "spree_base_mailer": "邮件布局",
         "shared_line_item": "商品",
@@ -7743,7 +7744,7 @@
         "expires_at": "链接失效的时间。",
         "confirmation_url": "确认订阅或数据请求的链接。",
         "kind": "数据请求是索取副本（access）还是要求删除（erasure）。",
-        "company": "邀请客户加入的公司。",
+        "company": "此邮件所涉及的公司。",
         "accept_url": "接受邀请的链接。",
         "store": "您的店铺：名称、链接、标志和品牌样式。",
         "locale": "邮件发送所用的语言。",
