@@ -1,6 +1,7 @@
 import { ID_PREFIXES } from '@spree/core'
 import { boolean, index, snakeCase, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
 import { metadata, prefixedId, softDelete, timestamps, typeName } from '../../db/columns'
+import { paymentMethods } from './payment-methods'
 
 /** A saved card. What a provider charges it with is not here. */
 export const creditCards = snakeCase.table(
@@ -41,7 +42,7 @@ export const paymentSources = snakeCase.table(
      * two of them can have the same name. Filter on the payment method.
      */
     type: typeName(),
-    paymentMethodId: prefixedId(ID_PREFIXES.payment_method),
+    paymentMethodId: prefixedId(ID_PREFIXES.payment_method).references(() => paymentMethods.id),
     customerId: prefixedId(ID_PREFIXES.customer),
     metadata: metadata(),
     ...timestamps,

@@ -42,7 +42,9 @@ export const optionTypeTranslations = snakeCase.table(
   'spree_option_type_translations',
   {
     label: varchar(),
-    optionTypeId: prefixedId(ID_PREFIXES.option_type, 'spree_option_type_id').notNull(),
+    optionTypeId: prefixedId(ID_PREFIXES.option_type, 'spree_option_type_id')
+      .notNull()
+      .references(() => optionTypes.id),
     ...translationColumns,
   },
   (t) => [index().on(t.locale), uniqueIndex().on(t.optionTypeId, t.locale)],
@@ -80,7 +82,9 @@ export const optionValueTranslations = snakeCase.table(
   'spree_option_value_translations',
   {
     label: varchar(),
-    optionValueId: prefixedId(ID_PREFIXES.option_value, 'spree_option_value_id').notNull(),
+    optionValueId: prefixedId(ID_PREFIXES.option_value, 'spree_option_value_id')
+      .notNull()
+      .references(() => optionValues.id),
     ...translationColumns,
   },
   (t) => [index().on(t.locale), uniqueIndex().on(t.optionValueId, t.locale)],

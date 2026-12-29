@@ -51,7 +51,9 @@ export const storeTranslations = snakeCase.table(
   'spree_store_translations',
   {
     name: varchar(),
-    storeId: prefixedId(ID_PREFIXES.store, 'spree_store_id').notNull(),
+    storeId: prefixedId(ID_PREFIXES.store, 'spree_store_id')
+      .notNull()
+      .references(() => stores.id),
     metaDescription: text(),
     metaKeywords: text(),
     seoTitle: varchar(),
