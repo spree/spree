@@ -1,5 +1,6 @@
 import type { AgenticShoppingStatus, AgentPaymentRequirement } from '@spree/admin-sdk'
-import { Badge, ExternalLink, StatusBadge, StepIcon } from '@spree/dashboard-ui'
+import { Badge, Button, StatusBadge, StepIcon } from '@spree/dashboard-ui'
+import { ExternalLinkIcon, InfoIcon } from '@spree/dashboard-ui/icons'
 import i18n from 'i18next'
 import { useTranslation } from 'react-i18next'
 
@@ -23,34 +24,55 @@ export function requirementText({ code, status, message }: AgentPaymentRequireme
 }
 
 /**
- * Each requirement with where to fix it. One the provider cannot check has
- * no status to show, so it is only its link.
+ * A provider's checklist: what is met is quiet, and what is left has a button
+ * to where it is done. One the provider cannot check shows no state of its own.
  */
 export function RequirementList({ requirements }: { requirements: AgentPaymentRequirement[] }) {
   const { t } = useTranslation()
-  if (requirements.length === 0) return null
 
   return (
-    <ul className="flex flex-col gap-2 text-base">
+    <ul className="flex flex-col divide-y divide-border-subtle text-base">
       {requirements.map((requirement) => {
         const { code, status, url } = requirement
         const text = requirementText(requirement)
+        const met = status === 'met'
         return (
-          <li key={code} className="flex items-start gap-2" data-requirement={code}>
-            {status !== 'unknown' && (
-              <StepIcon status={status === 'met' ? 'done' : 'todo'} className="mt-0.5" />
+          <li
+            key={code}
+            className="flex items-start gap-3 py-3 first:pt-0 last:pb-0"
+            data-requirement={code}
+          >
+            {status === 'unknown' ? (
+              <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+            ) : (
+              <StepIcon status={met ? 'done' : 'todo'} className="mt-0.5" />
             )}
-            <span>
-              {url ? <ExternalLink href={url}>{text}</ExternalLink> : text}
-              {(status === 'met' || status === 'unmet') && (
-                <span className="sr-only">
-                  {' '}
-                  ({t(`${KEY}.status.${status === 'met' ? 'done' : 'needs_action'}`)})
-                </span>
+            <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+              <span className={met ? 'text-muted-foreground' : undefined}>
+                {text}
+                {(met || status === 'unmet') && (
+                  <span className="sr-only">
+                    {' '}
+                    ({t(`${KEY}.status.${met ? 'done' : 'needs_action'}`)})
+                  </span>
+                )}
+              </span>
+              {status === 'optional' && (
+                <Badge variant="secondary">{t(`${KEY}.status.optional`)}</Badge>
               )}
-            </span>
-            {status === 'optional' && (
-              <Badge variant="secondary">{t(`${KEY}.status.optional`)}</Badge>
+            </div>
+            {url && !met && (
+              <Button asChild size="sm" variant="outline">
+                <a
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${t(`${KEY}.steps.payment.open`)}: ${text}`}
+                >
+                  {t(`${KEY}.steps.payment.open`)}
+                  <ExternalLinkIcon aria-hidden className="size-4" />
+                </a>
+              </Button>
             )}
           </li>
         )

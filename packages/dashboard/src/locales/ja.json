@@ -5294,8 +5294,6 @@
             "agent_routes_missing": "ストアフロントはまだ AI アシスタントに応答しません。最新バージョンに更新してください。",
             "storefront_key_not_server_side": "ストアフロントの API キーはサーバーサイドキーではありません。サーバーサイドキーを作成し、ストアフロントで使用してください。",
             "agent_address_mismatch": "ストアフロントが AI アシスタントに別のアドレスを伝えています。このストアに接続されているか確認してください。",
-            "policies_missing": "ストアポリシーを作成してください。",
-            "delivery_methods_missing": "配送方法を追加してください。",
             "provider_unavailable": "Spree がこの決済プロバイダーを確認できませんでした。{{message}}",
             "stripe_profile_met": "Stripe プロフィールの準備ができています。",
             "stripe_profile_unmet": "このアカウントの Stripe プロフィールを作成してください。",
@@ -5315,33 +5313,46 @@
               "address": "エージェント用アドレス",
               "address_help": "AI アシスタントはこのアドレスでストアを開きます。公開アドレスで、キーは含まれません。",
               "copy": "アドレスをコピー",
-              "ready": "ストアフロントは AI アシスタントにこのアドレスを案内しています。チャットアプリで試して、動作を確認してください。",
               "check": "再確認",
               "checked": "最終確認",
               "api_keys": "API キーへ",
               "product_feeds_hint": "ChatGPT と Google は、ファイルから商品を掲載することもできます。",
-              "product_feeds_link": "商品フィードへ移動"
+              "product_feeds_link": "商品フィードへ移動",
+              "connect_help": "お客様が買い物をするストアフロントを接続します。まだない場合は、次の画面でデプロイできます。"
             },
             "shopper_information": {
               "title": "エージェントが買い物客に伝えられること",
               "description": "AI アシスタントは、返品、プライバシー、配送に関する質問にこれらの設定をもとに答えます。",
               "policies": "ポリシー",
-              "delivery_methods": "配送方法"
+              "delivery_methods": "配送方法",
+              "policy_written": "アシスタントはこの内容をもとに質問に答えられます。",
+              "write": "作成",
+              "add_delivery_method": "配送方法を追加",
+              "delivery_methods_hint": "アシスタントが注文の届け方を伝えられるように、買い物客に表示される配送方法を 1 つ以上追加してください。",
+              "delivery_methods_done": "アシスタントは注文の届け方を買い物客に伝えられます。",
+              "manage_policies": "ポリシーへ"
             },
             "payment": {
               "title": "エージェント内での支払い",
               "description": "買い物客がアシスタント内で支払えるようにします。設定しない場合は、チェックアウトで購入を完了します。",
               "empty": "チェックアウトで利用できる決済方法がまだありません。",
               "manage": "決済へ",
-              "checkout_only": "購入者はチェックアウトで購入を完了します。",
-              "switch": "AI エージェントに提供",
+              "checkout_only": "チェックアウトでのみ利用可能: {{names}}",
               "switch_label": "{{name}} を AI エージェントに提供",
-              "switch_help": "先に不足している項目をすべて完了してください。",
               "test": "テスト決済を実行",
               "test_help": "プロバイダーのテストモードで実行されます。お金は動かず、注文も作成されません。",
               "test_succeeded": "テスト決済に成功しました。",
               "test_failed": "テスト決済に失敗しました: {{message}}",
-              "test_unsupported": "この決済方法ではテスト決済を実行できません。プロバイダーにテストモードがある場合は、切り替えてからもう一度お試しください。"
+              "test_unsupported": "この決済方法ではテスト決済を実行できません。プロバイダーにテストモードがある場合は、切り替えてからもう一度お試しください。",
+              "offered": "買い物客はアシスタント内でこの方法で支払えます。",
+              "ready": "準備が完了しました。オンにすると AI エージェントに提供されます。",
+              "set_up": "セットアップ",
+              "sheet_title": "AI アシスタントでの {{name}}",
+              "sheet_description": "不足している項目を完了し、テスト決済を試してください。その後、一覧でこの方法をオンにします。",
+              "checklist": "必要な項目",
+              "open": "開く",
+              "test_title": "テスト決済",
+              "edit_method": "決済方法を編集"
             },
             "try_it": {
               "title": "試してみる",
@@ -5349,10 +5360,12 @@
               "no_address": "先にエージェント用のアドレスが必要です。上の手順を完了してください。",
               "claude": "Claude では、Customize → Connectors を開き、Add custom connector を選びます。",
               "chatgpt": "ChatGPT では、Plugins → Add を開き、Add custom MCP server を選びます。",
-              "paste": "エージェント用のストアアドレスを貼り付けます。サインイン方法を聞かれたら、サインインなしを選びます。",
+              "paste": "エージェント用のストアアドレスを貼り付ける",
               "ask": "ストアについて質問します。例:",
               "sample": "{{store}} では何を販売していますか？配送にはどのくらいかかりますか？",
-              "copy_sample": "質問をコピー"
+              "copy_sample": "質問をコピー",
+              "add_app": "チャットアプリを開く",
+              "sign_in": "サインイン方法を聞かれたら、サインインなしを選びます。"
             }
           }
         }
@@ -5589,7 +5602,14 @@
         "updated": "ポリシーを更新しました"
       },
       "no_content": "まだ何も書かれていません",
-      "search_placeholder": "名前で検索…"
+      "search_placeholder": "名前で検索…",
+      "hints": {
+        "terms": "ストアの運営者、注文が成立する条件、購入に適用されるルールを書きます。",
+        "privacy": "収集するお客様のデータ、その理由、共有先、削除を依頼する方法を書きます。",
+        "returns": "返品できる日数、返送料の負担者、返金の時期を書きます。",
+        "shipping": "配送先、所要日数、送料、荷物の遅延や紛失時の対応を書きます。",
+        "other": "買い物客と AI アシスタントがすぐに答えを見つけられるよう、わかりやすい言葉で書きます。"
+      }
     },
     "post_sale": {
       "claims_empty": "クレームはまだありません。",

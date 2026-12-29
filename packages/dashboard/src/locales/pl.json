@@ -5354,8 +5354,6 @@
             "agent_routes_missing": "Twoja witryna nie odpowiada jeszcze asystentom AI. Zaktualizuj ją do najnowszej wersji.",
             "storefront_key_not_server_side": "Klucz API Twojej witryny nie jest kluczem po stronie serwera. Utwórz taki klucz i ustaw go w witrynie.",
             "agent_address_mismatch": "Twoja witryna podaje asystentom AI inny adres. Sprawdź, czy jest połączona z tym sklepem.",
-            "policies_missing": "Napisz polityki sklepu.",
-            "delivery_methods_missing": "Dodaj metodę dostawy.",
             "provider_unavailable": "Spree nie może sprawdzić tego dostawcy płatności. {{message}}",
             "stripe_profile_met": "Twój profil Stripe jest gotowy.",
             "stripe_profile_unmet": "Utwórz profil Stripe dla tego konta.",
@@ -5375,33 +5373,46 @@
               "address": "Adres dla agentów",
               "address_help": "Asystenci AI otwierają Twój sklep pod tym adresem. Jest publiczny i nie zawiera klucza.",
               "copy": "Kopiuj adres",
-              "ready": "Twoja witryna podaje asystentom AI ten adres. Wypróbuj go w aplikacji czatu, aby sprawdzić, czy działa.",
               "check": "Sprawdź ponownie",
               "checked": "Ostatnio sprawdzono",
               "api_keys": "Przejdź do kluczy API",
               "product_feeds_hint": "ChatGPT i Google mogą też wyświetlać Twoje produkty na podstawie pliku.",
-              "product_feeds_link": "Przejdź do Feedów produktowych"
+              "product_feeds_link": "Przejdź do Feedów produktowych",
+              "connect_help": "Połącz witrynę sklepu, w której kupują Twoi klienci. Nie masz jej jeszcze? Następny ekran pomoże Ci ją wdrożyć."
             },
             "shopper_information": {
               "title": "Co agenci mogą powiedzieć klientom",
               "description": "Asystenci AI odpowiadają na pytania o zwroty, prywatność i dostawę na podstawie tych ustawień.",
               "policies": "Polityki",
-              "delivery_methods": "Metody dostawy"
+              "delivery_methods": "Metody dostawy",
+              "policy_written": "Asystenci mogą na jej podstawie odpowiadać na pytania.",
+              "write": "Napisz",
+              "add_delivery_method": "Dodaj metodę dostawy",
+              "delivery_methods_hint": "Dodaj co najmniej jedną metodę dostawy widoczną dla klientów, aby asystenci mogli powiedzieć, jak docierają zamówienia.",
+              "delivery_methods_done": "Asystenci mogą powiedzieć klientom, jak docierają zamówienia.",
+              "manage_policies": "Przejdź do Polityk"
             },
             "payment": {
               "title": "Płatność w agentach",
               "description": "Pozwól klientom płacić bezpośrednio w asystencie. Bez tego kończą zakup w Twojej kasie.",
               "empty": "Twoja kasa nie oferuje jeszcze żadnych metod płatności.",
               "manage": "Przejdź do Płatności",
-              "checkout_only": "Kupujący kończą zakup w Twojej kasie.",
-              "switch": "Oferuj agentom AI",
+              "checkout_only": "Płatność tylko w Twojej kasie: {{names}}.",
               "switch_label": "Oferuj {{name}} agentom AI",
-              "switch_help": "Najpierw uzupełnij wszystko, czego brakuje.",
               "test": "Wykonaj płatność testową",
               "test_help": "Działa w trybie testowym dostawcy. Pieniądze nie są przesyłane i nie powstaje zamówienie.",
               "test_succeeded": "Płatność testowa powiodła się.",
               "test_failed": "Płatność testowa nie powiodła się: {{message}}",
-              "test_unsupported": "Ta metoda płatności nie może wykonać płatności testowej. Jeśli dostawca ma tryb testowy, włącz go i spróbuj ponownie."
+              "test_unsupported": "Ta metoda płatności nie może wykonać płatności testowej. Jeśli dostawca ma tryb testowy, włącz go i spróbuj ponownie.",
+              "offered": "Klienci mogą nią płacić w asystencie.",
+              "ready": "Gotowe. Włącz, aby oferować tę metodę agentom AI.",
+              "set_up": "Przygotuj",
+              "sheet_title": "{{name}} w asystentach AI",
+              "sheet_description": "Uzupełnij to, czego brakuje, i wykonaj płatność testową. Potem włącz metodę na liście.",
+              "checklist": "Co jest potrzebne",
+              "open": "Otwórz",
+              "test_title": "Płatność testowa",
+              "edit_method": "Edytuj metodę płatności"
             },
             "try_it": {
               "title": "Wypróbuj",
@@ -5409,10 +5420,12 @@
               "no_address": "Twój sklep potrzebuje najpierw adresu dla agentów. Ukończ kroki powyżej.",
               "claude": "W Claude otwórz Customize → Connectors i wybierz Add custom connector.",
               "chatgpt": "W ChatGPT otwórz Plugins → Add i wybierz Add custom MCP server.",
-              "paste": "Wklej adres swojego sklepu dla agentów. Jeśli aplikacja zapyta o sposób logowania, wybierz brak logowania.",
+              "paste": "Wklej adres swojego sklepu dla agentów",
               "ask": "Zapytaj o swój sklep, na przykład:",
               "sample": "Co sprzedaje {{store}} i ile trwa dostawa?",
-              "copy_sample": "Kopiuj pytanie"
+              "copy_sample": "Kopiuj pytanie",
+              "add_app": "Otwórz aplikację czatu",
+              "sign_in": "Jeśli aplikacja zapyta o sposób logowania, wybierz brak logowania."
             }
           }
         }
@@ -5649,7 +5662,14 @@
         "updated": "Polityka zaktualizowana"
       },
       "no_content": "Nic jeszcze nie napisano",
-      "search_placeholder": "Szukaj po nazwie…"
+      "search_placeholder": "Szukaj po nazwie…",
+      "hints": {
+        "terms": "Napisz, kto prowadzi sklep, jak przyjmowane są zamówienia i jakie zasady obowiązują przy zakupie.",
+        "privacy": "Napisz, jakie dane klientów zbierasz, po co, komu je udostępniasz i jak poprosić o ich usunięcie.",
+        "returns": "Napisz, ile dni klienci mają na zwrot, kto za niego płaci i kiedy otrzymają zwrot pieniędzy.",
+        "shipping": "Napisz, dokąd dostarczasz, ile to trwa, ile kosztuje i co się dzieje, gdy paczka się spóźni lub zaginie.",
+        "other": "Pisz prostym językiem, aby klienci i asystenci AI szybko znaleźli odpowiedź."
+      }
     },
     "post_sale": {
       "claims_empty": "Brak reklamacji.",

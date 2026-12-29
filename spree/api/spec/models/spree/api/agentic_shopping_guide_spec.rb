@@ -67,8 +67,15 @@ RSpec.describe Spree::Api::AgenticShoppingGuide do
       expect(codes('shopper_information')).to eq(%w[policies_missing delivery_methods_missing])
     end
 
-    it 'is done with a written policy and a delivery method shoppers see' do
+    it 'stays optional while some policies are blank' do
       store.policies.first.update!(body: 'Returns within 30 days')
+
+      expect(step('shopper_information').status).to eq('optional')
+      expect(codes('shopper_information')).to eq(%w[policies_blank delivery_methods_missing])
+    end
+
+    it 'is done with every policy written and a delivery method shoppers see' do
+      store.policies.each { |policy| policy.update!(body: 'Returns within 30 days') }
       create_delivery_method(name: 'Courier', store: store, storefront_visible: true)
 
       expect(step('shopper_information').status).to eq('done')

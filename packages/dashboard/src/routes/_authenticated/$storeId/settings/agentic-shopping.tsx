@@ -1,28 +1,33 @@
 import type { AgenticShoppingGuide, AgenticShoppingStep, Store } from '@spree/admin-sdk'
 import { PageHeader, Subject, usePermissions, useStore } from '@spree/dashboard-core'
 import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
+  Alert,
+  AlertDescription,
   Button,
   Card,
+  CardContent,
+  CardFooter,
   CopyableValue,
+  CopyToClipboardButton,
   ErrorState,
+  ExternalLink,
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
   RelativeTime,
   Skeleton,
-  StepIcon,
 } from '@spree/dashboard-ui'
-import { Loader2Icon } from '@spree/dashboard-ui/icons'
+import { Loader2Icon, TriangleAlertIcon } from '@spree/dashboard-ui/icons'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PaymentStep } from '../../../../components/spree/agentic-shopping/payment-step'
-import {
-  GuideStatus,
-  RequirementList,
-  requirementText,
-} from '../../../../components/spree/agentic-shopping/requirements'
+import { requirementText } from '../../../../components/spree/agentic-shopping/requirements'
+import { ShopperInformationStep } from '../../../../components/spree/agentic-shopping/shopper-information-step'
+import { StepSection } from '../../../../components/spree/agentic-shopping/step-section'
 import { StorefrontConnectSheet } from '../../../../components/spree/storefront-connect-sheet'
 import {
   useAgenticShoppingGuide,
@@ -51,7 +56,7 @@ function AgenticShoppingPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <PageHeader
         title={t(`${KEY}.title`)}
         description={t(`${KEY}.description`)}
@@ -59,7 +64,11 @@ function AgenticShoppingPage() {
       />
 
       {guide && store ? (
-        <Steps guide={guide} store={store} />
+        guide.steps.map((step) => (
+          <StepSection key={step.key} step={step}>
+            <StepBody step={step} guide={guide} store={store} />
+          </StepSection>
+        ))
       ) : error ? (
         <ErrorState error={error} onRetry={retry} />
       ) : (
@@ -75,38 +84,6 @@ function AgenticShoppingPage() {
         </p>
       )}
     </div>
-  )
-}
-
-function Steps({ guide, store }: { guide: AgenticShoppingGuide; store: Store }) {
-  const { t } = useTranslation()
-  // Opens on the first step to act on, and stays there while its status changes.
-  const [open, setOpen] = useState<string[]>(() => [
-    guide.steps.find((step) => step.status === 'needs_action')?.key ?? 'try_it',
-  ])
-
-  return (
-    <Card className="overflow-hidden">
-      <Accordion value={open} onValueChange={(value) => setOpen(value as string[])}>
-        {guide.steps.map((step) => (
-          <AccordionItem key={step.key} value={step.key} data-step={step.key}>
-            <AccordionTrigger>
-              <StepIcon status={step.status === 'done' ? 'done' : 'todo'} className="size-5" />
-              <span className={step.status === 'done' ? 'text-muted-foreground' : undefined}>
-                {t(`${KEY}.steps.${step.key}.title`)}
-              </span>
-              {step.key !== 'try_it' && <GuideStatus status={step.status} />}
-            </AccordionTrigger>
-            <AccordionContent className="flex flex-col items-start gap-3 ps-12">
-              <p className="text-base text-muted-foreground">
-                {t(`${KEY}.steps.${step.key}.description`)}
-              </p>
-              <StepBody step={step} guide={guide} store={store} />
-            </AccordionContent>
-          </AccordionItem>
-        ))}
-      </Accordion>
-    </Card>
   )
 }
 
@@ -149,58 +126,80 @@ function StorefrontStep({
   const address = guide.agent_address
   // Saving the URL also allows its origin, which only an admin may do.
   const canConnect = permissions.can('manage', Subject.All)
-  const needsKey =
-    permissions.can('create', Subject.ApiKey) &&
-    step.requirements.some(({ code }) => code === 'storefront_key_not_server_side')
+  const canCreateKey = permissions.can('create', Subject.ApiKey)
 
   return (
     <>
-      {address && (
-        <div className="w-full max-w-xl">
-          <AgentAddress address={address} help={t(`${KEY}.steps.storefront.address_help`)} />
-        </div>
-      )}
-      <div role="status">
-        {step.status === 'done' ? (
-          <p className="text-base">{t(`${KEY}.steps.storefront.ready`)}</p>
-        ) : (
-          <RequirementList requirements={step.requirements} />
-        )}
-      </div>
-      {needsKey && (
-        <Button asChild size="sm">
-          <Link to="/$storeId/settings/api-keys" params={{ storeId }}>
-            {t(`${KEY}.steps.storefront.api_keys`)}
-          </Link>
-        </Button>
-      )}
-      <div className="flex flex-wrap items-center gap-3">
-        {canConnect && (
-          <Button
-            size="sm"
-            variant={address ? 'outline' : 'default'}
-            onClick={() => setSheetOpen(true)}
-          >
-            {t(`${KEY}.steps.storefront.${address ? 'change' : 'connect'}`)}
-          </Button>
-        )}
-        {address && (
+      <Card>
+        {address ? (
           <>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={check.isPending}
-              onClick={() => check.mutate()}
-            >
-              {check.isPending && <Loader2Icon className="size-4 animate-spin" />}
-              {t(`${KEY}.steps.storefront.check`)}
-            </Button>
-            <span className="text-muted-foreground text-sm">
-              {t(`${KEY}.steps.storefront.checked`)} <RelativeTime iso={guide.checked_at} />
-            </span>
+            <CardContent className="flex flex-col gap-4">
+              {step.requirements.map((requirement) => (
+                <Alert key={requirement.code} variant="warning">
+                  <TriangleAlertIcon />
+                  <AlertDescription>
+                    {requirement.url ? (
+                      <ExternalLink href={requirement.url}>
+                        {requirementText(requirement)}
+                      </ExternalLink>
+                    ) : (
+                      requirementText(requirement)
+                    )}{' '}
+                    {requirement.code === 'storefront_key_not_server_side' && canCreateKey && (
+                      <Link to="/$storeId/settings/api-keys" params={{ storeId }}>
+                        {t(`${KEY}.steps.storefront.api_keys`)}
+                      </Link>
+                    )}
+                  </AlertDescription>
+                </Alert>
+              ))}
+              <CopyableValue
+                label={t(`${KEY}.steps.storefront.address`)}
+                help={t(`${KEY}.steps.storefront.address_help`)}
+                value={address}
+                copyLabel={t(`${KEY}.steps.storefront.copy`)}
+              />
+            </CardContent>
+            <CardFooter className="flex-wrap justify-between gap-3 py-3">
+              <span className="text-base text-muted-foreground">
+                {t(`${KEY}.steps.storefront.checked`)} <RelativeTime iso={guide.checked_at} />
+              </span>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={check.isPending}
+                  onClick={() => check.mutate()}
+                >
+                  {check.isPending && <Loader2Icon className="size-4 animate-spin" />}
+                  {t(`${KEY}.steps.storefront.check`)}
+                </Button>
+                {canConnect && (
+                  <Button size="sm" variant="outline" onClick={() => setSheetOpen(true)}>
+                    {t(`${KEY}.steps.storefront.change`)}
+                  </Button>
+                )}
+              </div>
+            </CardFooter>
           </>
+        ) : (
+          <Item className="rounded-none border-0 px-3.5 py-3">
+            <ItemContent>
+              {step.requirements.map((requirement) => (
+                <ItemTitle key={requirement.code}>{requirementText(requirement)}</ItemTitle>
+              ))}
+              <ItemDescription>{t(`${KEY}.steps.storefront.connect_help`)}</ItemDescription>
+            </ItemContent>
+            {canConnect && (
+              <ItemActions>
+                <Button size="sm" onClick={() => setSheetOpen(true)}>
+                  {t(`${KEY}.steps.storefront.connect`)}
+                </Button>
+              </ItemActions>
+            )}
+          </Item>
         )}
-      </div>
+      </Card>
       {permissions.can('read', Subject.DataFeed) && (
         <p className="text-base text-muted-foreground">
           {t(`${KEY}.steps.storefront.product_feeds_hint`)}{' '}
@@ -214,70 +213,89 @@ function StorefrontStep({
   )
 }
 
-function ShopperInformationStep({ step }: { step: AgenticShoppingStep }) {
-  const { t } = useTranslation()
-  const { storeId } = useStore()
-  const rows = [
-    {
-      key: 'policies',
-      to: '/$storeId/settings/policies',
-      missing: step.requirements.find(({ code }) => code === 'policies_missing'),
-    },
-    {
-      key: 'delivery_methods',
-      to: '/$storeId/settings/delivery-profiles',
-      missing: step.requirements.find(({ code }) => code === 'delivery_methods_missing'),
-    },
-  ] as const
-
-  return (
-    <ul className="flex flex-col gap-2 text-base">
-      {rows.map(({ key, to, missing }) => (
-        <li key={key} className="flex items-center gap-2">
-          <StepIcon status={missing ? 'todo' : 'done'} />
-          <Link to={to} params={{ storeId }} className="link">
-            {t(`${KEY}.steps.shopper_information.${key}`)}
-          </Link>
-          {missing ? (
-            <span className="text-muted-foreground">{requirementText(missing)}</span>
-          ) : (
-            <span className="sr-only">({t(`${KEY}.status.done`)})</span>
-          )}
-        </li>
-      ))}
-    </ul>
-  )
-}
-
 function TryItStep({ address, storeName }: { address: string | null; storeName: string }) {
   const { t } = useTranslation()
-  if (!address) return <p className="text-base">{t(`${KEY}.steps.try_it.no_address`)}</p>
+  if (!address) {
+    return (
+      <Card>
+        <CardContent className="text-base text-muted-foreground">
+          {t(`${KEY}.steps.try_it.no_address`)}
+        </CardContent>
+      </Card>
+    )
+  }
 
+  const sample = t(`${KEY}.steps.try_it.sample`, { store: storeName })
   return (
-    <div className="flex w-full max-w-xl flex-col gap-4">
-      <ul className="flex list-disc flex-col gap-2 ps-5 text-base">
-        <li>{t(`${KEY}.steps.try_it.claude`)}</li>
-        <li>{t(`${KEY}.steps.try_it.chatgpt`)}</li>
-      </ul>
-      <p className="text-base">{t(`${KEY}.steps.try_it.paste`)}</p>
-      <AgentAddress address={address} />
-      <CopyableValue
-        label={t(`${KEY}.steps.try_it.ask`)}
-        value={t(`${KEY}.steps.try_it.sample`, { store: storeName })}
-        copyLabel={t(`${KEY}.steps.try_it.copy_sample`)}
-      />
-    </div>
+    <Card>
+      <ol className="divide-y divide-border-subtle">
+        <TryItRow number={1} title={t(`${KEY}.steps.try_it.add_app`)}>
+          <p>{t(`${KEY}.steps.try_it.claude`)}</p>
+          <p>{t(`${KEY}.steps.try_it.chatgpt`)}</p>
+        </TryItRow>
+        <TryItRow
+          number={2}
+          title={t(`${KEY}.steps.try_it.paste`)}
+          action={
+            <CopyToClipboardButton
+              value={address}
+              size="sm"
+              variant="outline"
+              aria-label={t(`${KEY}.steps.storefront.copy`)}
+              label={t(`${KEY}.steps.storefront.copy`)}
+            />
+          }
+        >
+          <p>{t(`${KEY}.steps.try_it.sign_in`)}</p>
+        </TryItRow>
+        <TryItRow
+          number={3}
+          title={t(`${KEY}.steps.try_it.ask`)}
+          action={
+            <CopyToClipboardButton
+              value={sample}
+              size="sm"
+              variant="outline"
+              aria-label={t(`${KEY}.steps.try_it.copy_sample`)}
+              label={t(`${KEY}.steps.try_it.copy_sample`)}
+            />
+          }
+        >
+          <p>{sample}</p>
+        </TryItRow>
+      </ol>
+    </Card>
   )
 }
 
-function AgentAddress({ address, help }: { address: string; help?: string }) {
-  const { t } = useTranslation()
+function TryItRow({
+  number,
+  title,
+  action,
+  children,
+}: {
+  number: number
+  title: string
+  action?: ReactNode
+  children: ReactNode
+}) {
   return (
-    <CopyableValue
-      label={t(`${KEY}.steps.storefront.address`)}
-      help={help}
-      value={address}
-      copyLabel={t(`${KEY}.steps.storefront.copy`)}
-    />
+    <li>
+      <Item className="items-start gap-3 rounded-none border-0 px-3.5 py-3">
+        <ItemMedia>
+          <span
+            aria-hidden
+            className="flex size-5 items-center justify-center rounded-full bg-accent-strong font-medium text-xs"
+          >
+            {number}
+          </span>
+        </ItemMedia>
+        <ItemContent className="min-w-0">
+          <ItemTitle>{title}</ItemTitle>
+          <div className="flex flex-col gap-1 text-base text-muted-foreground">{children}</div>
+        </ItemContent>
+        {action && <ItemActions className="self-center">{action}</ItemActions>}
+      </Item>
+    </li>
   )
 }

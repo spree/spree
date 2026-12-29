@@ -7,6 +7,7 @@ en:
         agent_address_mismatch: Your storefront gives AI agents another address. Check that it is connected to this store.
         agent_routes_missing: Your storefront does not answer AI agents yet. Update it to the latest version.
         delivery_methods_missing: Add a delivery method.
+        policies_blank: Some of your policies have nothing written yet.
         policies_missing: Write your store policies.
         storefront_key_not_server_side: Your storefront's API key is not server-side. Create a server-side key and switch the storefront to it.
         storefront_redirects: Your storefront URL redirects to another address. Save the address it redirects to.

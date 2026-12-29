@@ -15,14 +15,12 @@ function step(page: Page, key: string) {
 }
 
 function status(page: Page, key: string) {
-  return step(page, key).locator('[data-slot="accordion-trigger"] [data-slot="status-badge"]')
+  return step(page, key).locator('[data-slot="section-header"] [data-slot="status-badge"]')
 }
 
 async function openGuide(page: Page, creds: E2ELoginSession, key: string) {
   await page.goto(GUIDE_PATH(creds.store_id))
-  const trigger = step(page, key).locator('[data-slot="accordion-trigger"]')
-  await expect(trigger).toBeVisible({ timeout: 15_000 })
-  if ((await trigger.getAttribute('aria-expanded')) !== 'true') await trigger.click()
+  await expect(step(page, key)).toBeVisible({ timeout: 15_000 })
 }
 
 async function setStorefrontUrl(page: Page, creds: E2ELoginSession, url: string | null) {
@@ -96,12 +94,7 @@ test.describe('agentic shopping', () => {
 
     const address = step(page, 'storefront')
     await expect(address.getByText(`${READY}/mcp`)).toBeVisible()
-    await expect(
-      address.getByText(
-        'Your storefront gives AI assistants this address. Try it in a chat app to make sure it works.',
-        { exact: true },
-      ),
-    ).toBeVisible()
+    await expect(status(page, 'storefront')).toHaveText('Done')
 
     // The storefront changes under the page, which only a new check can see.
     await setStorefrontUrl(page, creds, OUTDATED)
@@ -144,7 +137,9 @@ test.describe('agentic shopping', () => {
     await setStorefrontUrl(page, creds, READY)
     await openGuide(page, creds, 'try_it')
 
-    await expect(step(page, 'try_it').getByText(`${READY}/mcp`)).toBeVisible()
+    await expect(
+      step(page, 'try_it').getByRole('button', { name: /^copy address$/i }),
+    ).toBeVisible()
     await expect(
       step(page, 'try_it').getByText(`What does ${creds.store_name} sell`, { exact: false }),
     ).toBeVisible()
@@ -154,6 +149,30 @@ test.describe('agentic shopping', () => {
     await page.getByRole('link', { name: /^go to agentic shopping$/i }).click()
     await expect(page).toHaveURL(/\/settings\/agentic-shopping/)
   })
+})
+
+test('writes a blank policy without leaving the page', async ({ page }) => {
+  const creds = await login(page)
+  const name = `Gift policy ${Date.now()}`
+  const policy = await adminRequest<{ id: string }>(page, creds, 'post', '/policies', { name })
+  try {
+    await openGuide(page, creds, 'shopper_information')
+    const row = page.locator(`[data-information="${name}"]`)
+    await expect(row.getByText(/write it in plain words/i)).toBeVisible()
+    await row.getByRole('button', { name: `Write: ${name}` }).click()
+
+    const sheet = page.getByRole('dialog')
+    await expect(sheet.getByLabel('Name')).toHaveValue(name)
+    await expect(sheet.getByText(/write it in plain words/i)).toBeVisible()
+    await sheet.locator('[contenteditable="true"]').fill('Gifts can be returned for 60 days.')
+    await sheet.getByRole('button', { name: /^save$/i }).click()
+
+    await expect(sheet).toBeHidden()
+    await expect(row.getByText('Assistants can answer questions from it.')).toBeVisible()
+    await expect(row.getByRole('button', { name: `Edit: ${name}` })).toBeVisible()
+  } finally {
+    await adminRequest(page, creds, 'delete', `/policies/${policy.id}`)
+  }
 })
 
 // `E2E Gateway` stands in for a payment provider that takes agent payments, see
@@ -198,18 +217,30 @@ test.describe('payment in agents', () => {
         { type: 'check', name: cheque },
       ],
       async (creds, [cardId]) => {
-        await expect(row(page, cheque).getByText(/buyers finish on your checkout/i)).toBeVisible()
-        await expect(row(page, cheque).getByRole('switch')).toHaveCount(0)
+        await expect(
+          step(page, 'payment').getByText(
+            new RegExp(`paid on your checkout only: .*${cheque}`, 'i'),
+          ),
+        ).toBeVisible()
+        await expect(row(page, cheque)).toHaveCount(0)
 
         // A code the dashboard has no words for shows the provider's own.
-        await expect(row(page, card).locator('[data-slot="status-badge"]')).toHaveText(
-          'Needs action',
-        )
-        await expect(
-          row(page, card).getByRole('link', { name: 'Create an E2E profile' }),
-        ).toHaveAttribute('href', 'https://gateway.example.com/profile')
-        await expect(row(page, card).getByText('Connect agents at E2E Gateway')).toBeVisible()
+        await expect(row(page, card).getByText('Needs action')).toBeVisible()
+        await expect(row(page, card).getByText('Create an E2E profile')).toBeVisible()
         await expect(row(page, card).getByRole('switch')).toBeDisabled()
+
+        await row(page, card)
+          .getByRole('button', { name: `Set up: ${card}` })
+          .click()
+        const sheet = page.getByRole('dialog')
+        await expect(
+          sheet.getByRole('link', { name: 'Open: Create an E2E profile' }),
+        ).toHaveAttribute('href', 'https://gateway.example.com/profile')
+        await expect(sheet.getByText('Connect agents at E2E Gateway')).toBeVisible()
+        await expect(sheet.getByRole('link', { name: 'Edit payment method' })).toHaveAttribute(
+          'href',
+          new RegExp(`/settings/payment-methods\\?edit=.*${cardId}`),
+        )
 
         await adminRequest(page, creds, 'patch', `/payment_methods/${cardId}`, {
           preferences: { dummy_key: 'agent-ready' },
@@ -217,7 +248,7 @@ test.describe('payment in agents', () => {
         await openGuide(page, creds, 'payment')
         await row(page, card).getByRole('switch').click()
 
-        await expect(row(page, card).locator('[data-slot="status-badge"]')).toHaveText('Done')
+        await expect(row(page, card).getByText('Active', { exact: true })).toBeVisible()
         const saved = await adminRequest<Method>(page, creds, 'get', `/payment_methods/${cardId}`)
         expect(saved.agent_payments_enabled).toBe(true)
       },
@@ -246,9 +277,13 @@ test.describe('payment in agents', () => {
           ],
         ] as const) {
           await row(page, name)
-            .getByRole('button', { name: /^run a test payment$/i })
+            .getByRole('button', { name: `Set up: ${name}` })
             .click()
-          await expect(row(page, name).getByRole('status')).toHaveText(answer)
+          const sheet = page.getByRole('dialog')
+          await sheet.getByRole('button', { name: /^run a test payment$/i }).click()
+          await expect(sheet.getByRole('status')).toHaveText(answer)
+          await sheet.getByRole('button', { name: /^done$/i }).click()
+          await expect(sheet).toBeHidden()
         }
       },
     )

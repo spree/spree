@@ -5295,8 +5295,6 @@
             "agent_routes_missing": "Ihre Storefront antwortet KI-Assistenten noch nicht. Aktualisieren Sie sie auf die neueste Version.",
             "storefront_key_not_server_side": "Der API-Schlüssel Ihrer Storefront ist nicht serverseitig. Erstellen Sie einen serverseitigen Schlüssel und stellen Sie die Storefront darauf um.",
             "agent_address_mismatch": "Ihre Storefront nennt KI-Assistenten eine andere Adresse. Prüfen Sie, ob sie mit diesem Store verbunden ist.",
-            "policies_missing": "Schreiben Sie Ihre Store-Richtlinien.",
-            "delivery_methods_missing": "Fügen Sie eine Liefermethode hinzu.",
             "provider_unavailable": "Spree konnte diesen Zahlungsanbieter nicht prüfen. {{message}}",
             "stripe_profile_met": "Ihr Stripe-Profil ist bereit.",
             "stripe_profile_unmet": "Erstellen Sie ein Stripe-Profil für dieses Konto.",
@@ -5316,33 +5314,46 @@
               "address": "Adresse für Agenten",
               "address_help": "KI-Assistenten öffnen Ihren Store unter dieser Adresse. Sie ist öffentlich und enthält keinen Schlüssel.",
               "copy": "Adresse kopieren",
-              "ready": "Ihre Storefront nennt KI-Assistenten diese Adresse. Probieren Sie sie in einer Chat-App aus, um sicherzugehen, dass sie funktioniert.",
               "check": "Erneut prüfen",
               "checked": "Zuletzt geprüft",
               "api_keys": "Zu API-Schlüssel",
               "product_feeds_hint": "ChatGPT und Google können Ihre Produkte auch aus einer Datei übernehmen.",
-              "product_feeds_link": "Zu Produkt-Feeds"
+              "product_feeds_link": "Zu Produkt-Feeds",
+              "connect_help": "Verbinden Sie die Storefront, in der Ihre Kunden einkaufen. Noch keine Storefront? Der nächste Schritt hilft beim Bereitstellen."
             },
             "shopper_information": {
               "title": "Was Agenten Kunden sagen können",
               "description": "KI-Assistenten beantworten Fragen zu Rückgabe, Datenschutz und Lieferung anhand dieser Einstellungen.",
               "policies": "Richtlinien",
-              "delivery_methods": "Liefermethoden"
+              "delivery_methods": "Liefermethoden",
+              "policy_written": "Assistenten können damit Fragen beantworten.",
+              "write": "Schreiben",
+              "add_delivery_method": "Liefermethode hinzufügen",
+              "delivery_methods_hint": "Fügen Sie mindestens eine für Kunden sichtbare Liefermethode hinzu, damit Assistenten die Lieferung erklären können.",
+              "delivery_methods_done": "Assistenten können Kunden sagen, wie Bestellungen ankommen.",
+              "manage_policies": "Zu Richtlinien"
             },
             "payment": {
               "title": "Bezahlen in Agenten",
               "description": "Lassen Sie Kunden direkt im Assistenten bezahlen. Sonst schließen sie den Kauf an Ihrer Kasse ab.",
               "empty": "Ihre Kasse bietet noch keine Zahlungsmethoden an.",
               "manage": "Zu Zahlungen",
-              "checkout_only": "Käufer schließen den Kauf an Ihrer Kasse ab.",
-              "switch": "KI-Agenten anbieten",
+              "checkout_only": "Nur an Ihrer Kasse bezahlbar: {{names}}.",
               "switch_label": "{{name}} KI-Agenten anbieten",
-              "switch_help": "Erledigen Sie zuerst alles, was fehlt.",
               "test": "Testzahlung ausführen",
               "test_help": "Läuft im Testmodus des Anbieters. Es fließt kein Geld und es entsteht keine Bestellung.",
               "test_succeeded": "Die Testzahlung war erfolgreich.",
               "test_failed": "Die Testzahlung ist fehlgeschlagen: {{message}}",
-              "test_unsupported": "Diese Zahlungsmethode kann keine Testzahlung ausführen. Falls ihr Anbieter einen Testmodus hat, wechseln Sie dorthin und versuchen Sie es erneut."
+              "test_unsupported": "Diese Zahlungsmethode kann keine Testzahlung ausführen. Falls ihr Anbieter einen Testmodus hat, wechseln Sie dorthin und versuchen Sie es erneut.",
+              "offered": "Kunden können damit direkt im Assistenten bezahlen.",
+              "ready": "Bereit. Schalten Sie die Methode ein, um sie KI-Agenten anzubieten.",
+              "set_up": "Einrichten",
+              "sheet_title": "{{name}} in KI-Assistenten",
+              "sheet_description": "Erledigen Sie, was fehlt, und führen Sie eine Testzahlung aus. Schalten Sie die Methode dann in der Liste ein.",
+              "checklist": "Was benötigt wird",
+              "open": "Öffnen",
+              "test_title": "Testzahlung",
+              "edit_method": "Zahlungsmethode bearbeiten"
             },
             "try_it": {
               "title": "Ausprobieren",
@@ -5350,10 +5361,12 @@
               "no_address": "Ihr Store braucht zuerst eine Adresse für Agenten. Schließen Sie die Schritte oben ab.",
               "claude": "Öffnen Sie in Claude Customize → Connectors und wählen Sie Add custom connector.",
               "chatgpt": "Öffnen Sie in ChatGPT Plugins → Add und wählen Sie Add custom MCP server.",
-              "paste": "Fügen Sie die Adresse Ihres Stores für Agenten ein. Fragt die App nach der Anmeldung, wählen Sie keine Anmeldung.",
+              "paste": "Fügen Sie die Adresse Ihres Stores für Agenten ein",
               "ask": "Fragen Sie etwas zu Ihrem Store, zum Beispiel:",
               "sample": "Was verkauft {{store}} und wie lange dauert die Lieferung?",
-              "copy_sample": "Anfrage kopieren"
+              "copy_sample": "Anfrage kopieren",
+              "add_app": "Öffnen Sie Ihre Chat-App",
+              "sign_in": "Fragt die App nach der Anmeldung, wählen Sie keine Anmeldung."
             }
           }
         }
@@ -5590,7 +5603,14 @@
         "updated": "Richtlinie aktualisiert"
       },
       "no_content": "Noch nichts verfasst",
-      "search_placeholder": "Nach Namen suchen…"
+      "search_placeholder": "Nach Namen suchen…",
+      "hints": {
+        "terms": "Beschreiben Sie, wer den Store betreibt, wie Bestellungen angenommen werden und welche Regeln für einen Kauf gelten.",
+        "privacy": "Beschreiben Sie, welche Kundendaten Sie erheben, warum, an wen Sie sie weitergeben und wie man ihre Löschung verlangt.",
+        "returns": "Beschreiben Sie, wie viele Tage Kunden für eine Rückgabe haben, wer sie bezahlt und wann das Geld erstattet wird.",
+        "shipping": "Beschreiben Sie, wohin Sie liefern, wie lange es dauert, was es kostet und was bei verspäteten oder verlorenen Paketen passiert.",
+        "other": "Schreiben Sie in einfachen Worten, damit Kunden und KI-Assistenten die Antwort schnell finden."
+      }
     },
     "post_sale": {
       "claims_empty": "Noch keine Reklamationen.",

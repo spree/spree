@@ -5295,8 +5295,6 @@
             "agent_routes_missing": "Je storefront beantwoordt AI-assistenten nog niet. Werk deze bij naar de nieuwste versie.",
             "storefront_key_not_server_side": "De API-sleutel van je storefront is niet server-side. Maak een server-side sleutel aan en laat de storefront die gebruiken.",
             "agent_address_mismatch": "Je storefront geeft AI-assistenten een ander adres. Controleer of deze met deze winkel is verbonden.",
-            "policies_missing": "Schrijf je winkelbeleid.",
-            "delivery_methods_missing": "Voeg een bezorgmethode toe.",
             "provider_unavailable": "Spree kon deze betaalprovider niet controleren. {{message}}",
             "stripe_profile_met": "Je Stripe-profiel is klaar.",
             "stripe_profile_unmet": "Maak een Stripe-profiel aan voor dit account.",
@@ -5316,33 +5314,46 @@
               "address": "Adres voor agents",
               "address_help": "AI-assistenten openen je winkel op dit adres. Het is openbaar en bevat geen sleutel.",
               "copy": "Adres kopiëren",
-              "ready": "Je storefront geeft AI-assistenten dit adres. Probeer het in een chat-app om zeker te weten dat het werkt.",
               "check": "Opnieuw controleren",
               "checked": "Laatst gecontroleerd",
               "api_keys": "Naar API-sleutels",
               "product_feeds_hint": "ChatGPT en Google kunnen je producten ook uit een bestand tonen.",
-              "product_feeds_link": "Naar Productfeeds"
+              "product_feeds_link": "Naar Productfeeds",
+              "connect_help": "Verbind de winkelsite waar je klanten kopen. Nog geen winkelsite? Het volgende scherm helpt je er een te publiceren."
             },
             "shopper_information": {
               "title": "Wat agents klanten kunnen vertellen",
               "description": "AI-assistenten beantwoorden vragen over retouren, privacy en bezorging op basis van deze instellingen.",
               "policies": "Beleid",
-              "delivery_methods": "Bezorgmethoden"
+              "delivery_methods": "Bezorgmethoden",
+              "policy_written": "Assistenten kunnen er vragen mee beantwoorden.",
+              "write": "Schrijven",
+              "add_delivery_method": "Bezorgmethode toevoegen",
+              "delivery_methods_hint": "Voeg minstens één bezorgmethode toe die klanten kunnen zien, zodat assistenten kunnen vertellen hoe bestellingen aankomen.",
+              "delivery_methods_done": "Assistenten kunnen klanten vertellen hoe bestellingen aankomen.",
+              "manage_policies": "Naar Beleid"
             },
             "payment": {
               "title": "Betalen in agents",
               "description": "Laat klanten in de assistent betalen. Anders ronden ze hun aankoop af in je kassa.",
               "empty": "Je kassa biedt nog geen betaalmethoden aan.",
               "manage": "Naar Betalingen",
-              "checkout_only": "Kopers ronden af in je kassa.",
-              "switch": "Aanbieden aan AI-agents",
+              "checkout_only": "Alleen te betalen in je kassa: {{names}}.",
               "switch_label": "{{name}} aanbieden aan AI-agents",
-              "switch_help": "Rond eerst alles af wat ontbreekt.",
               "test": "Testbetaling uitvoeren",
               "test_help": "Draait in de testmodus van de provider. Er wordt geen geld overgemaakt en geen bestelling aangemaakt.",
               "test_succeeded": "De testbetaling is gelukt.",
               "test_failed": "De testbetaling is mislukt: {{message}}",
-              "test_unsupported": "Deze betaalmethode kan geen testbetaling uitvoeren. Heeft de provider een testmodus, schakel die dan in en probeer het opnieuw."
+              "test_unsupported": "Deze betaalmethode kan geen testbetaling uitvoeren. Heeft de provider een testmodus, schakel die dan in en probeer het opnieuw.",
+              "offered": "Klanten kunnen er in de assistent mee betalen.",
+              "ready": "Klaar. Zet de methode aan om die aan AI-agents aan te bieden.",
+              "set_up": "Instellen",
+              "sheet_title": "{{name}} in AI-assistenten",
+              "sheet_description": "Rond af wat ontbreekt en probeer een testbetaling. Zet de methode daarna aan in de lijst.",
+              "checklist": "Wat er nodig is",
+              "open": "Openen",
+              "test_title": "Testbetaling",
+              "edit_method": "Betaalmethode bewerken"
             },
             "try_it": {
               "title": "Probeer het",
@@ -5350,10 +5361,12 @@
               "no_address": "Je winkel heeft eerst een adres voor agents nodig. Rond de stappen hierboven af.",
               "claude": "Open in Claude Customize → Connectors en kies Add custom connector.",
               "chatgpt": "Open in ChatGPT Plugins → Add en kies Add custom MCP server.",
-              "paste": "Plak het adres van je winkel voor agents. Kies geen aanmelding als de app vraagt hoe je je aanmeldt.",
+              "paste": "Plak het adres van je winkel voor agents",
               "ask": "Stel een vraag over je winkel, bijvoorbeeld:",
               "sample": "Wat verkoopt {{store}} en hoe lang duurt de bezorging?",
-              "copy_sample": "Vraag kopiëren"
+              "copy_sample": "Vraag kopiëren",
+              "add_app": "Open je chat-app",
+              "sign_in": "Kies geen aanmelding als de app vraagt hoe je je aanmeldt."
             }
           }
         }
@@ -5590,7 +5603,14 @@
         "updated": "Beleid bijgewerkt"
       },
       "no_content": "Nog niets geschreven",
-      "search_placeholder": "Zoeken op naam…"
+      "search_placeholder": "Zoeken op naam…",
+      "hints": {
+        "terms": "Vertel wie de winkel beheert, hoe bestellingen worden aanvaard en welke regels voor een aankoop gelden.",
+        "privacy": "Vertel welke klantgegevens je verzamelt, waarom, met wie je ze deelt en hoe klanten om verwijdering vragen.",
+        "returns": "Vertel hoeveel dagen klanten hebben om een artikel te retourneren, wie dat betaalt en wanneer ze hun geld terugkrijgen.",
+        "shipping": "Vertel waar je bezorgt, hoe lang het duurt, wat het kost en wat er gebeurt als een pakket te laat of kwijt is.",
+        "other": "Schrijf het in gewone woorden, zodat klanten en AI-assistenten het antwoord snel vinden."
+      }
     },
     "post_sale": {
       "claims_empty": "Nog geen claims.",

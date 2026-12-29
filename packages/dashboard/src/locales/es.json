@@ -1018,8 +1018,6 @@
             "agent_routes_missing": "Tu storefront todavía no responde a los asistentes de IA. Actualízalo a la última versión.",
             "storefront_key_not_server_side": "La clave de API de tu storefront no es del lado del servidor. Crea una clave del lado del servidor y haz que el storefront la use.",
             "agent_address_mismatch": "Tu storefront da otra dirección a los asistentes de IA. Comprueba que esté conectado a esta tienda.",
-            "policies_missing": "Escribe las políticas de tu tienda.",
-            "delivery_methods_missing": "Añade un método de entrega.",
             "provider_unavailable": "Spree no pudo comprobar este proveedor de pago. {{message}}",
             "stripe_profile_met": "Tu perfil de Stripe está listo.",
             "stripe_profile_unmet": "Crea un perfil de Stripe para esta cuenta.",
@@ -1039,33 +1037,46 @@
               "address": "Dirección para agentes",
               "address_help": "Los asistentes de IA abren tu tienda en esta dirección. Es pública y no contiene ninguna clave.",
               "copy": "Copiar dirección",
-              "ready": "Tu storefront da esta dirección a los asistentes de IA. Pruébala en una app de chat para comprobar que funciona.",
               "check": "Comprobar de nuevo",
               "checked": "Última comprobación",
               "api_keys": "Ir a Claves de API",
               "product_feeds_hint": "ChatGPT y Google también pueden mostrar tus productos a partir de un archivo.",
-              "product_feeds_link": "Ir a Feeds de productos"
+              "product_feeds_link": "Ir a Feeds de productos",
+              "connect_help": "Conecta el storefront donde compran tus clientes. ¿Aún no tienes uno? La siguiente pantalla te ayuda a desplegarlo."
             },
             "shopper_information": {
               "title": "Qué pueden contar los agentes a los clientes",
               "description": "Los asistentes de IA responden a preguntas sobre devoluciones, privacidad y entrega con estos ajustes.",
               "policies": "Políticas",
-              "delivery_methods": "Métodos de entrega"
+              "delivery_methods": "Métodos de entrega",
+              "policy_written": "Los asistentes pueden responder preguntas con ella.",
+              "write": "Escribir",
+              "add_delivery_method": "Añadir método de entrega",
+              "delivery_methods_hint": "Añade al menos un método de entrega visible para los clientes, para que los asistentes expliquen cómo llegan los pedidos.",
+              "delivery_methods_done": "Los asistentes pueden decir a los clientes cómo llegan los pedidos.",
+              "manage_policies": "Ir a Políticas"
             },
             "payment": {
               "title": "Pago en agentes",
               "description": "Deja que los clientes paguen dentro del asistente. Si no, terminan en tu checkout.",
               "empty": "Tu checkout todavía no ofrece métodos de pago.",
               "manage": "Ir a Pagos",
-              "checkout_only": "Los compradores terminan en tu checkout.",
-              "switch": "Ofrecer a agentes de IA",
+              "checkout_only": "Solo se paga en tu checkout: {{names}}.",
               "switch_label": "Ofrecer {{name}} a agentes de IA",
-              "switch_help": "Completa primero todo lo que falta.",
               "test": "Hacer un pago de prueba",
               "test_help": "Se ejecuta en el modo de prueba del proveedor. No se mueve dinero ni se crea ningún pedido.",
               "test_succeeded": "El pago de prueba se realizó correctamente.",
               "test_failed": "El pago de prueba falló: {{message}}",
-              "test_unsupported": "Este método de pago no puede hacer un pago de prueba. Si su proveedor tiene un modo de prueba, actívalo e inténtalo de nuevo."
+              "test_unsupported": "Este método de pago no puede hacer un pago de prueba. Si su proveedor tiene un modo de prueba, actívalo e inténtalo de nuevo.",
+              "offered": "Los clientes pueden pagar con él dentro del asistente.",
+              "ready": "Listo. Actívalo para ofrecerlo a los agentes de IA.",
+              "set_up": "Preparar",
+              "sheet_title": "{{name}} en asistentes de IA",
+              "sheet_description": "Completa lo que falta y haz un pago de prueba. Después activa el método en la lista.",
+              "checklist": "Qué necesita",
+              "open": "Abrir",
+              "test_title": "Pago de prueba",
+              "edit_method": "Editar método de pago"
             },
             "try_it": {
               "title": "Pruébalo",
@@ -1073,10 +1084,12 @@
               "no_address": "Tu tienda necesita primero una dirección para agentes. Completa los pasos anteriores.",
               "claude": "En Claude, abre Customize → Connectors y elige Add custom connector.",
               "chatgpt": "En ChatGPT, abre Plugins → Add y elige Add custom MCP server.",
-              "paste": "Pega la dirección de tu tienda para agentes. Si la aplicación pregunta cómo iniciar sesión, elige sin inicio de sesión.",
+              "paste": "Pega la dirección de tu tienda para agentes",
               "ask": "Pregunta por tu tienda, por ejemplo:",
               "sample": "¿Qué vende {{store}} y cuánto tarda la entrega?",
-              "copy_sample": "Copiar solicitud"
+              "copy_sample": "Copiar solicitud",
+              "add_app": "Abre tu aplicación de chat",
+              "sign_in": "Si la aplicación pregunta cómo iniciar sesión, elige sin inicio de sesión."
             }
           }
         }
@@ -7318,7 +7331,14 @@
         "updated": "Política actualizada"
       },
       "no_content": "Todavía no se escribió nada",
-      "search_placeholder": "Buscar por nombre…"
+      "search_placeholder": "Buscar por nombre…",
+      "hints": {
+        "terms": "Indica quién gestiona la tienda, cómo se aceptan los pedidos y qué reglas se aplican a una compra.",
+        "privacy": "Indica qué datos de los clientes recoges, por qué, con quién los compartes y cómo pedir su eliminación.",
+        "returns": "Indica cuántos días tienen los clientes para devolver un artículo, quién paga la devolución y cuándo reciben el reembolso.",
+        "shipping": "Indica adónde entregas, cuánto tarda, cuánto cuesta y qué pasa si un paquete se retrasa o se pierde.",
+        "other": "Escríbela con palabras sencillas para que los clientes y los asistentes de IA encuentren la respuesta rápido."
+      }
     },
     "company_addresses": {
       "add_cta": "Agregar dirección",

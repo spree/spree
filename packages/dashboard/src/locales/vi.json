@@ -5295,8 +5295,6 @@
             "agent_routes_missing": "Cửa hàng trực tuyến của bạn chưa trả lời trợ lý AI. Hãy cập nhật lên phiên bản mới nhất.",
             "storefront_key_not_server_side": "Khóa API của cửa hàng trực tuyến không phải là khóa phía máy chủ. Hãy tạo khóa phía máy chủ và cho cửa hàng trực tuyến dùng khóa đó.",
             "agent_address_mismatch": "Cửa hàng trực tuyến của bạn cung cấp địa chỉ khác cho trợ lý AI. Hãy kiểm tra xem nó đã kết nối với cửa hàng này chưa.",
-            "policies_missing": "Viết chính sách cửa hàng của bạn.",
-            "delivery_methods_missing": "Thêm một phương thức giao hàng.",
             "provider_unavailable": "Spree không thể kiểm tra nhà cung cấp thanh toán này. {{message}}",
             "stripe_profile_met": "Hồ sơ Stripe của bạn đã sẵn sàng.",
             "stripe_profile_unmet": "Tạo hồ sơ Stripe cho tài khoản này.",
@@ -5316,33 +5314,46 @@
               "address": "Địa chỉ dành cho đại lý",
               "address_help": "Trợ lý AI mở cửa hàng của bạn tại địa chỉ này. Địa chỉ này công khai và không chứa khóa.",
               "copy": "Sao chép địa chỉ",
-              "ready": "Cửa hàng trực tuyến của bạn cung cấp địa chỉ này cho trợ lý AI. Hãy thử trong một ứng dụng trò chuyện để chắc chắn nó hoạt động.",
               "check": "Kiểm tra lại",
               "checked": "Lần kiểm tra gần nhất",
               "api_keys": "Đến Khóa API",
               "product_feeds_hint": "ChatGPT và Google cũng có thể hiển thị sản phẩm của bạn từ một tệp.",
-              "product_feeds_link": "Đến Nguồn cấp sản phẩm"
+              "product_feeds_link": "Đến Nguồn cấp sản phẩm",
+              "connect_help": "Kết nối giao diện cửa hàng nơi khách mua sắm. Chưa có? Màn hình tiếp theo sẽ giúp bạn triển khai."
             },
             "shopper_information": {
               "title": "Những gì đại lý có thể cho khách biết",
               "description": "Trợ lý AI trả lời câu hỏi về trả hàng, quyền riêng tư và giao hàng dựa trên các cài đặt này.",
               "policies": "Chính sách",
-              "delivery_methods": "Phương thức giao hàng"
+              "delivery_methods": "Phương thức giao hàng",
+              "policy_written": "Trợ lý có thể dựa vào đó để trả lời câu hỏi.",
+              "write": "Viết",
+              "add_delivery_method": "Thêm phương thức giao hàng",
+              "delivery_methods_hint": "Thêm ít nhất một phương thức giao hàng mà khách nhìn thấy, để trợ lý cho biết đơn hàng được giao thế nào.",
+              "delivery_methods_done": "Trợ lý có thể cho khách biết đơn hàng được giao thế nào.",
+              "manage_policies": "Đến Chính sách"
             },
             "payment": {
               "title": "Thanh toán trong đại lý",
               "description": "Cho phép khách thanh toán ngay trong trợ lý. Nếu không, họ hoàn tất tại trang thanh toán của bạn.",
               "empty": "Trang thanh toán của bạn chưa có phương thức thanh toán nào.",
               "manage": "Đến Thanh toán",
-              "checkout_only": "Người mua hoàn tất tại trang thanh toán của bạn.",
-              "switch": "Cung cấp cho đại lý AI",
+              "checkout_only": "Chỉ thanh toán tại trang thanh toán của bạn: {{names}}.",
               "switch_label": "Cung cấp {{name}} cho đại lý AI",
-              "switch_help": "Hãy hoàn tất mọi mục còn thiếu trước.",
               "test": "Chạy thanh toán thử",
               "test_help": "Chạy trong chế độ thử nghiệm của nhà cung cấp. Không có tiền được chuyển và không tạo đơn hàng.",
               "test_succeeded": "Thanh toán thử thành công.",
               "test_failed": "Thanh toán thử thất bại: {{message}}",
-              "test_unsupported": "Phương thức thanh toán này không thể chạy thanh toán thử. Nếu nhà cung cấp có chế độ thử nghiệm, hãy chuyển sang chế độ đó rồi thử lại."
+              "test_unsupported": "Phương thức thanh toán này không thể chạy thanh toán thử. Nếu nhà cung cấp có chế độ thử nghiệm, hãy chuyển sang chế độ đó rồi thử lại.",
+              "offered": "Khách có thể thanh toán bằng phương thức này ngay trong trợ lý.",
+              "ready": "Đã sẵn sàng. Bật lên để cung cấp cho đại lý AI.",
+              "set_up": "Thiết lập",
+              "sheet_title": "{{name}} trong trợ lý AI",
+              "sheet_description": "Hoàn tất những gì còn thiếu và chạy thanh toán thử. Sau đó bật phương thức này trong danh sách.",
+              "checklist": "Những gì cần có",
+              "open": "Mở",
+              "test_title": "Thanh toán thử",
+              "edit_method": "Sửa phương thức thanh toán"
             },
             "try_it": {
               "title": "Dùng thử",
@@ -5350,10 +5361,12 @@
               "no_address": "Cửa hàng của bạn cần có địa chỉ dành cho đại lý trước. Hãy hoàn tất các bước ở trên.",
               "claude": "Trong Claude, mở Customize → Connectors và chọn Add custom connector.",
               "chatgpt": "Trong ChatGPT, mở Plugins → Add và chọn Add custom MCP server.",
-              "paste": "Dán địa chỉ cửa hàng dành cho đại lý. Nếu ứng dụng hỏi cách đăng nhập, hãy chọn không đăng nhập.",
+              "paste": "Dán địa chỉ cửa hàng dành cho đại lý",
               "ask": "Hỏi về cửa hàng của bạn, ví dụ:",
               "sample": "{{store}} bán gì và giao hàng mất bao lâu?",
-              "copy_sample": "Sao chép câu hỏi"
+              "copy_sample": "Sao chép câu hỏi",
+              "add_app": "Mở ứng dụng trò chuyện",
+              "sign_in": "Nếu ứng dụng hỏi cách đăng nhập, hãy chọn không đăng nhập."
             }
           }
         }
@@ -5590,7 +5603,14 @@
         "updated": "Đã cập nhật chính sách"
       },
       "no_content": "Chưa có gì được viết",
-      "search_placeholder": "Tìm kiếm theo tên…"
+      "search_placeholder": "Tìm kiếm theo tên…",
+      "hints": {
+        "terms": "Cho biết ai điều hành cửa hàng, đơn hàng được chấp nhận thế nào và quy định nào áp dụng khi mua hàng.",
+        "privacy": "Cho biết bạn thu thập dữ liệu khách hàng nào, vì sao, chia sẻ với ai và cách yêu cầu xóa.",
+        "returns": "Cho biết khách có bao nhiêu ngày để trả hàng, ai trả phí và khi nào được hoàn tiền.",
+        "shipping": "Cho biết bạn giao đến đâu, mất bao lâu, chi phí bao nhiêu và xử lý thế nào khi kiện hàng bị trễ hoặc thất lạc.",
+        "other": "Hãy viết bằng từ ngữ đơn giản để khách và trợ lý AI nhanh chóng tìm được câu trả lời."
+      }
     },
     "post_sale": {
       "claims_empty": "Chưa có khiếu nại nào.",

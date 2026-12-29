@@ -5298,8 +5298,6 @@
             "agent_routes_missing": "Votre vitrine ne répond pas encore aux assistants IA. Mettez-la à jour vers la dernière version.",
             "storefront_key_not_server_side": "La clé API de votre vitrine n'est pas côté serveur. Créez une clé côté serveur pour la vitrine et faites-la utiliser cette clé.",
             "agent_address_mismatch": "Votre vitrine donne une autre adresse aux assistants IA. Vérifiez qu'elle est connectée à cette boutique.",
-            "policies_missing": "Rédigez les politiques de votre boutique.",
-            "delivery_methods_missing": "Ajoutez un mode de livraison.",
             "provider_unavailable": "Spree n'a pas pu vérifier ce prestataire de paiement. {{message}}",
             "stripe_profile_met": "Votre profil Stripe est prêt.",
             "stripe_profile_unmet": "Créez un profil Stripe pour ce compte.",
@@ -5319,33 +5317,46 @@
               "address": "Adresse pour les agents",
               "address_help": "Les assistants IA ouvrent votre boutique à cette adresse. Elle est publique et ne contient aucune clé.",
               "copy": "Copier l'adresse",
-              "ready": "Votre vitrine donne cette adresse aux assistants IA. Essayez-la dans une application de chat pour vérifier qu'elle fonctionne.",
               "check": "Vérifier à nouveau",
               "checked": "Dernière vérification",
               "api_keys": "Aller aux clés API",
               "product_feeds_hint": "ChatGPT et Google peuvent aussi présenter vos produits à partir d'un fichier.",
-              "product_feeds_link": "Aller à Flux de produits"
+              "product_feeds_link": "Aller à Flux de produits",
+              "connect_help": "Connectez la vitrine où vos clients achètent. Pas encore de vitrine ? L'écran suivant vous aide à en déployer une."
             },
             "shopper_information": {
               "title": "Ce que les agents peuvent dire aux clients",
               "description": "Les assistants IA répondent aux questions sur les retours, la confidentialité et la livraison à partir de ces réglages.",
               "policies": "Politiques",
-              "delivery_methods": "Modes de livraison"
+              "delivery_methods": "Modes de livraison",
+              "policy_written": "Les assistants peuvent s'en servir pour répondre aux questions.",
+              "write": "Rédiger",
+              "add_delivery_method": "Ajouter un mode de livraison",
+              "delivery_methods_hint": "Ajoutez au moins un mode de livraison visible par les clients, pour que les assistants expliquent comment les commandes arrivent.",
+              "delivery_methods_done": "Les assistants peuvent dire aux clients comment les commandes arrivent.",
+              "manage_policies": "Aller aux Politiques"
             },
             "payment": {
               "title": "Paiement dans les agents",
               "description": "Laissez vos clients payer dans l'assistant. Sinon, ils terminent leur achat sur votre page de paiement.",
               "empty": "Votre page de paiement ne propose encore aucun moyen de paiement.",
               "manage": "Aller aux Paiements",
-              "checkout_only": "Les acheteurs terminent sur votre page de paiement.",
-              "switch": "Proposer aux agents IA",
+              "checkout_only": "Uniquement sur votre page de paiement : {{names}}.",
               "switch_label": "Proposer {{name}} aux agents IA",
-              "switch_help": "Terminez d'abord tout ce qui manque.",
               "test": "Lancer un paiement test",
               "test_help": "S'exécute dans le mode test du prestataire. Aucun argent n'est transféré et aucune commande n'est créée.",
               "test_succeeded": "Le paiement test a réussi.",
               "test_failed": "Le paiement test a échoué : {{message}}",
-              "test_unsupported": "Ce moyen de paiement ne peut pas lancer de paiement test. Si son prestataire a un mode test, activez-le et réessayez."
+              "test_unsupported": "Ce moyen de paiement ne peut pas lancer de paiement test. Si son prestataire a un mode test, activez-le et réessayez.",
+              "offered": "Les clients peuvent payer avec dans l'assistant.",
+              "ready": "Prêt. Activez-le pour le proposer aux agents IA.",
+              "set_up": "Préparer",
+              "sheet_title": "{{name}} dans les assistants IA",
+              "sheet_description": "Terminez ce qui manque et lancez un paiement test. Activez ensuite le moyen de paiement dans la liste.",
+              "checklist": "Ce qu'il faut",
+              "open": "Ouvrir",
+              "test_title": "Paiement test",
+              "edit_method": "Modifier le moyen de paiement"
             },
             "try_it": {
               "title": "Essayer",
@@ -5353,10 +5364,12 @@
               "no_address": "Votre boutique a d'abord besoin d'une adresse pour les agents. Terminez les étapes ci-dessus.",
               "claude": "Dans Claude, ouvrez Customize → Connectors et choisissez Add custom connector.",
               "chatgpt": "Dans ChatGPT, ouvrez Plugins → Add et choisissez Add custom MCP server.",
-              "paste": "Collez l'adresse de votre boutique pour les agents. Si l'application demande comment se connecter, choisissez sans connexion.",
+              "paste": "Collez l'adresse de votre boutique pour les agents",
               "ask": "Posez une question sur votre boutique, par exemple :",
               "sample": "Que vend {{store}}, et quel est le délai de livraison ?",
-              "copy_sample": "Copier la demande"
+              "copy_sample": "Copier la demande",
+              "add_app": "Ouvrez votre application de chat",
+              "sign_in": "Si l'application demande comment se connecter, choisissez sans connexion."
             }
           }
         }
@@ -5593,7 +5606,14 @@
         "updated": "Politique mise à jour"
       },
       "no_content": "Rien de rédigé pour le moment",
-      "search_placeholder": "Rechercher par nom…"
+      "search_placeholder": "Rechercher par nom…",
+      "hints": {
+        "terms": "Indiquez qui gère la boutique, comment les commandes sont acceptées et quelles règles s'appliquent à un achat.",
+        "privacy": "Indiquez quelles données clients vous collectez, pourquoi, avec qui vous les partagez et comment demander leur suppression.",
+        "returns": "Indiquez de combien de jours les clients disposent pour retourner un article, qui paie le retour et quand ils sont remboursés.",
+        "shipping": "Indiquez où vous livrez, en combien de temps, à quel prix, et ce qui se passe si un colis est en retard ou perdu.",
+        "other": "Rédigez-la avec des mots simples, pour que les clients et les assistants IA trouvent vite la réponse."
+      }
     },
     "post_sale": {
       "claims_empty": "Aucune réclamation pour l’instant.",

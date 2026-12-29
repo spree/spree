@@ -2,118 +2,199 @@ import { type AgenticShoppingPaymentMethod, SpreeError } from '@spree/admin-sdk'
 import { Subject, usePermissions, useStore } from '@spree/dashboard-core'
 import {
   Button,
-  Item,
-  ItemContent,
-  ItemDescription,
-  ItemTitle,
-  Label,
+  Card,
+  CardFooter,
+  ProviderRow,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
   Switch,
 } from '@spree/dashboard-ui'
 import { Loader2Icon } from '@spree/dashboard-ui/icons'
 import { Link } from '@tanstack/react-router'
-import { useId } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useTestAgentPayment } from '../../../hooks/use-agentic-shopping'
-import { useUpdatePaymentMethod } from '../../../hooks/use-payment-methods'
-import { GuideStatus, RequirementList } from './requirements'
+import { usePaymentMethods, useUpdatePaymentMethod } from '../../../hooks/use-payment-methods'
+import { RequirementList, requirementText } from './requirements'
 
 const KEY = 'admin.pages.settings.agentic_shopping.steps.payment'
 
-/** Whether agents can pay with each payment method the checkout offers, and how to turn it on. */
+/**
+ * A row for each payment method agents can pay with, whose setup opens in a
+ * sheet. The rest need nothing, so they are only named.
+ */
 export function PaymentStep({ methods }: { methods: AgenticShoppingPaymentMethod[] }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { storeId } = useStore()
+  const { data: records } = usePaymentMethods({ enabled: methods.length > 0 })
+  const [settingUp, setSettingUp] = useState<string | null>(null)
+  const supported = methods.filter((method) => method.agent_payments_supported)
+  const checkoutOnly = methods.filter((method) => !method.agent_payments_supported)
+  const opened = supported.find((method) => method.id === settingUp)
+  const names = new Intl.ListFormat(i18n.language).format(checkoutOnly.map(({ name }) => name))
 
   return (
-    <>
-      {methods.length === 0 ? (
-        <p className="text-base">{t(`${KEY}.empty`)}</p>
-      ) : (
-        <ul className="w-full divide-y divide-border-subtle rounded-lg border border-border-subtle">
-          {methods.map((method) => (
-            <PaymentMethodItem key={method.id} method={method} />
+    <Card>
+      {supported.length > 0 && (
+        <ul className="divide-y divide-border-subtle">
+          {supported.map((method) => (
+            <PaymentMethodRow
+              key={method.id}
+              method={method}
+              logoUrl={records?.data.find(({ id }) => id === method.id)?.logo_url ?? null}
+              onSetUp={() => setSettingUp(method.id)}
+            />
           ))}
         </ul>
       )}
-      <Link to="/$storeId/settings/payment-methods" params={{ storeId }} className="link text-base">
-        {t(`${KEY}.manage`)}
-      </Link>
-    </>
+      <CardFooter
+        className={
+          supported.length > 0
+            ? 'mx-3.5 justify-between gap-3 py-3'
+            : 'mx-3.5 justify-between gap-3 border-t-0 py-3'
+        }
+      >
+        <p className="text-base text-muted-foreground">
+          {methods.length === 0
+            ? t(`${KEY}.empty`)
+            : checkoutOnly.length > 0 && t(`${KEY}.checkout_only`, { names })}
+        </p>
+        <Button asChild size="sm" variant="ghost" className="shrink-0">
+          <Link to="/$storeId/settings/payment-methods" params={{ storeId }}>
+            {t(`${KEY}.manage`)}
+          </Link>
+        </Button>
+      </CardFooter>
+      {opened && <PaymentSetupSheet method={opened} onClose={() => setSettingUp(null)} />}
+    </Card>
   )
 }
 
-function PaymentMethodItem({ method }: { method: AgenticShoppingPaymentMethod }) {
-  const { t } = useTranslation()
-  const supported = method.agent_payments_supported
-
-  return (
-    <Item
-      render={<li />}
-      className="rounded-none border-0 px-3.5 py-3"
-      data-payment-method={method.name}
-    >
-      <ItemContent>
-        <ItemTitle>
-          {method.name}
-          {supported && <GuideStatus status={method.status} />}
-        </ItemTitle>
-        {supported ? (
-          <AgentPaymentSetup method={method} />
-        ) : (
-          <ItemDescription>{t(`${KEY}.checkout_only`)}</ItemDescription>
-        )}
-      </ItemContent>
-    </Item>
-  )
-}
-
-function AgentPaymentSetup({ method }: { method: AgenticShoppingPaymentMethod }) {
+function PaymentMethodRow({
+  method,
+  logoUrl,
+  onSetUp,
+}: {
+  method: AgenticShoppingPaymentMethod
+  logoUrl: string | null
+  onSetUp: () => void
+}) {
   const { t } = useTranslation()
   const { permissions } = usePermissions()
-  const canUpdate = permissions.can('update', Subject.PaymentMethod)
   const update = useUpdatePaymentMethod(method.id, { showValidationErrors: true })
-  const test = useTestAgentPayment(method.id)
-  const switchId = useId()
-
   const enabled = method.agent_payments_enabled
+  const missing = method.requirements.find(({ status }) => status === 'unmet')
   // The API refuses it too. A method already on can always be turned off.
-  const blocked = !enabled && method.requirements.some(({ status }) => status === 'unmet')
+  const blocked = !enabled && !!missing
+
+  let statusLabel = t('admin.payment_methods.status.disabled')
+  if (missing) statusLabel = t('admin.pages.settings.agentic_shopping.status.needs_action')
+  else if (enabled) statusLabel = t('admin.integrations.status.active')
 
   return (
-    <div className="flex flex-col items-start gap-3 pt-2">
-      <RequirementList requirements={method.requirements} />
-
-      <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-2">
+    <ProviderRow
+      data-payment-method={method.name}
+      name={method.name}
+      logoUrl={logoUrl}
+      status={missing ? 'inactive' : enabled ? 'active' : 'not_connected'}
+      statusLabel={statusLabel}
+      details={
+        <p className="text-base text-muted-foreground">
+          {missing ? requirementText(missing) : t(`${KEY}.${enabled ? 'offered' : 'ready'}`)}
+        </p>
+      }
+      actions={
+        <>
           <Switch
-            id={switchId}
             aria-label={t(`${KEY}.switch_label`, { name: method.name })}
             checked={update.isPending ? !enabled : enabled}
-            disabled={!canUpdate || blocked || update.isPending}
+            disabled={
+              !permissions.can('update', Subject.PaymentMethod) || blocked || update.isPending
+            }
             onCheckedChange={(checked) => update.mutate({ agent_payments_enabled: checked })}
           />
-          <Label htmlFor={switchId}>{t(`${KEY}.switch`)}</Label>
-        </div>
-        {blocked && <p className="text-muted-foreground text-sm">{t(`${KEY}.switch_help`)}</p>}
-      </div>
-
-      {canUpdate && (
-        <div className="flex flex-col items-start gap-1">
           <Button
-            type="button"
-            variant="outline"
             size="sm"
-            disabled={test.isPending}
-            onClick={() => test.mutate()}
+            variant={missing ? 'default' : 'outline'}
+            aria-label={`${t(`${KEY}.set_up`)}: ${method.name}`}
+            onClick={onSetUp}
           >
-            {test.isPending && <Loader2Icon className="size-4 animate-spin" />}
-            {t(`${KEY}.test`)}
+            {t(`${KEY}.set_up`)}
           </Button>
-          <p className="text-muted-foreground text-sm">{t(`${KEY}.test_help`)}</p>
-          <TestOutcome test={test} />
+        </>
+      }
+    />
+  )
+}
+
+/** What the provider still needs, then a test payment to see that it works. */
+function PaymentSetupSheet({
+  method,
+  onClose,
+}: {
+  method: AgenticShoppingPaymentMethod
+  onClose: () => void
+}) {
+  const { t } = useTranslation()
+  const { storeId } = useStore()
+  const { permissions } = usePermissions()
+  const canUpdate = permissions.can('update', Subject.PaymentMethod)
+  const test = useTestAgentPayment(method.id)
+
+  return (
+    <Sheet open onOpenChange={(open) => !open && onClose()}>
+      <SheetContent>
+        <SheetHeader>
+          <SheetTitle>{t(`${KEY}.sheet_title`, { name: method.name })}</SheetTitle>
+          <SheetDescription>{t(`${KEY}.sheet_description`)}</SheetDescription>
+        </SheetHeader>
+        <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-4">
+          {method.requirements.length > 0 && (
+            <section className="flex flex-col gap-3">
+              <h3 className="font-semibold text-base">{t(`${KEY}.checklist`)}</h3>
+              <RequirementList requirements={method.requirements} />
+            </section>
+          )}
+          {canUpdate && (
+            <section className="flex flex-col items-start gap-3">
+              <div className="flex flex-col gap-1">
+                <h3 className="font-semibold text-base">{t(`${KEY}.test_title`)}</h3>
+                <p className="text-base text-muted-foreground">{t(`${KEY}.test_help`)}</p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={test.isPending}
+                onClick={() => test.mutate()}
+              >
+                {test.isPending && <Loader2Icon className="size-4 animate-spin" />}
+                {t(`${KEY}.test`)}
+              </Button>
+              <TestOutcome test={test} />
+            </section>
+          )}
         </div>
-      )}
-    </div>
+        <SheetFooter>
+          <Button asChild variant="outline">
+            <Link
+              to="/$storeId/settings/payment-methods"
+              params={{ storeId }}
+              search={{ edit: method.id }}
+            >
+              {t(`${KEY}.edit_method`)}
+            </Link>
+          </Button>
+          <Button type="button" onClick={onClose}>
+            {t('admin.actions.done')}
+          </Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
   )
 }
 

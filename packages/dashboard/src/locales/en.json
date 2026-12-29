@@ -5295,8 +5295,6 @@
             "agent_routes_missing": "Your storefront does not answer AI assistants yet. Update it to the latest version.",
             "storefront_key_not_server_side": "Your storefront's API key is not server-side. Create a server-side key for the storefront and switch the storefront to it.",
             "agent_address_mismatch": "Your storefront gives AI assistants another address. Check that it is connected to this store.",
-            "policies_missing": "Write your store policies.",
-            "delivery_methods_missing": "Add a delivery method.",
             "provider_unavailable": "Spree could not check this payment provider. {{message}}",
             "stripe_profile_met": "Your Stripe profile is ready.",
             "stripe_profile_unmet": "Create a Stripe profile for this account.",
@@ -5316,33 +5314,46 @@
               "address": "Address for agents",
               "address_help": "AI assistants open your store at this address. It is public and holds no key.",
               "copy": "Copy address",
-              "ready": "Your storefront gives AI assistants this address. Try it in a chat app to make sure it works.",
               "check": "Check again",
               "checked": "Last checked",
               "api_keys": "Go to API keys",
               "product_feeds_hint": "ChatGPT and Google can also list your products from a file.",
-              "product_feeds_link": "Go to Product feeds"
+              "product_feeds_link": "Go to Product feeds",
+              "connect_help": "Connect the storefront your customers shop at. No storefront yet? The next screen helps you deploy one."
             },
             "shopper_information": {
               "title": "What agents can tell shoppers",
               "description": "AI assistants answer questions about returns, privacy and delivery from these settings.",
               "policies": "Policies",
-              "delivery_methods": "Delivery methods"
+              "delivery_methods": "Delivery methods",
+              "policy_written": "Assistants can answer questions from it.",
+              "write": "Write",
+              "add_delivery_method": "Add delivery method",
+              "delivery_methods_hint": "Add at least one delivery method that shoppers can see, so assistants can say how orders arrive.",
+              "delivery_methods_done": "Assistants can tell shoppers how orders arrive.",
+              "manage_policies": "Go to Policies"
             },
             "payment": {
               "title": "Payment in agents",
               "description": "Let shoppers pay inside the assistant. Without it, they finish on your checkout.",
               "empty": "Your checkout offers no payment methods yet.",
               "manage": "Go to Payments",
-              "checkout_only": "Buyers finish on your checkout.",
-              "switch": "Offer to AI agents",
+              "checkout_only": "Paid on your checkout only: {{names}}.",
               "switch_label": "Offer {{name}} to AI agents",
-              "switch_help": "Finish everything that is missing first.",
               "test": "Run a test payment",
               "test_help": "Runs in the provider's test mode. No money moves and no order is created.",
               "test_succeeded": "The test payment succeeded.",
               "test_failed": "The test payment failed: {{message}}",
-              "test_unsupported": "This payment method cannot run a test payment. If its provider has a test mode, switch to it and try again."
+              "test_unsupported": "This payment method cannot run a test payment. If its provider has a test mode, switch to it and try again.",
+              "offered": "Shoppers can pay with it inside the assistant.",
+              "ready": "Ready. Turn it on to offer it to AI agents.",
+              "set_up": "Set up",
+              "sheet_title": "{{name}} in AI assistants",
+              "sheet_description": "Finish what is missing and try a test payment. Then turn the method on in the list.",
+              "checklist": "What it needs",
+              "open": "Open",
+              "test_title": "Test payment",
+              "edit_method": "Edit payment method"
             },
             "try_it": {
               "title": "Try it",
@@ -5350,10 +5361,12 @@
               "no_address": "Your store needs an address for agents first. Finish the steps above.",
               "claude": "In Claude, open Customize → Connectors and choose Add custom connector.",
               "chatgpt": "In ChatGPT, open Plugins → Add and choose Add custom MCP server.",
-              "paste": "Paste your store's address for agents. If the app asks how to sign in, choose no sign-in.",
+              "paste": "Paste your store's address for agents",
               "ask": "Ask about your store, for example:",
               "sample": "What does {{store}} sell, and how long does delivery take?",
-              "copy_sample": "Copy request"
+              "copy_sample": "Copy request",
+              "add_app": "Open your chat app",
+              "sign_in": "If the app asks how to sign in, choose no sign-in."
             }
           }
         }
@@ -5590,7 +5603,14 @@
         "updated": "Policy updated"
       },
       "no_content": "Nothing written yet",
-      "search_placeholder": "Search by name…"
+      "search_placeholder": "Search by name…",
+      "hints": {
+        "terms": "Say who runs the store, how orders are accepted, and which rules apply to a purchase.",
+        "privacy": "Say which customer data you collect, why, who you share it with, and how to ask for its removal.",
+        "returns": "Say how many days shoppers have to return an item, who pays for it, and when they get their money back.",
+        "shipping": "Say where you deliver, how long it takes, what it costs, and what happens when a parcel is late or lost.",
+        "other": "Write it in plain words, so shoppers and AI assistants find the answer quickly."
+      }
     },
     "post_sale": {
       "claims_empty": "No claims yet.",

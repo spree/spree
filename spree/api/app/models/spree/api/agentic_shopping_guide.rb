@@ -55,7 +55,12 @@ module Spree
 
       def shopper_information_step
         missing = []
-        missing << 'policies_missing' unless @store.policies.any?(&:with_body?)
+        written, blank = @store.policies.partition(&:with_body?)
+        if written.empty?
+          missing << 'policies_missing'
+        elsif blank.any?
+          missing << 'policies_blank'
+        end
         missing << 'delivery_methods_missing' unless @store.delivery_methods.storefront_visible.exists?
         step('shopper_information', missing: missing, status: 'optional')
       end
