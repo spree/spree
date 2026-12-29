@@ -60,7 +60,11 @@ module Spree
       has_many :created_returns, class_name: 'Spree::Return', as: :created_by
       has_many :created_exchanges, class_name: 'Spree::Exchange', as: :created_by
       has_many :created_claims, class_name: 'Spree::Claim', as: :created_by
-      has_many :created_store_credits, class_name: 'Spree::StoreCredit', as: :created_by, dependent: nil
+      # A credit without a type is an admin user's, from before the type column
+      # existed. Read `as: :created_by` in 6.3, like the ones above.
+      has_many :created_store_credits,
+               -> { where(created_by_type: [Spree.admin_user_class.polymorphic_name, nil]) },
+               class_name: 'Spree::StoreCredit', foreign_key: :created_by_id, inverse_of: false, dependent: nil
       has_many :created_gift_cards, class_name: 'Spree::GiftCard', foreign_key: :created_by_id
       has_many :created_gift_card_batches, class_name: 'Spree::GiftCardBatch', foreign_key: :created_by_id
       has_many :exports, class_name: 'Spree::Export', foreign_key: :user_id

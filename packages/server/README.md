@@ -193,6 +193,8 @@ await db.query.products.findFirst({ with: { reviews: true, variants: true } })
 
 A key that can point at several tables uses `polymorphicId()`, with the Spree types it can point at, then your own with their ID prefixes: `subjectId: polymorphicId(['product'], { review: 'review' })`, next to `subjectType`. A column that stores a class name uses `typeName()`. List your classes outside `Spree`, so that a filter finds them: `typeName({ verified_review: 'Reviews::VerifiedReview' })`.
 
+An extension can also store its own classes in Spree's tables, such as a rule for order routing. Reading gives the short name, but a filter needs the class name: `where: { type: 'AcmeFresh::OrderRouting::RefrigeratedRule' }`.
+
 Your relations are added to Spree's. A name Spree already uses is refused when the connection is created.
 
 ## Use your own customers or staff table

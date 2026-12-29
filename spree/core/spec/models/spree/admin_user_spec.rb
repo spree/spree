@@ -287,6 +287,12 @@ describe Spree.admin_user_class, type: :model do
         expect(legacy.reload.canceler_id).to be_nil
       end
 
+      it 'lists a store credit the backfill has not reached yet' do
+        store_credits.first.update_columns(created_by_type: nil)
+
+        expect(admin_user.created_store_credits).to match_array(store_credits)
+      end
+
       # Ids are per-table, so an API key can share this user's numeric id. A
       # bare foreign key would have swept its rows up with the user's.
       it 'leaves another kind of actor alone' do

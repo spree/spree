@@ -2,7 +2,7 @@ import { type Column, getColumns } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { snakeCase } from 'drizzle-orm/pg-core'
 import { describe, expect, it } from 'vitest'
-import { exports, polymorphicId, prefixedId, typeName } from '../src/db'
+import { calculators, exports, polymorphicId, prefixedId, typeName } from '../src/db'
 import { prefixPolymorphicIds } from '../src/db/polymorphic-ids'
 
 const table = snakeCase.table('examples', {
@@ -75,6 +75,13 @@ describe('typeName', () => {
   it('writes the class an app listed for a name', () => {
     expect(subjectType?.mapToDriverValue('verified_review')).toBe('Reviews::VerifiedReview')
     expect(subjectType?.mapToDriverValue('variant')).toBe('Spree::Variant')
+  })
+
+  it('filters by a class name as it is', () => {
+    const { type } = getColumns(calculators)
+
+    expect(type.mapToDriverValue('flat_rate')).toBe('Spree::Calculator::Shipping::FlatRate')
+    expect(type.mapToDriverValue('Spree::Calculator::FlatRate')).toBe('Spree::Calculator::FlatRate')
   })
 })
 

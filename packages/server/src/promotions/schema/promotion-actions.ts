@@ -71,8 +71,7 @@ export const calculators = snakeCase.table(
     /**
      * Promotions and delivery methods each have a `flat_rate`, `flexi_rate`, `price_sack` and
      * `flat_percent_item_total` of their own. A filter on one of these finds only those of
-     * delivery methods: for a promotion, filter on `calculableType` and compare the type in
-     * the rows it returns.
+     * delivery methods; for a promotion, use the class name: `Spree::Calculator::FlatRate`.
      */
     type: typeName(CALCULATOR_CLASSES),
     calculableType: typeName<'delivery_method' | 'promotion_action'>(),

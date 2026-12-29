@@ -20,6 +20,12 @@ export interface RailsColumn {
   values?: string[]
 }
 
+export interface RailsCondition {
+  column: string
+  equals?: string | null
+  not?: string | null
+}
+
 export interface RailsAssociation {
   name: string
   kind?: 'belongs_to' | 'has_one' | 'has_many'
@@ -30,7 +36,7 @@ export interface RailsAssociation {
   primary_key?: string
   polymorphic?: boolean
   targets?: string[]
-  conditions?: ({ column: string; equals?: string | null; not?: string | null } | string)[]
+  conditions?: (RailsCondition | { any: RailsCondition[] } | string)[]
 }
 
 export interface RailsTable {

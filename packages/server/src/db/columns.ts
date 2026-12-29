@@ -81,7 +81,8 @@ const typeNameConverters = new WeakSet<object>()
  * the API uses: `Spree::Variant` is `variant`. `Known` lists the names Spree
  * itself stores; an extension may store others. List in `classNames` each class
  * whose short name does not lead back to it by adding `Spree::`:
- * `typeName({ verified_review: 'Reviews::VerifiedReview' })`. `column` names the
+ * `typeName({ verified_review: 'Reviews::VerifiedReview' })`. A filter also takes
+ * the class name itself, for a class that is not listed. `column` names the
  * database column when the field has another name.
  */
 export function typeName<Known extends string>(
@@ -93,7 +94,10 @@ export function typeName<Known extends string>(
 
   const toDriver = (name: string) =>
     toClass.get(name) ??
-    `Spree::${name.replace(/(?:^|_)([a-z0-9])/g, (_, char) => char.toUpperCase())}`
+    // Only a class name starts with a capital letter.
+    (/^[A-Z]/.test(name)
+      ? name
+      : `Spree::${name.replace(/(?:^|_)([a-z0-9])/g, (_, char) => char.toUpperCase())}`)
   typeNameConverters.add(toDriver)
 
   return customType<{ data: Known | (string & {}); driverData: string }>({
