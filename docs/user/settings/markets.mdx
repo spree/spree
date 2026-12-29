@@ -58,6 +58,17 @@ Every customer of the market pays the price you entered, wherever they are. With
 
 <Note>To charge customers in some countries a different price, put those countries in a market of their own and give it a [<u>price list</u>](/user/pricing/price-lists) with a market rule.</Note>
 
+### Return window and withdrawal period
+
+These are two separate settings:
+
+- The **return window** is your own policy. It counts from the day of the order, and decides whether a customer can ask for a return or an exchange.
+- The **withdrawal period** is a legal right, such as the 14 days EU customers have. It counts from the day of delivery, and sets the deadline your storefront can show on an order. It does not extend the return window.
+
+<Warning>Keep the return window longer than your delivery time plus the withdrawal period. Otherwise a customer who still has the right to withdraw cannot ask for the return themselves, and your team has to open it.</Warning>
+
+A change to either setting applies to orders already placed in the market, not only to new ones.
+
 ### What the built-in tax engine does not calculate
 
 Spree's built-in tax engine handles the rates you configure per country or state. Four things it does not do are printed under the **Tax engine** chooser, and each one can mean collecting the wrong amount of tax:
