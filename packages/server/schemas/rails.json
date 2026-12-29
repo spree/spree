@@ -1637,6 +1637,7 @@
           "line_item": "li",
           "media": "media",
           "order": "or",
+          "payment": "py",
           "product": "prod",
           "return": "ret",
           "seller": "sel",
