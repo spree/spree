@@ -3,7 +3,7 @@ require Spree::Emails::Engine.root.join('lib/spree/emails/previews/company_previ
 
 describe Spree::CompanyPreview do
   def register(name, member: true)
-    founder = create_customer(email: "#{name}@example.com")
+    founder = create_customer(email: "#{name}@example.com", email_confirmed_at: Time.current)
     company = Spree::Company.create!(store: @default_store, name: name, registered_by: founder)
     company.memberships.create!(customer: founder, role: company.admin_role) if member
   end
