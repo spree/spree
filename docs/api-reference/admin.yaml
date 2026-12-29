@@ -11795,9 +11795,10 @@ paths:
         bearer_auth: []
       description: |-
         Adds a person to the node, either an existing customer by `customer_id` or anyone by
-        `customer_email`. A customer, or an email matching one, becomes a membership immediately
-        (a `cmem_…` id); an unknown email becomes an invitation (a `cinv_…` id) and the invite
-        email goes out. Pass `role_id` to choose the company role; without it the member is a Buyer.
+        `customer_email`. A picked customer, or one who has confirmed that email, becomes a
+        membership immediately (a `cmem_…` id). Any other email, even one with an account, becomes
+        an invitation (a `cinv_…` id) and the invite email goes out. Pass `role_id` to choose the
+        company role; without it the member is a Buyer.
 
 
         **Required scope:** `write_customers` (for API-key authentication).
@@ -86736,6 +86737,7 @@ components:
       - source_type
       - source_id
       - source
+      - external_references
       - metadata
       - avs_response
       - cvv_response_code

@@ -6,6 +6,8 @@ RSpec.describe Spree::CustomerEmailConfirmationSubscriber, events: true do
   let(:store) { @default_store }
   let(:customer) { create_customer(email: 'founder@example.com') }
 
+  before { stub_store_preferences(company_registration: true) }
+
   def register
     perform_enqueued_jobs { Spree::Companies::Register.call(store: store, customer: customer, name: 'Nowak Tools') }
   end
