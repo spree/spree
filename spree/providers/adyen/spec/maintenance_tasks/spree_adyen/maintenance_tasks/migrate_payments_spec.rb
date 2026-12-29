@@ -30,20 +30,37 @@ RSpec.describe SpreeAdyen::MaintenanceTasks::MigratePayments do
     ).tap { |payment| payment.update_columns(status: status) }
   end
 
-  def custom_field_definition(key)
-    Spree::CustomFieldDefinition.find_or_create_by!(store: store, namespace: 'adyen', key: key, resource_type: 'Spree::Payment') do |definition|
-      definition.label = key.humanize
-      definition.field_type = 'short_text'
-    end
+  # Inserted as an upgraded 5.x database holds it: payments no longer take new
+  # custom fields.
+  def legacy_custom_field_definition(key)
+    Spree::CustomFieldDefinition.insert!(
+      { store_id: store.id, namespace: 'adyen', key: key, filter_key: "adyen_#{key}", label: key.humanize,
+        field_type: 'Spree::CustomFields::ShortText', resource_type: 'Spree::Payment' }
+    )
+    Spree::CustomFieldDefinition.find_by!(store: store, namespace: 'adyen', key: key)
   end
 
-  it "copies a legacy checkout payment's response code into its PSP reference, leaving the code" do
+  it "copies a legacy checkout payment's response code into its external reference, leaving the code" do
     payment = legacy_payment
 
     run = run_task
 
-    expect(payment.reload.metadata['adyen_psp_reference']).to eq('PSPLEGACY0000001')
+    expect(payment.reload.external_id_for('adyen')).to eq('PSPLEGACY0000001')
     expect(payment.response_code).to eq('PSPLEGACY0000001')
+    expect(run.tallies['converted']).to eq(1)
+  end
+
+  it 'copies the reference a session payment taken since 6.0 keeps in metadata' do
+    Spree::PaymentSessions::Adyen.create!(
+      order: order, payment_method: gateway, amount: order.total, currency: order.currency,
+      external_id: 'CSSESSION6000001', status: 'completed'
+    )
+    payment = legacy_payment(response_code: 'CSSESSION6000001')
+    payment.update_columns(metadata: { 'adyen_psp_reference' => 'PSPSESSION600001' })
+
+    run = run_task
+
+    expect(payment.reload.external_id_for('adyen')).to eq('PSPSESSION600001')
     expect(run.tallies['converted']).to eq(1)
   end
 
@@ -61,16 +78,48 @@ RSpec.describe SpreeAdyen::MaintenanceTasks::MigratePayments do
 
     run = run_task
 
-    expect(payment.reload.metadata).not_to have_key('adyen_psp_reference')
+    expect(payment.reload.external_references).to be_empty
     expect(run.tallies['unrecoverable']).to eq(1)
     expect(Rails.logger).to have_received(:warn).with(/payment #{payment.id} has no PSP reference/)
+  end
+
+  it 'carries on past a payment whose order is gone' do
+    orphan = legacy_payment
+    orphan.update_columns(order_id: nil)
+    payment = legacy_payment(response_code: 'PSPLEGACY0000007')
+
+    run = run_task
+
+    expect(run.tallies).to include('without_owner' => 1, 'converted' => 1)
+    expect(payment.reload.external_id_for('adyen')).to eq('PSPLEGACY0000007')
+  end
+
+  it "keeps a capture_pending payment's reference on its capture event when the order is gone" do
+    orphan = legacy_payment(response_code: 'PSPLEGACY0000008', status: 'capture_pending')
+    orphan.update_columns(order_id: nil)
+
+    run_task
+
+    expect(orphan.reload.capture_events.sole.transaction_id).to eq('PSPLEGACY0000008')
+  end
+
+  it 'never records a session id as the reference of a capture' do
+    Spree::PaymentSessions::Adyen.create!(
+      order: order, payment_method: gateway, amount: order.total, currency: order.currency,
+      external_id: 'CSSESSIONLEGACY2', status: 'completed'
+    )
+    payment = legacy_payment(response_code: 'CSSESSIONLEGACY2', status: 'capture_pending')
+
+    run_task
+
+    expect(payment.reload.capture_events.sole.transaction_id).to be_nil
   end
 
   it 'moves the 5.x custom field references and removes the values and their definitions' do
     payment = legacy_payment
     capture_event = Spree::PaymentCaptureEvent.create!(payment: payment, amount: 10)
-    payment.set_custom_field(custom_field_definition('capture_psp_reference'), 'PSPCAPTURE000001')
-    payment.set_custom_field(custom_field_definition('cancellation_psp_reference'), 'PSPCANCEL0000001')
+    payment.set_custom_field(legacy_custom_field_definition('capture_psp_reference'), 'PSPCAPTURE000001')
+    payment.set_custom_field(legacy_custom_field_definition('cancellation_psp_reference'), 'PSPCANCEL0000001')
     payment.save!
 
     run_task
@@ -95,7 +144,7 @@ RSpec.describe SpreeAdyen::MaintenanceTasks::MigratePayments do
 
   it "records a capture_pending payment's capture reference on the capture event it creates" do
     payment = legacy_payment(response_code: 'PSPLEGACY0000004')
-    payment.set_custom_field(custom_field_definition('capture_psp_reference'), 'PSPCAPTURE000002')
+    payment.set_custom_field(legacy_custom_field_definition('capture_psp_reference'), 'PSPCAPTURE000002')
     payment.save!
     payment.update_columns(status: 'capture_pending')
 
@@ -123,7 +172,7 @@ RSpec.describe SpreeAdyen::MaintenanceTasks::MigratePayments do
 
     expect(payment.reload.read_attribute(:status)).to eq('capture_pending')
     expect(payment.capture_events).to be_empty
-    expect(payment.metadata).not_to have_key('adyen_psp_reference')
+    expect(payment.external_references).to be_empty
   end
 
   it 'reports without writing in a dry run' do
@@ -131,7 +180,7 @@ RSpec.describe SpreeAdyen::MaintenanceTasks::MigratePayments do
 
     run = run_task(dry_run: true)
 
-    expect(payment.reload.metadata).not_to have_key('adyen_psp_reference')
+    expect(payment.reload.external_references).to be_empty
     expect(payment.read_attribute(:status)).to eq('capture_pending')
     expect(run.tallies).to include('would_convert' => 1, 'would_mark_done' => 1)
   end

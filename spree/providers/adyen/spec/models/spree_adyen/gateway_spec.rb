@@ -207,7 +207,7 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
     end
 
     it 'refuses a payment without a PSP reference, naming the Customer Area' do
-      payment.update_columns(metadata: {})
+      payment.external_references.destroy_all
 
       expect { gateway.capture(money, payment.response_code, {}) }.to raise_error(Spree::Core::GatewayError, /Customer Area/)
     end
@@ -244,7 +244,7 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
     end
 
     it 'refuses a payment without a PSP reference' do
-      payment.update_columns(metadata: {})
+      payment.external_references.destroy_all
 
       expect { gateway.void(payment.response_code, nil, {}) }.to raise_error(Spree::Core::GatewayError, /PSP reference/)
     end
@@ -504,7 +504,8 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
       expect(result).to be_success
       expect(staff_payment.reload).to be_pending
       expect(staff_payment.response_code).to eq('PSPCHARGE0000001')
-      expect(staff_payment.metadata).to include('adyen_psp_reference' => 'PSPCHARGE0000001', 'adyen_variant' => 'visa')
+      expect(staff_payment.external_id_for('adyen')).to eq('PSPCHARGE0000001')
+      expect(staff_payment.metadata).to include('adyen_variant' => 'visa')
     end
 
     it 'records the card checks Adyen reports for the charge' do
@@ -830,7 +831,7 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
 
       expect(result.error.value.to_s).to match(/\AAdyen authorised .+ for a payment of .+, so it was not recorded/)
       expect(staff_payment.reload).to be_failed
-      expect(staff_payment.metadata).not_to have_key('adyen_psp_reference')
+      expect(staff_payment.external_references).to be_empty
     end
 
     it 'passes on what Adyen says about a card it no longer stores' do
@@ -905,8 +906,26 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
       expect(remainder).to have_attributes(status: 'pending', response_code: 'PSPCHARGE0000002', amount: order.total - 10)
     end
 
+    it 'keeps an authorised charge whose reference another payment carries' do
+      adyen_session_payment(gateway: gateway, order: order, psp_reference: 'PSPCHARGE0000001', amount: 1)
+      stub_request(:post, payments_url).
+        to_return(adyen_json({ 'resultCode' => 'Authorised', 'pspReference' => 'PSPCHARGE0000001' }))
+
+      result = Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :authorize)
+
+      expect(result).to be_success
+      expect(staff_payment.reload).to have_attributes(status: 'pending', response_code: 'PSPCHARGE0000001')
+
+      capture = stub_request(:post, "#{payments_url}/PSPCHARGE0000001/captures").
+                to_return(adyen_json({ 'pspReference' => 'CAPTURE00000009', 'status' => 'received' }, status: 201))
+      gateway.capture(Spree::Money.new(order.total, currency: order.currency), staff_payment.response_code)
+
+      expect(capture).to have_been_requested.once
+    end
+
     it 'makes no second charge for a payment Adyen already authorised' do
-      staff_payment.update_columns(response_code: 'PSPCHARGE0000001', metadata: { 'adyen_psp_reference' => 'PSPCHARGE0000001' })
+      staff_payment.update_columns(response_code: 'PSPCHARGE0000001')
+      staff_payment.set_external_id('adyen', 'PSPCHARGE0000001')
 
       response = gateway.authorize(Spree::Money.new(order.total, currency: order.currency), card,
                                    payment_prefixed_id: staff_payment.prefixed_id)
@@ -1002,7 +1021,7 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
     end
 
     it 'is nil without a PSP reference' do
-      payment.update_columns(metadata: {})
+      payment.external_references.destroy_all
 
       expect(gateway.gateway_dashboard_payment_url(payment)).to be_nil
     end

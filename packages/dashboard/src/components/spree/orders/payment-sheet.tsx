@@ -599,7 +599,10 @@ export function PaymentSheet({
             )}
           </section>
 
-          <RecordMetadataSection metadata={metadata} />
+          <RecordMetadataSection
+            metadata={metadata}
+            externalReferences={payment.external_references}
+          />
         </div>
         {(gatewayUrl || canCapture || canVoid || canAuthorize) && (
           <SheetFooter>

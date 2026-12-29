@@ -197,7 +197,7 @@ RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
         end
 
         it 'refuses on a check only completion makes, such as stock' do
-          cart.line_items.each { |item| item.variant.stock_items.update_all(count_on_hand: 0, backorderable: false) }
+          cart.line_items.each { |item| item.variant.stock_levels.update_all(count_on_hand: 0, backorderable: false) }
 
           expect { gateway.update_payment_session(payment_session: session, external_data: { 'submit' => true }) }.
             to raise_error(Spree::Core::GatewayError, I18n.t('spree.cart_line_item.out_of_stock', li_name: cart.line_items.first.name))
@@ -261,7 +261,8 @@ RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
       payment = session.reload.payment
       expect(session).to be_completed
       expect(payment).to be_completed
-      expect(payment.metadata).to include('adyen_psp_reference' => 'PSP0000000000000', 'adyen_variant' => 'visa')
+      expect(payment.external_id_for('adyen')).to eq('PSP0000000000000')
+      expect(payment.metadata).to include('adyen_variant' => 'visa')
       expect(payment.capture_events.sole.transaction_id).to eq('PSP0000000000000')
       expect(payment.source).to be_a(SpreeAdyen::PaymentSources::Card)
     end

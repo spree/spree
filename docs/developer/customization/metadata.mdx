@@ -26,7 +26,7 @@ Spree has three places for data of your own. Pick by who uses the data:
 - **Only your code reads it:** use metadata. A sync token, when you last pushed an order to a warehouse, UTM parameters, a provider's internal reference.
 - **Another system knows the record by it:** use an external reference. An ERP item number, a PIM SKU, a CRM contact ID. Integrations can then find, create and update the record by that key.
 
-Custom fields come in these types: `short_text`, `long_text`, `rich_text`, `number`, `boolean`, `json`, `date`, `date_time` and `choice`. Records that a payment provider or an integration writes, such as payments and refunds, cannot carry custom fields, so their extra data goes in metadata.
+Custom fields come in these types: `short_text`, `long_text`, `rich_text`, `number`, `boolean`, `json`, `date`, `date_time` and `choice`. Records that a payment provider or an integration writes, such as payments and refunds, cannot carry custom fields, so their extra data goes in metadata. A payment provider's ID for a payment can be an external reference, as Adyen's is.
 
 ## Writing metadata from a storefront
 

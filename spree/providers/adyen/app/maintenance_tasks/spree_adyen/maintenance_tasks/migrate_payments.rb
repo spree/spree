@@ -3,10 +3,9 @@ module SpreeAdyen
     # Gives Adyen payments taken under the 5.x gem the 6.0 shape:
     #
     # - a payment from 5.x's legacy checkout, whose response code its webhook
-    #   rewrote to the PSP reference, gets that reference in
-    #   metadata['adyen_psp_reference'], where captures, cancels, refunds and
-    #   the dashboard link read it. Its response code stays, since no session
-    #   links to it;
+    #   rewrote to the PSP reference, gets that reference as its external
+    #   reference, where captures, cancels, refunds and the dashboard link
+    #   read it. Its response code stays, since no session links to it;
     # - a payment-session payment, keyed on the session id with no PSP
     #   reference anywhere, cannot be recovered: Adyen has no lookup from a
     #   session id. It is counted and logged by id, to handle in Adyen;
@@ -49,11 +48,18 @@ module SpreeAdyen
       private
 
       def record_psp_reference(payment)
-        return false if payment.metadata['adyen_psp_reference'].present?
+        return false if payment.external_id_for(PspReference::SYSTEM).present?
 
-        if session_payment?(payment)
+        # A payment 6.0 took, or this step converted before 6.2, has it in metadata.
+        psp_reference = payment.metadata.to_h[PspReference::LEGACY_METADATA_KEY].presence
+        if psp_reference.nil? && session_payment?(payment)
           Rails.logger.warn("[spree_adyen] migrate_adyen_payments: payment #{payment.id} has no PSP reference; handle it in Adyen")
           tally(:unrecoverable)
+          return true
+        end
+        # Its order is gone, and with it the store a reference belongs to.
+        if payment.owner.nil?
+          tally(:without_owner)
           return true
         end
         if dry_run?
@@ -61,13 +67,23 @@ module SpreeAdyen
           return true
         end
 
-        payment.update_columns(metadata: payment.metadata.merge('adyen_psp_reference' => payment.response_code), updated_at: Time.current)
+        PspReference.record(payment, psp_reference || payment.response_code)
         tally(:converted)
+        true
+      rescue ActiveRecord::RecordInvalid => e
+        Rails.logger.warn("[spree_adyen] migrate_adyen_payments: PSP reference of payment #{payment.id} not recorded: #{e.message}")
+        tally(:refused)
         true
       end
 
       def session_payment?(payment)
         Spree::PaymentSession.unscoped.exists?(payment_method_id: payment.payment_method_id, external_id: payment.response_code)
+      end
+
+      # A payment whose reference could not be recorded still has it as its
+      # response code, unless that is a session's id.
+      def psp_reference_of(payment)
+        PspReference.of(payment) || (payment.response_code unless session_payment?(payment))
       end
 
       def move_custom_fields(payment)
@@ -107,7 +123,7 @@ module SpreeAdyen
 
         if status == 'capture_pending'
           payment.capture_events.create!(amount: payment.amount, status: 'completed',
-                                         transaction_id: capture_reference || payment.metadata['adyen_psp_reference'])
+                                         transaction_id: capture_reference || psp_reference_of(payment))
           payment.update_columns(status: 'completed', updated_at: Time.current)
         else
           payment.update_columns(status: 'void', updated_at: Time.current)

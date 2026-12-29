@@ -37,7 +37,8 @@ RSpec.describe Spree::PaymentSessions::Adyen do
   it 'records the PSP reference and the variant, never the raw report' do
     payment = session.settle_payment!(captured: false, metadata: result.to_h)
 
-    expect(payment.metadata).to eq('adyen_psp_reference' => 'PSP0000000000009', 'adyen_variant' => 'klarna_paynow',
+    expect(payment.reload.external_id_for('adyen')).to eq('PSP0000000000009')
+    expect(payment.metadata).to eq('adyen_variant' => 'klarna_paynow',
                                    Spree::Payment::PROVIDER_REFERENCE => 'PSP0000000000009')
   end
 
