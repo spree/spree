@@ -1301,7 +1301,7 @@
         "company_onboarding": {
           "benefits": {
             "agreement": {
-              "description": "L'approbation donne à l'entreprise son catalogue et ses prix. Vous pouvez suspendre un compte plus tard, puis le rétablir.",
+              "description": "L'approbation donne à l'entreprise son catalogue et ses prix en une seule étape.",
               "title": "Approuver avec des conditions"
             },
             "checklist": {
@@ -1313,7 +1313,7 @@
               "title": "Demander plus d'informations"
             }
           },
-          "intro": "Lorsqu'une entreprise s'inscrit sur votre boutique, Spree Enterprise met son compte en attente de validation. Elle peut parcourir votre catalogue sans voir les prix pendant que votre équipe vérifie ses informations, demande les éléments manquants et l'approuve.",
+          "intro": "Vous pouvez approuver ou refuser chaque entreprise qui s'inscrit sur votre boutique. Spree Enterprise ajoute les vérifications avant cette décision : l'entreprise remplit votre liste de contrôle pendant que votre équipe examine ses informations et demande les éléments manquants.",
           "nav": "Validation",
           "steps": {
             "approve": {
@@ -1333,7 +1333,7 @@
               "title": "Vérification"
             }
           },
-          "subtitle": "Examinez les inscriptions d'entreprises avant qu'elles puissent acheter.",
+          "subtitle": "Vérifiez les inscriptions d'entreprises selon vos propres exigences.",
           "title": "Validation des entreprises"
         },
         "lots": {

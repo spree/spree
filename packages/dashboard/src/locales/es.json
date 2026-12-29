@@ -7457,7 +7457,7 @@
         "company_onboarding": {
           "benefits": {
             "agreement": {
-              "description": "Al aprobar una empresa, recibe su catálogo y sus precios. Podés suspender una cuenta más adelante y restablecerla.",
+              "description": "Al aprobar una empresa, recibe su catálogo y sus precios en un solo paso.",
               "title": "Aprobar con condiciones"
             },
             "checklist": {
@@ -7469,7 +7469,7 @@
               "title": "Pedir más información"
             }
           },
-          "intro": "Cuando una empresa se registra en tu tienda online, Spree Enterprise deja su cuenta pendiente de revisión. La empresa puede recorrer tu catálogo sin ver precios mientras tu equipo revisa sus datos, pide lo que falta y la aprueba.",
+          "intro": "Podés aprobar o rechazar cada empresa que se registra en tu tienda online. Spree Enterprise agrega las verificaciones previas a esa decisión: la empresa completa tu lista de requisitos mientras tu equipo revisa sus datos y pide lo que falta.",
           "nav": "Onboarding",
           "steps": {
             "approve": {
@@ -7489,7 +7489,7 @@
               "title": "Verificación"
             }
           },
-          "subtitle": "Revisá los registros de empresas antes de que puedan comprar.",
+          "subtitle": "Revisá los registros de empresas según tus propios requisitos.",
           "title": "Onboarding de empresas"
         },
         "lots": {

@@ -1301,7 +1301,7 @@
         "company_onboarding": {
           "benefits": {
             "agreement": {
-              "description": "Việc phê duyệt một công ty sẽ cung cấp cho công ty đó danh mục và giá cả. Bạn có thể tạm dừng tài khoản sau đó và khôi phục nó.",
+              "description": "Việc phê duyệt một công ty sẽ cung cấp cho công ty đó danh mục và giá cả chỉ trong một bước.",
               "title": "Phê duyệt với các điều khoản"
             },
             "checklist": {
@@ -1313,7 +1313,7 @@
               "title": "Hỏi thêm thông tin"
             }
           },
-          "intro": "Khi một doanh nghiệp đăng ký trên cửa hàng của bạn, Spree Enterprise sẽ giữ tài khoản của doanh nghiệp đó để xem xét. Doanh nghiệp có thể duyệt danh mục của bạn với mức giá ẩn trong khi nhóm của bạn kiểm tra thông tin chi tiết, yêu cầu bất kỳ điều gì còn thiếu và phê duyệt danh mục đó.",
+          "intro": "Bạn có thể phê duyệt hoặc từ chối từng doanh nghiệp đăng ký trên cửa hàng của mình. Spree Enterprise bổ sung các bước kiểm tra trước quyết định đó: doanh nghiệp hoàn thành danh sách yêu cầu của bạn trong khi nhóm của bạn xem xét thông tin và yêu cầu những gì còn thiếu.",
           "nav": "Giới thiệu",
           "steps": {
             "approve": {
@@ -1333,7 +1333,7 @@
               "title": "Kiểm tra"
             }
           },
-          "subtitle": "Xem lại đăng ký kinh doanh trước khi họ có thể mua.",
+          "subtitle": "Kiểm tra đăng ký của doanh nghiệp theo yêu cầu của riêng bạn.",
           "title": "Giới thiệu công ty"
         },
         "lots": {

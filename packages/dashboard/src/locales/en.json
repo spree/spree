@@ -1301,7 +1301,7 @@
         "company_onboarding": {
           "benefits": {
             "agreement": {
-              "description": "Approving a company gives it its catalog and prices. You can suspend an account later and restore it.",
+              "description": "Approving a company gives it its catalog and prices in one step.",
               "title": "Approve with terms"
             },
             "checklist": {
@@ -1313,7 +1313,7 @@
               "title": "Ask for more information"
             }
           },
-          "intro": "When a business signs up on your storefront, Spree Enterprise holds its account for review. The business can browse your catalog with prices hidden while your team checks its details, asks for anything missing and approves it.",
+          "intro": "You can approve or deny each business that signs up on your storefront. Spree Enterprise adds the checks before that decision: the business completes your checklist while your team reviews its details and asks for anything missing.",
           "nav": "Onboarding",
           "steps": {
             "approve": {
@@ -1333,7 +1333,7 @@
               "title": "Check"
             }
           },
-          "subtitle": "Review business sign-ups before they can buy.",
+          "subtitle": "Check business sign-ups against your own requirements.",
           "title": "Company onboarding"
         },
         "lots": {

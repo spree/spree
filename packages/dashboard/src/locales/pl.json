@@ -1319,7 +1319,7 @@
         "company_onboarding": {
           "benefits": {
             "agreement": {
-              "description": "Zatwierdzona firma otrzymuje swój katalog i ceny. Konto możesz później zawiesić i przywrócić.",
+              "description": "Zatwierdzona firma otrzymuje swój katalog i ceny w jednym kroku.",
               "title": "Zatwierdzenie na Twoich warunkach"
             },
             "checklist": {
@@ -1331,7 +1331,7 @@
               "title": "Prośba o dodatkowe informacje"
             }
           },
-          "intro": "Gdy firma zarejestruje się w Twoim sklepie, Spree Enterprise wstrzymuje jej konto do weryfikacji. Firma może przeglądać katalog bez widocznych cen, a Twój zespół w tym czasie sprawdza jej dane, prosi o brakujące informacje i zatwierdza konto.",
+          "intro": "Każdą firmę, która zarejestruje się w Twoim sklepie, możesz zatwierdzić lub odrzucić. Spree Enterprise dodaje weryfikację przed tą decyzją: firma uzupełnia Twoją listę wymagań, a Twój zespół sprawdza jej dane i prosi o brakujące informacje.",
           "nav": "Onboarding",
           "steps": {
             "approve": {
@@ -1351,7 +1351,7 @@
               "title": "Wymagania"
             }
           },
-          "subtitle": "Weryfikuj rejestracje firm, zanim będą mogły kupować.",
+          "subtitle": "Sprawdzaj rejestracje firm według własnych wymagań.",
           "title": "Rejestracja firm"
         },
         "lots": {

@@ -1301,7 +1301,7 @@
         "company_onboarding": {
           "benefits": {
             "agreement": {
-              "description": "Mit der Freigabe erhält die Firma ihren Katalog und ihre Preise. Sie können ein Konto später sperren und wiederherstellen.",
+              "description": "Mit der Freigabe erhält die Firma in einem Schritt ihren Katalog und ihre Preise.",
               "title": "Mit Konditionen freigeben"
             },
             "checklist": {
@@ -1313,7 +1313,7 @@
               "title": "Weitere Angaben anfordern"
             }
           },
-          "intro": "Wenn sich eine Firma in Ihrem Onlineshop registriert, hält Spree Enterprise ihr Konto zur Prüfung zurück. Die Firma kann Ihren Katalog ohne Preise durchsuchen, während Ihr Team ihre Angaben prüft, Fehlendes anfordert und sie freigibt.",
+          "intro": "Sie können jede Firma, die sich in Ihrem Onlineshop registriert, freigeben oder ablehnen. Spree Enterprise ergänzt die Prüfung vor dieser Entscheidung: Die Firma arbeitet Ihre Checkliste ab, während Ihr Team ihre Angaben prüft und Fehlendes anfordert.",
           "nav": "Onboarding",
           "steps": {
             "approve": {
@@ -1333,7 +1333,7 @@
               "title": "Angaben machen"
             }
           },
-          "subtitle": "Prüfen Sie Registrierungen von Firmen, bevor sie bestellen können.",
+          "subtitle": "Prüfen Sie Registrierungen von Firmen anhand Ihrer eigenen Anforderungen.",
           "title": "Prüfung neuer Firmen"
         },
         "lots": {
