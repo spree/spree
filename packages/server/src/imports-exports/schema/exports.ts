@@ -1,5 +1,5 @@
 import { ID_PREFIXES } from '@spree/core'
-import { index, jsonb, snakeCase, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
+import { customType, index, snakeCase, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
 import { integerEnum, preferences, prefixedId, timestamps, typeName } from '../../db/columns'
 
 const EXPORT_CLASSES = {
@@ -17,6 +17,19 @@ const EXPORT_CLASSES = {
   report: 'Spree::Exports::Report',
 }
 
+/** Rails stores the filters as JSON text inside the JSON column. Text it cannot read is null. */
+const searchParams = customType<{ data: Record<string, unknown> | null; driverData: unknown }>({
+  dataType: () => 'jsonb',
+  fromDriver: (stored) => {
+    try {
+      const params = typeof stored === 'string' ? JSON.parse(stored) : stored
+      return params instanceof Object ? (params as Record<string, unknown>) : null
+    } catch {
+      return null
+    }
+  },
+})
+
 export const exports = snakeCase.table(
   'spree_exports',
   {
@@ -27,7 +40,7 @@ export const exports = snakeCase.table(
     userId: prefixedId(ID_PREFIXES.admin_user),
     sellerId: prefixedId(ID_PREFIXES.seller),
     /** The filters of the list that was exported. */
-    searchParams: jsonb().$type<Record<string, unknown>>(),
+    searchParams: searchParams(),
     format: integerEnum({ csv: 0 }).notNull(),
     preferences: preferences(),
     ...timestamps,

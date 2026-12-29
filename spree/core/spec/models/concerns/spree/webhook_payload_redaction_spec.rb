@@ -282,6 +282,18 @@ describe Spree::WebhookPayloadRedaction do
       end
     end
 
+    it 'removes a secret from JSON kept as text in other JSON' do
+      link = 'https://shop.test/f?a=1&b="2"'
+      text = { link: link }.to_json.gsub('/', '\\/')
+
+      2.times do
+        text = { body: text }.to_json
+        scrubbed = described_class.scrub(text, 'data.download_url' => link)
+        expect(scrubbed).to include('[REDACTED]')
+        expect(scrubbed).not_to include('shop.test')
+      end
+    end
+
     it 'leaves no part of a secret that starts with another one' do
       expect(described_class.scrub('code=abc123', secrets)).to eq('code=[REDACTED]')
     end

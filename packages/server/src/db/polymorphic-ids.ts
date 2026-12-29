@@ -1,3 +1,4 @@
+import { ID_PREFIXES } from '@spree/core'
 import { type Column, getTableName, type Table } from 'drizzle-orm'
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres'
 import { polymorphicPrefixes } from './columns'
@@ -66,7 +67,7 @@ function prefixer(selected: Selected[]): Change | undefined {
     if (item.fieldType !== 'Column') continue
 
     const column = item.field as TableColumn
-    const prefixes = polymorphicPrefixes(column)
+    const prefixes = prefixesOf(column)
     const type = prefixes && selected.find((other) => isTypeOf(column, other))
     if (!type) continue
 
@@ -86,6 +87,13 @@ function prefixer(selected: Selected[]): Change | undefined {
   return (row) => {
     for (const change of changes) change(row)
   }
+}
+
+/** With `customer` for every staff id: an app's class that is both reads as `customer`. */
+function prefixesOf(column: Column) {
+  const prefixes = polymorphicPrefixes(column)
+  if (!prefixes || !Object.hasOwn(prefixes, 'admin_user')) return prefixes
+  return { customer: ID_PREFIXES.customer, ...prefixes }
 }
 
 /** `viewable_type` next to `viewable_id`, of the same table. */

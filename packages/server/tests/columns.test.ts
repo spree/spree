@@ -2,7 +2,7 @@ import { type Column, getColumns } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { snakeCase } from 'drizzle-orm/pg-core'
 import { describe, expect, it } from 'vitest'
-import { polymorphicId, prefixedId, typeName } from '../src/db'
+import { exports, polymorphicId, prefixedId, typeName } from '../src/db'
 import { prefixPolymorphicIds } from '../src/db/polymorphic-ids'
 
 const table = snakeCase.table('examples', {
@@ -11,8 +11,12 @@ const table = snakeCase.table('examples', {
   ownerId: polymorphicId(['customer']),
   subjectType: typeName({ verified_review: 'Reviews::VerifiedReview', review: 'Reviews::Entry' }),
   renamed: prefixedId('prod', 'spree_product_id'),
+  createdByType: typeName(),
+  createdById: polymorphicId(['admin_user']),
 })
-const { id, ownerType, ownerId, subjectType, renamed } = getColumns(table) as Record<string, Column>
+const { id, ownerType, ownerId, subjectType, renamed, createdByType, createdById } = getColumns(
+  table,
+) as Record<string, Column>
 
 // Encoded by Ruby's Sqids; the last is the largest integer JavaScript holds exactly.
 const ENCODED = [
@@ -74,7 +78,8 @@ describe('typeName', () => {
   })
 })
 
-it('prefixes a polymorphic id only for a listed type', () => {
+/** The rows a query for a type and its id returns. */
+function readPolymorphic(type: Column | undefined, key: Column | undefined, rows: unknown[]) {
   const db = drizzle.mock()
   prefixPolymorphicIds(db)
   // Drizzle's types mark the dialect as internal.
@@ -82,12 +87,15 @@ it('prefixes a polymorphic id only for a listed type', () => {
     dialect: { mapperGenerators: { rows(selected: unknown[]): (rows: unknown[]) => unknown } }
   }
   const read = dialect.mapperGenerators.rows([
-    { fieldType: 'Column', field: ownerType, path: ['type'] },
-    { fieldType: 'Column', field: ownerId, path: ['id'] },
+    { fieldType: 'Column', field: type, path: ['type'] },
+    { fieldType: 'Column', field: key, path: ['id'] },
   ])
+  return read(rows)
+}
 
+it('prefixes a polymorphic id only for a listed type', () => {
   expect(
-    read([
+    readPolymorphic(ownerType, ownerId, [
       ['Spree::Customer', 12345],
       ['Extensions::Constructor', 12345],
     ]),
@@ -95,4 +103,24 @@ it('prefixes a polymorphic id only for a listed type', () => {
     { type: 'customer', id: 'cust_A6das1igzR' },
     { type: 'constructor', id: 'A6das1igzR' },
   ])
+})
+
+it('prefixes the id of a staff member whose class is also the customer class', () => {
+  expect(
+    readPolymorphic(createdByType, createdById, [
+      ['Spree::AdminUser', 12345],
+      ['Spree::Customer', 12345],
+    ]),
+  ).toEqual([
+    { type: 'admin_user', id: 'adm_A6das1igzR' },
+    { type: 'customer', id: 'cust_A6das1igzR' },
+  ])
+})
+
+it.each([
+  ['{"email_cont":"ana"}', { email_cont: 'ana' }],
+  [{ email_cont: 'ana' }, { email_cont: 'ana' }],
+  ['not json', null],
+])('reads the filters of an export stored as %j', (stored, filters) => {
+  expect(exports.searchParams.mapFromDriverValue(stored)).toEqual(filters)
 })

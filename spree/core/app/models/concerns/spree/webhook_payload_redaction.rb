@@ -119,8 +119,9 @@ module Spree
       forms << "(?i:#{char.bytes.map { |byte| format('%%%02x', byte) }.join})"
       forms << "(?i:#{code_units.map { |unit| format('\\\\u%04x', unit) }.join})"
       forms << "(?i:&#(?:0*#{char.ord}|x0*#{char.ord.to_s(16)});)"
-      # JSON may put a backslash before a character that needs none: `\/`.
-      "\\\\?(?:#{forms.join('|')})"
+      # JSON may put a backslash before a character that needs none: `\/`. JSON kept
+      # as text in other JSON has three of them, and one level deeper seven.
+      "\\\\{0,7}(?:#{forms.join('|')})"
     end
     private_class_method :written_forms
 
