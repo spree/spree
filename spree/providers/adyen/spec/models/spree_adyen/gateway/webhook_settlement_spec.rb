@@ -61,7 +61,7 @@ RSpec.describe SpreeAdyen::Gateway, 'webhook settlement' do
 
     payment = session.reload.payment
     expect(payment).to be_pending
-    expect(payment.metadata['adyen_psp_reference']).to eq('PSPAUTH000000001')
+    expect(payment.external_id_for('adyen')).to eq('PSPAUTH000000001')
   end
 
   context 'with a payment Adyen has only received' do

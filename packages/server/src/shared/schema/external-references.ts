@@ -12,6 +12,7 @@ const RESOURCE_TYPES = [
   'line_item',
   'media',
   'order',
+  'payment',
   'product',
   'return',
   'seller',

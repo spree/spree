@@ -39,7 +39,7 @@ RSpec.describe SpreeAdyen::CaptureAuthorisedHeldPayments do
       status: 'pending',
       source: nil,
       skip_source_requirement: true,
-      metadata: { 'adyen_psp_reference' => 'PSP0000000000001', 'adyen_variant' => 'klarna' }.merge(capture_due)
+      metadata: { 'adyen_variant' => 'klarna' }.merge(capture_due)
     )
   end
   # The workflow defines its argument readers when it runs, so a verifying double cannot stand in.
@@ -57,7 +57,7 @@ RSpec.describe SpreeAdyen::CaptureAuthorisedHeldPayments do
 
     expect(subscriber).to have_received(:capture).with(order)
     expect(payment.reload.metadata).not_to have_key(Spree::PaymentSessions::Adyen::CAPTURE_DUE)
-    expect(payment.metadata['adyen_psp_reference']).to eq('PSP0000000000001')
+    expect(payment.metadata['adyen_variant']).to eq('klarna')
   end
 
   it 'still captures on a retried job, since the due capture outlives the delivery that marked it' do

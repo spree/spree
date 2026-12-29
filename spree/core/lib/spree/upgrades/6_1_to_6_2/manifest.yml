@@ -118,3 +118,22 @@ steps:
       from the dashboard, it shows the counts and writes the list to the
       application log. A payment method whose key Stripe refuses is logged and
       counted as failed_to_check. Safe to run again.
+
+  - id: record_adyen_psp_references
+    name: "Record Adyen payments' PSP references as external references"
+    task_class: "SpreeAdyen::MaintenanceTasks::RecordPspReferences"
+    optional: true
+    notes: |
+      Only runs when spree_adyen is installed; skipped otherwise.
+
+      Spree 6.2 keeps the PSP reference of an Adyen payment as its `adyen`
+      external reference instead of in its metadata, so a webhook finds its
+      payment with an indexed lookup. This copies the references of payments
+      taken on 6.0 and 6.1. Until it runs they are read from the metadata,
+      with a deprecation warning; Spree 6.5 stops reading them there.
+
+      The metadata stays as it is. Payments that have no reference in it are
+      counted as without_reference, and those whose order no longer exists as
+      without_owner. One whose reference another payment of the
+      store already carries is logged and counted as refused. Idempotent, and
+      supports a dry run.
