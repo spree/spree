@@ -130,12 +130,26 @@ module Spree
       # A generated reference is required, so its row goes with the record it
       # points at. A polymorphic reference cannot have a constraint, and an app
       # can use its own tables for customers and admin users.
-      def foreign_key_expr(attribute)
-        return 'false' if attribute.polymorphic? || account_class_for(attribute)
+      def reference_options(attribute)
+        return 'foreign_key: false, polymorphic: true' if attribute.polymorphic?
 
-        class_name = belongs_to_class_name_expr(attribute).delete("'").delete_prefix('::')
-        table = class_name.safe_constantize.try(:table_name) || class_name.tableize.tr('/', '_')
-        "{ to_table: :#{table}, on_delete: :cascade }"
+        class_names = referenced_class_names(attribute)
+        klass = class_names.filter_map(&:safe_constantize).first
+        key_type = klass.columns_hash[klass.primary_key]&.type if klass.try(:table_exists?)
+        type = "type: :#{key_type}, " if key_type && key_type != :integer
+        return "#{type}foreign_key: false" if account_class_for(attribute)
+
+        table = klass.try(:table_name) || class_names.last.tableize.tr('/', '_')
+        "#{type}foreign_key: { to_table: #{table.to_sym.inspect}, on_delete: :cascade }"
+      end
+
+      # In the order the association looks them up from inside the Spree module.
+      def referenced_class_names(attribute)
+        account_class = account_class_for(attribute)
+        return [Spree.public_send(account_class).to_s] if account_class
+
+        hint = class_hint(attribute)
+        hint ? ["Spree::#{hint}", hint.to_s] : ["Spree::#{attribute.name.camelize}"]
       end
 
       def class_hint(attribute)

@@ -241,6 +241,26 @@ RSpec.describe Spree::ModelGenerator, type: :generator do
       end
     end
 
+    it 'finds the class of a hint inside Spree first, as the association does' do
+      result = run_generator(['Note', 'item:references{Product}'])
+
+      expect(result[:migration]).to include('t.references :item, null: false, foreign_key: { to_table: :spree_products, on_delete: :cascade }')
+    end
+
+    it 'follows the table name and the key type of a model outside Spree' do
+      stub_const('Brandbook', Class.new do
+        def self.table_exists? = true
+        def self.table_name = 'catalog.brandbooks'
+        def self.primary_key = 'id'
+        def self.columns_hash = { 'id' => Struct.new(:type).new(:uuid) }
+      end)
+      result = run_generator(['Note', 'brandbook:references{Brandbook}'])
+
+      expect(result[:migration]).to include(
+        't.references :brandbook, null: false, type: :uuid, foreign_key: { to_table: :"catalog.brandbooks", on_delete: :cascade }'
+      )
+    end
+
     it 'adds no foreign key to a polymorphic reference' do
       result = run_generator(['CustomField', 'resource:references{polymorphic}'])
 
