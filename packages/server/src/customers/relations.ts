@@ -30,6 +30,11 @@ export const customersRelations = (tables: typeof schema) =>
       }),
       parent: r.one.companies({ from: r.companies.parentId, to: r.companies.id }),
       registeredBy: r.one.customers({ from: r.companies.registeredById, to: r.customers.id }),
+      /** The membership of the customer who registered the company, while they are still a member. */
+      registrantMembership: r.one.companyMemberships({
+        from: [r.companies.id, r.companies.registeredById],
+        to: [r.companyMemberships.companyId, r.companyMemberships.customerId],
+      }),
       store: r.one.stores({ from: r.companies.storeId, to: r.stores.id, where: notDeleted }),
       addresses: r.many.addresses({
         from: r.companies.id,

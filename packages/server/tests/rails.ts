@@ -25,9 +25,10 @@ export interface RailsAssociation {
   kind?: 'belongs_to' | 'has_one' | 'has_many'
   target?: string
   through?: string
-  foreign_key?: string
+  /** A list when the association joins on several columns. */
+  foreign_key?: string | string[]
   /** What the foreign key points at, when it is not the id. */
-  primary_key?: string
+  primary_key?: string | string[]
   polymorphic?: boolean
   targets?: string[]
   conditions?: ({ column: string; equals?: string | null; not?: string | null } | string)[]

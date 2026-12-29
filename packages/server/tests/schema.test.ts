@@ -126,12 +126,14 @@ function expectedRelation(tableName: string, association: RailsAssociation) {
     }
   }
 
+  const columns = (table: string, key: string | string[] = []) =>
+    [key].flat().map((column) => `${table}.${column}`)
   return {
     ...base,
     where,
     through: undefined,
-    from: [`${tableName}.${kind === 'belongs_to' ? foreign_key : primary_key}`],
-    to: [`${target}.${kind === 'belongs_to' ? primary_key : foreign_key}`],
+    from: columns(tableName, kind === 'belongs_to' ? foreign_key : primary_key),
+    to: columns(target, kind === 'belongs_to' ? primary_key : foreign_key),
   }
 }
 

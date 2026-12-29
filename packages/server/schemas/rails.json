@@ -4862,6 +4862,11 @@
         "references": "cust"
       },
       {
+        "name": "review_notified_at",
+        "type": "datetime",
+        "null": true
+      },
+      {
         "name": "status",
         "type": "string",
         "null": false,
@@ -5008,6 +5013,20 @@
         "target": "spree_customers",
         "kind": "belongs_to",
         "foreign_key": "registered_by_id",
+        "conditions": []
+      },
+      {
+        "name": "registrant_membership",
+        "target": "spree_company_memberships",
+        "kind": "has_one",
+        "foreign_key": [
+          "company_id",
+          "customer_id"
+        ],
+        "primary_key": [
+          "id",
+          "registered_by_id"
+        ],
         "conditions": []
       },
       {

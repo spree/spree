@@ -297,7 +297,7 @@ module TypescriptModels
 
         return "#{predicate.left.relation.name}.#{column}"
       end
-      return if [reflection.foreign_key, reflection.active_record_primary_key].map(&:to_s).include?(column)
+      return if [reflection.foreign_key, reflection.active_record_primary_key].flatten.map(&:to_s).include?(column)
 
       value = predicate.right
       value = value.value_for_database if value.respond_to?(:value_for_database)

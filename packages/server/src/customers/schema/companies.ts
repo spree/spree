@@ -25,6 +25,8 @@ export const companies = snakeCase.table(
     /** The customer who registered the company. Null when staff created it. */
     registeredById: prefixedId(ID_PREFIXES.customer),
     status: varchar({ enum: COMPANY_STATUSES }).notNull(),
+    /** When the store was emailed that the company waits for review. */
+    reviewNotifiedAt: timestamp(),
     metadata: metadata(),
     ...timestamps,
   },
