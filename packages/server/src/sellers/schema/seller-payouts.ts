@@ -4,6 +4,7 @@ import {
   SELLER_TRANSFER_KINDS,
   SELLER_TRANSFER_STATUSES,
 } from '@spree/core'
+import { sql } from 'drizzle-orm'
 import { index, snakeCase, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
 import { metadata, money, prefixedId, timestamps, typeName } from '../../db/columns'
 
@@ -30,7 +31,7 @@ export const sellerPayouts = snakeCase.table(
     ...timestamps,
   },
   (t) => [
-    uniqueIndex().on(t.provider, t.reference),
+    uniqueIndex().on(t.provider, t.reference).where(sql`${t.reference} is not null`),
     index().on(t.sellerId),
     index().on(t.sellerId, t.createdAt),
     index().on(t.sellerId, t.currency, t.status),
@@ -66,10 +67,10 @@ export const sellerTransfers = snakeCase.table(
     ...timestamps,
   },
   (t) => [
-    uniqueIndex().on(t.orderId),
+    uniqueIndex().on(t.orderId).where(sql`${t.kind} = 'earning'`),
     index().on(t.orderId),
     index().on(t.payoutId),
-    uniqueIndex().on(t.provider, t.reference),
+    uniqueIndex().on(t.provider, t.reference).where(sql`${t.reference} is not null`),
     uniqueIndex().on(t.refundId),
     index().on(t.reversedFromId),
     index().on(t.sellerId),

@@ -3,6 +3,7 @@ import {
   TAX_IDENTIFIER_SOURCES,
   TAX_IDENTIFIER_VALIDATION_STATUSES,
 } from '@spree/core'
+import { sql } from 'drizzle-orm'
 import { index, jsonb, snakeCase, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
 import { polymorphicId, prefixedId, timestamps, typeName } from '../../db/columns'
 
@@ -26,7 +27,9 @@ export const taxIdentifiers = snakeCase.table(
   },
   (t) => [
     index().on(t.ownerType, t.ownerId),
-    uniqueIndex().on(t.ownerType, t.ownerId, t.kind),
+    uniqueIndex()
+      .on(t.ownerType, t.ownerId, t.kind)
+      .where(sql`${t.ownerType} <> 'Spree::BusinessEntity'`),
     uniqueIndex().on(t.ownerType, t.ownerId, t.kind, t.value),
   ],
 )

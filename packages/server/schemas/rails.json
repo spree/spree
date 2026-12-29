@@ -1025,7 +1025,8 @@
         "columns": [
           "token"
         ],
-        "unique": true
+        "unique": true,
+        "where": "token is not null"
       },
       {
         "columns": [
@@ -2804,7 +2805,12 @@
         "columns": [
           "spree_category_id"
         ],
-        "references": "spree_categories"
+        "references": {
+          "table": "spree_categories",
+          "columns": [
+            "id"
+          ]
+        }
       }
     ],
     "associations": [
@@ -2967,7 +2973,8 @@
         "columns": [
           "store_id"
         ],
-        "unique": true
+        "unique": true,
+        "where": "default = true"
       },
       {
         "columns": [
@@ -4398,7 +4405,8 @@
           "commission_rate_id",
           "currency"
         ],
-        "unique": true
+        "unique": true,
+        "where": "deleted_at is null"
       },
       {
         "columns": [
@@ -4526,7 +4534,8 @@
           "store_id",
           "code"
         ],
-        "unique": true
+        "unique": true,
+        "where": "deleted_at is null"
       },
       {
         "columns": [
@@ -4633,7 +4642,8 @@
           "commission_rule_id",
           "product_id"
         ],
-        "unique": true
+        "unique": true,
+        "where": "deleted_at is null"
       },
       {
         "columns": [
@@ -4736,7 +4746,8 @@
           "commission_rate_id",
           "type"
         ],
-        "unique": true
+        "unique": true,
+        "where": "deleted_at is null"
       },
       {
         "columns": [
@@ -5712,7 +5723,8 @@
           "month",
           "year"
         ],
-        "unique": true
+        "unique": true,
+        "where": "fingerprint is not null and deleted_at is null"
       },
       {
         "columns": [
@@ -6578,7 +6590,8 @@
           "store_id",
           "name"
         ],
-        "unique": true
+        "unique": true,
+        "where": "deleted_at is null"
       }
     ],
     "foreign_keys": [],
@@ -12520,7 +12533,8 @@
         "columns": [
           "order_id"
         ],
-        "unique": true
+        "unique": true,
+        "where": "status = 'open'"
       },
       {
         "columns": [
@@ -13356,14 +13370,16 @@
           "store_id",
           "default"
         ],
-        "unique": false
+        "unique": false,
+        "where": "deleted_at is null"
       },
       {
         "columns": [
           "store_id",
           "name"
         ],
-        "unique": true
+        "unique": true,
+        "where": "deleted_at is null"
       },
       {
         "columns": [
@@ -13969,7 +13985,12 @@
         "columns": [
           "spree_option_type_id"
         ],
-        "references": "spree_option_types"
+        "references": {
+          "table": "spree_option_types",
+          "columns": [
+            "id"
+          ]
+        }
       }
     ],
     "associations": [
@@ -14253,7 +14274,12 @@
         "columns": [
           "spree_option_value_id"
         ],
-        "references": "spree_option_values"
+        "references": {
+          "table": "spree_option_values",
+          "columns": [
+            "id"
+          ]
+        }
       }
     ],
     "associations": [
@@ -14971,7 +14997,8 @@
         "columns": [
           "order_id"
         ],
-        "unique": true
+        "unique": true,
+        "where": "status in 'pending', 'requested'"
       },
       {
         "columns": [
@@ -16709,21 +16736,24 @@
         "columns": [
           "store_id"
         ],
-        "unique": true
+        "unique": true,
+        "where": "default = true and seller_id is null"
       },
       {
         "columns": [
           "store_id",
           "name"
         ],
-        "unique": true
+        "unique": true,
+        "where": "seller_id is null"
       },
       {
         "columns": [
           "store_id",
           "seller_id"
         ],
-        "unique": true
+        "unique": true,
+        "where": "default = true and seller_id is not null"
       },
       {
         "columns": [
@@ -16731,7 +16761,8 @@
           "seller_id",
           "name"
         ],
-        "unique": true
+        "unique": true,
+        "where": "seller_id is not null"
       }
     ],
     "foreign_keys": [],
@@ -17607,7 +17638,12 @@
         "columns": [
           "payment_method_id"
         ],
-        "references": "spree_payment_methods"
+        "references": {
+          "table": "spree_payment_methods",
+          "columns": [
+            "id"
+          ]
+        }
       }
     ],
     "associations": [
@@ -17953,7 +17989,8 @@
           "payment_method_id",
           "response_code"
         ],
-        "unique": true
+        "unique": true,
+        "where": "response_code is not null"
       },
       {
         "columns": [
@@ -18496,7 +18533,8 @@
         "columns": [
           "catalog_id"
         ],
-        "unique": true
+        "unique": true,
+        "where": "catalog_id is not null and deleted_at is null"
       },
       {
         "columns": [
@@ -18755,7 +18793,8 @@
           "variant_id",
           "currency"
         ],
-        "unique": true
+        "unique": true,
+        "where": "price_list_id is null and deleted_at is null and amount is not null"
       },
       {
         "columns": [
@@ -18764,7 +18803,8 @@
           "price_list_id",
           "min_quantity"
         ],
-        "unique": true
+        "unique": true,
+        "where": "price_list_id is not null and deleted_at is null and amount is not null"
       }
     ],
     "foreign_keys": [],
@@ -22998,7 +23038,8 @@
           "provider",
           "reference"
         ],
-        "unique": true
+        "unique": true,
+        "where": "reference is not null"
       },
       {
         "columns": [
@@ -23572,7 +23613,8 @@
         "columns": [
           "order_id"
         ],
-        "unique": true
+        "unique": true,
+        "where": "kind = 'earning'"
       },
       {
         "columns": [
@@ -23585,7 +23627,8 @@
           "provider",
           "reference"
         ],
-        "unique": true
+        "unique": true,
+        "where": "reference is not null"
       },
       {
         "columns": [
@@ -24378,7 +24421,8 @@
           "owner_type",
           "owner_id"
         ],
-        "unique": true
+        "unique": true,
+        "where": "status <> 'refunded'"
       },
       {
         "columns": [
@@ -24542,7 +24586,8 @@
           "variant_id",
           "stock_location_id"
         ],
-        "unique": true
+        "unique": true,
+        "where": "deleted_at is null"
       }
     ],
     "foreign_keys": [],
@@ -26430,7 +26475,12 @@
         "columns": [
           "spree_store_id"
         ],
-        "references": "spree_stores"
+        "references": {
+          "table": "spree_stores",
+          "columns": [
+            "id"
+          ]
+        }
       }
     ],
     "associations": [
@@ -27582,7 +27632,8 @@
           "store_id",
           "name"
         ],
-        "unique": true
+        "unique": true,
+        "where": "deleted_at is null"
       }
     ],
     "foreign_keys": [],
@@ -27975,7 +28026,8 @@
           "owner_id",
           "kind"
         ],
-        "unique": true
+        "unique": true,
+        "where": "owner_type <> 'spree::businessentity'"
       },
       {
         "columns": [
@@ -29179,7 +29231,8 @@
           "webhook_endpoint_id",
           "event_id"
         ],
-        "unique": true
+        "unique": true,
+        "where": "event_id is not null"
       }
     ],
     "foreign_keys": [],

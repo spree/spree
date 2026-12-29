@@ -4,6 +4,7 @@ import {
   PAYMENT_FAILURE_KINDS,
   PAYMENT_STATUSES,
 } from '@spree/core'
+import { sql } from 'drizzle-orm'
 import { index, snakeCase, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
 import { metadata, money, polymorphicId, prefixedId, timestamps, typeName } from '../../db/columns'
 
@@ -37,7 +38,9 @@ export const payments = snakeCase.table(
     uniqueIndex().on(t.number),
     index().on(t.orderGroupId),
     index().on(t.orderId),
-    uniqueIndex().on(t.orderId, t.paymentMethodId, t.responseCode),
+    uniqueIndex()
+      .on(t.orderId, t.paymentMethodId, t.responseCode)
+      .where(sql`${t.responseCode} is not null`),
     index().on(t.paymentMethodId),
     index().on(t.sourceId, t.sourceType),
   ],

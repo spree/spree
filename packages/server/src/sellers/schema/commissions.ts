@@ -1,4 +1,5 @@
 import { COMMISSION_KINDS, ID_PREFIXES, type TaxabilityReason } from '@spree/core'
+import { sql } from 'drizzle-orm'
 import {
   boolean,
   index,
@@ -40,7 +41,7 @@ export const commissionRates = snakeCase.table(
   (t) => [
     index().on(t.deletedAt),
     index().on(t.storeId),
-    uniqueIndex().on(t.storeId, t.code),
+    uniqueIndex().on(t.storeId, t.code).where(sql`${t.deletedAt} is null`),
     index().on(t.storeId, t.enabled, t.position),
   ],
 )
@@ -63,7 +64,7 @@ export const commissionRateValues = snakeCase.table(
   },
   (t) => [
     index().on(t.commissionRateId),
-    uniqueIndex().on(t.commissionRateId, t.currency),
+    uniqueIndex().on(t.commissionRateId, t.currency).where(sql`${t.deletedAt} is null`),
     index().on(t.deletedAt),
   ],
 )
@@ -91,7 +92,7 @@ export const commissionRules = snakeCase.table(
   },
   (t) => [
     index().on(t.commissionRateId),
-    uniqueIndex().on(t.commissionRateId, t.type),
+    uniqueIndex().on(t.commissionRateId, t.type).where(sql`${t.deletedAt} is null`),
     index().on(t.deletedAt),
   ],
 )
@@ -109,7 +110,7 @@ export const commissionRuleProducts = snakeCase.table(
   },
   (t) => [
     index().on(t.commissionRuleId),
-    uniqueIndex().on(t.commissionRuleId, t.productId),
+    uniqueIndex().on(t.commissionRuleId, t.productId).where(sql`${t.deletedAt} is null`),
     index().on(t.deletedAt),
     index().on(t.productId),
   ],

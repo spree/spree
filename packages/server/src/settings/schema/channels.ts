@@ -1,4 +1,5 @@
 import { ID_PREFIXES } from '@spree/core'
+import { sql } from 'drizzle-orm'
 import { boolean, index, snakeCase, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
 import { preferences, prefixedId, timestamps } from '../../db/columns'
 
@@ -17,7 +18,7 @@ export const channels = snakeCase.table(
   },
   (t) => [
     index().on(t.defaultCatalogId),
-    uniqueIndex().on(t.storeId),
+    uniqueIndex().on(t.storeId).where(sql`${t.default} = true`),
     index().on(t.storeId),
     uniqueIndex().on(t.storeId, t.code),
   ],

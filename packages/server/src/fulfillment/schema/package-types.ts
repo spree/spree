@@ -1,4 +1,5 @@
 import { ID_PREFIXES, PACKAGE_TYPE_KINDS } from '@spree/core'
+import { sql } from 'drizzle-orm'
 import { boolean, index, numeric, snakeCase, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
 import { metadata, prefixedId, timestamps } from '../../db/columns'
 
@@ -23,11 +24,13 @@ export const packageTypes = snakeCase.table(
   },
   (t) => [
     index().on(t.sellerId),
-    uniqueIndex().on(t.storeId),
+    uniqueIndex().on(t.storeId).where(sql`${t.default} = true and ${t.sellerId} is null`),
     index().on(t.storeId),
-    uniqueIndex().on(t.storeId, t.name),
-    uniqueIndex().on(t.storeId, t.sellerId),
-    uniqueIndex().on(t.storeId, t.sellerId, t.name),
+    uniqueIndex().on(t.storeId, t.name).where(sql`${t.sellerId} is null`),
+    uniqueIndex()
+      .on(t.storeId, t.sellerId)
+      .where(sql`${t.default} = true and ${t.sellerId} is not null`),
+    uniqueIndex().on(t.storeId, t.sellerId, t.name).where(sql`${t.sellerId} is not null`),
   ],
 )
 

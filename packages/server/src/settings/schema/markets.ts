@@ -1,4 +1,5 @@
 import { ID_PREFIXES } from '@spree/core'
+import { sql } from 'drizzle-orm'
 import { boolean, index, integer, snakeCase, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
 import { prefixedId, softDelete, timestamps, typeName } from '../../db/columns'
 
@@ -31,8 +32,8 @@ export const markets = snakeCase.table(
     index().on(t.businessEntityId),
     index().on(t.deletedAt),
     index().on(t.storeId),
-    index().on(t.storeId, t.default),
-    uniqueIndex().on(t.storeId, t.name),
+    index().on(t.storeId, t.default).where(sql`${t.deletedAt} is null`),
+    uniqueIndex().on(t.storeId, t.name).where(sql`${t.deletedAt} is null`),
     index().on(t.storeId, t.position),
   ],
 )

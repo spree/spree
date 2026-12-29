@@ -1,4 +1,5 @@
 import { ID_PREFIXES, MATCH_POLICIES, PRICE_LIST_STATUSES } from '@spree/core'
+import { sql } from 'drizzle-orm'
 import {
   boolean,
   index,
@@ -31,7 +32,7 @@ export const priceLists = snakeCase.table(
     ...softDelete,
   },
   (t) => [
-    uniqueIndex().on(t.catalogId),
+    uniqueIndex().on(t.catalogId).where(sql`${t.catalogId} is not null and ${t.deletedAt} is null`),
     index().on(t.deletedAt),
     index().on(t.position),
     index().on(t.startsAt, t.endsAt),

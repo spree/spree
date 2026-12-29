@@ -1,4 +1,5 @@
 import { ID_PREFIXES } from '@spree/core'
+import { sql } from 'drizzle-orm'
 import { boolean, index, integer, snakeCase, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
 import { metadata, prefixedId, softDelete, timestamps } from '../../db/columns'
 
@@ -30,7 +31,7 @@ export const stockLevels = snakeCase.table(
     index().on(t.stockLocationId, t.variantId),
     uniqueIndex().on(t.stockLocationId, t.variantId, t.deletedAt),
     index().on(t.variantId),
-    uniqueIndex().on(t.variantId, t.stockLocationId),
+    uniqueIndex().on(t.variantId, t.stockLocationId).where(sql`${t.deletedAt} is null`),
   ],
 )
 

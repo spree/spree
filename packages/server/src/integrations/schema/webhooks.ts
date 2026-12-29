@@ -1,4 +1,5 @@
 import { ID_PREFIXES } from '@spree/core'
+import { sql } from 'drizzle-orm'
 import {
   boolean,
   index,
@@ -54,7 +55,7 @@ export const webhookDeliveries = snakeCase.table(
     index().on(t.responseCode),
     index().on(t.success),
     index().on(t.webhookEndpointId),
-    uniqueIndex().on(t.webhookEndpointId, t.eventId),
+    uniqueIndex().on(t.webhookEndpointId, t.eventId).where(sql`${t.eventId} is not null`),
   ],
 )
 

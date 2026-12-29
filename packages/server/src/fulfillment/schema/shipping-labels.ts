@@ -4,6 +4,7 @@ import {
   SHIPPING_LABEL_SOURCES,
   SHIPPING_LABEL_STATUSES,
 } from '@spree/core'
+import { sql } from 'drizzle-orm'
 import { index, snakeCase, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
 import { metadata, money, polymorphicId, prefixedId, timestamps, typeName } from '../../db/columns'
 
@@ -30,7 +31,7 @@ export const shippingLabels = snakeCase.table(
   },
   (t) => [
     index().on(t.integrationId),
-    uniqueIndex().on(t.ownerType, t.ownerId),
+    uniqueIndex().on(t.ownerType, t.ownerId).where(sql`${t.status} <> 'refunded'`),
     index().on(t.ownerType, t.ownerId),
     index().on(t.ownerType, t.ownerId),
     index().on(t.storeId),

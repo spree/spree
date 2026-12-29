@@ -1,4 +1,5 @@
 import { ID_PREFIXES, ORDER_CHANGE_ACTION_KINDS, ORDER_CHANGE_STATUSES } from '@spree/core'
+import { sql } from 'drizzle-orm'
 import {
   index,
   integer,
@@ -48,7 +49,7 @@ export const orderChanges = snakeCase.table(
     index().on(t.claimId),
     index().on(t.confirmedByType, t.confirmedById),
     index().on(t.exchangeId),
-    uniqueIndex().on(t.orderId),
+    uniqueIndex().on(t.orderId).where(sql`${t.status} in ('pending', 'requested')`),
     index().on(t.orderId),
     index().on(t.requestedByType, t.requestedById),
     index().on(t.returnId),

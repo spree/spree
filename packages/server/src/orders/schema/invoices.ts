@@ -1,4 +1,5 @@
 import { ID_PREFIXES, INVOICE_KINDS, INVOICE_REQUEST_STATUSES, INVOICE_SOURCES } from '@spree/core'
+import { sql } from 'drizzle-orm'
 import { date, index, jsonb, snakeCase, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
 import {
   ACTOR_TYPES,
@@ -70,7 +71,7 @@ export const invoiceRequests = snakeCase.table(
     index().on(t.billingAddressId),
     index().on(t.customerId),
     index().on(t.invoiceId),
-    uniqueIndex().on(t.orderId),
+    uniqueIndex().on(t.orderId).where(sql`${t.status} = 'open'`),
     index().on(t.orderId),
     index().on(t.storeId),
   ],
