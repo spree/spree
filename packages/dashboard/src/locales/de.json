@@ -1793,7 +1793,7 @@
           "label": "Im Storefront sichtbar"
         },
         "storefront_writable": {
-          "help_company": "Wird abgefragt, wenn ein Kunde ein Unternehmen registriert. Das Feld muss im Storefront sichtbar sein.",
+          "help_company": "Wird abgefragt, wenn ein Kunde ein Unternehmen registriert, und im Unternehmensprofil. Das Feld muss im Storefront sichtbar sein.",
           "help_customer": "Wird bei der Registrierung und im Kundenkonto abgefragt. Das Feld muss im Storefront sichtbar sein.",
           "help_order": "Wird beim Checkout abgefragt und mit der Bestellung gespeichert. Das Feld muss im Storefront sichtbar sein.",
           "label": "Von Kunden ausgefüllt",

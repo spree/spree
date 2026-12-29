@@ -1793,7 +1793,7 @@
           "label": "Visible sur la boutique"
         },
         "storefront_writable": {
-          "help_company": "Demandé lorsqu'un client enregistre une entreprise. Le champ doit être visible sur la boutique.",
+          "help_company": "Demandé lorsqu'un client enregistre une entreprise et dans le profil de l'entreprise. Le champ doit être visible sur la boutique.",
           "help_customer": "Demandé à l'inscription et dans le compte client. Le champ doit être visible sur la boutique.",
           "help_order": "Demandé lors du paiement et conservé avec la commande. Le champ doit être visible sur la boutique.",
           "label": "Rempli par les clients",

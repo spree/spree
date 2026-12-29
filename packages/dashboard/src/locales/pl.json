@@ -1811,7 +1811,7 @@
           "label": "Widoczne w sklepie"
         },
         "storefront_writable": {
-          "help_company": "Pytamy o nie, gdy klient rejestruje firmę. Pole musi być widoczne w sklepie.",
+          "help_company": "Pytamy o nie, gdy klient rejestruje firmę, i w profilu firmy. Pole musi być widoczne w sklepie.",
           "help_customer": "Pytamy o nie przy rejestracji i na koncie klienta. Pole musi być widoczne w sklepie.",
           "help_order": "Pytamy o nie przy składaniu zamówienia i zapisujemy w zamówieniu. Pole musi być widoczne w sklepie.",
           "label": "Wypełniane przez klientów",

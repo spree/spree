@@ -29,11 +29,18 @@ module Spree
 
           request_params 'UpdateCompanyParams', action: :update do |body|
             body.attribute :name, :string, example: 'Acme Industrial Group'
+            body.attribute :custom_fields, :array, of: Spree::Api::V3::Store::CustomFieldValueRequestSchema, description: <<~TEXT.squish
+              Values for the company fields shoppers fill in, listed by `GET /store/custom_field_definitions?q[resource_type_eq]=company`.
+              Each is checked against its field's rules; an unknown key is refused, and a required field cannot be blanked.
+              Fields not named keep their values.
+            TEXT
           end
 
           # PATCH /api/v3/store/companies/:id
           def update
-            if @resource.update(permitted_params)
+            @resource.storefront_custom_field_values = permitted_params[:custom_fields] if permitted_params.key?(:custom_fields)
+
+            if @resource.update(permitted_params.except(:custom_fields))
               render json: serialize_resource(@resource)
             else
               render_validation_error(@resource.errors)

@@ -478,7 +478,7 @@ const company = await client.companies.create({
 })
 ```
 
-Each value is checked against its field's rules, and leaving out a required field refuses the registration. After that, only staff can change these values.
+Each value is checked against its field's rules, and leaving out a required field refuses the registration. Members whose role has `write_company_profile`, such as Admins, can change the values later with `client.companies.update`, but can't blank a required one.
 
 A customer can register one company per store, and only if they aren't already a member of one. Being a member of a division alone doesn't stop them. Staff can create more.
 

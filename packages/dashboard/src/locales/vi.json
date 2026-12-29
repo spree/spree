@@ -1793,7 +1793,7 @@
           "label": "Hiển thị trên cửa hàng trực tuyến"
         },
         "storefront_writable": {
-          "help_company": "Được hỏi khi khách hàng đăng ký công ty. Trường phải hiển thị trên cửa hàng.",
+          "help_company": "Được hỏi khi khách hàng đăng ký công ty và trong hồ sơ công ty. Trường phải hiển thị trên cửa hàng.",
           "help_customer": "Được hỏi khi đăng ký và trong tài khoản khách hàng. Trường phải hiển thị trên cửa hàng.",
           "help_order": "Được hỏi khi thanh toán và lưu cùng đơn hàng. Trường phải hiển thị trên cửa hàng.",
           "label": "Khách hàng điền",

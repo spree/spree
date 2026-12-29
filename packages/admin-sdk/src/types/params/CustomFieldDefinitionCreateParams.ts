@@ -27,9 +27,9 @@ export type CustomFieldDefinitionCreateParams = {
   /**
    * Shoppers fill the field in through the Store API: an order field at checkout, a customer field
    * at registration and from their account, a line item field when they add a product to the cart,
-   * a company field when they register the company. Only these fields take it, and the field must
-   * also be `storefront_visible`. Not available for `json` and `rich_text` fields. Defaults to
-   * false.
+   * a company field when they register the company and from its profile. Only these fields take it,
+   * and the field must also be `storefront_visible`. Not available for `json` and `rich_text`
+   * fields. Defaults to false.
    */
   storefront_writable?: boolean
   /**

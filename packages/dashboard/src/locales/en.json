@@ -1793,7 +1793,7 @@
           "label": "Visible on storefront"
         },
         "storefront_writable": {
-          "help_company": "Asked when a customer registers a company. Requires the field to be visible on the storefront.",
+          "help_company": "Asked when a customer registers a company, and in the company's profile. Requires the field to be visible on the storefront.",
           "help_customer": "Asked at registration and in the customer's account. Requires the field to be visible on the storefront.",
           "help_order": "Asked at checkout, and kept with the order. Requires the field to be visible on the storefront.",
           "label": "Customers fill this in",

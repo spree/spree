@@ -212,7 +212,8 @@ module Spree
 
     # What shoppers may write: an order's fields at checkout, a customer's at
     # registration and from their account, a line item's when they buy a
-    # product whose type lists the field, and a company's when they register it.
+    # product whose type lists the field, and a company's when they
+    # register it and from its profile.
     #
     # @return [Array<String>] class names
     def self.storefront_writable_resource_types

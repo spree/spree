@@ -4,7 +4,7 @@ module Spree
       module Store
         # The custom fields a shopper fills in: an order's at checkout, a
         # customer's at registration and from their account, a company's when it
-        # is registered. Storefronts render their forms from this list, with each
+        # is registered and from its profile. Storefronts render their forms from this list, with each
         # field's type, label and rules. Filter it with
         # `q[resource_type_eq]=order`, `customer` or `company`.
         class CustomFieldDefinitionsController < Store::ResourceController

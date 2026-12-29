@@ -78391,7 +78391,7 @@ components:
           type: boolean
           description: 'Shoppers fill the field in: an order field at checkout, a
             customer field at registration and from their account, a company field
-            when they register the company.'
+            when they register the company and from its profile.'
         searchable:
           type: boolean
         sortable:
@@ -100695,9 +100695,9 @@ components:
           description: 'Shoppers fill the field in through the Store API: an order
             field at checkout, a customer field at registration and from their account,
             a line item field when they add a product to the cart, a company field
-            when they register the company. Only these fields take it, and the field
-            must also be `storefront_visible`. Not available for `json` and `rich_text`
-            fields. Defaults to false.'
+            when they register the company and from its profile. Only these fields
+            take it, and the field must also be `storefront_visible`. Not available
+            for `json` and `rich_text` fields. Defaults to false.'
         searchable:
           type: boolean
           description: Include values in storefront product text search. Supported
@@ -100745,9 +100745,9 @@ components:
           description: 'Shoppers fill the field in through the Store API: an order
             field at checkout, a customer field at registration and from their account,
             a line item field when they add a product to the cart, a company field
-            when they register the company. Only these fields take it, and the field
-            must also be `storefront_visible`. Not available for `json` and `rich_text`
-            fields. Defaults to false.'
+            when they register the company and from its profile. Only these fields
+            take it, and the field must also be `storefront_visible`. Not available
+            for `json` and `rich_text` fields. Defaults to false.'
         searchable:
           type: boolean
           description: Include values in storefront product text search. Supported

@@ -151,6 +151,55 @@ RSpec.describe Spree::Api::V3::Store::CompaniesController, type: :controller do
       expect(company.reload.name).to eq('Acme Industrial')
     end
 
+    context 'with custom fields' do
+      let!(:industry) do
+        create_custom_field_definition(
+          resource_type: 'Spree::Company',
+          label: 'Industry',
+          store: store,
+          namespace: 'profile',
+          key: 'industry',
+          storefront_writable: true,
+          validations: { required: true }
+        )
+      end
+
+      before { company.set_custom_field('profile.industry', 'Construction') }
+
+      def update_industry(value)
+        patch :update, params: { id: company.prefixed_id, custom_fields: [{ key: 'profile.industry', value: value }],
+                                 expand: 'custom_fields' }, as: :json
+      end
+
+      it 'lets an Admin change them' do
+        Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role)
+
+        update_industry('Retail')
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['custom_fields']).to contain_exactly(a_hash_including('key' => 'profile.industry', 'value' => 'Retail'))
+      end
+
+      it 'refuses to blank a required one' do
+        Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role)
+
+        update_industry('')
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response.dig('error', 'details')).to eq('custom_fields.profile.industry' => ["can't be blank"])
+        expect(company.reload.get_custom_field('profile.industry').value).to eq('Construction')
+      end
+
+      it 'is forbidden to a Buyer' do
+        Spree::CompanyMembership.create!(company: company, customer: user)
+
+        update_industry('Retail')
+
+        expect(response).to have_http_status(:forbidden)
+        expect(company.reload.get_custom_field('profile.industry').value).to eq('Construction')
+      end
+    end
+
     it 'never lets a member re-parent or retype the node' do
       Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role)
       other_root = Spree::Company.create!(name: 'Acme Corp 6', store: store)

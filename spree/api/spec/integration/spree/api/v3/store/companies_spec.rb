@@ -185,7 +185,11 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       consumes 'application/json'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
-      description 'Renames the node. Needs `write_company_profile`. Structure — the parent and the kind — is managed by the merchant, not by buyers.'
+      description <<~DESC
+        Renames the node or changes the custom fields the store lets customers fill in. Needs
+        `write_company_profile`. Structure — the parent and the kind — is managed by the
+        merchant, not by buyers.
+      DESC
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: 'Authorization', in: :header, type: :string, required: true
