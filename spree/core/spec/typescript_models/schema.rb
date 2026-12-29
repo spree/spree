@@ -138,7 +138,14 @@ module TypescriptModels
     # The constraints the database enforces, not every column that holds an id.
     def foreign_keys(model)
       model.connection.foreign_keys(model.table_name).
-        map { |key| { columns: Array(key.column), references: key.to_table, on_delete: key.on_delete }.compact }.
+        map do |key|
+          {
+            columns: Array(key.column),
+            references: { table: key.to_table, columns: Array(key.primary_key) },
+            on_delete: key.on_delete,
+            on_update: key.on_update
+          }.compact
+        end.
         sort_by { |key| key[:columns].join(',') }
     end
 

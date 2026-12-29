@@ -3010,7 +3010,12 @@
         "columns": [
           "spree_product_id"
         ],
-        "references": "spree_products"
+        "references": {
+          "table": "spree_products",
+          "columns": [
+            "id"
+          ]
+        }
       }
     ],
     "associations": [
