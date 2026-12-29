@@ -64,8 +64,9 @@ module Spree
                            inverse_of: :company
     has_many :customers, through: :memberships, class_name: Spree.customer_class.to_s
     # The membership of the customer who registered the company, while they are
-    # still a member. One of +memberships+, which removes it.
-    has_one :registrant_membership, class_name: 'Spree::CompanyMembership', dependent: nil, inverse_of: false,
+    # still a member. One of +memberships+, which removes it. Never saved from
+    # here, or giving the company another registrant would hand them this one.
+    has_one :registrant_membership, class_name: 'Spree::CompanyMembership', dependent: nil, inverse_of: false, autosave: false,
                                     primary_key: [:id, :registered_by_id], foreign_key: [:company_id, :customer_id]
     has_many :invitations, class_name: 'Spree::CompanyInvitation', dependent: :destroy,
                            inverse_of: :company

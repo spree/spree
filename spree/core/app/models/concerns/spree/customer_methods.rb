@@ -410,10 +410,13 @@ module Spree
       end
     end
 
-    # A new address is unconfirmed until its owner confirms it.
+    # A new address is unconfirmed until its owner confirms it. The same
+    # address in other capitals is not a new one.
     def email=(value)
       super
-      self.email_confirmed_at = nil if has_attribute?(:email_confirmed_at) && will_save_change_to_email?
+      return unless has_attribute?(:email_confirmed_at) && will_save_change_to_email?
+
+      self.email_confirmed_at = nil unless email.to_s.casecmp(email_in_database.to_s)&.zero?
     end
 
     # Whether the customer has proved that they read mail at their current

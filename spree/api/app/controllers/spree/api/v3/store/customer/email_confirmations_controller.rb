@@ -38,6 +38,9 @@ module Spree
             # POST /api/v3/store/email_confirmations
             def create
               customer = current_store.customers.lookup_by_email(submitted_email)
+              # MySQL also finds an address typed with other accents, which the
+              # limit above counts apart.
+              customer = nil unless customer&.email.to_s.casecmp?(submitted_email)
               Spree.customer_request_email_confirmation_workflow.call(customer: customer, store: current_store) if customer
 
               # The same answer whether or not anything was sent, so it never
@@ -59,8 +62,10 @@ module Spree
 
             private
 
+            # Normalized as the customer lookup does, so padding an address with
+            # other kinds of whitespace doesn't start a new count for it.
             def submitted_email
-              string_param(:email).to_s.strip
+              Spree.customer_class.normalize_value_for(:email, string_param(:email)).to_s
             end
 
             def render_token_invalid

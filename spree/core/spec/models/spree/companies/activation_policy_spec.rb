@@ -57,6 +57,22 @@ RSpec.describe Spree::Companies::ActivationPolicy, type: :model do
         expect(policy.active?(root)).to be(false)
       end
 
+      it 'keeps trading when they only change the capitals of their email' do
+        customer.update!(email_confirmed_at: Time.current)
+        customer.update!(email: customer.email.upcase)
+
+        expect(policy.active?(root)).to be(true)
+      end
+
+      it 'leaves their membership alone when the company gets another registrant' do
+        membership = root.memberships.find_by!(customer: customer)
+        company = Spree::Company.find(root.id)
+        policy.active?(company)
+        company.update!(registered_by: create_customer(email: 'successor@example.com'))
+
+        expect(membership.reload.customer).to eq(customer)
+      end
+
       it 'does not depend on a registrant who left the company' do
         root.memberships.destroy_all
 
