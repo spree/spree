@@ -98,8 +98,8 @@ module Spree
       def expand_values(value)
         return [value] unless value.is_a?(String) && value.lstrip.start_with?('[')
 
-        parsed = JSON.parse(value)
-        parsed.is_a?(Array) ? parsed : [value]
+        # A string that opens with a bracket parses to a list or not at all.
+        JSON.parse(value)
       rescue JSON::ParserError
         [value.delete_prefix('[').delete_suffix(']')]
       end
