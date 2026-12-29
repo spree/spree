@@ -497,6 +497,7 @@ da:
     company_member_tree_changed: Virksomheden blev flyttet, mens denne ændring blev gemt. Prøv igen.
     company_registration:
       already_registered: Du har allerede registreret et firma i denne butik
+      disabled: Denne butik tager ikke imod firmaregistreringer
       invalid_registration: Registreringssvar må højst have %{count} felter med tekst på op til %{length} tegn, tal eller ja/nej-værdier
     company_role_cannot_be_deleted: Denne rolle bruges stadig af medlemmer eller invitationer og kan ikke slettes
     company_role_name_cannot_be_changed: kan ikke ændres for rollerne Administrator og Køber, som alle virksomheder har

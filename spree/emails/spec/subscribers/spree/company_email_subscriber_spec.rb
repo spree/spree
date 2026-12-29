@@ -80,6 +80,7 @@ describe Spree::CompanyEmailSubscriber do
     end
 
     it 'mails the store on registration and the customer on approval', events: true do
+      stub_store_preferences(company_registration: true)
       stub_notifications_email('owner@example.com')
 
       perform_enqueued_jobs do

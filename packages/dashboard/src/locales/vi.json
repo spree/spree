@@ -2841,6 +2841,10 @@
             "types_and_values": "Loại tùy chọn và giá trị"
           }
         },
+        "company_registration": {
+          "label": "Đăng ký công ty",
+          "help": "Cho phép khách hàng đã đăng nhập đăng ký công ty trên cửa hàng của bạn. Bạn vẫn có thể tự thêm công ty, và các công ty vẫn có thể mời người khác."
+        },
         "auto_approve_companies": {
           "label": "Tự động phê duyệt công ty mới",
           "help": "Khi bật, công ty do khách hàng đăng ký trên cửa hàng của bạn sẽ hoạt động ngay. Khi tắt, công ty sẽ chờ bạn phê duyệt."

@@ -478,6 +478,7 @@ hu:
     company_member_tree_changed: A céget áthelyezték a módosítás mentése közben. Próbálja újra.
     company_registration:
       already_registered: Ebben az áruházban már regisztrált egy céget
+      disabled: Ez az áruház nem fogad cégregisztrációt
       invalid_registration: A regisztrációs válaszok legfeljebb %{count} mezőt tartalmazhatnak, legfeljebb %{length} karakteres szöveggel, számmal vagy igen/nem értékkel
     company_role_cannot_be_deleted: Ezt a szerepkört még tagok vagy meghívók használják, ezért nem törölhető
     company_role_name_cannot_be_changed: nem módosítható a minden cégnél meglévő Adminisztrátor és Vásárló szerepkörnél

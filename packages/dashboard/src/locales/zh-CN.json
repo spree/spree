@@ -2836,6 +2836,10 @@
             "types_and_values": "选项类型和值"
           }
         },
+        "company_registration": {
+          "label": "公司注册",
+          "help": "允许已登录的客户在您的店面注册公司。您仍可自行添加公司，公司也仍可邀请成员。"
+        },
         "auto_approve_companies": {
           "label": "自动批准新公司",
           "help": "开启后，客户在您的店面注册的公司会立即启用。关闭后，公司需等待您的批准。"

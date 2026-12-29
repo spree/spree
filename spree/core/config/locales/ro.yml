@@ -476,6 +476,7 @@ ro:
     company_member_tree_changed: Compania a fost mutată în timp ce se salva această modificare. Încercați din nou.
     company_registration:
       already_registered: Ați înregistrat deja o firmă în acest magazin
+      disabled: Acest magazin nu acceptă înregistrări de firme
       invalid_registration: Răspunsurile de înregistrare pot avea cel mult %{count} câmpuri cu text de până la %{length} caractere, numere sau valori da/nu
     company_role_cannot_be_deleted: Acest rol este încă atribuit unor membri sau invitații și nu poate fi șters
     company_role_name_cannot_be_changed: nu poate fi schimbat pentru rolurile Administrator și Cumpărător, pe care le are fiecare companie

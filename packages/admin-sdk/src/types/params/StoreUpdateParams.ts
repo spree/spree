@@ -40,6 +40,11 @@ export type StoreUpdateParams = {
   /** The store-wide default for guest checkout. Channels fall back to it. */
   guest_checkout?: boolean
   /**
+   * Whether customers can register a company on the storefront. Off by default. Companies staff
+   * create and company invitations work either way.
+   */
+  company_registration?: boolean
+  /**
    * Whether a company a customer registers is active right away. When false, the default, it stays
    * `pending`, with no prices or orders of its own, until staff approve it.
    */

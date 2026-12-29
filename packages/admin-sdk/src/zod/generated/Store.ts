@@ -16,6 +16,7 @@ export const StoreSchema = z.object({
   customer_support_email: z.string().nullable(),
   logo_url: z.string().nullable(),
   storefront_url: z.string().nullable(),
+  company_registration: z.boolean(),
   custom_fields: z.array(CustomFieldSchema).optional(),
   metadata: z.record(z.string(), z.unknown()),
   code: z.string(),

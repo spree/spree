@@ -538,6 +538,7 @@ cs:
     company_member_tree_changed: Společnost byla během ukládání této změny přesunuta. Zkuste to znovu.
     company_registration:
       already_registered: V tomto obchodě jste již společnost zaregistrovali
+      disabled: Tento obchod nepřijímá registrace společností
       invalid_registration: Registrační odpovědi mohou mít nejvýše %{count} polí s textem do %{length} znaků, čísly nebo hodnotami ano/ne
     company_role_cannot_be_deleted: Tuto roli stále mají členové nebo pozvánky a nelze ji smazat
     company_role_name_cannot_be_changed: nelze změnit u rolí Správce a Kupující, které má každá společnost

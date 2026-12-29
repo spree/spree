@@ -102,6 +102,9 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
         company is `pending` until staff approve it, or `active` and may order right away
         when the store turned `auto_approve_companies` on. A customer can register one
         company per store. Rate-limited like customer registration.
+
+        Refused with `company_registration_disabled` unless the store turned on its
+        `company_registration` setting, which `GET /store` returns.
       DESC
 
       sdk_example 'companies/create'
@@ -109,6 +112,8 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: 'Authorization', in: :header, type: :string, required: true
       request_body_for
+
+      before { stub_store_preferences(store, company_registration: true) }
 
       response '201', 'company registered' do
         let(:body) { { name: 'Nowak Tools sp. z o.o.', registration: { vat_number: 'PL1234567890' } } }
@@ -119,6 +124,18 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
 
         run_test! do |response|
           expect(JSON.parse(response.body)['name']).to eq('Nowak Tools sp. z o.o.')
+        end
+      end
+
+      response '403', 'the store does not take company registrations' do
+        let(:body) { { name: 'Nowak Tools sp. z o.o.' } }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:Authorization) { "Bearer #{jwt_token}" }
+
+        before { stub_store_preferences(store, company_registration: false) }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['error']['code']).to eq('company_registration_disabled')
         end
       end
 

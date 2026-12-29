@@ -510,6 +510,7 @@ lt:
     company_member_tree_changed: Įmonė buvo perkelta, kol buvo įrašomas šis pakeitimas. Bandykite dar kartą.
     company_registration:
       already_registered: Šioje parduotuvėje jau užregistravote įmonę
+      disabled: Ši parduotuvė nepriima įmonių registracijų
       invalid_registration: 'Registracijos atsakymuose gali būti ne daugiau kaip %{count} laukų: tekstas iki %{length} simbolių, skaičiai arba taip/ne reikšmės'
     company_role_cannot_be_deleted: Šį vaidmenį vis dar turi nariai arba kvietimai, todėl jo ištrinti negalima
     company_role_name_cannot_be_changed: negali būti keičiamas Administratoriaus ir Pirkėjo vaidmenims, kuriuos turi kiekviena įmonė

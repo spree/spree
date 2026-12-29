@@ -85,6 +85,7 @@ RSpec.describe 'Store API rate limits by buyer IP', type: :request do
     end
 
     it 'limits company registration per buyer, and caps it across every buyer address' do
+      stub_store_preferences(store, company_registration: true)
       headers = { 'X-Spree-Api-Key' => key.token, 'X-Spree-Buyer-IP' => '203.0.113.7', 'Authorization' => "Bearer #{jwt_token}" }
       register = lambda do |buyer_ip|
         post '/api/v3/store/companies', params: { name: '' }, headers: headers.merge('X-Spree-Buyer-IP' => buyer_ip), as: :json

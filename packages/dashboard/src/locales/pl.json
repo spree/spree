@@ -2859,6 +2859,10 @@
             "types_and_values": "Typy opcji i wartości"
           }
         },
+        "company_registration": {
+          "label": "Rejestracja firm",
+          "help": "Pozwala zalogowanym klientom zarejestrować firmę w Twoim sklepie. Nadal możesz samodzielnie dodawać firmy, a firmy mogą nadal zapraszać osoby."
+        },
         "auto_approve_companies": {
           "label": "Zatwierdzaj nowe firmy automatycznie",
           "help": "Gdy włączone, firma zarejestrowana przez klienta w Twoim sklepie jest od razu aktywna. Gdy wyłączone, czeka na Twoje zatwierdzenie."
