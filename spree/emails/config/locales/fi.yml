@@ -1,6 +1,19 @@
 ---
 fi:
   spree:
+    company_mailer:
+      approved_email:
+        action: Aloita ostokset
+        heading: Yrityksesi on hyväksytty
+        instructions: "%{company} voi nyt tilata kaupasta %{store}. Kirjaudu sisään, niin näet hintasi ja voit tehdä tilauksen."
+        subject: "%{company} on hyväksytty kaupassa %{store}"
+      store_owner_notification_email:
+        action: Tarkista yritys
+        answers: Rekisteröinnin vastaukset
+        heading: Uusi yritys tarkistettavana
+        instructions: "%{company} rekisteröityi kauppaan %{store} ja odottaa hyväksyntääsi."
+        registered_by: Rekisteröijä
+        subject: 'Uusi yritys tarkistettavana: %{company}'
     customer_mailer:
       password_reset_email:
         action: Nollaa salasana

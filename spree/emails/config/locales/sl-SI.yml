@@ -1,6 +1,19 @@
 ---
 sl-SI:
   spree:
+    company_mailer:
+      approved_email:
+        action: Začnite nakupovati
+        heading: Vaše podjetje je odobreno
+        instructions: "%{company} lahko zdaj naroča v trgovini %{store}. Prijavite se, da vidite svoje cene in oddate naročilo."
+        subject: "%{company} je odobreno v trgovini %{store}"
+      store_owner_notification_email:
+        action: Preglej podjetje
+        answers: Odgovori ob registraciji
+        heading: Novo podjetje za pregled
+        instructions: "%{company} se je registriralo v trgovini %{store} in čaka na vašo odobritev."
+        registered_by: Registriral(a)
+        subject: 'Novo podjetje za pregled: %{company}'
     customer_mailer:
       password_reset_email:
         action: Ponastavi geslo

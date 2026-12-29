@@ -1,6 +1,19 @@
 ---
 pt:
   spree:
+    company_mailer:
+      approved_email:
+        action: Começar a comprar
+        heading: A sua empresa foi aprovada
+        instructions: "%{company} já pode encomendar em %{store}. Inicie sessão para ver os seus preços e fazer uma encomenda."
+        subject: "%{company} foi aprovada em %{store}"
+      store_owner_notification_email:
+        action: Analisar empresa
+        answers: Respostas do registo
+        heading: Nova empresa para analisar
+        instructions: "%{company} registou-se em %{store} e aguarda a sua aprovação."
+        registered_by: Registada por
+        subject: 'Nova empresa para analisar: %{company}'
     customer_mailer:
       password_reset_email:
         action: Repor palavra-passe

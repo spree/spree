@@ -99,8 +99,8 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
         the Admin role. Send values for the company fields the store defined in
         `custom_fields`, and any other answers from your registration form in
         `registration`; both are stored on the company. The new
-        company is `active` and may order right away, or `pending` until staff approve
-        it when the store turned `auto_approve_companies` off. A customer can register one
+        company is `pending` until staff approve it, or `active` and may order right away
+        when the store turned `auto_approve_companies` on. A customer can register one
         company per store. Rate-limited like customer registration.
       DESC
 

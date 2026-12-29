@@ -4,9 +4,17 @@ describe Spree::CompanyEmailSubscriber do
   let(:store) { @default_store }
   let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
 
+  def call(name, record)
+    described_class.new.call(instance_double(Spree::Event, name: name, payload: { 'id' => record.prefixed_id }))
+  end
+
+  # Subscribers reload the store, so the address is stubbed on every instance.
+  def stub_notifications_email(address)
+    allow_any_instance_of(Spree::Store).to receive(:new_order_notifications_email).and_return(address)
+  end
+
   def handle(invitation)
-    event = instance_double(Spree::Event, payload: { 'id' => invitation.prefixed_id })
-    described_class.new.handle(event)
+    call('company_invitation.created', invitation)
   end
 
   it 'mails the invite when an invitation is created' do
@@ -40,5 +48,48 @@ describe Spree::CompanyEmailSubscriber do
     end
 
     expect(ActionMailer::Base.deliveries.last.to).to eq(['buyer@example.com'])
+  end
+
+  describe 'company.registered' do
+    let(:company) { Spree::Company.create!(name: 'Nowak Tools', store: store, status: 'pending') }
+
+    before { stub_notifications_email('owner@example.com') }
+
+    it 'tells the store about a company waiting for review' do
+      expect { call('company.registered', company) }.to have_enqueued_mail(Spree::CompanyMailer, :store_owner_notification_email).with(company.id)
+    end
+
+    it 'stays silent for a company approved automatically' do
+      company.update!(status: 'active')
+
+      expect { call('company.registered', company) }.not_to have_enqueued_mail(Spree::CompanyMailer)
+    end
+
+    it 'stays silent when the store has no address for notifications' do
+      stub_notifications_email('')
+
+      expect { call('company.registered', company) }.not_to have_enqueued_mail(Spree::CompanyMailer)
+    end
+  end
+
+  describe 'company.approved' do
+    let(:founder) { create_customer(email: 'founder@example.com') }
+
+    it 'stays silent for a company staff created' do
+      expect { call('company.approved', company) }.not_to have_enqueued_mail(Spree::CompanyMailer)
+    end
+
+    it 'mails the store on registration and the customer on approval', events: true do
+      stub_notifications_email('owner@example.com')
+
+      perform_enqueued_jobs do
+        registered = Spree::Companies::Register.call(store: store, customer: founder, name: 'Nowak Tools').value
+        expect(ActionMailer::Base.deliveries.last.to).to eq(['owner@example.com'])
+
+        Spree::Companies::Approve.call(company: registered)
+      end
+
+      expect(ActionMailer::Base.deliveries.last.to).to eq(['founder@example.com'])
+    end
   end
 end

@@ -1,6 +1,19 @@
 ---
 fa:
   spree:
+    company_mailer:
+      approved_email:
+        action: شروع خرید
+        heading: شرکت شما تأیید شد
+        instructions: "%{company} اکنون می‌تواند از %{store} سفارش دهد. برای دیدن قیمت‌های خود و ثبت سفارش وارد شوید."
+        subject: "%{company} در %{store} تأیید شد"
+      store_owner_notification_email:
+        action: بررسی شرکت
+        answers: پاسخ‌های ثبت‌نام
+        heading: شرکت جدید برای بررسی
+        instructions: "%{company} در %{store} ثبت‌نام کرده و منتظر تأیید شماست."
+        registered_by: ثبت‌شده توسط
+        subject: 'شرکت جدید برای بررسی: %{company}'
     customer_mailer:
       password_reset_email:
         action: بازنشانی گذرواژه

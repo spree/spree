@@ -2616,7 +2616,7 @@
           "label": "Nom de la boutique"
         },
         "new_order_notifications_email": {
-          "help": "Destinataire des notifications « nouvelle commande passée ». Laissez vide pour désactiver.",
+          "help": "Destinataire des notifications « nouvelle commande passée » et des avis de nouvelles entreprises en attente de votre approbation. Laissez vide pour désactiver.",
           "label": "Notifications de nouvelles commandes",
           "placeholder": "ops@votreboutique.com"
         },
@@ -2843,7 +2843,7 @@
         },
         "auto_approve_companies": {
           "label": "Approuver automatiquement les nouvelles entreprises",
-          "help": "Une entreprise enregistrée par un client sur votre boutique est active immédiatement. Désactivez cette option pour approuver chacune vous-même."
+          "help": "Si cette option est activée, une entreprise enregistrée par un client sur votre boutique est active immédiatement. Sinon, elle attend votre approbation."
         }
       },
       "store_credit": {
@@ -7656,6 +7656,7 @@
         "customer_mailer_data_export_email": "Export des données personnelles prêt",
         "customer_mailer_data_request_confirmation_email": "Confirmation de demande de données",
         "newsletter_mailer_email_confirmation": "Confirmation de la newsletter",
+        "company_mailer_approved_email": "Entreprise approuvée",
         "company_mailer_invitation_email": "Invitation d'entreprise",
         "spree_base_mailer": "Mise en page des e-mails",
         "shared_line_item": "Article",
@@ -7761,7 +7762,7 @@
         "expires_at": "Quand le lien cesse de fonctionner.",
         "confirmation_url": "Le lien qui confirme l'abonnement ou la demande de données.",
         "kind": "Si la demande de données porte sur une copie (access) ou sur l'effacement (erasure).",
-        "company": "L'entreprise à laquelle le client est invité.",
+        "company": "L'entreprise concernée par l'e-mail.",
         "accept_url": "Le lien qui accepte l'invitation.",
         "store": "Votre boutique : nom, liens, logo et image de marque.",
         "locale": "La langue dans laquelle l'e-mail est envoyé.",

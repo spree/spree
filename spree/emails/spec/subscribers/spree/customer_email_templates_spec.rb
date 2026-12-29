@@ -186,7 +186,13 @@ RSpec.describe 'Customer email templates taken over by an integration' do
             email: "colleague#{SecureRandom.hex(3)}@example.com",
             company: Spree::Company.create!(name: "Acme Corp #{SecureRandom.hex(3)}", store: store)
           )
-          Spree::CompanyEmailSubscriber.new.handle(event('id' => invitation.prefixed_id))
+          Spree::CompanyEmailSubscriber.new.send(:send_invitation_email, event('id' => invitation.prefixed_id))
+        }
+      },
+      'spree/company_mailer/approved_email' => {
+        'company.approved' => lambda {
+          company = Spree::Company.create!(name: 'Acme Trading', store: store, registered_by: spree_customers(:jane))
+          Spree::CompanyEmailSubscriber.new.send(:send_approved_email, event('id' => company.prefixed_id))
         }
       }
     }

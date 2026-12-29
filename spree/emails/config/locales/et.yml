@@ -1,6 +1,19 @@
 ---
 et:
   spree:
+    company_mailer:
+      approved_email:
+        action: Alusta ostlemist
+        heading: Teie ettevõte on kinnitatud
+        instructions: "%{company} saab nüüd poes %{store} tellida. Logige sisse, et näha oma hindu ja esitada tellimus."
+        subject: "%{company} on poes %{store} kinnitatud"
+      store_owner_notification_email:
+        action: Vaata ettevõte üle
+        answers: Registreerimisel antud vastused
+        heading: Uus ettevõte ülevaatamiseks
+        instructions: "%{company} registreerus poes %{store} ja ootab teie kinnitust."
+        registered_by: Registreerija
+        subject: 'Uus ettevõte ülevaatamiseks: %{company}'
     customer_mailer:
       password_reset_email:
         action: Lähtesta parool

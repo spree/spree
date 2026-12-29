@@ -1,3 +1,17 @@
+## 2026-12-29: A registered company waits for approval by default, and Spree emails both sides
+
+**Context:** The entry "Company status and basic approval are open source" of the same day left `auto_approve_companies` on by default and sent no mail. Any signed-in customer could register a company and see prices on a `company_required` channel until the merchant found the setting. A merchant who turned it off learned of a waiting company only by looking at the list, and the buyer never heard they were approved.
+
+**Decision:** `auto_approve_companies` is off by default, so a company registered on the storefront starts as `pending`. Companies staff create stay `active`. `spree_emails` sends two emails. The store's `new_order_notifications_email` hears about a company to review, with who registered it and their answers. The customer in `registered_by` hears that it is approved, under the `sends_customer_email?` rule.
+
+**Why:** Showing prices to a business nobody checked is the mistake a merchant cannot take back; a company that waits is one click away. Waiting works only if both sides are told.
+
+**Rejected:** A separate address for company notifications, a second setting for what one inbox does today. Adding the previous status to `company.approved` to word a return differently: "can now order" is true for a first approval and for a company brought back.
+
+**Consequences:** Supersedes the default and "Core sends no mail on a status change" in that entry. The setting is unreleased, so no upgrade step is needed. A company approved under a parent that cannot trade sends no email, then or when the parent is approved. Denying, suspending or closing a company still sends nothing.
+
+**Plans amended:** `6.2-b2b-company-self-registration.md`.
+
 ## 2026-12-29: Accepting a company invitation is a full registration, and a dead link says why
 
 **Context:** `POST /store/company_invitations/:token/accept` registered a person with less than `POST /store/customers`: it skipped the store's required customer fields without a word, recorded no consent and returned no session. The account was committed before the membership, so a refusal in between left an account that had joined nothing. An expired, withdrawn or used token read as an unknown one. The storefront worked around this with two requests.

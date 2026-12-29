@@ -1,6 +1,19 @@
 ---
 zh-CN:
   spree:
+    company_mailer:
+      approved_email:
+        action: 开始购物
+        heading: 您的公司已获批准
+        instructions: "%{company} 现在可以在 %{store} 下单。登录即可查看您的价格并下单。"
+        subject: "%{company} 已在 %{store} 获批准"
+      store_owner_notification_email:
+        action: 审核公司
+        answers: 注册时的回答
+        heading: 有新公司待审核
+        instructions: "%{company} 已在 %{store} 注册，正在等待您的批准。"
+        registered_by: 注册人
+        subject: 有新公司待审核：%{company}
     customer_mailer:
       password_reset_email:
         action: 重置密码

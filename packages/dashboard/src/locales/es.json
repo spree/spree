@@ -2559,7 +2559,7 @@
           "label": "Nombre de la tienda"
         },
         "new_order_notifications_email": {
-          "help": "Destinatario de las notificaciones de «nuevo pedido». Dejalo en blanco para deshabilitarlas.",
+          "help": "Destinatario de las notificaciones de «nuevo pedido» y de los avisos de empresas nuevas que esperan tu aprobación. Dejalo en blanco para deshabilitarlas.",
           "label": "Notificaciones de pedidos nuevos",
           "placeholder": "ops@tutienda.com"
         },
@@ -2786,7 +2786,7 @@
         },
         "auto_approve_companies": {
           "label": "Aprobar empresas nuevas automáticamente",
-          "help": "Una empresa que un cliente registra en tu tienda queda activa de inmediato. Desactivalo para aprobar cada una vos mismo."
+          "help": "Si está activado, una empresa que un cliente registra en tu tienda queda activa de inmediato. Si está desactivado, espera a que la apruebes."
         }
       },
       "store_credit": {
@@ -7656,6 +7656,7 @@
         "customer_mailer_data_export_email": "Exportación de datos personales lista",
         "customer_mailer_data_request_confirmation_email": "Confirmación de solicitud de datos",
         "newsletter_mailer_email_confirmation": "Confirmación del boletín",
+        "company_mailer_approved_email": "Empresa aprobada",
         "company_mailer_invitation_email": "Invitación de empresa",
         "spree_base_mailer": "Diseño del correo",
         "shared_line_item": "Artículo",
@@ -7761,7 +7762,7 @@
         "expires_at": "Cuándo deja de funcionar el enlace.",
         "confirmation_url": "El enlace que confirma la suscripción o la solicitud de datos.",
         "kind": "Si la solicitud de datos pide una copia (access) o la eliminación (erasure).",
-        "company": "La empresa a la que se invita al cliente.",
+        "company": "La empresa de la que trata el correo.",
         "accept_url": "El enlace que acepta la invitación.",
         "store": "Tu tienda: nombre, enlaces, logotipo y marca.",
         "locale": "El idioma en que se envía el correo.",

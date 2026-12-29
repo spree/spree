@@ -1,6 +1,19 @@
 ---
 de-CH:
   spree:
+    company_mailer:
+      approved_email:
+        action: Jetzt einkaufen
+        heading: Ihr Unternehmen ist freigegeben
+        instructions: "%{company} kann jetzt bei %{store} bestellen. Melden Sie sich an, um Ihre Preise zu sehen und zu bestellen."
+        subject: "%{company} ist bei %{store} freigegeben"
+      store_owner_notification_email:
+        action: Unternehmen prüfen
+        answers: Angaben zur Registrierung
+        heading: Neues Unternehmen zur Prüfung
+        instructions: "%{company} hat sich bei %{store} registriert und wartet auf Ihre Freigabe."
+        registered_by: Registriert von
+        subject: 'Neues Unternehmen zur Prüfung: %{company}'
     newsletter_mailer:
       email_confirmation:
         ignore_disclaimer: Falls Sie dies nicht angefordert haben, ignorieren Sie diese E-Mail bitte.

@@ -1,6 +1,19 @@
 ---
 vi:
   spree:
+    company_mailer:
+      approved_email:
+        action: Bắt đầu mua sắm
+        heading: Công ty của bạn đã được phê duyệt
+        instructions: "%{company} hiện có thể đặt hàng tại %{store}. Hãy đăng nhập để xem giá của bạn và đặt hàng."
+        subject: "%{company} đã được phê duyệt tại %{store}"
+      store_owner_notification_email:
+        action: Xem xét công ty
+        answers: Câu trả lời khi đăng ký
+        heading: Công ty mới cần xem xét
+        instructions: "%{company} đã đăng ký tại %{store} và đang chờ bạn phê duyệt."
+        registered_by: Người đăng ký
+        subject: 'Công ty mới cần xem xét: %{company}'
     customer_mailer:
       password_reset_email:
         action: Đặt lại mật khẩu

@@ -1,6 +1,19 @@
 ---
 ja:
   spree:
+    company_mailer:
+      approved_email:
+        action: 買い物を始める
+        heading: 会社が承認されました
+        instructions: "%{company}は%{store}で注文できるようになりました。ログインすると、価格の確認と注文ができます。"
+        subject: "%{company}が%{store}で承認されました"
+      store_owner_notification_email:
+        action: 会社を確認
+        answers: 登録時の回答
+        heading: 新しい会社の確認
+        instructions: "%{company}が%{store}に登録し、承認を待っています。"
+        registered_by: 登録者
+        subject: 新しい会社の確認：%{company}
     customer_mailer:
       password_reset_email:
         action: パスワードをリセット

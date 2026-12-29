@@ -1,6 +1,19 @@
 ---
 bg:
   spree:
+    company_mailer:
+      approved_email:
+        action: Започнете да пазарувате
+        heading: Вашата фирма е одобрена
+        instructions: "%{company} вече може да поръчва в %{store}. Влезте, за да видите цените си и да направите поръчка."
+        subject: "%{company} е одобрена в %{store}"
+      store_owner_notification_email:
+        action: Преглед на фирмата
+        answers: Отговори при регистрацията
+        heading: Нова фирма за преглед
+        instructions: "%{company} се регистрира в %{store} и чака вашето одобрение."
+        registered_by: Регистрирана от
+        subject: 'Нова фирма за преглед: %{company}'
     customer_mailer:
       password_reset_email:
         action: Нулиране на паролата

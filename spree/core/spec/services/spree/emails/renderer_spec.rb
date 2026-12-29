@@ -102,6 +102,12 @@ describe Spree::Emails::Renderer do
       expect(render(section('{{ html | raw }}'), { html: '<strong>bold</strong>' }).html).to include('<strong>bold</strong>')
     end
 
+    it 'drops control characters MJML refuses, so pasted text never stops the email' do
+      email = render(section('{{ name }}'), { name: "Ann\u0001\u001B \u{1F600}" })
+
+      expect(email.html).to include("Ann \u{1F600}")
+    end
+
     it 'keeps the subject as plain text' do
       expect(render(section('x'), { name: 'Tom & Jerry' }, subject: 'Hello {{ name }}').subject).to eq('Hello Tom & Jerry')
     end

@@ -8,7 +8,7 @@ Spree handles two categories of emails:
 
 | Category | Sent by | Examples |
 |----------|---------|----------|
-| **Customer-facing** | Spree by default; optionally your storefront (via webhooks) | Order confirmation, shipping notification, password reset |
+| **Customer-facing** | Spree by default; optionally your storefront (via webhooks) | Order confirmation, shipping notification, company approval, password reset |
 | **System/admin** | Spree | Staff invitation, report ready, export complete |
 
 ## Customer-Facing Emails
@@ -77,6 +77,8 @@ System emails are internal notifications sent to **store staff**, not customers.
 |-------|------|
 | Staff invitation | Admin invites a new team member |
 | Invitation accepted | Invited user accepts |
+| New order | A customer places an order, sent to the store's new order notifications address |
+| Company to review | A customer registers a company that waits for approval, sent to the same address |
 | Report ready | Background report generation completes |
 | Export complete | Data export finishes |
 | Webhook endpoint disabled | Endpoint auto-disabled after repeated failures |

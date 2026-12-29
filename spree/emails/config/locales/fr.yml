@@ -1,6 +1,19 @@
 ---
 fr:
   spree:
+    company_mailer:
+      approved_email:
+        action: Commencer mes achats
+        heading: Votre entreprise est approuvée
+        instructions: "%{company} peut maintenant commander sur %{store}. Connectez-vous pour voir vos prix et passer commande."
+        subject: "%{company} est approuvée sur %{store}"
+      store_owner_notification_email:
+        action: Examiner l'entreprise
+        answers: Réponses à l'inscription
+        heading: Nouvelle entreprise à examiner
+        instructions: "%{company} s'est inscrite sur %{store} et attend votre approbation."
+        registered_by: Inscrite par
+        subject: 'Nouvelle entreprise à examiner : %{company}'
     customer_mailer:
       password_reset_email:
         action: Réinitialiser le mot de passe

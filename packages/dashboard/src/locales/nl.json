@@ -2616,7 +2616,7 @@
           "label": "Winkelnaam"
         },
         "new_order_notifications_email": {
-          "help": "Ontvanger van meldingen \"nieuwe bestelling geplaatst\". Laat leeg om uit te schakelen.",
+          "help": "Ontvanger van meldingen \"nieuwe bestelling geplaatst\" en van meldingen dat een nieuw bedrijf op je goedkeuring wacht. Laat leeg om uit te schakelen.",
           "label": "Meldingen nieuwe bestellingen",
           "placeholder": "ops@yourstore.com"
         },
@@ -2843,7 +2843,7 @@
         },
         "auto_approve_companies": {
           "label": "Nieuwe bedrijven automatisch goedkeuren",
-          "help": "Een bedrijf dat een klant in je winkel registreert, is direct actief. Zet dit uit om elk bedrijf zelf goed te keuren."
+          "help": "Als dit aan staat, is een bedrijf dat een klant in je winkel registreert direct actief. Als dit uit staat, wacht het op je goedkeuring."
         }
       },
       "store_credit": {
@@ -7653,6 +7653,7 @@
         "customer_mailer_data_export_email": "Export van persoonsgegevens klaar",
         "customer_mailer_data_request_confirmation_email": "Bevestiging van gegevensverzoek",
         "newsletter_mailer_email_confirmation": "Nieuwsbriefbevestiging",
+        "company_mailer_approved_email": "Bedrijf goedgekeurd",
         "company_mailer_invitation_email": "Bedrijfsuitnodiging",
         "spree_base_mailer": "E-maillay-out",
         "shared_line_item": "Artikel",
@@ -7758,7 +7759,7 @@
         "expires_at": "Wanneer de link niet meer werkt.",
         "confirmation_url": "De link die het abonnement of het gegevensverzoek bevestigt.",
         "kind": "Of het gegevensverzoek om een kopie (access) of om verwijdering (erasure) vraagt.",
-        "company": "Het bedrijf waarvoor de klant wordt uitgenodigd.",
+        "company": "Het bedrijf waar de e-mail over gaat.",
         "accept_url": "De link waarmee de uitnodiging wordt geaccepteerd.",
         "store": "Je winkel: naam, links, logo en huisstijl.",
         "locale": "De taal waarin de e-mail wordt verzonden.",

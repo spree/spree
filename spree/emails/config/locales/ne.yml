@@ -1,6 +1,19 @@
 ---
 ne:
   spree:
+    company_mailer:
+      approved_email:
+        action: किनमेल सुरु गर्नुहोस्
+        heading: तपाईंको कम्पनी स्वीकृत भयो
+        instructions: "%{company} ले अब %{store} मा अर्डर गर्न सक्छ। आफ्नो मूल्य हेर्न र अर्डर गर्न साइन इन गर्नुहोस्।"
+        subject: "%{company} %{store} मा स्वीकृत भयो"
+      store_owner_notification_email:
+        action: कम्पनी समीक्षा गर्नुहोस्
+        answers: दर्ताका जवाफहरू
+        heading: समीक्षाका लागि नयाँ कम्पनी
+        instructions: "%{company} ले %{store} मा दर्ता गरेको छ र तपाईंको स्वीकृतिको प्रतीक्षामा छ।"
+        registered_by: दर्ता गर्ने
+        subject: 'समीक्षाका लागि नयाँ कम्पनी: %{company}'
     customer_mailer:
       password_reset_email:
         action: पासवर्ड रिसेट गर्नुहोस्

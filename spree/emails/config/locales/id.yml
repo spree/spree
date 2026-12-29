@@ -1,6 +1,19 @@
 ---
 id:
   spree:
+    company_mailer:
+      approved_email:
+        action: Mulai belanja
+        heading: Perusahaan Anda telah disetujui
+        instructions: "%{company} kini dapat memesan di %{store}. Masuk untuk melihat harga Anda dan membuat pesanan."
+        subject: "%{company} telah disetujui di %{store}"
+      store_owner_notification_email:
+        action: Tinjau perusahaan
+        answers: Jawaban pendaftaran
+        heading: Perusahaan baru untuk ditinjau
+        instructions: "%{company} mendaftar di %{store} dan menunggu persetujuan Anda."
+        registered_by: Didaftarkan oleh
+        subject: 'Perusahaan baru untuk ditinjau: %{company}'
     customer_mailer:
       password_reset_email:
         action: Atur Ulang Kata Sandi

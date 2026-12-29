@@ -1,6 +1,19 @@
 ---
 da:
   spree:
+    company_mailer:
+      approved_email:
+        action: Begynd at handle
+        heading: Din virksomhed er godkendt
+        instructions: "%{company} kan nu bestille hos %{store}. Log ind for at se dine priser og afgive en ordre."
+        subject: "%{company} er godkendt hos %{store}"
+      store_owner_notification_email:
+        action: Gennemgå virksomheden
+        answers: Svar fra registreringen
+        heading: Ny virksomhed til gennemgang
+        instructions: "%{company} har registreret sig hos %{store} og venter på din godkendelse."
+        registered_by: Registreret af
+        subject: 'Ny virksomhed til gennemgang: %{company}'
     customer_mailer:
       password_reset_email:
         action: Nulstil adgangskode

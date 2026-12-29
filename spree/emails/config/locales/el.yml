@@ -1,6 +1,19 @@
 ---
 el:
   spree:
+    company_mailer:
+      approved_email:
+        action: Ξεκινήστε τις αγορές
+        heading: Η εταιρεία σας εγκρίθηκε
+        instructions: Η εταιρεία %{company} μπορεί πλέον να παραγγέλνει από το %{store}. Συνδεθείτε για να δείτε τις τιμές σας και να κάνετε παραγγελία.
+        subject: Η εταιρεία %{company} εγκρίθηκε στο %{store}
+      store_owner_notification_email:
+        action: Έλεγχος εταιρείας
+        answers: Απαντήσεις εγγραφής
+        heading: Νέα εταιρεία για έλεγχο
+        instructions: Η εταιρεία %{company} εγγράφηκε στο %{store} και περιμένει την έγκρισή σας.
+        registered_by: Εγγράφηκε από
+        subject: 'Νέα εταιρεία για έλεγχο: %{company}'
     customer_mailer:
       password_reset_email:
         action: Επαναφορά κωδικού πρόσβασης

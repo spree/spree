@@ -1,6 +1,19 @@
 ---
 ku:
   spree:
+    company_mailer:
+      approved_email:
+        action: Dest bi kirînê bike
+        heading: Şirketa te hat pejirandin
+        instructions: "%{company} êdî dikare li %{store} siparîş bide. Têkeve da ku bihayên xwe bibînî û siparîş bidî."
+        subject: "%{company} li %{store} hat pejirandin"
+      store_owner_notification_email:
+        action: Şirketê binirxîne
+        answers: Bersivên qeydkirinê
+        heading: Şirketa nû ji bo nirxandinê
+        instructions: "%{company} li %{store} hat qeydkirin û li benda pejirandina te ye."
+        registered_by: Ji aliyê kê ve hat qeydkirin
+        subject: 'Şirketa nû ji bo nirxandinê: %{company}'
     customer_mailer:
       password_reset_email:
         action: Şîfreyê Nû Bike

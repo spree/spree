@@ -2616,7 +2616,7 @@
           "label": "ストア名"
         },
         "new_order_notifications_email": {
-          "help": "「新しい注文」の通知の送り先です。空欄なら通知しません。",
+          "help": "「新しい注文」の通知と、承認待ちの新しい会社の通知の送り先です。空欄なら通知しません。",
           "label": "新しい注文の通知",
           "placeholder": "ops@yourstore.com"
         },
@@ -2843,7 +2843,7 @@
         },
         "auto_approve_companies": {
           "label": "新しい会社を自動で承認",
-          "help": "顧客がストアで登録した会社はすぐに有効になります。自分で1社ずつ承認する場合はオフにしてください。"
+          "help": "オンにすると、顧客がストアで登録した会社はすぐに有効になります。オフの場合は、承認されるまで保留になります。"
         }
       },
       "store_credit": {
@@ -7652,6 +7652,7 @@
         "customer_mailer_data_export_email": "個人データのエクスポートの準備完了",
         "customer_mailer_data_request_confirmation_email": "データの請求の確認",
         "newsletter_mailer_email_confirmation": "ニュースレターの確認",
+        "company_mailer_approved_email": "会社の承認",
         "company_mailer_invitation_email": "会社への招待",
         "spree_base_mailer": "メールのレイアウト",
         "shared_line_item": "品目",
@@ -7757,7 +7758,7 @@
         "expires_at": "リンクが使えなくなる日時です。",
         "confirmation_url": "購読またはデータの請求を確認するリンクです。",
         "kind": "データの請求がコピー（access）か削除（erasure）かです。",
-        "company": "顧客が招待された会社です。",
+        "company": "このメールの対象の会社です。",
         "accept_url": "招待を受け入れるリンクです。",
         "store": "あなたのストア: 名前・リンク・ロゴ・ブランドです。",
         "locale": "メールを送る言語です。",

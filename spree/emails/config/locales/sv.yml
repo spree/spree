@@ -2,6 +2,11 @@
 sv:
   spree:
     company_mailer:
+      approved_email:
+        action: Börja handla
+        heading: Ditt företag är godkänt
+        instructions: "%{company} kan nu beställa hos %{store}. Logga in för att se dina priser och lägga en beställning."
+        subject: "%{company} är godkänt hos %{store}"
       invitation_email:
         action: Acceptera inbjudan
         expiry_notice: Den här inbjudningslänken går ut om 30 dagar.
@@ -10,6 +15,13 @@ sv:
         instructions: Du har bjudits in att gå med i %{company} på %{store}. Acceptera inbjudan för att börja göra inköp åt företaget.
         subject: inbjudan att gå med i %{company}
         title: Gå med i %{company}
+      store_owner_notification_email:
+        action: Granska företaget
+        answers: Svar från registreringen
+        heading: Nytt företag att granska
+        instructions: "%{company} har registrerat sig hos %{store} och väntar på ditt godkännande."
+        registered_by: Registrerat av
+        subject: 'Nytt företag att granska: %{company}'
     customer_mailer:
       data_export_email:
         action: Ladda ner dina uppgifter

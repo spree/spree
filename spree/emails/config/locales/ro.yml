@@ -1,6 +1,19 @@
 ---
 ro:
   spree:
+    company_mailer:
+      approved_email:
+        action: Începeți cumpărăturile
+        heading: Compania dvs. a fost aprobată
+        instructions: "%{company} poate comanda acum pe %{store}. Autentificați-vă pentru a vedea prețurile și a plasa o comandă."
+        subject: "%{company} a fost aprobată pe %{store}"
+      store_owner_notification_email:
+        action: Verificați compania
+        answers: Răspunsuri la înregistrare
+        heading: Companie nouă de verificat
+        instructions: "%{company} s-a înregistrat pe %{store} și așteaptă aprobarea dvs."
+        registered_by: Înregistrată de
+        subject: 'Companie nouă de verificat: %{company}'
     customer_mailer:
       password_reset_email:
         action: Resetează parola

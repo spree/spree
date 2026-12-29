@@ -42,7 +42,7 @@ function storeToFormValues(store: Store): StorefrontSettingsFormValues {
   return {
     storefront_access:
       (store.storefront_access as (typeof STOREFRONT_ACCESSES)[number]) ?? 'public',
-    auto_approve_companies: store.auto_approve_companies ?? true,
+    auto_approve_companies: store.auto_approve_companies ?? false,
     guest_checkout: store.guest_checkout ?? true,
     always_include_confirm_step: store.always_include_confirm_step ?? false,
     company_field_enabled: store.company_field_enabled ?? false,

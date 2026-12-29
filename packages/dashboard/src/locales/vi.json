@@ -2616,7 +2616,7 @@
           "label": "Tên cửa hàng"
         },
         "new_order_notifications_email": {
-          "help": "Người nhận thông báo \"đặt hàng mới\". Để trống để vô hiệu hóa.",
+          "help": "Người nhận thông báo \"đặt hàng mới\" và thông báo có công ty mới đang chờ bạn phê duyệt. Để trống để vô hiệu hóa.",
           "label": "Thông báo đơn hàng mới",
           "placeholder": "ops@yourstore.com"
         },
@@ -2843,7 +2843,7 @@
         },
         "auto_approve_companies": {
           "label": "Tự động phê duyệt công ty mới",
-          "help": "Công ty do khách hàng đăng ký trên cửa hàng của bạn sẽ hoạt động ngay. Tắt tùy chọn này để tự phê duyệt từng công ty."
+          "help": "Khi bật, công ty do khách hàng đăng ký trên cửa hàng của bạn sẽ hoạt động ngay. Khi tắt, công ty sẽ chờ bạn phê duyệt."
         }
       },
       "store_credit": {
@@ -7653,6 +7653,7 @@
         "customer_mailer_data_export_email": "Xuất dữ liệu cá nhân đã sẵn sàng",
         "customer_mailer_data_request_confirmation_email": "Xác nhận yêu cầu dữ liệu",
         "newsletter_mailer_email_confirmation": "Xác nhận bản tin",
+        "company_mailer_approved_email": "Công ty được phê duyệt",
         "company_mailer_invitation_email": "Lời mời của công ty",
         "spree_base_mailer": "Bố cục email",
         "shared_line_item": "Mục",
@@ -7758,7 +7759,7 @@
         "expires_at": "Khi liên kết ngừng hoạt động.",
         "confirmation_url": "Liên kết xác nhận đăng ký hoặc yêu cầu dữ liệu.",
         "kind": "Yêu cầu dữ liệu có yêu cầu sao chép (truy cập) hay xóa (xóa) hay không.",
-        "company": "Công ty mà khách hàng được mời đến.",
+        "company": "Công ty mà email nói đến.",
         "accept_url": "Liên kết chấp nhận lời mời.",
         "store": "Cửa hàng của bạn: tên, liên kết, logo và nhãn hiệu.",
         "locale": "Ngôn ngữ mà email được gửi.",

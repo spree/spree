@@ -1,6 +1,19 @@
 ---
 ar:
   spree:
+    company_mailer:
+      approved_email:
+        action: ابدأ التسوق
+        heading: تمت الموافقة على شركتك
+        instructions: يمكن لشركة %{company} الآن الطلب من %{store}. سجّل الدخول للاطلاع على أسعارك وتقديم طلب.
+        subject: تمت الموافقة على %{company} في %{store}
+      store_owner_notification_email:
+        action: مراجعة الشركة
+        answers: إجابات التسجيل
+        heading: شركة جديدة للمراجعة
+        instructions: سجّلت شركة %{company} في %{store} وهي في انتظار موافقتك.
+        registered_by: سجّلها
+        subject: 'شركة جديدة للمراجعة: %{company}'
     customer_mailer:
       password_reset_email:
         action: إعادة تعيين كلمة المرور

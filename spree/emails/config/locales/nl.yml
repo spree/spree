@@ -2,6 +2,11 @@
 nl:
   spree:
     company_mailer:
+      approved_email:
+        action: Begin met winkelen
+        heading: Je bedrijf is goedgekeurd
+        instructions: "%{company} kan nu bestellen bij %{store}. Log in om je prijzen te bekijken en een bestelling te plaatsen."
+        subject: "%{company} is goedgekeurd bij %{store}"
       invitation_email:
         action: Uitnodiging accepteren
         expiry_notice: Deze uitnodigingslink verloopt over 30 dagen.
@@ -10,6 +15,13 @@ nl:
         instructions: Je bent uitgenodigd om lid te worden van %{company} op %{store}. Accepteer de uitnodiging om namens het bedrijf te gaan inkopen.
         subject: uitnodiging om lid te worden van %{company}
         title: Word lid van %{company}
+      store_owner_notification_email:
+        action: Bedrijf beoordelen
+        answers: Antwoorden bij registratie
+        heading: Nieuw bedrijf ter beoordeling
+        instructions: "%{company} heeft zich geregistreerd bij %{store} en wacht op je goedkeuring."
+        registered_by: Geregistreerd door
+        subject: 'Nieuw bedrijf ter beoordeling: %{company}'
     customer_mailer:
       data_export_email:
         action: Je gegevens downloaden

@@ -40,8 +40,8 @@ export type StoreUpdateParams = {
   /** The store-wide default for guest checkout. Channels fall back to it. */
   guest_checkout?: boolean
   /**
-   * Whether a company a customer registers is active right away. When false it stays `pending`,
-   * with no prices or orders of its own, until staff approve it.
+   * Whether a company a customer registers is active right away. When false, the default, it stays
+   * `pending`, with no prices or orders of its own, until staff approve it.
    */
   auto_approve_companies?: boolean
   /** Always show a confirmation step in checkout, even when no payment method requires one. */

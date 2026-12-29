@@ -38,8 +38,8 @@ module Spree
             body.attribute :guest_checkout, :boolean,
               description: 'The store-wide default for guest checkout. Channels fall back to it.'
             body.attribute :auto_approve_companies, :boolean,
-                           description: 'Whether a company a customer registers is active right away. When false it stays `pending`, ' \
-                                        'with no prices or orders of its own, until staff approve it.'
+                           description: 'Whether a company a customer registers is active right away. When false, the default, it stays ' \
+                                        '`pending`, with no prices or orders of its own, until staff approve it.'
             body.attribute :always_include_confirm_step, :boolean,
               description: 'Always show a confirmation step in checkout, even when no payment method requires one.'
             body.attribute :company_field_enabled, :boolean, description: 'Shows a company field on address forms.'

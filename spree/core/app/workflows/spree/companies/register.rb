@@ -3,15 +3,15 @@ module Spree
     # Founds a company from the storefront
     # (docs/plans/6.2-b2b-company-self-registration.md): a signed-in customer
     # creates a root company and becomes its first member, holding its Admin
-    # role. The company is active at once, or waits as +pending+ for staff when
-    # the store turned +auto_approve_companies+ off.
+    # role. The company waits as +pending+ for staff, or is active at once when
+    # the store turned +auto_approve_companies+ on.
     #
     # The `validate` hook is the screening point (domain rules, fraud
     # checks); it fires only here — joining an existing company through
     # {Spree::CompanyInvitations::Accept} is not founding one. Values for the
     # company fields the merchant defined are written with the company;
     # free-form answers land in `metadata['registration']`. Core
-    # publishes `company.registered` and sends no mail.
+    # publishes `company.registered`; the mail about it is a subscriber's.
     class Register < Spree::Workflow
       hooks :validate, :after_register
 

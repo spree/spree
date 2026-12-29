@@ -412,15 +412,21 @@ test.describe('companies', () => {
     await expect(certificates.getByText(renamed).first()).toBeVisible({ timeout: 15_000 })
   })
 
-  test('approves a company that is waiting, and denies another', async ({ page }) => {
+  test('approves a company a customer registered, and denies another', async ({ page }) => {
     test.setTimeout(120_000)
     const stamp = Date.now()
     const { approved, denied } = JSON.parse(
       runRailsBootstrap(
         `
         store = Spree::Store.default
-        create = ->(name) { Spree::Company.create!(store: store, name: name, status: 'pending').prefixed_id }
-        puts({ approved: create.call('E2E Waiting ${stamp}'), denied: create.call('E2E Unwanted ${stamp}') }.to_json)
+        register = lambda do |name, email|
+          customer = store.customers.create!(email: email, password: 'password123', password_confirmation: 'password123')
+          Spree::Companies::Register.call(store: store, customer: customer, name: name).value.prefixed_id
+        end
+        puts({
+          approved: register.call('E2E Waiting ${stamp}', 'waiting-${stamp}@example.com'),
+          denied: register.call('E2E Unwanted ${stamp}', 'unwanted-${stamp}@example.com')
+        }.to_json)
       `,
         {
           ...process.env,

@@ -2634,7 +2634,7 @@
           "label": "Nazwa sklepu"
         },
         "new_order_notifications_email": {
-          "help": "Odbiorca powiadomień „złożono nowe zamówienie”. Pozostaw puste, aby wyłączyć.",
+          "help": "Odbiorca powiadomień „złożono nowe zamówienie” oraz powiadomień o nowych firmach czekających na Twoje zatwierdzenie. Pozostaw puste, aby wyłączyć.",
           "label": "Powiadomienia o nowych zamówieniach",
           "placeholder": "ops@twojsklep.com"
         },
@@ -2861,7 +2861,7 @@
         },
         "auto_approve_companies": {
           "label": "Zatwierdzaj nowe firmy automatycznie",
-          "help": "Firma zarejestrowana przez klienta w Twoim sklepie jest od razu aktywna. Wyłącz, aby zatwierdzać każdą samodzielnie."
+          "help": "Gdy włączone, firma zarejestrowana przez klienta w Twoim sklepie jest od razu aktywna. Gdy wyłączone, czeka na Twoje zatwierdzenie."
         }
       },
       "store_credit": {
@@ -7724,6 +7724,7 @@
         "customer_mailer_data_export_email": "Eksport danych osobowych gotowy",
         "customer_mailer_data_request_confirmation_email": "Potwierdzenie wniosku o dane",
         "newsletter_mailer_email_confirmation": "Potwierdzenie newslettera",
+        "company_mailer_approved_email": "Firma zatwierdzona",
         "company_mailer_invitation_email": "Zaproszenie do firmy",
         "spree_base_mailer": "Układ e-maili",
         "shared_line_item": "Produkt",
@@ -7829,7 +7830,7 @@
         "expires_at": "Kiedy link przestaje działać.",
         "confirmation_url": "Link potwierdzający subskrypcję lub wniosek o dane.",
         "kind": "Czy wniosek o dane dotyczy kopii (access), czy usunięcia (erasure).",
-        "company": "Firma, do której zaproszono klienta.",
+        "company": "Firma, której dotyczy e-mail.",
         "accept_url": "Link przyjmujący zaproszenie.",
         "store": "Twój sklep: nazwa, linki, logo i wygląd marki.",
         "locale": "Język, w którym wysyłany jest e-mail.",
