@@ -112,6 +112,10 @@
     "payload": "Company"
   },
   {
+    "name": "company.registered",
+    "payload": "Company"
+  },
+  {
     "name": "company.updated",
     "payload": "Company"
   },

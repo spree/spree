@@ -728,6 +728,15 @@
     ]
   },
   {
+    "name": "PricingAccess",
+    "constant": "PRICING_ACCESSES",
+    "closed": false,
+    "values": [
+      "login_required",
+      "company_required"
+    ]
+  },
+  {
     "name": "ProductMarketAvailability",
     "constant": "PRODUCT_MARKET_AVAILABILITIES",
     "closed": true,
@@ -1012,7 +1021,8 @@
     "values": [
       "public",
       "prices_hidden",
-      "login_required"
+      "login_required",
+      "company_required"
     ]
   },
   {
