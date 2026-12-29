@@ -638,10 +638,25 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
         parameter name: :fields, in: :query, type: :string, required: false,
                   description: 'Comma-separated list of fields to include (e.g., number,total). id is always included.'
 
+        response '200', 'order group found', document: false do
+          let(:id) do
+            Spree::OrderGroup.create!(
+              store: store, cart: Spree::Cart.create!(store: store, customer: colleague, currency: 'USD'),
+              customer: colleague, currency: 'USD', email: colleague.email
+            ).tap { |group| order.update_columns(order_group_id: group.id) }.prefixed_id
+          end
+
+          schema oneOf: [{ '$ref' => '#/components/schemas/Order' }, { '$ref' => '#/components/schemas/OrderGroup' }]
+
+          run_test! do |response|
+            expect(JSON.parse(response.body)['orders'].pluck('id')).to eq([order.prefixed_id])
+          end
+        end
+
         response '200', 'order found' do
           let(:id) { order_id }
 
-          schema '$ref' => '#/components/schemas/Order'
+          schema oneOf: [{ '$ref' => '#/components/schemas/Order' }, { '$ref' => '#/components/schemas/OrderGroup' }]
 
           run_test! do |response|
             expect(JSON.parse(response.body)).to include('buyer' => { 'id' => colleague.prefixed_id, 'full_name' => 'Jane Doe' })
@@ -768,7 +783,8 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       issuer = Spree::BusinessEntity.create!(store: store, name: 'Acme Trading GmbH')
       Spree::Invoice.create!(
         order: order, store: store, issuer: issuer, kind: 'invoice', source: 'uploaded', number: 'INV-2026-0001',
-        issued_on: Date.current, currency: 'USD', total: 100, net_total: 81.30, tax_total: 18.70, file: pdf('INV-2026-0001.pdf')
+        issued_on: Date.current, currency: 'USD', total: 100, net_total: BigDecimal('81.30'),
+        tax_total: BigDecimal('18.70'), file: pdf('INV-2026-0001.pdf')
       )
     end
 

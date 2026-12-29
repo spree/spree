@@ -27,7 +27,8 @@ RSpec.describe 'Company order files', type: :controller do
   def create_invoice(order, number)
     Spree::Invoice.create!(
       order: order, store: store, issuer: issuer, kind: 'invoice', source: 'uploaded', number: number,
-      issued_on: Date.current, currency: 'USD', total: 100, net_total: 81.30, tax_total: 18.70, file: pdf("#{number}.pdf")
+      issued_on: Date.current, currency: 'USD', total: 100,
+      net_total: BigDecimal('81.30'), tax_total: BigDecimal('18.70'), file: pdf("#{number}.pdf")
     )
   end
 

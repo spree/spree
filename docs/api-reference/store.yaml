@@ -7990,7 +7990,9 @@ paths:
                   supported_locales:
                   - en
               schema:
-                "$ref": "#/components/schemas/Order"
+                oneOf:
+                - "$ref": "#/components/schemas/Order"
+                - "$ref": "#/components/schemas/OrderGroup"
         '404':
           description: order not placed for the company
           content:
@@ -14946,7 +14948,9 @@ paths:
                   supported_locales:
                   - en
               schema:
-                "$ref": "#/components/schemas/Order"
+                oneOf:
+                - "$ref": "#/components/schemas/Order"
+                - "$ref": "#/components/schemas/OrderGroup"
         '404':
           description: incomplete order not accessible
           content:
