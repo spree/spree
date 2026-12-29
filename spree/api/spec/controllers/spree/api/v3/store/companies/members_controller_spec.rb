@@ -24,6 +24,19 @@ RSpec.describe Spree::Api::V3::Store::Companies::MembersController, type: :contr
       expect(member['role']).to include('name' => 'admin')
     end
 
+    it 'names each member, without repeating a query' do
+      [%w[Ada Buyer], [nil, nil]].each_with_index do |(first_name, last_name), index|
+        colleague = create_customer(email: "colleague#{index}@example.com", first_name: first_name, last_name: last_name)
+        Spree::CompanyMembership.create!(company: company, customer: colleague)
+      end
+
+      get :index, params: { company_id: company.prefixed_id }, as: :json
+
+      expect(json_response['data'].pluck('email', 'full_name')).to contain_exactly(
+        [user.email, user.full_name], ['colleague0@example.com', 'Ada Buyer'], ['colleague1@example.com', nil]
+      )
+    end
+
     it '404s a node without standing' do
       other = Spree::Company.create!(name: 'Acme Corp 2', store: store)
 

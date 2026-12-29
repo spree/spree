@@ -44,6 +44,23 @@ RSpec.describe 'Orders API', type: :request, swagger_doc: 'api-reference/store.y
       parameter name: :fields, in: :query, type: :string, required: false,
                 description: 'Comma-separated list of fields to include (e.g., total,amount_due,item_count). id is always included.'
 
+      response '200', 'order group found', document: false do
+        let(:'x-spree-api-key') { api_key.token }
+        let(:Authorization) { "Bearer #{jwt_token}" }
+        let(:id) do
+          Spree::OrderGroup.create!(
+            store: store, cart: Spree::Cart.create!(store: store, customer: user, currency: 'USD'),
+            customer: user, currency: 'USD', email: user.email
+          ).tap { |group| placed_order.update_columns(order_group_id: group.id) }.prefixed_id
+        end
+
+        schema oneOf: [{ '$ref' => '#/components/schemas/Order' }, { '$ref' => '#/components/schemas/OrderGroup' }]
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['orders'].pluck('id')).to eq([placed_order.prefixed_id])
+        end
+      end
+
       response '200', 'order found (authenticated)' do
         let(:completed_order) { placed_order }
         let(:'x-spree-api-key') { api_key.token }
@@ -55,7 +72,7 @@ RSpec.describe 'Orders API', type: :request, swagger_doc: 'api-reference/store.y
           completed_order.reload.recalculate_totals!
         end
 
-        schema '$ref' => '#/components/schemas/Order'
+        schema oneOf: [{ '$ref' => '#/components/schemas/Order' }, { '$ref' => '#/components/schemas/OrderGroup' }]
 
         run_test! do |response|
           data = JSON.parse(response.body)
@@ -81,7 +98,7 @@ RSpec.describe 'Orders API', type: :request, swagger_doc: 'api-reference/store.y
           guest_order.reload.recalculate_totals!
         end
 
-        schema '$ref' => '#/components/schemas/Order'
+        schema oneOf: [{ '$ref' => '#/components/schemas/Order' }, { '$ref' => '#/components/schemas/OrderGroup' }]
 
         run_test! do |response|
           data = JSON.parse(response.body)

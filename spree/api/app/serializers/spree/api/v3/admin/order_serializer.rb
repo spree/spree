@@ -153,6 +153,7 @@ module Spree
           end
 
           prefixed_id_attributes :customer
+          _attributes.delete(:buyer)
 
           # Override inherited associations to use admin serializers
           # Renamed from the store's `discounts` key: on the admin surface that

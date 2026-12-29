@@ -11751,6 +11751,7 @@ paths:
                   customer_id: cust_KAVhaLQ5Q8
                   role_id: crole_gbHJdmfrXB
                   email: jane@example.com
+                  full_name: Jane Doe
                   role:
                     id: crole_gbHJdmfrXB
                     name: buyer
@@ -11832,6 +11833,7 @@ paths:
                 customer_id: cust_uEKYihh2YK
                 role_id: crole_gbHJdmfrXB
                 email: buyer@example.com
+                full_name: Jane Doe
                 role:
                   id: crole_gbHJdmfrXB
                   name: buyer
@@ -11917,6 +11919,7 @@ paths:
                 customer_id: cust_nQOxpXqfPa
                 role_id: crole_UkLWZg9DAJ
                 email: sam@example.com
+                full_name: Sam Doe
                 role:
                   id: crole_UkLWZg9DAJ
                   name: admin
@@ -77398,6 +77401,10 @@ components:
         email:
           type: string
           nullable: true
+        full_name:
+          type: string
+          nullable: true
+          description: The member's name. Null when their account has none.
         role:
           "$ref": "#/components/schemas/CompanyRole"
         company:
@@ -77414,6 +77421,7 @@ components:
       - customer_id
       - role_id
       - email
+      - full_name
       - role
       - created_at
       - updated_at

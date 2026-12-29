@@ -9,6 +9,7 @@ export const CompanyMembershipSchema = z.object({
   customer_id: z.string(),
   role_id: z.string(),
   email: z.string().nullable(),
+  full_name: z.string().nullable(),
   role: CompanyRoleSchema,
   company: CompanySchema.optional(),
 });

@@ -2838,6 +2838,95 @@ export class StoreClient {
           ...options,
           params: transformListParams({ ...params }),
         }),
+
+      /**
+       * One of the company's orders, whoever placed it. Without
+       * `read_company_orders` only the signed-in buyer's own are found. Takes
+       * the id of the order, of its cart, or of its order group.
+       *
+       * @example
+       * ```ts
+       * // Whoever placed it. Compare `order.buyer?.id` with the signed-in customer's id.
+       * const order = await client.companies.orders.get(
+       *   'comp_86Rf07xd4z',
+       *   'or_abc123',
+       *   {},
+       *   { token: '<token>' },
+       * )
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/get-a-company-purchase | API reference}
+       */
+      get: (
+        companyId: string,
+        id: string,
+        params?: { expand?: string[]; fields?: string[] },
+        options?: RequestOptions,
+      ): Promise<Order | OrderGroup> =>
+        this.request<Order | OrderGroup>('GET', `/companies/${companyId}/orders/${id}`, {
+          ...options,
+          params: getParams(params),
+        }),
+
+      /**
+       * The invoices, receipts and credit notes on one of the company's
+       * orders. Download each from its `download_url` with the signed-in
+       * buyer's credentials.
+       */
+      invoices: {
+        /**
+         * @example
+         * ```ts
+         * const { data: invoices } = await client.companies.orders.invoices.list(
+         *   'comp_86Rf07xd4z',
+         *   'or_abc123',
+         *   {},
+         *   { token: '<token>' },
+         * )
+         * ```
+         * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/list-a-company-purchases-invoices | API reference}
+         */
+        list: (
+          companyId: string,
+          orderId: string,
+          params?: ListParams<InvoiceFilters, InvoiceSort>,
+          options?: RequestOptions,
+        ): Promise<PaginatedResponse<Invoice>> =>
+          this.request<PaginatedResponse<Invoice>>(
+            'GET',
+            `/companies/${companyId}/orders/${orderId}/invoices`,
+            { ...options, params: transformListParams({ ...params }) },
+          ),
+      },
+
+      /**
+       * The documents the merchant shared on one of the company's orders. What
+       * the buyer uploaded themselves is listed only for the buyer.
+       */
+      documents: {
+        /**
+         * @example
+         * ```ts
+         * const { data: documents } = await client.companies.orders.documents.list(
+         *   'comp_86Rf07xd4z',
+         *   'or_abc123',
+         *   {},
+         *   { token: '<token>' },
+         * )
+         * ```
+         * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/list-a-company-purchases-documents | API reference}
+         */
+        list: (
+          companyId: string,
+          orderId: string,
+          params?: ListParams<OrderDocumentFilters, OrderDocumentSort>,
+          options?: RequestOptions,
+        ): Promise<PaginatedResponse<OrderDocument>> =>
+          this.request<PaginatedResponse<OrderDocument>>(
+            'GET',
+            `/companies/${companyId}/orders/${orderId}/documents`,
+            { ...options, params: transformListParams({ ...params }) },
+          ),
+      },
     },
   }
 
