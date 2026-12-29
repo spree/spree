@@ -50,6 +50,7 @@ Things to know:
 - **IDs are prefixed strings,** such as `or_UkLWZg9DAJ`, in results and in filters. An ID from an event or the API goes straight into a query.
 - **Amounts are strings.** Never turn one into a number to calculate with it.
 - **Type names follow Spree's own classes.** If your app replaces the customer or the staff class (`Spree.customer_class`, `Spree.admin_user_class`), pass it to the connection; see [Use your own customers or staff table](#use-your-own-customers-or-staff-table).
+- **Who did something needs the type stored with it.** Records from before Spree 6.0 have an ID in columns such as `created_by_id` but no type until you run `rake spree:upgrade:backfill_actor_types`, a step of the upgrade to 6.0. Until then, relations such as `createdByAdminUser` are empty for them, and the ID has no prefix.
 - **Related records come in no particular order,** even where Rails sorts them. Sort in the query: `with: { variants: { orderBy: { position: 'asc' } } }`.
 - **Statuses are typed with the ones Spree ships.** A status your app or an extension adds is returned, but its type does not name it.
 - **Times have milliseconds, the database has microseconds.** A record's `updatedAt` is therefore slightly earlier than the stored value: filtering for exactly that time finds nothing, and filtering for later times returns the same record again. A script that remembers where it stopped must accept a record twice.

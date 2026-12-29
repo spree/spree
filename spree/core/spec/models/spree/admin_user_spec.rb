@@ -281,16 +281,12 @@ describe Spree.admin_user_class, type: :model do
         legacy = Spree::Order.create!(customer: spree_customers(:jane), canceler: admin_user, email: 'jane@example.com', status: 'canceled',
                                       canceled_at: Time.current)
         Spree::Order.where(id: legacy.id).update_all(canceler_type: nil)
+        store_credits.first.update_columns(created_by_type: '')
 
         admin_user.destroy
 
         expect(legacy.reload.canceler_id).to be_nil
-      end
-
-      it 'lists a store credit the backfill has not reached yet' do
-        store_credits.first.update_columns(created_by_type: nil)
-
-        expect(admin_user.created_store_credits).to match_array(store_credits)
+        expect(store_credits.first.reload.created_by_id).to be_nil
       end
 
       # Ids are per-table, so an API key can share this user's numeric id. A

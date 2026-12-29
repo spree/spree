@@ -44,11 +44,7 @@ export const staffRelations = (tables: typeof schema) =>
       createdStoreCredits: r.many.storeCredits({
         from: r.adminUsers.id,
         to: r.storeCredits.createdById,
-        // One without a type is from before Spree recorded it, when only staff could create them.
-        where: {
-          OR: [{ createdByType: 'admin_user' }, { createdByType: { isNull: true } }],
-          ...notDeleted,
-        },
+        where: { createdByType: 'admin_user', ...notDeleted },
       }),
       exports: r.many.exports({ from: r.adminUsers.id, to: r.exports.userId }),
       invitations: r.many.invitations({

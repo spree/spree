@@ -710,16 +710,8 @@
             "equals": null
           },
           {
-            "any": [
-              {
-                "column": "created_by_type",
-                "equals": "admin_user"
-              },
-              {
-                "column": "created_by_type",
-                "equals": null
-              }
-            ]
+            "column": "created_by_type",
+            "equals": "admin_user"
           }
         ]
       },
