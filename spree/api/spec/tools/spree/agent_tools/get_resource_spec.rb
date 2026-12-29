@@ -35,6 +35,26 @@ RSpec.describe Spree::AgentTools::GetResource do
     expect(result[:record]).to include('items', 'payments')
   end
 
+  it 'expands inside an expanded association with a dotted name' do
+    result = tool.call(resource: 'orders', id: order.number, expand: ['items.variant'])
+
+    expect(result[:error]).to be_nil
+    expect(result.dig(:record, 'items').first).to include('variant')
+  end
+
+  it 'reads the list when it arrives JSON-encoded in one string' do
+    result = tool.call(resource: 'orders', id: order.number, expand: ['["items", "payments"]'])
+
+    expect(result[:record]).to include('items', 'payments')
+  end
+
+  it 'refuses a dotted name whose first association is not offered' do
+    result = tool.call(resource: 'orders', id: order.number, expand: ['line_items.variant'])
+
+    expect(result[:error]).to include('line_items.variant')
+    expect(result[:expandable]).to include('items')
+  end
+
   it 'names the expandable associations when one is unknown' do
     result = tool.call(resource: 'orders', id: order.number, expand: ['line_items'])
 

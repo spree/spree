@@ -8,14 +8,16 @@ module Spree
       description 'Fetch one record in full by its id, e.g. prod_86Rf07xd4z, or by what the ' \
                   'merchant calls it: an order\'s number, a product\'s slug, a customer\'s email. ' \
                   'A record\'s associations are left out unless asked for: name them ' \
-                  'in expand to see a product\'s variants or an order\'s items. ' \
+                  'in expand to see a product\'s variants or an order\'s items, and reach ' \
+                  'one level further with a dot, e.g. items.variant. ' \
                   'describe_resource lists which ones a resource offers.'
       permission nil
 
       param :resource, description: 'Resource key — call describe_resource for the list', required: true
       param :id, description: 'The record id as shown in search results, or its number, slug or email', required: true
       param :expand, type: :array, items: :string,
-                     description: 'Associations to include, e.g. ["variants"] on a product or ["items", "payments"] on an order'
+                     description: 'Associations to include, e.g. ["variants"] on a product or ["items", "payments"] on an order. ' \
+                                  'Name one inside another with a dot, e.g. ["items.variant"] or ["variants.prices"]'
       param :parent_id, description: PARENT_ID_DESCRIPTION
 
       def call(resource:, id:, expand: nil, parent_id: nil)
@@ -59,14 +61,18 @@ module Spree
       # An association the serializer does not offer is named back rather than
       # ignored, so a model that guessed learns the real list instead of
       # reading a record that silently lacks what it asked for.
+      #
+      # A dotted name such as `items.variant` is the API's own way to expand
+      # inside an expanded association, so it is checked by the association
+      # it starts with. Comparing the whole name refused every nested expand,
+      # and an agent that wanted an order's items with their variants retried
+      # until it was reported stuck.
       def expansions(entry, expand)
-        # Agents often send the list as one comma-separated string, which read
-        # as a single unknown name and was refused every time.
-        requested = Array(expand).flat_map { |name| name.to_s.split(',') }.map(&:strip).compact_blank
+        requested = expand_names(expand)
         return [[], nil] if requested.empty?
 
         offered = entry.expandable_associations
-        unknown = requested - offered
+        unknown = requested.reject { |name| offered.include?(name.split('.').first) }
         return [requested, nil] if unknown.empty?
 
         [nil, { error: "#{entry.key} cannot expand #{unknown.to_sentence}.",
@@ -80,6 +86,25 @@ module Spree
       end
 
       private
+
+      # Agents send the list in more shapes than the schema asks for: one
+      # comma-separated string, or the array itself JSON-encoded into a
+      # string. Each read as a single unknown name and was refused every time.
+      def expand_names(expand)
+        Array(expand).flat_map { |value| expand_values(value) }
+                     .flat_map { |name| name.to_s.split(',') }
+                     .map { |name| name.strip.delete_prefix('"').delete_suffix('"').strip.downcase }
+                     .compact_blank.uniq
+      end
+
+      def expand_values(value)
+        return [value] unless value.is_a?(String) && value.lstrip.start_with?('[')
+
+        parsed = JSON.parse(value)
+        parsed.is_a?(Array) ? parsed : [value]
+      rescue JSON::ParserError
+        [value.delete_prefix('[').delete_suffix(']')]
+      end
 
       def dispatch
         @dispatch ||= ApiDispatch.new(context)
