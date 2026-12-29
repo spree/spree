@@ -15,6 +15,12 @@ et:
         registered_by: Registreerija
         subject: 'Uus ettevõte ülevaatamiseks: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Kinnita e-posti aadress
+        expiry_notice: See link aegub %{date}.
+        ignore_notice: Kui te ettevõtet ei registreerinud, eirake seda e-kirja ja ärge nuppu vajutage.
+        instructions: Registreerisite meie poes ettevõtte. Kinnitage, et see on teie e-posti aadress, et teie ettevõte saaks tellimusi esitada.
+        subject: Kinnitage oma e-posti aadress
       password_reset_email:
         action: Lähtesta parool
         expiry_notice: See parooli lähtestamise link aegub peagi. Kui te seda ei taotlenud, ei ole midagi vaja ette võtta.

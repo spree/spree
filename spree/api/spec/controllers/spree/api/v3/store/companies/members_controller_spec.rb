@@ -114,6 +114,17 @@ RSpec.describe Spree::Api::V3::Store::Companies::MembersController, type: :contr
       expect(response).to have_http_status(:created)
     end
 
+    it 'asks a member who registered the company to confirm their email first' do
+      company.update!(registered_by: user)
+
+      expect {
+        post :create, params: { company_id: company.prefixed_id, customer_email: 'stranger@example.com' }, as: :json
+      }.not_to change(Spree::CompanyInvitation, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['code']).to eq('email_confirmation_required')
+    end
+
     context 'as a Buyer' do
       let(:role) { company.buyer_role }
 

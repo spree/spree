@@ -4,7 +4,10 @@ module Spree
       # Store API Customer Serializer
       # Customer-facing user data
       class CustomerSerializer < BaseSerializer
-        typelize email: :string, first_name: [:string, nullable: true], last_name: [:string, nullable: true],
+        typelize email: :string,
+                 email_confirmed: [:boolean, comment: 'Whether the customer proved they read mail at this address. Only a company they ' \
+                                                      'registered depends on it'],
+                 first_name: [:string, nullable: true], last_name: [:string, nullable: true],
                  full_name: :string,
                  phone: [:string, nullable: true], accepts_email_marketing: :boolean,
                  available_store_credit_total: :string,
@@ -14,6 +17,8 @@ module Spree
                  email_marketing_consent_updated_at: [:string, nullable: true]
 
         attributes :email, :first_name, :last_name, :phone, :accepts_email_marketing
+
+        attribute :email_confirmed, &:email_confirmed?
 
         # When the opt-in last moved. Customer-facing because a person asking
         # "when did I agree to this?" is exercising a right, not reading

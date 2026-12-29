@@ -434,6 +434,7 @@ ca:
       company_selection_required: Trieu per a quina empresa és aquesta comanda
       custom_field_invalid: El camp %{label} no és vàlid
       custom_field_required: El camp %{label} és obligatori
+      email_confirmation_required: Confirmeu la vostra adreça de correu electrònic per continuar
       email_required: L'adreça de correu electrònic és obligatòria
       line_items_required: Afegiu com a mínim un article a la cistella
       payment_required: Afegiu un mètode de pagament
@@ -492,6 +493,7 @@ ca:
         no_matching_market: Aquest codi de cupó no és vàlid al teu mercat.
         wrong_country: Aquest codi de cupó no és vàlid al vostre país
     email: Correu Electrònic
+    email_confirmation_required: Confirmeu la vostra adreça de correu electrònic per continuar
     error: error
     error_user_destroy_with_orders: No es pot eliminar un usuari associat a comandes
     error_user_does_not_have_any_store_credits: L'usuari no té cap crèdit de botiga disponible

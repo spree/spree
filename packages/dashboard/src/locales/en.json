@@ -578,6 +578,8 @@
       }
     },
     "companies": {
+      "approve_before_confirmation": "You can still approve it.",
+      "awaiting_email_confirmation": "This company can’t see prices or order yet, because the customer who registered it hasn’t confirmed their email address.",
       "add_cta": "Add company",
       "add_sheet_title": "New company",
       "autocomplete": {
@@ -679,7 +681,7 @@
     "company_memberships": {
       "add_cta": "Add member",
       "add_title": "Add a member",
-      "dialog_description": "Members can buy for this node and everything below it. An email without an account becomes an invitation.",
+      "dialog_description": "Members can buy for this node and everything below it. An email that belongs to no account, or that its account hasn’t confirmed, becomes an invitation. Picking a customer adds them right away.",
       "empty": "No members yet",
       "messages": {
         "added": "Member added",
@@ -2860,6 +2862,10 @@
         "auto_approve_companies": {
           "label": "Approve new companies automatically",
           "help": "When on, a company a customer registers on your storefront is active right away. When off, it waits for you to approve it."
+        },
+        "require_company_email_confirmation": {
+          "label": "Require a confirmed email for registered companies",
+          "help": "When on, a company a customer registers can see prices and order only once that customer has confirmed their email address. Spree emails them the link."
         }
       },
       "store_credit": {
@@ -7666,6 +7672,7 @@
         "return_mailer_refunded_email": "Return refunded",
         "digital_asset_mailer_files_ready_email": "Downloads ready",
         "customer_mailer_password_reset_email": "Password reset",
+        "customer_mailer_email_confirmation_email": "Confirm email address",
         "customer_mailer_data_export_email": "Personal data export ready",
         "customer_mailer_data_request_confirmation_email": "Data request confirmation",
         "newsletter_mailer_email_confirmation": "Newsletter confirmation",
@@ -7773,7 +7780,7 @@
         "reset_url": "The link to choose a new password.",
         "download_url": "The link to download the export.",
         "expires_at": "When the link stops working.",
-        "confirmation_url": "The link that confirms the subscription or data request.",
+        "confirmation_url": "The link that confirms the subscription, data request or email address.",
         "kind": "Whether the data request asks for a copy (access) or for erasure (erasure).",
         "company": "The company the email is about.",
         "accept_url": "The link that accepts the invitation.",

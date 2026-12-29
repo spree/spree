@@ -161,6 +161,7 @@ module Spree
       def anonymize_account
         customer.update_columns(
           email: anonymous_email,
+          email_confirmed_at: nil,
           first_name: REDACTED_NAME,
           last_name: REDACTED_NAME,
           phone: nil,

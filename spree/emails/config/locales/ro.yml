@@ -15,6 +15,12 @@ ro:
         registered_by: Înregistrată de
         subject: 'Companie nouă de verificat: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Confirmă adresa de e-mail
+        expiry_notice: Acest link expiră pe %{date}.
+        ignore_notice: Dacă nu ați înregistrat o companie, ignorați acest e-mail și nu apăsați butonul.
+        instructions: Ați înregistrat o companie în magazinul nostru. Confirmați că aceasta este adresa dvs. de e-mail, pentru ca firma să poată plasa comenzi.
+        subject: Confirmați-vă adresa de e-mail
       password_reset_email:
         action: Resetează parola
         expiry_notice: Acest link de resetare a parolei va expira în curând. Dacă nu ați solicitat acest lucru, nu este nevoie de nicio acțiune.

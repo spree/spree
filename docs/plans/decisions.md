@@ -1,3 +1,17 @@
+## 2026-12-29: A registered company trades only once its registrant has confirmed their email
+
+**Context:** Anyone can sign up with an address they don't own and is signed in at once. That suits consumer stores. For a registered company it means staff review an application without knowing whether the applicant owns the address, and a store with automatic approval shows them prices immediately.
+
+**Decision:** Customers record when they confirmed their current email. The activation policy holds a registered company back until its registrant has, whatever its status, and `pricing_access` answers `email_confirmation_required`. The emailed link, an accepted invitation and a password reset confirm an address. The store setting `require_company_email_confirmation`, on by default, turns the rule off. The email about a company to review waits for the confirmation. Staff who type the email of an unconfirmed account send an invitation. Ordinary signups are untouched.
+
+**Why:** Owning a mailbox is a fact about the person, so it lives on the customer, and one policy already decides whether a company may trade. Confirming comes before approval in the code a buyer sees because it is the step they can take themselves. The registrant counts only while they are a member, so someone who left cannot stop the company by changing their email.
+
+**Rejected:** Using the company status `pending`, which means waiting for staff. Confirming on a `GET`, because mail scanners open links. Signing the person in on confirmation, because someone else may have created the account. Marking existing customers as confirmed, which nobody has proved. Emailing a new address by itself after a change, which would let an account send mail to strangers.
+
+**Consequences:** Password reset tokens now carry the address, so links sent before the upgrade stop working. An existing customer added by typed email gets an invitation until they have confirmed. An approval given before the confirmation sends the buyer no email. A company registered while the setting was on, and never confirmed, sends staff no email after it is turned off; it is in the list as pending.
+
+**Plans amended:** `6.2-b2b-company-self-registration.md`.
+
 ## 2026-12-29: Customers can register a company only where the merchant turned it on
 
 **Context:** `POST /store/companies` let any signed-in customer register a company, and no setting turned it off. Most Spree stores sell to consumers. The storefront is getting a "Register your company" prompt, which must not appear in those stores.

@@ -120,6 +120,24 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
       expect(json_response['data'].first['pricing_access']).to eq('approval_pending')
     end
 
+    it 'asks the customer who registered the company to confirm their email, whatever the page size' do
+      company = Spree::Company.create!(name: 'Acme Corp 25', store: store, registered_by: user)
+      Spree::CompanyMembership.create!(company: company, customer: user)
+      request.headers['Authorization'] = "Bearer #{jwt_token}"
+      queries = 0
+      counter = ->(*, payload) { queries += 1 if payload[:sql].include?('spree_company_memberships') }
+
+      ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { get :index, params: { limit: 1 } }
+      for_one_product = queries
+      queries = 0
+      create_product(name: 'Product 25', store: store)
+      ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { get :index }
+
+      expect(json_response['data'].size).to be > 1
+      expect(json_response['data'].pluck('price', 'pricing_access').uniq).to eq([[nil, 'email_confirmation_required']])
+      expect(queries).to eq(for_one_product)
+    end
+
     it 'keeps prices null while the company is not policy-active' do
       company = Spree::Company.create!(name: 'Acme Corp 22', store: store)
       Spree::CompanyMembership.create!(company: company, customer: user)

@@ -195,6 +195,8 @@ module Spree
         # customers
         customer_create_workflow: 'Spree::Customers::Create',
         customer_anonymize_workflow: 'Spree::Customers::Anonymize',
+        customer_confirm_email_workflow: 'Spree::Customers::ConfirmEmail',
+        customer_request_email_confirmation_workflow: 'Spree::Customers::RequestEmailConfirmation',
         customer_data_export_service: 'Spree::Customers::DataExport',
 
         # products — every server-side write path runs through these, so a

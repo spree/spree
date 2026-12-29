@@ -464,6 +464,7 @@ km:
       company_selection_required: ជ្រើសរើសក្រុមហ៊ុនសម្រាប់ការបញ្ជាទិញនេះ
       custom_field_invalid: "%{label}មិនត្រឹមត្រូវ"
       custom_field_required: តម្រូវឱ្យមាន%{label}
+      email_confirmation_required: សូមបញ្ជាក់អាសយដ្ឋានអ៊ីមែលរបស់អ្នកដើម្បីបន្ត
       email_required: តម្រូវឱ្យមានអាសយដ្ឋានអ៊ីមែល
       line_items_required: បន្ថែមទំនិញយ៉ាងហោចណាស់មួយទៅរទេះរបស់អ្នក
       payment_required: បន្ថែមវិធីបង់ប្រាក់
@@ -534,6 +535,7 @@ km:
         no_matching_market: កូដប័ណ្ណបញ្ចុះតម្លៃនេះមិនអាចប្រើបាននៅក្នុងទីផ្សាររបស់អ្នកទេ។
         wrong_country: កូដគូប៉ុងនេះមិនមានសិទ្ធិនៅក្នុងប្រទេសរបស់អ្នកទេ
     email: អ៊ីម៉ែល
+    email_confirmation_required: សូមបញ្ជាក់អាសយដ្ឋានអ៊ីមែលរបស់អ្នកដើម្បីបន្ត
     error: កំហុស
     error_user_destroy_with_orders: មិនអាចលុបអ្នកប្រើដែលភ្ជាប់ជាមួយការបញ្ជាទិញបានទេ
     error_user_does_not_have_any_store_credits: អ្នកប្រើមិនមានឥណទានហាងណាមួយដែលអាចប្រើបានទេ

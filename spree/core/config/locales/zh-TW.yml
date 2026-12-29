@@ -500,6 +500,7 @@ zh-TW:
       company_selection_required: 請選擇此訂單所屬的公司
       custom_field_invalid: "%{label}無效"
       custom_field_required: "%{label}為必填"
+      email_confirmation_required: 請確認您的電子郵件地址以繼續
       email_required: 電子郵件地址為必填
       line_items_required: 請至少在購物車中加入一項商品
       payment_required: 請新增付款方式
@@ -585,6 +586,7 @@ zh-TW:
         only_excluded_products: 此優惠券代碼不適用於您購物車中的商品。
         wrong_country: 此優惠代碼在您的國家不適用
     email: Email
+    email_confirmation_required: 請確認您的電子郵件地址以繼續
     error: 錯誤
     error_user_destroy_with_orders: 已經有訂單的客戶無法被刪除
     error_user_does_not_have_any_store_credits: 使用者沒有任何可用的商店點數

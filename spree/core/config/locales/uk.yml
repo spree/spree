@@ -502,6 +502,7 @@ uk:
       company_selection_required: Виберіть, для якої компанії це замовлення
       custom_field_invalid: Поле «%{label}» заповнено неправильно
       custom_field_required: Поле «%{label}» є обов'язковим
+      email_confirmation_required: Підтвердьте свою адресу електронної пошти, щоб продовжити
       email_required: Потрібна адреса електронної пошти
       line_items_required: Додайте принаймні один товар до кошика
       payment_required: Додайте спосіб оплати
@@ -587,6 +588,7 @@ uk:
         only_excluded_products: Цей код купона не поширюється на товари у вашому кошику.
         wrong_country: Цей промокод недоступний у вашій країні
     email: Електронна пошта
+    email_confirmation_required: Підтвердьте свою адресу електронної пошти, щоб продовжити
     error: помилка
     error_user_destroy_with_orders: Користувач, пов'язаний з замовленнями, не може бути видалений
     error_user_does_not_have_any_store_credits: Користувач не має доступних магазинних кредитів

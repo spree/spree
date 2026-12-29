@@ -15,6 +15,12 @@ fi:
         registered_by: Rekisteröijä
         subject: 'Uusi yritys tarkistettavana: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Vahvista sähköpostiosoite
+        expiry_notice: Tämä linkki vanhenee %{date}.
+        ignore_notice: Jos et rekisteröinyt yritystä, jätä tämä sähköposti huomiotta äläkä paina painiketta.
+        instructions: Rekisteröit yrityksen kaupassamme. Vahvista, että tämä on sähköpostiosoitteesi, jotta yrityksesi voi tehdä tilauksia.
+        subject: Vahvista sähköpostiosoitteesi
       password_reset_email:
         action: Nollaa salasana
         expiry_notice: Tämä salasanan nollauslinkki vanhenee pian. Jos et pyytänyt tätä, mitään ei tarvitse tehdä.

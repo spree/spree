@@ -454,6 +454,7 @@ th:
       company_selection_required: เลือกว่าคำสั่งซื้อนี้เป็นของบริษัทใด
       custom_field_invalid: "%{label}ไม่ถูกต้อง"
       custom_field_required: จำเป็นต้องระบุ%{label}
+      email_confirmation_required: ยืนยันที่อยู่อีเมลของคุณเพื่อดำเนินการต่อ
       email_required: จำเป็นต้องระบุที่อยู่อีเมล
       line_items_required: เพิ่มสินค้าอย่างน้อยหนึ่งรายการลงในตะกร้าของคุณ
       payment_required: เพิ่มวิธีการชำระเงิน
@@ -524,6 +525,7 @@ th:
         no_matching_market: รหัสคูปองนี้ใช้ไม่ได้ในตลาดของคุณ
         wrong_country: รหัสคูปองนี้ไม่สามารถใช้ได้ในประเทศของคุณ
     email: อีเมล
+    email_confirmation_required: ยืนยันที่อยู่อีเมลของคุณเพื่อดำเนินการต่อ
     error: ข้อผิดพลาด
     error_user_destroy_with_orders: ไม่สามารถลบผู้ใช้ที่เกี่ยวข้องกับคำสั่งซื้อได้
     error_user_does_not_have_any_store_credits: ผู้ใช้ไม่มีเครดิตร้านค้าที่สามารถใช้ได้

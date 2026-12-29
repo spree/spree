@@ -111,6 +111,9 @@ Spree::Core::Engine.add_routes do
         # Password Resets (top-level, no auth required)
         resources :password_resets, only: [:create, :update], controller: 'customer/password_resets'
 
+        # Email Confirmations (top-level, no auth required)
+        resources :email_confirmations, only: [:create, :update], controller: 'customer/email_confirmations'
+
         # Customers
         resources :customers, only: [:create]
 

@@ -452,7 +452,12 @@ export const PRICE_LIST_STATUSES = ['draft', 'active', 'inactive', 'scheduled'] 
 export type PriceListStatus = (typeof PRICE_LIST_STATUSES)[number] | (string & {})
 
 /** The built-in values of `PricingAccess`. Extensions may add more. */
-export const PRICING_ACCESSES = ['login_required', 'company_required', 'approval_pending'] as const
+export const PRICING_ACCESSES = [
+  'login_required',
+  'company_required',
+  'email_confirmation_required',
+  'approval_pending',
+] as const
 export type PricingAccess = (typeof PRICING_ACCESSES)[number] | (string & {})
 
 /** Every value of `ProductMarketAvailability`. */

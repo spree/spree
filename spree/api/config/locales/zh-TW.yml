@@ -7,6 +7,8 @@ zh-TW:
       cannot_delete: "%{model} 無法刪除"
       cannot_modify_seller_import: 此匯入屬於賣家，可在此檢視，但只有該賣家能重試或刪除它。
       current_password_invalid: 目前的密碼無效或未提供
+      email_confirmation_requested: 如果此地址仍需確認，我們已寄出一封包含連結的電子郵件。
+      email_confirmation_token_invalid: 此確認連結無效或已過期。
       errors:
         api_version_removed: API %{version} 已在 Spree 6 中移除。請使用 API v3：店面與應用程式使用 Store API（/api/v3/store），後台使用 Admin API（/api/v3/admin）。詳見 https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2
         channel_inactive: 此 API 金鑰所綁定的通路未啟用。

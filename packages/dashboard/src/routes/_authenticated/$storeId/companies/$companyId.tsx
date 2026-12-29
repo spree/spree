@@ -253,6 +253,17 @@ function CompanyBody({ company }: { company: Company }) {
       }
       main={
         <>
+          {company.awaiting_email_confirmation && (
+            <Alert variant="warning">
+              <CircleAlertIcon />
+              <AlertDescription>
+                {t('admin.companies.awaiting_email_confirmation')}
+                {canEdit &&
+                  status === 'pending' &&
+                  ` ${t('admin.companies.approve_before_confirmation')}`}
+              </AlertDescription>
+            </Alert>
+          )}
           <SubUnitsCard company={company} canEdit={canEdit} />
           <MembersCard company={company} canEdit={canEdit} />
           {!isDivision && <TaxExemptionCertificatesCard companyId={company.id} canEdit={canEdit} />}

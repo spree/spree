@@ -459,6 +459,7 @@ ro:
       company_selection_required: Alegeți pentru ce firmă este această comandă
       custom_field_invalid: Câmpul %{label} nu este valid
       custom_field_required: Câmpul %{label} este obligatoriu
+      email_confirmation_required: Confirmați-vă adresa de e-mail pentru a continua
       email_required: Adresa de e-mail este obligatorie
       line_items_required: Adăugați cel puțin un articol în coș
       payment_required: Adăugați o metodă de plată
@@ -529,6 +530,7 @@ ro:
         no_matching_market: Acest cod de cupon nu este valabil pe piața dumneavoastră.
         wrong_country: Acest cod cupon nu este eligibil în țara dvs.
     email: Email
+    email_confirmation_required: Confirmați-vă adresa de e-mail pentru a continua
     error: eroare
     error_user_destroy_with_orders: Utilizatorul asociat cu comenzi nu poate fi șters
     error_user_does_not_have_any_store_credits: Utilizatorul nu are credite de magazin disponibile

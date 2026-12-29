@@ -459,6 +459,7 @@ ja:
       company_selection_required: この注文の対象となる会社を選択してください
       custom_field_invalid: "%{label}が無効です"
       custom_field_required: "%{label}は必須です"
+      email_confirmation_required: 続けるにはメールアドレスを確認してください
       email_required: メールアドレスは必須です
       line_items_required: カートに少なくとも1つの商品を追加してください
       payment_required: 支払い方法を追加してください
@@ -519,6 +520,7 @@ ja:
         no_matching_market: このクーポンコードはお客様のマーケットではご利用いただけません。
         wrong_country: このクーポンコードはお住まいの国ではご利用いただけません
     email: Eメール
+    email_confirmation_required: 続けるにはメールアドレスを確認してください
     error: エラー
     error_user_destroy_with_orders: 注文に関連付けられたユーザーは削除できません
     error_user_does_not_have_any_store_credits: ユーザーには利用可能なストアクレジットがありません

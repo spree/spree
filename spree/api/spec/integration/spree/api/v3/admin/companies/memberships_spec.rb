@@ -46,9 +46,10 @@ RSpec.describe 'Admin Company Memberships API', type: :request, swagger_doc: 'ap
       security [api_key: [], bearer_auth: []]
       description <<~DESC
         Adds a person to the node, either an existing customer by `customer_id` or anyone by
-        `customer_email`. A customer, or an email matching one, becomes a membership immediately
-        (a `cmem_…` id); an unknown email becomes an invitation (a `cinv_…` id) and the invite
-        email goes out. Pass `role_id` to choose the company role; without it the member is a Buyer.
+        `customer_email`. A picked customer, or one who has confirmed that email, becomes a
+        membership immediately (a `cmem_…` id). Any other email, even one with an account, becomes
+        an invitation (a `cinv_…` id) and the invite email goes out. Pass `role_id` to choose the
+        company role; without it the member is a Buyer.
       DESC
       admin_scope :write, :customers
 
@@ -67,7 +68,7 @@ RSpec.describe 'Admin Company Memberships API', type: :request, swagger_doc: 'ap
       end
 
       response '201', 'member added' do
-        let!(:customer) { create_customer(email: 'buyer@example.com') }
+        let!(:customer) { create_customer(email: 'buyer@example.com', email_confirmed_at: Time.current) }
         let(:body) { { customer_email: 'buyer@example.com' } }
 
         run_test! do |response|

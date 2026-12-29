@@ -33,6 +33,58 @@ RSpec.describe Spree::Companies::ActivationPolicy, type: :model do
 
       expect(policy.active?(root)).to be(true)
     end
+
+    context 'when a customer registered the company' do
+      before do
+        root.update!(registered_by: customer)
+        Spree::CompanyMembership.create!(company: root, customer: customer, role: root.admin_role)
+      end
+
+      it 'holds the company and its divisions back until they confirm their email' do
+        expect(policy.active?(root)).to be(false)
+        expect(policy.active?(division)).to be(false)
+
+        customer.update!(email_confirmed_at: Time.current)
+
+        expect(policy.active?(Spree::Company.find(root.id))).to be(true)
+        expect(policy.active?(Spree::Company.find(division.id))).to be(true)
+      end
+
+      it 'stops the company again when they change their email' do
+        customer.update!(email_confirmed_at: Time.current)
+        customer.update!(email: 'changed@example.com')
+
+        expect(policy.active?(root)).to be(false)
+      end
+
+      it 'keeps trading when they only change the capitals of their email' do
+        customer.update!(email_confirmed_at: Time.current)
+        customer.update!(email: customer.email.upcase)
+
+        expect(policy.active?(root)).to be(true)
+      end
+
+      it 'leaves their membership alone when the company gets another registrant' do
+        membership = root.memberships.find_by!(customer: customer)
+        company = Spree::Company.find(root.id)
+        policy.active?(company)
+        company.update!(registered_by: create_customer(email: 'successor@example.com'))
+
+        expect(membership.reload.customer).to eq(customer)
+      end
+
+      it 'does not depend on a registrant who left the company' do
+        root.memberships.destroy_all
+
+        expect(policy.active?(Spree::Company.find(root.id))).to be(true)
+      end
+
+      it 'does not ask when the store turned confirmation off' do
+        stub_store_preferences(require_company_email_confirmation: false)
+
+        expect(policy.active?(root)).to be(true)
+      end
+    end
   end
 
   describe '#pricing_access_code' do
@@ -62,6 +114,33 @@ RSpec.describe Spree::Companies::ActivationPolicy, type: :model do
       Spree::CompanyMembership.create!(company: company, customer: customer)
 
       expect(policy.pricing_access_code(user: customer, store: store)).to eq('company_required')
+    end
+
+    context 'when the customer who registered the company has not confirmed their email' do
+      let(:company) { Spree::Company.create!(name: 'Acme Corp 54', store: store, registered_by: customer) }
+
+      before { Spree::CompanyMembership.create!(company: company, customer: customer, role: company.admin_role) }
+
+      it 'asks them to confirm it, before or after staff approve the company' do
+        %w[pending active].each do |status|
+          company.update!(status: status)
+          expect(policy.pricing_access_code(user: customer, store: store)).to eq('email_confirmation_required'), status
+        end
+      end
+
+      it 'does not ask when confirming would not bring the company back' do
+        company.update!(status: 'suspended')
+
+        expect(policy.pricing_access_code(user: customer, store: store)).to eq('company_required')
+      end
+
+      # Someone else's email is not theirs to confirm.
+      it 'tells a colleague to wait' do
+        colleague = create_customer(email: 'colleague@example.com')
+        Spree::CompanyMembership.create!(company: company, customer: colleague)
+
+        expect(policy.pricing_access_code(user: colleague, store: store)).to eq('approval_pending')
+      end
     end
 
     # Left over from an installation that ran several stores.

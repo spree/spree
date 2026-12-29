@@ -4,9 +4,8 @@ module Spree
       module Admin
         module Companies
           # The people with standing over one node. Creation takes an email
-          # and does the right thing: a membership for an existing customer,
-          # an invitation otherwise — the same convergent behavior as the
-          # storefront endpoint.
+          # and does the right thing: a membership for an existing customer
+          # who has confirmed it, an invitation otherwise.
           class MembershipsController < BaseController
             # Overriding `scope` bypasses the base class's `accessible_by`, so
             # without this a role with no customer permission could still list
@@ -16,12 +15,13 @@ module Spree
             request_params :company_membership do |body|
               body.attribute :customer_id, :string,
                              example: 'cus_UkLWZg9DAJ',
-                             description: 'An existing customer, who becomes a member immediately. ' \
+                             description: 'An existing customer, who becomes a member immediately, even with an unconfirmed ' \
+                                          'email. Only send an account you trust. ' \
                                           'Send this or `customer_email`.'
               body.attribute :customer_email, :string,
                              example: 'buyer@example.com',
-                             description: 'An existing customer becomes a member immediately; an unknown ' \
-                                          'email becomes an invitation, and the response is an invitation ' \
+                             description: 'A customer who has confirmed this email becomes a member immediately; any ' \
+                                          'other email becomes an invitation, and the response is an invitation ' \
                                           'instead of a membership. Send this or `customer_id`.'
               body.attribute :role_id, :string,
                              example: 'crole_UkLWZg9DAJ',

@@ -8,6 +8,7 @@ type StorefrontSettings = {
   storefront_access: string
   company_registration: boolean
   auto_approve_companies: boolean
+  require_company_email_confirmation: boolean
   guest_checkout: boolean
   always_include_confirm_step: boolean
   company_field_enabled: boolean
@@ -30,6 +31,7 @@ test.describe('storefront & checkout settings', () => {
       const guestCheckout = page.getByRole('switch', { name: /^guest checkout/i })
       const approveCompanies = page.getByRole('switch', { name: /^approve new companies/i })
       const companyRegistration = page.getByRole('switch', { name: /^company registration/i })
+      const confirmEmail = page.getByRole('switch', { name: /^require a confirmed email/i })
       const companyField = page.getByRole('switch', { name: /^company field/i })
       const save = page.getByRole('button', { name: /^save$/i })
       await expect(access).toBeVisible({ timeout: 15_000 })
@@ -40,6 +42,7 @@ test.describe('storefront & checkout settings', () => {
       await expect(approveCompanies).toHaveCount(0)
       await companyRegistration.click()
       await approveCompanies.click()
+      await confirmEmail.click()
       await guestCheckout.click()
       await companyField.click()
       await save.click()
@@ -53,6 +56,10 @@ test.describe('storefront & checkout settings', () => {
         'aria-checked',
         String(!original.auto_approve_companies),
       )
+      await expect(confirmEmail).toHaveAttribute(
+        'aria-checked',
+        String(!original.require_company_email_confirmation),
+      )
       await expect(guestCheckout).toHaveAttribute('aria-checked', String(!original.guest_checkout))
       await expect(companyField).toHaveAttribute(
         'aria-checked',
@@ -63,6 +70,7 @@ test.describe('storefront & checkout settings', () => {
         storefront_access: original.storefront_access,
         company_registration: original.company_registration,
         auto_approve_companies: original.auto_approve_companies,
+        require_company_email_confirmation: original.require_company_email_confirmation,
         guest_checkout: original.guest_checkout,
         company_field_enabled: original.company_field_enabled,
       })

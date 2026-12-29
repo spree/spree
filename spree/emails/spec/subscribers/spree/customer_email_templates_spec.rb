@@ -25,7 +25,7 @@ RSpec.describe 'Customer email templates taken over by an integration' do
   end
 
   def event(payload, metadata = {})
-    double('Event', payload: payload, metadata: metadata)
+    double('Event', payload: payload, metadata: metadata, created_at: Time.current)
   end
 
   def completed_order
@@ -170,6 +170,14 @@ RSpec.describe 'Customer email templates taken over by an integration' do
             customer: spree_customers(:kim)
           )
           Spree::DataRequestConfirmationEmailSubscriber.new.handle(event('id' => data_request.prefixed_id, 'confirmation_token' => 'token'))
+        }
+      },
+      'spree/customer_mailer/email_confirmation_email' => {
+        'customer.email_confirmation_requested' => lambda {
+          customer = spree_customers(:kim)
+          Spree::CustomerEmailConfirmationSubscriber.new.handle(
+            event('email' => customer.email, 'store_id' => store.prefixed_id, 'confirmation_token' => 'token')
+          )
         }
       },
       'spree/newsletter_mailer/email_confirmation' => {

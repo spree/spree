@@ -463,6 +463,7 @@ ku:
       company_selection_required: Hilbijêrin ku ev ferman ji bo kîjan pargîdaniyê ye
       custom_field_invalid: "%{label} ne derbasdar e"
       custom_field_required: "%{label} pêwîst e"
+      email_confirmation_required: Ji bo berdewamkirinê navnîşana e-nameya xwe piştrast bike
       email_required: Navnîşana e-nameyê pêwîst e
       line_items_required: Herî kêm tiştek li selika xwe zêde bike
       payment_required: Rêbazek tediyeyê zêde bike
@@ -533,6 +534,7 @@ ku:
         no_matching_market: Ev koda kûponê di bazara we de ne maqbûl e.
         wrong_country: Ev koda kûponê li welatê te ne maqûl e
     email: Email
+    email_confirmation_required: Ji bo berdewamkirinê navnîşana e-nameya xwe piştrast bike
     error: error
     error_user_destroy_with_orders: Bikarhênerê ku bi siparîşan ve girêdayî ye nayê jêbirin
     error_user_does_not_have_any_store_credits: Bikarhêner tu krediya firotgeyê ya berdest nîn e

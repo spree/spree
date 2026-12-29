@@ -38,6 +38,7 @@ export { DeliveryZoneMemberSchema, type DeliveryZoneMember } from './DeliveryZon
 export { DigitalAssetSchema, type DigitalAsset } from './DigitalAsset';
 export { DigitalLinkSchema, type DigitalLink } from './DigitalLink';
 export { DiscountSchema, type Discount } from './Discount';
+export { EmailConfirmationRequestedEventSchema, type EmailConfirmationRequestedEvent } from './EmailConfirmationRequestedEvent';
 export { ExchangeSchema, type Exchange } from './Exchange';
 export { ExchangeLineItemSchema, type ExchangeLineItem } from './ExchangeLineItem';
 export { ExportSchema, type Export } from './Export';

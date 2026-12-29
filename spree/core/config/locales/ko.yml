@@ -351,6 +351,7 @@ ko:
       company_selection_required: 이 주문이 어느 회사를 위한 것인지 선택하세요
       custom_field_invalid: "%{label}이(가) 올바르지 않습니다"
       custom_field_required: "%{label}은(는) 필수입니다"
+      email_confirmation_required: 계속하려면 이메일 주소를 확인하세요
       email_required: 이메일 주소는 필수입니다
       line_items_required: 장바구니에 상품을 하나 이상 추가하세요
       payment_required: 결제 수단을 추가하세요
@@ -407,6 +408,7 @@ ko:
         no_matching_market: 이 쿠폰 코드는 고객님의 마켓에서 사용할 수 없습니다.
         wrong_country: 이 쿠폰 코드는 귀하의 국가에서 사용할 수 없습니다
     email: 이메일
+    email_confirmation_required: 계속하려면 이메일 주소를 확인하세요
     error: 에러
     error_user_destroy_with_orders: 주문이 연결된 사용자는 삭제할 수 없습니다
     error_user_does_not_have_any_store_credits: 사용자에게 사용 가능한 적립금이 없습니다

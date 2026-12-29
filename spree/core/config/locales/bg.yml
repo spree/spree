@@ -472,6 +472,7 @@ bg:
       company_selection_required: Изберете за коя компания е тази поръчка
       custom_field_invalid: Полето „%{label}“ е невалидно
       custom_field_required: Полето „%{label}“ е задължително
+      email_confirmation_required: Потвърдете имейл адреса си, за да продължите
       email_required: Имейл адресът е задължителен
       line_items_required: Добавете поне един артикул в количката си
       payment_required: Добавете начин на плащане
@@ -541,6 +542,7 @@ bg:
         no_matching_market: Този купон код не е валиден във вашия пазар.
         wrong_country: Този промокод не е валиден за вашата държава
     email: Имейл
+    email_confirmation_required: Потвърдете имейл адреса си, за да продължите
     error: грешка
     error_user_destroy_with_orders: Потребител, свързан с поръчки, не може да бъде изтрит
     error_user_does_not_have_any_store_credits: Потребителят няма налични магазинни кредити

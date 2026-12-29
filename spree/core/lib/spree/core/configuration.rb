@@ -186,6 +186,9 @@ module Spree
       preference :admin_password_reset_expires_in, :integer, default: 15, env: 'SPREE_ADMIN_PASSWORD_RESET_EXPIRES_IN' # admin password reset token expiration time in minutes
       preference :customer_password_reset_expires_in, :integer, default: 15, env: 'SPREE_CUSTOMER_PASSWORD_RESET_EXPIRES_IN' # password reset token expiration time in minutes
 
+      # email confirmation token expiration time in minutes
+      preference :customer_email_confirmation_expires_in, :integer, default: 1440, env: 'SPREE_CUSTOMER_EMAIL_CONFIRMATION_EXPIRES_IN'
+
       # account lockout
       preference :max_failed_login_attempts, :integer, default: 5, env: 'SPREE_MAX_FAILED_LOGIN_ATTEMPTS' # failed login attempts before an account is locked
       preference :lockout_duration, :integer, default: 1800, env: 'SPREE_LOCKOUT_DURATION' # lockout duration in seconds (30 minutes)

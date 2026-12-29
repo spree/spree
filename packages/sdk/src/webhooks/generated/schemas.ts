@@ -15,6 +15,7 @@ import {
   DeliverySchema,
   DigitalAssetSchema,
   DigitalLinkSchema,
+  EmailConfirmationRequestedEventSchema,
   ExchangeSchema,
   ExportSchema,
   FulfillmentSchema,
@@ -118,6 +119,8 @@ type WebhookEventName =
   | 'company_membership.updated'
   | 'customer.anonymized'
   | 'customer.email_changed'
+  | 'customer.email_confirmation_requested'
+  | 'customer.email_confirmed'
   | 'customer.password_reset'
   | 'customer.password_reset_requested'
   | 'data_request.completed'
@@ -437,6 +440,8 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'company_membership.updated': CompanyMembershipSchema,
   'customer.anonymized': CustomerSchema,
   'customer.email_changed': CustomerSchema,
+  'customer.email_confirmation_requested': EmailConfirmationRequestedEventSchema,
+  'customer.email_confirmed': CustomerSchema,
   'customer.password_reset': CustomerSchema,
   'customer.password_reset_requested': PasswordResetRequestedEventSchema,
   'data_request.completed': DataRequestEventSchema,

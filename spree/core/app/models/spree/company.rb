@@ -63,6 +63,11 @@ module Spree
     has_many :memberships, class_name: 'Spree::CompanyMembership', dependent: :destroy,
                            inverse_of: :company
     has_many :customers, through: :memberships, class_name: Spree.customer_class.to_s
+    # The membership of the customer who registered the company, while they are
+    # still a member. One of +memberships+, which removes it. Never saved from
+    # here, or giving the company another registrant would hand them this one.
+    has_one :registrant_membership, class_name: 'Spree::CompanyMembership', dependent: nil, inverse_of: false, autosave: false,
+                                    primary_key: [:id, :registered_by_id], foreign_key: [:company_id, :customer_id]
     has_many :invitations, class_name: 'Spree::CompanyInvitation', dependent: :destroy,
                            inverse_of: :company
     # Declared after memberships and invitations, which go first, and deleted
@@ -211,6 +216,19 @@ module Spree
     # @return [Spree::Company] the top of this node's tree
     def root
       self_and_ancestors.last
+    end
+
+    # Whether the company can't trade yet because the customer who registered
+    # it hasn't confirmed their email address. A registrant who has left the
+    # company no longer holds it back: whoever is in it now was added by staff
+    # or invited by someone who had confirmed.
+    #
+    # @return [Boolean]
+    def awaiting_email_confirmation?
+      return false if registered_by_id.nil? || !store.preferred_require_company_email_confirmation
+
+      registrant = registrant_membership&.customer
+      registrant.present? && !registrant.email_confirmed?
     end
 
     # @return [ActiveRecord::Relation] this node and everything below it

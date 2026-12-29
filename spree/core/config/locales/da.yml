@@ -480,6 +480,7 @@ da:
       company_selection_required: Vælg, hvilket firma ordren er til
       custom_field_invalid: "%{label} er ugyldigt"
       custom_field_required: "%{label} er påkrævet"
+      email_confirmation_required: Bekræft din e-mailadresse for at fortsætte
       email_required: E-mailadresse er påkrævet
       line_items_required: Tilføj mindst én vare til din kurv
       payment_required: Tilføj en betalingsmetode
@@ -551,6 +552,7 @@ da:
         no_matching_market: Denne rabatkode kan ikke bruges på dit marked.
         wrong_country: Denne rabatkode kan ikke bruges i dit land
     email: E-mail
+    email_confirmation_required: Bekræft din e-mailadresse for at fortsætte
     error: fejl
     error_user_destroy_with_orders: En bruger, der er knyttet til ordrer, kan ikke slettes
     error_user_does_not_have_any_store_credits: Brugeren har ingen tilgængelig butikskredit

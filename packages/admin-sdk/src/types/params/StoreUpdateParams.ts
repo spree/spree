@@ -49,6 +49,11 @@ export type StoreUpdateParams = {
    * `pending`, with no prices or orders of its own, until staff approve it.
    */
   auto_approve_companies?: boolean
+  /**
+   * Whether a company a customer registers gets prices and orders only once that customer has
+   * confirmed their email address. True by default. Applies to waiting companies at once.
+   */
+  require_company_email_confirmation?: boolean
   /** Always show a confirmation step in checkout, even when no payment method requires one. */
   always_include_confirm_step?: boolean
   /** Shows a company field on address forms. */

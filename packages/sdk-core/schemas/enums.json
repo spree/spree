@@ -746,6 +746,7 @@
     "values": [
       "login_required",
       "company_required",
+      "email_confirmation_required",
       "approval_pending"
     ]
   },

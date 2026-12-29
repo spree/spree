@@ -4,6 +4,8 @@ tr:
     api:
       cannot_delete: "%{model} silinemez"
       current_password_invalid: Mevcut parola geçersiz veya eksik
+      email_confirmation_requested: Bu adresin hâlâ onaylanması gerekiyorsa bağlantı içeren bir e-posta gönderdik.
+      email_confirmation_token_invalid: Bu onay bağlantısı geçersiz veya süresi dolmuş.
       errors:
         data_feed_busy: Şu anda çok fazla akış dosyası indiriliyor. Bir dakika sonra tekrar deneyin.
         data_feed_inactive: Bu akış kapalı. Dosyalarını oluşturmak için akışı açın.

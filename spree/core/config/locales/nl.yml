@@ -809,6 +809,7 @@ nl:
       custom_field_invalid: "%{label} is ongeldig"
       custom_field_required: "%{label} is verplicht"
       delivery_method_required: Selecteer een verzendmethode voor alle zendingen
+      email_confirmation_required: Bevestig je e-mailadres om door te gaan
       email_required: E-mailadres is verplicht
       gift_card_paid_with_balance: Een cadeaukaart kan niet worden betaald met een cadeaukaart of winkeltegoed. Verwijder de cadeaukaart of het winkeltegoed uit je winkelwagen.
       line_item_custom_field_required: "%{label} is verplicht voor %{item}"
@@ -994,6 +995,7 @@ nl:
         wrong_country: Deze couponcode is niet geldig in jouw land
         wrong_currency: Deze kortingscode geldt niet voor bestellingen in deze valuta.
     email: E-mail
+    email_confirmation_required: Bevestig je e-mailadres om door te gaan
     email_templates:
       another_admin: een andere beheerder
       no_sample_record: Er is in deze winkel nog geen %{record} om een voorbeeld van deze e-mail mee te tonen.

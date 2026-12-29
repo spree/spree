@@ -15,6 +15,12 @@ ja:
         registered_by: 登録者
         subject: 新しい会社の確認：%{company}
     customer_mailer:
+      email_confirmation_email:
+        action: メールアドレスを確認
+        expiry_notice: このリンクの有効期限は%{date}です。
+        ignore_notice: 会社を登録した覚えがない場合は、このメールを無視し、ボタンを押さないでください。
+        instructions: 当店で会社が登録されました。会社として注文できるように、これがご自身のメールアドレスであることを確認してください。
+        subject: メールアドレスを確認してください
       password_reset_email:
         action: パスワードをリセット
         expiry_notice: このパスワードリセットリンクはまもなく期限切れになります。心当たりがない場合は、何もする必要はありません。

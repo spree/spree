@@ -23,6 +23,8 @@ describe Spree::CompanyInvitations::Accept do
       expect(membership.customer.email).to eq('new@example.com')
       expect(invitation.reload).to be_accepted
       expect(invitation.customer).to eq(membership.customer)
+      # The emailed token proves they read mail there.
+      expect(membership.customer.reload).to be_email_confirmed
     end
 
     it 'tells someone who already has an account to sign in' do
@@ -91,6 +93,7 @@ describe Spree::CompanyInvitations::Accept do
       expect(result).to be_success
       expect(result.value.customer).to eq(customer)
       expect(invitation.reload.customer).to eq(customer)
+      expect(customer.reload).to be_email_confirmed
     end
 
     it 'matches the email however it was capitalised on signup' do
@@ -108,6 +111,7 @@ describe Spree::CompanyInvitations::Accept do
       expect(result).to be_failure
       expect(invitation.reload).to be_pending
       expect(company.memberships.reload).to be_empty
+      expect(spree_customers(:jane).reload).not_to be_email_confirmed
     end
 
     # Joined another way after the invitation went out.

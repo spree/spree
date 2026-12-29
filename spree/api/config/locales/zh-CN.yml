@@ -4,6 +4,8 @@ zh-CN:
     api:
       cannot_delete: "%{model} 无法删除"
       current_password_invalid: 当前密码无效或缺失
+      email_confirmation_requested: 如果此地址仍需确认，我们已发送一封包含链接的邮件。
+      email_confirmation_token_invalid: 此确认链接无效或已过期。
       errors:
         data_feed_busy: 当前正在下载的 Feed 文件过多，请一分钟后重试。
         data_feed_inactive: 此 Feed 已关闭。请开启它以生成文件。

@@ -427,6 +427,7 @@ fa:
       company_selection_required: انتخاب کنید این سفارش برای کدام شرکت است
       custom_field_invalid: "%{label} نامعتبر است"
       custom_field_required: "%{label} الزامی است"
+      email_confirmation_required: برای ادامه، آدرس ایمیل خود را تأیید کنید
       email_required: آدرس ایمیل الزامی است
       line_items_required: حداقل یک کالا به سبد خرید خود اضافه کنید
       payment_required: یک روش پرداخت اضافه کنید
@@ -503,6 +504,7 @@ fa:
         only_excluded_products: این کد تخفیف شامل محصولات سبد خرید شما نمی‌شود.
         wrong_country: این کد تخفیف در کشور شما واجد شرایط نیست
     email: ایمیل
+    email_confirmation_required: برای ادامه، آدرس ایمیل خود را تأیید کنید
     error: ایراد
     error_user_destroy_with_orders: کاربری که با سفارش‌ها مرتبط است قابل حذف نیست
     error_user_does_not_have_any_store_credits: کاربر هیچ اعتبار فروشگاهی در دسترس ندارد

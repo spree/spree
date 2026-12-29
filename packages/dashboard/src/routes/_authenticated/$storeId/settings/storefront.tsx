@@ -44,6 +44,7 @@ function storeToFormValues(store: Store): StorefrontSettingsFormValues {
       (store.storefront_access as (typeof STOREFRONT_ACCESSES)[number]) ?? 'public',
     company_registration: store.company_registration ?? false,
     auto_approve_companies: store.auto_approve_companies ?? false,
+    require_company_email_confirmation: store.require_company_email_confirmation ?? true,
     guest_checkout: store.guest_checkout ?? true,
     always_include_confirm_step: store.always_include_confirm_step ?? false,
     company_field_enabled: store.company_field_enabled ?? false,
@@ -190,6 +191,14 @@ function StorefrontSettingsForm({ store }: { store: Store }) {
                         control={form.control}
                       />
                     )}
+                    {/* Always shown: it also holds companies registered before registration was turned off. */}
+                    <SettingsSwitchField
+                      id="store-require-company-email-confirmation"
+                      label={t('admin.fields.store.require_company_email_confirmation.label')}
+                      help={t('admin.fields.store.require_company_email_confirmation.help')}
+                      name="require_company_email_confirmation"
+                      control={form.control}
+                    />
                   </SettingsFieldGroup>
                 </CardContent>
                 <StorefrontSyncCard className="border-border-subtle border-t" />

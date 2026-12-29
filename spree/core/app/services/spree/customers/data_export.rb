@@ -58,6 +58,7 @@ module Spree
         {
           id: customer.prefixed_id,
           email: customer.email,
+          email_confirmed_at: customer.email_confirmed_at&.iso8601,
           first_name: customer.first_name,
           last_name: customer.last_name,
           phone: customer.phone,

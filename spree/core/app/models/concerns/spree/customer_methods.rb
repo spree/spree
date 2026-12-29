@@ -26,20 +26,30 @@ module Spree
       include Spree::HasActivities
 
       publishes_lifecycle_events
-      publishes_events 'customer.password_reset', 'customer.anonymized', 'customer.email_changed'
+      publishes_events 'customer.password_reset', 'customer.anonymized', 'customer.email_changed', 'customer.email_confirmed'
       publishes_event 'customer.password_reset_requested',
                       serializer: 'Spree::Api::V3::PasswordResetRequestedEventSerializer', credential: 'write_customers'
+      publishes_event 'customer.email_confirmation_requested',
+                      serializer: 'Spree::Api::V3::EmailConfirmationRequestedEventSerializer', credential: 'write_customers'
       self.event_payload_expands = %w[custom_fields]
 
       # Password reset token (Rails 7.1+ signed token, no DB column needed)
-      # Token auto-invalidates when password changes (salt changes)
+      # Token auto-invalidates when password changes (salt changes), and when
+      # the email does: a reset confirms the address, so a link sent to the
+      # old one must not confirm the new one.
       # Expiration is configurable via Spree::Config.customer_password_reset_expires_in (in minutes)
       generates_token_for :password_reset, expires_in: Spree::Config.customer_password_reset_expires_in.minutes do
         # `try` rather than `&.`: a model that lacks the method/column entirely
         # must fall through rather than raise NameError. `password_salt` covers
         # has_secure_password (which derives it from password_digest);
         # `encrypted_password` covers a legacy bcrypt column on a custom model.
-        try(:password_salt)&.last(10) || try(:encrypted_password)&.last(10)
+        [try(:password_salt)&.last(10) || try(:encrypted_password)&.last(10), email_fingerprint]
+      end
+
+      # Proves that whoever holds it reads mail at the address it was sent to.
+      # Works once, and stops working when the email changes.
+      generates_token_for :email_confirmation, expires_in: Spree::Config.customer_email_confirmation_expires_in.minutes do
+        [email_fingerprint, email_confirmed?]
       end
 
       # we need to have this callback before any dependent: :destroy associations
@@ -400,6 +410,24 @@ module Spree
       end
     end
 
+    # A new address is unconfirmed until its owner confirms it. The same
+    # address in other capitals is not a new one.
+    def email=(value)
+      super
+      return unless has_attribute?(:email_confirmed_at) && will_save_change_to_email?
+
+      self.email_confirmed_at = nil unless email.to_s.casecmp(email_in_database.to_s)&.zero?
+    end
+
+    # Whether the customer has proved that they read mail at their current
+    # address. An ordinary account never has to: only companies registered on
+    # the storefront depend on it ({Spree::Company#awaiting_email_confirmation?}).
+    #
+    # @return [Boolean]
+    def email_confirmed?
+      email_confirmed_at.present?
+    end
+
     # Returns true if the user can be deleted
     # Customers can be deleted if they have no completed orders
     # @return [Boolean]
@@ -454,6 +482,12 @@ module Spree
     end
 
     private
+
+    # Names the address inside a signed token, whose contents anyone holding
+    # the link can read, without spelling it out.
+    def email_fingerprint
+      Digest::SHA256.hexdigest(email.to_s.downcase)
+    end
 
     def check_completed_orders
       raise Spree::Core::DestroyWithOrdersError if !spree_admin? && orders.complete.present?

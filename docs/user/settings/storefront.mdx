@@ -43,7 +43,9 @@ The restricted options do different things, and the difference matters:
 
 - **Prices hidden** is how most wholesale and trade stores work. A visitor can browse the range and see what you sell, but not what it costs, until you have approved their account.
 - **Login required** goes further and closes the catalogue as well. A visitor sees nothing at all until they sign in, so choose it only when the range itself is confidential.
-- **Company members only** keeps the range visible, but signing in is not enough to see prices or order: the customer has to belong to an active company. If you turn on **Company registration**, customers can register a company themselves from your storefront, and it waits for your approval. If you also turn on **Approve new companies automatically**, anyone who signs in and registers a company gets in.
+- **Company members only** keeps the range visible, but signing in is not enough to see prices or order: the customer has to belong to an active company. If you turn on **Company registration**, customers can register a company themselves from your storefront, and it waits for your approval. If you also turn on **Approve new companies automatically**, anyone who registers a company and confirms their email address gets in.
+
+**Require a confirmed email for registered companies** is on unless you turn it off. A company a customer registers then sees prices and orders only once that customer has opened the link Spree emails them and confirmed their address. Turning it off lets in the companies that are waiting for this. Turning it on again also applies to companies registered in the meantime, so any whose founder never confirmed their address stop seeing prices until they do.
 
 ## Checkout
 

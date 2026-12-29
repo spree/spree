@@ -483,6 +483,7 @@ ar:
       company_selection_required: اختر الشركة التي يخصها هذا الطلب
       custom_field_invalid: حقل %{label} غير صالح
       custom_field_required: حقل %{label} مطلوب
+      email_confirmation_required: أكّد عنوان بريدك الإلكتروني للمتابعة
       email_required: البريد الإلكتروني مطلوب
       line_items_required: أضف عنصرًا واحدًا على الأقل إلى سلتك
       payment_required: أضف طريقة دفع
@@ -567,6 +568,7 @@ ar:
         only_excluded_products: لا ينطبق رمز القسيمة هذا على المنتجات الموجودة في سلة التسوق.
         wrong_country: رمز القسيمة هذا غير صالح في بلدك
     email: البريد الإلكتروني
+    email_confirmation_required: أكّد عنوان بريدك الإلكتروني للمتابعة
     error: خطأ
     error_user_destroy_with_orders: لا يمكن حذف مستخدم مرتبط بطلبات
     error_user_does_not_have_any_store_credits: لا يملك المستخدم أي أرصدة متجر متاحة

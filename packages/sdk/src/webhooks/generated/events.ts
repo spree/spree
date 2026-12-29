@@ -14,6 +14,7 @@ import type {
   Delivery,
   DigitalAsset,
   DigitalLink,
+  EmailConfirmationRequestedEvent,
   Exchange,
   Export,
   Fulfillment,
@@ -123,6 +124,9 @@ export interface WebhookEventMap {
   'company_membership.updated': CompanyMembership
   'customer.anonymized': Customer
   'customer.email_changed': Customer
+  /** Carries a live credential: delivered only to endpoints that name this event. */
+  'customer.email_confirmation_requested': EmailConfirmationRequestedEvent
+  'customer.email_confirmed': Customer
   'customer.password_reset': Customer
   /** Carries a live credential: delivered only to endpoints that name this event. */
   'customer.password_reset_requested': PasswordResetRequestedEvent

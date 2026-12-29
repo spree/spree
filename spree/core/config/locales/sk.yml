@@ -448,6 +448,7 @@ sk:
       company_selection_required: Vyberte, pre ktorú spoločnosť je táto objednávka
       custom_field_invalid: Pole %{label} nie je platné
       custom_field_required: Pole %{label} je povinné
+      email_confirmation_required: Ak chcete pokračovať, potvrďte svoju e-mailovú adresu
       email_required: E-mailová adresa je povinná
       line_items_required: Pridajte do košíka aspoň jednu položku
       payment_required: Pridajte spôsob platby
@@ -509,6 +510,7 @@ sk:
         no_matching_market: Tento zľavový kód nie je platný vo vašom trhu.
         wrong_country: Tento zľavový kód nie je platný vo vašej krajine
     email: Email
+    email_confirmation_required: Ak chcete pokračovať, potvrďte svoju e-mailovú adresu
     error: chyba
     error_user_destroy_with_orders: Používateľa spojeného s objednávkami nie je možné odstrániť
     error_user_does_not_have_any_store_credits: Používateľ nemá k dispozícii žiadne kredity obchodu

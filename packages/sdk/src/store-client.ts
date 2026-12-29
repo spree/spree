@@ -92,6 +92,7 @@ import type {
   RefreshTokenParams,
   RegisterCompanyParams,
   RegisterParams,
+  RequestEmailConfirmationParams,
   RequestNewsletterUnsubscribeParams,
   RequestPasswordResetParams,
   ResetPasswordParams,
@@ -2583,6 +2584,51 @@ export class StoreClient {
       options?: RequestOptions,
     ): Promise<AuthTokens> =>
       this.request<AuthTokens>('PATCH', `/password_resets/${token}`, { ...options, body: params }),
+  }
+
+  // ============================================
+  // Email Confirmations
+  // ============================================
+
+  readonly emailConfirmations = {
+    /**
+     * Send the confirmation email again to a customer whose registered company
+     * waits for it (`pricing_access: 'email_confirmation_required'`).
+     * Always succeeds (202), whether or not an email was sent, so it never
+     * tells which addresses have an account.
+     *
+     * @example
+     * ```ts
+     * await client.emailConfirmations.create({
+     *   email: 'customer@example.com',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/store-api/authentication/request-an-email-confirmation | API reference}
+     */
+    create: (
+      params: RequestEmailConfirmationParams,
+      options?: RequestOptions,
+    ): Promise<{ message: string }> =>
+      this.request<{ message: string }>('POST', '/email_confirmations', {
+        ...options,
+        body: params,
+      }),
+
+    /**
+     * Confirm an email address with the token from the email. Call it when the
+     * person presses a button, never on page load: some mail scanners open
+     * links and run the page's scripts. It signs nobody in, and a token works
+     * once.
+     *
+     * @param token - Confirmation token from the email
+     * @example
+     * ```ts
+     * await client.emailConfirmations.confirm('confirmation-token-from-email')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/store-api/authentication/confirm-an-email-address | API reference}
+     */
+    confirm: (token: string, options?: RequestOptions): Promise<void> =>
+      this.request<void>('PATCH', `/email_confirmations/${encodeURIComponent(token)}`, options),
   }
 
   // ============================================

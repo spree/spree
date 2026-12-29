@@ -4,6 +4,8 @@ ar:
     api:
       cannot_delete: لا يمكن حذف %{model}
       current_password_invalid: كلمة المرور الحالية غير صحيحة أو مفقودة
+      email_confirmation_requested: إذا كان هذا العنوان لا يزال بحاجة إلى تأكيد، فقد أرسلنا رسالة إلكترونية تتضمن رابطًا.
+      email_confirmation_token_invalid: رابط التأكيد هذا غير صالح أو انتهت صلاحيته.
       errors:
         data_feed_busy: يجري تنزيل عدد كبير جدًا من ملفات الخلاصات الآن. حاول مرة أخرى بعد دقيقة.
         data_feed_inactive: هذه الخلاصة متوقفة. فعّلها لإنشاء ملفاتها.

@@ -98,6 +98,7 @@ the code runs.
 | `SPREE_MAX_FAILED_LOGIN_ATTEMPTS` | `5` | Failed sign-ins before an account is temporarily locked. |
 | `SPREE_LOCKOUT_DURATION` | `1800` | How long an account stays locked, in seconds. |
 | `SPREE_CUSTOMER_PASSWORD_RESET_EXPIRES_IN` | `15` | How long a customer's password reset link stays valid, in minutes. |
+| `SPREE_CUSTOMER_EMAIL_CONFIRMATION_EXPIRES_IN` | `1440` | How long the link that confirms a customer's email address stays valid, in minutes. |
 | `SPREE_ADMIN_PASSWORD_RESET_EXPIRES_IN` | `15` | How long a staff password reset link stays valid, in minutes. |
 
 ## Imports and events
@@ -133,6 +134,8 @@ the code runs.
 | `SPREE_RATE_LIMIT_REGISTER` | `3` | Registration attempts per IP. |
 | `SPREE_RATE_LIMIT_REFRESH` | `10` | Token refresh attempts per IP. |
 | `SPREE_RATE_LIMIT_PASSWORD_RESET` | `3` | Password reset requests per IP. |
+| `SPREE_RATE_LIMIT_EMAIL_CONFIRMATION` | `3` | Email confirmation requests per IP. |
+| `SPREE_RATE_LIMIT_EMAIL_CONFIRMATION_PER_ADDRESS` | `5` | Requests for the confirmation email per address, per hour. |
 | `SPREE_MAX_REQUEST_BODY_SIZE` | `102400` | Largest accepted request body, in bytes (100 KB). |
 
 ## Webhooks

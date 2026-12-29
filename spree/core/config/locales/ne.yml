@@ -493,6 +493,7 @@ ne:
       company_selection_required: यो अर्डर कुन कम्पनीका लागि हो छान्नुहोस्
       custom_field_invalid: "%{label} अमान्य छ"
       custom_field_required: "%{label} आवश्यक छ"
+      email_confirmation_required: जारी राख्न आफ्नो इमेल ठेगाना पुष्टि गर्नुहोस्
       email_required: इमेल ठेगाना आवश्यक छ
       line_items_required: आफ्नो कार्टमा कम्तीमा एउटा वस्तु थप्नुहोस्
       payment_required: भुक्तानी विधि थप्नुहोस्
@@ -574,6 +575,7 @@ ne:
         only_excluded_products: यो कुपन कोड तपाईंको कार्टमा भएका उत्पादनहरूमा लागू हुँदैन।
         wrong_country: यो कुपन कोड तपाईंको देशमा योग्य छैन
     email: ईमेल
+    email_confirmation_required: जारी राख्न आफ्नो इमेल ठेगाना पुष्टि गर्नुहोस्
     error: त्रुटि
     error_user_destroy_with_orders: अर्डरहरूसँग सम्बन्धित प्रयोगकर्ता मेटाउन सकिँदैन
     error_user_does_not_have_any_store_credits: प्रयोगकर्तासँग कुनै पनि स्टोर क्रेडिट उपलब्ध छैन

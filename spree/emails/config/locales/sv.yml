@@ -41,6 +41,12 @@ sv:
         expiry_notice: Den här länken går ut %{date}.
         greeting: Hej,
         ignore_notice: Om du inte har gjort den här begäran kan du ignorera det här e-postmeddelandet så händer ingenting.
+      email_confirmation_email:
+        action: Bekräfta e-postadress
+        expiry_notice: Den här länken går ut %{date}.
+        ignore_notice: Om du inte har registrerat ett företag, bortse från detta e-postmeddelande och tryck inte på knappen.
+        instructions: Du har registrerat ett företag i vår butik. Bekräfta att detta är din e-postadress så att ditt företag kan lägga beställningar.
+        subject: Bekräfta din e-postadress
       password_reset_email:
         action: Återställ lösenord
         expiry_notice: Den här länken för lösenordsåterställning går snart ut. Om du inte begärde detta behöver du inte göra något.

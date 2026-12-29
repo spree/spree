@@ -4,6 +4,8 @@ ja:
     api:
       cannot_delete: "%{model}を削除できません"
       current_password_invalid: 現在のパスワードが無効か、入力されていません
+      email_confirmation_requested: このアドレスの確認がまだ必要な場合は、リンクを記載したメールをお送りしました。
+      email_confirmation_token_invalid: この確認リンクは無効か、有効期限が切れています。
       errors:
         data_feed_busy: 現在、ダウンロード中のフィードファイルが多すぎます。1分後にもう一度お試しください。
         data_feed_inactive: このフィードはオフになっています。ファイルを生成するにはオンにしてください。

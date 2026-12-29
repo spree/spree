@@ -100,8 +100,11 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
         `custom_fields`, and any other answers from your registration form in
         `registration`; both are stored on the company. The new
         company is `pending` until staff approve it, or `active` and may order right away
-        when the store turned `auto_approve_companies` on. A customer can register one
-        company per store. Rate-limited like customer registration.
+        when the store turned `auto_approve_companies` on. Either way the customer first has
+        to confirm their email address, unless the store turned
+        `require_company_email_confirmation` off: Spree emails them a link, and until they
+        use it the company has no prices or orders and can't invite members. A customer can
+        register one company per store. Rate-limited like customer registration.
 
         Refused with `company_registration_disabled` unless the store turned on its
         `company_registration` setting, which `GET /store` returns.

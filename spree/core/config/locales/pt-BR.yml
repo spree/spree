@@ -347,6 +347,7 @@ pt-BR:
       company_selection_required: Escolha para qual empresa é este pedido
       custom_field_invalid: O campo %{label} é inválido
       custom_field_required: O campo %{label} é obrigatório
+      email_confirmation_required: Confirme seu endereço de e-mail para continuar
       line_items_required: Adicione pelo menos um item ao seu carrinho
       payment_required: Adicione uma forma de pagamento
       ship_address_required: O endereço de entrega é obrigatório
@@ -415,6 +416,7 @@ pt-BR:
         not_first_order: Este cupom só pode ser aplicado na primeira compra.
         only_excluded_products: Este código de cupom não se aplica aos produtos do seu carrinho.
         wrong_country: Este código de cupom não é válido no seu país
+    email_confirmation_required: Confirme seu endereço de e-mail para continuar
     error: Erro
     error_user_destroy_with_orders: Um usuário que já realizou pedidos não pode ser apagado
     error_user_does_not_have_any_store_credits: O usuário não possui créditos da loja disponíveis

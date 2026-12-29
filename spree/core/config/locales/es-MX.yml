@@ -220,6 +220,7 @@ es-MX:
       company_selection_required: Elija para qué empresa es este pedido
       custom_field_invalid: El campo %{label} no es válido
       custom_field_required: El campo %{label} es obligatorio
+      email_confirmation_required: Confirma tu correo electrónico para continuar
       email_required: El correo electrónico es obligatorio
       line_items_required: Agrega al menos un artículo a tu carrito
       payment_required: Agrega un método de pago
@@ -264,6 +265,7 @@ es-MX:
     delivery_rate_unavailable: Esta opción de entrega ya no está disponible. Vuelve a leer el carrito y elige una de sus tarifas de entrega
     discontinued: Descontinuado
     discontinued_variants_present: Algunos artículos de este pedido tienen productos que ya no están disponibles.
+    email_confirmation_required: Confirma tu correo electrónico para continuar
     error_user_destroy_with_orders: No se puede eliminar un usuario asociado a pedidos
     error_user_does_not_have_any_store_credits: El usuario no tiene créditos de tienda disponibles
     errors:

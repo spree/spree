@@ -270,6 +270,15 @@ RSpec.describe Spree::Checkout::Requirements do
       expect(subject).not_to include(a_hash_including(code: 'company_activation_required'))
     end
 
+    it 'asks a buyer who registered the company to confirm their email' do
+      company = Spree::Company.create!(name: 'Acme Corp 25', store: store, registered_by: customer)
+      Spree::CompanyMembership.create!(company: company, customer: customer)
+      cart.reload
+
+      expect(subject).to include(a_hash_including(step: 'address', field: 'company', code: 'email_confirmation_required'))
+      expect(subject.pluck(:code)).not_to include('company_activation_required')
+    end
+
     it 'refuses when the resolved company is not policy-active' do
       company = Spree::Company.create!(name: 'Acme Corp 22', store: store)
       Spree::CompanyMembership.create!(company: company, customer: customer)

@@ -15,6 +15,12 @@ sk:
         registered_by: Zaregistroval(a)
         subject: 'Nová firma na schválenie: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Potvrdiť e-mailovú adresu
+        expiry_notice: Platnosť tohto odkazu vyprší %{date}.
+        ignore_notice: Ak ste firmu neregistrovali, tento e-mail ignorujte a na tlačidlo neklikajte.
+        instructions: V našom obchode ste zaregistrovali firmu. Potvrďte, že je to vaša e-mailová adresa, aby vaša firma mohla objednávať.
+        subject: Potvrďte svoju e-mailovú adresu
       password_reset_email:
         action: Obnoviť heslo
         expiry_notice: Tento odkaz na obnovenie hesla čoskoro vyprší. Ak ste o to nežiadali, nemusíte nič robiť.

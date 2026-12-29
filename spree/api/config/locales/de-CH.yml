@@ -2,6 +2,8 @@
 de-CH:
   spree:
     api:
+      email_confirmation_requested: Falls diese Adresse noch bestätigt werden muss, haben wir eine E-Mail mit einem Link gesendet.
+      email_confirmation_token_invalid: Dieser Bestätigungslink ist ungültig oder abgelaufen.
       errors:
         data_feed_busy: Derzeit werden zu viele Feed-Dateien heruntergeladen. Versuchen Sie es in einer Minute erneut.
         data_feed_inactive: Dieser Feed ist deaktiviert. Aktivieren Sie ihn, um seine Dateien zu erzeugen.

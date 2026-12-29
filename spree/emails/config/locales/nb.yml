@@ -15,6 +15,12 @@ nb:
         registered_by: Registrert av
         subject: 'Ny bedrift til vurdering: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Bekreft e-postadresse
+        expiry_notice: Denne lenken utløper %{date}.
+        ignore_notice: Hvis du ikke har registrert en bedrift, kan du se bort fra denne e-posten. Ikke trykk på knappen.
+        instructions: Du har registrert en bedrift i butikken vår. Bekreft at dette er e-postadressen din, slik at bedriften kan legge inn bestillinger.
+        subject: Bekreft e-postadressen din
       password_reset_email:
         action: Tilbakestill passord
         expiry_notice: Denne lenken for tilbakestilling av passord utløper snart. Hvis du ikke ba om dette, trenger du ikke gjøre noe.

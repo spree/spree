@@ -182,6 +182,7 @@ de-CH:
       company_selection_required: Wählen Sie aus, für welches Unternehmen diese Bestellung ist
       custom_field_invalid: "%{label} ist ungültig"
       custom_field_required: "%{label} ist erforderlich"
+      email_confirmation_required: Bestätigen Sie Ihre E-Mail-Adresse, um fortzufahren
       payment_required: Fügen Sie eine Zahlungsart hinzu
     city: Stadt
     company_invitation_accepted: Diese Einladung wurde bereits angenommen. Melden Sie sich in Ihrem Konto an, um fortzufahren.
@@ -212,6 +213,7 @@ de-CH:
     eligibility_errors:
       messages:
         no_matching_channel: Dieser Gutscheincode ist für diesen Verkaufskanal nicht gültig.
+    email_confirmation_required: Bestätigen Sie Ihre E-Mail-Adresse, um fortzufahren
     error_user_destroy_with_orders: Ein Benutzer mit zugehörigen Bestellungen kann nicht gelöscht werden
     error_user_does_not_have_any_store_credits: Der Benutzer hat kein verfügbares Store-Guthaben
     errors:

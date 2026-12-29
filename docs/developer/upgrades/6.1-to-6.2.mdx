@@ -288,6 +288,14 @@ After upgrading, choose each company's Admins in the dashboard: **Customers → 
 
 `Spree::Companies::AddMember` and `Spree::CompanyInvitations::Accept` are now workflows with new rules: adding a member takes `role:`, and accepting an invitation checks that the member who sent it still holds every permission of its role. An Admin who becomes a Buyer can therefore no longer bring in an Admin, but their pending Buyer invitations still work: withdraw those if you don't want them accepted. An override set under the old `company_add_member_service` or `company_invitation_accept_service` key is no longer used, and a deprecation warning says so. Port your class and set it under `company_add_member_workflow` or `company_invitation_accept_workflow`. The old keys are removed in 6.5.
 
+### Adding a company member by email needs a confirmed email
+
+Customers now have an `email_confirmed_at` time, empty for everyone when you upgrade. `POST /api/v3/admin/companies/:id/memberships` with a `customer_email` adds a customer directly only when they have confirmed that address. Anyone else gets an invitation, even with an account, because whoever created that account may not own the address. The response is then an invitation (`cinv_`) and not a membership (`cmem_`).
+
+To add an account you trust without an invitation, send its `customer_id`, or pick the customer in the dashboard. Companies and members you already have keep working.
+
+A customer confirms their address by accepting an invitation, by resetting their password, or with the link Spree emails when they [register a company](/developer/core-concepts/companies#confirming-the-email-address). Password reset links sent before the upgrade stop working, so those customers have to ask for a new one.
+
 ### Accepting a company invitation registers a customer in full
 
 `POST /api/v3/store/company_invitations/:token/accept` now takes everything `POST /api/v3/store/customers` does, apart from the email, and signs the new customer in: `token`, `refresh_token` and `user` come with the membership. Requests written for 6.1 keep working, with these differences:

@@ -15,6 +15,12 @@ vi:
         registered_by: Người đăng ký
         subject: 'Công ty mới cần xem xét: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Xác nhận địa chỉ email
+        expiry_notice: Liên kết này hết hạn vào %{date}.
+        ignore_notice: Nếu bạn không đăng ký công ty, hãy bỏ qua email này và đừng nhấn nút.
+        instructions: Bạn đã đăng ký một công ty tại cửa hàng của chúng tôi. Hãy xác nhận đây là địa chỉ email của bạn để công ty của bạn có thể đặt hàng.
+        subject: Xác nhận địa chỉ email của bạn
       password_reset_email:
         action: Đặt lại mật khẩu
         expiry_notice: Liên kết đặt lại mật khẩu này sẽ sớm hết hạn. Nếu bạn không yêu cầu điều này, bạn không cần làm gì.

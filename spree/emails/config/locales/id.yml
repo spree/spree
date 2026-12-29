@@ -15,6 +15,12 @@ id:
         registered_by: Didaftarkan oleh
         subject: 'Perusahaan baru untuk ditinjau: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Konfirmasi alamat email
+        expiry_notice: Tautan ini kedaluwarsa pada %{date}.
+        ignore_notice: Jika Anda tidak mendaftarkan perusahaan, abaikan email ini dan jangan tekan tombolnya.
+        instructions: Anda mendaftarkan perusahaan di toko kami. Konfirmasikan bahwa ini adalah alamat email Anda agar perusahaan Anda dapat memesan.
+        subject: Konfirmasikan alamat email Anda
       password_reset_email:
         action: Atur Ulang Kata Sandi
         expiry_notice: Tautan pengaturan ulang kata sandi ini akan segera kedaluwarsa. Jika Anda tidak meminta ini, tidak ada tindakan yang diperlukan.

@@ -15,6 +15,12 @@ fr:
         registered_by: Inscrite par
         subject: 'Nouvelle entreprise à examiner : %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Confirmer l'adresse e-mail
+        expiry_notice: Ce lien expire le %{date}.
+        ignore_notice: Si vous n'avez pas enregistré d'entreprise, ignorez cet e-mail et ne cliquez pas sur le bouton.
+        instructions: Vous avez enregistré une entreprise dans notre boutique. Confirmez qu'il s'agit bien de votre adresse e-mail pour que votre entreprise puisse passer commande.
+        subject: Confirmez votre adresse e-mail
       password_reset_email:
         action: Réinitialiser le mot de passe
         expiry_notice: Ce lien de réinitialisation du mot de passe expirera bientôt. Si vous n'en êtes pas à l'origine, aucune action n'est requise.

@@ -521,6 +521,7 @@ cs:
       company_selection_required: Vyberte, pro kterou společnost je tato objednávka
       custom_field_invalid: Pole %{label} není platné
       custom_field_required: Pole %{label} je povinné
+      email_confirmation_required: Pro pokračování potvrďte svou e-mailovou adresu
       email_required: E-mailová adresa je povinná
       line_items_required: Přidejte do košíku alespoň jednu položku
       payment_required: Přidejte platební metodu
@@ -606,6 +607,7 @@ cs:
         only_excluded_products: Tento kód kupónu se nevztahuje na produkty ve vašem košíku.
         wrong_country: Tento slevový kód není ve vaší zemi platný
     email: Email
+    email_confirmation_required: Pro pokračování potvrďte svou e-mailovou adresu
     error: Chyba
     error_user_destroy_with_orders: Uživatele spojeného s objednávkami nelze odstranit
     error_user_does_not_have_any_store_credits: Uživatel nemá k dispozici žádné kredity obchodu

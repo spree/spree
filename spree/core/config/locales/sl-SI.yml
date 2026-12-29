@@ -351,6 +351,7 @@ sl-SI:
       company_selection_required: Izberite, za katero podjetje je to naročilo
       custom_field_invalid: Polje %{label} ni veljavno
       custom_field_required: Polje %{label} je obvezno
+      email_confirmation_required: Za nadaljevanje potrdite svoj e-poštni naslov
       email_required: E-poštni naslov je obvezen
       line_items_required: Dodajte vsaj en izdelek v košarico
       payment_required: Dodajte način plačila
@@ -408,6 +409,7 @@ sl-SI:
         no_matching_channel: Ta kupon ni veljaven za ta prodajni kanal.
         no_matching_market: Ta kupon ni veljaven na vašem trgu.
         wrong_country: Ta koda kupona ni veljavna v vaši državi
+    email_confirmation_required: Za nadaljevanje potrdite svoj e-poštni naslov
     error: napaka
     error_user_destroy_with_orders: Uporabnika, povezanega z naročili, ni mogoče izbrisati
     error_user_does_not_have_any_store_credits: Uporabnik nima na voljo nobenih dobropisov trgovine

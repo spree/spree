@@ -474,6 +474,7 @@ tr:
       company_selection_required: Bu siparişin hangi şirket için olduğunu seçin
       custom_field_invalid: "%{label} geçersiz"
       custom_field_required: "%{label} gereklidir"
+      email_confirmation_required: Devam etmek için e-posta adresinizi onaylayın
       email_required: E-posta adresi gereklidir
       line_items_required: Sepetinize en az bir ürün ekleyin
       payment_required: Bir ödeme yöntemi ekleyin
@@ -549,6 +550,7 @@ tr:
         not_first_order: İlk sipariş değil
         wrong_country: Bu kupon kodu ülkenizde geçerli değil
     email: E-posta
+    email_confirmation_required: Devam etmek için e-posta adresinizi onaylayın
     error: hata
     error_user_destroy_with_orders: Siparişlerle ilişkili kullanıcı silinemez
     error_user_does_not_have_any_store_credits: Kullanıcının kullanılabilir Mağaza Kredisi yok

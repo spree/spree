@@ -347,6 +347,7 @@ RSpec.describe Spree::Api::V3::Idempotent, type: :controller do
       {
         'a cart held by another request' => [:conflict, 'cart_already_updated'],
         'a completion in progress' => [:conflict, 'completion_in_progress'],
+        'an email that was not confirmed yet' => [:unprocessable_content, 'email_confirmation_required'],
         'a rate limit' => [:too_many_requests, 'rate_limit_exceeded'],
         'a sign-in that ended' => [:unauthorized, 'authentication_required']
       }.each do |reason, (status, code)|

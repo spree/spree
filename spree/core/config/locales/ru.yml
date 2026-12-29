@@ -506,6 +506,7 @@ ru:
       company_selection_required: Выберите, для какой компании этот заказ
       custom_field_invalid: Поле «%{label}» заполнено неверно
       custom_field_required: Поле «%{label}» обязательно для заполнения
+      email_confirmation_required: Подтвердите свой адрес электронной почты, чтобы продолжить
       email_required: Требуется адрес электронной почты
       line_items_required: Добавьте хотя бы один товар в корзину
       payment_required: Добавьте способ оплаты
@@ -590,6 +591,7 @@ ru:
         only_excluded_products: Этот код купона не распространяется на товары в вашей корзине.
         wrong_country: Этот промокод недействителен в вашей стране
     email: Электронная почта
+    email_confirmation_required: Подтвердите свой адрес электронной почты, чтобы продолжить
     error: ошибка
     error_user_destroy_with_orders: Пользователя, связанного с заказами, нельзя удалить
     error_user_does_not_have_any_store_credits: У пользователя нет доступных кредитов магазина

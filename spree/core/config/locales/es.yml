@@ -498,6 +498,7 @@ es:
       company_selection_required: Elija para qué empresa es este pedido
       custom_field_invalid: El campo %{label} no es válido
       custom_field_required: El campo %{label} es obligatorio
+      email_confirmation_required: Confirma tu dirección de correo electrónico para continuar
       email_required: La dirección de correo electrónico es obligatoria
       line_items_required: Añade al menos un artículo a tu carrito
       payment_required: Añade un método de pago
@@ -583,6 +584,7 @@ es:
         only_excluded_products: Este código de cupón no se aplica a los productos de tu carrito.
         wrong_country: Este código de cupón no es válido en tu país
     email: Email
+    email_confirmation_required: Confirma tu dirección de correo electrónico para continuar
     error: error
     error_user_destroy_with_orders: El usuario asociado con órdenes no puede eliminarse
     error_user_does_not_have_any_store_credits: El usuario no tiene ningún crédito de la tienda disponible

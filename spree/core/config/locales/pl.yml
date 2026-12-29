@@ -501,6 +501,7 @@ pl:
       company_selection_required: Wybierz, dla której firmy jest to zamówienie
       custom_field_invalid: Pole „%{label}” jest nieprawidłowe
       custom_field_required: Pole „%{label}” jest wymagane
+      email_confirmation_required: Potwierdź swój adres e-mail, aby kontynuować
       email_required: Adres e-mail jest wymagany
       line_items_required: Dodaj co najmniej jeden produkt do koszyka
       payment_required: Dodaj metodę płatności
@@ -586,6 +587,7 @@ pl:
         only_excluded_products: Ten kod kuponu nie dotyczy produktów w Twoim koszyku.
         wrong_country: Ten kod kuponu nie obowiązuje w Twoim kraju
     email: E-mail
+    email_confirmation_required: Potwierdź swój adres e-mail, aby kontynuować
     error: błąd
     error_user_destroy_with_orders: Nie można usunąć użytkownika powiązanego z zamówieniami
     error_user_does_not_have_any_store_credits: Użytkownik nie posiada dostępnego kredytu sklepowego

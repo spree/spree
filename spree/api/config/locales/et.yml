@@ -4,6 +4,8 @@ et:
     api:
       cannot_delete: "%{model} ei saa kustutada"
       current_password_invalid: Praegune parool on vale või puudub
+      email_confirmation_requested: Kui see aadress vajab veel kinnitamist, saatsime lingiga e-kirja.
+      email_confirmation_token_invalid: See kinnituslink on vigane või aegunud.
       errors:
         data_feed_busy: Praegu laaditakse alla liiga palju voogude faile. Proovige minuti pärast uuesti.
         data_feed_inactive: See voog on välja lülitatud. Failide loomiseks lülitage see sisse.

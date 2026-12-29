@@ -15,6 +15,12 @@ pt-BR:
         registered_by: Cadastrada por
         subject: 'Nova empresa para analisar: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Confirmar endereço de e-mail
+        expiry_notice: Este link expira em %{date}.
+        ignore_notice: Se você não registrou uma empresa, ignore este e-mail e não clique no botão.
+        instructions: Você registrou uma empresa em nossa loja. Confirme que este é o seu endereço de e-mail para que sua empresa possa fazer pedidos.
+        subject: Confirme seu endereço de e-mail
       password_reset_email:
         action: Redefinir senha
         expiry_notice: Este link de redefinição de senha expirará em breve. Se você não solicitou isso, nenhuma ação é necessária.

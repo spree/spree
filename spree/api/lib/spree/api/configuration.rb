@@ -28,6 +28,9 @@ module Spree
       preference :rate_limit_register, :integer, default: 3, env: 'SPREE_RATE_LIMIT_REGISTER' # per IP
       preference :rate_limit_refresh, :integer, default: 10, env: 'SPREE_RATE_LIMIT_REFRESH' # per IP
       preference :rate_limit_password_reset, :integer, default: 3, env: 'SPREE_RATE_LIMIT_PASSWORD_RESET' # per IP
+      preference :rate_limit_email_confirmation, :integer, default: 3, env: 'SPREE_RATE_LIMIT_EMAIL_CONFIRMATION' # per IP
+      # Requests for the confirmation email to one address, per hour
+      preference :rate_limit_email_confirmation_per_address, :integer, default: 5, env: 'SPREE_RATE_LIMIT_EMAIL_CONFIRMATION_PER_ADDRESS'
 
       # Request body size limit in bytes
       preference :max_request_body_size, :integer, default: 102_400, env: 'SPREE_MAX_REQUEST_BODY_SIZE' # 100KB

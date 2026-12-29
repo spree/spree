@@ -6,11 +6,12 @@ module Spree
   # Riding the events rather than the write path lets a host app silence the
   # customer emails (consumer transactional emails off) and send its own.
   class CompanyEmailSubscriber < Spree::Subscriber
-    subscribes_to 'company_invitation.created', 'company.registered', 'company.approved'
+    subscribes_to 'company_invitation.created', 'company.registered', 'company.approved', 'customer.email_confirmed'
 
     on 'company_invitation.created', :send_invitation_email
     on 'company.registered', :send_store_owner_notification
     on 'company.approved', :send_approved_email
+    on 'customer.email_confirmed', :send_postponed_notifications
 
     private
 
@@ -23,13 +24,34 @@ module Spree
       CompanyMailer.invitation_email(invitation.id).deliver_later
     end
 
-    # Nothing to review when the store approves companies automatically.
     def send_store_owner_notification(event)
-      company = find_company(event)
-      return unless company&.pending?
-      return if company.store.new_order_notifications_email.blank?
+      notify_store_owner(find_company(event))
+    end
 
-      CompanyMailer.store_owner_notification_email(company.id).deliver_later
+    # The notice about a company waits until its registrant has confirmed their
+    # email, so sign-ups with somebody else's address don't fill the inbox.
+    def send_postponed_notifications(event)
+      customer = Spree.customer_class.find_by_prefix_id(event.payload['id'])
+      return unless customer
+
+      customer.registered_companies.pending.find_each { |company| notify_store_owner(company) }
+    end
+
+    # Nothing to review when the store approves companies automatically.
+    def notify_store_owner(company)
+      return unless company&.pending?
+      return if company.store.new_order_notifications_email.blank? || company.awaiting_email_confirmation?
+      # Both events can arrive at once, and an address can be confirmed again
+      # after a change: whoever sets the time sends the one email.
+      return if Spree::Company.where(id: company.id, review_notified_at: nil).update_all(review_notified_at: Time.current).zero?
+
+      begin
+        CompanyMailer.store_owner_notification_email(company.id).deliver_later
+      rescue StandardError
+        # Nothing was queued, so the retry of this job has to find it unsent.
+        Spree::Company.where(id: company.id).update_all(review_notified_at: nil)
+        raise
+      end
     end
 
     def send_approved_email(event)

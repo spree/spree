@@ -39,6 +39,7 @@ module Spree
           run_hooks :after_accept
         end
 
+        step :confirm_email
         invitation.publish_event('company_invitation.accepted')
         success(membership)
       rescue ActiveRecord::RecordInvalid => e
@@ -101,6 +102,13 @@ module Spree
 
       def mark_accepted
         invitation.update!(accepted_at: Time.current, customer: customer)
+      end
+
+      # The token was emailed to the invited address, and the account has that
+      # address. Someone who changed theirs since joins all the same.
+      def confirm_email
+        Spree.customer_confirm_email_workflow.call(customer: membership.customer, email: invitation.email)
+        nil
       end
 
       # Compared the way the invitation stores it — normalized, since a
