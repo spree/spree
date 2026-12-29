@@ -1,4 +1,4 @@
-import { MEDIA_TYPES } from '@spree/core'
+import { ID_PREFIXES, MEDIA_TYPES } from '@spree/core'
 import { index, integer, numeric, snakeCase, text, timestamp, varchar } from 'drizzle-orm/pg-core'
 import { metadata, polymorphicId, prefixedId, typeName } from '../../db/columns'
 
@@ -6,15 +6,10 @@ import { metadata, polymorphicId, prefixedId, typeName } from '../../db/columns'
 export const media = snakeCase.table(
   'spree_media',
   {
-    id: prefixedId('media').primaryKey(),
-    storeId: prefixedId('store'),
+    id: prefixedId(ID_PREFIXES.media).primaryKey(),
+    storeId: prefixedId(ID_PREFIXES.store),
     viewableType: typeName<'product' | 'variant' | 'category' | 'collection'>(),
-    viewableId: polymorphicId({
-      product: 'prod',
-      variant: 'variant',
-      category: 'ctg',
-      collection: 'coll',
-    }),
+    viewableId: polymorphicId(['product', 'variant', 'category', 'collection']),
     position: integer(),
     mediaType: varchar({ enum: MEDIA_TYPES }),
     alt: text(),

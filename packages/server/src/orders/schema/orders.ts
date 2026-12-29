@@ -1,4 +1,9 @@
-import { ORDER_FULFILLMENT_STATUSES, ORDER_PAYMENT_STATUSES, ORDER_STATUSES } from '@spree/core'
+import {
+  ID_PREFIXES,
+  ORDER_FULFILLMENT_STATUSES,
+  ORDER_PAYMENT_STATUSES,
+  ORDER_STATUSES,
+} from '@spree/core'
 import {
   boolean,
   index,
@@ -12,8 +17,8 @@ import {
 } from 'drizzle-orm/pg-core'
 import { metadata, money, polymorphicId, prefixedId, timestamps, typeName } from '../../db/columns'
 
-const ACTOR_PREFIXES = { admin_user: 'adm', api_key: 'key' }
-type Actor = keyof typeof ACTOR_PREFIXES
+const ACTOR_TYPES = ['admin_user', 'api_key'] as const
+type Actor = (typeof ACTOR_TYPES)[number]
 
 /** Stored as Ruby wrote it, so its keys are snake_case. */
 export interface AppliedTaxExemption {
@@ -40,33 +45,33 @@ export const orderPaymentStatuses = [
 export const orders = snakeCase.table(
   'spree_orders',
   {
-    id: prefixedId('or').primaryKey(),
+    id: prefixedId(ID_PREFIXES.order).primaryKey(),
     number: varchar({ length: 32 }),
     status: varchar({ enum: ORDER_STATUSES }).notNull(),
     paymentStatus: varchar({ enum: orderPaymentStatuses }),
     fulfillmentStatus: varchar({ enum: ORDER_FULFILLMENT_STATUSES }),
-    storeId: prefixedId('store'),
-    marketId: prefixedId('mkt'),
-    channelId: prefixedId('ch'),
+    storeId: prefixedId(ID_PREFIXES.store),
+    marketId: prefixedId(ID_PREFIXES.market),
+    channelId: prefixedId(ID_PREFIXES.channel),
     /** The cart the order was placed from; null for one created by staff. */
-    cartId: prefixedId('cart'),
-    customerId: prefixedId('cust'),
-    companyId: prefixedId('comp'),
-    sellerId: prefixedId('sel'),
+    cartId: prefixedId(ID_PREFIXES.cart),
+    customerId: prefixedId(ID_PREFIXES.customer),
+    companyId: prefixedId(ID_PREFIXES.company),
+    sellerId: prefixedId(ID_PREFIXES.seller),
     /** Shared by the orders one checkout was split into. */
-    orderGroupId: prefixedId('ogrp'),
+    orderGroupId: prefixedId(ID_PREFIXES.order_group),
     email: varchar(),
     currency: varchar(),
     locale: varchar(),
-    billAddressId: prefixedId('addr'),
-    shipAddressId: prefixedId('addr'),
-    preferredStockLocationId: prefixedId('sloc'),
+    billAddressId: prefixedId(ID_PREFIXES.address),
+    shipAddressId: prefixedId(ID_PREFIXES.address),
+    preferredStockLocationId: prefixedId(ID_PREFIXES.stock_location),
     customerNote: text(),
     internalNote: text(),
     poNumber: varchar(),
     acceptMarketing: boolean(),
     couponCode: varchar(),
-    giftCardId: prefixedId('gc'),
+    giftCardId: prefixedId(ID_PREFIXES.gift_card),
     totalQuantity: integer(),
     itemTotal: money().notNull(),
     deliveryTotal: money().notNull(),
@@ -85,15 +90,15 @@ export const orders = snakeCase.table(
     commissionTotal: money().notNull(),
     completedAt: timestamp(),
     createdByType: typeName<Actor>(),
-    createdById: polymorphicId(ACTOR_PREFIXES),
+    createdById: polymorphicId(ACTOR_TYPES),
     consideredRisky: boolean(),
     approvedAt: timestamp(),
     approverType: typeName<Actor>(),
-    approverId: polymorphicId(ACTOR_PREFIXES),
+    approverId: polymorphicId(ACTOR_TYPES),
     canceledAt: timestamp(),
     cancelerType: typeName<Actor>(),
-    cancelerId: polymorphicId(ACTOR_PREFIXES),
-    cancelReasonId: prefixedId('ocr'),
+    cancelerId: polymorphicId(ACTOR_TYPES),
+    cancelReasonId: prefixedId(ID_PREFIXES.order_cancellation_reason),
     cancelNote: text(),
     confirmationDelivered: boolean(),
     storeOwnerNotificationDelivered: boolean(),

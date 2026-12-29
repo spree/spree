@@ -1,3 +1,4 @@
+import { ID_PREFIXES } from '@spree/core'
 import { and, eq, notLike, sql } from 'drizzle-orm'
 import { bigint, QueryBuilder, snakeCase, timestamp, varchar } from 'drizzle-orm/pg-core'
 import { polymorphicId, prefixedId, typeName } from '../../db/columns'
@@ -22,18 +23,13 @@ type FileSlot = { [Type in keyof Slots]: keyof Slots[Type] }[keyof Slots]
 const attachments = snakeCase.table('active_storage_attachments', {
   name: varchar().$type<FileSlot | (string & {})>().notNull(),
   recordType: typeName<keyof Slots>().notNull(),
-  recordId: polymorphicId({
-    cart: 'cart',
-    customer: 'cust',
-    media: 'media',
-    order: 'or',
-  }).notNull(),
+  recordId: polymorphicId(['cart', 'customer', 'media', 'order']).notNull(),
   blobId: bigint({ mode: 'number' }).notNull(),
 })
 
 const blobs = snakeCase.table('active_storage_blobs', {
   id: bigint({ mode: 'number' }).primaryKey(),
-  storeId: prefixedId('store'),
+  storeId: prefixedId(ID_PREFIXES.store),
   filename: varchar().notNull(),
   contentType: varchar(),
   byteSize: bigint({ mode: 'number' }).notNull(),

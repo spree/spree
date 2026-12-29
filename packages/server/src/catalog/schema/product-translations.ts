@@ -1,3 +1,4 @@
+import { ID_PREFIXES } from '@spree/core'
 import { index, snakeCase, text, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
 import { prefixedId, softDelete, translationColumns } from '../../db/columns'
 
@@ -5,7 +6,7 @@ import { prefixedId, softDelete, translationColumns } from '../../db/columns'
 export const productTranslations = snakeCase.table(
   'spree_product_translations',
   {
-    productId: prefixedId('prod', 'spree_product_id').notNull(),
+    productId: prefixedId(ID_PREFIXES.product, 'spree_product_id').notNull(),
     name: varchar(),
     slug: varchar(),
     description: text(),

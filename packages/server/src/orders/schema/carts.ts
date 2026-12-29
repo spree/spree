@@ -1,27 +1,28 @@
+import { ID_PREFIXES } from '@spree/core'
 import { boolean, index, integer, snakeCase, text, timestamp, varchar } from 'drizzle-orm/pg-core'
 import { metadata, money, prefixedId, timestamps } from '../../db/columns'
 
 export const carts = snakeCase.table(
   'spree_carts',
   {
-    id: prefixedId('cart').primaryKey(),
-    storeId: prefixedId('store').notNull(),
-    marketId: prefixedId('mkt').notNull(),
-    channelId: prefixedId('ch').notNull(),
-    customerId: prefixedId('cust'),
-    companyId: prefixedId('comp'),
+    id: prefixedId(ID_PREFIXES.cart).primaryKey(),
+    storeId: prefixedId(ID_PREFIXES.store).notNull(),
+    marketId: prefixedId(ID_PREFIXES.market).notNull(),
+    channelId: prefixedId(ID_PREFIXES.channel).notNull(),
+    customerId: prefixedId(ID_PREFIXES.customer),
+    companyId: prefixedId(ID_PREFIXES.company),
     email: varchar(),
     currency: varchar().notNull(),
     locale: varchar().notNull(),
     completedAt: timestamp(),
-    billAddressId: prefixedId('addr'),
-    shipAddressId: prefixedId('addr'),
-    preferredStockLocationId: prefixedId('sloc'),
+    billAddressId: prefixedId(ID_PREFIXES.address),
+    shipAddressId: prefixedId(ID_PREFIXES.address),
+    preferredStockLocationId: prefixedId(ID_PREFIXES.stock_location),
     customerNote: text(),
     poNumber: varchar(),
     acceptMarketing: boolean(),
     couponCode: varchar(),
-    giftCardId: prefixedId('gc'),
+    giftCardId: prefixedId(ID_PREFIXES.gift_card),
     totalQuantity: integer(),
     itemTotal: money(),
     deliveryTotal: money(),

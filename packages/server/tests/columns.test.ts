@@ -6,7 +6,7 @@ import { polymorphicId, prefixedId, typeName } from '../src/db'
 const table = snakeCase.table('examples', {
   id: prefixedId('prod').primaryKey(),
   ownerType: typeName(),
-  ownerId: polymorphicId({ customer: 'cust' }),
+  ownerId: polymorphicId(['customer']),
   subjectType: typeName({ verified_review: 'Reviews::VerifiedReview' }),
   renamed: prefixedId('prod', 'spree_product_id'),
 })

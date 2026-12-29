@@ -1,3 +1,4 @@
+import { ID_PREFIXES } from '@spree/core'
 import {
   boolean,
   index,
@@ -38,8 +39,8 @@ export interface CustomFieldValidations {
 export const customFieldDefinitions = snakeCase.table(
   'spree_custom_field_definitions',
   {
-    id: prefixedId('cfdef').primaryKey(),
-    storeId: prefixedId('store').notNull(),
+    id: prefixedId(ID_PREFIXES.custom_field_definition).primaryKey(),
+    storeId: prefixedId(ID_PREFIXES.store).notNull(),
     /** The API joins the two as `namespace.key`. */
     namespace: varchar().notNull(),
     key: varchar().notNull(),
@@ -71,7 +72,10 @@ export type CustomFieldDefinitionId = CustomFieldDefinition['id']
 export const customFieldDefinitionTranslations = snakeCase.table(
   'spree_custom_field_definition_translations',
   {
-    customFieldDefinitionId: prefixedId('cfdef', 'spree_custom_field_definition_id').notNull(),
+    customFieldDefinitionId: prefixedId(
+      ID_PREFIXES.custom_field_definition,
+      'spree_custom_field_definition_id',
+    ).notNull(),
     label: varchar(),
     ...translationColumns,
   },
@@ -84,8 +88,8 @@ export type CustomFieldDefinitionTranslation = typeof customFieldDefinitionTrans
 export const customFieldChoices = snakeCase.table(
   'spree_custom_field_choices',
   {
-    id: prefixedId('cfchoice').primaryKey(),
-    customFieldDefinitionId: prefixedId('cfdef').notNull(),
+    id: prefixedId(ID_PREFIXES.custom_field_choice).primaryKey(),
+    customFieldDefinitionId: prefixedId(ID_PREFIXES.custom_field_definition).notNull(),
     value: varchar().notNull(),
     label: varchar(),
     position: integer().notNull(),
@@ -100,7 +104,10 @@ export type CustomFieldChoiceId = CustomFieldChoice['id']
 export const customFieldChoiceTranslations = snakeCase.table(
   'spree_custom_field_choice_translations',
   {
-    customFieldChoiceId: prefixedId('cfchoice', 'spree_custom_field_choice_id').notNull(),
+    customFieldChoiceId: prefixedId(
+      ID_PREFIXES.custom_field_choice,
+      'spree_custom_field_choice_id',
+    ).notNull(),
     label: varchar(),
     ...translationColumns,
   },

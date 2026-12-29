@@ -1,3 +1,4 @@
+import { ID_PREFIXES } from '@spree/core'
 import {
   boolean,
   index,
@@ -16,15 +17,15 @@ import { metadata, prefixedId, timestamps } from '../../db/columns'
 export const customers = snakeCase.table(
   'spree_customers',
   {
-    id: prefixedId('cust').primaryKey(),
-    storeId: prefixedId('store'),
+    id: prefixedId(ID_PREFIXES.customer).primaryKey(),
+    storeId: prefixedId(ID_PREFIXES.store),
     email: varchar().notNull(),
     firstName: varchar(),
     lastName: varchar(),
     phone: varchar(),
     selectedLocale: varchar(),
-    billAddressId: prefixedId('addr'),
-    shipAddressId: prefixedId('addr'),
+    billAddressId: prefixedId(ID_PREFIXES.address),
+    shipAddressId: prefixedId(ID_PREFIXES.address),
     acceptsEmailMarketing: boolean().notNull(),
     emailMarketingConsentUpdatedAt: timestamp(),
     emailMarketingConsentSource: varchar(),

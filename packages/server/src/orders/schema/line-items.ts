@@ -1,3 +1,4 @@
+import { ID_PREFIXES } from '@spree/core'
 import { index, integer, snakeCase, varchar } from 'drizzle-orm/pg-core'
 import { metadata, money, prefixedId, timestamps } from '../../db/columns'
 
@@ -5,19 +6,19 @@ import { metadata, money, prefixedId, timestamps } from '../../db/columns'
 export const lineItems = snakeCase.table(
   'spree_line_items',
   {
-    id: prefixedId('li').primaryKey(),
-    cartId: prefixedId('cart'),
-    orderId: prefixedId('or'),
-    variantId: prefixedId('variant'),
-    sellerId: prefixedId('sel'),
+    id: prefixedId(ID_PREFIXES.line_item).primaryKey(),
+    cartId: prefixedId(ID_PREFIXES.cart),
+    orderId: prefixedId(ID_PREFIXES.order),
+    variantId: prefixedId(ID_PREFIXES.variant),
+    sellerId: prefixedId(ID_PREFIXES.seller),
     quantity: integer().notNull(),
     currency: varchar(),
     price: money().notNull(),
     /** The provider that set the price; `manual` for one set by staff. */
     priceSource: varchar(),
-    priceListId: prefixedId('pl'),
+    priceListId: prefixedId(ID_PREFIXES.price_list),
     costPrice: money(),
-    taxCategoryId: prefixedId('taxcat'),
+    taxCategoryId: prefixedId(ID_PREFIXES.tax_category),
     discountTotal: money(),
     adjustmentTotal: money(),
     preTaxAmount: money().notNull(),

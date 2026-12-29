@@ -1,4 +1,4 @@
-import { PRODUCT_STATUSES } from '@spree/core'
+import { ID_PREFIXES, PRODUCT_STATUSES } from '@spree/core'
 import { sql } from 'drizzle-orm'
 import {
   boolean,
@@ -14,10 +14,10 @@ import { metadata, prefixedId, softDelete, timestamps } from '../../db/columns'
 export const products = snakeCase.table(
   'spree_products',
   {
-    id: prefixedId('prod').primaryKey(),
-    storeId: prefixedId('store'),
-    sellerId: prefixedId('sel'),
-    productTypeId: prefixedId('pt'),
+    id: prefixedId(ID_PREFIXES.product).primaryKey(),
+    storeId: prefixedId(ID_PREFIXES.store),
+    sellerId: prefixedId(ID_PREFIXES.seller),
+    productTypeId: prefixedId(ID_PREFIXES.product_type),
     name: varchar().notNull(),
     slug: varchar(),
     description: text(),
@@ -28,10 +28,10 @@ export const products = snakeCase.table(
     /** Which of the store's markets sell the product; null means all of them. */
     marketAvailability: varchar({ enum: ['all_except', 'only'] }),
     giftCard: boolean().notNull(),
-    defaultVariantId: prefixedId('variant'),
-    primaryMediaId: prefixedId('media'),
-    taxCategoryId: prefixedId('taxcat'),
-    deliveryProfileId: prefixedId('fp'),
+    defaultVariantId: prefixedId(ID_PREFIXES.variant),
+    primaryMediaId: prefixedId(ID_PREFIXES.media),
+    taxCategoryId: prefixedId(ID_PREFIXES.tax_category),
+    deliveryProfileId: prefixedId(ID_PREFIXES.delivery_profile),
     metaTitle: varchar(),
     metaDescription: text(),
     metaKeywords: varchar(),

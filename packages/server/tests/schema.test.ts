@@ -1,3 +1,4 @@
+import { ID_PREFIXES } from '@spree/core'
 import { type Column, getTableName, is, type Relation, Table } from 'drizzle-orm'
 import { getTableConfig } from 'drizzle-orm/pg-core'
 import { describe, expect, it } from 'vitest'
@@ -128,6 +129,13 @@ it('covers the tables Rails lists', () => {
 it('keeps the storage tables out of what it exports', () => {
   const tables = Object.values(schema).filter((entry) => is(entry, Table))
   expect(tables.map(getTableName).filter((name) => !name.startsWith('spree_'))).toEqual([])
+})
+
+it('has the id prefix Rails gives each model', () => {
+  const inRails = Object.values(railsTables).filter(({ id_prefix }) => id_prefix)
+  expect(ID_PREFIXES).toMatchObject(
+    Object.fromEntries(inRails.map(({ model, id_prefix }) => [model, id_prefix])),
+  )
 })
 
 describe.each(Object.entries(railsTables))('%s', (tableName, facts) => {

@@ -1,4 +1,4 @@
-import { PURCHASE_UNITS } from '@spree/core'
+import { ID_PREFIXES, PURCHASE_UNITS } from '@spree/core'
 import {
   boolean,
   index,
@@ -15,23 +15,23 @@ const measure = () => numeric({ precision: 8, scale: 2 })
 export const variants = snakeCase.table(
   'spree_variants',
   {
-    id: prefixedId('variant').primaryKey(),
-    productId: prefixedId('prod'),
-    sellerId: prefixedId('sel'),
+    id: prefixedId(ID_PREFIXES.variant).primaryKey(),
+    productId: prefixedId(ID_PREFIXES.product),
+    sellerId: prefixedId(ID_PREFIXES.seller),
     sku: varchar().notNull(),
     barcode: varchar(),
     position: integer(),
-    primaryMediaId: prefixedId('media'),
+    primaryMediaId: prefixedId(ID_PREFIXES.media),
     costPrice: money(),
     costCurrency: varchar(),
-    taxCategoryId: prefixedId('taxcat'),
+    taxCategoryId: prefixedId(ID_PREFIXES.tax_category),
     trackInventory: boolean(),
     discontinueOn: timestamp(),
     preorderable: boolean(),
     preorderShipsAt: timestamp(),
     /** How many units may be sold beyond the stock; null for no limit. */
     backorderLimit: integer(),
-    deliveryProfileId: prefixedId('fp'),
+    deliveryProfileId: prefixedId(ID_PREFIXES.delivery_profile),
     weight: measure(),
     weightUnit: varchar({ enum: ['g', 'kg', 'lb', 'oz'] }),
     height: measure(),
@@ -46,7 +46,7 @@ export const variants = snakeCase.table(
     orderMultiple: integer(),
     unitsPerCarton: integer(),
     cartonWeight: measure(),
-    cartonPackageTypeId: prefixedId('pkgtype'),
+    cartonPackageTypeId: prefixedId(ID_PREFIXES.package_type),
     cartonsPerPallet: integer(),
     metadata: metadata(),
     ...timestamps,

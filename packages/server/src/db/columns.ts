@@ -1,3 +1,4 @@
+import { ID_PREFIXES, type SpreeType } from '@spree/core'
 import type { Column } from 'drizzle-orm'
 import { customType, jsonb, numeric, timestamp, varchar } from 'drizzle-orm/pg-core'
 import Sqids, { defaultOptions } from 'sqids'
@@ -31,8 +32,8 @@ function decode(id: string, prefix?: string): number {
 
 /**
  * A primary or foreign key: an integer in the database, the prefixed id the API
- * shows (`prod_86Rf07xd4z`) in TypeScript. `column` names the database column when
- * the field has another name.
+ * shows (`prod_86Rf07xd4z`) in TypeScript. The prefix of a Spree model comes from
+ * `ID_PREFIXES`. `column` names the database column when the field has another name.
  */
 export const prefixedId = <Prefix extends string>(prefix: Prefix, column = '') =>
   customType<{ data: `${Prefix}_${string}`; driverData: string | number }>({
@@ -47,12 +48,15 @@ const prefixesByConverter = new WeakMap<object, Prefixes>()
 
 /**
  * The key of a polymorphic association: `viewableId`, next to `viewableType`.
- * `prefixes` lists the types it can point at with the id prefix of each. The id
- * has its prefix when the query selects the type too, and none otherwise or for a
- * type that is not listed. A filter takes both forms; filter on the type as well.
+ * `types` lists the Spree models it can point at, `ownPrefixes` the types an app
+ * adds, with the id prefix of each. The id has its prefix when the query selects
+ * the type too, and none otherwise or for a type that is not listed. A filter
+ * takes both forms; filter on the type as well.
  */
-export function polymorphicId(prefixes: Prefixes) {
+export function polymorphicId(types: readonly SpreeType[], ownPrefixes: Prefixes = {}) {
   const toDriver = (id: string) => decode(id)
+  const prefixes = { ...ownPrefixes }
+  for (const type of types) prefixes[type] = ID_PREFIXES[type]
   prefixesByConverter.set(toDriver, prefixes)
 
   return customType<{ data: string; driverData: string | number }>({

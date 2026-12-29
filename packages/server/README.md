@@ -156,13 +156,13 @@ A value that cannot be decrypted is `null`, with one warning per column. The typ
 ## Add your own tables and relations
 
 ```ts
-import { createReadOnlyDb, prefixedId, schema, timestamps } from '@spree/server/db'
+import { createReadOnlyDb, ID_PREFIXES, prefixedId, schema, timestamps } from '@spree/server/db'
 import { defineRelationsPart } from 'drizzle-orm'
 import { integer, snakeCase, text } from 'drizzle-orm/pg-core'
 
 const reviews = snakeCase.table('reviews', {
   id: prefixedId('review').primaryKey(),
-  productId: prefixedId('prod').notNull(),
+  productId: prefixedId(ID_PREFIXES.product).notNull(),
   rating: integer().notNull(),
   body: text(),
   ...timestamps,
@@ -179,6 +179,6 @@ const db = createReadOnlyDb({ schema: { reviews }, relations: [relations] })
 await db.query.products.findFirst({ with: { reviews: true, variants: true } })
 ```
 
-A key that can point at several tables uses `polymorphicId()`, with the ID prefix of each type: `subjectId: polymorphicId({ product: 'prod', review: 'review' })`, next to `subjectType`. A column that stores a class name uses `typeName()`. List your classes outside `Spree`, so that a filter finds them: `typeName({ verified_review: 'Reviews::VerifiedReview' })`.
+A key that can point at several tables uses `polymorphicId()`, with the Spree types it can point at, then your own with their ID prefixes: `subjectId: polymorphicId(['product'], { review: 'review' })`, next to `subjectType`. A column that stores a class name uses `typeName()`. List your classes outside `Spree`, so that a filter finds them: `typeName({ verified_review: 'Reviews::VerifiedReview' })`.
 
 Your relations are added to Spree's. A name Spree already uses is refused when the connection is created.
