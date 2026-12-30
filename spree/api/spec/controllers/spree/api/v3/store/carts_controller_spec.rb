@@ -77,6 +77,22 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         expect(numbers).to eq([wholesale_cart.number])
       end
 
+      # The N+1 guard fails this if either check runs once per cart.
+      it "checks a company's carts against its catalog and quantity rules together" do
+        company = Spree::Company.create!(name: 'Acme', store: store)
+        Spree::CompanyMembership.create!(company: company, customer: user)
+        catalog = Spree::Catalog.create!(store: store, name: 'Acme', active: true, minimum_order_quantity: 50)
+        Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
+        Spree::CatalogProduct.create!(catalog: catalog, product: spree_products(:belt))
+        carts = [spree_carts(:filled), spree_carts(:other_filled)]
+        carts.each { |cart| cart.update!(customer: user, channel: store.default_channel, company: company) }
+
+        get :index
+
+        codes = json_response['data'].to_h { |cart| [cart['id'], cart['requirements'].pluck('code')] }
+        expect(codes.values_at(*carts.map(&:prefixed_id))).to all(include('not_orderable', 'quantity_rule_violated'))
+      end
+
       it 'returns carts ordered by updated_at desc' do
         user_cart1.update_column(:updated_at, 1.hour.ago)
         user_cart2.update_column(:updated_at, Time.current)

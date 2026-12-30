@@ -643,6 +643,35 @@ module Spree
       ).orderable_variants
     end
 
+    # Which of the cart's variants its buyer may order. Carts loaded as a list
+    # are answered together, one read for all that share a buyer, company,
+    # channel and market. Kept until the cart is reloaded.
+    #
+    # @return [Set<Integer>]
+    def orderable_variant_ids
+      buyer = orderability_key
+      variant_ids = line_items.map(&:variant_id)
+      return @orderability[:orderable] if @orderability && @orderability[:buyer] == buyer && @orderability[:checked].superset?(variant_ids.to_set)
+
+      alike = carts_in_list.select { |cart| cart == self || cart.orderability_key == buyer }
+      checked = alike.flat_map { |cart| cart.line_items.map(&:variant_id) }.to_set
+      orderable = orderable_variants.where(id: checked.to_a).pluck(:id).to_set
+      alike.each { |cart| cart.orderability = { buyer: buyer, checked: checked, orderable: orderable } }
+      orderable
+    end
+
+    def reload(*)
+      @orderability = nil
+      super
+    end
+
+    # The carts this one was listed with, itself included.
+    #
+    # @return [Array<Spree::Cart>]
+    def carts_in_list
+      lazy_preload_context&.records&.grep(Spree::Cart).presence || [self]
+    end
+
     # Removes out-of-stock/discontinued items and populates warnings
     # (mirrors Order#remove_out_of_stock_items!).
     def remove_out_of_stock_items!
@@ -697,6 +726,15 @@ module Spree
       end
       self.warnings |= [{ code: 'coupon_code_unavailable', message: I18n.t('spree.coupon_code_unavailable') }] if removed
       self
+    end
+
+    protected
+
+    attr_writer :orderability
+
+    # Everything {#orderable_variants} depends on.
+    def orderability_key
+      [store_id, channel_id, market_id, customer_id, resolved_company&.id]
     end
 
     private

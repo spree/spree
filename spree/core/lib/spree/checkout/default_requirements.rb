@@ -96,7 +96,7 @@ module Spree
       def assortment_errors
         return [] unless @cart.is_a?(Spree::Cart) && @cart.line_items.any?
 
-        orderable_ids = @cart.orderable_variants.where(id: @cart.line_items.map(&:variant_id)).pluck(:id).to_set
+        orderable_ids = @cart.orderable_variant_ids
         hidden = @cart.line_items.reject { |line_item| orderable_ids.include?(line_item.variant_id) } - market_excluded_line_items
 
         hidden.reject { |line_item| discontinued?(line_item) }.map do |line_item|

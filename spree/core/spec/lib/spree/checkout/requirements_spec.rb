@@ -602,6 +602,19 @@ RSpec.describe Spree::Checkout::Requirements do
       expect(described_class.new(cart.reload).call(completion: true)).not_to include(a_hash_including(code: 'not_orderable'))
     end
 
+    it 'answers each listed cart for its own buyer, and again after a reload' do
+      other_cart = Spree::Cart.create!(currency: 'USD', store: store)
+      [cart, other_cart].each { |owner| Spree::LineItem.create!(quantity: 1, price: 10, cart: owner, order: nil, variant: hidden.default_variant) }
+      listed = Spree::Cart.where(id: [cart.id, other_cart.id]).preload_associations_lazily.to_a
+      refused = -> { listed.select { |entry| described_class.new(entry).call.pluck(:code).include?('not_orderable') } }
+
+      expect(refused.call).to eq([cart])
+
+      Spree::CatalogProduct.create!(catalog: catalog, product: hidden)
+      listed.each(&:reload)
+      expect(refused.call).to be_empty
+    end
+
     it 'reports a discontinued line once' do
       hidden.update_column(:discontinue_on, 1.day.ago)
       Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, order: nil, variant: hidden.default_variant)
