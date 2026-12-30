@@ -18,8 +18,8 @@ lt:
       email_confirmation_email:
         action: Patvirtinti el. pašto adresą
         expiry_notice: Ši nuoroda nustos galioti %{date}.
-        ignore_notice: Jei įmonės neregistravote, nepaisykite šio el. laiško ir nespauskite mygtuko.
-        instructions: Mūsų parduotuvėje užregistravote įmonę. Patvirtinkite, kad tai jūsų el. pašto adresas, kad jūsų įmonė galėtų pateikti užsakymus.
+        ignore_notice: Jei nesiregistravote, nepaisykite šio el. laiško ir nespauskite mygtuko.
+        instructions: Dėkojame, kad užsiregistravote mūsų parduotuvėje. Patvirtinkite, kad tai jūsų el. pašto adresas, kad galėtumėte naudotis savo paskyra.
         subject: Patvirtinkite savo el. pašto adresą
       password_reset_email:
         action: Atstatyti slaptažodį

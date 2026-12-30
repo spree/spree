@@ -4,9 +4,8 @@ module Spree
       module Store
         module Customer
           # Confirms a customer's email address with the emailed token, and
-          # sends that email again. Only customers whose registered company
-          # waits for it are ever emailed; an ordinary account needs no
-          # confirmation.
+          # sends that email again. Only customers the store asks to confirm are
+          # ever emailed.
           class EmailConfirmationsController < Store::BaseController
             allow_guest_storefront_access!
             rate_limit to: Spree::Api::Config[:rate_limit_email_confirmation],

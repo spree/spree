@@ -50,10 +50,11 @@ export type StoreUpdateParams = {
    */
   auto_approve_companies?: boolean
   /**
-   * Whether a company a customer registers gets prices and orders only once that customer has
-   * confirmed their email address. True by default. Applies to waiting companies at once.
+   * Whether customers have to confirm their email address before they can sign in with a password,
+   * and before a company they register can see prices and order. Off by default. Accounts and
+   * companies created before it was turned on are not asked.
    */
-  require_company_email_confirmation?: boolean
+  require_customer_email_confirmation?: boolean
   /** Always show a confirmation step in checkout, even when no payment method requires one. */
   always_include_confirm_step?: boolean
   /** Shows a company field on address forms. */

@@ -33,6 +33,34 @@ describe Spree::Store, type: :model, without_global_store: true do
   end
 
   context 'Callbacks' do
+    describe 'requiring a confirmed email' do
+      let(:earlier) { Spree.customer_class.new(created_at: 1.minute.ago) }
+      let(:later) { Spree.customer_class.new(created_at: 1.minute.from_now) }
+
+      it 'asks only the customers who sign up after it is turned on' do
+        store = Spree::Store.new(name: 'Shop', require_customer_email_confirmation: true)
+        store.run_callbacks(:save)
+
+        expect(store.requires_email_confirmation_for?(earlier)).to be(false)
+        expect(store.requires_email_confirmation_for?(later)).to be(true)
+
+        travel(1.hour) { store.run_callbacks(:save) }
+        expect(store.requires_email_confirmation_for?(later)).to be(true)
+      end
+
+      it 'counts from the last time it was turned on' do
+        store = Spree::Store.new(name: 'Shop', require_customer_email_confirmation: true)
+        store.run_callbacks(:save)
+        store.require_customer_email_confirmation = false
+        store.run_callbacks(:save)
+        expect(store.requires_email_confirmation_for?(later)).to be(false)
+
+        store.require_customer_email_confirmation = true
+        travel(1.hour) { store.run_callbacks(:save) }
+        expect(store.requires_email_confirmation_for?(later)).to be(false)
+      end
+    end
+
     describe '#set_install_id' do
       it 'generates a UUID when the store is saved without one' do
         store = spree_stores(:other)

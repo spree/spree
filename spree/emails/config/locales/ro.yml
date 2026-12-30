@@ -18,8 +18,8 @@ ro:
       email_confirmation_email:
         action: Confirmă adresa de e-mail
         expiry_notice: Acest link expiră pe %{date}.
-        ignore_notice: Dacă nu ați înregistrat o companie, ignorați acest e-mail și nu apăsați butonul.
-        instructions: Ați înregistrat o companie în magazinul nostru. Confirmați că aceasta este adresa dvs. de e-mail, pentru ca firma să poată plasa comenzi.
+        ignore_notice: Dacă nu v-ați înregistrat, ignorați acest e-mail și nu apăsați butonul.
+        instructions: Vă mulțumim că v-ați înregistrat în magazinul nostru. Confirmați că aceasta este adresa dvs. de e-mail, pentru a vă putea folosi contul.
         subject: Confirmați-vă adresa de e-mail
       password_reset_email:
         action: Resetează parola

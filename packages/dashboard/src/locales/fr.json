@@ -2863,9 +2863,9 @@
           "label": "Approuver automatiquement les nouvelles entreprises",
           "help": "Si cette option est activée, une entreprise enregistrée par un client sur votre boutique est active immédiatement. Sinon, elle attend votre approbation."
         },
-        "require_company_email_confirmation": {
-          "label": "Exiger un e-mail confirmé pour les entreprises enregistrées",
-          "help": "Si cette option est activée, une entreprise enregistrée par un client ne peut voir les prix et commander qu’une fois que ce client a confirmé son adresse e-mail. Spree lui envoie le lien."
+        "require_customer_email_confirmation": {
+          "label": "Exiger que les clients confirment leur e-mail",
+          "help": "Si cette option est activée, les nouveaux clients ne peuvent se connecter qu’après avoir confirmé leur adresse e-mail, et une entreprise qu’ils enregistrent ne peut pas commander avant. Spree leur envoie le lien. Les comptes et entreprises existants ne sont pas concernés."
         }
       },
       "store_credit": {

@@ -2863,9 +2863,9 @@
           "label": "Approve new companies automatically",
           "help": "When on, a company a customer registers on your storefront is active right away. When off, it waits for you to approve it."
         },
-        "require_company_email_confirmation": {
-          "label": "Require a confirmed email for registered companies",
-          "help": "When on, a company a customer registers can see prices and order only once that customer has confirmed their email address. Spree emails them the link."
+        "require_customer_email_confirmation": {
+          "label": "Require customers to confirm their email",
+          "help": "When on, new customers can sign in only after they confirm their email address, and a company they register can’t order until then. Spree emails them the link. Existing accounts and companies aren’t affected."
         }
       },
       "store_credit": {

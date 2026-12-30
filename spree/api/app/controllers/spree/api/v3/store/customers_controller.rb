@@ -40,10 +40,13 @@ module Spree
           # Registration runs through the customer_create_workflow (password
           # requirement, newsletter-subscriber linking, registration policy
           # hooks); starting the session is an HTTP concern and stays in the API.
+          # Where the store requires a confirmed email address, the customer
+          # gets the link instead of a session.
           def create
             result = Spree.customer_create_workflow.call(store: current_store, **registration_arguments(permitted_params))
 
             if result.success?
+              Spree.customer_request_email_confirmation_workflow.call(customer: result.value, store: current_store)
               render json: new_customer_session(result.value), status: :created
             else
               render_result_error(result)

@@ -26,6 +26,10 @@ RSpec.describe 'Authentication API', type: :request, swagger_doc: 'api-reference
         which provider authenticated the request. See
         [Custom API Authentication](https://spreecommerce.org/docs/developer/how-to/custom-api-authentication)
         for the list of configured providers and their required fields.
+
+        Email and password sign-in is refused with 403 `email_confirmation_required` while the
+        customer has to confirm their email address (`require_customer_email_confirmation` on the
+        store). Offer to send the link again.
       DESC
 
       sdk_example 'auth/login'
@@ -93,6 +97,17 @@ RSpec.describe 'Authentication API', type: :request, swagger_doc: 'api-reference
       response '401', 'user not found' do
         let(:'x-spree-api-key') { api_key.token }
         let(:body) { { email: 'nonexistent@example.com', password: 'password123' } }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test!
+      end
+
+      response '403', 'email address not confirmed' do
+        let(:'x-spree-api-key') { api_key.token }
+        let(:body) { { email: existing_user.email, password: 'password123' } }
+
+        before { stub_store_preferences(require_customer_email_confirmation: true) }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
 

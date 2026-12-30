@@ -6,7 +6,10 @@ RSpec.describe Spree::Customers::RequestEmailConfirmation do
   let(:store) { @default_store }
   let(:customer) { create_customer(email: 'buyer@example.com') }
 
-  before { allow(customer).to receive(:publish_event) }
+  before do
+    stub_store_preferences(require_customer_email_confirmation: true, customer_email_confirmation_required_since: 1.day.ago.iso8601(6))
+    allow(customer).to receive(:publish_event)
+  end
 
   def request
     described_class.call(customer: customer, store: store)
@@ -17,14 +20,23 @@ RSpec.describe Spree::Customers::RequestEmailConfirmation do
     Spree::CompanyMembership.create!(company: company, customer: customer, role: company.admin_role)
   end
 
-  it 'asks for the email when a company they registered waits for it' do
+  it 'asks for the email when the customer needs it to sign in' do
+    request
+
+    expect(customer).to have_received(:publish_event).with('customer.email_confirmation_requested', anything)
+  end
+
+  it 'asks an earlier customer once a company they registered waits for it' do
+    customer.update!(created_at: 2.days.ago)
     register_company
     request
 
     expect(customer).to have_received(:publish_event).with('customer.email_confirmation_requested', anything)
   end
 
-  it 'asks for nothing for an ordinary customer' do
+  it 'asks for nothing for a customer from before the store required it' do
+    customer.update!(created_at: 2.days.ago)
+
     expect(request).to be_success
     expect(customer).not_to have_received(:publish_event)
   end
@@ -39,7 +51,7 @@ RSpec.describe Spree::Customers::RequestEmailConfirmation do
 
   it 'asks for nothing when the store does not require it' do
     register_company
-    stub_store_preferences(require_company_email_confirmation: false)
+    stub_store_preferences(require_customer_email_confirmation: false)
     request
 
     expect(customer).not_to have_received(:publish_event)

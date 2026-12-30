@@ -92,6 +92,38 @@ RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
       end
     end
 
+    context 'when the store requires a confirmed email' do
+      before do
+        stub_store_preferences(require_customer_email_confirmation: true, customer_email_confirmation_required_since: 1.day.ago.iso8601(6))
+      end
+
+      def sign_in(password: 'secret123')
+        post :create, params: { email: user.email, password: password }
+        json_response.dig('error', 'code')
+      end
+
+      it 'refuses a new customer until they confirm it' do
+        expect(sign_in).to eq('email_confirmation_required')
+        expect(response).to have_http_status(:forbidden)
+        expect(Spree::RefreshToken.where(user: user)).to be_empty
+
+        user.update!(email_confirmed_at: Time.current)
+
+        expect(sign_in).to be_nil
+        expect(json_response['token']).to be_present
+      end
+
+      it 'does not tell someone without the password' do
+        expect(sign_in(password: 'wrong')).to eq('authentication_failed')
+      end
+
+      it 'lets in a customer from before the store required it' do
+        user.update!(created_at: 2.days.ago)
+
+        expect(sign_in).to be_nil
+      end
+    end
+
     context 'without API key' do
       before { request.headers['X-Spree-Api-Key'] = nil }
 
@@ -137,6 +169,13 @@ RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
         expect(json_response['token']).to be_present
         expect(json_response['refresh_token']).to be_present
         expect(json_response['user']['email']).to eq('sso@example.com')
+      end
+
+      it 'leaves confirming the email to the provider' do
+        stub_store_preferences(require_customer_email_confirmation: true)
+        post :create, params: { provider: 'external_idp', token: 'valid-jwt' }
+
+        expect(json_response['token']).to be_present
       end
 
       it 'creates a UserIdentity mapping on first login' do

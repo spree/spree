@@ -18,8 +18,8 @@ zh-CN:
       email_confirmation_email:
         action: 确认电子邮箱地址
         expiry_notice: 此链接将于 %{date} 过期。
-        ignore_notice: 如果您没有注册公司，请忽略此邮件，不要点击按钮。
-        instructions: 您在我们的商店注册了一家公司。请确认这是您的电子邮箱地址，以便您的公司可以下单。
+        ignore_notice: 如果您没有注册，请忽略此邮件，不要点击按钮。
+        instructions: 感谢您在我们的商店注册。请确认这是您的电子邮箱地址，以便您使用账户。
         subject: 请确认您的电子邮箱地址
       password_reset_email:
         action: 重置密码

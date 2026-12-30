@@ -48,6 +48,8 @@ module Spree
 
             if result.success?
               user = result.value
+              return render_email_confirmation_required if password_sign_in?(strategy) && user.email_confirmation_required?
+
               render json: auth_response(user)
             else
               render_error(
@@ -131,6 +133,22 @@ module Spree
           end
 
           private
+
+          # Another provider vouches for its people itself: its strategy
+          # decides whom it lets in.
+          def password_sign_in?(strategy)
+            strategy.provider.to_s == 'email'
+          end
+
+          # Only after the right password, so it doesn't tell which addresses
+          # have an account.
+          def render_email_confirmation_required
+            render_error(
+              code: ERROR_CODES[:email_confirmation_required],
+              message: I18n.t('spree.email_confirmation_required'),
+              status: :forbidden
+            )
+          end
 
           def auth_response(user)
             refresh_token = Spree::RefreshToken.create_for(user, audience: JWT_AUDIENCE_STORE, request_env: request_env_for_token)

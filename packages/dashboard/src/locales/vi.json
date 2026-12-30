@@ -2863,9 +2863,9 @@
           "label": "Tự động phê duyệt công ty mới",
           "help": "Khi bật, công ty do khách hàng đăng ký trên cửa hàng của bạn sẽ hoạt động ngay. Khi tắt, công ty sẽ chờ bạn phê duyệt."
         },
-        "require_company_email_confirmation": {
-          "label": "Yêu cầu email đã xác nhận đối với công ty đã đăng ký",
-          "help": "Khi bật, công ty do khách hàng đăng ký chỉ có thể xem giá và đặt hàng sau khi khách hàng đó xác nhận địa chỉ email. Spree gửi liên kết cho họ qua email."
+        "require_customer_email_confirmation": {
+          "label": "Yêu cầu khách hàng xác nhận email",
+          "help": "Khi bật, khách hàng mới chỉ có thể đăng nhập sau khi xác nhận địa chỉ email, và công ty họ đăng ký chưa thể đặt hàng cho đến lúc đó. Spree gửi liên kết cho họ qua email. Các tài khoản và công ty hiện có không bị ảnh hưởng."
         }
       },
       "store_credit": {

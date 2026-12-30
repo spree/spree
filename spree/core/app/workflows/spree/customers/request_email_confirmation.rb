@@ -1,8 +1,8 @@
 module Spree
   module Customers
-    # Asks for the email that lets a customer confirm their address, when a
-    # company they registered waits for it. Anyone else gets nothing: an
-    # ordinary account never needs to confirm.
+    # Asks for the email that lets a customer confirm their address, when the
+    # store requires it before they sign in or before a company they registered
+    # may trade. Anyone else gets nothing.
     class RequestEmailConfirmation < Spree::Workflow
       EVENT = 'customer.email_confirmation_requested'.freeze
 
@@ -19,6 +19,8 @@ module Spree
       private
 
       def skip_unless_needed
+        return if customer.email_confirmation_required?
+
         halt!(customer) if customer.registered_companies.where(store_id: store.id).none?(&:awaiting_email_confirmation?)
       end
 

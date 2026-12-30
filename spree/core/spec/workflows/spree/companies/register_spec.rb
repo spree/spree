@@ -79,6 +79,7 @@ RSpec.describe Spree::Companies::Register do
   end
 
   it 'asks an unconfirmed founder to confirm their email' do
+    stub_store_preferences(require_customer_email_confirmation: true)
     allow(customer).to receive(:publish_event).and_call_original
     register
 

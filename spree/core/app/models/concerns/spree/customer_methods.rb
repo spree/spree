@@ -420,12 +420,19 @@ module Spree
     end
 
     # Whether the customer has proved that they read mail at their current
-    # address. An ordinary account never has to: only companies registered on
-    # the storefront depend on it ({Spree::Company#awaiting_email_confirmation?}).
+    # address.
     #
     # @return [Boolean]
     def email_confirmed?
       email_confirmed_at.present?
+    end
+
+    # Whether the customer has to confirm their email address before they can
+    # sign in with a password (+require_customer_email_confirmation+).
+    #
+    # @return [Boolean]
+    def email_confirmation_required?
+      !email_confirmed? && store.present? && store.requires_email_confirmation_for?(self)
     end
 
     # Returns true if the user can be deleted

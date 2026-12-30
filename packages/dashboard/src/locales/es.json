@@ -2804,9 +2804,9 @@
           "label": "Aprobar empresas nuevas automáticamente",
           "help": "Si está activado, una empresa que un cliente registra en tu tienda queda activa de inmediato. Si está desactivado, espera a que la apruebes."
         },
-        "require_company_email_confirmation": {
-          "label": "Exigir un correo confirmado para las empresas registradas",
-          "help": "Si está activado, una empresa registrada por un cliente solo puede ver precios y hacer pedidos cuando ese cliente haya confirmado su correo electrónico. Spree le envía el enlace."
+        "require_customer_email_confirmation": {
+          "label": "Exigir que los clientes confirmen su correo",
+          "help": "Si está activado, los clientes nuevos solo pueden iniciar sesión después de confirmar su correo electrónico, y una empresa que registren no puede hacer pedidos hasta entonces. Spree les envía el enlace. Las cuentas y empresas existentes no se ven afectadas."
         }
       },
       "store_credit": {

@@ -43,9 +43,10 @@ module Spree
             body.attribute :auto_approve_companies, :boolean,
                            description: 'Whether a company a customer registers is active right away. When false, the default, it stays ' \
                                         '`pending`, with no prices or orders of its own, until staff approve it.'
-            body.attribute :require_company_email_confirmation, :boolean,
-                           description: 'Whether a company a customer registers gets prices and orders only once that customer has ' \
-                                        'confirmed their email address. True by default. Applies to waiting companies at once.'
+            body.attribute :require_customer_email_confirmation, :boolean,
+                           description: 'Whether customers have to confirm their email address before they can sign in with a password, ' \
+                                        'and before a company they register can see prices and order. Off by default. Accounts and ' \
+                                        'companies created before it was turned on are not asked.'
             body.attribute :always_include_confirm_step, :boolean,
               description: 'Always show a confirmation step in checkout, even when no payment method requires one.'
             body.attribute :company_field_enabled, :boolean, description: 'Shows a company field on address forms.'

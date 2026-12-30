@@ -44,8 +44,8 @@ sv:
       email_confirmation_email:
         action: Bekräfta e-postadress
         expiry_notice: Den här länken går ut %{date}.
-        ignore_notice: Om du inte har registrerat ett företag, bortse från detta e-postmeddelande och tryck inte på knappen.
-        instructions: Du har registrerat ett företag i vår butik. Bekräfta att detta är din e-postadress så att ditt företag kan lägga beställningar.
+        ignore_notice: Om du inte har registrerat dig, bortse från detta e-postmeddelande och tryck inte på knappen.
+        instructions: Tack för att du registrerade dig i vår butik. Bekräfta att detta är din e-postadress så att du kan använda ditt konto.
         subject: Bekräfta din e-postadress
       password_reset_email:
         action: Återställ lösenord

@@ -18,8 +18,8 @@ vi:
       email_confirmation_email:
         action: Xác nhận địa chỉ email
         expiry_notice: Liên kết này hết hạn vào %{date}.
-        ignore_notice: Nếu bạn không đăng ký công ty, hãy bỏ qua email này và đừng nhấn nút.
-        instructions: Bạn đã đăng ký một công ty tại cửa hàng của chúng tôi. Hãy xác nhận đây là địa chỉ email của bạn để công ty của bạn có thể đặt hàng.
+        ignore_notice: Nếu bạn không đăng ký, hãy bỏ qua email này và đừng nhấn nút.
+        instructions: Cảm ơn bạn đã đăng ký tại cửa hàng của chúng tôi. Hãy xác nhận đây là địa chỉ email của bạn để bạn có thể sử dụng tài khoản.
         subject: Xác nhận địa chỉ email của bạn
       password_reset_email:
         action: Đặt lại mật khẩu

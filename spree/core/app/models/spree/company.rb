@@ -219,13 +219,13 @@ module Spree
     end
 
     # Whether the company can't trade yet because the customer who registered
-    # it hasn't confirmed their email address. A registrant who has left the
+    # it hasn't confirmed their email address, in a store that requires it. A registrant who has left the
     # company no longer holds it back: whoever is in it now was added by staff
     # or invited by someone who had confirmed.
     #
     # @return [Boolean]
     def awaiting_email_confirmation?
-      return false if registered_by_id.nil? || !store.preferred_require_company_email_confirmation
+      return false if registered_by_id.nil? || !store.requires_email_confirmation_for?(self)
 
       registrant = registrant_membership&.customer
       registrant.present? && !registrant.email_confirmed?

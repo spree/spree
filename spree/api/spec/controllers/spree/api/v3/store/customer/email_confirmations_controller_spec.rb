@@ -9,7 +9,10 @@ RSpec.describe Spree::Api::V3::Store::Customer::EmailConfirmationsController, ty
 
   let(:event) { 'customer.email_confirmation_requested' }
 
-  before { request.headers['X-Spree-Api-Key'] = api_key.token }
+  before do
+    request.headers['X-Spree-Api-Key'] = api_key.token
+    stub_store_preferences(require_customer_email_confirmation: true, customer_email_confirmation_required_since: 1.day.ago.iso8601(6))
+  end
 
   def register_company(customer, in_store: store)
     company = Spree::Company.create!(name: "Company of #{customer.email}", store: in_store, registered_by: customer, status: 'pending')
@@ -37,10 +40,10 @@ RSpec.describe Spree::Api::V3::Store::Customer::EmailConfirmationsController, ty
       confirmed = create_customer(email: 'confirmed@example.com', email_confirmed_at: Time.current)
       register_company(confirmed)
       elsewhere = create_customer(email: 'elsewhere@example.com', store: spree_stores(:other))
-      ordinary = create_customer(email: 'ordinary@example.com')
+      earlier = create_customer(email: 'earlier@example.com', created_at: 2.days.ago)
       expect_any_instance_of(Spree.customer_class).not_to receive(:publish_event).with(event, anything)
 
-      [confirmed.email, elsewhere.email, ordinary.email, 'nobody@example.com', '', { a: 'x' }].each do |email|
+      [confirmed.email, elsewhere.email, earlier.email, 'nobody@example.com', '', { a: 'x' }].each do |email|
         post :create, params: { email: email }
         expect([response.status, response.body]).to eq(expected)
       end

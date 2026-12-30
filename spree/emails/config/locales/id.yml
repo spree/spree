@@ -18,8 +18,8 @@ id:
       email_confirmation_email:
         action: Konfirmasi alamat email
         expiry_notice: Tautan ini kedaluwarsa pada %{date}.
-        ignore_notice: Jika Anda tidak mendaftarkan perusahaan, abaikan email ini dan jangan tekan tombolnya.
-        instructions: Anda mendaftarkan perusahaan di toko kami. Konfirmasikan bahwa ini adalah alamat email Anda agar perusahaan Anda dapat memesan.
+        ignore_notice: Jika Anda tidak mendaftar, abaikan email ini dan jangan tekan tombolnya.
+        instructions: Terima kasih telah mendaftar di toko kami. Konfirmasikan bahwa ini adalah alamat email Anda agar Anda dapat menggunakan akun Anda.
         subject: Konfirmasikan alamat email Anda
       password_reset_email:
         action: Atur Ulang Kata Sandi

@@ -113,7 +113,10 @@ RSpec.describe Spree::Api::V3::Store::CompaniesController, type: :controller do
       let(:registrant) { create_customer(email: 'registrant@example.com') }
       let(:company) { Spree::Company.create!(store: store, name: 'Acme Industrial', status: 'active', registered_by: registrant) }
 
-      before { Spree::CompanyMembership.create!(company: company, customer: registrant, role: company.admin_role) }
+      before do
+        stub_store_preferences(require_customer_email_confirmation: true)
+        Spree::CompanyMembership.create!(company: company, customer: registrant, role: company.admin_role)
+      end
 
       it 'says so to the registrant while confirming would let it trade' do
         request.headers['Authorization'] = "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(registrant)}"

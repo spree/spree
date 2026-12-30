@@ -18,8 +18,8 @@ ca:
       email_confirmation_email:
         action: Confirma l'adreça de correu electrònic
         expiry_notice: Aquest enllaç caduca el %{date}.
-        ignore_notice: Si no heu registrat cap empresa, ignoreu aquest correu i no premeu el botó.
-        instructions: Heu registrat una empresa a la nostra botiga. Confirmeu que aquesta és la vostra adreça de correu electrònic perquè l'empresa pugui fer comandes.
+        ignore_notice: Si no us heu registrat, ignoreu aquest correu i no premeu el botó.
+        instructions: Gràcies per registrar-vos a la nostra botiga. Confirmeu que aquesta és la vostra adreça de correu electrònic per poder utilitzar el vostre compte.
         subject: Confirmeu la vostra adreça de correu electrònic
       password_reset_email:
         action: Restableix la contrasenya
