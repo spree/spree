@@ -68,8 +68,10 @@ module Spree
         ActiveRecord.after_all_transactions_commit do
           step :publish_registered
           step :request_email_confirmation, with: -> { Spree.customer_request_email_confirmation_workflow }
-          run_hooks :after_register
         end
+        # Not held back: inside that transaction, a handler that refuses or
+        # fails still takes the account and the company back together.
+        run_hooks :after_register
         success(company)
       end
 

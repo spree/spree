@@ -329,6 +329,18 @@ RSpec.describe Spree::Customers::Create do
       expect(store.customers.lookup_by_email(email)).to be_nil
     end
 
+    it 'leaves neither behind when an after_register handler refuses' do
+      key = 'companies.register.after_register'
+      handler = ->(workflow) { workflow.reject!('Not today') }
+      Spree.hooks.register(key, handler)
+
+      expect(register.value).to eq(:company)
+      expect(store.customers.lookup_by_email(email)).to be_nil
+      expect(store.companies.where(name: 'Acme Trading')).to be_empty
+    ensure
+      Spree.hooks.unregister(key, handler)
+    end
+
     it 'registers no company when the account is refused' do
       result = register(password: nil)
 

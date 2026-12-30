@@ -517,7 +517,7 @@ failed request when a merchant is editing.
 | `companies.change_member_role` | `validate` | validate | Before a member is given another of their company's roles |
 | `companies.change_member_role` | `after_change` | lifecycle | After the new role is saved (in transaction) |
 | `companies.register` | `validate` | validate | After a customer's company is built, before it is saved. The place to screen registrations, such as those from a blocked email domain. `workflow.company` is the company being registered. Doesn't run when someone joins through an invitation. Runs in a transaction when the customer is registering with the company, so keep slow requests out of it |
-| `companies.register` | `after_register` | lifecycle | After the company and the customer's membership are saved and `company.registered` is published. `workflow.membership` is the new membership |
+| `companies.register` | `after_register` | lifecycle | After the company and the customer's membership are saved and `company.registered` is published. `workflow.membership` is the new membership. For a customer registering with the company this is in the transaction, before the event, and refusing undoes both, so leave outside effects to a [subscriber](/developer/customization/subscribers) |
 | `companies.approve` | `validate` | validate | Before staff make a company active |
 | `companies.approve` | `after_approve` | lifecycle | After the status is saved and `company.approved` is published |
 | `companies.deny` | `validate` | validate | Before staff deny a pending company |

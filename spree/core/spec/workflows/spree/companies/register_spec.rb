@@ -88,11 +88,6 @@ RSpec.describe Spree::Companies::Register do
   it 'tells nobody about a company the caller takes back' do
     allow(Spree::Events).to receive(:enabled?).and_return(true)
     allow(Spree::Events).to receive(:publish)
-    after_register = 0
-    key = 'companies.register.after_register'
-    handler = ->(_workflow) { after_register += 1 }
-    Spree.hooks.register(key, handler)
-
     ApplicationRecord.transaction do
       expect(register).to be_success
       raise ActiveRecord::Rollback
@@ -100,9 +95,6 @@ RSpec.describe Spree::Companies::Register do
 
     expect(Spree::Events).not_to have_received(:publish).with('company.registered', anything, anything)
     expect(Spree::Events).not_to have_received(:publish).with('customer.email_confirmation_requested', anything, anything)
-    expect(after_register).to eq(0)
-  ensure
-    Spree.hooks.unregister(key, handler)
   end
 
   it 'fails on an invalid company without creating anything' do
