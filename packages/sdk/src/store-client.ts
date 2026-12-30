@@ -1779,6 +1779,12 @@ export class StoreClient {
      *     { key: 'profile.birthday', value: '1990-05-14' },
      *     { key: 'profile.preferred_contact', value: 'email' },
      *   ],
+     *   // Leave out unless the customer also registers a company, where the store's
+     *   // `company_registration` is on.
+     *   company: {
+     *     name: 'Nowak Tools sp. z o.o.',
+     *     registration: { vat_number: 'PL1234567890' },
+     *   },
      * })
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/store-api/customers/register-a-new-customer | API reference}

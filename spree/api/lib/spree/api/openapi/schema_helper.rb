@@ -158,7 +158,8 @@ module Spree
             properties: {
               token: { type: :string, nullable: true, description: 'JWT access token' },
               refresh_token: { type: :string, nullable: true, description: 'Refresh token for obtaining new access tokens' },
-              user: { '$ref' => '#/components/schemas/Customer' }
+              user: { '$ref' => '#/components/schemas/Customer' },
+              company: { allOf: [{ '$ref' => '#/components/schemas/Company' }], description: 'The company registered with the account' }
             },
             required: %w[token refresh_token user]
           }

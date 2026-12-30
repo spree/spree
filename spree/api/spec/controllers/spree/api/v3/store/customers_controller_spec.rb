@@ -148,6 +148,107 @@ RSpec.describe Spree::Api::V3::Store::CustomersController, type: :controller do
       expect(new_user.metadata).to eq({ 'source' => 'storefront' })
     end
 
+    context 'with a company' do
+      let(:company_params) { { name: 'Nowak Tools', registration: { vat_number: 'PL123' } } }
+
+      before { stub_store_preferences(company_registration: true) }
+
+      def register(company: company_params, **params)
+        post :create, params: valid_params.merge(company: company, **params), as: :json
+      end
+
+      def expect_refused(status, error)
+        expect(response).to have_http_status(status)
+        expect(json_response['error']).to include(error)
+        expect(store.customers.lookup_by_email('newuser@example.com')).to be_nil
+        expect(store.companies.where(name: 'Nowak Tools')).to be_empty
+      end
+
+      it 'creates both, with the customer as the Admin' do
+        register
+
+        expect(response).to have_http_status(:created)
+        expect(json_response['token']).to be_present
+        expect(json_response['company']).to include('name' => 'Nowak Tools', 'status' => 'pending', 'awaiting_email_confirmation' => true)
+        expect(json_response['company']['permissions']).to include('write_company_members')
+        founded = store.companies.find_by(name: 'Nowak Tools')
+        expect(founded.registered_by.email).to eq('newuser@example.com')
+        expect(founded.metadata['registration']).to eq('vat_number' => 'PL123')
+      end
+
+      it 'creates both without a session when the store requires a confirmed email' do
+        stub_store_preferences(company_registration: true, require_customer_email_confirmation: true)
+        requests = 0
+        allow_any_instance_of(Spree.customer_class).to receive(:publish_event) do |_customer, name|
+          requests += 1 if name == 'customer.email_confirmation_requested'
+        end
+
+        register
+
+        expect(response).to have_http_status(:created)
+        expect(json_response).to include('token' => nil, 'refresh_token' => nil)
+        expect(json_response['company']).to include('name' => 'Nowak Tools', 'awaiting_email_confirmation' => true)
+        expect(requests).to eq(1)
+      end
+
+      it 'writes and returns the custom fields of the company' do
+        create_custom_field_definition(resource_type: 'Spree::Company', label: 'Industry', store: store, namespace: 'profile',
+                                       key: 'industry', storefront_writable: true)
+
+        register(company: company_params.merge(custom_fields: [{ key: 'profile.industry', value: 'Construction' }]), expand: 'custom_fields')
+
+        expect(json_response['company']['custom_fields']).to contain_exactly(
+          a_hash_including('key' => 'profile.industry', 'value' => 'Construction')
+        )
+      end
+
+      it 'names what is wrong with the company apart from the account' do
+        create_custom_field_definition(resource_type: 'Spree::Company', label: 'Industry', store: store, namespace: 'profile',
+                                       key: 'industry', storefront_writable: true, validations: { required: true })
+
+        register(company: { name: '' })
+
+        expect_refused(
+          :unprocessable_content,
+          'code' => 'validation_error',
+          'message' => "Industry can't be blank and Name can't be blank",
+          'details' => { 'company.name' => ["can't be blank"], 'company.custom_fields.profile.industry' => ["can't be blank"] }
+        )
+      end
+
+      it 'refuses both when the store takes no companies' do
+        stub_store_preferences(company_registration: false)
+
+        register
+
+        expect_refused(:forbidden, 'code' => 'company_registration_disabled')
+      end
+
+      it 'refuses answers that are not a flat form' do
+        [{ address: { city: 'Warsaw' } }, 'not-a-hash'].each do |answers|
+          register(company: company_params.merge(registration: answers))
+
+          expect_refused(:unprocessable_content, 'details' => { 'company.base' => [a_string_including('Registration answers')] })
+        end
+      end
+
+      it 'refuses a company that is no object rather than creating the account alone' do
+        ['Nowak Tools', '', false, [{ name: 'Nowak Tools' }], {}].each do |company|
+          register(company: company)
+
+          expect_refused(:unprocessable_content, 'details' => { 'company.name' => ["can't be blank"] })
+        end
+      end
+
+      it 'creates the account alone when the company is null' do
+        register(company: nil)
+
+        expect(response).to have_http_status(:created)
+        expect(json_response).not_to have_key('company')
+        expect(store.customers.lookup_by_email('newuser@example.com').companies).to be_empty
+      end
+    end
+
     context 'with a matching newsletter subscriber on the current store' do
       it 'links an existing unverified subscriber to the new user without auto-opting them in' do
         subscriber = Spree::NewsletterSubscriber.create!(email: valid_params[:email], store: store)
