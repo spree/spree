@@ -34,6 +34,7 @@ import type {
   OrderChangeEvent,
   OrderDocument,
   OrderGroup,
+  OrderLookupRequestedEvent,
   PasswordResetRequestedEvent,
   Payment,
   PaymentSession,
@@ -224,6 +225,8 @@ export interface WebhookEventMap {
   'order.delivered': Order
   'order.fulfilled': Order
   'order.invoice_requested': InvoiceRequest
+  /** Carries a live credential: delivered only to endpoints that name this event. */
+  'order.lookup_requested': OrderLookupRequestedEvent
   'order.paid': Order
   'order.placed': Order
   'order.resend_confirmation_email': Order

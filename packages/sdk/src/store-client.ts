@@ -24,6 +24,7 @@ import type {
   Channel,
   Claim,
   ClaimFilters,
+  ClaimReason,
   ClaimSort,
   Collection,
   CollectionListParams,
@@ -41,9 +42,11 @@ import type {
   CreateCartParams,
   CreateClaimParams,
   CreateDataRequestParams,
+  CreateExchangeParams,
   CreateInvoiceRequestParams,
   CreateNewsletterSubscriberParams,
   CreateOrderDocumentParams,
+  CreateOrderLookupParams,
   CreatePaymentParams,
   CreatePaymentSessionParams,
   CreatePaymentSetupSessionParams,
@@ -62,6 +65,9 @@ import type {
   DigitalLink,
   DigitalLinkFilters,
   DigitalLinkSort,
+  Exchange,
+  ExchangeFilters,
+  ExchangeSort,
   FileUpload,
   GiftCard,
   Invoice,
@@ -99,6 +105,7 @@ import type {
   ResetPasswordParams,
   Return,
   ReturnFilters,
+  ReturnReason,
   ReturnSort,
   Seller,
   StockLocation,
@@ -690,6 +697,58 @@ export class StoreClient {
           params: params,
         },
       ),
+  }
+
+  /**
+   * Why goods come back — the store's active return reasons, offered when
+   * opening a return or an exchange.
+   */
+  readonly returnReasons = {
+    /**
+     * @see {@link https://spreecommerce.org/docs/api-reference/store-api/orders/list-return-reasons | API reference}
+     */
+    list: (
+      params?: ListParams,
+      options?: RequestOptions,
+    ): Promise<PaginatedResponse<ReturnReason>> =>
+      this.request<PaginatedResponse<ReturnReason>>('GET', '/return_reasons', {
+        ...options,
+        params: transformListParams({ ...params }),
+      }),
+  }
+
+  /**
+   * What went wrong with a delivery — the store's active claim reasons,
+   * offered when filing a claim.
+   */
+  readonly claimReasons = {
+    /**
+     * @see {@link https://spreecommerce.org/docs/api-reference/store-api/orders/list-claim-reasons | API reference}
+     */
+    list: (
+      params?: ListParams,
+      options?: RequestOptions,
+    ): Promise<PaginatedResponse<ClaimReason>> =>
+      this.request<PaginatedResponse<ClaimReason>>('GET', '/claim_reasons', {
+        ...options,
+        params: transformListParams({ ...params }),
+      }),
+  }
+
+  /**
+   * "Find my order" for a guest who lost the confirmation email. On a match
+   * the order's own address receives a link; the answer is the same either
+   * way, so it never reveals which address placed an order.
+   */
+  readonly orderLookups = {
+    /**
+     * @see {@link https://spreecommerce.org/docs/api-reference/store-api/orders/find-an-order | API reference}
+     */
+    create: (
+      params: CreateOrderLookupParams,
+      options?: RequestOptions,
+    ): Promise<{ message: string }> =>
+      this.request<{ message: string }>('POST', '/order_lookups', { ...options, body: params }),
   }
 
   readonly policies = {
@@ -1551,6 +1610,71 @@ export class StoreClient {
        */
       labelPath: (orderId: string, id: string): string =>
         `/api/v3/store/orders/${orderId}/returns/${id}/label`,
+
+      /**
+       * Withdraws a return the customer opened, while the merchant has not
+       * acted on it yet (`cancelable` on the return). Answers 422 afterwards.
+       *
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/orders/withdraw-a-return-request | API reference}
+       */
+      cancel: (orderId: string, id: string, options?: RequestOptions): Promise<Return> =>
+        this.request<Return>('PATCH', `/orders/${orderId}/returns/${id}/cancel`, options),
+    },
+
+    /**
+     * Exchanges the customer opened on this order: shipped units going back
+     * for another purchasable variant of the same product — a different size
+     * or colour. Approving, receiving and sending the replacement are the
+     * merchant's. Eligibility is the same store policy returns follow.
+     */
+    exchanges: {
+      /**
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/orders/list-exchanges | API reference}
+       */
+      list: (
+        orderId: string,
+        params?: ListParams<ExchangeFilters, ExchangeSort>,
+        options?: RequestOptions,
+      ): Promise<PaginatedResponse<Exchange>> =>
+        this.request<PaginatedResponse<Exchange>>('GET', `/orders/${orderId}/exchanges`, {
+          ...options,
+          params: params ? transformListParams({ ...params }) : undefined,
+        }),
+
+      get: (
+        orderId: string,
+        id: string,
+        params?: { expand?: string[] },
+        options?: RequestOptions,
+      ): Promise<Exchange> =>
+        this.request<Exchange>('GET', `/orders/${orderId}/exchanges/${id}`, {
+          ...options,
+          params: getParams(params),
+        }),
+
+      /**
+       * @param params.items the shipped units going back, each with the
+       *   variant of the same product coming out in its place
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/orders/open-an-exchange | API reference}
+       */
+      create: (
+        orderId: string,
+        params: CreateExchangeParams,
+        options?: RequestOptions,
+      ): Promise<Exchange> =>
+        this.request<Exchange>('POST', `/orders/${orderId}/exchanges`, {
+          ...options,
+          body: params,
+        }),
+
+      /**
+       * Withdraws an exchange the customer opened, while the merchant has not
+       * acted on it yet (`cancelable` on the exchange).
+       *
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/orders/withdraw-an-exchange-request | API reference}
+       */
+      cancel: (orderId: string, id: string, options?: RequestOptions): Promise<Exchange> =>
+        this.request<Exchange>('PATCH', `/orders/${orderId}/exchanges/${id}/cancel`, options),
     },
 
     /**

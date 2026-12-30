@@ -5,6 +5,15 @@ require 'swagger_helper'
 RSpec.describe 'Orders API', type: :request, swagger_doc: 'api-reference/store.yaml' do
   use_record_fixtures
 
+  # The return rules core registers at boot, which an earlier spec clearing
+  # the hook registry may have removed: the example then shows what a real
+  # store answers for units that have not shipped.
+  before do
+    %w[Spree::Returns::EligibilityValidator Spree::Returns::DigitalContentValidator Spree::Returns::ReturnableValidator].each do |validator|
+      Spree.hooks.register('returns.create.validate', validator)
+    end
+  end
+
   include_context 'API v3 Store'
 
   let(:placed_order) do
@@ -84,6 +93,8 @@ RSpec.describe 'Orders API', type: :request, swagger_doc: 'api-reference/store.y
           expect(data).not_to have_key('token')
           expect(data).not_to have_key('checkout_steps')
           expect(data).not_to have_key('state_lock_version')
+          # The order page is where a customer decides to send something back.
+          expect(data['returns_eligibility']).to include('eligible' => be_in([true, false]))
         end
       end
 

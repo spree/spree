@@ -33341,6 +33341,7 @@ paths:
                   name: Candlestick
                   slug: candlestick
                   options_text: ''
+                  returnable: true
                   gift_card: false
                   price: '10.00'
                   total: '10.00'
@@ -37648,6 +37649,7 @@ paths:
                   name: Shirt
                   slug: shirt
                   options_text: ''
+                  returnable: true
                   gift_card: false
                   price: '10.00'
                   total: '20.00'
@@ -37764,6 +37766,7 @@ paths:
                 name: Denim Shirt
                 slug: denim-shirt
                 options_text: ''
+                returnable: true
                 gift_card: false
                 price: '19.99'
                 total: '59.97'
@@ -37884,6 +37887,7 @@ paths:
                 name: Shirt
                 slug: shirt
                 options_text: ''
+                returnable: true
                 gift_card: false
                 price: '10.00'
                 total: '20.00'
@@ -37985,6 +37989,7 @@ paths:
                 name: Shirt
                 slug: shirt
                 options_text: ''
+                returnable: true
                 gift_card: false
                 price: '19.99'
                 total: '99.95'
@@ -38222,6 +38227,7 @@ paths:
                       in_stock: false
                       backorderable: true
                       preorder: false
+                      returnable:
                       weight: 0.0
                       height:
                       width:
@@ -40766,6 +40772,9 @@ paths:
                 - id: ret_UkLWZg9DAJ
                   number: RET1001
                   status: requested
+                  label_available: false
+                  tracking:
+                  tracking_url:
                   order_id: or_5l0vKiQZnC
                   reason_id:
                   refund_total: '10.00'
@@ -40939,6 +40948,9 @@ paths:
                 - id: ret_UkLWZg9DAJ
                   number: RET1001
                   status: requested
+                  label_available: false
+                  tracking:
+                  tracking_url:
                   order_id: or_5l0vKiQZnC
                   reason_id:
                   refund_total: '10.00'
@@ -41039,6 +41051,9 @@ paths:
                 id: ret_gbHJdmfrXB
                 number: RET1002
                 status: requested
+                label_available: false
+                tracking:
+                tracking_url:
                 order_id: or_k3EmhgKT9M
                 reason_id:
                 refund_total: '10.00'
@@ -41143,6 +41158,9 @@ paths:
                 id: ret_UkLWZg9DAJ
                 number: RET1001
                 status: requested
+                label_available: false
+                tracking:
+                tracking_url:
                 order_id: or_5l0vKiQZnC
                 reason_id: rar_UkLWZg9DAJ
                 refund_total: '10.00'
@@ -41233,6 +41251,9 @@ paths:
                 id: ret_UkLWZg9DAJ
                 number: RET1001
                 status: approved
+                label_available: false
+                tracking:
+                tracking_url:
                 order_id: or_5l0vKiQZnC
                 reason_id:
                 refund_total: '10.00'
@@ -41334,6 +41355,9 @@ paths:
                 id: ret_UkLWZg9DAJ
                 number: RET1001
                 status: received
+                label_available: false
+                tracking:
+                tracking_url:
                 order_id: or_5l0vKiQZnC
                 reason_id:
                 refund_total: '10.00'
@@ -41426,6 +41450,9 @@ paths:
                 id: ret_UkLWZg9DAJ
                 number: RET1001
                 status: refunded
+                label_available: false
+                tracking:
+                tracking_url:
                 order_id: or_5l0vKiQZnC
                 reason_id:
                 refund_total: '10.00'
@@ -41518,6 +41545,9 @@ paths:
                 id: ret_UkLWZg9DAJ
                 number: RET1001
                 status: canceled
+                label_available: false
+                tracking:
+                tracking_url:
                 order_id: or_5l0vKiQZnC
                 reason_id:
                 refund_total: '10.00'
@@ -48637,6 +48667,7 @@ paths:
                   purchasable: true
                   preorder: false
                   in_stock: false
+                  returnable: true
                   backorderable: true
                   available: true
                   description: The Shirt, made to last.
@@ -48797,6 +48828,7 @@ paths:
                 purchasable: false
                 preorder: false
                 in_stock: false
+                returnable: true
                 backorderable: true
                 available: false
                 description:
@@ -48928,6 +48960,7 @@ paths:
                 purchasable: true
                 preorder: false
                 in_stock: false
+                returnable: true
                 backorderable: true
                 available: true
                 description: The Shirt, made to last.
@@ -49044,6 +49077,7 @@ paths:
                 purchasable: true
                 preorder: false
                 in_stock: false
+                returnable: true
                 backorderable: true
                 available: true
                 description: The Shirt, made to last.
@@ -49236,6 +49270,7 @@ paths:
                 purchasable: true
                 preorder: false
                 in_stock: false
+                returnable: true
                 backorderable: true
                 available: false
                 description: The Shirt, made to last.
@@ -49955,6 +49990,7 @@ paths:
                 purchasable: true
                 preorder: false
                 in_stock: false
+                returnable: true
                 backorderable: true
                 available: true
                 description:
@@ -50079,6 +50115,7 @@ paths:
                 purchasable: true
                 preorder: false
                 in_stock: false
+                returnable: true
                 backorderable: true
                 available: false
                 description:
@@ -50189,6 +50226,7 @@ paths:
                 purchasable: true
                 preorder: false
                 in_stock: false
+                returnable: true
                 backorderable: true
                 available: true
                 description:
@@ -50304,6 +50342,7 @@ paths:
                 purchasable: true
                 preorder: false
                 in_stock: false
+                returnable: true
                 backorderable: true
                 available: false
                 description:
@@ -50419,6 +50458,7 @@ paths:
                 purchasable: true
                 preorder: false
                 in_stock: false
+                returnable: true
                 backorderable: true
                 available: false
                 description:
@@ -68933,6 +68973,7 @@ paths:
                   in_stock: false
                   backorderable: true
                   preorder: false
+                  returnable:
                   weight: 0.0
                   height:
                   width:
@@ -68993,6 +69034,7 @@ paths:
                   in_stock: false
                   backorderable: true
                   preorder: false
+                  returnable:
                   weight: 0.0
                   height:
                   width:
@@ -69142,6 +69184,7 @@ paths:
                 in_stock: false
                 backorderable: true
                 preorder: false
+                returnable:
                 weight: 0.0
                 height:
                 width:
@@ -69315,6 +69358,7 @@ paths:
                 in_stock: false
                 backorderable: true
                 preorder: false
+                returnable:
                 weight: 0.0
                 height:
                 width:
@@ -69448,6 +69492,7 @@ paths:
                 in_stock: false
                 backorderable: true
                 preorder: false
+                returnable:
                 weight: 0.0
                 height:
                 width:
@@ -69801,6 +69846,7 @@ paths:
                   in_stock: false
                   backorderable: true
                   preorder: false
+                  returnable:
                   weight: 0.0
                   height:
                   width:
@@ -69861,6 +69907,7 @@ paths:
                   in_stock: false
                   backorderable: true
                   preorder: false
+                  returnable:
                   weight: 0.0
                   height:
                   width:
@@ -71928,6 +71975,12 @@ paths:
                   credential: false
                   deprecated: false
                   replaced_by:
+                - name: order.lookup_requested
+                  group: order
+                  credential_permission: write_orders
+                  credential: true
+                  deprecated: false
+                  replaced_by:
                 - name: order.paid
                   group: order
                   credential_permission:
@@ -73010,12 +73063,12 @@ paths:
                   replaced_by:
                 meta:
                   page: 1
-                  limit: 318
-                  count: 318
+                  limit: 319
+                  count: 319
                   pages: 1
                   from: 1
-                  to: 318
-                  in: 318
+                  to: 319
+                  in: 319
                   previous:
                   next:
               schema:
@@ -76738,6 +76791,8 @@ components:
           type: boolean
         in_stock:
           type: boolean
+        returnable:
+          type: boolean
         backorderable:
           type: boolean
         available:
@@ -76929,6 +76984,7 @@ components:
       - purchasable
       - preorder
       - in_stock
+      - returnable
       - backorderable
       - available
       - description
@@ -80791,6 +80847,8 @@ components:
           nullable: true
         reason:
           "$ref": "#/components/schemas/ReturnReason"
+        order:
+          "$ref": "#/components/schemas/Order"
         exchange_line_items:
           type: array
           items:
@@ -80831,8 +80889,6 @@ components:
             nullable: true
             enum:
             -
-        order:
-          "$ref": "#/components/schemas/Order"
         stock_location:
           "$ref": "#/components/schemas/StockLocation"
         refunds:
@@ -81198,6 +81254,36 @@ components:
               quantity:
                 type: number
                 description: Quantity in this fulfillment
+              returnable_quantity:
+                type: number
+                description: Units the customer can still return or exchange. Store
+                  order page only.
+              non_returnable_reason:
+                type: string
+                nullable: true
+                description: Why nothing can come back, when `returnable_quantity`
+                  is 0. Store order page only.
+              units:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    fulfillment_item_id:
+                      type: string
+                    quantity:
+                      type: number
+                    returnable_quantity:
+                      type: number
+                    non_returnable_reason:
+                      type: string
+                      nullable: true
+                  required:
+                  - fulfillment_item_id
+                  - quantity
+                  - returnable_quantity
+                  - non_returnable_reason
+                description: The shipped units a return or exchange is opened against.
+                  Store order page only.
             required:
             - item_id
             - variant_id
@@ -82773,6 +82859,8 @@ components:
           type: string
         options_text:
           type: string
+        returnable:
+          type: boolean
         gift_card:
           type: boolean
           description: True when the line buys a gift card, issued when the order
@@ -82892,6 +82980,7 @@ components:
       - name
       - slug
       - options_text
+      - returnable
       - gift_card
       - price
       - total
@@ -85472,6 +85561,34 @@ components:
           nullable: true
         within_withdrawal_period:
           type: boolean
+        returns_eligibility:
+          type: object
+          properties:
+            eligible:
+              type: boolean
+            errors:
+              type: array
+              items:
+                type: object
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+            return_window_ends_at:
+              type: string
+              nullable: true
+            withdrawal_period_ends_at:
+              type: string
+              nullable: true
+          required:
+          - eligible
+          - errors
+          - return_window_ends_at
+          - withdrawal_period_ends_at
         shipping_eq_billing_address:
           type: boolean
         cart_id:
@@ -87783,6 +87900,8 @@ components:
           type: boolean
         in_stock:
           type: boolean
+        returnable:
+          type: boolean
         backorderable:
           type: boolean
         available:
@@ -87967,6 +88086,7 @@ components:
       - purchasable
       - preorder
       - in_stock
+      - returnable
       - backorderable
       - available
       - description
@@ -89471,6 +89591,14 @@ components:
           - type: string
           description: The values listed are the built-in ones; extensions may add
             more.
+        label_available:
+          type: boolean
+        tracking:
+          type: string
+          nullable: true
+        tracking_url:
+          type: string
+          nullable: true
         order_id:
           type: string
           nullable: true
@@ -89495,6 +89623,8 @@ components:
           nullable: true
         reason:
           "$ref": "#/components/schemas/ReturnReason"
+        order:
+          "$ref": "#/components/schemas/Order"
         return_line_items:
           type: array
           items:
@@ -89541,8 +89671,6 @@ components:
           type: string
         refundable_total:
           type: string
-        order:
-          "$ref": "#/components/schemas/Order"
         stock_location:
           "$ref": "#/components/schemas/StockLocation"
         refunds:
@@ -89573,6 +89701,9 @@ components:
       - id
       - number
       - status
+      - label_available
+      - tracking
+      - tracking_url
       - order_id
       - reason_id
       - refund_total
@@ -96966,6 +97097,9 @@ components:
           type: boolean
         preorder:
           type: boolean
+        returnable:
+          type: boolean
+          nullable: true
         weight:
           type: number
           nullable: true
@@ -97546,6 +97680,7 @@ components:
       - in_stock
       - backorderable
       - preorder
+      - returnable
       - weight
       - height
       - width
@@ -104865,6 +105000,11 @@ components:
             priced at its face value; a paid order issues one card per unit and emails
             it to the recipient. Turning it on stops inventory tracking, tax and promotions
             and moves the product to digital delivery. Not available to sellers.
+        returnable:
+          type: boolean
+          description: Whether customers may send this product back through self-service
+            returns. False for final sale, or goods exempt from the EU right of withdrawal.
+            Variants may override it.
         tags:
           type: array
           items:
@@ -105233,6 +105373,11 @@ components:
             priced at its face value; a paid order issues one card per unit and emails
             it to the recipient. Turning it on stops inventory tracking, tax and promotions
             and moves the product to digital delivery. Not available to sellers.
+        returnable:
+          type: boolean
+          description: Whether customers may send this product back through self-service
+            returns. False for final sale, or goods exempt from the EU right of withdrawal.
+            Variants may override it.
         tags:
           type: array
           items:
@@ -107797,6 +107942,11 @@ components:
           nullable: true
         track_inventory:
           type: boolean
+        returnable:
+          type: boolean
+          description: Whether customers may send this variant back through self-service
+            returns. Null follows the product.
+          nullable: true
         preorderable:
           type: boolean
           description: Sell this variant before it's in stock. Adds the pre-order

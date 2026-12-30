@@ -1375,6 +1375,7 @@ paths:
                     name: Denim Shirt
                     slug: denim-shirt
                     options_text: ''
+                    returnable: true
                     gift_card: false
                     price: '10.00'
                     display_price: "$10.00"
@@ -1520,6 +1521,7 @@ paths:
                     name: Canvas Tote
                     slug: canvas-tote
                     options_text: ''
+                    returnable: true
                     gift_card: false
                     price: '10.00'
                     display_price: "$10.00"
@@ -2161,6 +2163,7 @@ paths:
                   name: Denim Shirt
                   slug: denim-shirt
                   options_text: ''
+                  returnable: true
                   gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
@@ -2418,6 +2421,7 @@ paths:
                   name: Denim Shirt
                   slug: denim-shirt
                   options_text: ''
+                  returnable: true
                   gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
@@ -2702,6 +2706,7 @@ paths:
                   name: Denim Shirt
                   slug: denim-shirt
                   options_text: ''
+                  returnable: true
                   gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
@@ -2913,6 +2918,7 @@ paths:
                   name: Denim Jacket
                   slug: denim-jacket
                   options_text: ''
+                  returnable: true
                   gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
@@ -3266,6 +3272,7 @@ paths:
                   name: Candlestick
                   slug: candlestick
                   options_text: ''
+                  returnable: true
                   gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
@@ -3493,6 +3500,7 @@ paths:
                   name: Candlestick
                   slug: candlestick
                   options_text: ''
+                  returnable: true
                   gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
@@ -3710,6 +3718,7 @@ paths:
                   name: Candlestick
                   slug: candlestick
                   options_text: ''
+                  returnable: true
                   gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
@@ -4151,6 +4160,7 @@ paths:
                   name: Candlestick
                   slug: candlestick
                   options_text: ''
+                  returnable: true
                   gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
@@ -4413,6 +4423,7 @@ paths:
                   name: Candlestick
                   slug: candlestick
                   options_text: ''
+                  returnable: true
                   gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
@@ -4634,6 +4645,7 @@ paths:
                   name: Shirt
                   slug: shirt
                   options_text: ''
+                  returnable: true
                   gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
@@ -4668,6 +4680,7 @@ paths:
                   name: Wool Scarf
                   slug: wool-scarf
                   options_text: ''
+                  returnable: true
                   gift_card: false
                   price: '19.99'
                   display_price: "$19.99"
@@ -4918,6 +4931,7 @@ paths:
                   name: Shirt
                   slug: shirt
                   options_text: ''
+                  returnable: true
                   gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
@@ -5860,6 +5874,7 @@ paths:
                   name: Candlestick
                   slug: candlestick
                   options_text: ''
+                  returnable: true
                   gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
@@ -6054,6 +6069,7 @@ paths:
                   name: Candlestick
                   slug: candlestick
                   options_text: ''
+                  returnable: true
                   gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
@@ -7776,6 +7792,7 @@ paths:
                     name: Denim Shirt
                     slug: denim-shirt
                     options_text: ''
+                    returnable: true
                     gift_card: false
                     price: '10.00'
                     display_price: "$10.00"
@@ -8122,6 +8139,7 @@ paths:
                   name: Denim Shirt
                   slug: denim-shirt
                   options_text: ''
+                  returnable: true
                   gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
@@ -10079,6 +10097,7 @@ paths:
                     name: Denim Shirt
                     slug: denim-shirt
                     options_text: ''
+                    returnable: true
                     gift_card: false
                     price: '10.00'
                     display_price: "$10.00"
@@ -10417,6 +10436,7 @@ paths:
                   name: Denim Shirt
                   slug: denim-shirt
                   options_text: ''
+                  returnable: true
                   gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
@@ -14290,6 +14310,262 @@ paths:
                 canceled_at:
               schema:
                 "$ref": "#/components/schemas/Claim"
+  "/api/v3/store/orders/{order_id}/exchanges":
+    parameters:
+    - name: order_id
+      in: path
+      required: true
+      description: Order prefixed ID
+      schema:
+        type: string
+    get:
+      summary: List exchanges
+      operationId: orders_exchanges_list
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      - api_key: []
+        order_token: []
+      description: The exchanges opened on one of the customer's orders, newest first.
+        Accessible via JWT or the order token header for guests.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: false
+        description: Bearer token for authenticated customers
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: false
+        description: Order token for guest access
+        schema:
+          type: string
+      - name: q[search]
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Matches any of number (partial, case-insensitive).
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[number_cont]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/store-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `number` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `status` | One of `requested`, `approved`, `received`, `fulfilled`, `canceled` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `id`, `number`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: Exchange
+        sortable:
+        - created_at
+        - id
+        - number
+        - status
+        - updated_at
+      responses:
+        '200':
+          description: exchanges listed
+          content:
+            application/json:
+              example:
+                data:
+                - id: exch_UkLWZg9DAJ
+                  number: EX1001
+                  status: requested
+                  cancelable: true
+                  order_id: or_5l0vKiQZnC
+                  reason_id:
+                  price_difference: '9.99'
+                  display_price_difference: "$9.99"
+                  approved_at:
+                  received_at:
+                  fulfilled_at:
+                  canceled_at:
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/Exchange"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
+    post:
+      summary: Open an exchange
+      operationId: orders_exchanges_create
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      - api_key: []
+        order_token: []
+      description: Swaps shipped units of one of the customer's orders for another
+        purchasable variant of the same product — a different size or colour. Approving,
+        receiving and sending the replacement are the merchant's. Accessible via JWT
+        or the order token header for guests.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: false
+        description: Bearer token for authenticated customers
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: false
+        description: Order token for guest access
+        schema:
+          type: string
+      responses:
+        '201':
+          description: exchange opened
+          content:
+            application/json:
+              example:
+                id: exch_gbHJdmfrXB
+                number: EX1002
+                status: requested
+                cancelable: true
+                order_id: or_k3EmhgKT9M
+                reason_id:
+                price_difference: '9.99'
+                display_price_difference: "$9.99"
+                approved_at:
+                received_at:
+                fulfilled_at:
+                canceled_at:
+              schema:
+                "$ref": "#/components/schemas/Exchange"
+        '422':
+          description: the replacement is not a variant of the same product
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: An exchange can only swap an item for another available
+                    variant of the same product
+                  details:
+                    base:
+                    - An exchange can only swap an item for another available variant
+                      of the same product
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/CreateExchangeParams"
+        required: true
+  "/api/v3/store/orders/{order_id}/exchanges/{id}/cancel":
+    parameters:
+    - name: order_id
+      in: path
+      required: true
+      description: Order prefixed ID
+      schema:
+        type: string
+    - name: id
+      in: path
+      required: true
+      description: Exchange prefixed ID
+      schema:
+        type: string
+    patch:
+      summary: Withdraw an exchange request
+      operationId: orders_exchanges_cancel
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      - api_key: []
+        order_token: []
+      description: Withdraws an exchange the customer opened, while the merchant has
+        not acted on it yet (`cancelable` on the exchange). Accessible via JWT or
+        the order token header for guests.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: false
+        description: Bearer token for authenticated customers
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: false
+        description: Order token for guest access
+        schema:
+          type: string
+      responses:
+        '200':
+          description: exchange withdrawn
+          content:
+            application/json:
+              example:
+                id: exch_UkLWZg9DAJ
+                number: EX1001
+                status: canceled
+                cancelable: false
+                order_id: or_5l0vKiQZnC
+                reason_id:
+                price_difference: '9.99'
+                display_price_difference: "$9.99"
+                approved_at:
+                received_at:
+                fulfilled_at:
+                canceled_at: '2026-01-15T12:00:00Z'
+              schema:
+                "$ref": "#/components/schemas/Exchange"
   "/api/v3/store/orders/{order_id}/invoices":
     parameters:
     - name: order_id
@@ -15004,6 +15280,45 @@ paths:
             schema:
               "$ref": "#/components/schemas/CreateOrderDocumentUploadParams"
         required: true
+  "/api/v3/store/order_lookups":
+    post:
+      summary: Find an order
+      operationId: order_lookups_create
+      tags:
+      - Orders
+      security:
+      - api_key: []
+      description: '"Find my order" for a guest who lost the confirmation email. When
+        the order number and email match an order, a link to it is emailed to that
+        address. The answer is always 202, match or not, so it never reveals which
+        address placed an order.'
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '202':
+          description: lookup accepted for a miss, without saying so
+          content:
+            application/json:
+              example:
+                message: If we found an order for these details, we have emailed a
+                  link to it.
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/CreateOrderLookupParams"
+        required: true
   "/api/v3/store/orders/{id}":
     get:
       summary: Get an order
@@ -15095,6 +15410,11 @@ paths:
                 market_id: mkt_UkLWZg9DAJ
                 withdrawal_period_ends_at:
                 within_withdrawal_period: true
+                returns_eligibility:
+                  eligible: true
+                  errors: []
+                  return_window_ends_at: '2026-02-14T11:00:00Z'
+                  withdrawal_period_ends_at:
                 shipping_eq_billing_address: false
                 cart_id:
                 channel_id: ch_UkLWZg9DAJ
@@ -15162,6 +15482,7 @@ paths:
                   name: Denim Shirt
                   slug: denim-shirt
                   options_text: ''
+                  returnable: true
                   gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
@@ -15214,6 +15535,13 @@ paths:
                   - item_id: li_xijetLmoCp
                     variant_id: variant_m2ZYK2x3nO
                     quantity: 1
+                    returnable_quantity: 0
+                    non_returnable_reason: not_shipped
+                    units:
+                    - fulfillment_item_id: fi_xijetLmoCp
+                      quantity: 1
+                      returnable_quantity: 0
+                      non_returnable_reason: not_shipped
                   deliveries:
                   - id: dlv_xijetLmoCp
                     tracking_number: U10000
@@ -15401,6 +15729,102 @@ paths:
                 value: DE100000057
               schema:
                 "$ref": "#/components/schemas/TaxIdentifier"
+  "/api/v3/store/return_reasons":
+    get:
+      summary: List return reasons
+      operationId: return_reasons_list
+      tags:
+      - Orders
+      security:
+      - api_key: []
+      description: Why goods come back, offered when opening a return or an exchange.
+        Active reasons only, by name; the merchant owns the list.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: reasons listed
+          content:
+            application/json:
+              example:
+                data:
+                - id: rar_UkLWZg9DAJ
+                  name: Wrong size
+                  active: true
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/ReturnReason"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
+  "/api/v3/store/claim_reasons":
+    get:
+      summary: List claim reasons
+      operationId: claim_reasons_list
+      tags:
+      - Orders
+      security:
+      - api_key: []
+      description: What went wrong with a delivery, offered when filing a claim. Active
+        reasons only, by name; the merchant owns the list.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: reasons listed
+          content:
+            application/json:
+              example:
+                data:
+                - id: clr_UkLWZg9DAJ
+                  name: Wrong size
+                  active: true
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/ClaimReason"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
   "/api/v3/store/orders/{order_id}/returns":
     parameters:
     - name: order_id
@@ -15488,6 +15912,10 @@ paths:
                 - id: ret_UkLWZg9DAJ
                   number: RET1001
                   status: requested
+                  cancelable: true
+                  label_available: false
+                  tracking:
+                  tracking_url:
                   order_id: or_5l0vKiQZnC
                   reason_id:
                   refund_total: '10.00'
@@ -15560,6 +15988,10 @@ paths:
                 id: ret_gbHJdmfrXB
                 number: RET1002
                 status: requested
+                cancelable: true
+                label_available: false
+                tracking:
+                tracking_url:
                 order_id: or_k3EmhgKT9M
                 reason_id: rar_UkLWZg9DAJ
                 refund_total: '10.00'
@@ -15631,6 +16063,10 @@ paths:
                 id: ret_UkLWZg9DAJ
                 number: RET1001
                 status: requested
+                cancelable: true
+                label_available: false
+                tracking:
+                tracking_url:
                 order_id: or_5l0vKiQZnC
                 reason_id:
                 refund_total: '10.00'
@@ -15708,6 +16144,91 @@ paths:
               schema:
                 type: string
                 format: binary
+  "/api/v3/store/orders/{order_id}/returns/{id}/cancel":
+    parameters:
+    - name: order_id
+      in: path
+      required: true
+      description: Order prefixed ID
+      schema:
+        type: string
+    - name: id
+      in: path
+      required: true
+      description: Return prefixed ID
+      schema:
+        type: string
+    patch:
+      summary: Withdraw a return request
+      operationId: orders_returns_cancel
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      - api_key: []
+        order_token: []
+      description: Withdraws a return the customer opened, while the merchant has
+        not acted on it yet (`cancelable` on the return). Accessible via JWT or the
+        order token header for guests.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: false
+        description: Bearer token for authenticated customers
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: false
+        description: Order token for guest access
+        schema:
+          type: string
+      responses:
+        '200':
+          description: return withdrawn
+          content:
+            application/json:
+              example:
+                id: ret_UkLWZg9DAJ
+                number: RET1001
+                status: canceled
+                cancelable: false
+                label_available: false
+                tracking:
+                tracking_url:
+                order_id: or_5l0vKiQZnC
+                reason_id:
+                refund_total: '10.00'
+                display_refund_total: "$10.00"
+                refund_tax_total: '0.00'
+                display_refund_tax_total: "$0.00"
+                approved_at:
+                received_at:
+                refunded_at:
+                canceled_at: '2026-01-15T12:00:00Z'
+              schema:
+                "$ref": "#/components/schemas/Return"
+        '422':
+          description: the merchant has already acted on it
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: This request can no longer be withdrawn, because the store
+                    has already acted on it
+                  details:
+                    base:
+                    - This request can no longer be withdrawn, because the store has
+                      already acted on it
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
   "/api/v3/store/policies":
     get:
       summary: List store policies
@@ -16625,6 +17146,7 @@ paths:
                   purchasable: true
                   preorder: false
                   in_stock: false
+                  returnable: true
                   backorderable: true
                   available: true
                   description: The Shirt, made to last.
@@ -16933,6 +17455,7 @@ paths:
                   purchasable: true
                   preorder: false
                   in_stock: false
+                  returnable: true
                   backorderable: true
                   available: true
                   description: A comfortable cotton t-shirt.
@@ -16968,6 +17491,7 @@ paths:
                   purchasable: true
                   preorder: false
                   in_stock: false
+                  returnable: true
                   backorderable: true
                   available: true
                   description: The Cap, made to last.
@@ -17094,6 +17618,7 @@ paths:
                 purchasable: true
                 preorder: false
                 in_stock: false
+                returnable: true
                 backorderable: true
                 available: true
                 description: A comfortable cotton t-shirt.
@@ -18255,6 +18780,7 @@ paths:
                   in_stock: false
                   backorderable: true
                   preorder: false
+                  returnable: true
                   weight: 0.0
                   height:
                   width:
@@ -18345,6 +18871,7 @@ paths:
                   in_stock: false
                   backorderable: true
                   preorder: false
+                  returnable: true
                   weight: 0.0
                   height:
                   width:
@@ -22212,6 +22739,8 @@ components:
           - type: string
           description: The values listed are the built-in ones; extensions may add
             more.
+        cancelable:
+          type: boolean
         order_id:
           type: string
           nullable: true
@@ -22241,6 +22770,8 @@ components:
           nullable: true
         reason:
           "$ref": "#/components/schemas/ReturnReason"
+        order:
+          "$ref": "#/components/schemas/Order"
         exchange_line_items:
           type: array
           items:
@@ -22253,6 +22784,7 @@ components:
       - id
       - number
       - status
+      - cancelable
       - order_id
       - reason_id
       - price_difference
@@ -22522,6 +23054,36 @@ components:
               quantity:
                 type: number
                 description: Quantity in this fulfillment
+              returnable_quantity:
+                type: number
+                description: Units the customer can still return or exchange. Store
+                  order page only.
+              non_returnable_reason:
+                type: string
+                nullable: true
+                description: Why nothing can come back, when `returnable_quantity`
+                  is 0. Store order page only.
+              units:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    fulfillment_item_id:
+                      type: string
+                    quantity:
+                      type: number
+                    returnable_quantity:
+                      type: number
+                    non_returnable_reason:
+                      type: string
+                      nullable: true
+                  required:
+                  - fulfillment_item_id
+                  - quantity
+                  - returnable_quantity
+                  - non_returnable_reason
+                description: The shipped units a return or exchange is opened against.
+                  Store order page only.
             required:
             - item_id
             - variant_id
@@ -24025,6 +24587,8 @@ components:
           type: string
         options_text:
           type: string
+        returnable:
+          type: boolean
         gift_card:
           type: boolean
           description: True when the line buys a gift card, issued when the order
@@ -24164,6 +24728,7 @@ components:
       - name
       - slug
       - options_text
+      - returnable
       - gift_card
       - price
       - display_price
@@ -26324,6 +26889,27 @@ components:
       - shipping_address
       - orders
       x-typelizer: true
+    OrderLookupRequestedEvent:
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        number:
+          type: string
+        order_token:
+          type: string
+        store_id:
+          type: string
+          nullable: true
+      required:
+      - id
+      - email
+      - number
+      - order_token
+      - store_id
+      x-typelizer: true
     Order:
       type: object
       properties:
@@ -26337,6 +26923,34 @@ components:
           nullable: true
         within_withdrawal_period:
           type: boolean
+        returns_eligibility:
+          type: object
+          properties:
+            eligible:
+              type: boolean
+            errors:
+              type: array
+              items:
+                type: object
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+            return_window_ends_at:
+              type: string
+              nullable: true
+            withdrawal_period_ends_at:
+              type: string
+              nullable: true
+          required:
+          - eligible
+          - errors
+          - return_window_ends_at
+          - withdrawal_period_ends_at
         shipping_eq_billing_address:
           type: boolean
         cart_id:
@@ -28667,6 +29281,8 @@ components:
           type: boolean
         in_stock:
           type: boolean
+        returnable:
+          type: boolean
         backorderable:
           type: boolean
         available:
@@ -28763,6 +29379,7 @@ components:
       - purchasable
       - preorder
       - in_stock
+      - returnable
       - backorderable
       - available
       - description
@@ -29058,6 +29675,16 @@ components:
           - type: string
           description: The values listed are the built-in ones; extensions may add
             more.
+        cancelable:
+          type: boolean
+        label_available:
+          type: boolean
+        tracking:
+          type: string
+          nullable: true
+        tracking_url:
+          type: string
+          nullable: true
         order_id:
           type: string
           nullable: true
@@ -29096,6 +29723,8 @@ components:
           nullable: true
         reason:
           "$ref": "#/components/schemas/ReturnReason"
+        order:
+          "$ref": "#/components/schemas/Order"
         return_line_items:
           type: array
           items:
@@ -29108,6 +29737,10 @@ components:
       - id
       - number
       - status
+      - cancelable
+      - label_available
+      - tracking
+      - tracking_url
       - order_id
       - reason_id
       - refund_total
@@ -30415,6 +31048,8 @@ components:
           type: boolean
         preorder:
           type: boolean
+        returnable:
+          type: boolean
         weight:
           type: number
           nullable: true
@@ -30503,6 +31138,7 @@ components:
       - in_stock
       - backorderable
       - preorder
+      - returnable
       - weight
       - height
       - width
@@ -31730,6 +32366,34 @@ components:
           description: The storefront page the confirmation link opens, with the token
             appended. Ignored unless it matches one of the store's allowed origins.
           example: https://myshop.com/account/data-requests/confirm
+    CreateExchangeParams:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              fulfillment_item_id:
+                type: string
+                description: The shipped unit coming back.
+              new_variant_id:
+                type: string
+                description: A purchasable variant of the same product as the unit
+                  coming back.
+              quantity:
+                type: integer
+            required:
+            - fulfillment_item_id
+            - new_variant_id
+            - quantity
+        reason_id:
+          type: string
+          description: One of the store's return reasons.
+        memo:
+          type: string
+      required:
+      - items
     CreateInvoiceRequestParams:
       type: object
       properties:
@@ -31838,6 +32502,21 @@ components:
       - content_type
       - byte_size
       - checksum
+    CreateOrderLookupParams:
+      type: object
+      properties:
+        number:
+          type: string
+          description: The order number.
+          example: R123456789
+        email:
+          type: string
+          format: email
+          description: The email the order was placed with.
+          example: customer@example.com
+      required:
+      - number
+      - email
     CreatePaymentParams:
       type: object
       properties:
@@ -32631,6 +33310,22 @@ components:
         updated_at: datetime
       associations: {}
       scopes: {}
+    Exchange:
+      attributes:
+        created_at: datetime
+        id: id
+        number: text
+        status:
+          enum:
+          - requested
+          - approved
+          - received
+          - fulfilled
+          - canceled
+        updated_at: datetime
+      associations: {}
+      scopes:
+        search: text
     GiftCard:
       attributes:
         code: text

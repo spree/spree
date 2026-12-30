@@ -29,6 +29,18 @@ module Spree
         end
 
         attribute :within_withdrawal_period, &:within_withdrawal_period?
+
+        # Whether the customer may open a return now, as the store's return
+        # validators would answer the create call — so a storefront shows or
+        # hides its returns entry point without restating the rules. Only with
+        # the `returnability` param, which the Store order page sets.
+        typelize({ eligible: :boolean,
+                   errors: [[{ code: :string, message: :string }], { multi: true }],
+                   return_window_ends_at: [:string, nullable: true],
+                   withdrawal_period_ends_at: [:string, nullable: true] }, optional: true)
+        attribute :returns_eligibility, if: proc { params[:returnability] } do |order|
+          order.returns_eligibility.to_h
+        end
         attribute :shipping_eq_billing_address, &:shipping_eq_billing_address?
 
         # The checkout handle this order was born from (nil for admin drafts).

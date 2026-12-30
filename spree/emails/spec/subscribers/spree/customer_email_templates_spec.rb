@@ -105,6 +105,9 @@ RSpec.describe 'Customer email templates taken over by an integration' do
       'spree/order_mailer/cancel_email' => {
         'order.canceled' => -> { Spree::OrderEmailSubscriber.new.send(:send_cancel_email, event('id' => completed_order.prefixed_id)) }
       },
+      'spree/order_mailer/lookup_email' => {
+        'order.lookup_requested' => -> { Spree::OrderEmailSubscriber.new.send(:send_lookup_email, event('id' => completed_order.prefixed_id)) }
+      },
       'spree/order_group_mailer/confirm_email' => {
         'order_group.completed' => lambda {
           Spree::OrderGroupEmailSubscriber.new.send(:send_confirmation_email, event('id' => Spree::OrderGroup.create!(
@@ -141,7 +144,23 @@ RSpec.describe 'Customer email templates taken over by an integration' do
         'invoice.delivery_requested' => -> { Spree::InvoiceEmailSubscriber.new.deliver_again(event('id' => uploaded_invoice.prefixed_id)) }
       },
       'spree/return_mailer/refunded_email' => {
-        'return.refund_completed' => -> { Spree::ReturnEmailSubscriber.new.handle(event('id' => refunded_return.prefixed_id)) }
+        'return.refund_completed' => -> { Spree::ReturnEmailSubscriber.new.send(:send_refunded_email, event('id' => refunded_return.prefixed_id)) }
+      },
+      'spree/return_mailer/requested_email' => {
+        'return.requested' => -> { Spree::ReturnEmailSubscriber.new.send(:send_requested_email, event('id' => received_return.prefixed_id)) }
+      },
+      'spree/return_mailer/approved_email' => {
+        'return.approved' => -> { Spree::ReturnEmailSubscriber.new.send(:send_approved_email, event('id' => received_return.prefixed_id)) }
+      },
+      'spree/exchange_mailer/requested_email' => {
+        'exchange.requested' => lambda {
+          Spree::ExchangeEmailSubscriber.new.send(:send_requested_email, event('id' => create_exchange(order: spree_orders(:shipped)).prefixed_id))
+        }
+      },
+      'spree/exchange_mailer/approved_email' => {
+        'exchange.approved' => lambda {
+          Spree::ExchangeEmailSubscriber.new.send(:send_approved_email, event('id' => create_exchange(order: spree_orders(:shipped)).prefixed_id))
+        }
       },
       'spree/digital_asset_mailer/files_ready_email' => {
         'order.placed' => lambda {

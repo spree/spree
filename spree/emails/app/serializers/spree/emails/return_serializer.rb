@@ -17,6 +17,20 @@ module Spree
       many :returned_items,
            source: proc { return_line_items.select { |item| item.line_item && item.credited_quantity.positive? } },
            resource: Spree::Emails::ReturnedItemSerializer
+
+      # Where the parcel goes.
+      one :stock_location, resource: Spree::Emails::StockLocationSerializer
+      typelize reason_name: [:string, nullable: true], memo: [:string, nullable: true]
+
+      # The customer's own note. One staff wrote stays in the back office,
+      # as the Store API keeps it.
+      attribute :memo do |return_record|
+        return_record.memo if return_record.acted_by_type(:created_by).nil?
+      end
+
+      attribute :reason_name do |return_record|
+        return_record.reason&.name
+      end
     end
   end
 end

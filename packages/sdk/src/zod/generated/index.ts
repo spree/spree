@@ -73,6 +73,7 @@ export { OrderBuyerSchema, type OrderBuyer } from './OrderBuyer';
 export { OrderChangeEventSchema, type OrderChangeEvent } from './OrderChangeEvent';
 export { OrderDocumentSchema, type OrderDocument } from './OrderDocument';
 export { OrderGroupSchema, type OrderGroup } from './OrderGroup';
+export { OrderLookupRequestedEventSchema, type OrderLookupRequestedEvent } from './OrderLookupRequestedEvent';
 export { PasswordResetRequestedEventSchema, type PasswordResetRequestedEvent } from './PasswordResetRequestedEvent';
 export { PaymentSchema, type Payment } from './Payment';
 export { PaymentMethodSchema, type PaymentMethod } from './PaymentMethod';

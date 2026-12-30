@@ -23,6 +23,7 @@ export const LineItemSchema = z.object({
   name: z.string(),
   slug: z.string(),
   options_text: z.string(),
+  returnable: z.boolean(),
   gift_card: z.boolean(),
   price: z.string(),
   total: z.string(),
@@ -68,6 +69,7 @@ export const LineItemSchema = z.object({
   name: z.ZodType<LineItem['name']>;
   slug: z.ZodType<LineItem['slug']>;
   options_text: z.ZodType<LineItem['options_text']>;
+  returnable: z.ZodType<LineItem['returnable']>;
   gift_card: z.ZodType<LineItem['gift_card']>;
   price: z.ZodType<LineItem['price']>;
   total: z.ZodType<LineItem['total']>;

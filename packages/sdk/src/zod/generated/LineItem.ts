@@ -21,6 +21,7 @@ export const LineItemSchema = z.object({
   name: z.string(),
   slug: z.string(),
   options_text: z.string(),
+  returnable: z.boolean(),
   gift_card: z.boolean(),
   price: z.string().nullable(),
   display_price: z.string().nullable(),

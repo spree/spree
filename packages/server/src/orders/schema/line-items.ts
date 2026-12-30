@@ -1,5 +1,5 @@
 import { ID_PREFIXES } from '@spree/core'
-import { index, integer, snakeCase, varchar } from 'drizzle-orm/pg-core'
+import { boolean, index, integer, snakeCase, varchar } from 'drizzle-orm/pg-core'
 import { metadata, money, prefixedId, timestamps } from '../../db/columns'
 
 /** A line of a cart or of an order: exactly one of `cartId` and `orderId` is set. */
@@ -10,6 +10,7 @@ export const lineItems = snakeCase.table(
     cartId: prefixedId(ID_PREFIXES.cart),
     orderId: prefixedId(ID_PREFIXES.order),
     variantId: prefixedId(ID_PREFIXES.variant),
+    returnable: boolean().notNull(),
     sellerId: prefixedId(ID_PREFIXES.seller),
     quantity: integer().notNull(),
     currency: varchar(),

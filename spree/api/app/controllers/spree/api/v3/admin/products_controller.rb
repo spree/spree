@@ -35,6 +35,9 @@ module Spree
                                         'a paid order issues one card per unit and emails it to the recipient. Turning it on stops ' \
                                         'inventory tracking, tax and promotions and moves the product to digital delivery. ' \
                                         'Not available to sellers.'
+            body.attribute :returnable, :boolean,
+                           description: 'Whether customers may send this product back through self-service returns. ' \
+                                        'False for final sale, or goods exempt from the EU right of withdrawal. Variants may override it.'
             body.attribute :tags, :array, of: :string, example: %w[eco sale]
             body.attribute :category_ids, :array, of: :id
             # Reachable with `write_products` rather than `write_collections`:

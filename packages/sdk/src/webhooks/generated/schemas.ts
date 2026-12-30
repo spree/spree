@@ -35,6 +35,7 @@ import {
   OrderChangeEventSchema,
   OrderDocumentSchema,
   OrderGroupSchema,
+  OrderLookupRequestedEventSchema,
   PasswordResetRequestedEventSchema,
   PaymentSchema,
   PaymentSessionSchema,
@@ -212,6 +213,7 @@ type WebhookEventName =
   | 'order.delivered'
   | 'order.fulfilled'
   | 'order.invoice_requested'
+  | 'order.lookup_requested'
   | 'order.paid'
   | 'order.placed'
   | 'order.resend_confirmation_email'
@@ -533,6 +535,7 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'order.delivered': OrderSchema,
   'order.fulfilled': OrderSchema,
   'order.invoice_requested': InvoiceRequestSchema,
+  'order.lookup_requested': OrderLookupRequestedEventSchema,
   'order.paid': OrderSchema,
   'order.placed': OrderSchema,
   'order.resend_confirmation_email': OrderSchema,

@@ -23,9 +23,9 @@ describe Spree::ReturnEmailSubscriber do
     )
   end
 
-  def handle(prefixed_id)
-    event = instance_double(Spree::Event, payload: { 'id' => prefixed_id })
-    described_class.new.handle(event)
+  def handle(prefixed_id, name: 'return.refund_completed')
+    event = instance_double(Spree::Event, name: name, payload: { 'id' => prefixed_id })
+    described_class.new.call(event)
   end
 
   it 'mails the customer when the refund is completed' do
@@ -53,5 +53,29 @@ describe Spree::ReturnEmailSubscriber do
 
   it 'sends nothing for a return that no longer exists' do
     expect { handle('ret_missing') }.not_to have_enqueued_job(ActionMailer::MailDeliveryJob)
+  end
+
+  # The EU Consumer Rights Directive asks for a durable acknowledgement of a
+  # withdrawal sent through the website.
+  it 'acknowledges a request the moment it is opened' do
+    expect {
+      handle(return_record.prefixed_id, name: 'return.requested')
+    }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with(
+      'Spree::ReturnMailer', 'requested_email', 'deliver_now', args: [return_record.id]
+    )
+  end
+
+  it 'tells the customer where to send the goods once approved' do
+    expect {
+      handle(return_record.prefixed_id, name: 'return.approved')
+    }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with(
+      'Spree::ReturnMailer', 'approved_email', 'deliver_now', args: [return_record.id]
+    )
+  end
+
+  it 'sends nothing when the store sends its own emails' do
+    store.update!(preferences: store.preferences.merge(send_consumer_transactional_emails: false))
+
+    expect { handle(return_record.prefixed_id, name: 'return.requested') }.not_to have_enqueued_job(ActionMailer::MailDeliveryJob)
   end
 end

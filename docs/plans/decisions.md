@@ -1,3 +1,17 @@
+## 2026-12-30: Return policies are records per market, and an EU withdrawal always wins over them
+
+**Context:** The entries of 2026-08-03 and 2026-11-03 kept return policy out of core: one window per market, a `returnable` flag, and a hook for the rest. Merchants cannot set fees, final sale goods or a window for part of the catalogue without a developer. The window counts from the order date and the legal withdrawal period from delivery, so a customer can be refused while the law still lets them withdraw. Changing a market's setting also moves the deadline of orders already placed. Directive (EU) 2023/2673 has required an online withdrawal function since 19 June 2026.
+
+**Decision:** `Spree::ReturnPolicy` holds the window, when it starts, return shipping, the restocking fee and exceptions. A store has a default policy; a market can use another, which replaces it whole. Exceptions name a collection, product or variant and set final sale or another window: final sale wins, then the shortest window. The terms are copied onto the order and its line items at completion. The withdrawal period stays on the market and wins over the policy, except for goods the law exempts, which is all that `returnable: false` now means. Fees come off the suggested refund and staff can waive them. Exchanges have no fees, and a withdrawal has no restocking fee. A customer can withdraw before shipping, which cancels and refunds at once. Withdrawing from the whole order refunds standard delivery.
+
+**Rejected:** Attaching a policy to each product, because the same product needs different terms in different markets. Merging a market's policy with the default field by field, because nobody could tell which terms apply. Final sale as a flag on the product, because it would hold in every market and could block a legal withdrawal. Sending withdrawals before shipping to staff, because a slow answer can miss the refund deadline.
+
+**Consequences:** `Market#return_window_days` is deprecated in 6.3. The window counts from delivery, so existing windows end later, never earlier. A parcel being packed when the customer withdraws may still go out and has to come back. The hooks stay the way to add rules of your own.
+
+**Supersedes:** "no policy engine" in the entry of 2026-08-03, and "no `ReturnRule` table" in the entry of 2026-11-03.
+
+**Plans amended:** `6.3-returns-portal.md` (was `6.1-returns-portal.md`), `6.0-returns-exchanges-claims.md`.
+
 ## 2026-12-30: A registered company always needs a confirmed email, and the setting is about signing in only
 
 **Context:** With one setting for customers and companies, off by default, a customer with a made-up address could register a company and have the store email invitations to strangers before staff had looked at it. With automatic approval they also saw prices at once.
@@ -942,6 +956,18 @@ Rejected: the storefront record, which only earns its place when a store has sev
 **Consequences:** Rule families now share one API shape — a new family should copy `DeliveryMethodRule`'s, not the order-routing one. Read and write names match for `rules` on both parents.
 
 **Plan:** `6.1-payment-method-rules.md`.
+
+## 2026-11-03: Non-returnable goods are a catalogue flag frozen onto the order line, not a rule model
+
+**Context:** The self-service returns portal (`6.3-returns-portal.md`) needs the EU Consumer Rights Directive's Art. 16 exemptions — sealed hygiene goods, personalised and perishable goods, digital content — stated somewhere a merchant can set without a developer, and shown to the buyer before purchase. The 6.0 returns plan forbade every return-policy column and left policy to the `returns.create.validate` hook.
+
+**Decision:** `Spree::Product#returnable` (default true) and `Spree::Variant#returnable` (nullable, nil defers to the product, `Variant#returnable?`) say whether a unit may come back. The cart copier writes `variant.returnable?` onto `LineItem#returnable` at completion, and return and exchange code reads the line item, never the live catalogue, so the terms the buyer bought under are the ones that apply. `Spree::Returns::ReturnableValidator` and `Spree::Returns::DigitalContentValidator` register on `returns.create.validate` and `exchanges.create.validate` beside the window validator, advisory for staff, and a store may unregister any of them or add its own. No `ReturnRule` table: category exclusions, restocking fees and customer-group windows stay `validate` handlers until a merchant asks. Eligibility is previewed on the Store order payload by running the same hook chain with no writes (`returns_eligibility`), so a custom handler's verdict reaches the storefront unchanged.
+
+**Partly superseded 2026-12-30:** there is now a return policy model, and `returnable` marks only goods the law exempts. See the entry above.
+
+**Consequences:** `returnable` is the only return-policy column; the 6.0 constraint otherwise stands. The flag is shown on product, variant and line item in the Store API so the exemption is stated before purchase. Orders completed before the column read `true`. Flipping a product to final sale changes future orders only.
+
+**Plans amended:** `6.0-returns-exchanges-claims.md` (the policy-columns constraint, resolved question 1 on exchanges).
 
 ## 2026-11-03: Custom fields 6.1 ships without the 6.0.x type patch, in several pull requests
 

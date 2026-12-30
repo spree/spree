@@ -37,21 +37,33 @@ module Spree
 
         attributes fulfilled_at: :iso8601, delivered_at: :iso8601
 
-        # Which items (and how many) are in this fulfillment.
-        # A line item can be split across fulfillments with different quantities.
+        # Which items (and how many) are in this fulfillment, one row per line
+        # item. A line item can be split across fulfillments with different
+        # quantities, and within one fulfillment across several units.
+        #
+        # With the `returnability` param (the Store order page asks for it),
+        # each row also says what the customer may still send back:
+        # `returnable_quantity`, `non_returnable_reason` when that is nothing,
+        # and its shipped `units`, whose `fulfillment_item_id` is what opening a
+        # return takes. It is the customer's view — every rule is advisory for
+        # staff — so nothing else asks for it.
         typelize({ item_id: [:string, comment: 'Line item ID'],
                    variant_id: [:string, comment: 'Variant ID'],
-                   quantity: [:number, comment: 'Quantity in this fulfillment'] },
+                   quantity: [:number, comment: 'Quantity in this fulfillment'],
+                   returnable_quantity?: [:number, comment: 'Units the customer can still return or exchange. Store order page only.'],
+                   non_returnable_reason?: [:string, { nullable: true,
+                                                       comment: 'Why nothing can come back, when `returnable_quantity` is 0. ' \
+                                                                'Store order page only.' }],
+                   units?: [[{ fulfillment_item_id: :string, quantity: :number, returnable_quantity: :number,
+                               non_returnable_reason: [:string, { nullable: true }] }],
+                            { multi: true, comment: 'The shipped units a return or exchange is opened against. Store order page only.' }] },
                  multi: true, comment: 'Which line items, and how many units of each, are in this fulfillment')
         attribute :items do |fulfillment|
           fulfillment.manifest.filter_map do |item|
             next unless item.line_item
 
-            {
-              item_id: item.line_item.prefixed_id,
-              variant_id: item.variant.prefixed_id,
-              quantity: item.quantity
-            }
+            row = { item_id: item.line_item.prefixed_id, variant_id: item.variant.prefixed_id, quantity: item.quantity }
+            params[:returnability] ? row.merge(fulfillment.returnability(item.units)) : row
           end
         end
 

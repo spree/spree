@@ -19,6 +19,18 @@ module Spree
       promotion
     end
 
+    # A draft line follows the catalogue only when saved; placing the order
+    # catches up one untouched since its product turned final sale.
+    it 'freezes the current returnable answer onto the lines it places' do
+      draft = spree_orders(:draft)
+      line_item = draft.line_items.first
+      line_item.variant.product.update_columns(returnable: false)
+
+      described_class.call(order: draft.reload, payment_pending: true)
+
+      expect(line_item.reload.returnable).to be(false)
+    end
+
     # Regression: the rollup writes its vocabulary (none/authorized/...) via
     # update_columns, so the model's validation must accept it — otherwise the
     # first derived value poisons the order and completion 422s forever.

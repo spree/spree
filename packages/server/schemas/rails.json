@@ -1809,6 +1809,11 @@
         "null": false
       },
       {
+        "name": "returnable",
+        "type": "boolean",
+        "null": false
+      },
+      {
         "name": "seller_id",
         "type": "integer",
         "null": true,
@@ -3162,6 +3167,11 @@
         "null": true
       },
       {
+        "name": "returnable",
+        "type": "boolean",
+        "null": false
+      },
+      {
         "name": "revenue",
         "type": "decimal",
         "null": false
@@ -3691,6 +3701,11 @@
           "unit",
           "carton"
         ]
+      },
+      {
+        "name": "returnable",
+        "type": "boolean",
+        "null": true
       },
       {
         "name": "seller_id",

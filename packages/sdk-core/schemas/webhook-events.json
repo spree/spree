@@ -545,6 +545,11 @@
     "payload": "InvoiceRequest"
   },
   {
+    "name": "order.lookup_requested",
+    "payload": "OrderLookupRequestedEvent",
+    "credential": true
+  },
+  {
     "name": "order.paid",
     "payload": "Order"
   },

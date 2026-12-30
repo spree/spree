@@ -64,6 +64,10 @@ module Spree
     # Published once an email to the customer has left (docs/plans/6.1-order-timeline.md).
     publishes_events :confirmation_sent, :cancellation_sent, :digital_links_sent, webhook: false
     self.event_payload_expands = %w[custom_fields items.custom_fields]
+    # A guest asked for a link to this order ("find my order"). Carries the
+    # order token, a live credential, so it reaches only endpoints that name it.
+    publishes_event :lookup_requested,
+                    serializer: 'Spree::Api::V3::OrderLookupRequestedEventSerializer', credential: 'write_orders'
     include Spree::HasCustomFields
     # What the shopper filled in at checkout: the fields a seller sees on their order.
     has_many :storefront_writable_custom_fields, -> { includes(Spree::CustomField.display_includes).storefront_writable.storefront_visible },
@@ -551,6 +555,36 @@ module Spree
       return false unless refunds_total.positive?
 
       refunds_total < total_minus_store_credits - additional_tax_total.abs
+    end
+
+    # The store's own return window for this order in days — merchant policy,
+    # counted from completion, set per market because consumer law is
+    # regional. Nil means no limit.
+    #
+    # @return [Integer, nil]
+    def return_window_days
+      (market || Spree::Market.new).preferred_return_window_days
+    end
+
+    # When the store's return window closes for customers. Staff may still
+    # open a return afterwards; see Spree::Returns::EligibilityValidator.
+    #
+    # @return [ActiveSupport::TimeWithZone, nil] nil when the order is not
+    #   complete or the window has no limit
+    def return_window_ends_at
+      days = return_window_days
+      return nil if completed_at.nil? || days.nil?
+
+      completed_at + days.days
+    end
+
+    # What a customer would be told if they asked to return something now.
+    # Memoized per instance: the order and each of its fulfillments read it
+    # during one serialization.
+    #
+    # @return [Spree::Returns::Eligibility]
+    def returns_eligibility
+      @returns_eligibility ||= Spree::Returns::Eligibility.new(self)
     end
 
     # When the buyer's statutory right of withdrawal expires — the EU

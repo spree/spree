@@ -141,6 +141,18 @@ describe 'rendered emails', type: :mailer do
       'fulfillment' => Spree::FulfillmentMailer.fulfilled_email(spree_orders(:other_shipped).fulfillments.first),
       'delivery' => Spree::FulfillmentMailer.delivered_email(spree_orders(:shipped_pair).fulfillments.first),
       'files ready' => Spree::DigitalAssetMailer.files_ready_email(order_with_downloads),
+      'order lookup' => Spree::OrderMailer.lookup_email(spree_orders(:shipped).id),
+      'return requested' => Spree::ReturnMailer.requested_email(create_return(order: spree_orders(:other_shipped), memo: payload)),
+      'return approved' => Spree::ReturnMailer.approved_email(
+        create_return(order: spree_orders(:other_shipped), status: 'approved', approved_at: Time.current)
+      ),
+      'exchange requested' => Spree::ExchangeMailer.requested_email(create_exchange(order: spree_orders(:other_shipped), memo: payload)),
+      'exchange approved' => Spree::ExchangeMailer.approved_email(
+        create_exchange(
+          order: spree_orders(:other_shipped), status: 'approved', approved_at: Time.current,
+          new_variant: create_variant(product: spree_products(:other_shipped_goods), sku: 'LARGE')
+        )
+      ),
       'gift card' => Spree::GiftCardMailer.issued_email(bought_gift_card),
       'refund' => Spree::ReturnMailer.refunded_email(received_return(spree_orders(:shipped))),
       'invoice' => Spree::InvoiceMailer.invoice_email(buyer_invoice),

@@ -9,7 +9,7 @@ module Spree
                  thumbnail_url: [:string, { nullable: true }], preorder: :boolean,
                  preorder_ships_at: [:string, { nullable: true }], seller_id: [:string, { nullable: true }],
                  gift_card: [:boolean, { comment: 'True when the line buys a gift card, issued when the order is paid.' }],
-                 recipient: { nullable: true }
+                 recipient: { nullable: true }, returnable: :boolean
 
         prefixed_id_attributes :variant
 
@@ -33,6 +33,11 @@ module Spree
         pricing_access_attribute
 
         attributes :quantity, :currency, :name, :slug, :options_text
+
+        # Whether this line may come back through self-service returns. On an
+        # order it is the answer frozen when the order was placed; on a cart,
+        # the variant's current one.
+        attribute :returnable, &:returnable_now?
 
         attribute :gift_card, &:gift_card?
 

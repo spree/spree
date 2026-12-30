@@ -53,6 +53,8 @@ end
 * Always try to use standard Rails and ActiveRecord methods, validations, scopes, associations before writing custom code
 * Delegating methods and associations are always good choice to make the code easy to follow and skip custom methods
 
+- Return eligibility is a `returns.create.validate` / `exchanges.create.validate` handler, never a column or a model check: core's window, `returnable` flag and digital-content rules are handlers a store can unregister. Post-sale code reads `line_item.returnable`, frozen at completion, not the variant (`docs/plans/6.3-returns-portal.md`).
+
 ## Migrations
 
 - A migration, association or value list that changes a table `@spree/server/db` covers (`TypescriptModels::Schema::MODELS`) updates its TypeScript model in the same pull request, and a new model with `has_prefix_id` adds its prefix to `ID_PREFIXES` in `packages/core/src/id-prefixes.ts`. Refresh the facts with `UPDATE_TYPESCRIPT_MODELS=1 pnpm test:rspec core spec/typescript_models/schema_spec.rb`, then change `packages/server/src` until `pnpm --filter @spree/server test` passes (`docs/plans/6.2-typescript-models.md`).

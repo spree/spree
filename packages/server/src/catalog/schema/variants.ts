@@ -17,6 +17,7 @@ export const variants = snakeCase.table(
   {
     id: prefixedId(ID_PREFIXES.variant).primaryKey(),
     productId: prefixedId(ID_PREFIXES.product),
+    returnable: boolean(),
     sellerId: prefixedId(ID_PREFIXES.seller),
     sku: varchar().notNull(),
     barcode: varchar(),

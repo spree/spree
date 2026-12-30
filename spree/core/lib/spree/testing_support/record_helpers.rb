@@ -91,6 +91,25 @@ module Spree
         Spree::StoreCredit.create!(created_by:, currency:, **attributes)
       end
 
+      # One unit of the order's first fulfillment item, coming back.
+      def create_return(order:, store: order.store, stock_location: spree_stock_locations(:warehouse), **attributes)
+        item = order.fulfillment_items.first
+        line = Spree::ReturnLineItem.new(fulfillment_item: item, line_item: item.line_item, variant: item.variant, quantity: 1)
+        Spree::Return.create!(order:, store:, stock_location:, return_line_items: [line], **attributes)
+      end
+
+      # The same unit going back for another variant of its product.
+      def create_exchange(
+        order:, store: order.store, stock_location: spree_stock_locations(:warehouse),
+        new_variant: create_variant(product: order.fulfillment_items.first.variant.product), **attributes
+      )
+        item = order.fulfillment_items.first
+        line = Spree::ExchangeLineItem.new(
+          fulfillment_item: item, line_item: item.line_item, original_variant: item.variant, new_variant: new_variant, quantity: 1
+        )
+        Spree::Exchange.create!(order:, store:, stock_location:, exchange_line_items: [line], **attributes)
+      end
+
       def create_seller_transfer(provider: 'Spree::PayoutProvider::System', kind: 'earning', currency: 'USD', **attributes)
         Spree::SellerTransfer.create!(provider:, kind:, currency:, **attributes)
       end

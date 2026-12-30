@@ -20,6 +20,7 @@ import {
   productFormSchema,
   productToFormValues,
   RecordMetadataCard,
+  ReturnsCard,
   SEOCard,
   Slot,
   StatusCard,
@@ -395,6 +396,7 @@ function ProductForm({ product }: { product: Product }) {
               <CategorizationCard form={form} />
               <GiftCardCard form={form} locked={!!product.sold} />
               <TaxCard form={form} />
+              <ReturnsCard form={form} />
               <SEOCard form={form} product={product} />
               <Slot name="product.form_sidebar" context={{ product, mode: 'edit' }} />
             </>

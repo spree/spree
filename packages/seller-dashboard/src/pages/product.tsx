@@ -17,6 +17,7 @@ import {
   type ProductFormValues,
   productFormSchema,
   productToFormValues,
+  ReturnsCard,
   Slot,
   useAssignableVariants,
   useCommitRemovedProductMedia,
@@ -132,6 +133,7 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
         // means "leave it".
         product_type_id: values.product_type_id ?? null,
         delivery_profile_id: values.delivery_profile_id ?? undefined,
+        returnable: values.returnable,
         market_availability: values.market_availability,
         market_ids: values.market_ids,
         // Variants are the whole intent: one the seller removed is absent
@@ -356,6 +358,7 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
                 />
               )}
               <CategorizationCard form={form} />
+              <ReturnsCard form={form} />
               <MarketAvailabilityCard form={form} />
               <Slot name="seller.product.form_sidebar" context={{ product, mode }} />
             </>

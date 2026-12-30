@@ -27,6 +27,7 @@ export const products = snakeCase.table(
     discontinueOn: timestamp(),
     /** Which of the store's markets sell the product; null means all of them. */
     marketAvailability: varchar({ enum: ['all_except', 'only'] }),
+    returnable: boolean().notNull(),
     giftCard: boolean().notNull(),
     defaultVariantId: prefixedId(ID_PREFIXES.variant),
     primaryMediaId: prefixedId(ID_PREFIXES.media),
