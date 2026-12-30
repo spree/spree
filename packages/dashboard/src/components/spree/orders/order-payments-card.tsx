@@ -7,6 +7,7 @@ import {
   Money,
   toastMutationError,
   useMoneyLocale,
+  usePermissions,
 } from '@spree/dashboard-core'
 import {
   Badge,
@@ -536,10 +537,14 @@ function AddPaymentDialog({
     enabled: open,
     staleTime: 60_000,
   })
+  // Store credit is the customer's, so spending it needs that permission too.
+  const canUseStoreCredit = usePermissions().permissionKeys.includes('write_store_credits')
   // A method that needs a source is offered only when it can charge a saved
   // one with no buyer present; the rest take payment at checkout.
-  const paymentMethods = (methodsData?.data ?? []).filter(
-    (m) => m.type === 'store_credit' || !m.source_required || m.unattended_payments_supported,
+  const paymentMethods = (methodsData?.data ?? []).filter((m) =>
+    m.type === 'store_credit'
+      ? canUseStoreCredit
+      : !m.source_required || m.unattended_payments_supported,
   )
   const selectedMethod = paymentMethods.find((m) => m.id === paymentMethodId)
   const isStoreCredit = selectedMethod?.type === 'store_credit'

@@ -20,8 +20,6 @@ module Spree
 
           prefixed_id_attributes :assignable
 
-          # A company's or a customer group's name is customer data, shown
-          # only to a caller who may read customers.
           attribute :assignable_name do |assignment|
             assignment.assignable.try(:name) if params[:customer_records]
           end

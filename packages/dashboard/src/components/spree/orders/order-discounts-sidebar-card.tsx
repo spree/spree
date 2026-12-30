@@ -1,6 +1,6 @@
 import type { Order } from '@spree/admin-sdk'
 import { type CurrencyCode, isPositiveMoney, isZeroMoney } from '@spree/core'
-import { adminClient, Money, useResourceKey } from '@spree/dashboard-core'
+import { adminClient, Money, usePermissions, useResourceKey } from '@spree/dashboard-core'
 import {
   Button,
   Card,
@@ -69,6 +69,10 @@ export function DiscountsCard({
   )
 
   const isEditable = !readOnly && !order.completed_at
+  // Applying or removing a gift card spends it, so the API asks for the gift
+  // cards permission as well as the orders one.
+  const { permissionKeys } = usePermissions()
+  const canEditGiftCard = isEditable && permissionKeys.includes('write_gift_cards')
   const couponPending = Boolean(order.coupon_code) && isZeroMoney(order.discount_total)
 
   return (
@@ -149,7 +153,7 @@ export function DiscountsCard({
               )}
             </div>
             {/* A placed order neither takes nor gives back a gift card */}
-            {isEditable &&
+            {canEditGiftCard &&
               (order.gift_card ? (
                 <Button
                   size="sm"

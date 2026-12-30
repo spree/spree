@@ -89590,9 +89590,6 @@ components:
       - created_by_type
       - refunded_total
       - refundable_total
-      - documents
-      - labels
-      - deliveries
       x-typelizer: true
     Role:
       type: object

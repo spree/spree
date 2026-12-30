@@ -24,7 +24,6 @@ module Spree
                 gift_card = find_gift_card!
                 return unless gift_card
 
-                authorize!(:update, gift_card)
                 result = @parent.apply_gift_card(gift_card)
 
                 if result.success?
@@ -69,6 +68,10 @@ module Spree
                 render_error(code: ERROR_CODES[:gift_card_not_found], message: I18n.t('spree.gift_card_not_found'), status: :not_found)
                 return
               end
+
+              # Before the card's state, so a caller who may not use this card
+              # cannot learn whether it is expired or redeemed.
+              authorize!(:update, gift_card)
 
               if gift_card.expired?
                 render_error(code: ERROR_CODES[:gift_card_expired], message: I18n.t('spree.gift_card_expired'), status: :unprocessable_content)

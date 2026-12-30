@@ -276,7 +276,7 @@ Custom code that calls `ransack` with its own `auth_object` is not affected.
 
 A few Admin API endpoints let a key or a staff role reach records another permission guards. In 6.2 each one asks for that permission:
 
-- Shipping labels and deliveries, return labels included, take the fulfillments permission (`read_fulfillments` to read, `write_fulfillments` to change), like the fulfillments they belong to, instead of the orders permission.
+- Shipping labels and deliveries, return labels included, take the fulfillments permission (`read_fulfillments` to read, `write_fulfillments` to change), like the fulfillments they belong to, instead of the orders permission. A return leaves out its `labels`, `documents` and `deliveries` for a caller without `read_fulfillments`.
 - Applying a gift card or store credit to an order (`/orders/:id/gift_cards`, `/orders/:id/store_credits`) needs `write_gift_cards` or `write_store_credits` as well as `write_orders`.
 - Assigning a catalog to a company or customer group, or withdrawing it from one, needs `read_customers`. Without it, a catalog's audience is left out of responses.
 - `expand=fulfillments` and `expand=payment_methods` on an order, and an order group's payments, need the fulfillments or payments permission.

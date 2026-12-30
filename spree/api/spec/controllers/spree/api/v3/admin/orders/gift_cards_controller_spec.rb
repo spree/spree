@@ -59,6 +59,21 @@ RSpec.describe Spree::Api::V3::Admin::Orders::GiftCardsController, type: :contro
       end
     end
 
+    context 'when the caller may not update this expired card' do
+      let!(:gift_card) { Spree::GiftCard.create!(amount: 10, store: store, expires_at: 1.day.ago) }
+
+      before do
+        allow(controller).to receive(:authorize!).and_call_original
+        allow(controller).to receive(:authorize!).with(:update, gift_card).and_raise(CanCan::AccessDenied)
+      end
+
+      it 'refuses before telling it has expired' do
+        post :create, params: { order_id: order.prefixed_id, code: gift_card.code }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+      end
+    end
+
     context 'when gift card is fully redeemed' do
       let!(:gift_card) { Spree::GiftCard.create!(amount: 10, amount_used: 10, store: store, status: :redeemed, redeemed_at: Time.current) }
 

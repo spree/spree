@@ -46,7 +46,6 @@ module Spree
           one :billing_address, resource: proc { Spree.api.admin_address_serializer }
           one :shipping_address, resource: proc { Spree.api.admin_address_serializer }
           many :orders, resource: proc { Spree.api.admin_order_serializer }
-          # Payments are their own permission, as `expand=payments` on an order is.
           many :payments, resource: proc { Spree.api.admin_payment_serializer }, if: proc { params[:payment_records] }
         end
       end

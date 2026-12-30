@@ -57,6 +57,19 @@ RSpec.describe Spree::Api::V3::Admin::ReturnsController, type: :controller do
 
       expect(response).to have_http_status(:ok)
       expect(json_response['number']).to eq(pending_return.number)
+      expect(json_response).to include('labels', 'deliveries', 'documents')
+    end
+
+    context 'with a key that may read orders but not fulfillments' do
+      let(:headers) { { 'x-spree-api-key' => create_api_key(name: 'Orders reader', store: store, scopes: %w[read_orders]).plaintext_token } }
+
+      it 'leaves out the labels, their paperwork and the deliveries', :aggregate_failures do
+        get :show, params: { id: pending_return.prefixed_id }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['id']).to eq(pending_return.prefixed_id)
+        expect(json_response).not_to include('labels', 'deliveries', 'documents')
+      end
     end
   end
 

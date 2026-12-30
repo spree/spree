@@ -87,6 +87,9 @@ export function OrderReturnsCard({ order }: { order: Order }) {
   // one's: the API refuses a refund without it, so the action is not offered.
   const { permissionKeys } = usePermissions()
   const canRefund = permissionKeys.includes('write_refunds')
+  // Return labels are fulfillment records, so they follow that permission.
+  const canSeeLabels = permissionKeys.includes('read_fulfillments')
+  const canBuyLabel = permissionKeys.includes('write_fulfillments')
 
   const [creating, setCreating] = useState(false)
   const [receiving, setReceiving] = useState<Return | null>(null)
@@ -225,14 +228,18 @@ export function OrderReturnsCard({ order }: { order: Order }) {
                 )}
               </CardHeader>
 
-              <ReturnLabel
-                returnRecord={returnRecord}
-                onBuy={() => buyLabel.mutate({ returnId: returnRecord.id })}
-                onRefund={(labelId) => refundLabel.mutate({ returnId: returnRecord.id, labelId })}
-                onDelete={(labelId) => deleteLabel.mutate({ returnId: returnRecord.id, labelId })}
-                isBuying={buyLabel.isPending}
-                isRefunding={refundLabel.isPending}
-              />
+              {canSeeLabels && (
+                <ReturnLabel
+                  returnRecord={returnRecord}
+                  onBuy={
+                    canBuyLabel ? () => buyLabel.mutate({ returnId: returnRecord.id }) : undefined
+                  }
+                  onRefund={(labelId) => refundLabel.mutate({ returnId: returnRecord.id, labelId })}
+                  onDelete={(labelId) => deleteLabel.mutate({ returnId: returnRecord.id, labelId })}
+                  isBuying={buyLabel.isPending}
+                  isRefunding={refundLabel.isPending}
+                />
+              )}
 
               <FulfillmentItemList
                 productLink={productLink}
@@ -314,7 +321,8 @@ function ReturnLabel({
   isRefunding,
 }: {
   returnRecord: Return
-  onBuy: () => void
+  /** Left out when the caller may not buy one. */
+  onBuy?: () => void
   onRefund: (labelId: string) => void
   onDelete: (labelId: string) => void
   isBuying: boolean
@@ -324,7 +332,7 @@ function ReturnLabel({
   const confirm = useConfirm()
 
   const activeLabel = (returnRecord.labels ?? []).find((label) => label.status !== 'refunded')
-  const canBuy = !activeLabel && RETURN_LABEL_STATUSES.includes(returnRecord.status)
+  const canBuy = !activeLabel && !!onBuy && RETURN_LABEL_STATUSES.includes(returnRecord.status)
 
   if (activeLabel) {
     return (
@@ -361,7 +369,7 @@ function ReturnLabel({
               confirmLabel: t('admin.pages.orders.detail.returns.buy_label'),
             })
           ) {
-            onBuy()
+            onBuy?.()
           }
         }}
       >
