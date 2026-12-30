@@ -385,6 +385,14 @@ RSpec.describe 'Spree::OrderChanges workflows' do
       expect(removed.value.actions.sole).to have_attributes(label: 'Goodwill', amount: -1)
     end
 
+    it 'records the discount it removed, not a fee the caller also named' do
+      fee = order.fees.create!(label: 'Handling', kind: 'handling', amount: 5)
+
+      removed = apply({ kind: 'remove_discount', discount: manual_discount, fee: fee })
+
+      expect(removed.value.actions.sole).to have_attributes(label: 'Goodwill', amount: -1, fee_kind: nil)
+    end
+
     it 'records a removed discount as an earlier action of the change left it' do
       discount = manual_discount
 

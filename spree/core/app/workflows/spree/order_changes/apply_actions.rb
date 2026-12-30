@@ -112,7 +112,7 @@ module Spree
           failure(order_change, gone) if removed_ids.include?(action[row_key])
 
           if action.kind.start_with?('remove_')
-            keep_removed_row(action, action.fee || action.discount)
+            keep_removed_row(action, action.kind == 'remove_fee' ? action.fee : action.discount)
             removed_ids << action[row_key]
           end
 
