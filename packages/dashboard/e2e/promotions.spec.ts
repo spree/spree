@@ -708,7 +708,14 @@ test.describe('promotions', () => {
     await page.getByRole('button', { name: /^more discount types$/i }).click()
     await choice(page, /^amount per item/i).click()
     await page.getByLabel(/^first item$/i).fill('5')
-    await page.getByLabel(/^each additional item$/i).fill('.50')
+    // Leaving the field shows the amount that will be saved.
+    const additional = page.getByLabel(/^each additional item$/i)
+    await additional.fill('12abc')
+    await additional.blur()
+    await expect(additional).toHaveValue('12')
+    await additional.fill('.50')
+    await additional.blur()
+    await expect(additional).toHaveValue('0.50')
     await choice(page, /^each eligible item/i).click()
     await submitCreate(page, name)
 
