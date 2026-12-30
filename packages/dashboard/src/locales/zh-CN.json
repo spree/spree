@@ -727,16 +727,7 @@
         "api_key": "API 密钥",
         "unnamed": "未命名"
       },
-      "adjustment_action_editor": {
-        "calculator_label": "计算器",
-        "loading_calculators": "正在加载计算器…",
-        "no_extra_settings": "此计算器没有额外设置。",
-        "select_calculator": "选择一个计算器",
-        "settings_label": "计算器设置"
-      },
       "create_line_items_action_editor": {
-        "description": "当促销符合条件时，这些商品会免费加入购物车。",
-        "empty": "尚无变体。请在下方搜索以添加。",
         "search_placeholder": "按名称或 SKU 搜索变体…",
         "variant_label": "添加变体"
       },
@@ -1195,11 +1186,8 @@
     },
     "digital_links": {
       "columns": {
-        "file": "文件",
-        "item": "商品",
         "downloads": "已用下载次数",
-        "expires": "到期时间",
-        "status": "状态"
+        "expires": "到期时间"
       },
       "never_expires": "不过期",
       "resend_email": "重新发送邮件",
@@ -2407,7 +2395,7 @@
           "placeholder": "VIP"
         },
         "description": {
-          "placeholder": "内部说明（可选）"
+          "placeholder": "可选。店面可能会向顾客显示此内容。"
         },
         "expires_at": {
           "placeholder": "无过期时间"
@@ -3498,11 +3486,6 @@
           "add_fee": "添加费用",
           "add_fee_description": "创建附加费、手续费或礼品包装等费用。",
           "amount_field": "金额",
-          "column_amount": "金额",
-          "column_code": "代码",
-          "column_kind": "类型",
-          "column_label": "说明",
-          "column_source": "来源",
           "delete_discount_message": "从该订单中移除折扣“{{label}}”？总计将重新计算。",
           "delete_discount_title": "删除折扣",
           "delete_fee_message": "从该订单中移除费用“{{label}}”？总计将重新计算。",
@@ -3560,10 +3543,7 @@
         },
         "commission_lines": {
           "column_fee": "佣金",
-          "column_rate": "费率",
-          "column_subject": "商品",
           "column_tax": "税费",
-          "column_total": "合计",
           "delivery": "配送",
           "empty": "此订单未收取佣金。",
           "line_item_fallback": "订单行",
@@ -3574,7 +3554,6 @@
           "title": "佣金",
           "total": "合计"
         },
-        "completed_prefix": "已完成",
         "confirm": {
           "approve_message": "批准此订单吗？",
           "authorize_message": "要在已保存的卡上授权这笔付款吗？金额会冻结在卡上，直到收款。",
@@ -3608,7 +3587,6 @@
           "cancel_shipment": "取消发货",
           "complete_order": "完成订单",
           "edit_quantity": "编辑数量",
-          "preview_order": "预览订单",
           "resend_confirmation": "重新发送确认",
           "void_payment": "作废付款"
         },
@@ -3738,9 +3716,8 @@
           "voided": "付款已作废"
         },
         "no_customer": "无客户信息",
-        "order_group_help": "该订单与其他订单在同一次结账中下单。",
         "order_group_part_of": "属于一次更大的购买",
-        "order_group_view_all": "查看本次购买的所有订单",
+        "order_group_view_all": "查看所有订单",
         "order_changes": {
           "unknown_item": "已不在目录中的商品",
           "actions": {
@@ -3803,7 +3780,6 @@
         },
         "section_customer_note": "特别说明",
         "section_internal_note": "内部备注",
-        "section_seller": "卖家",
         "summary": {
           "adjustments": "调整",
           "approved_by": "审批人",
@@ -3942,10 +3918,7 @@
           "title": "已发放的礼品卡",
           "never_expires": "永不",
           "columns": {
-            "code": "卡号",
-            "amount": "金额",
-            "expires": "到期",
-            "recipient": "收件人"
+            "expires": "到期"
           }
         },
         "refund_form": {
@@ -3968,7 +3941,21 @@
           "verified_help": "代理已对创建此购物车的调用签名，且签名有效。",
           "unverified_help": "创建此购物车的代理调用未签名，或其签名无法验证，因此其名称仅为代理自述。",
           "handed_off": "买家已通过代理的结账链接接管此购物车。"
-        }
+        },
+        "title": "订单 {{number}}",
+        "placed_prefix": "下单时间：",
+        "details": {
+          "title": "订单详情"
+        },
+        "extras": {
+          "title": "添加到此订单",
+          "customer_note": "特别说明",
+          "internal_note": "内部备注",
+          "tags": "标签",
+          "purchase_order": "采购订单"
+        },
+        "guest_customer": "访客",
+        "customer_orders_other": "{{count}} 笔订单"
       },
       "edit": {
         "action_label": "编辑订单",
@@ -5682,7 +5669,8 @@
       "amount_min": "最低商品总额",
       "amount_min_description": "订单中的商品金额需要达到此金额，优惠才符合条件。",
       "amount_max": "最高商品总额",
-      "amount_max_description": "可选。留空表示不设最高金额。"
+      "amount_max_description": "可选。留空表示不设最高金额。",
+      "apply_only_on_full_priced_items": "仅限原价商品"
     },
     "product_types": {
       "add_cta": "添加商品类型",
@@ -5910,23 +5898,18 @@
     },
     "promotions": {
       "action_edit": {
-        "description": "配置该操作的参数。",
-        "no_options": "此操作没有可配置的选项。"
-      },
-      "action_picker": {
-        "description": "选择当促销满足条件时应执行的操作。",
-        "title": "添加操作"
-      },
-      "action_summary": {
-        "variant_count": "{{count}} 个变体"
+        "description": "设置客户可获得的优惠。",
+        "title": "编辑折扣"
       },
       "actions_card": {
-        "add_action": "添加操作",
-        "description": "促销满足条件时执行的操作。",
-        "empty": "暂无操作。没有操作的促销在应用时不会产生任何效果。"
+        "add_action": "添加折扣",
+        "title": "客户可获得的优惠",
+        "more_options": "更多折扣类型",
+        "remove": "移除折扣"
       },
       "basics_card": {
-        "title": "基本信息"
+        "title": "基本信息",
+        "name_help": "客户会在折扣旁看到此名称。"
       },
       "code": {
         "automatic": "自动",
@@ -5981,28 +5964,39 @@
       },
       "remove_action_confirm": {
         "message": "保存促销活动时移除。",
-        "title": "移除操作？"
+        "title": "移除此折扣？"
       },
       "remove_rule_confirm": {
         "message": "保存促销时移除。",
         "title": "移除规则？"
       },
       "rule_edit": {
-        "description": "调整规则的参数。",
-        "no_options": "此规则没有可配置的选项 — 仅其存在即可应用该约束。"
+        "description": "设置此规则的适用对象。",
+        "no_options": "此规则无需设置。"
       },
       "rule_picker": {
-        "description": "选择要配置的规则类型。",
-        "title": "添加规则"
+        "description": "选择促销所依据的条件。",
+        "title": "添加规则",
+        "groups": {
+          "customers": "客户",
+          "products": "商品",
+          "order": "订单",
+          "location": "购买地点",
+          "other": "其他"
+        }
       },
       "rule_summary": {
         "category_count": "{{count}} 个分类",
         "collection_count": "{{count}} 个系列",
         "customer_count": "{{count}} 位客户",
-        "product_count": "{{count}} 个商品"
+        "product_count": "{{count}} 个商品",
+        "total_over": "超过 {{amount}}",
+        "total_from": "{{amount}} 或以上",
+        "total_under": "低于 {{amount}}",
+        "total_up_to": "不超过 {{amount}}"
       },
       "rule_types_all_used": "所有可用的规则类型都已添加到此优惠中。",
-      "rule_types_empty": "未注册任何规则类型。",
+      "rule_types_empty": "没有可用的规则。",
       "rules": {
         "category": {
           "empty": "没有匹配的分类",
@@ -6108,12 +6102,11 @@
       },
       "rules_card": {
         "add_rule": "添加规则",
-        "description": "决定优惠是否适用的条件。",
-        "empty": "暂无规则。没有规则时，优惠始终满足条件（受排期和使用次数限制约束）。",
+        "empty": "所有人的任何订单。添加规则可按客户、商品、订单总额或销售渠道加以限制。",
         "title": "规则"
       },
       "schedule_card": {
-        "title": "排期与限制"
+        "title": "有效时间"
       },
       "table": {
         "empty": "暂无优惠活动",
@@ -6121,10 +6114,10 @@
         "search_placeholder": "按名称搜索…"
       },
       "trigger_card": {
-        "title": "触发条件"
+        "title": "获取方式"
       },
       "trigger_summary": {
-        "locked_help": "触发设置在创建后无法更改。如需更改，请新建一个促销活动。",
+        "locked_help": "创建后无法更改。如需更改，请新建促销活动。",
         "multi_code": "多码优惠券（{{count}} 个码）",
         "multi_code_with_prefix": "多码优惠券（{{count}} 个带前缀 \"{{prefix}}\" 的码）",
         "show_codes": "显示优惠码",
@@ -6134,7 +6127,79 @@
         "code_required": "代码为必填项（或点击生成）",
         "expiry_after_start": "到期时间必须晚于开始日期",
         "number_of_codes_required": "请选择要生成的代码数量",
-        "prefix_required": "多代码批次需要前缀"
+        "prefix_required": "多代码批次需要前缀",
+        "offer_value_required": "请输入折扣数值。",
+        "offer_items_required": "请至少选择一件商品。"
+      },
+      "kind_help": {
+        "coupon_code": "客户输入代码。",
+        "automatic": "订单符合条件时自动应用。"
+      },
+      "offer_card": {
+        "applies_to": "适用于",
+        "set_up": "设置",
+        "tiers": "阶梯：{{number}}",
+        "items": "商品：{{number}}",
+        "first_item": "第一件",
+        "additional_item": "之后每件",
+        "max_items": "最多件数"
+      },
+      "offer_kinds": {
+        "percent": {
+          "label": "百分比折扣",
+          "description": "例如，减 20%。"
+        },
+        "amount": {
+          "label": "固定金额折扣",
+          "description": "减免固定金额。"
+        },
+        "free_shipping": {
+          "label": "免运费",
+          "description": "订单不收取运费。"
+        },
+        "free_item": {
+          "label": "赠品",
+          "description": "免费将商品加入购物车。"
+        },
+        "tiered_percent": {
+          "label": "阶梯百分比",
+          "description": "订单总额越高，百分比越高。"
+        },
+        "tiered_amount": {
+          "label": "阶梯金额",
+          "description": "订单总额越高，减免金额越高。"
+        },
+        "by_quantity": {
+          "label": "按件减免",
+          "description": "第一件减免一个金额，之后每件减免另一个金额。"
+        }
+      },
+      "offer_scopes": {
+        "order": {
+          "label": "整个订单",
+          "description": "从订单商品中一次性扣减。"
+        },
+        "item": {
+          "label": "每件符合条件的商品",
+          "description": "从规则允许的每一行中扣减。"
+        }
+      },
+      "summary_card": {
+        "title": "摘要",
+        "no_offer": "请选择客户可获得的优惠。",
+        "off_order": "整个订单减 {{value}}",
+        "off_item": "每件符合条件的商品减 {{value}}",
+        "automatic": "自动应用",
+        "with_code": "使用代码 {{code}}",
+        "with_any_code": "使用优惠码",
+        "unique_codes": "每位客户使用唯一代码",
+        "everyone": "所有人的任何订单",
+        "starts_now": "立即开始",
+        "starts": "{{date}} 开始",
+        "no_end": "无结束日期",
+        "ends": "{{date}} 结束",
+        "no_usage_limit": "无使用次数限制",
+        "usage_limit": "使用次数限制：{{limit}}"
       }
     },
     "reasons": {

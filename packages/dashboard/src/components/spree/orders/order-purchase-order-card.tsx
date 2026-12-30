@@ -24,6 +24,7 @@ import { type FormEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useOrderMutation } from '../../../hooks/use-order'
 import { PO_DOCUMENT_ACCEPT } from '../../../schemas/order'
+import type { OnDemandCardProps } from './order-notes-cards'
 
 /** Narrowed from the SDK's own contract so the payload cannot drift from it. */
 type UpdateParams = Pick<OrderUpdateParams, 'po_number' | 'po_document_signed_id'>
@@ -36,12 +37,31 @@ type UpdateParams = Pick<OrderUpdateParams, 'po_number' | 'po_document_signed_id
  * rather than a change to what was sold, so it never goes through the
  * order-edit flow.
  */
-export function OrderPurchaseOrderCard({ order }: { order: Order }) {
+export function OrderPurchaseOrderCard(props: { order: Order } & OnDemandCardProps) {
+  return <PurchaseOrder {...props} as="card" />
+}
+
+/** The same, as a section of the customer card. */
+export function OrderPurchaseOrderSection(props: { order: Order } & OnDemandCardProps) {
+  return <PurchaseOrder {...props} as="section" />
+}
+
+/** Whether the buyer gave a purchase order for this order. */
+export function hasPurchaseOrder(order: Order): boolean {
+  return !!order.po_number || !!order.po_document_url
+}
+
+function PurchaseOrder({
+  order,
+  as,
+  initialEditing = false,
+  onClose,
+}: { order: Order; as: 'card' | 'section' } & OnDemandCardProps) {
   const { t } = useTranslation()
   const { token } = useAuth()
   const orderId = order.id
 
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState(initialEditing)
   const [document, setDocument] = useState<FileUploadValue>(EMPTY_FILE_UPLOAD_VALUE)
   // The signed id does not exist until the upload resolves, so saving during
   // one would silently drop the file.
@@ -60,6 +80,7 @@ export function OrderPurchaseOrderCard({ order }: { order: Order }) {
 
     setEditing(false)
     setDocument(EMPTY_FILE_UPLOAD_VALUE)
+    onClose?.()
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -108,86 +129,102 @@ export function OrderPurchaseOrderCard({ order }: { order: Order }) {
     }
   }
 
+  const title = t('admin.orders.detail.purchase_order.title')
+  const editButton = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      disabled={uploading}
+      onClick={() => (editing ? stopEditing() : setEditing(true))}
+      aria-label={`${t('admin.actions.edit')}: ${title}`}
+    >
+      <PencilIcon className="size-4" />
+    </Button>
+  )
+  const content = (
+    <>
+      {editing ? (
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+          <Input
+            name="po_number"
+            // Opened from a button further down the page.
+            autoFocus={initialEditing}
+            defaultValue={order.po_number ?? ''}
+            placeholder={t('admin.fields.order.po_number.placeholder')}
+            aria-label={t('admin.fields.order.po_number.label')}
+          />
+          {/* Private storage: a purchase order carries the buyer's prices,
+                terms and internal cost codes, and attaching a signed id never
+                moves a blob between services. */}
+          <FileUploadField
+            private
+            value={document}
+            onChange={setDocument}
+            accept={PO_DOCUMENT_ACCEPT}
+            variant="file"
+            icon={<FileTextIcon className="size-4" />}
+            serverUrl={order.po_document_url}
+            serverFilename={order.po_document_filename}
+            label={t('admin.orders.detail.purchase_order.document')}
+            help={t('admin.orders.detail.purchase_order.document_help')}
+            onUploadingChange={setUploading}
+          />
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={uploading}
+              onClick={stopEditing}
+            >
+              {t('admin.actions.cancel')}
+            </Button>
+            <Button type="submit" size="sm" disabled={mutation.isPending || uploading}>
+              {mutation.isPending ? t('admin.actions.saving') : t('admin.actions.save')}
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <>
+          {order.po_number ? (
+            <p className="text-base tabular-nums">{order.po_number}</p>
+          ) : (
+            <p className="text-base text-muted-foreground">{t('admin.common.none')}</p>
+          )}
+
+          {order.po_document_url && (
+            <Button variant="outline" size="sm" className="justify-start" onClick={handleDownload}>
+              <DownloadIcon className="size-4 shrink-0" />
+              <span className="truncate">
+                {order.po_document_filename ?? t('admin.orders.detail.purchase_order.document')}
+              </span>
+            </Button>
+          )}
+        </>
+      )}
+    </>
+  )
+
+  if (as === 'section') {
+    return (
+      <section className="flex flex-col gap-1">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="font-medium text-base">{title}</h3>
+          {editButton}
+        </div>
+        {content}
+      </section>
+    )
+  }
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t('admin.orders.detail.purchase_order.title')}</CardTitle>
-        <CardAction>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            disabled={uploading}
-            onClick={() => (editing ? stopEditing() : setEditing(true))}
-            aria-label={t('admin.actions.edit')}
-          >
-            <PencilIcon className="size-4" />
-          </Button>
-        </CardAction>
+        <CardTitle>{title}</CardTitle>
+        <CardAction>{editButton}</CardAction>
       </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        {editing ? (
-          <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-            <Input
-              name="po_number"
-              defaultValue={order.po_number ?? ''}
-              placeholder={t('admin.fields.order.po_number.placeholder')}
-              aria-label={t('admin.fields.order.po_number.label')}
-            />
-            {/* Private storage: a purchase order carries the buyer's prices,
-                terms and internal cost codes, and attaching a signed id never
-                moves a blob between services. */}
-            <FileUploadField
-              private
-              value={document}
-              onChange={setDocument}
-              accept={PO_DOCUMENT_ACCEPT}
-              variant="file"
-              icon={<FileTextIcon className="size-4" />}
-              serverUrl={order.po_document_url}
-              serverFilename={order.po_document_filename}
-              label={t('admin.orders.detail.purchase_order.document')}
-              help={t('admin.orders.detail.purchase_order.document_help')}
-              onUploadingChange={setUploading}
-            />
-            <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={uploading}
-                onClick={stopEditing}
-              >
-                {t('admin.actions.cancel')}
-              </Button>
-              <Button type="submit" size="sm" disabled={mutation.isPending || uploading}>
-                {mutation.isPending ? t('admin.actions.saving') : t('admin.actions.save')}
-              </Button>
-            </div>
-          </form>
-        ) : (
-          <>
-            {order.po_number ? (
-              <p className="text-base font-medium tabular-nums">{order.po_number}</p>
-            ) : (
-              <p className="text-base text-muted-foreground">{t('admin.common.none')}</p>
-            )}
-
-            {order.po_document_url && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="justify-start"
-                onClick={handleDownload}
-              >
-                <DownloadIcon className="size-4 shrink-0" />
-                <span className="truncate">
-                  {order.po_document_filename ?? t('admin.orders.detail.purchase_order.document')}
-                </span>
-              </Button>
-            )}
-          </>
-        )}
-      </CardContent>
+      <CardContent className="flex flex-col gap-3">{content}</CardContent>
     </Card>
   )
 }

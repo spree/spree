@@ -2211,16 +2211,16 @@
       },
       "promotion_action": {
         "create_adjustment": {
-          "name": "Créer un ajustement sur l'ensemble de la commande",
-          "description": "Crée un ajustement de crédit promotionnel sur la commande"
+          "name": "Réduction sur toute la commande",
+          "description": "Déduit un pourcentage, un montant ou une réduction par paliers de la commande"
         },
         "create_item_adjustments": {
-          "name": "Créer un ajustement par ligne d'article",
-          "description": "Crée un ajustement de crédit promotionnel sur une ligne d'article"
+          "name": "Réduction sur chaque article",
+          "description": "Déduit un pourcentage ou un montant de chaque article éligible"
         },
         "create_line_items": {
-          "name": "Créer des lignes d'article",
-          "description": "Ajoute gratuitement au panier la quantité spécifiée de la variante"
+          "name": "Article offert",
+          "description": "Ajoute un produit au panier sans frais"
         },
         "free_shipping": {
           "name": "Livraison gratuite",
@@ -2230,59 +2230,63 @@
       "promotion_rule": {
         "category": {
           "name": "Catégories",
-          "description": "La commande contient des produits des catégories spécifiées"
+          "description": "Dépend des catégories des produits de la commande."
         },
         "channel": {
           "name": "Canaux de vente",
-          "description": "Limiter aux commandes passées via des canaux de vente précis"
+          "description": "Uniquement les commandes des canaux de vente choisis."
         },
         "country": {
-          "name": "Pays",
-          "description": "Limiter aux commandes dont l'adresse de livraison se trouve dans un pays spécifique"
+          "name": "Pays de livraison",
+          "description": "Uniquement les commandes livrées dans les pays choisis."
         },
         "currency": {
           "name": "Devise",
-          "description": "Limiter aux commandes dans une devise spécifique"
+          "description": "Uniquement les commandes dans la devise choisie."
         },
         "customer": {
           "name": "Clients",
-          "description": "Disponible uniquement pour les clients spécifiés"
+          "description": "Uniquement les clients que vous choisissez."
         },
         "customer_group": {
-          "name": "Groupe(s) de clients",
-          "description": "Disponible uniquement pour les clients des groupes de clients spécifiés"
+          "name": "Groupes de clients",
+          "description": "Uniquement les clients des groupes que vous choisissez."
         },
         "customer_logged_in": {
-          "name": "Uniquement les clients connectés",
-          "description": "Disponible uniquement pour les clients connectés"
+          "name": "Clients connectés",
+          "description": "Uniquement les clients connectés à leur compte."
         },
         "first_order": {
           "name": "Première commande",
-          "description": "Doit être la première commande du client"
+          "description": "Uniquement sur la première commande d'un client."
         },
         "item_total": {
           "name": "Total des articles",
-          "description": "Le total de la commande répond à ces critères"
+          "description": "Les articles doivent atteindre un montant que vous fixez."
         },
         "market": {
           "name": "Marchés",
-          "description": "Limiter aux commandes provenant de marchés précis"
+          "description": "Uniquement les commandes des marchés choisis."
         },
         "one_use_per_user": {
-          "name": "Une utilisation par utilisateur",
-          "description": "Une seule utilisation par utilisateur"
+          "name": "Une utilisation par client",
+          "description": "Chaque client peut l'utiliser une fois."
         },
         "option_value": {
-          "name": "Valeur(s) d'option",
-          "description": "La commande contient des produits avec des valeurs d'option correspondantes"
+          "name": "Options de produit",
+          "description": "Dépend des options achetées, comme une taille ou une couleur."
         },
         "product": {
-          "name": "Produit(s)",
-          "description": "La commande contient le(s) produit(s) spécifié(s)"
+          "name": "Produits",
+          "description": "Dépend des produits de la commande."
         },
         "collection": {
           "name": "Collections",
-          "description": "La commande contient des produits de collections précises"
+          "description": "Dépend des collections des produits de la commande."
+        },
+        "tag": {
+          "name": "Tags de produit",
+          "description": "Dépend des tags des produits de la commande."
         }
       },
       "seller_requirement": {
@@ -2382,8 +2386,6 @@
     "order_documents": {
       "download_file": "Télécharger {{name}}",
       "request_load_failed": "La demande de facture de l'acheteur n'a pas pu être chargée.",
-      "title": "Documents",
-      "invoices": "Factures",
       "upload_invoice": "Téléverser une facture",
       "upload_document": "Téléverser un document",
       "upload": "Téléverser",
@@ -2394,8 +2396,6 @@
       "more_details": "Plus de détails",
       "more_details_help": "La date d'émission est celle du jour dans le fuseau horaire de la boutique, et la date de livraison est le jour où la commande a été passée. Les totaux d'une facture ou d'un reçu viennent de la commande. Modifiez-les ici, par exemple pour une facture émise plus tôt ou qui ne couvre qu'une partie de la commande. Si vous modifiez le total, saisissez aussi le total HT et les taxes.",
       "more_details_help_no_order": "La date d'émission est celle du jour dans le fuseau horaire de la boutique. Modifiez-la ici, par exemple pour une facture émise plus tôt.",
-      "no_invoices": "Aucune facture pour le moment.",
-      "no_documents": "Aucun autre document.",
       "request_open": "Le client a demandé une facture",
       "request_no_details": "Aucune information d'entreprise fournie.",
       "generated": "Générée",
@@ -2456,7 +2456,8 @@
         "message": "Le client reçoit un e-mail avec la facture en PDF jointe.",
         "title": "Envoyer la facture {{number}} à {{email}} ?",
         "title_to_customer": "Envoyer la facture {{number}} au client ?"
-      }
+      },
+      "heading": "Factures et documents"
     }
   }
 }

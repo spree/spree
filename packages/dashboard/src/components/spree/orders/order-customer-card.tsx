@@ -26,7 +26,14 @@ type AddressType = 'shipping_address' | 'billing_address'
  * addresses can be changed, so each save writes straight through rather than
  * waiting for a page-level submit.
  */
-export function CustomerCard({ order }: { order: Order }) {
+export function CustomerCard({
+  order,
+  purchaseOrder,
+}: {
+  order: Order
+  /** The buyer's purchase order, shown under who bought. */
+  purchaseOrder?: ReactNode
+}) {
   const { t } = useTranslation()
   const orderId = order.id
   const customer = order.customer
@@ -58,6 +65,10 @@ export function CustomerCard({ order }: { order: Order }) {
       <PurchaseCustomerCard
         customer={customer}
         email={order.email}
+        company={
+          order.company_id ? { id: order.company_id, name: order.company_name ?? '' } : undefined
+        }
+        purchaseOrder={purchaseOrder}
         shippingAddress={shippingAddress}
         billingAddress={order.billing_address}
         billingSameAsShipping={billingSameAsShipping}
@@ -143,6 +154,8 @@ export function CustomerCard({ order }: { order: Order }) {
 export function PurchaseCustomerCard({
   customer,
   email,
+  company,
+  purchaseOrder,
   shippingAddress,
   billingAddress,
   billingSameAsShipping,
@@ -154,6 +167,9 @@ export function PurchaseCustomerCard({
 }: {
   customer?: Customer | null
   email: string | null
+  /** The company the purchase is for, when a company buys. */
+  company?: { id: string; name: string }
+  purchaseOrder?: ReactNode
   shippingAddress?: Address | null
   billingAddress?: Address | null
   billingSameAsShipping: boolean
@@ -196,15 +212,39 @@ export function PurchaseCustomerCard({
                 <EmailLink
                   email={customer.email}
                   anonymized={customer.anonymized}
-                  className="text-muted-foreground"
+                  className="break-words text-foreground"
                 />
+                {customer.phone && !customer.anonymized && <span>{customer.phone}</span>}
+                <span className="text-muted-foreground">
+                  {t('admin.orders.detail.customer_orders', { count: customer.orders_count })}
+                </span>
               </>
             ) : email ? (
-              <EmailLink email={email} />
+              <>
+                <EmailLink email={email} className="break-words" />
+                <span className="text-muted-foreground">
+                  {t('admin.orders.detail.guest_customer')}
+                </span>
+              </>
             ) : (
               <span className="text-muted-foreground">{t('admin.orders.detail.no_customer')}</span>
             ))}
         </section>
+
+        {company && (
+          <section className="flex flex-col gap-1">
+            <h3 className="text-base font-medium">{t('admin.fields.company.label')}</h3>
+            <Link
+              to={'/$storeId/companies/$companyId' as string}
+              params={{ storeId, companyId: company.id }}
+              className="link"
+            >
+              {company.name}
+            </Link>
+          </section>
+        )}
+
+        {purchaseOrder}
 
         <section className="flex flex-col gap-1">
           {addressHeading(

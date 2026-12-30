@@ -4,12 +4,14 @@ import {
   compareMoney,
   currencyParts,
   isDecimalString,
+  normalizeMoneyInput,
   toCurrencyCode,
 } from '@spree/core'
 import {
   Button,
   Field,
   FieldDescription,
+  FieldError,
   FieldGroup,
   FieldLabel,
   Input,
@@ -149,6 +151,10 @@ interface PreferencesFormProps {
   redactPasswords?: boolean
   /** Optional human-readable name overrides keyed by preference key. */
   labelOverrides?: Record<string, string>
+  /** Prefix for the field ids, needed when a page shows several of these forms. */
+  idPrefix?: string
+  /** Messages shown under a field, keyed by preference key. */
+  errors?: Record<string, string | undefined>
   /**
    * Currencies a currency-typed preference may be set to. Defaults to the
    * store's when a `StoreProvider` is mounted. Panels without one (the
@@ -183,6 +189,8 @@ export function PreferencesForm({
   onChange,
   redactPasswords = false,
   labelOverrides,
+  idPrefix,
+  errors,
   currencyOptions,
   inlineDatePickers,
 }: PreferencesFormProps) {
@@ -200,7 +208,14 @@ export function PreferencesForm({
         <PreferenceField
           key={field.key}
           field={field}
-          value={values[field.key] ?? field.default}
+          // A cleared amount stays blank instead of jumping back to its default.
+          value={
+            field.type === 'money' && field.key in values
+              ? values[field.key]
+              : (values[field.key] ?? field.default)
+          }
+          id={`${idPrefix ?? ''}preference-${field.key}`}
+          error={errors?.[field.key]}
           label={labelOverrides?.[field.key]}
           onChange={(v) => setValue(field.key, v)}
           redactPasswords={redactPasswords}
@@ -217,6 +232,9 @@ interface PreferenceFieldProps {
   field: PreferenceFieldDef
   value: unknown
   label?: string
+  id?: string
+  /** Shown under an amount, percentage or whole number. */
+  error?: string
   onChange: (value: unknown) => void
   redactPasswords?: boolean
   currencyOptions?: readonly CurrencyCode[]
@@ -229,6 +247,8 @@ export function PreferenceField({
   field,
   value,
   label,
+  id = `preference-${field.key}`,
+  error,
   onChange,
   redactPasswords,
   currencyOptions,
@@ -237,7 +257,6 @@ export function PreferenceField({
 }: PreferenceFieldProps) {
   const { t, i18n } = useTranslation()
   const moneyLocale = useMoneyLocale()
-  const id = `preference-${field.key}`
   const descriptionId = `${id}-description`
   // Localize the field label from the preference key when no explicit
   // override is given, falling back to a humanized key for custom/extension
@@ -361,23 +380,17 @@ export function PreferenceField({
                 <InputGroupText>{currencyParts(currency, moneyLocale).symbol}</InputGroupText>
               </InputGroupAddon>
             )}
-            <InputGroupInput
+            <MoneyPreferenceInput
               id={id}
-              type="number"
-              step="any"
               placeholder={
                 field.nullable ? t('admin.components.preferences_form.unlimited') : undefined
               }
-              value={value === null || value === undefined ? '' : String(value)}
-              onChange={(e) => {
-                const raw = e.target.value
-                if (raw === '') return onChange(null)
-                // The API refuses money sent as a JSON number.
-                onChange(isDecimalString(raw) ? raw : null)
-              }}
+              value={value}
+              onChange={onChange}
             />
           </InputGroup>
           {description && <FieldDescription>{description}</FieldDescription>}
+          {error && <FieldError>{error}</FieldError>}
         </Field>
       )
 
@@ -398,6 +411,7 @@ export function PreferenceField({
             value={value}
             onChange={onChange}
           />
+          {error && <FieldError>{error}</FieldError>}
         </Field>
       )
 
@@ -566,6 +580,57 @@ function NumberPreferenceInput({
       onChange={(e) => commit(e.target.value)}
     />
   )
+}
+
+/**
+ * A money setting. What is typed stays as typed, in the locale's own notation,
+ * and is passed on as an exact decimal string, or null while it is blank.
+ */
+function MoneyPreferenceInput({
+  id,
+  placeholder,
+  value,
+  onChange,
+}: {
+  id: string
+  placeholder?: string
+  value: unknown
+  onChange: (value: string | null) => void
+}) {
+  const locale = useMoneyLocale()
+  const external = value === null || value === undefined ? '' : String(value)
+  const [text, setText] = useState(() => localizeDecimal(external, locale))
+  const [sent, setSent] = useState(external)
+  if (external !== sent) {
+    setSent(external)
+    setText(localizeDecimal(external, locale))
+  }
+
+  return (
+    <InputGroupInput
+      id={id}
+      type="text"
+      inputMode="decimal"
+      placeholder={placeholder}
+      value={text}
+      onChange={(event) => {
+        const raw = event.target.value
+        const normalized = normalizeMoneyInput(raw, locale).replace(/\.$/, '')
+        setText(raw)
+        if (normalized !== '' && !isDecimalString(normalized)) return
+        setSent(normalized)
+        onChange(normalized === '' ? null : normalized)
+      }}
+    />
+  )
+}
+
+/** A stored decimal string with the locale's decimal mark. */
+function localizeDecimal(value: string, locale: string): string {
+  const mark = new Intl.NumberFormat(locale)
+    .formatToParts(1.5)
+    .find((part) => part.type === 'decimal')
+  return value.replace('.', mark?.value ?? '.')
 }
 
 function humanizeKey(key: string): string {

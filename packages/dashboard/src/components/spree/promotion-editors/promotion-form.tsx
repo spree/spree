@@ -8,7 +8,13 @@ import type {
   PromotionRuleDraftParams,
   ResourceTypeDefinition,
 } from '@spree/admin-sdk'
-import { MATCH_POLICIES, type MatchPolicy } from '@spree/core'
+import {
+  type CurrencyCode,
+  formatMoney,
+  MATCH_POLICIES,
+  type MatchPolicy,
+  toCurrencyCode,
+} from '@spree/core'
 import {
   Can,
   PageHeader,
@@ -16,14 +22,7 @@ import {
   RecordMetadataCard,
   StoreDatePicker,
 } from '@spree/dashboard-core'
-import {
-  Alert,
-  AlertDescription,
-  DropdownMenuItem,
-  formatCalculatorSummary,
-  Item,
-  useConfirm,
-} from '@spree/dashboard-ui'
+import { Alert, AlertDescription, DropdownMenuItem, Item, useConfirm } from '@spree/dashboard-ui'
 import { CircleAlertIcon, PlusIcon, SparklesIcon, TrashIcon } from '@spree/dashboard-ui/icons'
 import i18n from 'i18next'
 import { useEffect, useState } from 'react'
@@ -43,6 +42,7 @@ import {
   ExportRecordButton,
   extensionFormValues,
   extensionSubmitValues,
+  formatStoreDateTime,
   mapSpreeErrorsToForm,
   Slot,
   Subject,
@@ -60,6 +60,7 @@ import {
   CardHeader,
   CardTitle,
   Field,
+  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -88,12 +89,11 @@ import {
 } from '@spree/dashboard-ui'
 import { optionValueLabel } from '../../../hooks/use-option-types'
 import {
-  usePromotionActionCalculators,
   usePromotionActionTypes,
   usePromotionCouponCodes,
   usePromotionRuleTypes,
 } from '../../../hooks/use-promotions'
-
+import { actionForOffer, missingFromOffer, offerOf, offerValue } from '../../../lib/promotion-offer'
 import {
   PROMOTION_DEFAULTS,
   PROMOTION_KINDS,
@@ -101,13 +101,14 @@ import {
   type PromotionKind,
   promotionFormSchema,
 } from '../../../schemas/promotion'
+import { ChoiceCardPicker } from '../choice-card-picker'
 import { DraftCustomFieldsCard, useCustomFieldsDraft } from '../custom-fields/custom-fields-inline'
+import { DiscountPicker, DiscountSettings, useHasOwnEditor } from './discount-fields'
+import { DiscountSheet } from './discount-sheet'
 import {
   actionDraftFromAction,
-  actionDraftFromType,
   actionDraftToPayload,
-  actionFormSlot,
-  type PromotionActionEditorContext,
+  newLocalId,
   type PromotionActionFormDraft,
   type PromotionRuleEditorContext,
   type PromotionRuleFormDraft,
@@ -351,21 +352,22 @@ export function PromotionForm({
                   <AlertDescription>{form.formState.errors.root.message}</AlertDescription>
                 </Alert>
               )}
+              <ActionsCard form={form} actionsArray={actionsArray} />
+              <TriggerCard mode={mode} form={form} promotion={promotion} />
               <RulesCard
                 form={form}
                 rulesArray={rulesArray}
                 matchPolicy={form.watch('match_policy')}
               />
-              <ActionsCard form={form} actionsArray={actionsArray} />
-              {mode === 'edit' && <DraftCustomFieldsCard draft={customFields} />}
+              <ScheduleCard form={form} />
+              {mode === 'edit' && <DraftCustomFieldsCard draft={customFields} hideWhenEmpty />}
               {promotion && <RecordMetadataCard metadata={promotion.metadata} />}
             </>
           }
           sidebar={
             <>
               <BasicsCard form={form} />
-              <TriggerCard mode={mode} form={form} promotion={promotion} />
-              <ScheduleCard form={form} />
+              <SummaryCard form={form} />
               <Slot name="promotion.form_sidebar" context={{ promotion, mode }} />
             </>
           }
@@ -397,6 +399,7 @@ function BasicsCard({ form }: { form: UseFormReturn<PromotionFormValues> }) {
               aria-invalid={!!errors.name || undefined}
               {...form.register('name')}
             />
+            <FieldDescription>{t('admin.promotions.basics_card.name_help')}</FieldDescription>
             <FieldError errors={[errors.name]} />
           </Field>
           <Field>
@@ -440,37 +443,22 @@ function TriggerCard({
           <ReadOnlyTriggerSummary promotion={promotion} />
         ) : (
           <FieldGroup>
-            <Field>
-              <FieldLabel htmlFor="kind">{t('admin.fields.promotion.kind.label')}</FieldLabel>
-              <Controller
-                name="kind"
-                control={form.control}
-                render={({ field }) => {
-                  const items = PROMOTION_KINDS.map((value) => ({
+            <Controller
+              name="kind"
+              control={form.control}
+              render={({ field }) => (
+                <ChoiceCardPicker
+                  columns={2}
+                  options={PROMOTION_KINDS.map((value) => ({
                     value,
                     label: t(`admin.promotions.kinds.${value}`),
-                  }))
-                  return (
-                    <Select
-                      items={items as never}
-                      value={field.value}
-                      onValueChange={field.onChange}
-                    >
-                      <SelectTrigger id="kind">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {items.map((o) => (
-                          <SelectItem key={o.value} value={o.value}>
-                            {o.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )
-                }}
-              />
-            </Field>
+                    description: t(`admin.promotions.kind_help.${value}`),
+                  }))}
+                  value={field.value}
+                  onChange={field.onChange}
+                />
+              )}
+            />
 
             {kind === 'coupon_code' && (
               <>
@@ -624,37 +612,41 @@ function ScheduleCard({ form }: { form: UseFormReturn<PromotionFormValues> }) {
       </CardHeader>
       <CardContent>
         <FieldGroup>
-          <Field>
-            <FieldLabel htmlFor="promo-starts-at">{t('admin.fields.starts_at.label')}</FieldLabel>
-            <Controller
-              name="starts_at"
-              control={form.control}
-              render={({ field }) => (
-                <StoreDatePicker
-                  value={field.value || null}
-                  onChange={(next) => field.onChange(next ?? '')}
-                  placeholder={t('admin.fields.promotion.starts_at.placeholder')}
-                  includeTime
-                />
-              )}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="promo-expires-at">{t('admin.fields.expires_at.label')}</FieldLabel>
-            <Controller
-              name="expires_at"
-              control={form.control}
-              render={({ field }) => (
-                <StoreDatePicker
-                  value={field.value || null}
-                  onChange={(next) => field.onChange(next ?? '')}
-                  placeholder={t('admin.fields.promotion.expires_at.placeholder')}
-                  includeTime
-                />
-              )}
-            />
-            <FieldError errors={[errors.expires_at]} />
-          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor="promo-starts-at">{t('admin.fields.starts_at.label')}</FieldLabel>
+              <Controller
+                name="starts_at"
+                control={form.control}
+                render={({ field }) => (
+                  <StoreDatePicker
+                    value={field.value || null}
+                    onChange={(next) => field.onChange(next ?? '')}
+                    placeholder={t('admin.fields.promotion.starts_at.placeholder')}
+                    includeTime
+                  />
+                )}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="promo-expires-at">
+                {t('admin.fields.expires_at.label')}
+              </FieldLabel>
+              <Controller
+                name="expires_at"
+                control={form.control}
+                render={({ field }) => (
+                  <StoreDatePicker
+                    value={field.value || null}
+                    onChange={(next) => field.onChange(next ?? '')}
+                    placeholder={t('admin.fields.promotion.expires_at.placeholder')}
+                    includeTime
+                  />
+                )}
+              />
+              <FieldError errors={[errors.expires_at]} />
+            </Field>
+          </div>
           <Field>
             <FieldLabel htmlFor="usage_limit">
               {t('admin.fields.promotion.usage_limit.label')}
@@ -670,6 +662,75 @@ function ScheduleCard({ form }: { form: UseFormReturn<PromotionFormValues> }) {
             <FieldError errors={[errors.usage_limit]} />
           </Field>
         </FieldGroup>
+      </CardContent>
+    </Card>
+  )
+}
+
+/** The promotion read back in plain lines, as it stands in the form. */
+function SummaryCard({ form }: { form: UseFormReturn<PromotionFormValues> }) {
+  const { t } = useTranslation()
+  const { timezone } = useStore()
+  const discountText = useDiscountText()
+  const values = form.watch()
+  const { data: ruleTypes } = usePromotionRuleTypes()
+
+  function codeLine(): string {
+    if (values.kind === 'automatic') return t('admin.promotions.summary_card.automatic')
+    if (values.multi_codes) return t('admin.promotions.summary_card.unique_codes')
+    return values.code
+      ? t('admin.promotions.summary_card.with_code', { code: values.code.toUpperCase() })
+      : t('admin.promotions.summary_card.with_any_code')
+  }
+
+  const date = (iso: string) => formatStoreDateTime(iso, timezone)
+
+  return (
+    <Card data-testid="promotion-summary">
+      <CardHeader>
+        <CardTitle>{t('admin.promotions.summary_card.title')}</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3 text-base">
+        {values.actions.length === 0 ? (
+          <p className="text-muted-foreground">{t('admin.promotions.summary_card.no_offer')}</p>
+        ) : (
+          <ul className="flex flex-col gap-1 font-medium">
+            {values.actions.map((action) => (
+              <li key={action._localId}>{discountText(action).title}</li>
+            ))}
+          </ul>
+        )}
+        <p>{codeLine()}</p>
+        {values.rules.length === 0 ? (
+          <p>{t('admin.promotions.summary_card.everyone')}</p>
+        ) : (
+          <ul className="flex flex-col gap-1">
+            {values.rules.map((rule) => (
+              <li key={rule._localId}>
+                {typeLabel(
+                  'promotion_rule',
+                  rule.type,
+                  ruleTypes?.data.find((type) => type.type === rule.type)?.label,
+                )}
+                <RuleSummary draft={rule} />
+              </li>
+            ))}
+          </ul>
+        )}
+        <p>
+          {values.starts_at
+            ? t('admin.promotions.summary_card.starts', { date: date(values.starts_at) })
+            : t('admin.promotions.summary_card.starts_now')}
+          {' · '}
+          {values.expires_at
+            ? t('admin.promotions.summary_card.ends', { date: date(values.expires_at) })
+            : t('admin.promotions.summary_card.no_end')}
+        </p>
+        <p>
+          {values.usage_limit
+            ? t('admin.promotions.summary_card.usage_limit', { limit: values.usage_limit })
+            : t('admin.promotions.summary_card.no_usage_limit')}
+        </p>
       </CardContent>
     </Card>
   )
@@ -692,6 +753,17 @@ type ActionEditorState =
   | { mode: 'new'; draft: PromotionActionFormDraft }
   | { mode: 'edit'; index: number }
   | null
+
+/** How the add sheet sorts the rules. A rule an extension adds goes under "Other". */
+const RULE_GROUPS = [
+  {
+    key: 'customers',
+    types: ['customer', 'customer_group', 'customer_logged_in', 'first_order', 'one_use_per_user'],
+  },
+  { key: 'products', types: ['product', 'category', 'collection', 'tag', 'option_value'] },
+  { key: 'order', types: ['item_total', 'currency'] },
+  { key: 'location', types: ['channel', 'market', 'country'] },
+] as const
 
 function RulesCard({
   form,
@@ -716,9 +788,7 @@ function RulesCard({
   // so reading from fields alone leaves the row summary stale after
   // editor saves. `watch('rules')` subscribes to the whole list.
   const watchedRules = (form.watch('rules') ?? []) as PromotionRuleFormDraft[]
-  // Multi-rule logic is only meaningful when there are 2+ rules. For 0 or 1
-  // rules, hide the picker — the description still hints at the policy so
-  // the merchant knows it will matter once they add a second rule.
+  // Matching all or any is only a question once there are two rules.
   const showMatchPolicy = rulesArray.fields.length >= 2
 
   return (
@@ -727,10 +797,11 @@ function RulesCard({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <CardTitle>{t('admin.promotions.rules_card.title')}</CardTitle>
-            <p className="text-base text-muted-foreground">
-              {t('admin.promotions.rules_card.description')}{' '}
-              {t(`admin.promotions.match_policies.${matchPolicy}_hint`)}
-            </p>
+            {showMatchPolicy && (
+              <p className="text-base text-muted-foreground">
+                {t(`admin.promotions.match_policies.${matchPolicy}_hint`)}
+              </p>
+            )}
           </div>
           {showMatchPolicy && (
             <Controller
@@ -799,6 +870,11 @@ function RulesCard({
             )}
             // One rule type per promotion (backend uniqueness on `type`).
             types={types.filter((tt) => !watchedRules.some((r) => r.type === tt.type))}
+            groups={RULE_GROUPS.map(({ key, types: ruleTypes }) => ({
+              label: t(`admin.promotions.rule_picker.groups.${key}`),
+              types: ruleTypes,
+            }))}
+            otherLabel={t('admin.promotions.rule_picker.groups.other')}
             open
             onOpenChange={(o) => !o && setPickerOpen(false)}
             onPicked={(type) => {
@@ -894,6 +970,7 @@ function RuleRow({
 
 function RuleSummary({ draft }: { draft: PromotionRuleFormDraft }) {
   const { t } = useTranslation()
+  const { defaultCurrency } = useStore()
   const countryName = useCountryDisplayName()
   const parts: string[] = []
   const products = nameList(draft.products)
@@ -940,7 +1017,10 @@ function RuleSummary({ draft }: { draft: PromotionRuleFormDraft }) {
   // OneUsePerUser, UserLoggedIn, OptionValue, …) — these don't carry
   // embedded records, just a `preferences` hash. Format each value so
   // drafts that haven't been saved yet still get a useful row preview.
-  const prefSummary = formatPreferencesSummary(draft)
+  const prefSummary =
+    draft.type === 'item_total'
+      ? orderTotalSummary(draft.preferences, defaultCurrency)
+      : formatPreferencesSummary(draft)
   if (prefSummary) parts.push(prefSummary)
 
   if (parts.length === 0) return null
@@ -957,6 +1037,31 @@ const RULE_PREFS_SHOWN_ELSEWHERE = new Set([
   'market_ids', // surfaced via `markets` records
   'eligible_values', // surfaced via `option_values` records
 ])
+
+/** An order total rule as limits — "$50.00 or more · Under $100.00". */
+function orderTotalSummary(
+  preferences: Record<string, unknown> | undefined,
+  storeCurrency: CurrencyCode,
+): string | null {
+  const currency = toCurrencyCode(preferences?.currency) ?? storeCurrency
+  const limit = (value: unknown, key: string) => {
+    if (value === null || value === undefined || value === '') return null
+    return i18n.t(`admin.promotions.rule_summary.${key}`, {
+      amount: formatMoney(String(value), currency) || String(value),
+    })
+  }
+  const parts = [
+    limit(
+      preferences?.amount_min,
+      preferences?.operator_min === 'gte' ? 'total_from' : 'total_over',
+    ),
+    limit(
+      preferences?.amount_max,
+      preferences?.operator_max === 'lte' ? 'total_up_to' : 'total_under',
+    ),
+  ].filter(Boolean)
+  return parts.length > 0 ? parts.join(' · ') : null
+}
 
 function formatPreferencesSummary(draft: PromotionRuleFormDraft): string | null {
   const prefs = draft.preferences
@@ -1128,84 +1233,126 @@ function ActionsCard({
   actionsArray: ActionsArray
 }) {
   const { t } = useTranslation()
-  const { data: typesData } = usePromotionActionTypes()
   const { defaultCurrency } = useStore()
-  const [pickerOpen, setPickerOpen] = useState(false)
   const [editorState, setEditorState] = useState<ActionEditorState>(null)
 
-  const types = typesData?.data ?? []
   // See `RulesCard` — read row drafts from `watch` so unregistered
   // nested fields (preferences, calculator, line_items) stay fresh
   // after editor saves.
   const watchedActions = (form.watch('actions') ?? []) as PromotionActionFormDraft[]
 
+  const confirm = useConfirm()
+
+  // Drafts hold nested data no input registers, so each change writes the row.
+  function setAction(index: number, next: PromotionActionFormDraft) {
+    form.setValue(`actions.${index}`, next, {
+      shouldDirty: true,
+      shouldValidate: form.formState.isSubmitted,
+    })
+  }
+
+  // One discount is chosen and set right here. Several are listed instead.
+  const single = watchedActions.length === 1 ? watchedActions[0] : undefined
+  const hasOwnEditor = useHasOwnEditor(single?.type)
+  // Nothing has been entered yet, so the discount being added takes its place.
+  const replacesSingle = !!single && missingFromOffer(single) !== null
+
+  async function removeAction(index: number) {
+    const ok = await confirm({
+      title: t('admin.promotions.remove_action_confirm.title'),
+      message: t('admin.promotions.remove_action_confirm.message'),
+      variant: 'destructive',
+      confirmLabel: t('admin.actions.remove'),
+    })
+    if (ok) actionsArray.remove(index)
+  }
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t('admin.actions.actions_menu')}</CardTitle>
-        <p className="text-base text-muted-foreground">
-          {t('admin.promotions.actions_card.description')}
-        </p>
+        <CardTitle>{t('admin.promotions.actions_card.title')}</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="space-y-2">
-          {actionsArray.fields.length === 0 ? (
-            <p className="text-base text-muted-foreground">
-              {t('admin.promotions.actions_card.empty')}
-            </p>
+        <div className="space-y-4">
+          {watchedActions.length < 2 ? (
+            <DiscountPicker
+              action={single}
+              onChange={(next) =>
+                single ? setAction(0, next) : actionsArray.append(next, { shouldFocus: false })
+              }
+            />
           ) : (
-            actionsArray.fields.map((field, index) => (
-              <ActionRow
-                key={field._key}
-                draft={(watchedActions[index] ?? field) as unknown as PromotionActionFormDraft}
-                definition={(typesData?.data ?? []).find(
-                  (type) => type.type === (watchedActions[index] ?? field)?.type,
-                )}
-                onEdit={() => setEditorState({ mode: 'edit', index })}
-                onRemove={() => actionsArray.remove(index)}
-              />
-            ))
+            <div className="space-y-2">
+              {actionsArray.fields.map((field, index) => (
+                <ActionRow
+                  key={field._key}
+                  draft={(watchedActions[index] ?? field) as unknown as PromotionActionFormDraft}
+                  error={form.formState.errors.actions?.[index]?.calculator}
+                  onEdit={() => setEditorState({ mode: 'edit', index })}
+                  onRemove={() => removeAction(index)}
+                />
+              ))}
+            </div>
           )}
-          <Can I="create" a={Subject.PromotionAction}>
-            <Button type="button" variant="outline" size="sm" onClick={() => setPickerOpen(true)}>
-              <PlusIcon className="size-4" />
-              {t('admin.promotions.actions_card.add_action')}
-            </Button>
-          </Can>
+          {single &&
+            (hasOwnEditor ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setEditorState({ mode: 'edit', index: 0 })}
+              >
+                {t('admin.promotions.offer_card.set_up')}
+              </Button>
+            ) : (
+              <DiscountSettings
+                action={single}
+                // The sheet for a further discount can be open over these fields.
+                idPrefix="offer-"
+                error={form.formState.errors.actions?.[0]?.calculator}
+                onChange={(next) => setAction(0, next)}
+              />
+            ))}
+          {watchedActions.length > 0 && (
+            <Can I="create" a={Subject.PromotionAction}>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={() =>
+                  setEditorState({
+                    mode: 'new',
+                    draft: actionForOffer(
+                      { kind: 'percent', scope: 'order' },
+                      { currency: defaultCurrency, localId: newLocalId() },
+                    ),
+                  })
+                }
+              >
+                <PlusIcon className="size-4" />
+                {t('admin.promotions.actions_card.add_action')}
+              </Button>
+            </Can>
+          )}
         </div>
 
-        {pickerOpen && (
-          <TypePickerSheet
-            family="promotion_action"
-            title={t('admin.promotions.action_picker.title')}
-            description={t('admin.promotions.action_picker.description')}
-            types={types}
-            open
-            onOpenChange={(o) => !o && setPickerOpen(false)}
-            onPicked={(type) => {
-              const draft = actionDraftFromType(type, { currency: defaultCurrency })
-              setPickerOpen(false)
-              setEditorState({ mode: 'new', draft })
-            }}
-          />
-        )}
-
         {editorState && (
-          <ActionEditSheet
+          <DiscountSheet
             draft={
               editorState.mode === 'new'
                 ? editorState.draft
                 : ((watchedActions[editorState.index] ??
                     actionsArray.fields[editorState.index]) as unknown as PromotionActionFormDraft)
             }
-            types={typesData?.data ?? []}
-            open
-            onOpenChange={(o) => !o && setEditorState(null)}
+            isNew={editorState.mode === 'new'}
+            onClose={() => setEditorState(null)}
             onSave={(next) => {
-              if (editorState.mode === 'new') {
-                actionsArray.append(next)
-              } else {
+              if (editorState.mode === 'edit') {
                 actionsArray.update(editorState.index, next)
+              } else if (replacesSingle) {
+                actionsArray.update(0, next)
+              } else {
+                actionsArray.append(next)
               }
               setEditorState(null)
             }}
@@ -1218,30 +1365,17 @@ function ActionsCard({
 
 function ActionRow({
   draft,
-  definition,
+  error,
   onEdit,
   onRemove,
 }: {
   draft: PromotionActionFormDraft
-  /** Catalog entry for `draft.type` — the fallback for an action with no dashboard translation. */
-  definition?: ResourceTypeDefinition
+  error?: { message?: string }
   onEdit: () => void
   onRemove: () => void
 }) {
   const { t } = useTranslation()
-  const confirm = useConfirm()
-
-  async function handleRemove(e: React.MouseEvent) {
-    e.stopPropagation()
-    const ok = await confirm({
-      title: t('admin.promotions.remove_action_confirm.title'),
-      message: t('admin.promotions.remove_action_confirm.message'),
-      variant: 'destructive',
-      confirmLabel: t('admin.actions.remove'),
-    })
-    if (!ok) return
-    onRemove()
-  }
+  const { title, detail } = useDiscountText()(draft)
 
   return (
     <Item variant="outline" className="items-stretch gap-0 p-0 hover:bg-muted">
@@ -1250,19 +1384,15 @@ function ActionRow({
         onClick={onEdit}
         className="min-w-0 flex-1 rounded-s-card px-3.5 py-3 text-left outline-none focus-visible:shadow-field-focus"
       >
-        <div className="text-base font-medium">
-          {typeLabel('promotion_action', draft.type, definition?.label)}
-        </div>
-        <ActionSummary draft={draft} />
+        <div className="text-base font-medium">{title}</div>
+        {detail && <div className="truncate text-xs text-muted-foreground">{detail}</div>}
+        <FieldError errors={[error]} />
       </button>
       <Can I="destroy" a={Subject.PromotionAction}>
         <div className="flex items-center pe-3">
-          <Button type="button" size="icon-xs" variant="destructive-ghost" onClick={handleRemove}>
+          <Button type="button" size="icon-xs" variant="destructive-ghost" onClick={onRemove}>
             <TrashIcon className="size-4" />
-            {/* "Remove rule", not "Remove": the confirm dialog this opens has
-                its own Remove button, and two identical names in one view is
-                ambiguous for screen readers and test locators alike. */}
-            <span className="sr-only">{t('admin.actions.remove_rule')}</span>
+            <span className="sr-only">{t('admin.promotions.actions_card.remove')}</span>
           </Button>
         </div>
       </Can>
@@ -1270,103 +1400,47 @@ function ActionRow({
   )
 }
 
-function ActionSummary({ draft }: { draft: PromotionActionFormDraft }) {
+/** How a discount reads in the summary and in the list of several: "10% off the whole order". */
+function useDiscountText() {
   const { t } = useTranslation()
-  const parts: string[] = []
-  const { data: calculatorsData } = usePromotionActionCalculators(
-    draft.calculator ? draft.type : undefined,
-  )
-  // dashboard-ui is headless, so the localized calculator name and the
-  // calculator's schema are resolved here and handed to the formatter.
-  const calculatorType = draft.calculator?.type
-  const calc = formatCalculatorSummary(
-    calculatorType
-      ? {
-          ...draft.calculator,
-          label: typeLabel('calculator', calculatorType, draft.calculator?.label),
-          schema: calculatorsData?.data.find((calculator) => calculator.type === calculatorType)
-            ?.schema,
-        }
-      : draft.calculator,
-  )
-  if (calc) parts.push(calc)
-  if (draft.line_items?.length)
-    parts.push(
-      t('admin.promotions.action_summary.variant_count', { count: draft.line_items.length }),
-    )
-  if (parts.length === 0) return null
-  return <div className="truncate text-xs text-muted-foreground">{parts.join(' · ')}</div>
-}
+  const { defaultCurrency } = useStore()
+  const { data: actionTypes } = usePromotionActionTypes()
 
-function ActionEditSheet({
-  draft,
-  types,
-  open,
-  onOpenChange,
-  onSave,
-}: {
-  draft: PromotionActionFormDraft
-  /** The action catalog — its copy is the fallback for a type with no dashboard translation. */
-  types: ResourceTypeDefinition[]
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  onSave: (next: PromotionActionFormDraft) => void
-}) {
-  const { t } = useTranslation()
-  const onClose = () => onOpenChange(false)
-  const ctx: PromotionActionEditorContext = { draft, onSave, onClose }
+  return (action: PromotionActionFormDraft): { title: string; detail?: string } => {
+    const { kind, scope } = offerOf(action)
+    const value = offerValue(action)
+    if (value && scope) {
+      const shown =
+        kind === 'percent'
+          ? `${value.replace(/\.0+$/, '')}%`
+          : formatMoney(
+              value,
+              toCurrencyCode(action.calculator?.preferences?.currency) ?? defaultCurrency,
+            ) || value
+      return { title: t(`admin.promotions.summary_card.off_${scope}`, { value: shown }) }
+    }
+    if (kind.startsWith('calculator:')) {
+      return {
+        title: typeLabel('calculator', kind.slice('calculator:'.length), action.calculator?.label),
+        detail: scope && t(`admin.promotions.offer_scopes.${scope}.label`),
+      }
+    }
+    if (kind.startsWith('action:')) {
+      const label = actionTypes?.data.find((type) => type.type === action.type)?.label
+      return { title: typeLabel('promotion_action', action.type, label) }
+    }
 
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent>
-        <SheetHeader>
-          <SheetTitle>
-            {typeLabel(
-              'promotion_action',
-              draft.type,
-              types.find((type) => type.type === draft.type)?.label,
-            )}
-          </SheetTitle>
-          <SheetDescription>{t('admin.promotions.action_edit.description')}</SheetDescription>
-        </SheetHeader>
-        <Slot
-          name={actionFormSlot(draft.type)}
-          context={ctx}
-          fallback={<DefaultActionEditor {...ctx} />}
-        />
-      </SheetContent>
-    </Sheet>
-  )
-}
-
-function DefaultActionEditor({ draft, onSave, onClose }: PromotionActionEditorContext) {
-  const { t } = useTranslation()
-  const [values, setValues] = useState<Record<string, unknown>>(draft.preferences ?? {})
-  const { data: typesData } = usePromotionActionTypes()
-  const schema = typesData?.data.find((type) => type.type === draft.type)?.schema
-  const hasPreferences = Object.keys(schema?.properties ?? {}).length > 0
-
-  function handleSave() {
-    onSave({ ...draft, preferences: values })
-    onClose()
+    const title = t(`admin.promotions.offer_kinds.${kind}.label`)
+    const tiers = action.calculator?.preferences?.tiers
+    if (Array.isArray(tiers)) {
+      return { title, detail: t('admin.promotions.offer_card.tiers', { number: tiers.length }) }
+    }
+    if (kind === 'free_item') {
+      const number = (action.line_items ?? []).reduce((sum, item) => sum + item.quantity, 0)
+      return { title, detail: t('admin.promotions.offer_card.items', { number }) }
+    }
+    return { title, detail: scope && t(`admin.promotions.offer_scopes.${scope}.label`) }
   }
-
-  return (
-    <EditorShell
-      onSave={handleSave}
-      onCancel={onClose}
-      pending={false}
-      saveLabel={hasPreferences ? undefined : t('admin.actions.add')}
-    >
-      {hasPreferences ? (
-        <PreferencesForm schema={schema} values={values} onChange={setValues} />
-      ) : (
-        <p className="text-base text-muted-foreground">
-          {t('admin.promotions.action_edit.no_options')}
-        </p>
-      )}
-    </EditorShell>
-  )
 }
 
 // =============================================================================

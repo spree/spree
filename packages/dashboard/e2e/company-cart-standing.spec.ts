@@ -1,6 +1,6 @@
 import { resolve } from 'node:path'
 import { type APIRequestContext, expect, test } from '@playwright/test'
-import { login, section } from './helpers'
+import { login } from './helpers'
 import { API_GEM_DIR, runRailsBootstrap } from './rails'
 
 test.use({ trace: 'off' })
@@ -85,7 +85,7 @@ test('an order placed after the buyer left the company is charged the list price
 
   await login(page)
   await page.goto(`/${fixture.store}/orders/${order.id}`)
-  const summary = section(page, /^summary$/i)
+  const summary = page.getByTestId('order-totals')
   await expect(summary.getByText(/^subtotal$/i).locator('..')).toContainText('$50.00', {
     timeout: 15_000,
   })

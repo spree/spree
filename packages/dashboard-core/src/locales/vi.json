@@ -2211,16 +2211,16 @@
       },
       "promotion_action": {
         "create_adjustment": {
-          "name": "Tạo điều chỉnh toàn bộ đơn hàng",
-          "description": "Tạo điều chỉnh tín dụng khuyến mãi trên đơn đặt hàng"
+          "name": "Giảm giá toàn bộ đơn hàng",
+          "description": "Giảm theo phần trăm, số tiền hoặc theo bậc cho đơn hàng"
         },
         "create_item_adjustments": {
-          "name": "Tạo điều chỉnh theo từng mục hàng",
-          "description": "Tạo điều chỉnh tín dụng khuyến mãi trên một chi tiết đơn hàng"
+          "name": "Giảm giá từng sản phẩm",
+          "description": "Giảm theo phần trăm hoặc số tiền cho mỗi sản phẩm đủ điều kiện"
         },
         "create_line_items": {
-          "name": "Tạo chi tiết đơn hàng",
-          "description": "Thêm miễn phí số lượng mẫu mã đã chỉ định vào giỏ hàng"
+          "name": "Sản phẩm miễn phí",
+          "description": "Thêm một sản phẩm vào giỏ hàng miễn phí"
         },
         "free_shipping": {
           "name": "Miễn phí vận chuyển",
@@ -2230,59 +2230,63 @@
       "promotion_rule": {
         "category": {
           "name": "Danh mục",
-          "description": "Đơn hàng bao gồm các sản phẩm trong danh mục được chỉ định"
+          "description": "Tùy theo danh mục của sản phẩm trong đơn hàng."
         },
         "channel": {
-          "name": "(Các) kênh",
-          "description": "Giới hạn các đơn hàng được đặt qua các kênh bán hàng cụ thể"
+          "name": "Kênh bán hàng",
+          "description": "Chỉ đơn hàng từ các kênh bán hàng bạn chọn."
         },
         "country": {
-          "name": "Quốc gia",
-          "description": "Giới hạn các đơn hàng có địa chỉ giao hàng ở một quốc gia cụ thể"
+          "name": "Quốc gia giao hàng",
+          "description": "Chỉ đơn hàng giao đến các quốc gia bạn chọn."
         },
         "currency": {
           "name": "Tiền tệ",
-          "description": "Giới hạn các đơn đặt hàng bằng một loại tiền tệ cụ thể"
+          "description": "Chỉ đơn hàng bằng loại tiền tệ bạn chọn."
         },
         "customer": {
           "name": "Khách hàng",
-          "description": "Chỉ có sẵn cho các khách hàng được chỉ định"
+          "description": "Chỉ những khách hàng bạn chọn."
         },
         "customer_group": {
-          "name": "(Các) nhóm khách hàng",
-          "description": "Chỉ dành cho khách hàng trong (các) nhóm khách hàng được chỉ định"
+          "name": "Nhóm khách hàng",
+          "description": "Chỉ khách hàng trong các nhóm bạn chọn."
         },
         "customer_logged_in": {
-          "name": "Chỉ khách hàng đăng nhập",
-          "description": "Chỉ dành cho khách hàng đã đăng nhập"
+          "name": "Khách hàng đã đăng nhập",
+          "description": "Chỉ khách hàng đã đăng nhập vào tài khoản."
         },
         "first_order": {
           "name": "Đơn hàng đầu tiên",
-          "description": "Phải là đơn hàng đầu tiên của khách hàng"
+          "description": "Chỉ cho đơn hàng đầu tiên của khách hàng."
         },
         "item_total": {
-          "name": "Tổng số mặt hàng",
-          "description": "Tổng số đơn đặt hàng đáp ứng các tiêu chí này"
+          "name": "Tổng tiền hàng",
+          "description": "Tổng tiền hàng phải đạt mức bạn đặt."
         },
         "market": {
-          "name": "(Các) thị trường",
-          "description": "Giới hạn các đơn đặt hàng từ các thị trường cụ thể"
+          "name": "Thị trường",
+          "description": "Chỉ đơn hàng từ các thị trường bạn chọn."
         },
         "one_use_per_user": {
-          "name": "Một lần sử dụng cho mỗi người dùng",
-          "description": "Chỉ một lần sử dụng cho mỗi người dùng"
+          "name": "Một lần cho mỗi khách hàng",
+          "description": "Mỗi khách hàng có thể dùng một lần."
         },
         "option_value": {
-          "name": "(Các) Giá trị tùy chọn",
-          "description": "Đơn hàng bao gồm các sản phẩm có (các) giá trị tùy chọn phù hợp"
+          "name": "Tùy chọn sản phẩm",
+          "description": "Tùy theo tùy chọn đã mua, như kích cỡ hoặc màu sắc."
         },
         "product": {
-          "name": "(Các) sản phẩm",
-          "description": "Đơn hàng bao gồm (các) sản phẩm được chỉ định"
+          "name": "Sản phẩm",
+          "description": "Tùy theo sản phẩm trong đơn hàng."
         },
         "collection": {
           "name": "Bộ sưu tập",
-          "description": "Đơn hàng có sản phẩm thuộc bộ sưu tập chỉ định"
+          "description": "Tùy theo bộ sưu tập của sản phẩm trong đơn hàng."
+        },
+        "tag": {
+          "name": "Thẻ sản phẩm",
+          "description": "Tùy theo thẻ của sản phẩm trong đơn hàng."
         }
       },
       "seller_requirement": {
@@ -2382,8 +2386,6 @@
     "order_documents": {
       "download_file": "Tải xuống {{name}}",
       "request_load_failed": "Không tải được yêu cầu hóa đơn của người mua.",
-      "title": "Tài liệu",
-      "invoices": "Hóa đơn",
       "upload_invoice": "Tải lên hóa đơn",
       "upload_document": "Tải lên tài liệu",
       "upload": "Tải lên",
@@ -2394,8 +2396,6 @@
       "more_details": "Chi tiết khác",
       "more_details_help": "Ngày phát hành là hôm nay theo múi giờ của cửa hàng, và ngày giao hàng là ngày đặt đơn hàng. Các tổng của hóa đơn hoặc biên nhận được lấy từ đơn hàng. Thay đổi tại đây, ví dụ với hóa đơn đã phát hành từ trước hoặc hóa đơn chỉ cho một phần đơn hàng. Nếu bạn thay đổi tổng cộng, hãy nhập cả tổng trước thuế và thuế.",
       "more_details_help_no_order": "Ngày phát hành là hôm nay theo múi giờ của cửa hàng. Thay đổi tại đây, ví dụ với hóa đơn đã phát hành từ trước.",
-      "no_invoices": "Chưa có hóa đơn.",
-      "no_documents": "Không có tài liệu khác.",
       "request_open": "Khách hàng đã yêu cầu hóa đơn",
       "request_no_details": "Không có thông tin công ty.",
       "generated": "Tự tạo",
@@ -2456,7 +2456,8 @@
         "message": "Khách hàng nhận được email có đính kèm hóa đơn PDF.",
         "title": "Gửi hóa đơn {{number}} đến {{email}}?",
         "title_to_customer": "Gửi hóa đơn {{number}} cho khách hàng?"
-      }
+      },
+      "heading": "Hóa đơn và tài liệu"
     }
   }
 }
