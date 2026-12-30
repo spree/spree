@@ -90,7 +90,8 @@ describe Spree::CompanyEmailSubscriber do
 
       it 'sends the notice on the retry when the queue refused it' do
         founder.update!(email_confirmed_at: Time.current)
-        allow(Spree::CompanyMailer).to receive(:store_owner_notification_email).and_raise(ActiveJob::EnqueueError)
+        refused = instance_double(ActionMailer::MessageDelivery, deliver_later: false)
+        allow(Spree::CompanyMailer).to receive(:store_owner_notification_email).and_return(refused)
         expect { call('customer.email_confirmed', founder) }.to raise_error(ActiveJob::EnqueueError)
         allow(Spree::CompanyMailer).to receive(:store_owner_notification_email).and_call_original
 
@@ -121,7 +122,8 @@ describe Spree::CompanyEmailSubscriber do
       end
 
       it 'sends the email on the retry when the queue refused it' do
-        allow(Spree::CompanyMailer).to receive(:approved_email).and_raise(ActiveJob::EnqueueError)
+        refused = instance_double(ActionMailer::MessageDelivery, deliver_later: false)
+        allow(Spree::CompanyMailer).to receive(:approved_email).and_return(refused)
         expect { call('customer.email_confirmed', founder) }.to raise_error(ActiveJob::EnqueueError)
         allow(Spree::CompanyMailer).to receive(:approved_email).and_call_original
 

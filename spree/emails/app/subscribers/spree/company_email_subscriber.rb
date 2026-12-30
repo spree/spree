@@ -47,7 +47,7 @@ module Spree
       return if Spree::Company.where(id: company.id, review_notified_at: nil).update_all(review_notified_at: Time.current).zero?
 
       begin
-        CompanyMailer.store_owner_notification_email(company.id).deliver_later
+        enqueue!(CompanyMailer.store_owner_notification_email(company.id))
       rescue StandardError
         # Nothing was queued, so the retry of this job has to find it unsent.
         Spree::Company.where(id: company.id).update_all(review_notified_at: nil)
@@ -88,7 +88,12 @@ module Spree
     def deliver_approved_email(company)
       return unless company.store.sends_customer_email?('spree/company_mailer/approved_email')
 
-      CompanyMailer.approved_email(company.id).deliver_later
+      enqueue!(CompanyMailer.approved_email(company.id))
+    end
+
+    # Rails answers false, and raises nothing, when the queue refuses a job.
+    def enqueue!(message)
+      message.deliver_later || raise(ActiveJob::EnqueueError, 'The email was not queued')
     end
 
     def find_company(event)

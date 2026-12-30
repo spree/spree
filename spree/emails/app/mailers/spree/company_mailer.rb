@@ -59,6 +59,13 @@ module Spree
     # @param company [Spree::Company, Integer]
     def approved_email(company)
       load_company(company)
+      # They changed their address while the job waited: the email goes out
+      # once they confirm the new one.
+      if @company.awaiting_email_confirmation?
+        @company.update_columns(approval_email_postponed_at: Time.current)
+        return message.perform_deliveries = false
+      end
+
       # Whoever registered it may have left before staff brought it back. The
       # policy and not the status alone: an approved company under a suspended
       # parent can't order, which is what the email promises.
