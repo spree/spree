@@ -170,6 +170,31 @@ settingsNav.addGroup({
 })
 ```
 
+Give a group a `page` when most people never open its entries. The sidebar and the settings landing page then show one entry for the whole group, and searching settings still finds each entry by name. The built-in `developer` group works this way:
+
+```ts
+settingsNav.addGroup({
+  key: 'warehouse',
+  label: 'Warehouse',
+  position: 550,
+  page: {
+    key: 'warehouse',
+    label: 'Warehouse tools',
+    path: '/warehouse', // prefixed with /$storeId/settings
+  },
+})
+```
+
+Register a route for that path which renders `SettingsGroupPage`, the list of the group's entries:
+
+```tsx
+import { SettingsGroupPage } from '@spree/dashboard-core'
+
+<SettingsGroupPage tenantId={storeId} group="warehouse" />
+```
+
+An entry you add to the `developer` group is listed on **Settings → Developer tools**.
+
 ### Add entries to a group
 
 ```ts

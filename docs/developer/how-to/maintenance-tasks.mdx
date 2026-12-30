@@ -55,7 +55,7 @@ DRY_RUN=1 bin/rake "spree:maintenance_tasks:perform[capture_methods]"
 ARGS='batch_size=200' bin/rake "spree:maintenance_tasks:perform[deliveries]"
 ```
 
-**From the dashboard**, under Settings → Maintenance tasks, the Upgrade tab lists the steps the store still needs as a checklist, each with its notes and a Run button. This is how an operator without a shell runs an upgrade. The History tab lists every run, whether it started in the dashboard, through the Admin API or on the command line.
+**From the dashboard**, under Settings → Developer tools → Maintenance tasks, the Upgrade tab lists the steps the store still needs as a checklist, each with its notes and a Run button. This is how an operator without a shell runs an upgrade. The History tab lists every run, whether it started in the dashboard, through the Admin API or on the command line.
 
 ## While a step is running
 

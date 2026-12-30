@@ -3,7 +3,7 @@ title: "Product Types"
 description: "Learn how to use product types in Spree Commerce to pre-fill new products and control how they can be delivered."
 ---
 
-A product type is a template for products that share similar characteristics. A T-Shirt type carries the option types every shirt needs, the categories they belong in, the data fields associated with them, and the delivery profile they ship on. Create a product using that type, and all of these will be pre-configured.
+A product type is a template for products that share similar characteristics. A T-Shirt type carries the option types every shirt needs, the categories they belong in, the data fields associated with them, and the shipping profile they ship on. Create a product using that type, and all of these will be pre-configured.
 
 Using product types doesn't just save time. It gives every product of a similar nature the same starting point. Left to themselves, one person might add a Size option and another adds Sizing, one fills in the fabric composition and another forgets, and six months later the catalog cannot be filtered or reported on properly because no two products agree on what they carry. A type settles those decisions once, so the twentieth product starts out matching the first, without anybody having to remember or check how the first was set up.
 
@@ -22,7 +22,7 @@ Click **Add product type**.
 - **Name** - What the type is called, such as T-Shirt.
 - **Option types** - Added to products created with this type. Used to create variants.
 - **Categories** - Added to products created with this type.
-- **Delivery profile** - Stamped onto products created with this type, and what decides the delivery options offered at checkout. Choose **Store default profile**, or a specific [<u>delivery profile</u>](/user/settings/delivery-profiles) for goods that ship differently.
+- **Shipping profile** - Stamped onto products created with this type, and what decides the delivery options offered at checkout. Choose **Store default profile**, or a specific [<u>shipping profile</u>](/user/settings/delivery-profiles) for goods that ship differently.
 
 ### Custom fields
 
@@ -44,18 +44,18 @@ A product without a type asks for nothing, and what a shopper types never change
 
 Click **Create product type**.
 
-<Warning>Most of what a type carries is a starting point rather than a rule. Option types, categories and the delivery profile are copied onto a product as it is created, and the product is free to differ afterwards. Required custom fields are the exception: those are enforced every time the product is saved.</Warning>
+<Warning>Most of what a type carries is a starting point rather than a rule. Option types, categories and the shipping profile are copied onto a product as it is created, and the product is free to differ afterwards. Required custom fields are the exception: those are enforced every time the product is saved.</Warning>
 
 ## How to Edit a Product Type
 
-Open the row menu and choose **Edit** to change the name, the option types, the categories, the delivery profile, or the custom fields.
+Open the row menu and choose **Edit** to change the name, the option types, the categories, the shipping profile, or the custom fields.
 
 ### What reaches products that already exist
 
 Editing a type does not rewrite the products already using it. What changes, and for whom, depends on what you edited:
 
 - **Option types and categories** shape products created from now on. Products that already carry the type keep what they have.
-- **The delivery profile** is stamped on at creation, so changing it never moves products that already carry the type.
+- **The shipping profile** is stamped on at creation, so changing it never moves products that already carry the type.
 - **Custom fields** show on every product of that type immediately, including ones that already exist.
 
 <Warning>Marking a custom field required applies to every product of that type, not only new ones. An existing product missing that value cannot be saved again until somebody fills it in, so add a required field before the catalog is large, or expect to backfill data.</Warning>
@@ -76,6 +76,6 @@ Open the row menu and choose **Delete**.
 
 ## Further Reading
 
-- [<u>Delivery Profiles</u>](/user/settings/delivery-profiles) - The profiles a type can stamp onto products
+- [<u>Shipping Profiles</u>](/user/settings/delivery-profiles) - The profiles a type can stamp onto products
 - [<u>Custom Fields</u>](/user/settings/custom-fields) - Fields that show on every product of a type
 - [<u>Options</u>](/user/products/options) - The option types a product type carries

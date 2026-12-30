@@ -94,7 +94,7 @@ Reach for **metadata** when the data is for machines: a sync cursor, a provider'
 
 A webhook sends an HTTP `POST` to your service when something happens in the store: an order is placed, a payment completes, a product sells out. Your service can be written in any language.
 
-Create an endpoint in the dashboard under **Settings → Webhooks**, or through the Admin API:
+Create an endpoint in the dashboard under **Settings → Developer tools → Webhooks**, or through the Admin API:
 
 <Tabs>
   <Tab title="Admin SDK">
@@ -156,7 +156,7 @@ See [Webhooks](/developer/core-concepts/webhooks) for payloads, headers, retries
 
 The Admin API is the back office as a REST API: products, orders, customers, stock, fulfillments, settings and more. It is described by an [OpenAPI specification](https://spreecommerce.org/docs/api-reference/admin.yaml), so you can generate a client for any language.
 
-Integrations authenticate with a **secret API key**. Each key carries **scopes**, such as `read_orders` or `write_fulfillments`, and reaches only what they allow. Give each integration its own key with the fewest scopes it needs. Create one under **Settings → API Keys**, or with the Spree CLI:
+Integrations authenticate with a **secret API key**. Each key carries **scopes**, such as `read_orders` or `write_fulfillments`, and reaches only what they allow. Give each integration its own key with the fewest scopes it needs. Create one under **Settings → Developer tools → API Keys**, or with the Spree CLI:
 
 ```bash
 spree api-key create --type secret --scopes read_orders,write_fulfillments

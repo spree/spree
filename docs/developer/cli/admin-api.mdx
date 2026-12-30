@@ -48,7 +48,7 @@ Auto-minted keys carry `read_all` only. Writes always require an explicitly crea
 spree api-key create --type secret --scopes read_orders,write_products
 ```
 
-For remote stores, create a secret key in the admin under **Settings → API Keys** and save it as a profile — the key is read from a prompt, never from a flag:
+For remote stores, create a secret key in the admin under **Settings → Developer tools → API Keys** and save it as a profile — the key is read from a prompt, never from a flag:
 
 ```bash
 spree auth login --profile prod --base-url https://store.example.com
@@ -59,7 +59,7 @@ spree auth logout --profile prod
 
 ### Use with a sandbox
 
-A [free sandbox](https://console.spree.sh) works like any remote store. Create a secret key in the sandbox admin under **Settings → API Keys**, then save it as a profile:
+A [free sandbox](https://console.spree.sh) works like any remote store. Create a secret key in the sandbox admin under **Settings → Developer tools → API Keys**, then save it as a profile:
 
 ```bash
 spree auth login --profile sandbox --base-url https://your-store.spree.sh

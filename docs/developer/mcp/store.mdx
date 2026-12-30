@@ -73,7 +73,7 @@ Your storefront runs the server itself, with the [`@spree/mcp`](https://www.npmj
 - When the Store API refuses the storefront's key, or reports that it is not server-side, every request is answered with `502` and the storefront's log says what to fix. The assistant cannot fix either, and a chat app reads a bare `401` as "sign in".
 - The server never sends on an `X-Spree-*` header, a cookie or a credential from the assistant.
 
-New publishable keys are server-side by default. A key created before Spree 6.1 is not. If your storefront still uses one, create a new publishable key for the storefront's server under **Settings → API keys**, with **Server-side key** ticked, and switch the storefront to it. Never turn **Server-side key** on for an existing key: it may already be in a browser or an app, and anyone holding a server-side key can name any shopper's address to the Store API.
+New publishable keys are server-side by default. A key created before Spree 6.1 is not. If your storefront still uses one, create a new publishable key for the storefront's server under **Settings → Developer tools → API keys**, with **Server-side key** ticked, and switch the storefront to it. Never turn **Server-side key** on for an existing key: it may already be in a browser or an app, and anyone holding a server-side key can name any shopper's address to the Store API.
 
 <Warning>
   Never paste your storefront's server-side key into an assistant or a chat app. A server-side key may name any shopper's address, so whoever holds it can also choose the rate limit its requests count against.

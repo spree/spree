@@ -65,7 +65,7 @@ Publishing an event no model declared raises an error in development and test, s
 
 ## Step 4: Deliver to external systems with webhooks
 
-When the consumer is a system you do not deploy your own code into, use a webhook instead. In the dashboard go to **Settings → Webhooks**, add an endpoint URL, and select the events to deliver — `size_guide.created` and anything else publishing in your store.
+When the consumer is a system you do not deploy your own code into, use a webhook instead. In the dashboard go to **Settings → Developer tools → Webhooks**, add an endpoint URL, and select the events to deliver — `size_guide.created` and anything else publishing in your store.
 
 Each delivery is an HTTP POST carrying the event name and the same serialized payload. The endpoint's **signing secret is shown once when you create it**: store it in the receiving system and verify every request against it, so the receiver can prove the call came from your store.
 

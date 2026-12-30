@@ -1,17 +1,17 @@
 ---
-title: "Delivery Profiles"
-description: "Learn how to set up delivery profiles in Spree Commerce, the origins, zones and delivery methods that decide what a customer is offered at checkout."
+title: "Shipping Profiles"
+description: "Learn how to set up shipping profiles in Spree Commerce, the origins, zones and delivery methods that decide what a customer is offered at checkout."
 ---
 
-A delivery profile is a set of rules for how a group of products ships. It holds the warehouses those products ship from, the places they can be sent to, and the delivery methods offered for each of those places. Every product ships on a profile, so the delivery methods a customer sees at checkout are dependent on which profile their address and the products in their cart qualify for.
+A shipping profile is a set of rules for how a group of products ships. It holds the warehouses those products ship from, the places they can be sent to, and the delivery methods offered for each of those places. Every product ships on a profile, so the delivery methods a customer sees at checkout are dependent on which profile their address and the products in their cart qualify for.
 
 Most stores need more than one. Bulky furniture does not ship like a pair of shoes, and a download does not ship at all. Rather than setting rules product by product, you build a profile for each kind of goods and point products at it.
 
-To manage delivery profiles, navigate to **Settings → Delivery profiles**, under the **Shipping & delivery** group.
+To manage shipping profiles, navigate to **Settings → Shipping profiles**, under the **Shipping & delivery** group.
 
-## Reviewing Your Delivery Profiles
+## Reviewing Your Shipping Profiles
 
-![The Delivery profiles list, showing each profile's capabilities, origins, and how many products, zones and methods it carries](/docs/images/user/settings/delivery-profiles/1-profiles-overview.png)
+![The Shipping profiles list, showing each profile's capabilities, origins, and how many products, zones and methods it carries](/docs/images/user/settings/delivery-profiles/1-profiles-overview.png)
 
 Each row shows:
 
@@ -22,13 +22,13 @@ Each row shows:
 - **Zones** - How many destination zones it covers.
 - **Methods** - How many delivery methods it offers in total.
 
-<Note>The **Products** count is read-only. A product is assigned to a profile from the product page, not from the delivery profile.</Note>
+<Note>The **Products** count is read-only. A product is assigned to a profile from the product page, not from the shipping profile.</Note>
 
-## How to Create a Delivery Profile
+## How to Create a Shipping Profile
 
-Click **Add profile** to open the delivery profile creation form.
+Click **Add profile** to open the shipping profile creation form.
 
-![The new delivery profile form, with name, kind and origin options](/docs/images/user/settings/delivery-profiles/2-new-profile.png)
+![The new shipping profile form, with name, kind and origin options](/docs/images/user/settings/delivery-profiles/2-new-profile.png)
 
 - **Name** - Name it after the kind of goods it covers, such as Bulky Items or Digital, rather than after a carrier.
 - **Kind** - **Shipping** for physical goods, or **Digital** for downloads. This decides which fulfillment providers the profile's methods can use.
@@ -40,9 +40,9 @@ Click **Create profile**, then open it to add zones and methods. That is where t
 
 ## Inside a Profile
 
-A delivery profile is built in three layers: the **origin** the goods leave from, the **zones** that origin can reach, and the **delivery methods** offered within each zone.
+A shipping profile is built in three layers: the **origin** the goods leave from, the **zones** that origin can reach, and the **delivery methods** offered within each zone.
 
-![A delivery profile showing origin groups, the zones beneath them, and the methods in each zone](/docs/images/user/settings/delivery-profiles/3-profile-editor.png)
+![A shipping profile showing origin groups, the zones beneath them, and the methods in each zone](/docs/images/user/settings/delivery-profiles/3-profile-editor.png)
 
 Two panels on the right side of the page control the profile itself:
 
@@ -65,7 +65,7 @@ Name the zone after the region it covers, then choose the countries in it. A zon
 
 <Note>Every profile has a default **No zone restriction** container. Methods placed inside it are offered wherever the profile reaches, regardless of destination.</Note>
 
-<Warning>A customer whose address falls outside of every configured delivery zone will have no delivery method to choose from and be unable to complete checkout. Make sure each delivery profile covers every location you plan to sell to.</Warning>
+<Warning>A customer whose address falls outside of every configured delivery zone will have no delivery method to choose from and be unable to complete checkout. Make sure each shipping profile covers every location you plan to sell to.</Warning>
 
 ### Postal code rules
 
@@ -167,7 +167,7 @@ Add a method the same way as any other, choosing **Pickup** as the fulfillment p
 
 <Warning>The **Collect from** tick boxes save the moment you click them. There is no Save button on this panel and no confirmation, so an accidental tick takes effect immediately.</Warning>
 
-## How to Delete a Delivery Profile
+## How to Delete a Shipping Profile
 
 Open the row menu on the profiles list and choose **Delete**.
 

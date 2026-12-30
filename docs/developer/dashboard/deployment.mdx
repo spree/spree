@@ -46,7 +46,7 @@ VITE_SPREE_API_URL=https://api.mystore.com pnpm build
 This is the **cross-origin** topology, with three requirements:
 
 1. **HTTPS on both sides.** The refresh cookie is issued with `SameSite=None; Secure` in production, and browsers drop `Secure` cookies over HTTP. There is no insecure-production mode.
-2. **Allowed Origins.** Add the dashboard's URL (e.g. `https://dashboard.mystore.com`) to **Settings → Allowed Origins** in the Spree admin — the API rejects cross-origin requests until then.
+2. **Allowed Origins.** Add the dashboard's URL (e.g. `https://dashboard.mystore.com`) to **Settings → Developer tools → Allowed Origins** in the Spree admin — the API rejects cross-origin requests until then.
 3. **SPA fallback.** Every path must rewrite to `index.html` so the router owns the URL (`/* → /index.html` on your host: `_redirects` on Netlify, `vercel.json` rewrites, `try_files $uri /index.html;` on nginx).
 
 A middle ground also works: serve `dist/` and proxy `/api/*` + `/rails/*` to Rails from one domain behind your own nginx/Caddy/ingress — same-origin simplicity without baking the bundle into the image.
@@ -75,6 +75,6 @@ Single-node deployments skip all of this — one origin needs none of it.
 
 - [ ] `VITE_SPREE_API_URL` points at the production API (baked at build time — one build per environment)
 - [ ] HTTPS on the dashboard *and* the API
-- [ ] Dashboard origin added to **Settings → Allowed Origins**
+- [ ] Dashboard origin added to **Settings → Developer tools → Allowed Origins**
 - [ ] All paths rewrite to `index.html`
 - [ ] No secrets in any `VITE_` variable

@@ -146,7 +146,7 @@ end
 
 ## Add a counter
 
-A counter is a point-in-time number for the home screen's Operations card:
+A counter is a point-in-time number for the home screen's To do card:
 no time range, no currency, no base. It takes the store and the channel the
 merchant is looking at and returns an integer.
 
@@ -158,10 +158,13 @@ Spree.reporting.counter :orders_on_hold,
 ```
 
 The endpoint sends the key and the number, never any text — the dashboard
-owns every string it shows. Add
-`admin.pages.home.operations.counters.orders_on_hold.label`, and optionally
-`.description`, to your dashboard locale files; a counter with no entry falls
-back to its humanized key, so it reads sensibly before you translate it.
+owns every string it shows. In your dashboard locale files, add
+`todo_one` and `todo_other` under
+`admin.pages.home.operations.counters.orders_on_hold`, such as
+`{{count}} order on hold`, with the plural forms each language needs, and
+optionally `description`. With only a `label` the row reads `Orders on hold: 3`,
+and a counter with no entry uses its humanized key the same way. A counter at
+zero is not listed.
 
 Pass `nav:` with a sidebar entry's key to badge that entry with this count.
 Declare `link` only when the list filter shows exactly the rows counted — the

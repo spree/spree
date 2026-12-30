@@ -22,7 +22,7 @@ Each row shows:
 - **Type** - What kind of value it holds.
 - **Storefront** - Whether shoppers can see the value.
 
-Use the search box to find a definition by label, namespace or key.
+Use the search box to find a field by its label, or by its namespace or key.
 
 ## How to Create a Custom Field
 
@@ -31,8 +31,6 @@ Click **Add custom field**.
 ![The Add custom field panel](/docs/images/user/settings/custom-fields/2-add-custom-field.png)
 
 - **Label** - What your team reads on the form, such as `Warranty`.
-- **Namespace** - Groups fields and avoids naming collisions. Pre-filled with `custom`, which is right unless you have a reason to separate a set of fields.
-- **Key** - A short lower-case identifier, such as `warranty`. The namespace and key together make the full name shown in the list, `custom.warranty`.
 - **Applies to** - Which kind of record the field belongs to.
 - **Type** - What kind of value it holds. See below.
 - **Visible on storefront** - Whether shoppers see the value. Off unless you turn it on.
@@ -41,6 +39,11 @@ Click **Add custom field**.
 - **Sortable** - Allow storefront listings to sort by this field. Available for short text, number, date, date and time, and choice fields that allow one value.
 - **Use in collection rules** - Lets automatic collections pick products by this field. Product text, number and yes/no fields only. See the **Custom field** rule in [<u>How to Create an Automatic Collection</u>](/user/products/collections#how-to-create-an-automatic-collection).
 - **Validation** - Rules a value must meet. See below.
+
+**Developer details**, closed at the bottom of the form, hold the name your storefront, imports and integrations use for the field. Spree fills both in, so you can leave them as they are:
+
+- **Namespace** - Groups fields and avoids naming collisions. Pre-filled with `custom`.
+- **Key** - A short lower-case identifier made from the label, such as `warranty`. The namespace and key together make the full name shown in the list, `custom.warranty`.
 
 Click **Create custom field**.
 

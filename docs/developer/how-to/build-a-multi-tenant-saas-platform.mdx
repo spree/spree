@@ -287,7 +287,7 @@ Ship these as a [dashboard plugin](/developer/dashboard/plugins/overview) so the
 
 ## Step 5: Connect storefronts
 
-Each store has its own publishable API key, and the key decides which store a storefront shows. Find it under **Settings → API keys** in the merchant's dashboard, or create one through the Admin API.
+Each store has its own publishable API key, and the key decides which store a storefront shows. Find it under **Settings → Developer tools → API keys** in the merchant's dashboard, or create one through the Admin API.
 
 - **One storefront per merchant.** Deploy the [Next.js Storefront](/developer/storefront/nextjs/quickstart) once per store with that store's `SPREE_PUBLISHABLE_KEY`. Simple, and each merchant can customize theirs.
 - **One storefront for everyone.** Deploy one storefront that looks up the publishable key from the domain the shopper visits. Cheaper to run at scale; your storefront keeps the domain-to-key map.
