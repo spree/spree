@@ -26925,6 +26925,32 @@ components:
           type: boolean
         returns_eligibility:
           type: object
+          properties:
+            eligible:
+              type: boolean
+            errors:
+              type: array
+              items:
+                type: object
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+            return_window_ends_at:
+              type: string
+              nullable: true
+            withdrawal_period_ends_at:
+              type: string
+              nullable: true
+          required:
+          - eligible
+          - errors
+          - return_window_ends_at
+          - withdrawal_period_ends_at
         shipping_eq_billing_address:
           type: boolean
         cart_id:
