@@ -16849,7 +16849,7 @@ paths:
         in: query
         required: false
         description: Comma-separated associations to expand (variants, media, categories,
-          option_types, seller, seller.policies)
+          option_types, seller, seller.policies, variants.price_breaks)
         schema:
           type: string
       - name: fields
@@ -17064,7 +17064,10 @@ paths:
         description: Comma-separated associations to expand (variants, media, categories,
           option_types, prior_price, seller, seller.policies). On a marketplace, `seller`
           embeds the seller public profile and `seller.policies` adds their published
-          legal documents; `seller_id` is present without either.
+          legal documents; `seller_id` is present without either. `variants.price_breaks`
+          and `default_variant.price_breaks` add what a buyer pays for larger quantities.
+          They are `null` unless a signed-in customer buys for exactly one active
+          company, and empty when there are none to show.
         schema:
           type: string
       - name: fields
@@ -27544,6 +27547,201 @@ components:
       - body_html
       - updated_at
       x-typelizer: true
+    PriceBreak:
+      type: object
+      properties:
+        min_quantity:
+          type: number
+          description: The smallest quantity on one cart line that gets this price.
+        currency:
+          type: string
+          enum:
+          - AED
+          - AFN
+          - ALL
+          - AMD
+          - ANG
+          - AOA
+          - ARS
+          - AUD
+          - AWG
+          - AZN
+          - BAM
+          - BBD
+          - BDT
+          - BGN
+          - BHD
+          - BIF
+          - BMD
+          - BND
+          - BOB
+          - BRL
+          - BSD
+          - BTN
+          - BWP
+          - BYN
+          - BYR
+          - BZD
+          - CAD
+          - CDF
+          - CHF
+          - CLF
+          - CLP
+          - CNY
+          - COP
+          - CRC
+          - CUC
+          - CUP
+          - CVE
+          - CZK
+          - DJF
+          - DKK
+          - DOP
+          - DZD
+          - EEK
+          - EGP
+          - ERN
+          - ETB
+          - EUR
+          - FJD
+          - FKP
+          - GBP
+          - GEL
+          - GHS
+          - GIP
+          - GMD
+          - GNF
+          - GTQ
+          - GYD
+          - HKD
+          - HNL
+          - HRK
+          - HTG
+          - HUF
+          - IDR
+          - ILS
+          - INR
+          - IQD
+          - IRR
+          - ISK
+          - JMD
+          - JOD
+          - JPY
+          - KES
+          - KGS
+          - KHR
+          - KMF
+          - KPW
+          - KRW
+          - KWD
+          - KYD
+          - KZT
+          - LAK
+          - LBP
+          - LKR
+          - LRD
+          - LSL
+          - LTL
+          - LVL
+          - LYD
+          - MAD
+          - MDL
+          - MGA
+          - MKD
+          - MMK
+          - MNT
+          - MOP
+          - MRO
+          - MRU
+          - MTL
+          - MUR
+          - MVR
+          - MWK
+          - MXN
+          - MYR
+          - MZN
+          - NAD
+          - NGN
+          - NIO
+          - NOK
+          - NPR
+          - NZD
+          - OMR
+          - PAB
+          - PEN
+          - PGK
+          - PHP
+          - PKR
+          - PLN
+          - PYG
+          - QAR
+          - RON
+          - RSD
+          - RUB
+          - RWF
+          - SAR
+          - SBD
+          - SCR
+          - SDG
+          - SEK
+          - SGD
+          - SHP
+          - SKK
+          - SLE
+          - SLL
+          - SOS
+          - SRD
+          - SSP
+          - STD
+          - STN
+          - SVC
+          - SYP
+          - SZL
+          - THB
+          - TJS
+          - TMM
+          - TMT
+          - TND
+          - TOP
+          - TRY
+          - TTD
+          - TWD
+          - TZS
+          - UAH
+          - UGX
+          - USD
+          - UYI
+          - UYU
+          - UYW
+          - UZS
+          - VED
+          - VEF
+          - VES
+          - VND
+          - VUV
+          - WST
+          - XAF
+          - XCD
+          - XCG
+          - XOF
+          - XPF
+          - YER
+          - ZAR
+          - ZMK
+          - ZMW
+          - ZWD
+          - ZWG
+          - ZWL
+          - ZWN
+          - ZWR
+        amount:
+          type: string
+          description: The price of one unit.
+      required:
+      - min_quantity
+      - currency
+      - amount
+      x-typelizer: true
     PriceHistory:
       type: object
       properties:
@@ -30488,6 +30686,16 @@ components:
             nullable: true
             enum:
             -
+        price_breaks:
+          type: array
+          items:
+            "$ref": "#/components/schemas/PriceBreak"
+          description: 'What this buyer pays per unit for larger quantities, smallest
+            quantity first. Empty when there are none to show: the price does not
+            change with quantity, or the pricing provider does not say where it does.
+            Null when the caller may not see price breaks: only a signed-in customer
+            who buys for one active company may, and only while prices are not hidden.'
+          nullable: true
       required:
       - id
       - product_id

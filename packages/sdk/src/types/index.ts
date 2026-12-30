@@ -88,6 +88,7 @@ export type {
   PaymentSource,
   Policy,
   Price,
+  PriceBreak,
   Product,
   Promotion,
   Refund,

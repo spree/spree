@@ -7,7 +7,7 @@ module Spree
       # Spree::Api::V3::ProductSerializer, `admin_product_serializer` its Admin
       # twin and `seller_product_serializer` its Seller one.
       STORE_SERIALIZERS =
-        %i[credit_card price price_history product product_type variant media option_type option_value cart order
+        %i[credit_card price price_break price_history product product_type variant media option_type option_value cart order
            order_group line_item payment payment_session payment_setup_session payment_source store_credit
            fulfillment delivery address address_owner customer data_request customer_group country channel product_publication collection_publication
            category_publication

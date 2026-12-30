@@ -119,16 +119,19 @@ module Spree
 
       attr_reader :catalogs
 
-      # One indexed row read per (catalog, variant), memoized: an agreement
-      # may state terms for thousands of SKUs, so loading the whole table to
-      # answer about one variant would put that on the add-to-cart path. The
-      # composite unique index makes the keyed read cheap.
+      # Rows are read by (catalog, variant) and kept: an agreement may state
+      # terms for thousands of SKUs, so loading the whole table to answer
+      # about one variant would put that on the add-to-cart path. The variants
+      # listed with this one are read along with it.
       def override_for(catalog, variant)
         @overrides ||= {}
         key = [catalog.id, variant.id]
-        return @overrides[key] if @overrides.key?(key)
+        unless @overrides.key?(key)
+          listed = variant.lazy_preload_context&.records&.grep(Spree::Variant) || []
+          preload([variant.id, *listed.map(&:id)])
+        end
 
-        @overrides[key] = catalog.quantity_rules.find_by(variant_id: variant.id)
+        @overrides[key]
       end
 
       def minimums_for(catalog)
