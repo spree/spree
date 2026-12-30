@@ -126,13 +126,16 @@ module Spree
 
               changes = @resource.slice(@resource.changed & CHANGE_ATTRIBUTES).symbolize_keys
               changes[:fee_kind] = changes.delete(:kind) if changes.key?(:kind)
-              @resource.restore_attributes
+              # Not restore_attributes, which keeps the records a nested extension
+              # attribute built; the write below would then save them twice.
+              @resource.reload
 
               if changes.any?
                 result = apply_change(kind: 'update_fee', fee: @resource, fee_attributes: extension_attributes, **changes)
                 return render_change_error(result) if result.failure?
-              else
-                @resource.update!(extension_attributes)
+              elsif extension_attributes.any?
+                result = Spree.order_fee_update_service.call(order: @parent, fee: @resource, attributes: extension_attributes)
+                return render_validation_error(@resource.errors) if result.failure?
               end
 
               render json: serialize_resource(@resource.reload)

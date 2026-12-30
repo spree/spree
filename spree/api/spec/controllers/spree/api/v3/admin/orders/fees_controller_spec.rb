@@ -156,8 +156,12 @@ RSpec.describe Spree::Api::V3::Admin::Orders::FeesController, type: :controller 
         patch :update, params: { order_id: order.prefixed_id, id: fee.prefixed_id, amount: '3.00', metadata: { cost_center: 'B2' } }, as: :json
         expect([fee.reload.amount, fee.metadata]).to eq([3, { 'cost_center' => 'B2' }])
 
+        # Re-sums the order too: an extension may price the fee from its attribute.
+        total = order.reload.total
+        order.update_column(:total, 0)
         patch :update, params: { order_id: order.prefixed_id, id: fee.prefixed_id, metadata: { cost_center: 'C3' } }, as: :json
         expect(fee.reload.metadata).to eq({ 'cost_center' => 'C3' })
+        expect(order.reload.total).to eq(total)
       end
     end
 
