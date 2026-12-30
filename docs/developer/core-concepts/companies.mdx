@@ -531,7 +531,7 @@ curl -X POST 'https://api.mystore.com/api/v3/store/companies' \
 
 </CodeGroup>
 
-A business that is new to your store needs a customer account first. You can still show one form: create the account with [`client.customers.create`](/developer/core-concepts/customers#registration), then register the company with the `token` it returns. If the company is refused, the customer is already signed in, so keep the form open and send only the company again.
+A business that is new to your store needs a customer account first. You can still show one form: create the account with [`client.customers.create`](/developer/core-concepts/customers#registration), then register the company with the `token` it returns. If the company is refused, the customer is already signed in, so keep the form open and send only the company again. If your store [requires customers to confirm their email](/developer/core-concepts/customers#confirming-the-email-address), `token` is `null`: the customer has to confirm their address and sign in before they can register the company, so ask for the company then.
 
 `registration` holds the answers from your own registration form. They are stored in the company's metadata for staff to review. You can send up to 50 answers with names of up to 100 characters. Each value is text of up to 1,000 characters, a number, `true`, `false` or `null`.
 
@@ -631,7 +631,7 @@ A status never affects two things:
 Pair approval with the [`company_required` storefront access](/developer/core-concepts/channels#storefront-access-gating) for a trade store: anyone browses the range, and only buyers for an active company see prices and check out. Hidden prices come with a `pricing_access` code. It is `email_confirmation_required` when the customer registered the company and still has to confirm their email address, `approval_pending` while a company they buy for is waiting for someone else, and `company_required` when they have no company, or theirs was denied, suspended or closed. Offer to register one only when the store's `company_registration` is on. Read the company's `status` to tell those apart.
 
 <Warning>
-  If you turn on both `company_registration` and `auto_approve_companies`, any customer with a confirmed email can [register a company](#registering-a-company) and then see prices on a `company_required` channel. Leave automatic approval off to show prices only to businesses you have approved.
+  If you turn on both `company_registration` and `auto_approve_companies`, any customer can [register a company](#registering-a-company) and then see prices on a `company_required` channel. Leave automatic approval off to show prices only to businesses you have approved.
 </Warning>
 
 ### Using your own rules

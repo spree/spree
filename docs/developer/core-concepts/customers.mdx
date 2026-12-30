@@ -129,6 +129,10 @@ await client.emailConfirmations.create({ email })
 
 `confirm` signs nobody in. It fails with `email_confirmation_token_invalid` when the link was used, has expired or belongs to an earlier address. `create` gives the same answer for every address, so it never tells who has an account, and sends at most five emails an hour to one address. `email_confirmed` on the customer says whether the address is confirmed.
 
+<Warning>
+  Turn the setting on only once your storefront handles a sign-up without a session and has the confirmation page. If you turned off `send_consumer_transactional_emails`, or send customer emails [from your storefront](/developer/deployment/emails), Spree doesn't send the link: handle the `customer.email_confirmation_requested` webhook event and send it yourself. Otherwise new customers can't sign in.
+</Warning>
+
 An address is also confirmed when the customer resets their password with the emailed link, or accepts a [company invitation](/developer/core-concepts/companies#adding-people) sent to it. Changing the email clears it. The customer stays signed in, but has to confirm the new address before they next sign in with their password.
 
 The setting applies to accounts created after you turn it on. Earlier customers keep signing in as before, and turning it off and on again starts from the new date. Guest checkout is not affected. Customers who sign in through [your own identity provider](/developer/how-to/custom-api-authentication) are not asked, because the provider decides whom it lets in.

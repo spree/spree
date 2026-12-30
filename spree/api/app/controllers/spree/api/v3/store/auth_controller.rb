@@ -48,7 +48,7 @@ module Spree
 
             if result.success?
               user = result.value
-              return render_email_confirmation_required if password_sign_in?(strategy) && user.email_confirmation_required?
+              return render_email_confirmation_required if user.email_confirmation_required? && password_sign_in?
 
               render json: auth_response(user)
             else
@@ -136,8 +136,8 @@ module Spree
 
           # Another provider vouches for its people itself: its strategy
           # decides whom it lets in.
-          def password_sign_in?(strategy)
-            strategy.provider.to_s == 'email'
+          def password_sign_in?
+            params[:provider].blank? || params[:provider] == 'email'
           end
 
           # Only after the right password, so it doesn't tell which addresses

@@ -173,6 +173,7 @@ RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
 
       it 'leaves confirming the email to the provider' do
         stub_store_preferences(require_customer_email_confirmation: true)
+        strategy_class.undef_method(:provider)
         post :create, params: { provider: 'external_idp', token: 'valid-jwt' }
 
         expect(json_response['token']).to be_present
