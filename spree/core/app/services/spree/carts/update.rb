@@ -25,6 +25,7 @@ module Spree
 
           cart.save!
           # Read before the items: processing them reloads the cart, which forgets what this save changed.
+          @company_changed = cart.saved_change_to_company_id?
           @destination_changed = destination_changed?
           @new_delivery_destination = new_delivery_destination?
 
@@ -430,7 +431,9 @@ module Spree
       def try_advance
         return if cart.complete?
 
-        if @address_invalidated || @destination_changed
+        if @company_changed
+          recalculate_for_company_change
+        elsif @address_invalidated || @destination_changed
           cart.recalculate_for_address_change!(keep_selection: !@new_delivery_destination)
         else
           cart.recalculate_totals!
@@ -454,6 +457,40 @@ module Spree
           # reload failure must not mask the original result
         end
         cart.warnings |= warnings if warnings.present?
+      end
+
+      # Another buyer's prices can change what the cart qualifies for and how
+      # much store credit it needs, so the whole cart is recalculated, as after
+      # a change to its items.
+      def recalculate_for_company_change
+        priced = Spree::Carts::PriceItems.new.call(cart: cart, line_items: cart.line_items.reload)
+        raise Spree::Pricing::PriceResolution::ProviderUnavailable, priced.error.to_s if priced.failure?
+
+        Spree::Carts::PriceItems.apply(priced.value)
+        remove_lines_without_price(priced.value)
+
+        result = Spree.cart_recalculate_workflow.call(
+          cart: cart, options: { keep_delivery_selection: !@new_delivery_destination }
+        )
+        raise StandardError, result.error.to_s if result.failure?
+      end
+
+      # A product sold only under the previous company's agreement has no price
+      # for this buyer. Kept, the line would sell at the other company's price,
+      # so it goes, as it does when the cart moves to a currency it has no price in.
+      def remove_lines_without_price(resolutions)
+        priced_lines = resolutions.filter_map { |line_item, price| line_item unless price.price.nil? }
+        unpriced_lines = cart.line_items.reject(&:manual_price?) - priced_lines
+
+        unpriced_lines.each do |line_item|
+          line_item.destroy!
+          cart.warnings |= [{
+            code: 'line_item_removed',
+            message: I18n.t('spree.cart_line_item.currency_unavailable', li_name: line_item.name, currency: cart.currency),
+            line_item_id: line_item.prefixed_id,
+            variant_id: line_item.variant.prefixed_id
+          }]
+        end
       end
     end
   end

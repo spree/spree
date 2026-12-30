@@ -461,6 +461,7 @@ module Spree
       return if completed?
 
       previous_selections = keep_selection ? fulfillments.selected_rates_by_stock_location : {}
+      pickup_points = keep_selection ? chosen_pickup_points : []
 
       discounts.for_fulfillments.delete_all
       tax_lines.for_fulfillments.delete_all
@@ -485,6 +486,7 @@ module Spree
         fulfillments << fulfillment
       end
       prune_undeliverable_fulfillments!
+      restore_pickup_points(pickup_points)
       fulfillments.reload
     end
 
@@ -526,13 +528,9 @@ module Spree
     def refresh_stale_delivery_rates!
       return false unless delivery_rates_stale?
 
-      pickup_points = fulfillments.where.not(pickup_point_data: nil).map do |fulfillment|
-        [fulfillment.stock_location_id, fulfillment.delivery_method&.id, fulfillment.pickup_point_data]
-      end
       quoted = [total, chosen_deliveries]
 
       rebuild_fulfillments!
-      restore_pickup_points(pickup_points)
       recalculate_totals!
       return true if [total, chosen_deliveries] == quoted
 
@@ -708,6 +706,13 @@ module Spree
       return unless payment_sessions.unused.in_other_currency_than(currency).exists?
 
       Spree::Payments::CancelUnusedSessionsJob.perform_later(cart_id: id)
+    end
+
+    # @return [Array<Array>] the origin, delivery method and data of each pickup point the customer chose
+    def chosen_pickup_points
+      fulfillments.where.not(pickup_point_data: nil).includes(selected_delivery_rate: :delivery_method).map do |fulfillment|
+        [fulfillment.stock_location_id, fulfillment.delivery_method&.id, fulfillment.pickup_point_data]
+      end
     end
 
     # A pickup point the customer chose stays chosen while the re-quoted
