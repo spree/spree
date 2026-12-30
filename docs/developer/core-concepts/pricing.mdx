@@ -239,7 +239,7 @@ curl 'https://api.mystore.com/api/v3/store/products/spree-tote?expand=variants.p
 
 </CodeGroup>
 
-Each break gives the price of one unit from `min_quantity` up. The amounts are what the cart charges that buyer for a line of that quantity, whether the break comes from a fixed price, a percentage by quantity or a Volume Rule. `price` stays the price without a quantity.
+Each break gives the price of one unit from `min_quantity` up. The amounts are what the cart charges that buyer for a line of that quantity, whether the break comes from a fixed price, a percentage by quantity or a Volume Rule. `price` is resolved without a quantity, so it does not include a Volume Rule, even one that starts at 1.
 
 | Value | Meaning |
 |---|---|

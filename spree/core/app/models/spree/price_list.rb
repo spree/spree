@@ -244,14 +244,15 @@ module Spree
     end
 
     # Whether some quantity could make this list apply to the context, whose
-    # own quantity is ignored.
+    # own quantity is ignored. A rule that names quantities reads one, whether
+    # or not it declares itself contextual.
     #
     # @param context [Spree::Pricing::Context]
     # @return [Boolean]
     def applicable_at_any_quantity?(context)
       return false unless active_or_scheduled? && within_date_range?(context.date || Time.current)
 
-      contextual, audience = price_rules.partition(&:contextual?)
+      contextual, audience = price_rules.partition { |rule| rule.contextual? || rule.break_quantities.any? }
       return true if match_policy == 'any' && contextual.any?
 
       rules_applicable?(context, audience)

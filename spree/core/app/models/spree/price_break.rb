@@ -26,9 +26,13 @@ module Spree
       # step, or one that mixes its prices with Spree's.
       return [] if [unit_price, *prices].any? { |price| price.nil? || price.provider_unavailable }
 
+      # A step cannot say that the price ends above some quantity, so the one
+      # before it would promise an amount the cart refuses.
+      return [] if [unit_price, *prices].drop_while { |price| price.amount.nil? }.any? { |price| price.amount.nil? }
+
       previous_amount = unit_price.amount
       quantities.zip(prices).filter_map do |quantity, price|
-        next if price.amount.nil? || price.amount == previous_amount
+        next if price.amount == previous_amount
 
         previous_amount = price.amount
         new(min_quantity: quantity, amount: price.amount, currency: price.currency)

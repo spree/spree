@@ -96,6 +96,15 @@ RSpec.describe Spree::PriceBreak do
     expect_cart_to_charge(breaks)
   end
 
+  it 'has no steps when the variant stops having a price above some quantity' do
+    price_list = Spree::PriceList.create!(name: 'Volume', status: 'active', store: store)
+    Spree::PriceRules::VolumeRule.create!(price_list: price_list, preferred_min_quantity: 10, preferred_max_quantity: 20)
+    price_ladder(price_list, 1 => 15)
+    variant.prices.base_prices.delete_all
+
+    expect(breaks).to be_empty
+  end
+
   it 'takes the cheaper of two catalogs at each step' do
     price_ladder(create_agreement('Wholesale'), 1 => 19, 24 => 18, 48 => 14)
     price_ladder(create_agreement('Seasonal'), 1 => 20, 12 => 17, 60 => 16)
@@ -121,6 +130,16 @@ RSpec.describe Spree::PriceBreak do
     price_ladder(price_list, 1 => 5)
 
     expect(breaks).to eq([[10, 5]])
+    expect_cart_to_charge(breaks)
+  end
+
+  it 'keeps a list whose rule names quantities without being contextual' do
+    price_list = Spree::PriceList.create!(name: 'Pallet', status: 'active', store: store)
+    Spree::PriceRules::VolumeRule.create!(price_list: price_list, preferred_min_quantity: 10)
+    price_ladder(price_list, 1 => 15)
+    allow(Spree::PriceRules::VolumeRule).to receive(:contextual?).and_return(false)
+
+    expect(breaks).to eq([[10, 15]])
     expect_cart_to_charge(breaks)
   end
 
