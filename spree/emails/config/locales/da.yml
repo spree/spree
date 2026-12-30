@@ -19,7 +19,7 @@ da:
         action: Bekræft e-mailadresse
         expiry_notice: Dette link udløber den %{date}.
         ignore_notice: Hvis du ikke har oprettet dig, skal du ignorere denne e-mail og ikke trykke på knappen.
-        instructions: Tak, fordi du har oprettet dig i vores butik. Bekræft, at dette er din e-mailadresse, så du kan bruge din konto.
+        instructions: Tak, fordi du har oprettet dig i vores butik. Bekræft, at dette er din e-mailadresse, for at fuldføre din registrering.
         subject: Bekræft din e-mailadresse
       password_reset_email:
         action: Nulstil adgangskode

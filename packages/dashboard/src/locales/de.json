@@ -2865,7 +2865,7 @@
         },
         "require_customer_email_confirmation": {
           "label": "Bestätigte E-Mail-Adresse von Kunden verlangen",
-          "help": "Wenn aktiviert, können sich neue Kunden erst anmelden, wenn sie ihre E-Mail-Adresse bestätigt haben, und ein von ihnen registriertes Unternehmen kann erst dann bestellen. Spree sendet ihnen den Link. Bestehende Konten und Unternehmen sind nicht betroffen."
+          "help": "Wenn aktiviert, können sich neue Kunden erst anmelden, wenn sie ihre E-Mail-Adresse bestätigt haben, und ein von ihnen registriertes Unternehmen kann erst dann bestellen. Spree sendet ihnen den Link. Bestehende Konten und Unternehmen sind nicht betroffen. Ihr Storefront braucht eine Seite zur Bestätigung der E-Mail-Adresse, und Kunden-E-Mails müssen aktiviert sein."
         }
       },
       "store_credit": {

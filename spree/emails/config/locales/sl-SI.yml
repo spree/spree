@@ -19,7 +19,7 @@ sl-SI:
         action: Potrdi e-poštni naslov
         expiry_notice: Ta povezava poteče %{date}.
         ignore_notice: Če se niste registrirali, prezrite to e-pošto in ne pritisnite gumba.
-        instructions: Hvala za registracijo v naši trgovini. Potrdite, da je to vaš e-poštni naslov, da boste lahko uporabljali svoj račun.
+        instructions: Hvala za registracijo v naši trgovini. Potrdite, da je to vaš e-poštni naslov, da dokončate registracijo.
         subject: Potrdite svoj e-poštni naslov
       password_reset_email:
         action: Ponastavi geslo

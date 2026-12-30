@@ -45,7 +45,7 @@ en:
         action: Confirm Email Address
         expiry_notice: This link expires on %{date}.
         ignore_notice: If you didn't sign up, ignore this email and don't press the button.
-        instructions: Thanks for signing up at our store. Confirm that this is your email address so you can use your account.
+        instructions: Thanks for signing up at our store. Confirm that this is your email address to finish your registration.
         subject: Confirm Your Email Address
       password_reset_email:
         action: Reset Password

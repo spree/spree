@@ -19,7 +19,7 @@ sk:
         action: Potvrdiť e-mailovú adresu
         expiry_notice: Platnosť tohto odkazu vyprší %{date}.
         ignore_notice: Ak ste sa neregistrovali, tento e-mail ignorujte a na tlačidlo neklikajte.
-        instructions: Ďakujeme za registráciu v našom obchode. Potvrďte, že je to vaša e-mailová adresa, aby ste mohli používať svoj účet.
+        instructions: Ďakujeme za registráciu v našom obchode. Potvrďte, že je to vaša e-mailová adresa, a dokončite tak registráciu.
         subject: Potvrďte svoju e-mailovú adresu
       password_reset_email:
         action: Obnoviť heslo

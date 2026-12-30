@@ -19,7 +19,7 @@ ku:
         action: Navnîşana e-nameyê piştrast bike
         expiry_notice: Ev girêdan di %{date} de diqede.
         ignore_notice: Heke te xwe qeyd nekiriye, vê e-nameyê piştguh bike û bişkokê nepêl.
-        instructions: Spas ji bo qeydbûna te li firoşgeha me. Piştrast bike ku ev navnîşana e-nameya te ye, da ku tu bikaribî hesabê xwe bi kar bînî.
+        instructions: Spas ji bo qeydbûna te li firoşgeha me. Piştrast bike ku ev navnîşana e-nameya te ye, da ku qeydbûna te temam bibe.
         subject: Navnîşana e-nameya xwe piştrast bike
       password_reset_email:
         action: Şîfreyê Nû Bike

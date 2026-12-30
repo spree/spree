@@ -19,7 +19,7 @@ lv:
         action: Apstiprināt e-pasta adresi
         expiry_notice: Šīs saites derīgums beidzas %{date}.
         ignore_notice: Ja nereģistrējāties, ignorējiet šo e-pastu un nespiediet pogu.
-        instructions: Paldies, ka reģistrējāties mūsu veikalā. Apstipriniet, ka šī ir jūsu e-pasta adrese, lai varētu lietot savu kontu.
+        instructions: Paldies, ka reģistrējāties mūsu veikalā. Apstipriniet, ka šī ir jūsu e-pasta adrese, lai pabeigtu reģistrāciju.
         subject: Apstipriniet savu e-pasta adresi
       password_reset_email:
         action: Atiestatīt paroli

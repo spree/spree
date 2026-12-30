@@ -45,7 +45,7 @@ zh-TW:
         action: 確認電子郵件地址
         expiry_notice: 此連結將於 %{date} 過期。
         ignore_notice: 如果您沒有註冊，請忽略此電子郵件，不要點擊按鈕。
-        instructions: 感謝您在我們的商店註冊。請確認這是您的電子郵件地址，以便您使用帳戶。
+        instructions: 感謝您在我們的商店註冊。請確認這是您的電子郵件地址，以完成註冊。
         subject: 請確認您的電子郵件地址
       password_reset_email:
         action: 重設密碼

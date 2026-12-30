@@ -19,7 +19,7 @@ fi:
         action: Vahvista sähköpostiosoite
         expiry_notice: Tämä linkki vanhenee %{date}.
         ignore_notice: Jos et rekisteröitynyt, jätä tämä sähköposti huomiotta äläkä paina painiketta.
-        instructions: Kiitos rekisteröitymisestä kauppaamme. Vahvista, että tämä on sähköpostiosoitteesi, jotta voit käyttää tiliäsi.
+        instructions: Kiitos rekisteröitymisestä kauppaamme. Vahvista, että tämä on sähköpostiosoitteesi, jotta rekisteröitymisesi valmistuu.
         subject: Vahvista sähköpostiosoitteesi
       password_reset_email:
         action: Nollaa salasana

@@ -19,7 +19,7 @@ et:
         action: Kinnita e-posti aadress
         expiry_notice: See link aegub %{date}.
         ignore_notice: Kui te ei registreerunud, eirake seda e-kirja ja ärge nuppu vajutage.
-        instructions: Täname, et registreerusite meie poes. Kinnitage, et see on teie e-posti aadress, et saaksite oma kontot kasutada.
+        instructions: Täname, et registreerusite meie poes. Kinnitage, et see on teie e-posti aadress, et registreerimine lõpule viia.
         subject: Kinnitage oma e-posti aadress
       password_reset_email:
         action: Lähtesta parool

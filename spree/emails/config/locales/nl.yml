@@ -45,7 +45,7 @@ nl:
         action: E-mailadres bevestigen
         expiry_notice: Deze link verloopt op %{date}.
         ignore_notice: Als je je niet hebt geregistreerd, negeer dan deze e-mail en klik niet op de knop.
-        instructions: Bedankt voor je registratie in onze winkel. Bevestig dat dit je e-mailadres is, zodat je je account kunt gebruiken.
+        instructions: Bedankt voor je registratie in onze winkel. Bevestig dat dit je e-mailadres is, om je registratie af te ronden.
         subject: Bevestig je e-mailadres
       password_reset_email:
         action: Wachtwoord resetten

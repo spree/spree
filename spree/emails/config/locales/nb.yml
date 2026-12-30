@@ -19,7 +19,7 @@ nb:
         action: Bekreft e-postadresse
         expiry_notice: Denne lenken utløper %{date}.
         ignore_notice: Hvis du ikke har registrert deg, kan du se bort fra denne e-posten. Ikke trykk på knappen.
-        instructions: Takk for at du registrerte deg i butikken vår. Bekreft at dette er e-postadressen din, slik at du kan bruke kontoen din.
+        instructions: Takk for at du registrerte deg i butikken vår. Bekreft at dette er e-postadressen din, for å fullføre registreringen.
         subject: Bekreft e-postadressen din
       password_reset_email:
         action: Tilbakestill passord

@@ -19,7 +19,7 @@ pl:
         action: Potwierdź adres e-mail
         expiry_notice: Ten link wygasa %{date}.
         ignore_notice: Jeśli to nie Ty się rejestrujesz, zignoruj tę wiadomość i nie klikaj przycisku.
-        instructions: Dziękujemy za rejestrację w naszym sklepie. Potwierdź, że to Twój adres e-mail, aby korzystać ze swojego konta.
+        instructions: Dziękujemy za rejestrację w naszym sklepie. Potwierdź, że to Twój adres e-mail, aby dokończyć rejestrację.
         subject: Potwierdź swój adres e-mail
       password_reset_email:
         action: Zresetuj hasło

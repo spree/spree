@@ -19,7 +19,7 @@ it:
         action: Conferma indirizzo email
         expiry_notice: Questo link scade il %{date}.
         ignore_notice: Se non ti sei registrato, ignora questa email e non premere il pulsante.
-        instructions: Grazie per esserti registrato nel nostro negozio. Conferma che questo è il tuo indirizzo email per poter usare il tuo account.
+        instructions: Grazie per esserti registrato nel nostro negozio. Conferma che questo è il tuo indirizzo email per completare la registrazione.
         subject: Conferma il tuo indirizzo email
       password_reset_email:
         action: Reimposta password

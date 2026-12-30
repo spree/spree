@@ -19,7 +19,7 @@ de-CH:
         action: E-Mail-Adresse bestätigen
         expiry_notice: Dieser Link läuft am %{date} ab.
         ignore_notice: Falls Sie sich nicht registriert haben, ignorieren Sie diese E-Mail und klicken Sie nicht auf die Schaltfläche.
-        instructions: Vielen Dank für Ihre Registrierung in unserem Shop. Bestätigen Sie, dass dies Ihre E-Mail-Adresse ist, damit Sie Ihr Konto nutzen können.
+        instructions: Vielen Dank für Ihre Registrierung in unserem Shop. Bestätigen Sie, dass dies Ihre E-Mail-Adresse ist, um Ihre Registrierung abzuschliessen.
         subject: Bestätigen Sie Ihre E-Mail-Adresse
     newsletter_mailer:
       email_confirmation:

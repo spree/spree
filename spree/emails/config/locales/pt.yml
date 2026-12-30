@@ -19,7 +19,7 @@ pt:
         action: Confirmar endereço de e-mail
         expiry_notice: Esta ligação expira em %{date}.
         ignore_notice: Se não se registou, ignore este e-mail e não prima o botão.
-        instructions: Agradecemos o seu registo na nossa loja. Confirme que este é o seu endereço de e-mail para poder utilizar a sua conta.
+        instructions: Agradecemos o seu registo na nossa loja. Confirme que este é o seu endereço de e-mail para concluir o seu registo.
         subject: Confirme o seu endereço de e-mail
       password_reset_email:
         action: Repor palavra-passe
