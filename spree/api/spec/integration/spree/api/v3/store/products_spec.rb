@@ -118,7 +118,7 @@ RSpec.describe 'Products API', type: :request, swagger_doc: 'api-reference/store
                              'their published legal documents; `seller_id` is present without either. ' \
                              '`variants.price_breaks` and `default_variant.price_breaks` add what a buyer pays for ' \
                              'larger quantities. They are `null` unless a signed-in customer buys for exactly one active ' \
-                             'company, and empty when the price does not change with quantity.'
+                             'company, and empty when there are none to show.'
       parameter name: :fields, in: :query, type: :string, required: false,
                 description: 'Comma-separated list of fields to include (e.g., name,slug,price). id is always included.'
 

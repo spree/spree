@@ -146,7 +146,8 @@ module Spree
 
         typelize price_breaks: ['PriceBreak', multi: true, nullable: true,
                                               comment: 'What this buyer pays per unit for larger quantities, smallest quantity first. ' \
-                                                       'Empty when the price does not change with quantity. Null when the caller may not ' \
+                                                       'Empty when there are none to show: the price does not change with quantity, or the ' \
+                                                       'pricing provider does not say where it does. Null when the caller may not ' \
                                                        'see price breaks: only a signed-in customer who buys for one active company may, ' \
                                                        'and only while prices are not hidden.']
 

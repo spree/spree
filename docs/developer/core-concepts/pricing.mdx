@@ -244,7 +244,7 @@ Each break gives the price of one unit from `min_quantity` up. The amounts are w
 | Value | Meaning |
 |---|---|
 | A list | The breaks, smallest quantity first |
-| `[]` | This buyer may see breaks, and the price does not change with quantity |
+| `[]` | This buyer may see breaks, and there are none to show: the price does not change with quantity, or the store's pricing provider does not say where it changes |
 | `null` | This caller may not see breaks |
 
 Only a signed-in customer who buys for one active company sees breaks. The API answers `null` to:

@@ -18,7 +18,7 @@ module Spree
     # @param context [Spree::Pricing::Context] its own quantity is ignored
     # @return [Array<Spree::PriceBreak>]
     def self.for_context(context)
-      quantities = Spree::Pricing::PriceResolution.break_quantities(context).uniq.sort.select { |quantity| quantity > 1 }
+      quantities = Spree::Pricing::PriceResolution.break_quantities(context.with_quantity(nil)).uniq.sort.select { |quantity| quantity > 1 }
       return [] if quantities.empty?
 
       unit_price, *prices = [1, *quantities].map { |quantity| context.variant.price_for(context.with_quantity(quantity)) }

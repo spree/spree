@@ -32,7 +32,7 @@ module Spree
 
       # The same question asked for a line of another size.
       #
-      # @param quantity [Integer]
+      # @param quantity [Integer, nil] nil for no particular size
       # @return [Spree::Pricing::Context]
       def with_quantity(quantity)
         dup.tap { |context| context.quantity = quantity }

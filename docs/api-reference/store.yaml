@@ -17067,7 +17067,7 @@ paths:
           legal documents; `seller_id` is present without either. `variants.price_breaks`
           and `default_variant.price_breaks` add what a buyer pays for larger quantities.
           They are `null` unless a signed-in customer buys for exactly one active
-          company, and empty when the price does not change with quantity.
+          company, and empty when there are none to show.
         schema:
           type: string
       - name: fields
@@ -30691,9 +30691,10 @@ components:
           items:
             "$ref": "#/components/schemas/PriceBreak"
           description: 'What this buyer pays per unit for larger quantities, smallest
-            quantity first. Empty when the price does not change with quantity. Null
-            when the caller may not see price breaks: only a signed-in customer who
-            buys for one active company may, and only while prices are not hidden.'
+            quantity first. Empty when there are none to show: the price does not
+            change with quantity, or the pricing provider does not say where it does.
+            Null when the caller may not see price breaks: only a signed-in customer
+            who buys for one active company may, and only while prices are not hidden.'
           nullable: true
       required:
       - id
