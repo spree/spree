@@ -296,6 +296,21 @@ module Spree
             expect(cart.reload.fulfillments.first.pickup_point_data).to eq(point)
           end
 
+          it 'drops the pickup point when the same request chooses another method and changes an item' do
+            fulfillment = cart.fulfillments.first
+            fulfillment.update_columns(pickup_point_data: { 'external_id' => 'locker-1' })
+            other_rate = fulfillment.delivery_rates.where.not(delivery_method: express).first
+
+            result = described_class.call(cart: cart, params: {
+              fulfillments: [{ id: fulfillment.prefixed_id, selected_delivery_rate_id: other_rate.prefixed_id }],
+              items: [{ variant_id: variants.first.prefixed_id, quantity: 2 }]
+            })
+
+            expect(result).to be_success
+            expect(chosen_methods).to eq([other_rate.delivery_method])
+            expect(cart.fulfillments.first.pickup_point_data).to be_nil
+          end
+
           it 'stops offering a method the company cannot use' do
             Spree::DeliveryMethodRules::CompanyRule.create!(delivery_method: express, preferred_company_orders_only: false)
 
