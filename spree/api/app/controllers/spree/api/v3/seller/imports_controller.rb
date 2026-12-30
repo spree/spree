@@ -96,7 +96,14 @@ module Spree
               )
             end
 
-            apply_mappings!(@resource)
+            # A refused confirmation keeps none of the mappings it sent.
+            refused = false
+            ApplicationRecord.transaction do
+              apply_mappings!(@resource)
+              refused = refuse_stock_without_permission!(@resource)
+              raise ActiveRecord::Rollback if refused
+            end
+            return if refused
 
             if @resource.mapping_done?
               result = Spree.import_complete_mapping_workflow.call(import: @resource)
@@ -121,6 +128,7 @@ module Spree
           def retry_failed_rows
             @resource = find_resource
             authorize_resource!(@resource, :update)
+            return if refuse_stock_without_permission!(@resource)
 
             result = Spree.import_retry_failed_rows_workflow.call(import: @resource)
 
@@ -287,6 +295,16 @@ module Spree
           end
 
           private
+
+          # Rows run with the access of whoever created the import, so the
+          # person confirming its mapping or retrying its rows must also hold
+          # `write_stock` when a stock column is mapped. An import without one
+          # needs only `write_products`.
+          def refuse_stock_without_permission!(import)
+            return false if holds_permission?('write_stock')
+
+            import.mappings.mapped.exists?(schema_field: Spree::Imports::RowProcessors::ProductVariant::STOCK_COLUMNS) && refuse_without_permission!('write_stock')
+          end
 
           # The caller-provided URL the done email links back to, honored only
           # when it matches one of the store's allowed origins.

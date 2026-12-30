@@ -6,6 +6,7 @@ import type {
   ResourceSearch,
 } from '@spree/dashboard-core'
 import {
+  Can,
   ExportButton,
   ImportButton,
   ImportWizardDialog,
@@ -163,12 +164,14 @@ export function ProductsPage({ search }: { search: ResourceSearch & { import?: s
               resultsPath={`/${sellerId}/products`}
             />
             <ExportButton type="products" {...ctx} />
-            <Button
-              onClick={() => navigate({ to: '/$sellerId/products/new', params: { sellerId } })}
-            >
-              <PlusIcon className="size-4" />
-              {t('products.add')}
-            </Button>
+            <Can I="create" a={Subject.Product}>
+              <Button
+                onClick={() => navigate({ to: '/$sellerId/products/new', params: { sellerId } })}
+              >
+                <PlusIcon className="size-4" />
+                {t('products.add')}
+              </Button>
+            </Can>
           </>
         )}
       />

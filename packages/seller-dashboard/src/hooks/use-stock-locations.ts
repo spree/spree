@@ -1,4 +1,4 @@
-import { useResourceKey } from '@spree/dashboard-core'
+import { Subject, usePermissions, useResourceKey } from '@spree/dashboard-core'
 import { useQuery } from '@tanstack/react-query'
 import { sellerClient } from '../api-client'
 
@@ -11,13 +11,16 @@ import { sellerClient } from '../api-client'
  * seller endpoint is rooted in `current_seller.stock_locations`, so the list
  * is theirs by construction rather than by filtering here.
  *
- * Slow-moving, so one fetch serves every dialog on the page.
+ * Slow-moving, so one fetch serves every dialog on the page. Fetches only
+ * for members who may read stock locations.
  */
 export function useStockLocations(enabled = true) {
+  const { permissions } = usePermissions()
+
   return useQuery({
     queryKey: useResourceKey('seller-stock-locations'),
     queryFn: () => sellerClient().stockLocations.list({ limit: 100 }),
     staleTime: 5 * 60 * 1000,
-    enabled,
+    enabled: enabled && permissions.can('read', Subject.StockLocation),
   })
 }

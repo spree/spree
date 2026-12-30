@@ -28,7 +28,8 @@ nav.add({
   path: '/',
   icon: HomeIcon,
   position: 50,
-  subject: 'seller_profile',
+  // Open to every member: it is where they land after signing in, and each
+  // card on it checks its own permission.
 })
 
 // High in the rail while a seller is still being admitted: until they are
@@ -40,7 +41,10 @@ nav.add({
   path: '/onboarding',
   icon: ClipboardCheckIcon,
   position: 100,
+  // Every step on the checklist writes the profile, so readers alone would
+  // find nothing they could do there.
   subject: 'seller_profile',
+  action: 'update',
   badge: OnboardingNavBadge,
 })
 

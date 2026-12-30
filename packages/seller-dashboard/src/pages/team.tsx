@@ -1,4 +1,4 @@
-import { Can, getInitials, PageHeader, Slot, usePermissions } from '@spree/dashboard-core'
+import { getInitials, PageHeader, Slot, usePermissions } from '@spree/dashboard-core'
 import {
   Avatar,
   AvatarFallback,
@@ -54,6 +54,22 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { sellerClient } from '../api-client'
+import { useCurrentSeller } from '../hooks/use-current-seller'
+
+/**
+ * Whether the signed-in member may change the team, and its owner-level rows.
+ *
+ * Only an owner grants or takes away the owner role, and today every
+ * invitation carries it, so inviting and every action on an invitation is an
+ * owner's.
+ */
+function useTeamAccess() {
+  const { permissions } = usePermissions()
+  const { data: seller } = useCurrentSeller()
+  const canManageTeam = permissions.can('update', 'seller_team')
+
+  return { canManageTeam, canManageOwners: canManageTeam && seller?.owner === true }
+}
 
 /**
  * Who can sign in and run this seller.
@@ -70,6 +86,7 @@ export function TeamPage() {
   const { t } = useTranslation()
   const { sellerId } = useParams({ from: '/_authenticated/$sellerId' })
   const [inviteOpen, setInviteOpen] = useState(false)
+  const { canManageTeam, canManageOwners } = useTeamAccess()
 
   const members = useQuery({
     queryKey: ['seller', sellerId, 'team'],
@@ -93,25 +110,33 @@ export function TeamPage() {
             {/* A marketplace adds its own actions here via
                 `defineDashboardPlugin({ slots: { 'seller.team.actions': [...] } })`. */}
             <Slot name="seller.team.actions" context={{ sellerId }} />
-            {/* Purely a UX gate — the API refuses the write regardless. Same
-                `<Can>` the operator's dashboard uses, reading the CanCanCan rules
-                the seller `/me` serializes. */}
-            <Can I="update" a="seller_team">
+            {/* Purely a UX gate — the API refuses the write regardless. */}
+            {canManageOwners && (
               <Button size="sm" onClick={() => setInviteOpen(true)}>
                 <PlusIcon className="size-4" />
                 {t('team.invite_cta')}
               </Button>
-            </Can>
+            )}
           </>
         }
       />
 
-      <MembersCard members={members.data?.data ?? []} loading={members.isLoading} />
+      <MembersCard
+        members={members.data?.data ?? []}
+        loading={members.isLoading}
+        canManageTeam={canManageTeam}
+        canManageOwners={canManageOwners}
+      />
 
       {/* Hidden entirely when there is nothing outstanding — an empty card
           would imply something is wrong. */}
       {(invitations.isLoading || pending.length > 0) && (
-        <PendingInvitationsCard invitations={pending} loading={invitations.isLoading} />
+        <PendingInvitationsCard
+          invitations={pending}
+          loading={invitations.isLoading}
+          canManageTeam={canManageTeam}
+          canManageOwners={canManageOwners}
+        />
       )}
 
       {/* Extra cards below the built-ins — a marketplace's own team-related
@@ -123,7 +148,17 @@ export function TeamPage() {
   )
 }
 
-function MembersCard({ members, loading }: { members: TeamMember[]; loading: boolean }) {
+function MembersCard({
+  members,
+  loading,
+  canManageTeam,
+  canManageOwners,
+}: {
+  members: TeamMember[]
+  loading: boolean
+  canManageTeam: boolean
+  canManageOwners: boolean
+}) {
   const { t } = useTranslation()
 
   return (
@@ -157,7 +192,13 @@ function MembersCard({ members, loading }: { members: TeamMember[]; loading: boo
             </TableHeader>
             <TableBody>
               {members.map((member) => (
-                <MemberRow key={member.id} member={member} lastOne={members.length === 1} />
+                <MemberRow
+                  key={member.id}
+                  member={member}
+                  lastOne={members.length === 1}
+                  canManageTeam={canManageTeam}
+                  canManageOwners={canManageOwners}
+                />
               ))}
             </TableBody>
           </Table>
@@ -167,11 +208,24 @@ function MembersCard({ members, loading }: { members: TeamMember[]; loading: boo
   )
 }
 
-function MemberRow({ member, lastOne }: { member: TeamMember; lastOne: boolean }) {
+function MemberRow({
+  member,
+  lastOne,
+  canManageTeam,
+  canManageOwners,
+}: {
+  member: TeamMember
+  lastOne: boolean
+  canManageTeam: boolean
+  canManageOwners: boolean
+}) {
   const { t } = useTranslation()
   const { sellerId } = useParams({ from: '/_authenticated/$sellerId' })
   const queryClient = useQueryClient()
   const confirm = useConfirm()
+  // Removing an owner takes the owner role away, which only an owner may do.
+  // The API also refuses removing someone holding permissions the caller lacks.
+  const canRemove = canManageTeam && (!member.owner || canManageOwners)
 
   const remove = useMutation({
     mutationFn: (id: string) => sellerClient().team.delete(id),
@@ -224,6 +278,7 @@ function MemberRow({ member, lastOne }: { member: TeamMember; lastOne: boolean }
               label: t('team.actions.remove'),
               icon: <UserMinusIcon className="size-4" />,
               destructive: true,
+              visible: canRemove,
               // A seller nobody can sign in to can only be reopened by the
               // marketplace operator, so the server refuses this too.
               disabled: lastOne || remove.isPending,
@@ -239,9 +294,13 @@ function MemberRow({ member, lastOne }: { member: TeamMember; lastOne: boolean }
 function PendingInvitationsCard({
   invitations,
   loading,
+  canManageTeam,
+  canManageOwners,
 }: {
   invitations: Invitation[]
   loading: boolean
+  canManageTeam: boolean
+  canManageOwners: boolean
 }) {
   const { t } = useTranslation()
 
@@ -266,7 +325,11 @@ function PendingInvitationsCard({
             </TableHeader>
             <TableBody>
               {invitations.map((invitation) => (
-                <InvitationRow key={invitation.id} invitation={invitation} />
+                <InvitationRow
+                  key={invitation.id}
+                  invitation={invitation}
+                  canManage={canManageTeam && (!invitation.owner || canManageOwners)}
+                />
               ))}
             </TableBody>
           </Table>
@@ -276,13 +339,12 @@ function PendingInvitationsCard({
   )
 }
 
-function InvitationRow({ invitation }: { invitation: Invitation }) {
+function InvitationRow({ invitation, canManage }: { invitation: Invitation; canManage: boolean }) {
   const { t } = useTranslation()
   const { sellerId } = useParams({ from: '/_authenticated/$sellerId' })
   const queryClient = useQueryClient()
   const confirm = useConfirm()
   const { copy } = useCopyToClipboard()
-  const { permissions } = usePermissions()
 
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: ['seller', sellerId, 'invitations'] })
@@ -381,6 +443,7 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
               key: 'resend',
               label: t('team.actions.resend'),
               icon: <SendIcon className="size-4" />,
+              visible: canManage,
               disabled: resend.isPending,
               onSelect: () => resend.mutate(invitation.id),
             },
@@ -388,7 +451,7 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
               key: 'copy',
               label: t('team.actions.copy_link'),
               icon: <LinkIcon className="size-4" />,
-              visible: permissions.can('update', 'seller_team'),
+              visible: canManage,
               disabled: acceptanceLink.isPending,
               onSelect: handleCopyLink,
             },
@@ -397,6 +460,7 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
               label: t('team.actions.revoke'),
               icon: <XIcon className="size-4" />,
               destructive: true,
+              visible: canManage,
               disabled: revoke.isPending,
               onSelect: handleRevoke,
             },

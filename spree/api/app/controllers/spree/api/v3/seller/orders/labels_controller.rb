@@ -13,6 +13,9 @@ module Spree
           # Rooted at the order fetched through `current_seller_orders`, so a
           # fulfillment on somebody else's order reads as missing.
           class LabelsController < BaseController
+            # The parent authorized is the fulfillment, so the scope is all this needs.
+            scoped_resource :fulfillments
+
             include Spree::Api::V3::Orders::ShippingLabelActions
 
             # The permit list itself lives in ShippingLabelActions, shared with

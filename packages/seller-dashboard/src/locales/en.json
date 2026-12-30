@@ -763,6 +763,7 @@
     "payout_schedule": "Payout schedule",
     "registration_number": "Registration number",
     "returns_address": "Returns address",
+    "returns_address_needs_permission": "Viewing the returns address needs the stock locations permission.",
     "saved": "Profile saved",
     "select_tax_identifier_kind": "Select or type a registration type",
     "subtitle": "How your storefront presents you to buyers.",

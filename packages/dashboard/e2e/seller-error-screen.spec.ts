@@ -5,11 +5,14 @@ test.describe('seller panel — error screen', () => {
   test('a page that fails to render shows the error screen inside the panel', async ({ page }) => {
     // A product count that is an object instead of a number makes the home
     // page throw while rendering.
-    await page.route('**/api/v3/seller/profile', async (route) => {
+    await page.route(/\/api\/v3\/seller\/products\?.*limit=1/, async (route) => {
       if (route.request().method() !== 'GET') return route.fallback()
       const response = await route.fetch()
-      const profile = await response.json()
-      await route.fulfill({ response, json: { ...profile, products_count: { broken: true } } })
+      const body = await response.json()
+      await route.fulfill({
+        response,
+        json: { ...body, meta: { ...body.meta, count: { broken: true } } },
+      })
     })
 
     await sellerLogin(page)
@@ -28,11 +31,14 @@ test.describe('seller panel — error screen', () => {
 
   test('Try again fetches the page again and recovers', async ({ page }) => {
     let broken = true
-    await page.route('**/api/v3/seller/profile', async (route) => {
+    await page.route(/\/api\/v3\/seller\/products\?.*limit=1/, async (route) => {
       if (route.request().method() !== 'GET' || !broken) return route.fallback()
       const response = await route.fetch()
-      const profile = await response.json()
-      await route.fulfill({ response, json: { ...profile, products_count: { broken: true } } })
+      const body = await response.json()
+      await route.fulfill({
+        response,
+        json: { ...body, meta: { ...body.meta, count: { broken: true } } },
+      })
     })
 
     await sellerLogin(page)

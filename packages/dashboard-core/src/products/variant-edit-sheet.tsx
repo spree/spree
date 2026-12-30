@@ -62,8 +62,10 @@ interface Props {
   formKey: string
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** A product save is in flight: the editor's controls are held until it settles. */
+  /** Shown, not edited: the fields are off and closing the sheet changes nothing. */
   readOnly?: boolean
+  /** A product save is in flight: the editor's controls are held until it settles. */
+  held?: boolean
   /**
    * Currencies a cost can be recorded in. The operator's panel reads them from
    * the store; the seller panel, which has no store, passes its own.
@@ -104,6 +106,7 @@ export function VariantEditSheet({
   open,
   onOpenChange,
   readOnly = false,
+  held = false,
   currencies: currenciesProp,
   defaultCurrency: defaultCurrencyProp,
 }: Props) {
@@ -176,7 +179,8 @@ export function VariantEditSheet({
 
   const handleCancel = () => {
     // A save already sent can't be called back, so the sheet stays until it settles.
-    if (saving || readOnly) return
+    if (saving || held) return
+    if (readOnly) return onOpenChange(false)
     const snap = snapshotRef.current
     if (snap) {
       // Resolve the target index by stable id when we have one — the array
@@ -212,7 +216,7 @@ export function VariantEditSheet({
         </SheetHeader>
 
         {/* Portaled out of the Variants card, so it needs its own fieldset. */}
-        <fieldset disabled={readOnly} className="contents">
+        <fieldset disabled={readOnly || held} className="contents">
           <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-6">
             <FormSection title={t('admin.products.variants.sheet.identity')}>
               <Field>
@@ -295,7 +299,7 @@ export function VariantEditSheet({
                         onChange={field.onChange}
                         onBlur={field.onBlur}
                         options={currencies}
-                        disabled={readOnly}
+                        disabled={readOnly || held}
                       />
                     )}
                   />
@@ -828,15 +832,21 @@ export function VariantEditSheet({
         </fieldset>
 
         <SheetFooter>
+          {!readOnly && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={saving || held}
+              onClick={handleCancel}
+            >
+              {t('admin.actions.cancel')}
+            </Button>
+          )}
           <Button
             type="button"
-            variant="outline"
-            disabled={saving || readOnly}
-            onClick={handleCancel}
+            disabled={saving || held}
+            onClick={readOnly ? () => onOpenChange(false) : handleDone}
           >
-            {t('admin.actions.cancel')}
-          </Button>
-          <Button type="button" disabled={saving || readOnly} onClick={handleDone}>
             {t('admin.actions.done')}
           </Button>
         </SheetFooter>

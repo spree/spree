@@ -90,6 +90,11 @@ interface Props {
    * refetch resets the form, which clears its submitting state.
    */
   saving?: boolean
+  /**
+   * Shown, not edited: every control is off, but a row still opens its
+   * variant's details, read-only.
+   */
+  readOnly?: boolean
   /** Currencies for the variant sheet's cost — see `VariantEditSheet`. */
   currencies?: CurrencyCode[]
   defaultCurrency?: CurrencyCode
@@ -164,6 +169,7 @@ export function VariantsSection({
   formKey = 'product',
   settled = 0,
   saving = false,
+  readOnly = false,
   currencies,
   defaultCurrency,
   canAddOptionTypes,
@@ -220,12 +226,12 @@ export function VariantsSection({
   // variants the save is deciding on. `saving` outlasts a form reset, which
   // clears `isSubmitting`.
   const { isSubmitting } = useFormState({ control: form.control })
-  const readOnly = isSubmitting || saving
+  const held = isSubmitting || saving
   // The image picker is portaled out of the card, and its staged picks are
   // keyed by ids a save can replace, so a save closes it rather than holding it.
   useEffect(() => {
-    if (readOnly) setPickingImagesFor(null)
-  }, [readOnly])
+    if (held) setPickingImagesFor(null)
+  }, [held])
 
   // `selected` is fully derived from the current variants array + the global
   // option-type registry. Changes flow: builder → handleOptionsChange writes
@@ -378,7 +384,7 @@ export function VariantsSection({
   )
 
   const handleDragEnd = (event: DragEndEvent) => {
-    if (readOnly) return
+    if (held || readOnly) return
     const { active, over } = event
     if (!over || active.id === over.id) return
     const fromIndex = fields.findIndex((f) => f._key === active.id)
@@ -396,26 +402,28 @@ export function VariantsSection({
   return (
     <Card>
       {/* A disabled fieldset disables every control inside it at once. */}
-      <fieldset disabled={readOnly} className="contents">
+      <fieldset disabled={held} className="contents">
         <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
           <CardTitle>
             <SwatchBookIcon className="size-4" />
             {t('admin.products.variants.title')}
           </CardTitle>
-          {fields.length > 0 && (
+          {fields.length > 0 && !readOnly && (
             <Button type="button" variant="outline" size="sm" onClick={() => setBulkOpen(true)}>
               {t('admin.products.variants.bulk_edit.trigger')}
             </Button>
           )}
         </CardHeader>
         <CardContent className="flex flex-col gap-6">
-          <VariantsOptionsBuilder
-            selected={selected}
-            onChange={handleOptionsChange}
-            optionTypes={allOptionTypes}
-            canAddOptionTypes={canAddOptionTypes}
-            canAddOptionValues={canAddOptionValues}
-          />
+          <fieldset disabled={readOnly} className="contents">
+            <VariantsOptionsBuilder
+              selected={selected}
+              onChange={handleOptionsChange}
+              optionTypes={allOptionTypes}
+              canAddOptionTypes={canAddOptionTypes}
+              canAddOptionValues={canAddOptionValues}
+            />
+          </fieldset>
 
           {orphans.length > 0 && (
             <Alert variant="warning">
@@ -466,7 +474,7 @@ export function VariantsSection({
                   <Table roundedTop>
                     <TableHeader>
                       <TableRow>
-                        {!isSimpleProduct && (
+                        {!isSimpleProduct && !readOnly && (
                           <TableHead className="w-8" aria-label={t('admin.a11y.reorder')} />
                         )}
                         <TableHead>
@@ -486,6 +494,7 @@ export function VariantsSection({
                           form={form}
                           index={index}
                           isSimpleProduct={isSimpleProduct}
+                          readOnly={readOnly}
                           optionTypes={allOptionTypes}
                           onEdit={() => handleEditRow(index)}
                           onRemove={() => handleRowRemove(index)}
@@ -504,7 +513,7 @@ export function VariantsSection({
           form={form}
           open={bulkOpen}
           onOpenChange={setBulkOpen}
-          readOnly={readOnly}
+          readOnly={held}
         />
 
         {pickingImagesFor !== null && (
@@ -523,6 +532,7 @@ export function VariantsSection({
             formKey={formKey}
             open={sheetOpen}
             readOnly={readOnly}
+            held={held}
             currencies={currencies}
             defaultCurrency={defaultCurrency}
             onOpenChange={(o) => {
@@ -542,6 +552,7 @@ interface SortableVariantRowProps {
   form: UseFormReturn<ProductFormValues, any, any>
   index: number
   isSimpleProduct: boolean
+  readOnly: boolean
   optionTypes: OptionType[]
   onEdit: () => void
   onRemove: () => void
@@ -553,6 +564,7 @@ function SortableVariantRow({
   form,
   index,
   isSimpleProduct,
+  readOnly,
   optionTypes,
   onEdit,
   onRemove,
@@ -582,7 +594,7 @@ function SortableVariantRow({
       style={style}
       className={cn(isDragging && 'relative z-10 bg-card opacity-80 shadow-lg')}
     >
-      {!isSimpleProduct && (
+      {!isSimpleProduct && !readOnly && (
         <TableCell className="w-8 touch-none p-0">
           <DragHandle attributes={attributes} listeners={listeners} />
         </TableCell>
@@ -594,6 +606,7 @@ function SortableVariantRow({
               form={form}
               variantId={variant.id}
               label={label}
+              disabled={readOnly}
               onPick={onPickImages}
             />
           )}
@@ -604,6 +617,7 @@ function SortableVariantRow({
         <Input
           aria-label={t('admin.fields.variant.sku.label')}
           {...form.register(`variants.${index}.sku`)}
+          disabled={readOnly}
         />
       </TableCell>
       <TableCell className="text-right">
@@ -617,7 +631,7 @@ function SortableVariantRow({
           >
             <PencilIcon />
           </Button>
-          {!isSimpleProduct && (
+          {!isSimpleProduct && !readOnly && (
             <Button
               type="button"
               variant="destructive-ghost"
@@ -651,12 +665,14 @@ function VariantImageButton({
   form,
   variantId,
   label,
+  disabled = false,
   onPick,
 }: {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   form: UseFormReturn<ProductFormValues, any, any>
   variantId?: string | null
   label: string
+  disabled?: boolean
   onPick: () => void
 }) {
   const { t } = useTranslation()
@@ -671,6 +687,7 @@ function VariantImageButton({
       // `aria-disabled` rather than `disabled`: a disabled button gets no
       // pointer events, so the tooltip saying why could never open.
       onClick={variantId ? onPick : undefined}
+      disabled={disabled}
       aria-disabled={!variantId || undefined}
       aria-label={t('admin.products.variants.images_aria', { name: label })}
       className={cn(

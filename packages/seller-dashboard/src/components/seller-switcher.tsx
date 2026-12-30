@@ -16,7 +16,7 @@ import { CheckIcon, ChevronsUpDownIcon } from '@spree/dashboard-ui/icons'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { sellerClient } from '../api-client'
+import { meQueryOptions } from '../hooks/use-account'
 
 /**
  * Sidebar seller header, mirroring the operator's store switcher.
@@ -37,19 +37,7 @@ export function SellerSwitcher() {
   const isCollapsed = state === 'collapsed'
   const { sellerId } = useParams({ strict: false }) as { sellerId?: string }
 
-  // `/me` for the list, the profile for the current seller's own logo — the
-  // summary in `/me` carries no image, and the profile query is already
-  // loaded by the page behind this.
-  const { data: me, isLoading } = useQuery({
-    queryKey: ['seller', 'me'],
-    queryFn: () => sellerClient().me.get(),
-  })
-
-  const { data: profile } = useQuery({
-    queryKey: ['seller', sellerId, 'profile'],
-    queryFn: () => sellerClient().profile.get(),
-    enabled: Boolean(sellerId),
-  })
+  const { data: me, isLoading } = useQuery(meQueryOptions)
 
   if (isLoading) return <Skeleton className="h-rail-header-height w-full rounded-xl" />
 
@@ -63,8 +51,8 @@ export function SellerSwitcher() {
   const header = (
     <>
       <Avatar>
-        {profile?.square_logo_url || profile?.logo_url ? (
-          <AvatarImage src={profile.square_logo_url ?? profile.logo_url ?? undefined} />
+        {current?.square_logo_url || current?.logo_url ? (
+          <AvatarImage src={current.square_logo_url ?? current.logo_url ?? undefined} />
         ) : null}
         <AvatarFallback>{initials}</AvatarFallback>
       </Avatar>

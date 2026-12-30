@@ -11,7 +11,9 @@ import type {
   PanelProductType,
 } from '../api-client'
 import { getApiClient } from '../api-client'
+import { Subject } from '../lib/permissions'
 import { useResourceKey } from '../lib/query-keys'
+import { usePermissions } from '../providers/permission-provider'
 
 /**
  * The reference data the product form's pickers read.
@@ -87,12 +89,14 @@ export function useFormCollections(enabled = true) {
 
 export function useFormProductTypes(enabled = true) {
   const client = getApiClient()
+  const { permissions } = usePermissions()
 
   return useQuery({
     queryKey: useResourceKey('product-types', 'panel-form'),
     queryFn: async (): Promise<{ data: PanelProductType[] }> =>
       (await client.productTypes?.list({ limit: 100 })) ?? { data: [] },
-    enabled: enabled && Boolean(client.productTypes),
+    enabled:
+      enabled && Boolean(client.productTypes) && permissions.can('read', Subject.ProductType),
     staleTime: FIVE_MINUTES,
   })
 }
@@ -100,11 +104,13 @@ export function useFormProductTypes(enabled = true) {
 /** One product type, for the option types and custom fields it seeds. */
 export function useFormProductType(id?: string) {
   const client = getApiClient()
+  const { permissions } = usePermissions()
 
   return useQuery({
     queryKey: useResourceKey('product-types', 'panel-form', id),
     queryFn: () => client.productTypes?.get(id as string) as Promise<PanelProductType>,
-    enabled: Boolean(id) && Boolean(client.productTypes),
+    enabled:
+      Boolean(id) && Boolean(client.productTypes) && permissions.can('read', Subject.ProductType),
     staleTime: FIVE_MINUTES,
   })
 }
@@ -171,7 +177,10 @@ export function useFormDeliveryProfiles() {
  */
 export function useFormCartonPackageTypes() {
   const client = getApiClient()
-  const supported = Boolean(client.packageTypes)
+  const { permissions } = usePermissions()
+  // A member who may not read packaging is treated like a panel without it:
+  // the packing card stays hidden rather than loading a list that is refused.
+  const supported = Boolean(client.packageTypes) && permissions.can('read', Subject.PackageType)
 
   const query = useQuery({
     queryKey: useResourceKey('package-types', 'panel-form', 'cartons'),

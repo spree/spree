@@ -22,6 +22,17 @@ module Spree
         @read_only_for = Array(read_only_for).map(&:to_sym).freeze
       end
 
+      # A copy with other audiences, keeping everything else. A nil argument
+      # keeps the current value.
+      #
+      # @return [Scope]
+      def with(audiences: nil, read_only_for: nil)
+        self.class.new(
+          name: name, group: group, resources: @resources, write: @write,
+          audiences: audiences || @audiences, read_only_for: read_only_for || @read_only_for
+        )
+      end
+
       # @return [Boolean]
       def write?
         @write

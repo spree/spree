@@ -47,6 +47,14 @@ Naming another audience exposes the scope to a principal outside the store's own
 - **Leaving `:store` out** keeps the scope off the staff permission picker, out of `read_all` / `write_all`, and unmintable on a secret API key — which is how a seller panel's own scopes (`seller_profile`, `seller_team`, `seller_earnings`) exist without a store role ever being offered them.
 - **`read_only_for: %i[seller]`** gives that audience the read key alone, for a vocabulary they consult but do not own.
 
+To change who may hold a scope that is already registered, core's included, use `update_scope`. It keeps the scope's group, resources and place in the picker, so the resource list stays current across upgrades:
+
+```ruby
+Spree.permissions.update_scope(:promotions, audiences: %i[store seller], read_only_for: %i[seller])
+```
+
+Open a scope to sellers only once the Seller API has an endpoint that reads it through `current_seller`.
+
 A permission key never decides *which rows* its holder reaches. That is the controller's job, through scope fetching — a seller holding `write_products` manages their own products because the seller API reads through `current_seller`, not because the key says so.
 
 ## Company permissions

@@ -763,6 +763,7 @@
     "payout_schedule": "支払いのスケジュール",
     "registration_number": "登録番号",
     "returns_address": "返品先の住所",
+    "returns_address_needs_permission": "返品先住所を表示するには、在庫拠点の権限が必要です。",
     "saved": "プロフィールを保存しました",
     "select_tax_identifier_kind": "登録の種類を選択または入力",
     "subtitle": "ストアが購入者にどのように表示されるか。",

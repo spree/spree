@@ -763,6 +763,7 @@
     "payout_schedule": "Auszahlungsrhythmus",
     "registration_number": "Registernummer",
     "returns_address": "Rücksendeadresse",
+    "returns_address_needs_permission": "Zum Anzeigen der Rücksendeadresse ist die Berechtigung für Lagerorte erforderlich.",
     "saved": "Profil gespeichert",
     "select_tax_identifier_kind": "Registrierungsart wählen oder eingeben",
     "subtitle": "Wie Ihr Shop Sie Käufern präsentiert.",

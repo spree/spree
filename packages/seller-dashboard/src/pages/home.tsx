@@ -1,4 +1,4 @@
-import { PageHeader, progressPercentage } from '@spree/dashboard-core'
+import { PageHeader, progressPercentage, Subject, usePermissions } from '@spree/dashboard-core'
 import {
   Button,
   Card,
@@ -16,6 +16,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { sellerClient } from '../api-client'
 import { CenteredMessage } from '../components/centered-message'
+import { useCurrentSeller } from '../hooks/use-current-seller'
 
 /**
  * Where a seller lands: how they stand with the marketplace, what is left to
@@ -31,30 +32,42 @@ export function HomePage() {
   const { t } = useTranslation()
   const { sellerId } = useParams({ from: '/_authenticated/$sellerId' })
 
-  const { data: profile, isLoading } = useQuery({
-    queryKey: ['seller', sellerId, 'profile'],
-    queryFn: () => sellerClient().profile.get(),
-  })
+  const { permissions } = usePermissions()
+  // Every member lands here, so each card asks only for what its reader holds.
+  // The setup card links to the checklist, which only profile editors can work through.
+  const canEditProfile = permissions.can('update', 'seller_profile')
+  const canReadProducts = permissions.can('read', Subject.Product)
+  const canReadTeam = permissions.can('read', 'seller_team')
+
+  const { data: seller, isLoading } = useCurrentSeller()
 
   const { data: onboarding } = useQuery({
     queryKey: ['seller', sellerId, 'onboarding'],
     queryFn: () => sellerClient().onboarding.get(),
+    enabled: canEditProfile,
+  })
+
+  const { data: products } = useQuery({
+    queryKey: ['seller', sellerId, 'products', 'count'],
+    queryFn: () => sellerClient().products.list({ limit: 1 }),
+    enabled: canReadProducts,
   })
 
   const { data: team } = useQuery({
     queryKey: ['seller', sellerId, 'team'],
     queryFn: () => sellerClient().team.list(),
+    enabled: canReadTeam,
   })
 
   if (isLoading) return <CenteredMessage>{t('common.loading')}</CenteredMessage>
-  if (!profile) return <CenteredMessage>{t('common.error')}</CenteredMessage>
+  if (!seller) return <CenteredMessage>{t('common.error')}</CenteredMessage>
 
   const progress = onboarding?.progress
   const setupDone = !progress || progress.total === 0 || progress.done === progress.total
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t('home.title', { name: profile.name })} subtitle={t('home.subtitle')} />
+      <PageHeader title={t('home.title', { name: seller.name })} subtitle={t('home.subtitle')} />
 
       {/* Setup leads while it is unfinished — until a seller is approved it is
           the only thing on this page that matters. It drops away once done
@@ -83,14 +96,18 @@ export function HomePage() {
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard label={t('home.status')}>
-          <StatusBadge status={profile.status} />
+          <StatusBadge status={seller.status} />
         </StatCard>
-        <StatCard label={t('home.products')} icon={<PackageIcon className="size-4" />}>
-          {profile.products_count}
-        </StatCard>
-        <StatCard label={t('home.team')} icon={<UsersIcon className="size-4" />}>
-          {team?.data?.length ?? '—'}
-        </StatCard>
+        {canReadProducts && (
+          <StatCard label={t('home.products')} icon={<PackageIcon className="size-4" />}>
+            {products?.meta.count ?? '—'}
+          </StatCard>
+        )}
+        {canReadTeam && (
+          <StatCard label={t('home.team')} icon={<UsersIcon className="size-4" />}>
+            {team?.data?.length ?? '—'}
+          </StatCard>
+        )}
       </div>
 
       <Card>
@@ -99,7 +116,7 @@ export function HomePage() {
         </CardHeader>
         <CardContent>
           <p className="text-muted-foreground text-base">
-            {profile.sellable ? t('home.selling_yes') : t('home.selling_no')}
+            {seller.sellable ? t('home.selling_yes') : t('home.selling_no')}
           </p>
         </CardContent>
       </Card>

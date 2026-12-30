@@ -41,6 +41,7 @@ import { CenteredMessage } from '../components/centered-message'
 import { RequirementCustomFields } from '../components/requirement-custom-fields'
 import { SellerAddressCard } from '../components/seller-address-card'
 import { SellerReturnsLocationCard } from '../components/seller-returns-location-card'
+import { ME_KEY } from '../hooks/use-account'
 import { useProfile } from '../hooks/use-profile'
 
 /**
@@ -69,6 +70,8 @@ export function OnboardingPage() {
     mutationFn: () => sellerClient().onboarding.submitForReview(),
     onSuccess: (next) => {
       queryClient.setQueryData(['seller', sellerId, 'onboarding'], next)
+      // Submitting moves the seller's status, which the frame reads from `/me`.
+      void queryClient.invalidateQueries({ queryKey: ME_KEY })
       toastManager.add({ type: 'success', title: t('onboarding.submitted') })
     },
     // The server names what is outstanding; showing our own wording instead

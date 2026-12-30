@@ -102,7 +102,7 @@ settingsNav.add({
   group: 'team',
   position: 100,
   subject: 'seller_team',
-  action: 'update',
+  action: 'read',
 })
 
 // The seller's own legal documents. Under settings because publishing them is

@@ -14,6 +14,9 @@ module Spree
           # not the sender's, so confirming receipt stays with the operator
           # and the carrier feed.
           class DeliveriesController < BaseController
+            # The parent authorized is the fulfillment, so the scope is all this needs.
+            scoped_resource :fulfillments
+
             include Spree::Api::V3::Orders::DeliveryActions
 
             # The permit list itself lives in DeliveryActions, shared with the

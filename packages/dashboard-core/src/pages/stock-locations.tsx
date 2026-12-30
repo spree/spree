@@ -112,8 +112,10 @@ export function StockLocationsPage({
   const deleteMutation = useDeleteStockLocation()
   const { permissions } = usePermissions()
 
+  // A member who may only read locations opens them read-only.
+  const canUpdate = permissions.can('update', Subject.StockLocation)
   const editId = search.edit
-  const isCreating = !!search.new
+  const isCreating = !!search.new && permissions.can('create', Subject.StockLocation)
 
   function closeSheet() {
     navigate({
@@ -156,7 +158,7 @@ export function StockLocationsPage({
         rowActions={(location) => (
           <RowActions
             actions={[
-              { key: 'edit', onSelect: () => openEdit(location.id) },
+              { key: 'edit', visible: canUpdate, onSelect: () => openEdit(location.id) },
               {
                 key: 'delete',
                 destructive: true,
@@ -299,6 +301,8 @@ export function EditStockLocationSheet({
   const { t } = useTranslation()
   const { data: stockLocation, isLoading } = useStockLocation(id)
   const updateMutation = useUpdateStockLocation(id)
+  // A reader still sees the location's stock and activity, with nothing to save.
+  const readOnly = !usePermissions().permissions.can('update', Subject.StockLocation)
 
   const form = useForm<StockLocationFormValues>({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -342,12 +346,14 @@ export function EditStockLocationSheet({
         ) : (
           <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
             <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
-              <StockLocationFormFields form={form} />
-              <HostFormSlot
-                form={form}
-                name={`${formKey}.form_fields`}
-                context={{ stockLocation, mode: 'edit' }}
-              />
+              <fieldset disabled={readOnly} className="contents">
+                <StockLocationFormFields form={form} />
+                <HostFormSlot
+                  form={form}
+                  name={`${formKey}.form_fields`}
+                  context={{ stockLocation, mode: 'edit' }}
+                />
+              </fieldset>
               {StockLevelsPanel && <StockLevelsPanel stockLocationId={id} />}
               {ActivityPanel && <ActivityPanel stockLocationId={id} />}
               <RecordMetadataSection externalReferences={stockLocation?.external_references} />
@@ -359,14 +365,18 @@ export function EditStockLocationSheet({
                 onClick={() => onOpenChange(false)}
                 disabled={form.formState.isSubmitting}
               >
-                {t('admin.actions.cancel')}
+                {t(readOnly ? 'admin.actions.close' : 'admin.actions.cancel')}
               </Button>
-              <Button
-                type="submit"
-                disabled={form.formState.isSubmitting || !form.formState.isDirty}
-              >
-                {form.formState.isSubmitting ? t('admin.actions.saving') : t('admin.actions.save')}
-              </Button>
+              {!readOnly && (
+                <Button
+                  type="submit"
+                  disabled={form.formState.isSubmitting || !form.formState.isDirty}
+                >
+                  {form.formState.isSubmitting
+                    ? t('admin.actions.saving')
+                    : t('admin.actions.save')}
+                </Button>
+              )}
             </SheetFooter>
           </form>
         )}
