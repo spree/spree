@@ -108,6 +108,9 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
   // Whether this marketplace lets sellers upload files, and of which types,
   // comes with the account the panel already holds.
   const marketplace = useAccount().data?.store
+  // Only an approved seller may add to the marketplace's options.
+  const optionAdditions =
+    profile?.status === 'approved' ? (marketplace?.seller_option_additions ?? 'none') : 'none'
 
   const save = useMutation({
     mutationFn: ({
@@ -210,6 +213,12 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
   }, [product, form, savePending])
 
   async function onSubmit(values: ProductFormValues) {
+    // The form stays editable while saving: the seller may keep typing, or
+    // reorder media, which is a programmatic setValue with no event type.
+    let editedWhileSaving = false
+    const watcher = form.watch(() => {
+      editedWhileSaving = true
+    })
     try {
       // Raw form state, not `values`: the Zod parse strips keys the schema
       // doesn't know, which is every field a slot widget registered.
@@ -217,7 +226,12 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
         values: withExtensionRowValues('seller.product', values, form.getValues()),
         extensionValues: extensionSubmitValues('seller.product', form),
       })
+      watcher.unsubscribe()
       setVariantsSettled((n) => n + 1)
+      // Saved: what was submitted is now the baseline, or the refetch that
+      // follows would find the form dirty and keep it that way. Edits typed
+      // during the save were not sent, so they stay dirty and survive it.
+      if (!editedWhileSaving) form.reset(form.getValues())
       // Files the seller removed go only once the product itself saved.
       if (productId && values.removed_media_ids?.length) {
         const failed = await commitRemovedMedia(values.removed_media_ids)
@@ -228,6 +242,7 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
         await queryClient.invalidateQueries({ queryKey: productKey })
       }
     } catch (err) {
+      watcher.unsubscribe()
       if (!mapSpreeErrorsToForm(err, form.setError)) {
         toastManager.add({
           type: 'error',
@@ -302,6 +317,10 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
                 seedFromType={mode === 'new'}
                 settled={variantsSettled}
                 saving={savePending}
+                currencies={profile?.supported_currencies}
+                defaultCurrency={profile?.default_currency}
+                canAddOptionTypes={optionAdditions === 'types_and_values'}
+                canAddOptionValues={optionAdditions !== 'none'}
               />
               <PricesCard
                 form={form}
@@ -329,6 +348,7 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
               {productId && product && (
                 <ProductStatusCard
                   product={product}
+                  hasUnsavedChanges={form.formState.isDirty}
                   onDone={() => {
                     void queryClient.invalidateQueries({ queryKey: productKey })
                     void queryClient.invalidateQueries({ queryKey: ['seller-products'] })

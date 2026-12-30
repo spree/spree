@@ -419,7 +419,7 @@ function ProductRowActions({ product, storeId }: { product: Product; storeId: st
   async function handleDelete() {
     const ok = await confirm({
       title: t('admin.products.delete_label'),
-      message: t('admin.products.delete_confirm'),
+      message: t('admin.products.delete_confirm', { name: product.name }),
       confirmLabel: t('admin.actions.delete'),
       variant: 'destructive',
     })

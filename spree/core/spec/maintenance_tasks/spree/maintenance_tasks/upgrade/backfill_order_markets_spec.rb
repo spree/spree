@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::MaintenanceTasks::Upgrade::BackfillOrderMarkets do
+  use_record_fixtures
+
   let(:store) { @default_store }
 
   def run_task(dry_run: false)
@@ -11,7 +13,7 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::BackfillOrderMarkets do
   end
 
   it 'assigns each order its own store default market' do
-    order = create(:order, store: store)
+    order = spree_orders(:empty)
     order.update_columns(market_id: nil)
 
     run = run_task
@@ -22,7 +24,7 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::BackfillOrderMarkets do
   end
 
   it 'leaves orders that already have a market alone' do
-    order = create(:order, store: store)
+    order = spree_orders(:empty)
     original_market_id = order.market_id
 
     run_task
@@ -33,7 +35,7 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::BackfillOrderMarkets do
   # Re-running the manifest step is expected: the second pass has nothing left
   # to find, because assigned orders drop out of the collection.
   it 'is idempotent' do
-    order = create(:order, store: store)
+    order = spree_orders(:empty)
     order.update_columns(market_id: nil)
     run_task
 
@@ -46,7 +48,7 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::BackfillOrderMarkets do
 
   describe 'dry run' do
     it 'reports what it would change without writing' do
-      order = create(:order, store: store)
+      order = spree_orders(:empty)
       order.update_columns(market_id: nil)
 
       run = run_task(dry_run: true)
@@ -60,7 +62,7 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::BackfillOrderMarkets do
     # Failing the run would strand every other store's orders behind a store
     # that has nothing to assign.
     it 'counts the orders it skipped and finishes' do
-      order = create(:order, store: store)
+      order = spree_orders(:empty)
       order.update_columns(market_id: nil)
       allow_any_instance_of(Spree::Store).to receive(:default_market).and_return(nil)
 

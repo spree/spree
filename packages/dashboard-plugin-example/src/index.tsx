@@ -134,7 +134,8 @@ defineDashboardPlugin({
         // generic-erased `Record<string, SlotEntry[]>` — the host page knows
         // its slot context shape, but the plugin facade doesn't. The slot
         // catalogue in the dashboard's source documents which context each
-        // named slot provides (`product.form_sidebar` → `{ product }`).
+        // named slot provides (`product.form_sidebar` → `{ product, mode }`,
+        // with `product` undefined on the new product page).
         component: ProductBrandCard as never,
         // Render below core's first-party cards (which use 100, 200, …).
         position: 250,

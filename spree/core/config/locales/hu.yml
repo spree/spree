@@ -192,6 +192,10 @@ hu:
           attributes:
             origin:
               must_be_origin_only: origin értéknek kell lennie (séma és gazdagép) útvonal, lekérdezés vagy fragment nélkül
+        spree/cart:
+          attributes:
+            company:
+              not_active: még nincs aktiválva vásárláshoz
         spree/credit_card:
           attributes:
             base:
@@ -410,6 +414,9 @@ hu:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (Az árba foglalva)"
     adjustments_deleted: Korrekciók törölve
+    agent_payments:
+      amount_exceeds_owed: A fizetés összege nagyobb, mint amennyi ebből a kosárból még kifizetetlen.
+      purchase_not_payable: Az MI-ügynökök nem fizethetik ki ezt a kosarat. A vásárló az áruház pénztárában fizethet.
     all: Minden
     amount: Összeg
     api_key_mailer:
@@ -450,6 +457,11 @@ hu:
     channels: Értékesítési csatornák
     checkout: Vásárlás befejezése
     checkout_requirements:
+      company_activation_required: A rendeléshez ebben az áruházban aktív céges fiók szükséges
+      company_selection_required: Válassza ki, melyik cég részére szól ez a rendelés
+      custom_field_invalid: A(z) %{label} érvénytelen
+      custom_field_required: A(z) %{label} megadása kötelező
+      email_confirmation_required: A folytatáshoz erősítse meg az e-mail-címét
       email_required: Az e-mail-cím megadása kötelező
       line_items_required: Adjon legalább egy terméket a kosarához
       payment_required: Adjon meg egy fizetési módot
@@ -457,6 +469,24 @@ hu:
     city: Város / Város
     color_code: Színkód
     company: Cég
+    company_invitation_accepted: Ezt a meghívót már elfogadták. A folytatáshoz jelentkezzen be a fiókjába.
+    company_invitation_account_exists: címhez már tartozik fiók. A meghívó elfogadásához jelentkezzen be, vagy állítsa vissza a fiók jelszavát
+    company_invitation_expired: Ez a meghívó lejárt. Kérjen újat.
+    company_invitation_revoked: Ezt a meghívót visszavonták.
+    company_member_already_member: már tagja ennek a cégnek
+    company_member_last_manager: Ez a tag az utolsó, aki kezelheti a cég tagjait. Előbb adja át ezt a szerepkört valaki másnak.
+    company_member_not_permitted: Ezt a tagot már nem módosíthatja.
+    company_member_tree_changed: A céget áthelyezték a módosítás mentése közben. Próbálja újra.
+    company_registration:
+      already_registered: Ebben az áruházban már regisztrált egy céget
+      disabled: Ez az áruház nem fogad cégregisztrációt
+      invalid_registration: A regisztrációs válaszok legfeljebb %{count} mezőt tartalmazhatnak, legfeljebb %{length} karakteres szöveggel, számmal vagy igen/nem értékkel
+    company_role_cannot_be_deleted: Ezt a szerepkört még tagok vagy meghívók használják, ezért nem törölhető
+    company_role_name_cannot_be_changed: nem módosítható a minden cégnél meglévő Adminisztrátor és Vásárló szerepkörnél
+    company_role_not_grantable: Nem adhat olyan szerepkört, amelynek engedélyeivel Ön nem rendelkezik
+    company_role_not_in_company: csak ennek a cégnek az egyik szerepköre lehet
+    company_role_permissions_invalid: 'nem céges engedélyek: %{keys}'
+    company_tree_changed: Egy másik módosítás áthelyezte ezeket a cégeket a mentés közben. Próbálja újra.
     compare_at_amount: Eredeti összeg
     compare_at_price: Eredeti ár
     complete: teljes
@@ -483,6 +513,8 @@ hu:
     default_stock_location_name: Üzlet helye
     default_wishlist_name: Kívánságlista
     delivery: Delivery
+    delivery_option_changed: A szállítási lehetőség, annak ára vagy a végösszeg megváltozott. Fizetés előtt ellenőrizze az új végösszeget
+    delivery_rate_unavailable: Ez a szállítási lehetőség már nem elérhető. Olvassa be újra a kosarat, és válasszon egyet a szállítási díjai közül
     depth: Depth
     description: Leírás
     destination: Célállomás
@@ -500,6 +532,7 @@ hu:
         no_matching_market: Ez a kuponkód nem érvényes az Ön piacán.
         wrong_country: Ez a kuponkód nem érvényesíthető az Ön országában
     email: Email
+    email_confirmation_required: A folytatáshoz erősítse meg az e-mail-címét
     error: error
     error_user_destroy_with_orders: A rendelésekhez kapcsolódó felhasználó nem törölhető
     error_user_does_not_have_any_store_credits: A felhasználónak nincs elérhető áruházi jóváírása
@@ -511,6 +544,8 @@ hu:
         invalid_order_routing_strategy: nem regisztrált rendelésirányítási stratégia
         store_association_can_not_be_changed: Az áruház hozzárendelése nem módosítható
         store_is_already_set: Az áruház már be van állítva
+        text_filter_on_non_text: "%{filter}: a(z) %{predicate} szöveget keres, a(z) %{attribute} pedig nem szöveg. Használja az eq, not_eq, gt, gteq, lt, lteq vagy in feltételt."
+        unknown_row_attribute: a(z) %{type} típus nem fogadja el
     expired: Lejárt
     export_mailer:
       export_done:
@@ -544,6 +579,7 @@ hu:
     in_stock: Készleten
     internal_note: Belső megjegyzés
     inventory: Inventory
+    invitation_email_mismatch: Ezt a meghívót egy másik e-mail-címre küldték.
     invitation_mailer:
       greeting: Üdv %{user_name}!
       invitation_accepted:
@@ -553,6 +589,9 @@ hu:
         body: "%{inviter_name} meghívta Önt, hogy csatlakozzon ehhez: %{resource_name}"
         link_description: 'A meghívás elfogadásához kattintson az alábbi hivatkozásra:'
         subject: Meghívás a(z) %{resource_name} csatlakozásra
+    invitation_not_pending: Ez a meghívó már nincs függőben.
+    invitation_role_not_grantable: A meghívó küldője már nem adhatja meg annak szerepkörét.
+    invitation_tree_changed: A céget áthelyezték a meghívó elfogadása közben. Próbálja újra.
     iso: ISO Alpha-2
     item: Item
     items_cannot_be_shipped: We are unable to ship the selected items to your shipping address. Please choose another shipping address.

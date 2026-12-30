@@ -12,13 +12,29 @@ RSpec.describe 'spree:upgrade:configure_adyen_gateways' do
   end
 
   let(:store) { @default_store }
-  let!(:first) { create(:adyen_gateway, store: store) }
-  let!(:second) { create(:adyen_gateway, store: store) }
+  let!(:first) do
+    SpreeAdyen::Gateway.create!(
+      name: 'Adyen 1',
+      preferences: { api_key: ENV.fetch('ADYEN_API_KEY', 'adyen_api_key_test'),
+                     merchant_account: ENV.fetch('ADYEN_MERCHANT_ACCOUNT', 'SpreeTestECOM'),
+                     test_mode: true },
+      store: store
+    )
+  end
+  let!(:second) do
+    SpreeAdyen::Gateway.create!(
+      name: 'Adyen 2',
+      preferences: { api_key: ENV.fetch('ADYEN_API_KEY', 'adyen_api_key_test'),
+                     merchant_account: ENV.fetch('ADYEN_MERCHANT_ACCOUNT', 'SpreeTestECOM'),
+                     test_mode: true },
+      store: store
+    )
+  end
 
   before { allow(SpreeAdyen::Configure).to receive(:call) }
 
   it 'configures every Adyen method' do
-    create(:check_payment_method, store: store)
+    Spree::PaymentMethod::Check.create!(name: 'Check 1', store: store)
 
     expect { run_task }.to output(/Configured 2 Adyen payment method/).to_stdout
     expect(SpreeAdyen::Configure).to have_received(:call).with(first)
@@ -37,7 +53,9 @@ RSpec.describe 'spree:upgrade:configure_adyen_gateways' do
   it 'carries on past a failure and then stops with the reasons' do
     allow(SpreeAdyen::Configure).to receive(:call).with(first).and_raise(Spree::Core::GatewayError, 'Adyen refused the request')
 
-    expect { run_task }.to raise_error(SystemExit).and output(/payment method #{first.id}: Adyen refused the request/).to_stdout
+    expect { run_task }.to raise_error(SystemExit).
+      and output(/payment method #{first.id}: Adyen refused the request/).to_stdout.
+      and output(/could not be configured/).to_stderr
     expect(SpreeAdyen::Configure).to have_received(:call).with(second)
   end
 end

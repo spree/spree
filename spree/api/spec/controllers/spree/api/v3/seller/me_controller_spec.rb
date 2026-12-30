@@ -6,7 +6,7 @@ RSpec.describe Spree::Api::V3::Seller::MeController, type: :controller do
   include_context 'API v3 Seller'
 
   let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
+    Spree.admin_user_class.create!(email: 'seller-staffer@example.com', password: 'secret123').tap { |user| seller.add_user(user) }
   end
   let(:token) do
     Spree::Api::V3::TestingSupport.generate_jwt(

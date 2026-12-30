@@ -1,0 +1,24 @@
+DEFAULTS: &DEFAULTS
+  store_id: <%= Spree::Store.default.id %>
+  status: approved
+  terms_accepted_at: <%= 1.day.ago.to_fs(:db) %>
+
+northwind:
+  <<: *DEFAULTS
+  name: Northwind Traders
+  slug: northwind-traders
+
+lakeside:
+  <<: *DEFAULTS
+  name: Lakeside Goods
+  slug: lakeside-goods
+
+# Applied, not reviewed yet.
+<% %w[newcomer other_newcomer].each do |seller| %>
+<%= seller %>:
+  <<: *DEFAULTS
+  name: <%= seller.titleize %>
+  slug: <%= seller.dasherize %>
+  status: pending
+  terms_accepted_at:
+<% end %>

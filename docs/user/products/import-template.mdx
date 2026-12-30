@@ -56,6 +56,7 @@ The template carries 45 fixed columns, then one more for each product custom fie
 | `image1_src`, `image2_src`, `image3_src` | Web addresses of up to three images to fetch and attach. |
 | `option1_name`, `option1_value` | The first option and the value this variant has, such as `Color` and `White`. `option2_*` and `option3_*` follow for a second and third option. |
 | `category1` | A category to file the product under. `category2` and `category3` add two more. |
+| `channels` | The sales channels the product is sold on, such as `online, wholesale`. The product is taken off any channel the cell leaves out, and off every channel when the cell is empty. A file without this column leaves each product's channels as they are; a new product then goes on your default channel. A product export fills it in. |
 | `custom_field.custom.material` | One column per product custom field, named `custom_field.<namespace>.<key>`. |
 
 ## The Four Required Columns
@@ -79,7 +80,9 @@ Every line of the file is a variant, and all of a product's lines share one `slu
 
 Keep the line carrying the product's details first. The other lines find their product by slug, so they fail if the product is neither already in the store nor created by an earlier line.
 
-An option value the store does not have yet is created as the line is imported, so a line with the value `Bronze` adds both the variant and a new **Bronze** value to the store's **Color** option. A seller's import is the exception: a seller cannot add options or values, so their line fails instead and names the option or value to set up first.
+An option value the store does not have yet is created as the line is imported, so a line with the value `Bronze` adds both the variant and a new **Bronze** value to the store's **Color** option. A line that fails, such as one with a SKU already in use, adds no option or value.
+
+A seller's import follows the marketplace's **Sellers may add** setting. Where it allows nothing, which is the default, a line naming an option or value the store does not have fails and names what to set up first. Where it allows values or options, they are created as for your own import. One seller import adds at most 100 new values, so a column mapped to the wrong field cannot fill the shared list. A line that fails before its values are added does not count toward that limit. See [<u>Marketplace Settings</u>](/user/settings/marketplace#seller-options).
 
 ## How to Fill In Prices in More Than One Currency
 
@@ -105,6 +108,7 @@ Columns of the same kind expect the same format.
 | `dimensions_unit` | `mm`, `cm` or `in`. |
 | Names of things that already exist, such as `tax_category`, `product_type`, `carton` and `stock_location` | The name exactly as your store spells it. |
 | `tags` | Separated by commas. |
+| `channels` | Channel codes or names, separated by commas. Each has to exist already: an unknown one fails the line. |
 | `image1_src` and the others | A full web address the store can fetch the image from. |
 | Option and category columns | The value as it appears in your store, or a new one, which is created as the line is imported. |
 

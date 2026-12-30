@@ -1,7 +1,26 @@
 ---
 ku:
   spree:
+    company_mailer:
+      approved_email:
+        action: Dest bi kirînê bike
+        heading: Şirketa te hat pejirandin
+        instructions: "%{company} êdî dikare li %{store} siparîş bide. Têkeve da ku bihayên xwe bibînî û siparîş bidî."
+        subject: "%{company} li %{store} hat pejirandin"
+      store_owner_notification_email:
+        action: Şirketê binirxîne
+        answers: Bersivên qeydkirinê
+        heading: Şirketa nû ji bo nirxandinê
+        instructions: "%{company} li %{store} hat qeydkirin û li benda pejirandina te ye."
+        registered_by: Ji aliyê kê ve hat qeydkirin
+        subject: 'Şirketa nû ji bo nirxandinê: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Navnîşana e-nameyê piştrast bike
+        expiry_notice: Ev girêdan di %{date} de diqede.
+        ignore_notice: Heke te xwe qeyd nekiriye, vê e-nameyê piştguh bike û bişkokê nepêl.
+        instructions: Spas ji bo qeydbûna te li firoşgeha me. Piştrast bike ku ev navnîşana e-nameya te ye, da ku qeydbûna te temam bibe.
+        subject: Navnîşana e-nameya xwe piştrast bike
       password_reset_email:
         action: Şîfreyê Nû Bike
         expiry_notice: Ev lînka nûkirina şîfreyê dê di demek kurt de biqede. Heke te ev daxwaz nekiriye, tu kar pêwîst nake.

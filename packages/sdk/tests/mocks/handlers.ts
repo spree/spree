@@ -263,6 +263,7 @@ export const handlers = [
   http.delete(`${API_PREFIX}/carts/:cartId`, () => new HttpResponse(null, { status: 204 })),
 
   http.patch(`${API_PREFIX}/carts/:cartId/associate`, () => HttpResponse.json(fixtures.cart)),
+  http.patch(`${API_PREFIX}/carts/:cartId/token`, () => HttpResponse.json(fixtures.cart)),
 
   http.post(`${API_PREFIX}/carts/:cartId/complete`, () => HttpResponse.json(fixtures.order)),
 
@@ -649,6 +650,26 @@ export const handlers = [
       guest_checkout: true,
     })
   }),
+
+  // Payment methods for AI agents
+  http.get(`${API_PREFIX}/agent_payment_methods`, () =>
+    HttpResponse.json({
+      data: [
+        {
+          id: 'pm_1',
+          name: 'Card',
+          agent_payment_handlers: [
+            {
+              name: 'com.example.payments',
+              id: 'example_pm_1',
+              version: '2026-08-25',
+              instruments: [{ type: 'card' }],
+            },
+          ],
+        },
+      ],
+    }),
+  ),
 
   // Policies
   http.get(`${API_PREFIX}/policies`, () =>

@@ -8,12 +8,8 @@ RSpec.describe Spree::Api::WebhookEventTypes do
 
   before { Rails.autoloaders.main.eager_load_dir(Spree::Api::Engine.root.join('app/serializers/spree/api/v3').to_s) }
 
-  it 'matches the committed SDK files (run `bundle exec rake typelizer:generate` to refresh them)' do
-    generator.render.each do |key, source|
-      path = monorepo_root.join(described_class::FILES.fetch(key))
-
-      expect(path.read).to eq(source), "#{path.relative_path_from(monorepo_root)} is out of date with the event catalog"
-    end
+  it 'matches the committed JSON (run `bundle exec rake typelizer:generate` to refresh it)' do
+    expect(monorepo_root.join(described_class::PATH).read).to eq(generator.render)
   end
 
   it 'has a dashboard label for every event group, in every language' do
@@ -26,10 +22,8 @@ RSpec.describe Spree::Api::WebhookEventTypes do
     end
   end
 
-  it 'types a deprecated alias with the event that replaces it' do
-    expect(generator.render[:types]).to include(
-      "  /** @deprecated Use `order.placed` instead. */\n  'order.completed': Order"
-    )
+  it 'names the event that replaces a deprecated alias' do
+    expect(generator.data).to include(name: 'order.completed', payload: 'Order', deprecated_alias_of: 'order.placed')
   end
 
   it 'refuses an event built by a back-office serializer, or a Store-level class inheriting one' do
@@ -38,6 +32,6 @@ RSpec.describe Spree::Api::WebhookEventTypes do
     stub_const('Spree::Api::V3::OrderAuditEventSerializer', Class.new(Spree::Api::V3::Admin::OrderSerializer))
     catalog.declare(Spree::Order, :audited, serializer: 'Spree::Api::V3::OrderAuditEventSerializer')
 
-    expect { described_class.new(catalog).render }.to raise_error(ArgumentError, /not a Store API serializer/)
+    expect { described_class.new(catalog).data }.to raise_error(ArgumentError, /not a Store API serializer/)
   end
 end

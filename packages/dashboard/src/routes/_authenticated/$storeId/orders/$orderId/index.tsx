@@ -30,6 +30,7 @@ import {
   OrderDiscountsCard,
   TaxLinesCard,
 } from '../../../../../components/spree/orders/order-adjustments-cards'
+import { OrderAgentCard } from '../../../../../components/spree/orders/order-agent-card'
 import { CommissionLinesCard } from '../../../../../components/spree/orders/order-commission-lines-card'
 import { CustomerCard } from '../../../../../components/spree/orders/order-customer-card'
 import { DiscountsCard } from '../../../../../components/spree/orders/order-discounts-sidebar-card'
@@ -104,6 +105,7 @@ function OrderDetailPage() {
               currency={order.currency}
               canEdit={permissions.can('update', Subject.Order)}
               canGenerate={canGenerate}
+              customerEmail={order.email}
               notice={canGenerate && entityIncomplete ? <BusinessEntityNotice /> : undefined}
             />
           )}
@@ -139,6 +141,7 @@ function OrderDetailPage() {
       sidebar={
         <>
           <CustomerCard order={order} />
+          <OrderAgentCard order={order} />
           <MarketplaceCard order={order} />
           <TagsCard order={order} />
           <DiscountsCard order={order} />

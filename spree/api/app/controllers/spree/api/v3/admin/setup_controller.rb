@@ -240,7 +240,8 @@ module Spree
               locale: current_locale,
               currency: current_currency,
               user: nil,
-              includes: []
+              includes: [],
+              staff_records: true
             }
           end
 

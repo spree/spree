@@ -2,8 +2,12 @@ require 'spec_helper'
 
 RSpec.describe Spree::Categories::Update do
   let(:store) { @default_store }
-  let!(:pos) { create(:channel, store: store, name: 'POS', code: 'pos') }
-  let(:category) { create(:category, store: store) }
+  let!(:pos) { Spree::Channel.create!(store: store, name: 'POS', code: 'pos') }
+  let(:category) do
+    Spree::Category.create!(name: 'Category 1', store: store).tap do |category|
+      store.channels.publish_records(Spree::Category, category.id)
+    end
+  end
 
   it 'updates the category and its publications together' do
     result = described_class.call(category: category, attributes: { name: 'Renamed', publications: [{ channel_id: pos.prefixed_id }] })

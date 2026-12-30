@@ -207,6 +207,10 @@ zh-TW:
           attributes:
             origin:
               must_be_origin_only: 必須是來源（協定與主機），不可包含路徑、查詢字串或片段
+        spree/cart:
+          attributes:
+            company:
+              not_active: 尚未啟用，無法用於採購
         spree/classification:
           attributes:
             taxon_id:
@@ -446,6 +450,9 @@ zh-TW:
         ignore_notice: 如果您沒有請求重設密碼，可以放心忽略此郵件。您的密碼不會被變更。
         instructions: 我們收到了重設您 %{store_name} 管理員帳戶密碼的請求。請點擊下方按鈕設定新密碼。
         subject: 密碼重設說明
+    agent_payments:
+      amount_exceeds_owed: 付款金額超過此購物車尚欠的金額。
+      purchase_not_payable: AI 代理無法為此購物車付款。買家可以在商店的結帳頁面付款。
     all: 所有
     amount: 金額
     api_key_mailer:
@@ -489,6 +496,11 @@ zh-TW:
     channels: 銷售通路
     checkout: 結帳
     checkout_requirements:
+      company_activation_required: 在本商店下單需要有效的公司帳戶
+      company_selection_required: 請選擇此訂單所屬的公司
+      custom_field_invalid: "%{label}無效"
+      custom_field_required: "%{label}為必填"
+      email_confirmation_required: 請確認您的電子郵件地址以繼續
       email_required: 電子郵件地址為必填
       line_items_required: 請至少在購物車中加入一項商品
       payment_required: 請新增付款方式
@@ -496,6 +508,24 @@ zh-TW:
     city: 城市
     color_code: 顏色代碼
     company: 公司名
+    company_invitation_accepted: 此邀請已被接受。請登入您的帳戶以繼續。
+    company_invitation_account_exists: 已有帳戶。請登入該帳戶或重設其密碼，以接受此邀請
+    company_invitation_expired: 此邀請已過期。請索取新的邀請。
+    company_invitation_revoked: 此邀請已被撤回。
+    company_member_already_member: 已是該公司的成員
+    company_member_last_manager: 該成員是最後一位可以管理公司成員的人。請先將該角色授予其他人。
+    company_member_not_permitted: 您無法再變更該成員。
+    company_member_tree_changed: 儲存此變更時公司已被移動。請再試一次。
+    company_registration:
+      already_registered: 您已在本商店註冊過公司
+      disabled: 本商店不接受公司註冊
+      invalid_registration: 註冊回答最多 %{count} 個欄位，內容可為不超過 %{length} 個字元的文字、數字或是/否值
+    company_role_cannot_be_deleted: 仍有成員或邀請使用該角色，無法刪除
+    company_role_name_cannot_be_changed: 無法變更，因為管理員和採購員是每個公司都有的角色
+    company_role_not_grantable: 您不能授予包含您所沒有的權限的角色
+    company_role_not_in_company: 必須是該公司的角色之一
+    company_role_permissions_invalid: 不是公司權限：%{keys}
+    company_tree_changed: 儲存此變更時，另一項變更移動了這些公司。請再試一次。
     compare_at_amount: 比較金額
     compare_at_price: 原價
     complete: 完成
@@ -523,6 +553,8 @@ zh-TW:
     default_stock_location_name: 商店地點
     default_wishlist_name: 願望清單
     delivery: 寄送
+    delivery_option_changed: 配送選項、其價格或總額已變更。付款前請核對新的總額
+    delivery_rate_unavailable: 此配送選項已不再提供。請重新讀取購物車並選擇其中一種配送費率
     depth: 深度
     description: 敘述
     destination: 目的地
@@ -554,6 +586,7 @@ zh-TW:
         only_excluded_products: 此優惠券代碼不適用於您購物車中的商品。
         wrong_country: 此優惠代碼在您的國家不適用
     email: Email
+    email_confirmation_required: 請確認您的電子郵件地址以繼續
     error: 錯誤
     error_user_destroy_with_orders: 已經有訂單的客戶無法被刪除
     error_user_does_not_have_any_store_credits: 使用者沒有任何可用的商店點數
@@ -565,6 +598,8 @@ zh-TW:
         invalid_order_routing_strategy: 不是已註冊的訂單路由策略
         store_association_can_not_be_changed: 商店關聯無法變更
         store_is_already_set: 商店已設定
+        text_filter_on_non_text: "%{filter}：%{predicate} 用於比對文字，而 %{attribute} 不是文字。請使用 eq、not_eq、gt、gteq、lt、lteq 或 in。"
+        unknown_row_attribute: 不被 %{type} 類型接受
     expired: 已過期
     export_mailer:
       export_done:
@@ -601,6 +636,7 @@ zh-TW:
     insufficient_stock_lines_present: 此訂單中有幾個品項庫存不夠
     internal_note: 內部備註
     inventory: 庫存
+    invitation_email_mismatch: 此邀請已寄送至另一個電子郵件地址。
     invitation_mailer:
       greeting: 您好 %{user_name}，
       invitation_accepted:
@@ -610,6 +646,9 @@ zh-TW:
         body: "%{inviter_name} 已邀請您加入 %{resource_name}"
         link_description: 若要接受此邀請，請點選下方連結：
         subject: 加入 %{resource_name} 的邀請
+    invitation_not_pending: 此邀請已不再處於待處理狀態。
+    invitation_role_not_grantable: 寄送此邀請的人已無法再授予其角色。
+    invitation_tree_changed: 接受此邀請時公司已被移動。請再試一次。
     iso: ISO Alpha-2
     item: 項目
     items_cannot_be_shipped: 我們無法計算您所選的項目的運費。

@@ -27,6 +27,7 @@ import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { StorefrontConnectSheet } from '../../../../components/spree/storefront-connect-sheet'
+import { StorefrontSyncCard } from '../../../../components/spree/storefront-sync-card'
 import { useStoreSettings, useUpdateStoreSettings } from '../../../../hooks/use-store-settings'
 import {
   type StorefrontSettingsFormValues,
@@ -41,6 +42,9 @@ function storeToFormValues(store: Store): StorefrontSettingsFormValues {
   return {
     storefront_access:
       (store.storefront_access as (typeof STOREFRONT_ACCESSES)[number]) ?? 'public',
+    company_registration: store.company_registration ?? false,
+    auto_approve_companies: store.auto_approve_companies ?? false,
+    require_customer_email_confirmation: store.require_customer_email_confirmation ?? false,
     guest_checkout: store.guest_checkout ?? true,
     always_include_confirm_step: store.always_include_confirm_step ?? false,
     company_field_enabled: store.company_field_enabled ?? false,
@@ -109,6 +113,8 @@ function StorefrontSettingsForm({ store }: { store: Store }) {
   useFormSubmitShortcut(form, onSubmit)
 
   const storefrontUrl = store.storefront_url
+  // Approval only matters once customers can register companies at all.
+  const companyRegistration = form.watch('company_registration')
 
   return (
     <>
@@ -169,8 +175,32 @@ function StorefrontSettingsForm({ store }: { store: Store }) {
                       options={accessOptions}
                       help={t('admin.fields.store.storefront_access.help')}
                     />
+                    <SettingsSwitchField
+                      id="store-require-customer-email-confirmation"
+                      label={t('admin.fields.store.require_customer_email_confirmation.label')}
+                      help={t('admin.fields.store.require_customer_email_confirmation.help')}
+                      name="require_customer_email_confirmation"
+                      control={form.control}
+                    />
+                    <SettingsSwitchField
+                      id="store-company-registration"
+                      label={t('admin.fields.store.company_registration.label')}
+                      help={t('admin.fields.store.company_registration.help')}
+                      name="company_registration"
+                      control={form.control}
+                    />
+                    {companyRegistration && (
+                      <SettingsSwitchField
+                        id="store-auto-approve-companies"
+                        label={t('admin.fields.store.auto_approve_companies.label')}
+                        help={t('admin.fields.store.auto_approve_companies.help')}
+                        name="auto_approve_companies"
+                        control={form.control}
+                      />
+                    )}
                   </SettingsFieldGroup>
                 </CardContent>
+                <StorefrontSyncCard className="border-border-subtle border-t" />
               </SettingsSection>
 
               <SettingsSection

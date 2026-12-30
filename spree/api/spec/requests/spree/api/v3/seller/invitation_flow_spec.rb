@@ -4,13 +4,19 @@ require 'spec_helper'
 # leads to. Unit specs cover the controller in isolation; this proves the
 # routes are mounted and reachable as the mail addresses them.
 RSpec.describe 'Seller invitation flow', type: :request do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:seller) { create(:seller, :approved, store: store) }
+  let(:seller) { spree_sellers(:northwind) }
   # Carries the seller's seeded role, exactly as `Seller::TeamController`
   # creates it — that role is what `after_accept` turns into membership.
   let(:invitation) do
-    create(:invitation, resource: seller, inviter: create(:admin_user),
-                        email: 'joiner@example.com', role: seller.default_user_role)
+    Spree::Invitation.create!(
+      resource: seller,
+      inviter: spree_admin_users(:admin),
+      email: 'joiner@example.com',
+      role: seller.default_user_role
+    )
   end
 
   it 'walks the emailed link through to a signed-in seller session' do

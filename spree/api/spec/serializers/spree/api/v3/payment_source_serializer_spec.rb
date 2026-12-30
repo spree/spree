@@ -2,11 +2,9 @@ require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::PaymentSourceSerializer do
   let(:store) { @default_store }
-  let(:payment_method) { create(:custom_payment_method) }
+  let(:payment_method) { Spree::Gateway::CustomPaymentSourceMethod.create!(name: 'Custom 1') }
   let(:payment_source) do
-    create(:payment_source,
-           payment_method: payment_method,
-           gateway_payment_profile_id: 'pp_abc123')
+    Spree::PaymentSource.create!(payment_method: payment_method, gateway_payment_profile_id: 'pp_abc123')
   end
   let(:base_params) { { store: store, currency: store.default_currency } }
 
@@ -34,6 +32,12 @@ RSpec.describe Spree::Api::V3::PaymentSourceSerializer do
     payment_source.update_column(:type, 'SpreeStripe::PaymentSources::AfterPay')
 
     expect(subject['type']).to eq('after_pay')
+  end
+
+  it 'names a source without a class as its payment provider names it' do
+    payment_source.update!(provider_kind: 'eps')
+
+    expect(subject).to include('type' => 'eps', 'display_name' => 'Eps')
   end
 
   it 'returns the prefixed id' do

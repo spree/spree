@@ -7,6 +7,17 @@ import type { CellCoords } from './types'
 export function useDataGridKeyboard(gridRef: RefObject<HTMLElement | null>) {
   const ctx = useDataGridContext()
   const target = gridRef
+  // The adapter runs these after React's own handlers, so by the time a key
+  // reaches them a cell may already have acted on it — and its commit has
+  // re-rendered the grid out of edit mode, which re-enables every binding
+  // here. Without `ignoreDefaultPrevented`, the Enter that commits an edit
+  // then reopens one on the cell below, and the arrow keys only move its caret.
+  const options = {
+    target,
+    ignoreInputs: false,
+    ignoreDefaultPrevented: true,
+    enabled: !ctx.editing,
+  }
 
   function focusCoords(coords: CellCoords) {
     // Through the grid rather than the registry: a cell added by the same
@@ -66,47 +77,15 @@ export function useDataGridKeyboard(gridRef: RefObject<HTMLElement | null>) {
 
   // Selection-mode navigation. Edit-mode is handled inside the cell itself
   // (Enter / Esc / Tab there route to the grid via callbacks).
-  useHotkey('ArrowUp', () => navigate(0, -1), {
-    target,
-    ignoreInputs: false,
-    enabled: !ctx.editing,
-  })
-  useHotkey('ArrowDown', () => navigate(0, 1), {
-    target,
-    ignoreInputs: false,
-    enabled: !ctx.editing,
-  })
-  useHotkey('ArrowLeft', () => navigate(-1, 0), {
-    target,
-    ignoreInputs: false,
-    enabled: !ctx.editing,
-  })
-  useHotkey('ArrowRight', () => navigate(1, 0), {
-    target,
-    ignoreInputs: false,
-    enabled: !ctx.editing,
-  })
+  useHotkey('ArrowUp', () => navigate(0, -1), options)
+  useHotkey('ArrowDown', () => navigate(0, 1), options)
+  useHotkey('ArrowLeft', () => navigate(-1, 0), options)
+  useHotkey('ArrowRight', () => navigate(1, 0), options)
 
-  useHotkey('Shift+ArrowUp', () => extendSelection(0, -1), {
-    target,
-    ignoreInputs: false,
-    enabled: !ctx.editing,
-  })
-  useHotkey('Shift+ArrowDown', () => extendSelection(0, 1), {
-    target,
-    ignoreInputs: false,
-    enabled: !ctx.editing,
-  })
-  useHotkey('Shift+ArrowLeft', () => extendSelection(-1, 0), {
-    target,
-    ignoreInputs: false,
-    enabled: !ctx.editing,
-  })
-  useHotkey('Shift+ArrowRight', () => extendSelection(1, 0), {
-    target,
-    ignoreInputs: false,
-    enabled: !ctx.editing,
-  })
+  useHotkey('Shift+ArrowUp', () => extendSelection(0, -1), options)
+  useHotkey('Shift+ArrowDown', () => extendSelection(0, 1), options)
+  useHotkey('Shift+ArrowLeft', () => extendSelection(-1, 0), options)
+  useHotkey('Shift+ArrowRight', () => extendSelection(1, 0), options)
 
   // Tab: navigate within the grid; let the browser handle when at the edge
   // so the user can Tab past the grid into the next form field.
@@ -125,7 +104,7 @@ export function useDataGridKeyboard(gridRef: RefObject<HTMLElement | null>) {
         navigate(-ctx.bounds.maxCol, 1)
       }
     },
-    { target, ignoreInputs: false, preventDefault: false, enabled: !ctx.editing },
+    { ...options, preventDefault: false },
   )
   useHotkey(
     'Shift+Tab',
@@ -137,7 +116,7 @@ export function useDataGridKeyboard(gridRef: RefObject<HTMLElement | null>) {
       event.preventDefault()
       navigate(-1, 0)
     },
-    { target, ignoreInputs: false, preventDefault: false, enabled: !ctx.editing },
+    { ...options, preventDefault: false },
   )
 
   // Enter — toggle into edit mode for the focused cell.
@@ -146,7 +125,7 @@ export function useDataGridKeyboard(gridRef: RefObject<HTMLElement | null>) {
     () => {
       if (ctx.anchor) ctx.setEditing(ctx.anchor)
     },
-    { target, ignoreInputs: false, enabled: !ctx.editing },
+    options,
   )
 
   // Escape — clear selection. (Edit-mode Escape is handled inside the cell
@@ -156,7 +135,7 @@ export function useDataGridKeyboard(gridRef: RefObject<HTMLElement | null>) {
     () => {
       ctx.setExtent(ctx.anchor)
     },
-    { target, ignoreInputs: false, enabled: !ctx.editing },
+    options,
   )
 
   // Delete / Backspace — clear all selected cells. Skipped while editing
@@ -166,8 +145,8 @@ export function useDataGridKeyboard(gridRef: RefObject<HTMLElement | null>) {
       if (cell.canWrite('')) cell.write('')
     }
   }
-  useHotkey('Delete', clearSelected, { target, ignoreInputs: false, enabled: !ctx.editing })
-  useHotkey('Backspace', clearSelected, { target, ignoreInputs: false, enabled: !ctx.editing })
+  useHotkey('Delete', clearSelected, options)
+  useHotkey('Backspace', clearSelected, options)
 
   // Cmd/Ctrl+D — fill down: take the top-most cell of each selected column
   // and broadcast its value to the rest of that column's selection.
@@ -190,7 +169,7 @@ export function useDataGridKeyboard(gridRef: RefObject<HTMLElement | null>) {
         }
       }
     },
-    { target, ignoreInputs: false, enabled: !ctx.editing },
+    options,
   )
 
   // Cmd/Ctrl+C — write the selection to the OS clipboard as TSV.
@@ -228,7 +207,7 @@ export function useDataGridKeyboard(gridRef: RefObject<HTMLElement | null>) {
         // a routine Cmd+C and there's no recovery path here.
       }
     },
-    { target, ignoreInputs: false, enabled: !ctx.editing },
+    options,
   )
 
   // Cmd/Ctrl+V — broadcast a single clipboard value to all selected cells.
@@ -251,6 +230,6 @@ export function useDataGridKeyboard(gridRef: RefObject<HTMLElement | null>) {
         if (c.canWrite(value)) c.write(value)
       }
     },
-    { target, ignoreInputs: false, enabled: !ctx.editing },
+    options,
   )
 }

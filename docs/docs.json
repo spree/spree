@@ -27,26 +27,64 @@
     "metatags": {
       "og:locale": "en_US",
       "twitter:site": "@spreecommerce"
-    },
-    "paths": [
-      {
-        "path": "api-reference/storefront",
-        "metatags": {
-          "robots": "noindex"
-        }
-      },
-      {
-        "path": "api-reference/platform",
-        "metatags": {
-          "robots": "noindex"
-        }
-      }
-    ]
+    }
   },
   "icons": {
     "library": "lucide"
   },
   "redirects": [
+    {
+      "source": "/api-reference/webhooks-events",
+      "destination": "/api-reference/webhooks/overview"
+    },
+    {
+      "source": "/integrations/email/klaviyo",
+      "destination": "/integrations/marketing/klaviyo"
+    },
+    {
+      "source": "/integrations/marketing/klaviyo-events",
+      "destination": "/integrations/marketing/klaviyo"
+    },
+    {
+      "source": "/developer/multi-tenant",
+      "destination": "/developer/how-to/build-a-multi-tenant-saas-platform"
+    },
+    {
+      "source": "/developer/multi-tenant/:slug*",
+      "destination": "/developer/how-to/build-a-multi-tenant-saas-platform"
+    },
+    {
+      "source": "/api-reference/storefront",
+      "destination": "/api-reference/store-api/introduction"
+    },
+    {
+      "source": "/api-reference/storefront/:slug*",
+      "destination": "/api-reference/store-api/introduction"
+    },
+    {
+      "source": "/api-reference/platform",
+      "destination": "/api-reference/admin-api/introduction"
+    },
+    {
+      "source": "/api-reference/platform/:slug*",
+      "destination": "/api-reference/admin-api/introduction"
+    },
+    {
+      "source": "/api-reference/v2/pagination",
+      "destination": "/api-reference/v2/introduction"
+    },
+    {
+      "source": "/api-reference/v2/filtering-and-sorting",
+      "destination": "/api-reference/v2/introduction"
+    },
+    {
+      "source": "/api-reference/v2/fetching-multiple-resources",
+      "destination": "/api-reference/v2/introduction"
+    },
+    {
+      "source": "/api-reference/tutorials/:slug*",
+      "destination": "/api-reference/v2/introduction"
+    },
     {
       "source": "/v6/:slug*",
       "destination": "/:slug*"
@@ -193,15 +231,15 @@
     },
     {
       "source": "/developer/multi-store/quickstart",
-      "destination": "/developer/multi-tenant/quickstart"
+      "destination": "/developer/how-to/build-a-multi-tenant-saas-platform"
     },
     {
       "source": "/developer/multi-store/setup",
-      "destination": "/developer/multi-tenant/quickstart"
+      "destination": "/developer/how-to/build-a-multi-tenant-saas-platform"
     },
     {
       "source": "/developer/multi-tenant/installation",
-      "destination": "/developer/multi-tenant/quickstart"
+      "destination": "/developer/how-to/build-a-multi-tenant-saas-platform"
     },
     {
       "source": "/developer/storefront/rails/blocks",
@@ -294,6 +332,14 @@
     {
       "source": "/developer/tutorial/extending-models",
       "destination": "/v5/developer/tutorial/extending-models"
+    },
+    {
+      "source": "/developer/customization/quickstart",
+      "destination": "/developer/customization/overview"
+    },
+    {
+      "source": "/developer/customization/extend-without-ruby",
+      "destination": "/developer/customization/overview"
     },
     {
       "source": "/developer/customization/authentication",
@@ -489,31 +535,31 @@
     },
     {
       "source": "/use-case/multi-tenant/franchises-and-reseller-networks",
-      "destination": "/developer/multi-tenant/quickstart"
+      "destination": "/developer/how-to/build-a-multi-tenant-saas-platform"
     },
     {
       "source": "/use-case/multi-tenant/multi-brand-enterprise-model",
-      "destination": "/developer/multi-tenant/quickstart"
+      "destination": "/developer/how-to/build-a-multi-tenant-saas-platform"
     },
     {
       "source": "/use-case/multi-tenant/multi-tenant-capabilities",
-      "destination": "/developer/multi-tenant/quickstart"
+      "destination": "/developer/how-to/build-a-multi-tenant-saas-platform"
     },
     {
       "source": "/use-case/multi-tenant/multi-tenant-model",
-      "destination": "/developer/multi-tenant/quickstart"
+      "destination": "/developer/how-to/build-a-multi-tenant-saas-platform"
     },
     {
       "source": "/use-case/multi-tenant/super-admin-capabilities",
-      "destination": "/developer/multi-tenant/quickstart"
+      "destination": "/developer/how-to/build-a-multi-tenant-saas-platform"
     },
     {
       "source": "/use-case/multi-tenant/tenant-capabilities",
-      "destination": "/developer/multi-tenant/quickstart"
+      "destination": "/developer/how-to/build-a-multi-tenant-saas-platform"
     },
     {
       "source": "/use-case/multi-tenant/white-label-saas",
-      "destination": "/developer/multi-tenant/quickstart"
+      "destination": "/developer/how-to/build-a-multi-tenant-saas-platform"
     },
     {
       "source": "/use-case/overview",
@@ -1058,6 +1104,578 @@
     {
       "source": "/developer/cli/quickstart",
       "destination": "/developer/cli/installation"
+    },
+    {
+      "source": "/api-reference/admin-api/companies/add-a-member-by-email",
+      "destination": "/api-reference/admin-api/companies/add-a-member"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/list-roles",
+      "destination": "/api-reference/admin-api/staff/list-roles"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/delete-an-api-key",
+      "destination": "/api-reference/admin-api/api-keys/delete-an-api-key"
+    },
+    {
+      "source": "/api-reference/store-api/cart/list-active-carts",
+      "destination": "/api-reference/store-api/carts/list-active-carts"
+    },
+    {
+      "source": "/api-reference/admin-api/orders/create-a-payment",
+      "destination": "/api-reference/admin-api/payments/create-a-payment"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/get-the-current-store",
+      "destination": "/api-reference/admin-api/settings/get-the-current-store"
+    },
+    {
+      "source": "/api-reference/admin-api/product-catalog/list-option-types",
+      "destination": "/api-reference/admin-api/option-types/list-option-types"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/create-an-api-key",
+      "destination": "/api-reference/admin-api/api-keys/create-an-api-key"
+    },
+    {
+      "source": "/api-reference/store-api/customer/list-orders",
+      "destination": "/api-reference/store-api/customers/list-orders"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/create-an-allowed-origin",
+      "destination": "/api-reference/admin-api/allowed-origins/create-an-allowed-origin"
+    },
+    {
+      "source": "/api-reference/admin-api/pricing/list-markets",
+      "destination": "/api-reference/admin-api/markets/list-markets"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/create-a-stock-location",
+      "destination": "/api-reference/admin-api/stock-locations/create-a-stock-location"
+    },
+    {
+      "source": "/api-reference/admin-api/product-catalog/get-a-variant",
+      "destination": "/api-reference/admin-api/variants/get-a-variant"
+    },
+    {
+      "source": "/api-reference/admin-api/product-catalog/get-a-product",
+      "destination": "/api-reference/admin-api/products/get-a-product"
+    },
+    {
+      "source": "/api-reference/admin-api/product-catalog/delete-a-variant",
+      "destination": "/api-reference/admin-api/variants/delete-a-variant"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/update-an-allowed-origin",
+      "destination": "/api-reference/admin-api/allowed-origins/update-an-allowed-origin"
+    },
+    {
+      "source": "/api-reference/admin-api/product-catalog/list-product-variants",
+      "destination": "/api-reference/admin-api/variants/list-product-variants"
+    },
+    {
+      "source": "/api-reference/admin-api/orders/list-refunds",
+      "destination": "/api-reference/admin-api/refunds/list-refunds"
+    },
+    {
+      "source": "/api-reference/admin-api/customers/list-customer-groups",
+      "destination": "/api-reference/admin-api/customer-groups/list-customer-groups"
+    },
+    {
+      "source": "/api-reference/admin-api/orders/update-a-shipment",
+      "destination": "/api-reference/admin-api/fulfillments/update-a-shipment"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/create-an-invitation",
+      "destination": "/api-reference/admin-api/staff/create-an-invitation"
+    },
+    {
+      "source": "/api-reference/store-api/internationalization/list-countries",
+      "destination": "/api-reference/store-api/markets/list-countries"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/list-allowed-origins",
+      "destination": "/api-reference/admin-api/allowed-origins/list-allowed-origins"
+    },
+    {
+      "source": "/api-reference/store-api/internationalization/list-supported-currencies",
+      "destination": "/api-reference/store-api/markets/list-supported-currencies"
+    },
+    {
+      "source": "/api-reference/admin-api/product-catalog/create-an-option-type",
+      "destination": "/api-reference/admin-api/option-types/create-an-option-type"
+    },
+    {
+      "source": "/api-reference/admin-api/product-catalog/create-a-product",
+      "destination": "/api-reference/admin-api/products/create-a-product"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/update-a-stock-location",
+      "destination": "/api-reference/admin-api/stock-locations/update-a-stock-location"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/list-payment-methods",
+      "destination": "/api-reference/admin-api/payment-methods/list-payment-methods"
+    },
+    {
+      "source": "/api-reference/admin-api/categories/add-a-product-to-a-category",
+      "destination": "/api-reference/admin-api/categories/add-products-to-a-category"
+    },
+    {
+      "source": "/api-reference/admin-api/customers/delete-a-customer-group",
+      "destination": "/api-reference/admin-api/customer-groups/delete-a-customer-group"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/delete-an-allowed-origin",
+      "destination": "/api-reference/admin-api/allowed-origins/delete-an-allowed-origin"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/remove-a-staff-member-from-this-store",
+      "destination": "/api-reference/admin-api/staff/remove-a-staff-member-from-this-store"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/show-a-staff-member",
+      "destination": "/api-reference/admin-api/staff/show-a-staff-member"
+    },
+    {
+      "source": "/api-reference/admin-api/customers/get-a-customer-group",
+      "destination": "/api-reference/admin-api/customer-groups/get-a-customer-group"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/delete-a-stock-location",
+      "destination": "/api-reference/admin-api/stock-locations/delete-a-stock-location"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/revoke-an-invitation",
+      "destination": "/api-reference/admin-api/staff/revoke-an-invitation"
+    },
+    {
+      "source": "/api-reference/store-api/customer/get-an-order",
+      "destination": "/api-reference/store-api/customers/get-an-order"
+    },
+    {
+      "source": "/api-reference/admin-api/orders/show-a-shipment",
+      "destination": "/api-reference/admin-api/fulfillments/show-a-shipment"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/show-an-api-key",
+      "destination": "/api-reference/admin-api/api-keys/show-an-api-key"
+    },
+    {
+      "source": "/api-reference/admin-api/orders/capture-a-payment",
+      "destination": "/api-reference/admin-api/payments/capture-a-payment"
+    },
+    {
+      "source": "/api-reference/admin-api/product-catalog/bulk-update-product-status",
+      "destination": "/api-reference/admin-api/products/bulk-update-product-status"
+    },
+    {
+      "source": "/api-reference/admin-api/customers/create-a-customer-group",
+      "destination": "/api-reference/admin-api/customer-groups/create-a-customer-group"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/get-an-allowed-origin",
+      "destination": "/api-reference/admin-api/allowed-origins/get-an-allowed-origin"
+    },
+    {
+      "source": "/api-reference/store-api/internationalization/list-supported-locales",
+      "destination": "/api-reference/store-api/markets/list-supported-locales"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/list-staff",
+      "destination": "/api-reference/admin-api/staff/list-staff"
+    },
+    {
+      "source": "/api-reference/admin-api/orders/cancel-a-fulfillment",
+      "destination": "/api-reference/admin-api/fulfillments/cancel-a-fulfillment"
+    },
+    {
+      "source": "/api-reference/admin-api/orders/list-payments",
+      "destination": "/api-reference/admin-api/payments/list-payments"
+    },
+    {
+      "source": "/developer/getting-started/installation",
+      "destination": "/developer/getting-started/quickstart"
+    },
+    {
+      "source": "/user/vendors/invite-vendor",
+      "destination": "/user/sellers/onboarding"
+    },
+    {
+      "source": "/docs/developer/core-concepts/taxes",
+      "destination": "/developer/core-concepts/taxes"
+    },
+    {
+      "source": "/use-case/multi-store/model",
+      "destination": "/developer/core-concepts/stores"
+    },
+    {
+      "source": "/api-reference/store-api/digitals/download-a-digital-product",
+      "destination": "/api-reference/store-api/digital-links/download-a-digital-product"
+    },
+    {
+      "source": "/developer/customization/extensions",
+      "destination": "/developer/contributing/creating-an-extension"
+    },
+    {
+      "source": "/developer/localization",
+      "destination": "/developer/core-concepts/translations"
+    },
+    {
+      "source": "/developer/testing",
+      "destination": "/developer/tutorial/testing"
+    },
+    {
+      "source": "/use-case/b2b/b2b-buyer-experience",
+      "destination": "/user/how-to/selling-to-businesses"
+    },
+    {
+      "source": "/v5/api-reference/admin-api/authentication",
+      "destination": "/api-reference/admin-api/authentication"
+    },
+    {
+      "source": "/v5/api-reference/admin-api/introduction",
+      "destination": "/api-reference/admin-api/introduction"
+    },
+    {
+      "source": "/docs",
+      "destination": "/"
+    },
+    {
+      "source": "/docs/developer/customization/metadata",
+      "destination": "/developer/customization/metadata"
+    },
+    {
+      "source": "/developer/core-concepts/line-items",
+      "destination": "/developer/core-concepts/orders"
+    },
+    {
+      "source": "/developer/core-concepts/returns",
+      "destination": "/user/orders/returns"
+    },
+    {
+      "source": "/developer/core-concepts/store-credits",
+      "destination": "/user/loyalty/store-credits"
+    },
+    {
+      "source": "/developer/core-concepts/taxonomies",
+      "destination": "/user/products/categories"
+    },
+    {
+      "source": "/developer/customization/email-template-variables",
+      "destination": "/developer/customization/email-variables"
+    },
+    {
+      "source": "/developer/deployment/environment-variables",
+      "destination": "/developer/deployment/environment_variables"
+    },
+    {
+      "source": "/developer/getting-started/requirements",
+      "destination": "/developer/getting-started/quickstart"
+    },
+    {
+      "source": "/docs/integrations/integrations",
+      "destination": "/integrations/integrations"
+    },
+    {
+      "source": "/use-case/multi-store/capabilities",
+      "destination": "/developer/core-concepts/stores"
+    },
+    {
+      "source": "/user_guide/reports",
+      "destination": "/user/reports/reports"
+    },
+    {
+      "source": "/5-5/developer/core-concepts/products",
+      "destination": "/developer/core-concepts/products"
+    },
+    {
+      "source": "/5.5/developer/core-concepts/products",
+      "destination": "/developer/core-concepts/products"
+    },
+    {
+      "source": "/api-reference/authentication",
+      "destination": "/api-reference/store-api/authentication"
+    },
+    {
+      "source": "/api-reference/pagination",
+      "destination": "/api-reference/store-api/querying"
+    },
+    {
+      "source": "/api-reference/store-api/stores",
+      "destination": "/developer/core-concepts/stores"
+    },
+    {
+      "source": "/api-reference/storefront-api",
+      "destination": "/api-reference/store-api/introduction"
+    },
+    {
+      "source": "/api-reference/v2/authentication",
+      "destination": "/api-reference/store-api/authentication"
+    },
+    {
+      "source": "/api-reference/v2/overview",
+      "destination": "/api-reference/v2/introduction"
+    },
+    {
+      "source": "/developer/api-reference/admin-api/error-responses",
+      "destination": "/api-reference/admin-api/errors"
+    },
+    {
+      "source": "/developer/api-reference/store-api/product-catalog/list-products",
+      "destination": "/api-reference/store-api/product-catalog/list-products"
+    },
+    {
+      "source": "/developer/api/querying",
+      "destination": "/api-reference/store-api/querying"
+    },
+    {
+      "source": "/developer/core-concepts/authentication",
+      "destination": "/api-reference/store-api/authentication"
+    },
+    {
+      "source": "/developer/core-concepts/services-workflows",
+      "destination": "/developer/customization/workflows"
+    },
+    {
+      "source": "/developer/customization/returns",
+      "destination": "/user/orders/returns"
+    },
+    {
+      "source": "/developer/customization/services-workflows",
+      "destination": "/developer/customization/workflows"
+    },
+    {
+      "source": "/developer/extensions/creating-a-spree-extension",
+      "destination": "/developer/contributing/creating-an-extension"
+    },
+    {
+      "source": "/developer/migrations/migrating-from-storefront-api-v2",
+      "destination": "/api-reference/store-api/migrating-from-storefront-api-v2"
+    },
+    {
+      "source": "/developer/upgrades/migrating-from-storefront-api-v2",
+      "destination": "/api-reference/store-api/migrating-from-storefront-api-v2"
+    },
+    {
+      "source": "/developer/upgrades/storefront-api-v2-migration",
+      "destination": "/api-reference/store-api/migrating-from-storefront-api-v2"
+    },
+    {
+      "source": "/developer/upgrades/upgrade-to-spree-6",
+      "destination": "/developer/upgrades/5.6-to-6.0"
+    },
+    {
+      "source": "/developer/upgrading/removed-ruby-apis",
+      "destination": "/developer/upgrades/removed-apis"
+    },
+    {
+      "source": "/docs/user/dashboard/overview",
+      "destination": "/developer/dashboard/overview"
+    },
+    {
+      "source": "/docs/user/orders/orders",
+      "destination": "/user/orders/orders"
+    },
+    {
+      "source": "/docs/user/products/adding-products",
+      "destination": "/user/products/adding-products"
+    },
+    {
+      "source": "/docs/user/products/media",
+      "destination": "/user/products/media"
+    },
+    {
+      "source": "/docs/user/products/products",
+      "destination": "/user/products/products"
+    },
+    {
+      "source": "/docs/user/products/variants",
+      "destination": "/user/products/variants"
+    },
+    {
+      "source": "/docs/user/what-is-spree-commerce",
+      "destination": "/user/what-is-spree-commerce"
+    },
+    {
+      "source": "/user/products/taxonomies",
+      "destination": "/user/products/categories"
+    },
+    {
+      "source": "/user/returns/exchanges-and-claims",
+      "destination": "/user/orders/exchanges"
+    },
+    {
+      "source": "/v5.5/developer/core-concepts/products",
+      "destination": "/developer/core-concepts/products"
+    },
+    {
+      "source": "/v5/api-reference/configuration",
+      "destination": "/developer/customization/configuration"
+    },
+    {
+      "source": "/v5/api-reference/store-api/introduction",
+      "destination": "/api-reference/store-api/introduction"
+    },
+    {
+      "source": "/v5/api-reference/store-api/localization",
+      "destination": "/api-reference/store-api/localization"
+    },
+    {
+      "source": "/v5/developer/admin/dashboard",
+      "destination": "/developer/dashboard/overview"
+    },
+    {
+      "source": "/v5/developer/admin/overview",
+      "destination": "/developer/dashboard/overview"
+    },
+    {
+      "source": "/v5/developer/getting-started/create-spree-app",
+      "destination": "/developer/create-spree-app/quickstart"
+    },
+    {
+      "source": "/v5/developer/orders",
+      "destination": "/developer/core-concepts/orders"
+    },
+    {
+      "source": "/v5/developer/payments",
+      "destination": "/developer/core-concepts/payments"
+    },
+    {
+      "source": "/v5/developer/search/search-filtering",
+      "destination": "/developer/core-concepts/search-filtering"
+    },
+    {
+      "source": "/v5/user/products/inventory",
+      "destination": "/developer/core-concepts/inventory"
+    },
+    {
+      "source": "/v5/user/settings/webhooks",
+      "destination": "/user/settings/webhooks"
+    },
+    {
+      "source": "/developer/core-concepts/payment-methods",
+      "destination": "/developer/core-concepts/payments"
+    },
+    {
+      "source": "/developer/dashboard/seller-panel",
+      "destination": "/user/sellers/seller-panel"
+    },
+    {
+      "source": "/developer/payments",
+      "destination": "/developer/core-concepts/payments"
+    },
+    {
+      "source": "/developer/products",
+      "destination": "/developer/core-concepts/products"
+    },
+    {
+      "source": "/docs/use-case/overview",
+      "destination": "/"
+    },
+    {
+      "source": "/quickstart",
+      "destination": "/developer/getting-started/quickstart"
+    },
+    {
+      "source": "/api-reference/admin-api/collections/remove-a-product-from-a-collection",
+      "destination": "/api-reference/admin-api/collections/remove-products-from-a-collection"
+    },
+    {
+      "source": "/api-reference/admin-api/collections/add-a-product-to-a-collection",
+      "destination": "/api-reference/admin-api/collections/add-products-to-a-collection"
+    },
+    {
+      "source": "/api-reference/admin-api/orders/resume-a-canceled-order",
+      "destination": "/api-reference/admin-api/introduction"
+    },
+    {
+      "source": "/api-reference/admin-api/settings/list-store-credit-categories",
+      "destination": "/api-reference/admin-api/introduction"
+    },
+    {
+      "source": "/developer/core-concepts/zones",
+      "destination": "/developer/core-concepts/delivery-setup"
+    },
+    {
+      "source": "/developer/recorded-webinars",
+      "destination": "/integrations/integrations"
+    },
+    {
+      "source": "/developer/storefront/rails",
+      "destination": "/developer/storefront"
+    },
+    {
+      "source": "/integrations/marketing/google-merchant-center",
+      "destination": "/integrations/integrations"
+    },
+    {
+      "source": "/user/storefront/create-page",
+      "destination": "/developer/storefront"
+    },
+    {
+      "source": "/user/storefront/theme-editor",
+      "destination": "/developer/storefront"
+    },
+    {
+      "source": "/developer/customization/v4/deface",
+      "destination": "/developer/customization/decorators"
+    },
+    {
+      "source": "/user/settings/domains",
+      "destination": "/user/settings/store-details"
+    },
+    {
+      "source": "/api-reference/oauth.yml",
+      "destination": "/api-reference/admin-api/introduction"
+    },
+    {
+      "source": "/developer/customization/admin-dashboard-helper-methods",
+      "destination": "/developer/customization/decorators"
+    },
+    {
+      "source": "/developer/customization/deface-overrides",
+      "destination": "/developer/customization/decorators"
+    },
+    {
+      "source": "/developer/upgrades/upgrade-to-spree-5",
+      "destination": "/developer/upgrades/5.6-to-6.0"
+    },
+    {
+      "source": "/developer/upgrading/upgrading-to-spree-5-0",
+      "destination": "/developer/upgrades/5.6-to-6.0"
+    },
+    {
+      "source": "/developer/upgrading/upgrading-to-spree-5-5",
+      "destination": "/developer/upgrades/5.6-to-6.0"
+    },
+    {
+      "source": "/release-notes/5-5",
+      "destination": "/developer/upgrades/5.6-to-6.0"
+    },
+    {
+      "source": "/user/storefront/delete-theme",
+      "destination": "/developer/storefront"
+    },
+    {
+      "source": "/user/storefront/storefront-settings",
+      "destination": "/developer/storefront"
+    },
+    {
+      "source": "/v5/developer/customization/deface",
+      "destination": "/developer/customization/decorators"
+    },
+    {
+      "source": "/developer/core-concepts/shipping",
+      "destination": "/developer/core-concepts/delivery-setup"
+    },
+    {
+      "source": "/docs/developer/core-concepts/shipments",
+      "destination": "/developer/core-concepts/delivery-setup"
+    },
+    {
+      "source": "/user/storefront/delete-page",
+      "destination": "/developer/storefront"
     }
   ],
   "markdown": {
@@ -1065,7 +1683,7 @@
       "Spree 6 (v6.x) is the current version. Pages with /v5/ in their URL document Spree 5: follow them in a project that runs Spree 5, or to see what an upgrade changes.",
       "Spree 6 differs greatly from Spree 4 and 5: it is fully headless, and older code and tutorials mostly do not apply. Before relying on what you remember about Spree, read https://spreecommerce.org/docs/developer/upgrades/spree-6-vs-older-versions.md",
       "The current REST APIs are the Store API (store.yaml), the Admin API (admin.yaml) and the Seller API (seller.yaml), all under /api/v3.",
-      "The specs named legacy-v2-*, the Storefront API and Platform API pages and their tutorials document the older API v2, which Spree 5 and earlier serve. Read them to maintain or migrate an API v2 client, and build new work on the current APIs."
+      "API v2 (the Storefront API and Platform API under /api/v2), which Spree 5 and earlier serve, is archived: its specs are linked from https://spreecommerce.org/docs/api-reference/v2/introduction.md for maintaining or migrating an existing client. Build new work on the Store, Admin and Seller APIs."
     ]
   },
   "contextual": {
@@ -1187,7 +1805,8 @@
                       "developer/mcp/quick-start",
                       "developer/mcp/tools",
                       "developer/mcp/permissions",
-                      "developer/mcp/custom-tools"
+                      "developer/mcp/custom-tools",
+                      "developer/mcp/store"
                     ],
                     "icon": "plug"
                   },
@@ -1311,7 +1930,8 @@
                           "developer/storefront/nextjs/environment-variables",
                           "developer/storefront/nextjs/deployment"
                         ]
-                      }
+                      },
+                      "developer/storefront/product-feeds"
                     ],
                     "icon": "store"
                   },
@@ -1357,6 +1977,7 @@
                         "group": "Tax",
                         "pages": [
                           "integrations/tax/avalara",
+                          "integrations/tax/stripe-tax",
                           "developer/how-to/custom-tax-provider"
                         ]
                       },
@@ -1381,15 +2002,7 @@
                         ]
                       },
                       {
-                        "group": "Marketing & Analytics",
-                        "pages": [
-                          "integrations/analytics/google-analytics",
-                          "integrations/analytics/google-tag-manager",
-                          "integrations/marketing/klaviyo"
-                        ]
-                      },
-                      {
-                        "group": "Emails",
+                        "group": "Transactional Email",
                         "pages": [
                           "developer/providers/emails",
                           "integrations/email/resend",
@@ -1398,6 +2011,19 @@
                           "integrations/email/mailgun",
                           "integrations/email/amazon-ses"
                         ]
+                      },
+                      {
+                        "group": "Marketing Automation",
+                        "pages": [
+                          "integrations/marketing/klaviyo"
+                        ]
+                      },
+                      {
+                        "group": "Analytics",
+                        "pages": [
+                          "integrations/analytics/google-analytics",
+                          "integrations/analytics/google-tag-manager"
+                        ]
                       }
                     ],
                     "icon": "plug"
@@ -1405,20 +2031,21 @@
                   {
                     "group": "Extending the Backend",
                     "pages": [
-                      "developer/customization/quickstart",
-                      "developer/customization/extend-without-ruby",
+                      "developer/customization/overview",
                       "developer/customization/configuration",
+                      "developer/customization/subscribers",
                       "developer/customization/workflows",
+                      "developer/customization/models",
                       "developer/customization/validations",
                       "developer/customization/checkout",
-                      "developer/customization/dependencies",
                       "developer/customization/api",
                       "developer/customization/model-preferences",
                       "developer/customization/metadata",
                       "developer/customization/permissions",
-                      "developer/customization/decorators",
                       "developer/customization/emails",
-                      "developer/customization/email-variables"
+                      "developer/customization/email-variables",
+                      "developer/customization/dependencies",
+                      "developer/customization/decorators"
                     ],
                     "icon": "code"
                   },
@@ -1427,16 +2054,10 @@
                     "pages": [
                       "developer/how-to/build-a-marketplace",
                       "developer/how-to/build-a-b2b-store",
+                      "developer/how-to/build-a-multi-tenant-saas-platform",
                       "developer/how-to/sell-digital-products",
                       "developer/how-to/custom-digital-asset-provider",
-                      {
-                        "group": "Multi-Tenant Platform",
-                        "pages": [
-                          "developer/multi-tenant/quickstart",
-                          "developer/multi-tenant/core-concepts",
-                          "developer/multi-tenant/configuration"
-                        ]
-                      },
+                      "developer/how-to/custom-checkout-requirement",
                       "developer/how-to/custom-promotion",
                       "developer/how-to/extend-reporting",
                       "developer/how-to/custom-document-numbers",
@@ -1480,6 +2101,7 @@
                           "developer/upgrades/spree-6-vs-older-versions",
                           "developer/upgrades/6.0-to-6.1",
                           "developer/upgrades/5.6-to-6.0",
+                          "developer/upgrades/5.6-to-6.0-marketplace",
                           "developer/upgrades/removed-apis",
                           "v5/developer/upgrades/5.5-to-5.6",
                           "v5/developer/upgrades/5.4-to-5.5",
@@ -1593,14 +2215,51 @@
                 ]
               },
               {
-                "item": "Webhooks",
-                "icon": "webhook",
-                "description": "Event payloads and delivery reference",
+                "item": "Platform API",
+                "icon": "network",
+                "description": "Enterprise: let merchants create stores on a multi-tenant SaaS",
                 "groups": [
                   {
-                    "group": "Webhooks",
+                    "group": "API basics",
                     "pages": [
-                      "api-reference/webhooks-events"
+                      "api-reference/platform-api/introduction"
+                    ]
+                  },
+                  {
+                    "group": "Endpoints",
+                    "openapi": {
+                      "source": "api-reference/platform.yaml",
+                      "directory": "api-reference/platform-api"
+                    }
+                  }
+                ]
+              },
+              {
+                "item": "Webhooks",
+                "icon": "webhook",
+                "description": "Receive, verify and type webhook events",
+                "groups": [
+                  {
+                    "group": "Receiving webhooks",
+                    "pages": [
+                      "api-reference/webhooks/endpoints",
+                      "api-reference/webhooks/verify-signatures",
+                      "api-reference/webhooks/typescript",
+                      "api-reference/webhooks/handling-events",
+                      "api-reference/webhooks/deliveries"
+                    ]
+                  },
+                  {
+                    "group": "Events",
+                    "pages": [
+                      "api-reference/webhooks/overview",
+                      "api-reference/webhooks/orders",
+                      "api-reference/webhooks/payments",
+                      "api-reference/webhooks/fulfillment-returns",
+                      "api-reference/webhooks/catalog",
+                      "api-reference/webhooks/inventory",
+                      "api-reference/webhooks/customers",
+                      "api-reference/webhooks/store"
                     ]
                   }
                 ]
@@ -1675,6 +2334,7 @@
                       "user/orders/orders",
                       "user/orders/processing-orders",
                       "user/orders/draft-orders",
+                      "user/orders/carts",
                       "user/orders/returns",
                       "user/orders/exchanges",
                       "user/orders/claims",
@@ -1765,6 +2425,7 @@
                           "user/settings/markets",
                           "user/settings/business-entities",
                           "user/settings/payments",
+                          "user/settings/product-feeds",
                           "user/settings/taxes",
                           "user/settings/tax-categories",
                           "user/settings/tax-rates"
@@ -2041,7 +2702,8 @@
                       {
                         "group": "Tax",
                         "pages": [
-                          "integrations/tax/avalara"
+                          "integrations/tax/avalara",
+                          "integrations/tax/stripe-tax"
                         ]
                       },
                       {
@@ -2142,6 +2804,7 @@
                         "pages": [
                           "developer/upgrades/quickstart",
                           "developer/upgrades/5.6-to-6.0",
+                          "developer/upgrades/5.6-to-6.0-marketplace",
                           "v5/developer/upgrades/5.5-to-5.6",
                           "v5/developer/upgrades/5.4-to-5.5",
                           "v5/developer/upgrades/5.3-to-5.4",
@@ -2262,12 +2925,29 @@
               {
                 "item": "Webhooks",
                 "icon": "webhook",
-                "description": "Event payloads and delivery reference",
+                "description": "Receive, verify and type webhook events",
                 "groups": [
                   {
-                    "group": "Webhooks",
+                    "group": "Receiving webhooks",
                     "pages": [
-                      "api-reference/webhooks-events"
+                      "api-reference/webhooks/endpoints",
+                      "api-reference/webhooks/verify-signatures",
+                      "api-reference/webhooks/typescript",
+                      "api-reference/webhooks/handling-events",
+                      "api-reference/webhooks/deliveries"
+                    ]
+                  },
+                  {
+                    "group": "Events",
+                    "pages": [
+                      "api-reference/webhooks/overview",
+                      "api-reference/webhooks/orders",
+                      "api-reference/webhooks/payments",
+                      "api-reference/webhooks/fulfillment-returns",
+                      "api-reference/webhooks/catalog",
+                      "api-reference/webhooks/inventory",
+                      "api-reference/webhooks/customers",
+                      "api-reference/webhooks/store"
                     ]
                   }
                 ]
@@ -2275,44 +2955,13 @@
               {
                 "item": "Legacy API v2",
                 "icon": "clock",
-                "description": "Previous-generation Storefront and Platform APIs",
+                "description": "Archived Storefront and Platform API v2 specs",
                 "groups": [
                   {
-                    "group": "API basics",
+                    "group": "Legacy API v2",
                     "pages": [
-                      "api-reference/v2/introduction",
-                      "api-reference/v2/pagination",
-                      "api-reference/v2/filtering-and-sorting",
-                      "api-reference/v2/fetching-multiple-resources"
+                      "api-reference/v2/introduction"
                     ]
-                  },
-                  {
-                    "group": "Tutorials",
-                    "pages": [
-                      "api-reference/tutorials/quick-checkout-with-stripe",
-                      "api-reference/tutorials/adyen-integration-guide-for-android",
-                      "api-reference/tutorials/adyen-integration-guide-for-ios"
-                    ]
-                  },
-                  {
-                    "group": "Storefront API",
-                    "pages": [
-                      "api-reference/storefront/authentication"
-                    ],
-                    "openapi": {
-                      "source": "api-reference/legacy-v2-storefront.yaml",
-                      "directory": "api-reference/storefront"
-                    }
-                  },
-                  {
-                    "group": "Platform API",
-                    "pages": [
-                      "api-reference/platform/authentication"
-                    ],
-                    "openapi": {
-                      "source": "api-reference/legacy-v2-platform.yaml",
-                      "directory": "api-reference/platform"
-                    }
                   }
                 ]
               }
@@ -2580,11 +3229,9 @@
             "description": "Multi-store/multi-tenant, and marketplace setups",
             "groups": [
               {
-                "group": "Multi-Tenant / Multi-Store",
+                "group": "Multi-Tenant SaaS",
                 "pages": [
-                  "developer/multi-tenant/quickstart",
-                  "developer/multi-tenant/core-concepts",
-                  "developer/multi-tenant/configuration"
+                  "developer/how-to/build-a-multi-tenant-saas-platform"
                 ]
               },
               {
@@ -2638,7 +3285,7 @@
                 "group": "Customization Reference",
                 "icon": "wrench",
                 "pages": [
-                  "developer/customization/quickstart",
+                  "developer/customization/overview",
                   "developer/customization/configuration",
                   "developer/customization/authentication",
                   "developer/customization/checkout",
@@ -3027,14 +3674,51 @@
             ]
           },
           {
-            "item": "Webhooks",
-            "icon": "webhook",
-            "description": "Event payloads and delivery reference",
+            "item": "Platform API",
+            "icon": "layer-group",
+            "description": "Enterprise: let merchants create stores on a multi-tenant SaaS",
             "groups": [
               {
-                "group": "Webhooks",
+                "group": "API basics",
                 "pages": [
-                  "api-reference/webhooks-events"
+                  "api-reference/platform-api/introduction"
+                ]
+              },
+              {
+                "group": "Endpoints",
+                "openapi": {
+                  "source": "api-reference/platform.yaml",
+                  "directory": "api-reference/platform-api"
+                }
+              }
+            ]
+          },
+          {
+            "item": "Webhooks",
+            "icon": "webhook",
+            "description": "Receive, verify and type webhook events",
+            "groups": [
+              {
+                "group": "Receiving webhooks",
+                "pages": [
+                  "api-reference/webhooks/endpoints",
+                  "api-reference/webhooks/verify-signatures",
+                  "api-reference/webhooks/typescript",
+                  "api-reference/webhooks/handling-events",
+                  "api-reference/webhooks/deliveries"
+                ]
+              },
+              {
+                "group": "Events",
+                "pages": [
+                  "api-reference/webhooks/overview",
+                  "api-reference/webhooks/orders",
+                  "api-reference/webhooks/payments",
+                  "api-reference/webhooks/fulfillment-returns",
+                  "api-reference/webhooks/catalog",
+                  "api-reference/webhooks/inventory",
+                  "api-reference/webhooks/customers",
+                  "api-reference/webhooks/store"
                 ]
               }
             ]
@@ -3042,44 +3726,13 @@
           {
             "item": "Legacy API v2",
             "icon": "clock",
-            "description": "Previous-generation Storefront and Platform APIs",
+            "description": "Archived Storefront and Platform API v2 specs",
             "groups": [
               {
-                "group": "API basics",
+                "group": "Legacy API v2",
                 "pages": [
-                  "api-reference/v2/introduction",
-                  "api-reference/v2/pagination",
-                  "api-reference/v2/filtering-and-sorting",
-                  "api-reference/v2/fetching-multiple-resources"
+                  "api-reference/v2/introduction"
                 ]
-              },
-              {
-                "group": "Tutorials",
-                "pages": [
-                  "api-reference/tutorials/quick-checkout-with-stripe",
-                  "api-reference/tutorials/adyen-integration-guide-for-android",
-                  "api-reference/tutorials/adyen-integration-guide-for-ios"
-                ]
-              },
-              {
-                "group": "Storefront API",
-                "pages": [
-                  "api-reference/storefront/authentication"
-                ],
-                "openapi": {
-                  "source": "api-reference/legacy-v2-storefront.yaml",
-                  "directory": "api-reference/storefront"
-                }
-              },
-              {
-                "group": "Platform API",
-                "pages": [
-                  "api-reference/platform/authentication"
-                ],
-                "openapi": {
-                  "source": "api-reference/legacy-v2-platform.yaml",
-                  "directory": "api-reference/platform"
-                }
               }
             ]
           }
@@ -3106,7 +3759,8 @@
           {
             "group": "Tax",
             "pages": [
-              "integrations/tax/avalara"
+              "integrations/tax/avalara",
+              "integrations/tax/stripe-tax"
             ]
           },
           {
@@ -3123,7 +3777,7 @@
             ]
           },
           {
-            "group": "Marketing",
+            "group": "Marketing Automation",
             "pages": [
               "integrations/marketing/klaviyo"
             ]
@@ -3323,9 +3977,7 @@
       ]
     },
     "openapi": [
-      "api-reference/store.yaml",
-      "api-reference/legacy-v2-storefront.yaml",
-      "api-reference/legacy-v2-platform.yaml"
+      "api-reference/store.yaml"
     ],
     "mdx": {
       "server": [

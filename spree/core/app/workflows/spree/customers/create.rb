@@ -73,6 +73,7 @@ module Spree
         end
 
         step :link_newsletter_subscriber
+        step :subscribe_to_newsletter
         run_hooks :after_create
         success(order ? customer.reload : customer)
       end
@@ -85,7 +86,7 @@ module Spree
       def adopt_existing_customer
         return unless order
 
-        existing_customer = Spree.customer_class.find_by(email: order.email)
+        existing_customer = store.customers.lookup_by_email(order.email)
         return unless existing_customer
 
         assign_order_to(existing_customer)
@@ -93,7 +94,7 @@ module Spree
       end
 
       def build_customer
-        @customer = Spree.customer_class.new(customer_attributes)
+        @customer = store.customers.new(customer_attributes)
         # Written in the same save as the account, so a refused field leaves no account behind.
         customer.storefront_custom_field_values = custom_fields unless custom_fields.nil?
       end
@@ -248,6 +249,17 @@ module Spree
       def link_newsletter_subscriber
         subscriber = Spree::NewsletterSubscriber.find_by(email: customer.email, store: store)
         Spree::Newsletter::LinkUser.new(subscriber: subscriber, user: customer).call
+      end
+
+      # The model subscribes a customer who opted in once their row commits,
+      # but only if that was its last save in the transaction. When a caller's
+      # transaction is still open (accepting a company invitation), a hook that
+      # saves the customer again would lose the subscription. Subscribing twice
+      # changes nothing.
+      def subscribe_to_newsletter
+        ActiveRecord.after_all_transactions_commit do
+          Spree::NewsletterSubscriber.subscribe(email: customer.email, customer: customer, store: store) if customer.accepts_email_marketing?
+        end
       end
     end
   end

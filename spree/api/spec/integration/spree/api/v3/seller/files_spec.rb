@@ -7,9 +7,7 @@ RSpec.describe 'Seller Files API', type: :request, swagger_doc: 'api-reference/s
 
   # The seeded role rather than the shared context's products-only one — this
   # is what a member of a seller's team actually holds on their own seller.
-  let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
-  end
+  let(:seller_role) { seller.default_user_role }
 
   path '/api/v3/seller/files' do
     post 'Upload a file' do

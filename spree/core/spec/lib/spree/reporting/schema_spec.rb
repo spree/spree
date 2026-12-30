@@ -40,8 +40,8 @@ RSpec.describe Spree::Reporting::Schema do
   end
 
   # Every kind needs its own label: a missing one would read as a humanized key.
-  it 'labels every failure kind and general failure kind' do
-    %i[failure_kind general_failure_kind].each do |name|
+  it 'labels every failure kind and failure category' do
+    %i[failure_kind failure_category].each do |name|
       dimension = schema[:dimensions].find { |d| d[:name] == name }
       dimension[:values].each do |value|
         expect(I18n.exists?("spree.reporting.values.#{name}.#{value[:name]}")).to be(true), "#{name}.#{value[:name]} has no label"
@@ -49,12 +49,12 @@ RSpec.describe Spree::Reporting::Schema do
     end
   end
 
-  it 'publishes the general failure kinds, labelled, on the payments family' do
-    general = schema[:dimensions].find { |d| d[:name] == :general_failure_kind }
+  it 'publishes the failure categories, labelled, on the payments family' do
+    general = schema[:dimensions].find { |d| d[:name] == :failure_category }
 
-    expect(general[:label]).to eq('Failure type')
+    expect(general[:label]).to eq('Failure category')
     expect(general[:compatible_metrics]).to include(:payments_failed)
-    expect(general[:values].pluck(:name)).to eq(Spree::PaymentResponse::GENERAL_FAILURE_KINDS.map(&:to_s))
+    expect(general[:values].pluck(:name)).to eq(Spree::PaymentResponse::FAILURE_CATEGORIES.map(&:to_s))
   end
 
   it 'describes the time range grammar and store meta' do

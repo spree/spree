@@ -104,8 +104,21 @@ Each store gets one protected `admin` role meaning *everything in this store*. I
 
 A role is deletable only when nothing depends on it: staff assignments and pending invitations have to be moved first, so nobody silently loses access.
 
+### Locked roles
+
+A role whose `mutable` flag is `false` is locked: the API refuses changes to its name, description and permissions, it can't be deleted, and the dashboard shows it read-only. Use it for roles the application does not want store staff editing. The flag is not writable through the API — set it in seeds or a console:
+
+```ruby server/db/seeds.rb
+Spree::Store.default.roles.find_or_create_by!(name: 'warehouse') do |role|
+  role.permissions = %w[read_orders write_fulfillments]
+  role.mutable = false
+end
+```
+
+A caller may only grant or remove permission keys they hold themselves, so a role editor can't hand out more access than they have.
+
 <Info>
-Roles are pure data. They're created through the dashboard, the Admin API, or seeds — there's no code-level role definition to keep in sync. For record-level rules beyond what keys express, see [Customize Permissions](/developer/customization/permissions).
+Roles are pure data. They're created through the dashboard, the Admin API, or seeds — there's no code-level role definition to keep in sync. Code is needed only to add permission keys for your own resources, or rules the keys can't express: see [Custom Permissions](/developer/customization/permissions).
 </Info>
 
 ## Creating Admin Users
@@ -247,9 +260,9 @@ The invitation system publishes [events](/developer/core-concepts/events) you ca
 
 A role holds flat permission keys from one catalog (`read_orders`, `write_products`, …) — the same vocabulary as secret API key scopes. Every Admin API request checks the staff member's keys on the current store against the endpoint's `read_<resource>` / `write_<resource>` key and returns `403` with `details.required_permission` when it is missing. Staff endpoints (`/admin_users`, `/invitations`, `/roles`) need `read_staff` / `write_staff`.
 
-Permissions apply to staff only. Customers never hold roles: the Store API authorizes them by ownership-scoped queries plus `Spree::Storefront::AccessPolicy`.
+Permissions apply to staff only. Customers never hold roles. In the Store API, products and categories are readable with any publishable key unless the channel requires customers to sign in. Carts, orders and other customer records open only to the customer who owns them, or to the holder of a guest order's token. Company records open to the company's members.
 
-See the [Customize Permissions guide](/developer/customization/permissions) for details on creating custom roles and registering your own permission keys.
+Create roles as shown in [Roles and permissions](#roles-and-permissions). To register permission keys for your own models, see [Custom Permissions](/developer/customization/permissions).
 
 ## Related Documentation
 
@@ -257,5 +270,5 @@ See the [Customize Permissions guide](/developer/customization/permissions) for 
 - [Custom API Authentication](/developer/how-to/custom-api-authentication) — implement a custom identity-provider strategy (the full guide)
 - [Admin API Authentication](/api-reference/admin-api/authentication) — keys, JWTs, scopes, and the refresh-cookie flow
 - [Customers](/developer/core-concepts/customers) — Customer accounts and authentication
-- [Permissions](/developer/customization/permissions) — Roles and authorization
+- [Custom Permissions](/developer/customization/permissions) — permission keys for your own resources, and custom rules
 - [Events](/developer/core-concepts/events) — Subscribe to invitation events

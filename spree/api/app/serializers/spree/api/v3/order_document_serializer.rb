@@ -4,6 +4,8 @@ module Spree
       # A document on the buyer's order: one staff made visible, or the
       # buyer's own upload.
       class OrderDocumentSerializer < BaseSerializer
+        include Spree::Api::V3::OrderFileDownload
+
         typelize label: :string,
                  uploaded_by_customer: :boolean,
                  download_url: [:string, nullable: true]
@@ -15,11 +17,7 @@ module Spree
         private_file_attributes :file
 
         attribute :download_url do |document|
-          next nil unless document.file.attached?
-
-          Spree::Core::Engine.routes.url_helpers.download_api_v3_store_order_document_path(
-            order_id: document.order.prefixed_id, id: document.prefixed_id
-          )
+          order_file_download_path(:document, document) if document.file.attached?
         end
       end
     end

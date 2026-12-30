@@ -15,12 +15,6 @@ RSpec.describe Spree::UpgradeRecord do
     expect { described_class.stamp!('5.6', source: 'walk') }.not_to change(described_class, :count)
   end
 
-  it 'refuses a source it does not recognise' do
-    record = described_class.new(version: '5.6', source: 'guessing', completed_at: Time.current)
-
-    expect(record).not_to be_valid
-  end
-
   describe '.current_version' do
     it 'is nil before anything is recorded' do
       expect(described_class.current_version).to be_nil

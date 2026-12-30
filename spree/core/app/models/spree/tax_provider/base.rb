@@ -131,7 +131,13 @@ module Spree
       # Recomputes tax for the given items and writes the TaxLine rows.
       # Replace-all set semantics per target item, and one row for every item
       # the provider formed a treatment for — zero-amount treatments included.
-      # Never called on a completed order; the order-level money freeze gates it.
+      # Rows carry the provider's +api_type+ as +provider_id+: once this
+      # returns, a recalculation deletes the rows every other provider had
+      # written before the call (they are still there while it runs), so a
+      # market that switches providers leaves no stale tax on its open carts.
+      # A completed order's money is frozen, so it is called there only for a
+      # newly added line, passed in +items+. Leave the order's other rows alone:
+      # credits point at them.
       #
       # @param owner [Spree::Cart, Spree::Order]
       # @param items [Array<Spree::LineItem, Spree::Fulfillment, Spree::Fee>, nil]

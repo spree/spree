@@ -16,6 +16,17 @@ module Spree
       # nothing else, and "how much do I have" took one lookup per row.
       DETAIL_FIELDS = %w[count_on_hand available_count stock_location_name options_text].freeze
 
+      # What a row carries for a resource whose substance is not a name or a
+      # quantity. A timeline entry is its kind, comment and details, and
+      # activities have no read of one record to fall back on; an order
+      # change is what it did and what it moved. Without these, an order's
+      # timeline came back as a list of ids.
+      RESOURCE_DETAIL_FIELDS = {
+        'activities' => %w[kind category body details created_at edited_at actor_type actor_id order_change_id],
+        'order_changes' => %w[actions previous_total new_total balance_delta created_at requested_at confirmed_at
+                              canceled_at return_id exchange_id claim_id]
+      }.freeze
+
       # Anything that looks like a credential is dropped before a record can
       # reach the model. The serializers are supposed to mask these already —
       # this is the second lock, because a serializer that gains a field later
@@ -156,7 +167,7 @@ module Spree
             title: title,
             subtitle: subtitle_for(attributes, title),
             status: attributes['status'],
-            details: attributes.slice(*DETAIL_FIELDS).compact.presence,
+            details: attributes.slice(*DETAIL_FIELDS, *RESOURCE_DETAIL_FIELDS.fetch(entry.key, [])).compact.presence,
             image_url: attributes['thumbnail_url'],
             path: dashboard_path_from(entry, attributes['id'])
           }.compact

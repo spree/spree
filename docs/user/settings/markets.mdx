@@ -37,6 +37,8 @@ Click **Add market**.
 - **Tax engine** - Which engine calculates tax for orders in this market. Leave this as it is unless another engine has been installed for your store.
 - **Prices include tax** - Turn this on when the prices you enter for this market already include tax, as is usual in Europe. Leave it off when tax is added at checkout, as is usual in North America. See below.
 - **Business entity** - The company that sells in this market, shown on its invoices. Leave it empty to use your default [business entity](/user/settings/business-entities).
+- **Return window** - How many days after ordering customers can ask for a return or an exchange. Starts at 30. Leave it blank for no limit. Your team can open a return at any time.
+- **Withdrawal period** - How many days after delivery customers can withdraw from the purchase. Starts at 14, the least EU law allows. Leave it blank if customers have no such right in this market.
 - **Default market** - Shoppers without a known country see this market. Only one can be default per store.
 
 Click **Create market** when you are done.
@@ -55,6 +57,17 @@ This switch is the difference between how European and North American stores usu
 Every customer of the market pays the price you entered, wherever they are. With the switch on, a customer in a country with a different rate pays the same price, with their own country's tax inside it.
 
 <Note>To charge customers in some countries a different price, put those countries in a market of their own and give it a [<u>price list</u>](/user/pricing/price-lists) with a market rule.</Note>
+
+### Return window and withdrawal period
+
+These are two separate settings:
+
+- The **return window** is your own policy. It counts from the day of the order, and decides whether a customer can ask for a return or an exchange.
+- The **withdrawal period** is a legal right, such as the 14 days EU customers have. It counts from the day of delivery, and sets the deadline your storefront can show on an order. It does not extend the return window.
+
+<Warning>Keep the return window longer than your delivery time plus the withdrawal period. Otherwise a customer who still has the right to withdraw cannot ask for the return themselves, and your team has to open it.</Warning>
+
+A change to either setting applies to orders already placed in the market, not only to new ones.
 
 ### What the built-in tax engine does not calculate
 

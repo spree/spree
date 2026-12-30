@@ -1,13 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Companies::TaxExemptionCertificatesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:company) { create(:company, store: store) }
-  let!(:resale) { create(:tax_exemption_reason, store: store, code: 'RESALE', name: 'Resale') }
-  let(:germany) { create(:country, iso: 'DE', name: 'Germany') }
+  let!(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
+  let!(:resale) { Spree::TaxExemptionReason.create!(store: store, code: 'RESALE', name: 'Resale') }
+  let(:germany) { Spree::Country.by_iso('DE') }
 
   before { request.headers.merge!(headers) }
   after { Spree.hooks.clear! }
@@ -22,9 +24,14 @@ RSpec.describe Spree::Api::V3::Admin::Companies::TaxExemptionCertificatesControl
 
   describe 'GET #index' do
     it 'lists the company certificates with whether each counts' do
-      create(:tax_exemption_certificate, :verified, company: company,
-                                                    certificate_number: 'DE-1', tax_exemption_reason: resale,
-                                                    country_code: germany&.iso)
+      Spree::TaxExemptionCertificate.create!(
+        status: 'verified',
+        verified_at: Time.current,
+        company: company,
+        certificate_number: 'DE-1',
+        tax_exemption_reason: resale,
+        country_code: germany&.iso
+      )
 
       get :index, params: { company_id: company.prefixed_id, expand: 'tax_exemption_reason' }, as: :json
 
@@ -43,7 +50,13 @@ RSpec.describe Spree::Api::V3::Admin::Companies::TaxExemptionCertificatesControl
     # The status alone cannot answer this — a verified certificate stops
     # counting once its date passes.
     it 'reports a lapsed certificate as inactive' do
-      create(:tax_exemption_certificate, :expired, company: company)
+      Spree::TaxExemptionCertificate.create!(
+        certificate_number: 'CERT-2',
+        tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale'),
+        status: 'verified',
+        expires_at: 1.day.ago,
+        company: company
+      )
 
       get :index, params: { company_id: company.prefixed_id }, as: :json
 
@@ -54,7 +67,10 @@ RSpec.describe Spree::Api::V3::Admin::Companies::TaxExemptionCertificatesControl
     end
 
     it '404s under another store company' do
-      get :index, params: { company_id: create(:company, store: create(:store)).prefixed_id }, as: :json
+      get :index, params: { company_id: Spree::Company.create!(
+        name: 'Acme Corp 2',
+        store: spree_stores(:other)
+      ).prefixed_id }, as: :json
 
       expect(response).to have_http_status(:not_found)
     end
@@ -92,7 +108,11 @@ RSpec.describe Spree::Api::V3::Admin::Companies::TaxExemptionCertificatesControl
       post :create, params: {
         company_id: company.prefixed_id,
         certificate_number: 'DE-RESALE-9',
-        tax_exemption_reason_id: create(:tax_exemption_reason, store: create(:store)).prefixed_id
+        tax_exemption_reason_id: Spree::TaxExemptionReason.create!(
+          name: 'Tax Exemption Reason 2',
+          code: 'REASON_2',
+          store: spree_stores(:other)
+        ).prefixed_id
       }, as: :json
 
       expect(response).to have_http_status(:not_found)
@@ -101,7 +121,7 @@ RSpec.describe Spree::Api::V3::Admin::Companies::TaxExemptionCertificatesControl
     # A division's purchases read exemption through the legal entity; the
     # division itself holds no certificates.
     it 'refuses a certificate on a division node' do
-      division = create(:company, store: store, kind: 'division', parent: company)
+      division = Spree::Company.create!(name: 'Acme Corp 3', store: store, kind: 'division', parent: company)
 
       post :create, params: {
         company_id: division.prefixed_id,
@@ -181,7 +201,13 @@ RSpec.describe Spree::Api::V3::Admin::Companies::TaxExemptionCertificatesControl
   end
 
   describe 'PATCH #verify' do
-    let!(:certificate) { create(:tax_exemption_certificate, company: company) }
+    let!(:certificate) do
+      Spree::TaxExemptionCertificate.create!(
+        certificate_number: 'CERT-3',
+        tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale'),
+        company: company
+      )
+    end
 
     it 'accepts the certificate and records who did' do
       patch :verify, params: { company_id: company.prefixed_id, id: certificate.prefixed_id }, as: :json
@@ -212,7 +238,13 @@ RSpec.describe Spree::Api::V3::Admin::Companies::TaxExemptionCertificatesControl
 
   describe 'PATCH #revoke' do
     it 'withdraws a verified certificate' do
-      certificate = create(:tax_exemption_certificate, :verified, company: company)
+      certificate = Spree::TaxExemptionCertificate.create!(
+        certificate_number: 'CERT-4',
+        tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale'),
+        status: 'verified',
+        verified_at: Time.current,
+        company: company
+      )
 
       patch :revoke, params: { company_id: company.prefixed_id, id: certificate.prefixed_id }, as: :json
 
@@ -223,7 +255,11 @@ RSpec.describe Spree::Api::V3::Admin::Companies::TaxExemptionCertificatesControl
 
   describe 'DELETE #destroy' do
     it 'removes one still awaiting a decision' do
-      certificate = create(:tax_exemption_certificate, company: company)
+      certificate = Spree::TaxExemptionCertificate.create!(
+        certificate_number: 'CERT-5',
+        tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale'),
+        company: company
+      )
 
       delete :destroy, params: { company_id: company.prefixed_id, id: certificate.prefixed_id }, as: :json
 
@@ -231,7 +267,13 @@ RSpec.describe Spree::Api::V3::Admin::Companies::TaxExemptionCertificatesControl
     end
 
     it 'refuses a verified one — revoke instead' do
-      certificate = create(:tax_exemption_certificate, :verified, company: company)
+      certificate = Spree::TaxExemptionCertificate.create!(
+        certificate_number: 'CERT-6',
+        tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale'),
+        status: 'verified',
+        verified_at: Time.current,
+        company: company
+      )
 
       delete :destroy, params: { company_id: company.prefixed_id, id: certificate.prefixed_id }, as: :json
 
@@ -242,7 +284,11 @@ RSpec.describe Spree::Api::V3::Admin::Companies::TaxExemptionCertificatesControl
 
   describe 'GET #download' do
     it 'streams the document rather than redirecting to storage' do
-      certificate = create(:tax_exemption_certificate, company: company)
+      certificate = Spree::TaxExemptionCertificate.create!(
+        certificate_number: 'CERT-7',
+        tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale'),
+        company: company
+      )
       certificate.document.attach(pdf_blob.signed_id)
 
       get :download, params: { company_id: company.prefixed_id, id: certificate.prefixed_id }
@@ -252,7 +298,11 @@ RSpec.describe Spree::Api::V3::Admin::Companies::TaxExemptionCertificatesControl
     end
 
     it 'reports a certificate with nothing attached' do
-      certificate = create(:tax_exemption_certificate, company: company)
+      certificate = Spree::TaxExemptionCertificate.create!(
+        certificate_number: 'CERT-8',
+        tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale'),
+        company: company
+      )
 
       get :download, params: { company_id: company.prefixed_id, id: certificate.prefixed_id }
 

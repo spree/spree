@@ -1,12 +1,13 @@
 require 'spec_helper'
 
 describe Spree::Promotion::Rules::FirstOrder, type: :model do
-  let(:store) { @default_store }
+  use_record_fixtures
+
   let(:rule) { described_class.new }
-  let(:user) { create(:user) }
+  let(:user) { spree_customers(:jane) }
 
   context 'without a user or email' do
-    let(:order) { create(:order, store: store, email: nil, customer: nil) }
+    let(:order) { spree_orders(:empty).tap { |order| order.update!(email: nil, customer: nil) } }
 
     it { expect(rule).not_to be_eligible(order) }
 
@@ -18,16 +19,16 @@ describe Spree::Promotion::Rules::FirstOrder, type: :model do
   end
 
   context 'for a cart while another of the customer\'s checkouts is being completed' do
-    let(:cart) { create(:cart, store: store, customer: user) }
+    let(:cart) { spree_carts(:empty).tap { |cart| cart.update!(customer: user) } }
 
     before do
-      create(:order, store: store, customer: user, cart: create(:cart, store: store), status: 'draft', completed_at: nil)
+      spree_orders(:empty).update!(customer: user, cart: spree_carts(:other_empty))
     end
 
     it { expect(rule).not_to be_eligible(cart) }
 
     it 'refuses a staff draft for the same customer too' do
-      order = create(:order, store: store, customer: user, status: 'draft')
+      order = spree_orders(:other_empty).tap { |order| order.update!(customer: user) }
       expect(rule).not_to be_eligible(order)
     end
 
@@ -39,7 +40,7 @@ describe Spree::Promotion::Rules::FirstOrder, type: :model do
 
   context 'first order' do
     context 'for a signed user' do
-      let(:order) { create(:order, store: store, customer: user) }
+      let(:order) { spree_orders(:empty).tap { |order| order.update!(customer: user) } }
 
       context 'with no completed orders' do
         specify do
@@ -53,7 +54,7 @@ describe Spree::Promotion::Rules::FirstOrder, type: :model do
       end
 
       context 'with completed orders' do
-        let(:order) { create(:completed_order_with_totals, store: store, customer: user) }
+        let(:order) { spree_orders(:placed).tap { |order| order.update!(customer: user) } }
 
         it 'is eligible when checked against first completed order' do
           expect(rule).to be_eligible(order)
@@ -61,7 +62,7 @@ describe Spree::Promotion::Rules::FirstOrder, type: :model do
 
         context 'with another order' do
           before do
-            create(:completed_order_with_totals, customer: user, store: store)
+            spree_orders(:other_placed).tap { |order| order.update!(customer: user) }
           end
 
           it { expect(rule).not_to be_eligible(order) }
@@ -78,14 +79,14 @@ describe Spree::Promotion::Rules::FirstOrder, type: :model do
     context 'for a guest user' do
       let(:email) { 'user@spreecommerce.org' }
 
-      let(:order) { create(:order, store: store, email: email, customer: nil) }
+      let(:order) { spree_orders(:empty).tap { |order| order.update!(email: email, customer: nil) } }
 
       context 'with no other orders' do
         it { expect(rule).to be_eligible(order) }
       end
 
       context 'with another order' do
-        before { create(:completed_order_with_totals, email: email, store: store, customer: nil) }
+        before { spree_orders(:placed).tap { |order| order.update!(email: email, customer: nil) } }
 
         it { expect(rule).not_to be_eligible(order) }
 

@@ -205,6 +205,10 @@ el:
           attributes:
             origin:
               must_be_origin_only: πρέπει να είναι μια προέλευση (σχήμα και host) χωρίς διαδρομή, ερώτημα ή τμήμα
+        spree/cart:
+          attributes:
+            company:
+              not_active: δεν έχει ενεργοποιηθεί ακόμη για αγορές
         spree/gift_card:
           attributes:
             base:
@@ -417,6 +421,9 @@ el:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (Συμπεριλαμβάνεται στην τιμή)"
     adjustments_deleted: Οι προσαρμογές διαγράφηκαν
+    agent_payments:
+      amount_exceeds_owed: Η πληρωμή υπερβαίνει το ποσό που οφείλεται ακόμη για αυτό το καλάθι.
+      purchase_not_payable: Οι πράκτορες τεχνητής νοημοσύνης δεν μπορούν να πληρώσουν για αυτό το καλάθι. Ο αγοραστής μπορεί να πληρώσει στο ταμείο του καταστήματος.
     all: Όλα
     amount: Ποσό
     api_key_mailer:
@@ -457,6 +464,11 @@ el:
     channels: Κανάλια πωλήσεων
     checkout: Πληρωμή
     checkout_requirements:
+      company_activation_required: Απαιτείται ενεργός εταιρικός λογαριασμός για παραγγελίες σε αυτό το κατάστημα
+      company_selection_required: Επιλέξτε για ποια εταιρεία είναι αυτή η παραγγελία
+      custom_field_invalid: Το πεδίο «%{label}» δεν είναι έγκυρο
+      custom_field_required: Το πεδίο «%{label}» είναι υποχρεωτικό
+      email_confirmation_required: Επιβεβαιώστε τη διεύθυνση email σας για να συνεχίσετε
       email_required: Απαιτείται διεύθυνση email
       line_items_required: Προσθέστε τουλάχιστον ένα είδος στο καλάθι σας
       payment_required: Προσθέστε μια μέθοδο πληρωμής
@@ -464,6 +476,24 @@ el:
     city: Χωριό / Πόλη
     color_code: Κωδικός χρώματος
     company: Εταιρία
+    company_invitation_accepted: Αυτή η πρόσκληση έχει ήδη γίνει αποδεκτή. Συνδεθείτε στον λογαριασμό σας για να συνεχίσετε.
+    company_invitation_account_exists: έχει ήδη λογαριασμό. Συνδεθείτε σε αυτόν ή επαναφέρετε τον κωδικό του για να αποδεχτείτε την πρόσκληση
+    company_invitation_expired: Αυτή η πρόσκληση έχει λήξει. Ζητήστε μια νέα.
+    company_invitation_revoked: Αυτή η πρόσκληση έχει ανακληθεί.
+    company_member_already_member: είναι ήδη μέλος αυτής της εταιρείας
+    company_member_last_manager: Αυτό το μέλος είναι το τελευταίο που μπορεί να διαχειρίζεται τα μέλη της εταιρείας. Δώστε πρώτα αυτόν τον ρόλο σε κάποιον άλλον.
+    company_member_not_permitted: Δεν μπορείτε πλέον να αλλάξετε αυτό το μέλος.
+    company_member_tree_changed: Η εταιρεία μετακινήθηκε κατά την αποθήκευση αυτής της αλλαγής. Δοκιμάστε ξανά.
+    company_registration:
+      already_registered: Έχετε ήδη καταχωρίσει μια εταιρεία σε αυτό το κατάστημα
+      disabled: Αυτό το κατάστημα δεν δέχεται εγγραφές εταιρειών
+      invalid_registration: Οι απαντήσεις εγγραφής μπορούν να έχουν έως %{count} πεδία με κείμενο έως %{length} χαρακτήρες, αριθμούς ή τιμές ναι/όχι
+    company_role_cannot_be_deleted: Αυτός ο ρόλος χρησιμοποιείται ακόμη από μέλη ή προσκλήσεις και δεν μπορεί να διαγραφεί
+    company_role_name_cannot_be_changed: δεν μπορεί να αλλάξει στους ρόλους Διαχειριστής και Αγοραστής που έχει κάθε εταιρεία
+    company_role_not_grantable: Δεν μπορείτε να δώσετε ρόλο με δικαιώματα που δεν έχετε
+    company_role_not_in_company: πρέπει να είναι ένας από τους ρόλους αυτής της εταιρείας
+    company_role_permissions_invalid: 'δεν είναι δικαιώματα εταιρείας: %{keys}'
+    company_tree_changed: Μια άλλη αλλαγή μετακίνησε αυτές τις εταιρείες κατά την αποθήκευση αυτής. Δοκιμάστε ξανά.
     compare_at_amount: Συγκριτική τιμή
     compare_at_price: Αρχική Τιμή (πριν την έκπτωση)
     complete: Ολοκλήρωση
@@ -490,6 +520,8 @@ el:
     default_stock_location_name: Τοποθεσία καταστήματος
     default_wishlist_name: Λίστα επιθυμιών
     delivery: Παράδοση
+    delivery_option_changed: Η επιλογή παράδοσης, η τιμή της ή το σύνολο άλλαξε. Ελέγξτε το νέο σύνολο πριν πληρώσετε
+    delivery_rate_unavailable: Αυτή η επιλογή παράδοσης δεν προσφέρεται πλέον. Διαβάστε ξανά το καλάθι και επιλέξτε μία από τις χρεώσεις παράδοσής του
     depth: Βάθος
     description: Περιγραφή
     destination: Προορισμός
@@ -508,6 +540,7 @@ el:
         no_matching_market: Αυτός ο κωδικός κουπονιού δεν ισχύει στην αγορά σας.
         wrong_country: Αυτός ο κωδικός κουπονιού δεν ισχύει στη χώρα σας
     email: Email
+    email_confirmation_required: Επιβεβαιώστε τη διεύθυνση email σας για να συνεχίσετε
     error: Σφάλμα
     error_user_destroy_with_orders: Δεν είναι δυνατή η διαγραφή χρήστη που συσχετίζεται με παραγγελίες
     error_user_does_not_have_any_store_credits: Ο χρήστης δεν έχει διαθέσιμες πιστώσεις καταστήματος
@@ -519,6 +552,8 @@ el:
         invalid_order_routing_strategy: δεν είναι καταχωρημένη στρατηγική δρομολόγησης παραγγελιών
         store_association_can_not_be_changed: Η συσχέτιση με το κατάστημα δεν μπορεί να αλλάξει
         store_is_already_set: Το κατάστημα έχει ήδη οριστεί
+        text_filter_on_non_text: "%{filter}: το %{predicate} ταιριάζει κείμενο, και το %{attribute} δεν είναι κείμενο. Χρησιμοποιήστε eq, not_eq, gt, gteq, lt, lteq ή in."
+        unknown_row_attribute: δεν γίνεται δεκτό από τον τύπο %{type}
     expired: Έληξε
     export_mailer:
       export_done:
@@ -552,6 +587,7 @@ el:
     in_stock: Σε απόθεμα
     internal_note: Εσωτερική σημείωση
     inventory: Περιεχόμενα
+    invitation_email_mismatch: Αυτή η πρόσκληση στάλθηκε σε άλλη διεύθυνση email.
     invitation_mailer:
       greeting: Γεια σου %{user_name},
       invitation_accepted:
@@ -561,6 +597,9 @@ el:
         body: Ο/Η %{inviter_name} σας προσκάλεσε να συμμετάσχετε στο %{resource_name}
         link_description: 'Για να αποδεχτείτε αυτή την πρόσκληση, κάντε κλικ στον παρακάτω σύνδεσμο:'
         subject: Πρόσκληση συμμετοχής στο %{resource_name}
+    invitation_not_pending: Αυτή η πρόσκληση δεν εκκρεμεί πλέον.
+    invitation_role_not_grantable: Το άτομο που έστειλε αυτή την πρόσκληση δεν μπορεί πλέον να δώσει τον ρόλο της.
+    invitation_tree_changed: Η εταιρεία μετακινήθηκε κατά την αποδοχή αυτής της πρόσκλησης. Δοκιμάστε ξανά.
     iso: ISO
     item: Αντικέιμενο
     key: Κλειδί

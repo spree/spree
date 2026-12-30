@@ -1,7 +1,26 @@
 ---
 pt:
   spree:
+    company_mailer:
+      approved_email:
+        action: Começar a comprar
+        heading: A sua empresa foi aprovada
+        instructions: "%{company} já pode encomendar em %{store}. Inicie sessão para ver os seus preços e fazer uma encomenda."
+        subject: "%{company} foi aprovada em %{store}"
+      store_owner_notification_email:
+        action: Analisar empresa
+        answers: Respostas do registo
+        heading: Nova empresa para analisar
+        instructions: "%{company} registou-se em %{store} e aguarda a sua aprovação."
+        registered_by: Registada por
+        subject: 'Nova empresa para analisar: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Confirmar endereço de e-mail
+        expiry_notice: Esta ligação expira em %{date}.
+        ignore_notice: Se não se registou, ignore este e-mail e não prima o botão.
+        instructions: Agradecemos o seu registo na nossa loja. Confirme que este é o seu endereço de e-mail para concluir o seu registo.
+        subject: Confirme o seu endereço de e-mail
       password_reset_email:
         action: Repor palavra-passe
         expiry_notice: Esta ligação de reposição de palavra-passe expira em breve. Se não solicitou esta ação, não é necessário fazer nada.

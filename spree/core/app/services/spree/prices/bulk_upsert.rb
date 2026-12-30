@@ -98,14 +98,91 @@ module Spree
       private
 
       def write_and_announce(base_rows, override_rows, upsert_rows, clear_rows, affected_keys, stored)
+        base_keys = announced_base_keys(affected_keys)
+        # Read before the transaction, which on MySQL must open with its locks.
+        base_price_ids = base_prices(base_keys).values.map(&:id)
+
         Spree::Price.transaction do
           products_before = current_products(affected_keys)
           list_rows = (upsert_rows + clear_rows).select { |row| row[:price_list_id].present? }
           stored = stored_rungs(upsert_rows + clear_rows) if list_rows.any? && Spree::Events.enabled?
+          base_before = lock_base_prices(base_keys, base_price_ids)
           write_rows(base_rows, override_rows, upsert_rows, clear_rows, affected_keys)
           register_new_products(products_before)
           announce_price_changes(list_rows, stored)
+          announce_base_price_changes(base_keys, base_before)
         end
+      end
+
+      # The SQL writes skip the callbacks that publish `price.*`, so a base
+      # price publishes them here. The amounts it had go in the metadata: the
+      # payload is the price as it is now, and no changeset is left to ask.
+      def announce_base_price_changes(keys, before)
+        after = base_prices(keys)
+        events = keys.filter_map { |key| base_price_event(before[key], after[key]) }
+        return if events.empty?
+
+        # Each event is published in the store of its price's product.
+        ActiveRecord::Associations::Preloader.new(records: events.map(&:first), associations: { variant: { product: :store } }).call
+
+        ActiveRecord.after_all_transactions_commit do
+          events.each { |price, *event| price.publish_event(*event) }
+        end
+      end
+
+      # @return [Array, nil] the price, then the arguments of its `publish_event`
+      def base_price_event(before, after)
+        return if before.nil? && after.nil?
+        return [after, 'price.created'] if before.nil?
+
+        previous = { previous_amount: before.amount, previous_compare_at_amount: before.compare_at_amount }
+        metadata = previous.transform_values do |amount|
+          Spree::Money::Rounding.format(amount, before.currency, unit_price: true) if amount
+        end
+        return [before, 'price.deleted', nil, metadata] if after.nil?
+        return if previous.values == [after.amount, after.compare_at_amount]
+
+        [after, 'price.updated', nil, metadata]
+      end
+
+      # The base prices this batch writes, as `[variant_id, currency]` pairs, or
+      # none when their lifecycle events are off.
+      def announced_base_keys(affected_keys)
+        return [] unless Spree::Price.publish_events && Spree::Events.lifecycle_enabled?
+
+        affected_keys.select { |key| key[2].nil? }.map { |key| key.first(2) }.uniq
+      end
+
+      # Locks the prices about to be replaced, so the amounts announced as
+      # previous are the ones this write replaces. Locked by id, since a MySQL
+      # lock on a missing row blocks its neighbours.
+      #
+      # A key with no price is read again, in case another writer has just added
+      # one. Nothing is locked for it: locking the variant before its price is
+      # the reverse of every other writer's order, and would deadlock with them.
+      #
+      # @return [Hash] as {#base_prices}
+      def lock_base_prices(keys, price_ids)
+        locked = base_prices(keys, Spree::Price.where(id: price_ids).lock)
+
+        # A request's query cache would answer with the earlier read.
+        Spree::Price.uncached { locked.merge(base_prices(keys - locked.keys)) }
+      end
+
+      # Base prices charging an amount. MySQL can hold two for one key; the
+      # oldest is the one the write changes, so it is the one returned.
+      #
+      # @param keys [Array<Array>] `[variant_id, currency]` pairs
+      # @return [Hash] `{ [variant_id, currency] => Spree::Price }`
+      def base_prices(keys, scope = Spree::Price.all)
+        return {} if keys.empty?
+
+        scope.listing.
+          where(variant_id: keys.map(&:first).uniq, currency: keys.map(&:last).uniq).
+          order(:id).
+          reverse.
+          index_by { |price| [price.variant_id.to_s, price.currency] }.
+          slice(*keys)
       end
 
       def announce_price_changes(rows, stored)
@@ -494,8 +571,8 @@ module Spree
       # We use `touch_all` rather than per-record `Variant#touch`: it bumps
       # every affected row in a single UPDATE. It also skips the product's
       # commit callbacks, so the search index, which stores prices, is
-      # refreshed here, and collections with price or sale rules re-match
-      # the products.
+      # refreshed here, collections with price or sale rules re-match the
+      # products, and the store's product feeds are regenerated.
       def touch_variants(variant_ids)
         return if variant_ids.empty?
 
@@ -505,7 +582,10 @@ module Spree
         products.touch_all
         products.includes(:store).group_by(&:store).each do |store, store_products|
           store_products.each(&:enqueue_search_index)
-          Spree::Product.bulk_auto_match_collections(store, store_products.map(&:id), changed: [:prices]) if store
+          next unless store
+
+          Spree::Product.bulk_auto_match_collections(store, store_products.map(&:id), changed: [:prices])
+          ActiveRecord.after_all_transactions_commit { Spree::DataFeed.mark_stale(store) }
         end
       end
 
@@ -529,11 +609,13 @@ module Spree
       def upsert_base_rows_for_mysql(rows)
         rows_by_key = rows.index_by { |r| [r[:variant_id], r[:currency]] }
 
+        # Prices charging an amount come first: filling in a placeholder
+        # beside one would leave the variant with two prices.
         Spree::Price.where(
           variant_id: rows.map { |r| r[:variant_id] }.uniq,
           currency: rows.map { |r| r[:currency] }.uniq,
           price_list_id: nil
-        ).find_each do |price|
+        ).sort_by { |price| [price.amount.nil? ? 1 : 0, price.id] }.each do |price|
           # The `IN (...)` query can return cross-pairs (e.g. `v=1,c=EUR`
           # exists in the DB even though the caller only passed `v=1,c=USD`
           # and `v=2,c=EUR`). Skip rows the caller didn't request.

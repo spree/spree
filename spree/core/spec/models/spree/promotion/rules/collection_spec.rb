@@ -1,14 +1,16 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Promotion::Rules::Collection, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:promotion) { create(:promotion, store: store) }
+  let(:promotion) { Spree::Promotion.create!(name: 'Promo', code: 'CODE-1', starts_at: 1.hour.ago, store: store) }
   let(:rule) { described_class.create!(promotion: promotion, collection_ids: [summer.prefixed_id]) }
-  let(:summer) { create(:collection, store: store) }
-  let(:winter) { create(:collection, store: store) }
-  let(:in_summer) { create(:product, store: store) }
-  let(:in_winter) { create(:product, store: store) }
-  let(:order) { create(:order_with_line_items, store: store, line_items_count: 1) }
+  let(:summer) { Spree::Collection.create!(name: 'Collection 1', store: store) }
+  let(:winter) { Spree::Collection.create!(name: 'Collection 2', store: store) }
+  let(:in_summer) { spree_products(:shirt) }
+  let(:in_winter) { spree_products(:cap) }
+  let(:order) { spree_orders(:draft) }
 
   before do
     Spree::Collections::AddProducts.call(collections: [summer], products: [in_summer])
@@ -18,6 +20,10 @@ RSpec.describe Spree::Promotion::Rules::Collection, type: :model do
   def order_with(*products)
     allow(order).to receive(:product_ids).and_return(products.map(&:id))
     order
+  end
+
+  def line_item_for(product)
+    Spree::LineItem.new(variant: product.default_variant)
   end
 
   it 'is eligible when the order has a product from a collection' do
@@ -47,16 +53,16 @@ RSpec.describe Spree::Promotion::Rules::Collection, type: :model do
   end
 
   it 'discounts only collection members' do
-    expect(rule.actionable?(build(:line_item, product: in_summer))).to be(true)
-    expect(rule.actionable?(build(:line_item, product: in_winter))).to be(false)
+    expect(rule.actionable?(line_item_for(in_summer))).to be(true)
+    expect(rule.actionable?(line_item_for(in_winter))).to be(false)
   end
 
   context 'with the none policy' do
     before { rule.update!(preferred_match_policy: 'none') }
 
     let(:excluding) { described_class.find(rule.id) }
-    let(:summer_line) { build(:line_item, product: in_summer) }
-    let(:winter_line) { build(:line_item, product: in_winter) }
+    let(:summer_line) { line_item_for(in_summer) }
+    let(:winter_line) { line_item_for(in_winter) }
 
     it 'keeps the discount off collection members and on everything else' do
       expect(excluding.actionable?(summer_line)).to be(false)
@@ -75,7 +81,7 @@ RSpec.describe Spree::Promotion::Rules::Collection, type: :model do
   end
 
   it 'refuses a collection of another store' do
-    foreign = create(:collection, store: create(:store))
+    foreign = Spree::Collection.create!(name: 'Collection 3', store: spree_stores(:other))
 
     expect { described_class.create!(promotion: promotion, collection_ids: [foreign.prefixed_id]) }.
       to raise_error(ActiveRecord::RecordNotFound)

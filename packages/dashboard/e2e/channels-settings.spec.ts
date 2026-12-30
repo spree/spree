@@ -51,6 +51,25 @@ test.describe('settings / channels', () => {
     await expect(page.getByRole('cell', { name: expectedCode, exact: true })).toBeVisible()
   })
 
+  // The key is named after the channel and listed with the store's other keys.
+  test('creates a publishable API key with the channel when asked', async ({ page }) => {
+    const creds = await login(page)
+    await gotoIndex(page, CHANNELS_PATH(creds.store_id), ADD_CTA)
+
+    const name = `E2E Keyed Channel ${Date.now()}`
+    await page.getByRole('button', { name: ADD_CTA }).click()
+    await page.getByLabel(/^name$/i).fill(name)
+    await page.getByRole('checkbox', { name: /create a publishable api key/i }).click()
+    await page.getByRole('button', { name: /create sales channel/i }).click()
+    await expect(rowButton(page, name)).toBeVisible({ timeout: 15_000 })
+
+    await page.goto(`/${creds.store_id}/settings/api-keys`)
+    // One row, showing the name as the key's and as its channel's.
+    await expect(page.getByRole('row').filter({ hasText: name })).toHaveCount(1, {
+      timeout: 15_000,
+    })
+  })
+
   test('stops auto-deriving once the user edits the code field', async ({ page }) => {
     const creds = await login(page)
     await gotoIndex(page, CHANNELS_PATH(creds.store_id), ADD_CTA)
@@ -141,6 +160,30 @@ test.describe('settings / channels', () => {
     await reopen()
     await expect(access).toContainText(/^inherit from store$/i)
     await expect(guestCheckout).toContainText(/^inherit from store$/i)
+  })
+
+  // Prices and checkout only for members of an active company — the trade
+  // store posture company accounts use.
+  test('limits a channel to company members', async ({ page }) => {
+    const creds = await login(page)
+    await gotoIndex(page, CHANNELS_PATH(creds.store_id), ADD_CTA)
+
+    const name = `E2E Channel Members ${Date.now()}`
+    await createChannel(page, { name })
+    await expect(rowButton(page, name)).toBeVisible({ timeout: 15_000 })
+
+    const access = page.locator('#storefront_access')
+
+    await rowButton(page, name).click()
+    await expect(access).toContainText(/^inherit from store$/i, { timeout: 15_000 })
+    await access.click()
+    await page.getByRole('option', { name: /^company members only/i }).click()
+    await page.getByRole('button', { name: /^save$/i }).click()
+
+    await expect(page.getByRole('heading', { name })).toHaveCount(0, { timeout: 15_000 })
+    await rowButton(page, name).click()
+    await expect(page.getByRole('heading', { name })).toBeVisible({ timeout: 15_000 })
+    await expect(access).toContainText(/^company members only/i)
   })
 
   test('names the default catalog picker for assistive technology', async ({ page }) => {

@@ -76,18 +76,20 @@ if ENV['OPENAPI'] == 'true'
           end
         end
 
-        # A rolled-back transaction gives SQLite its ids back, so every example
-        # starts from the same primary keys. PostgreSQL sequences only ever
-        # advance, which made every prefixed id depend on how many records the
-        # earlier examples created and on how often the suite had run against
-        # the database. Setting each sequence back to the last committed row
-        # before an example gives both databases the same ids.
+        # A rolled-back transaction gives SQLite its ids back, but rows committed
+        # for a spec file and removed after it (RecordFixtures) leave its id
+        # counters where they were, and PostgreSQL sequences only ever advance.
+        # Ids would then depend on what ran before an example and on how often the
+        # suite had run against the database. Setting each counter back to the
+        # last committed row before an example gives both databases the same ids.
         def rewind_primary_keys
           connection = ActiveRecord::Base.connection
-          return unless connection.adapter_name.match?(/postg/i)
 
-          @rewind_sequences ||= rewind_sequences_statement(connection)
-          connection.execute(@rewind_sequences) if @rewind_sequences
+          @rewind_statement ||= case connection.adapter_name
+                                when /postg/i then rewind_sequences_statement(connection)
+                                when /sqlite/i then rewind_autoincrement_statement(connection)
+                                end
+          connection.execute(@rewind_statement) if @rewind_statement
         end
 
         private
@@ -114,6 +116,19 @@ if ENV['OPENAPI'] == 'true'
           end
 
           "SELECT #{calls.join(', ')}" if calls.any?
+        end
+
+        # The same for SQLite, which keeps one row per table in sqlite_sequence.
+        def rewind_autoincrement_statement(connection)
+          cases = connection.tables.filter_map do |table|
+            primary_key = connection.primary_key(table)
+            next unless primary_key.is_a?(String)
+
+            last_id = "SELECT COALESCE(MAX(#{connection.quote_column_name(primary_key)}), 0) FROM #{connection.quote_table_name(table)}"
+            "WHEN #{connection.quote(table)} THEN (#{last_id})"
+          end
+
+          "UPDATE sqlite_sequence SET seq = CASE name #{cases.join(' ')} ELSE seq END" if cases.any?
         end
       end
 

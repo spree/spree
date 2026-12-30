@@ -6,6 +6,7 @@ import {
   FIXTURE_PROMO_PRODUCT,
   gotoIndex,
   login,
+  openRowMenu,
   seedRecord,
 } from './helpers'
 
@@ -306,6 +307,29 @@ test.describe('categories management', () => {
       expect(boxA && boxB).toBeTruthy()
       expect((boxB as { y: number }).y).toBeLessThan((boxA as { y: number }).y)
     }).toPass({ timeout: 15_000 })
+  })
+})
+
+test.describe('category deletion', () => {
+  test.afterEach(({ page }) => deleteSeededRecords(page))
+
+  test('asks in the app before deleting a category', async ({ page }) => {
+    const session = await login(page)
+    const name = `E2E Delete Category ${Date.now()}`
+    await seedRecord(page, session, '/categories', { name })
+    await gotoIndex(page, CATEGORIES_PATH(session.store_id), CTA)
+    await expect(treeRow(page, name)).toBeVisible({ timeout: 15_000 })
+
+    await openRowMenu(page, name)
+    await page.getByRole('menuitem', { name: /^delete$/i }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('heading', { name: /^delete category$/i })).toBeVisible()
+    await expect(
+      dialog.getByText(`Delete the category "${name}" and all its subcategories?`),
+    ).toBeVisible()
+    await dialog.getByRole('button', { name: /^delete$/i }).click()
+
+    await expect(treeRow(page, name)).toHaveCount(0, { timeout: 15_000 })
   })
 })
 

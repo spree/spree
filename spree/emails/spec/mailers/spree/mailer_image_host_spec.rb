@@ -1,13 +1,24 @@
 require 'spec_helper'
 
 describe 'image URLs in emails', type: :mailer do
+  use_record_fixtures
+
   let(:backend_host) { 'backend.example.com' }
   let(:storefront_origin) { 'https://storefront.example.com' }
 
-  let(:store) { create(:store, url: 'store.example.com') }
-  let!(:allowed_origin) { create(:allowed_origin, store: store, origin: storefront_origin) }
+  let(:store) { create_store(name: 'Other Store 1', code: 'other-1', url: 'store.example.com') }
+  let!(:allowed_origin) { Spree::AllowedOrigin.create!(store: store, origin: storefront_origin) }
 
-  let(:order) { create(:completed_order_with_totals, store: store, email: 'test@example.com') }
+  let(:order) do
+    spree_orders(:placed).tap do |order|
+      order.update_columns(
+        email: 'test@example.com',
+        store_id: store.id,
+        channel_id: store.default_channel.id,
+        market_id: store.default_market.id
+      )
+    end
+  end
 
   let(:message) { Spree::OrderMailer.confirm_email(order) }
   let(:html_body) { (message.html_part || message).body.to_s }

@@ -65,7 +65,7 @@ module Spree
         return if @filter_values_resolved
 
         filters.each do |filter|
-          filter[:values] = filter[:values].map { |value| resolve_filter_value(filter[:dimension], value) }
+          filter[:values] = filter[:values].flat_map { |value| resolve_filter_value(filter[:dimension], value) }
         end
         @filter_values_resolved = true
       end

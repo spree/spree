@@ -61,6 +61,7 @@ module Spree
     include Spree::ChannelPublishable
 
     publishable_on_channels :publications
+    publishes_lifecycle_events
     has_many :promotion_rules, through: :promotion_rule_categories, class_name: 'Spree::PromotionRule'
 
     #

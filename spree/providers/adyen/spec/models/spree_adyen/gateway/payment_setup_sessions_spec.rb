@@ -1,12 +1,25 @@
 require 'spec_helper'
 
 RSpec.describe SpreeAdyen::Gateway, 'payment setup sessions' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:gateway) { create(:adyen_gateway, :configured, store: store) }
-  let(:customer) { create(:customer) }
+  let(:gateway) do
+    SpreeAdyen::Gateway.create!(
+      name: 'Adyen 1',
+      preferences: { api_key: ENV.fetch('ADYEN_API_KEY', 'adyen_api_key_test'),
+                     merchant_account: ENV.fetch('ADYEN_MERCHANT_ACCOUNT', 'SpreeTestECOM'),
+                     test_mode: true },
+      preferred_client_key: 'test_CLIENTKEY',
+      preferred_hmac_key: '44782DEF547AAA06C910C43932B1EB0C71FC68D9D0C057550C48EC2ACF6BA056',
+      preferred_webhook_id: 'WBHK00000000000000000000',
+      store: store
+    )
+  end
+  let(:customer) { spree_customers(:jane) }
   let(:return_url) { 'https://shop.example.com/account/cards' }
 
-  before { create(:allowed_origin, store: store, origin: 'https://shop.example.com') }
+  before { Spree::AllowedOrigin.create!(store: store, origin: 'https://shop.example.com') }
 
   describe '#create_payment_setup_session' do
     it "opens a zero-amount session in the store's default currency that saves the card" do
@@ -29,7 +42,14 @@ RSpec.describe SpreeAdyen::Gateway, 'payment setup sessions' do
   end
 
   describe '#complete_payment_setup_session' do
-    let(:setup_session) { create(:adyen_payment_setup_session, customer: customer, payment_method: gateway) }
+    let(:setup_session) do
+      Spree::PaymentSetupSessions::Adyen.create!(
+        customer: customer,
+        payment_method: gateway,
+        external_id: 'CSSETUP000000001',
+        external_data: { 'session_data' => 'Ab02b4c0!SESSIONDATA' }
+      )
+    end
     let(:result_url) { "#{AdyenHelpers::CHECKOUT_URL}/sessions/#{setup_session.external_id}?sessionResult=RESULT" }
 
     def result(stored_id)

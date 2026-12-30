@@ -1,7 +1,26 @@
 ---
 ar:
   spree:
+    company_mailer:
+      approved_email:
+        action: ابدأ التسوق
+        heading: تمت الموافقة على شركتك
+        instructions: يمكن لشركة %{company} الآن الطلب من %{store}. سجّل الدخول للاطلاع على أسعارك وتقديم طلب.
+        subject: تمت الموافقة على %{company} في %{store}
+      store_owner_notification_email:
+        action: مراجعة الشركة
+        answers: إجابات التسجيل
+        heading: شركة جديدة للمراجعة
+        instructions: سجّلت شركة %{company} في %{store} وهي في انتظار موافقتك.
+        registered_by: سجّلها
+        subject: 'شركة جديدة للمراجعة: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: تأكيد عنوان البريد الإلكتروني
+        expiry_notice: تنتهي صلاحية هذا الرابط في %{date}.
+        ignore_notice: إذا لم تسجّل في متجرنا، فتجاهل هذه الرسالة ولا تضغط على الزر.
+        instructions: شكرًا لتسجيلك في متجرنا. أكّد أن هذا هو عنوان بريدك الإلكتروني لإكمال تسجيلك.
+        subject: أكّد عنوان بريدك الإلكتروني
       password_reset_email:
         action: إعادة تعيين كلمة المرور
         expiry_notice: ستنتهي صلاحية رابط إعادة تعيين كلمة المرور هذا قريبًا. إذا لم تطلب ذلك، فلا داعي لاتخاذ أي إجراء.

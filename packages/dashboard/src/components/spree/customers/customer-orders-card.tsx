@@ -53,7 +53,7 @@ export function CustomerOrdersCard({
               search={{
                 filters: [{ id: '1', field: 'customer_id', operator: 'eq', value: customer.id }],
               }}
-              className="text-base text-primary hover:underline"
+              className="link text-base"
             >
               {t('admin.actions.view_all')} →
             </Link>

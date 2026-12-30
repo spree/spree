@@ -1,8 +1,8 @@
 module SpreeKlaviyo
-  # `customers.anonymize.after_anonymize` handler: asks every active Klaviyo
-  # integration to unsubscribe the person at once and delete their profile
-  # later, since customers belong to every store and an erasure need not
-  # name one.
+  # `customers.anonymize.after_anonymize` handler: asks the active Klaviyo
+  # integrations of the customer's store to unsubscribe the person at once
+  # and delete their profile later. Another store's account belongs to that
+  # store's own customer, even under the same email.
   #
   # The unsubscribe is sent here as well as from the erased subscriptions,
   # because a deleted subscription's event names the store the erasure ran
@@ -18,8 +18,7 @@ module SpreeKlaviyo
       # Erasing someone already erased has nothing left to send.
       return if SpreeKlaviyo::BaseJob.tombstone?(email)
 
-      # Every store's integrations, deliberately.
-      integrations = Spree::StoreScopeGuard.skip { Spree::Integrations::Klaviyo.active.to_a }
+      integrations = Spree::Integrations::Klaviyo.active.where(store_id: workflow.customer.store_id).to_a
       jobs = integrations.flat_map do |integration|
         [SpreeKlaviyo::UpdateSubscriptionJob.new(integration, email, subscribed: false),
          SpreeKlaviyo::DeleteProfileJob.new(integration, email).set(wait: DELAY)]

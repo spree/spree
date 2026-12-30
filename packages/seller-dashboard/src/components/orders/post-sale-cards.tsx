@@ -34,7 +34,7 @@ import {
   PlusIcon,
   ShieldAlertIcon,
 } from '@spree/dashboard-ui/icons'
-import type { Claim, Order } from '@spree/seller-sdk'
+import type { Claim, Exchange, Order } from '@spree/seller-sdk'
 import i18n from 'i18next'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -69,15 +69,15 @@ export function ExchangesCard({ order }: { order: Order }) {
   const exchanges = data?.data ?? []
   if (exchanges.length === 0) return null
 
-  async function handleCancel(id: string) {
+  async function handleCancel(exchange: Exchange) {
     const ok = await confirm({
-      title: t('orders.post_sale.exchanges.cancel_title'),
+      title: t('orders.post_sale.exchanges.cancel_title', { number: exchange.number }),
       message: t('orders.post_sale.exchanges.cancel_message'),
       variant: 'destructive',
       confirmLabel: t('orders.post_sale.cancel'),
     })
     if (!ok) return
-    cancel.mutate(id)
+    cancel.mutate(exchange.id)
   }
 
   return (
@@ -145,7 +145,7 @@ export function ExchangesCard({ order }: { order: Order }) {
                       <DropdownMenuSeparator />
                       <DropdownMenuItem
                         variant="destructive"
-                        onClick={() => handleCancel(exchange.id)}
+                        onClick={() => handleCancel(exchange)}
                       >
                         {t('orders.post_sale.cancel')}
                       </DropdownMenuItem>
@@ -213,26 +213,26 @@ export function ClaimsCard({ order }: { order: Order }) {
   const claims = data?.data ?? []
   const canCreate = (order.items ?? []).length > 0
 
-  async function handleCancel(id: string) {
+  async function handleCancel(claim: Claim) {
     const ok = await confirm({
-      title: t('orders.post_sale.claims.cancel_title'),
+      title: t('orders.post_sale.claims.cancel_title', { number: claim.number }),
       message: t('orders.post_sale.claims.cancel_message'),
       variant: 'destructive',
       confirmLabel: t('orders.post_sale.cancel'),
     })
     if (!ok) return
-    cancel.mutate(id)
+    cancel.mutate(claim.id)
   }
 
-  async function handleDeny(id: string) {
+  async function handleDeny(claim: Claim) {
     const ok = await confirm({
-      title: t('orders.post_sale.claims.deny_title'),
+      title: t('orders.post_sale.claims.deny_title', { number: claim.number }),
       message: t('orders.post_sale.claims.deny_message'),
       variant: 'destructive',
       confirmLabel: t('orders.post_sale.claims.deny'),
     })
     if (!ok) return
-    deny.mutate(id)
+    deny.mutate(claim.id)
   }
 
   return (
@@ -286,15 +286,12 @@ export function ClaimsCard({ order }: { order: Order }) {
                             {t('orders.post_sale.claims.resolve')}
                           </DropdownMenuItem>
                         )}
-                        <DropdownMenuItem onClick={() => handleDeny(claim.id)}>
+                        <DropdownMenuItem onClick={() => handleDeny(claim)}>
                           <BanIcon className="size-4" />
                           {t('orders.post_sale.claims.deny')}
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          variant="destructive"
-                          onClick={() => handleCancel(claim.id)}
-                        >
+                        <DropdownMenuItem variant="destructive" onClick={() => handleCancel(claim)}>
                           {t('orders.post_sale.cancel')}
                         </DropdownMenuItem>
                       </DropdownMenuContent>

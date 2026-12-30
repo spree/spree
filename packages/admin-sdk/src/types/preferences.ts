@@ -472,6 +472,12 @@ export type PromotionRuleProductPreferences = {
   match_policy: 'any' | 'all' | 'none'
 }
 
+/** Settings of the `tag` promotion rule. */
+export type PromotionRuleTagPreferences = {
+  tags: Array<string>
+  match_policy: 'any' | 'all' | 'none'
+}
+
 /**
  * The settings of each promotion rule type Spree ships, by `type`. An interface,
  * so an extension types its own by declaration merging.
@@ -491,6 +497,7 @@ export interface PromotionRulePreferencesMap {
   one_use_per_user: PromotionRuleOneUsePerUserPreferences
   option_value: PromotionRuleOptionValuePreferences
   product: PromotionRuleProductPreferences
+  tag: PromotionRuleTagPreferences
 }
 
 /** A promotion rule whose `preferences` are typed by its `type`. */

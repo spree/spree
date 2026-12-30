@@ -1,13 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::PriceHistorySerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:variant) { create(:variant) }
+  let(:variant) { spree_variants(:large_mug) }
   let(:price) { variant.price_in(variant.cost_currency) }
   let(:base_params) { { store: store, currency: 'USD' } }
 
   let(:price_history) do
-    create(:price_history, price: price, variant: variant, amount: 9.99, currency: 'USD', recorded_at: 10.days.ago)
+    Spree::PriceHistory.create!(price: price, variant: variant, amount: 9.99, currency: 'USD', recorded_at: 10.days.ago)
   end
 
   subject { described_class.new(price_history, params: base_params).to_h }
@@ -29,7 +31,7 @@ RSpec.describe Spree::Api::V3::PriceHistorySerializer do
 
   context 'with a different currency' do
     let(:price_history) do
-      create(:price_history, price: price, variant: variant, amount: 19.99, currency: 'EUR', recorded_at: 5.days.ago)
+      Spree::PriceHistory.create!(price: price, variant: variant, amount: 19.99, currency: 'EUR', recorded_at: 5.days.ago)
     end
 
     it 'uses the correct currency for display' do
@@ -40,13 +42,22 @@ RSpec.describe Spree::Api::V3::PriceHistorySerializer do
 end
 
 RSpec.describe Spree::Api::V3::Admin::PriceHistorySerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:variant) { create(:variant) }
+  let(:variant) { spree_variants(:large_mug) }
   let(:price) { variant.price_in(variant.cost_currency) }
   let(:base_params) { { store: store, currency: 'USD' } }
 
   let(:price_history) do
-    create(:price_history, price: price, variant: variant, amount: 9.99, compare_at_amount: 14.99, currency: 'USD', recorded_at: 10.days.ago)
+    Spree::PriceHistory.create!(
+      price: price,
+      variant: variant,
+      amount: 9.99,
+      compare_at_amount: 14.99,
+      currency: 'USD',
+      recorded_at: 10.days.ago
+    )
   end
 
   subject { described_class.new(price_history, params: base_params).to_h }

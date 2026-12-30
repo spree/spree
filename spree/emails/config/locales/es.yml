@@ -1,7 +1,26 @@
 ---
 es:
   spree:
+    company_mailer:
+      approved_email:
+        action: Empezar a comprar
+        heading: Tu empresa está aprobada
+        instructions: "%{company} ya puede hacer pedidos en %{store}. Inicia sesión para ver tus precios y hacer un pedido."
+        subject: "%{company} está aprobada en %{store}"
+      store_owner_notification_email:
+        action: Revisar empresa
+        answers: Respuestas del registro
+        heading: Nueva empresa por revisar
+        instructions: "%{company} se registró en %{store} y espera tu aprobación."
+        registered_by: Registrada por
+        subject: 'Nueva empresa por revisar: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Confirmar dirección de correo electrónico
+        expiry_notice: Este enlace caduca el %{date}.
+        ignore_notice: Si no te has registrado, ignora este correo y no pulses el botón.
+        instructions: Gracias por registrarte en nuestra tienda. Confirma que esta es tu dirección de correo electrónico para completar tu registro.
+        subject: Confirma tu dirección de correo electrónico
       password_reset_email:
         action: Restablecer contraseña
         expiry_notice: Este enlace para restablecer la contraseña caducará en breve. Si no solicitaste esto, no es necesario que hagas nada.

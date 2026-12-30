@@ -163,6 +163,10 @@ fa:
           attributes:
             origin:
               must_be_origin_only: باید یک مبدأ (طرح و میزبان) بدون مسیر، پرس‌وجو یا قطعه باشد
+        spree/cart:
+          attributes:
+            company:
+              not_active: هنوز برای خرید فعال نشده است
         spree/credit_card:
           attributes:
             base:
@@ -374,6 +378,9 @@ fa:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (در قیمت لحاظ شده)"
     adjustments_deleted: تعدیل‌ها حذف شدند
+    agent_payments:
+      amount_exceeds_owed: مبلغ پرداخت بیشتر از مبلغ باقی‌مانده این سبد خرید است.
+      purchase_not_payable: عامل‌های هوش مصنوعی نمی‌توانند هزینه این سبد خرید را بپردازند. خریدار می‌تواند در صفحه پرداخت فروشگاه پرداخت کند.
     all: همه
     amount: مقدار
     api_key_mailer:
@@ -416,6 +423,11 @@ fa:
     channels: کانال‌های فروش
     checkout: تصفیه حساب
     checkout_requirements:
+      company_activation_required: برای ثبت سفارش در این فروشگاه به یک حساب شرکتی فعال نیاز است
+      company_selection_required: انتخاب کنید این سفارش برای کدام شرکت است
+      custom_field_invalid: "%{label} نامعتبر است"
+      custom_field_required: "%{label} الزامی است"
+      email_confirmation_required: برای ادامه، آدرس ایمیل خود را تأیید کنید
       email_required: آدرس ایمیل الزامی است
       line_items_required: حداقل یک کالا به سبد خرید خود اضافه کنید
       payment_required: یک روش پرداخت اضافه کنید
@@ -423,6 +435,24 @@ fa:
     city: شهر
     color_code: کد رنگ
     company: کمپانی
+    company_invitation_accepted: این دعوت قبلاً پذیرفته شده است. برای ادامه وارد حساب کاربری خود شوید.
+    company_invitation_account_exists: از قبل حساب کاربری دارد. برای پذیرش این دعوت، وارد آن شوید یا گذرواژه‌اش را بازنشانی کنید
+    company_invitation_expired: این دعوت منقضی شده است. دعوت جدیدی درخواست کنید.
+    company_invitation_revoked: این دعوت پس گرفته شده است.
+    company_member_already_member: از قبل عضو این شرکت است
+    company_member_last_manager: این عضو آخرین کسی است که می‌تواند اعضای شرکت را مدیریت کند. ابتدا این نقش را به شخص دیگری بدهید.
+    company_member_not_permitted: دیگر نمی‌توانید این عضو را تغییر دهید.
+    company_member_tree_changed: هنگام ذخیرهٔ این تغییر، شرکت جابه‌جا شد. دوباره تلاش کنید.
+    company_registration:
+      already_registered: شما قبلاً یک شرکت در این فروشگاه ثبت کرده‌اید
+      disabled: این فروشگاه ثبت شرکت را نمی‌پذیرد
+      invalid_registration: پاسخ‌های ثبت‌نام باید حداکثر %{count} فیلد شامل متن تا %{length} نویسه، عدد یا مقدار بله/خیر باشند
+    company_role_cannot_be_deleted: این نقش هنوز به اعضا یا دعوت‌ها اختصاص دارد و نمی‌توان آن را حذف کرد
+    company_role_name_cannot_be_changed: برای نقش‌های مدیر و خریدار که هر شرکت دارد قابل تغییر نیست
+    company_role_not_grantable: نمی‌توانید نقشی با مجوزهایی که خودتان ندارید بدهید
+    company_role_not_in_company: باید یکی از نقش‌های این شرکت باشد
+    company_role_permissions_invalid: 'مجوز شرکت نیستند: %{keys}'
+    company_tree_changed: هنگام ذخیرهٔ این تغییر، تغییر دیگری این شرکت‌ها را جابه‌جا کرد. دوباره تلاش کنید.
     compare_at_amount: مبلغ مقایسه‌ای
     compare_at_price: قیمت مقایسه‌ای
     complete: تکمیل
@@ -442,6 +472,8 @@ fa:
     default_stock_location_name: محل فروشگاه
     default_wishlist_name: فهرست علاقه‌مندی‌ها
     delivery: تحویل
+    delivery_option_changed: گزینه تحویل، قیمت آن یا مبلغ کل تغییر کرده است. پیش از پرداخت، مبلغ کل جدید را بررسی کنید
+    delivery_rate_unavailable: این گزینه تحویل دیگر ارائه نمی‌شود. سبد خرید را دوباره بخوانید و یکی از نرخ‌های تحویل آن را انتخاب کنید
     depth: عمق
     description: توضیح
     destroy: پاک کردن
@@ -472,6 +504,7 @@ fa:
         only_excluded_products: این کد تخفیف شامل محصولات سبد خرید شما نمی‌شود.
         wrong_country: این کد تخفیف در کشور شما واجد شرایط نیست
     email: ایمیل
+    email_confirmation_required: برای ادامه، آدرس ایمیل خود را تأیید کنید
     error: ایراد
     error_user_destroy_with_orders: کاربری که با سفارش‌ها مرتبط است قابل حذف نیست
     error_user_does_not_have_any_store_credits: کاربر هیچ اعتبار فروشگاهی در دسترس ندارد
@@ -483,6 +516,8 @@ fa:
         invalid_order_routing_strategy: یک راهبرد مسیریابی سفارش ثبت‌شده نیست
         store_association_can_not_be_changed: ارتباط فروشگاه قابل تغییر نیست
         store_is_already_set: فروشگاه قبلاً تنظیم شده است
+        text_filter_on_non_text: "%{filter}: %{predicate} متن را تطبیق می‌دهد و %{attribute} متن نیست. از eq، not_eq، gt، gteq، lt، lteq یا in استفاده کنید."
+        unknown_row_attribute: توسط نوع %{type} پذیرفته نمی‌شود
     expired: منقضی‌شده
     export_mailer:
       export_done:
@@ -519,6 +554,7 @@ fa:
     insufficient_stock_lines_present: برخی از اقلام این سفارش تعداد ناکافی دارند.
     internal_note: یادداشت داخلی
     inventory: انبار
+    invitation_email_mismatch: این دعوت به نشانی ایمیل دیگری فرستاده شده است.
     invitation_mailer:
       greeting: سلام %{user_name}،
       invitation_accepted:
@@ -528,6 +564,9 @@ fa:
         body: "%{inviter_name} شما را به پیوستن به %{resource_name} دعوت کرده است"
         link_description: 'برای پذیرش این دعوت، لطفاً روی پیوند زیر کلیک کنید:'
         subject: دعوت به پیوستن به %{resource_name}
+    invitation_not_pending: این دعوت دیگر در انتظار نیست.
+    invitation_role_not_grantable: کسی که این دعوت را فرستاده دیگر نمی‌تواند نقش آن را بدهد.
+    invitation_tree_changed: هنگام پذیرش این دعوت، شرکت جابه‌جا شد. دوباره تلاش کنید.
     iso: ISO Alpha-2
     item: آیتم
     key: کلید

@@ -1,10 +1,12 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::DeliveryRateSerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
   let(:base_params) { { store: store, currency: store.default_currency } }
 
-  let(:shipment) { create(:fulfillment) }
+  let(:shipment) { spree_fulfillments(:empty_parcel) }
   let(:shipping_rate) { shipment.shipping_rates.first }
 
   subject { described_class.new(shipping_rate, params: base_params).to_h }
@@ -66,7 +68,14 @@ RSpec.describe Spree::Api::V3::DeliveryRateSerializer do
   end
 
   context 'with additional tax' do
-    let(:tax_rate) { create(:tax_rate, amount: 0.1) }
+    let(:tax_rate) do
+      Spree::TaxRate.create!(
+        tax_category: Spree::TaxCategory.create!(name: 'Tax Category 1'),
+        name: 'Tax Rate 1',
+        country_code: 'US',
+        amount: 0.1
+      )
+    end
 
     before { shipping_rate.update!(tax_rate: tax_rate) }
 
@@ -78,7 +87,14 @@ RSpec.describe Spree::Api::V3::DeliveryRateSerializer do
   end
 
   context 'with included tax' do
-    let(:tax_rate) { create(:tax_rate, amount: 0.1, country_code: @default_country&.iso) }
+    let(:tax_rate) do
+      Spree::TaxRate.create!(
+        tax_category: Spree::TaxCategory.create!(name: 'Tax Category 2'),
+        name: 'Tax Rate 2',
+        amount: 0.1,
+        country_code: @default_country&.iso
+      )
+    end
 
     before do
       shipping_rate.update!(tax_rate: tax_rate)
@@ -93,7 +109,11 @@ RSpec.describe Spree::Api::V3::DeliveryRateSerializer do
   end
 
   context 'with free shipping promotion' do
-    let(:free_shipping_promotion) { create(:free_shipping_promotion, code: 'freeship', kind: :coupon_code) }
+    let(:free_shipping_promotion) do
+      Spree::Promotion.create!(name: 'Free Shipping Promotion', code: 'freeship', kind: :coupon_code, starts_at: 1.hour.ago).tap do |promotion|
+        Spree::Promotion::Actions::FreeShipping.create!(promotion: promotion)
+      end
+    end
     let(:order) { shipment.order }
 
     before do

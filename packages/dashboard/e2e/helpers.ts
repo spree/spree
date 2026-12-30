@@ -1032,3 +1032,42 @@ export async function addNewOrderItem(page: Page, productName: string) {
   await sheet.getByRole('button', { name: /^add$/i }).click()
   await expect(sheet).toBeHidden()
 }
+
+/** Headers for calling the Seller API as the panel seller, outside the panel. */
+export async function sellerApiHeaders(
+  page: Page,
+  email: string = FIXTURE_SELLER_WRITER_EMAIL,
+): Promise<Record<string, string>> {
+  const signIn = await page.request.post(`${SELLER_PANEL}/api/v3/seller/auth/login`, {
+    data: { email, password: FIXTURE_SELLER_PASSWORD },
+  })
+  expect(signIn.ok(), await signIn.text()).toBeTruthy()
+  const { token, sellers } = (await signIn.json()) as { token: string; sellers: { id: string }[] }
+  return { Authorization: `Bearer ${token}`, 'X-Spree-Seller-Id': sellers[0].id }
+}
+
+/**
+ * Runs `body` with the store letting sellers add to its options at `level`,
+ * then puts the setting back so later specs read the default.
+ */
+export async function withSellerOptionAdditions(
+  page: Page,
+  level: 'none' | 'values' | 'types_and_values',
+  body: () => Promise<void>,
+) {
+  const admin = await adminApiSession(page)
+  const store = await adminRequest<{ seller_option_additions: string }>(
+    page,
+    admin,
+    'get',
+    '/store',
+  )
+  await adminRequest(page, admin, 'patch', '/store', { seller_option_additions: level })
+  try {
+    await body()
+  } finally {
+    await adminRequest(page, admin, 'patch', '/store', {
+      seller_option_additions: store.seller_option_additions,
+    })
+  }
+}

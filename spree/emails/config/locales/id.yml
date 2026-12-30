@@ -1,7 +1,26 @@
 ---
 id:
   spree:
+    company_mailer:
+      approved_email:
+        action: Mulai belanja
+        heading: Perusahaan Anda telah disetujui
+        instructions: "%{company} kini dapat memesan di %{store}. Masuk untuk melihat harga Anda dan membuat pesanan."
+        subject: "%{company} telah disetujui di %{store}"
+      store_owner_notification_email:
+        action: Tinjau perusahaan
+        answers: Jawaban pendaftaran
+        heading: Perusahaan baru untuk ditinjau
+        instructions: "%{company} mendaftar di %{store} dan menunggu persetujuan Anda."
+        registered_by: Didaftarkan oleh
+        subject: 'Perusahaan baru untuk ditinjau: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Konfirmasi alamat email
+        expiry_notice: Tautan ini kedaluwarsa pada %{date}.
+        ignore_notice: Jika Anda tidak mendaftar, abaikan email ini dan jangan tekan tombolnya.
+        instructions: Terima kasih telah mendaftar di toko kami. Konfirmasikan bahwa ini adalah alamat email Anda untuk menyelesaikan pendaftaran Anda.
+        subject: Konfirmasikan alamat email Anda
       password_reset_email:
         action: Atur Ulang Kata Sandi
         expiry_notice: Tautan pengaturan ulang kata sandi ini akan segera kedaluwarsa. Jika Anda tidak meminta ini, tidak ada tindakan yang diperlukan.

@@ -3,10 +3,12 @@ require 'spec_helper'
 # The purchasing layer end to end: what the workflows refuse, what they let
 # through, and who is exempt.
 RSpec.describe 'cart quantity rule enforcement' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:product) { create(:product, store: store, price: 10) }
+  let(:product) { spree_products(:shirt).tap { |product| product.update!(prices: [{ currency: 'USD', amount: 10 }]) } }
   let(:variant) { product.default_variant }
-  let(:cart) { create(:cart, store: store) }
+  let(:cart) { spree_carts(:empty) }
 
   before { variant.update!(minimum_order_quantity: 48, order_multiple: 24) }
 
@@ -57,7 +59,7 @@ RSpec.describe 'cart quantity rule enforcement' do
     # The admin surface is a draft order, not a cart — a cart is always the
     # buyer's own.
     it 'lets staff key in whatever the buyer negotiated on a draft order' do
-      draft = create(:order, store: store)
+      draft = spree_orders(:empty)
 
       expect(described_class.call(cart: draft, variant: variant, quantity: 5)).to be_success
     end
@@ -65,7 +67,7 @@ RSpec.describe 'cart quantity rule enforcement' do
 
   describe Spree::Carts::UpsertItems do
     it 'warns about a line it will not apply rather than failing the batch' do
-      other = create(:product, store: store, price: 5).default_variant
+      other = spree_products(:cap).tap { |product| product.update!(prices: [{ currency: 'USD', amount: 5 }]) }.default_variant
 
       result = described_class.call(cart: cart, items: [
         { variant_id: variant.id, quantity: 10 },
@@ -133,10 +135,10 @@ RSpec.describe 'cart quantity rule enforcement' do
     # excuse any draft order, a buyer's PO reference only one someone
     # actually keyed in. Widening one must not quietly widen the other.
     it 'still asks a draft order with no recorded creator for its PO number' do
-      customer = create(:user)
-      buyer_company = create(:company, store: store, po_number_required: true)
-      create(:company_membership, company: buyer_company, customer: customer)
-      draft = create(:order, store: store)
+      customer = spree_customers(:jane)
+      buyer_company = Spree::Company.create!(name: 'Acme Corp 1', store: store, po_number_required: true)
+      Spree::CompanyMembership.create!(company: buyer_company, customer: customer)
+      draft = spree_orders(:empty)
       draft.update_columns(customer_id: customer.id, company_id: buyer_company.id)
 
       codes = described_class.new(draft.reload).call(completion: true).map { |r| r[:code] }

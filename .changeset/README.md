@@ -74,7 +74,8 @@ workflow npm Trusted Publishing checks.
    (`/release`, phase 5, step 5). No workflow does this, a patch included.
 
 **A tool release between Spree releases:** run `pnpm version:tools`, which
-versions only the tools and leaves the group's changesets for the next Spree
+versions only `@spree/cli` and `create-spree-app`. The changesets of every
+other package, the group's and `@spree/docs`'s, wait for the next Spree
 release. Merge, then push the tool's tag.
 
 GitHub starts no workflow for tags pushed more than three at a time, so push

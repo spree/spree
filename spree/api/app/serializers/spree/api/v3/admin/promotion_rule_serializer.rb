@@ -10,7 +10,7 @@ module Spree
         class PromotionRuleSerializer < BaseSerializer
           typelize type: [:string, comment: 'Rule type. Built-in: currency, country, channel, market, item_total, product, customer, ' \
                                             'customer_group, first_order, customer_logged_in, one_use_per_user, category, collection, ' \
-                                            'option_value. Extensions may register more.'],
+                                            'tag, option_value. Extensions may register more.'],
                    promotion_id: :string,
                    preferences: 'Record<string, unknown>',
                    product_ids: [:string, multi: true, nullable: true],

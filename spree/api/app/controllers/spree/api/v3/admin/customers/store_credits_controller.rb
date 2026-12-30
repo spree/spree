@@ -33,19 +33,20 @@ module Spree
             def update
               authorize_resource!(@resource)
 
-              if @resource.amount_used.positive? && store_credit_attributes.key?(:amount)
-                render_error(
-                  code: 'store_credit_in_use',
-                  message: 'Cannot change amount on a store credit that has already been used',
-                  status: :unprocessable_content
-                )
-                return
-              end
+              # The row lock is held from the check to the write. A seller's
+              # reversal reads the amount under the same lock, so it cannot be
+              # written for an amount this request then replaces.
+              @resource.with_lock do
+                # The dashboard sends the amount back with every edit, so only
+                # one that differs is a change.
+                @resource.assign_attributes(store_credit_attributes)
+                next if @resource.amount_changed? && render_locked('Cannot change amount on')
 
-              if @resource.update(store_credit_attributes)
-                render json: serialize_resource(@resource.reload)
-              else
-                render_validation_error(@resource.errors)
+                if @resource.save
+                  render json: serialize_resource(@resource.reload)
+                else
+                  render_validation_error(@resource.errors)
+                end
               end
             end
 
@@ -53,23 +54,18 @@ module Spree
             def destroy
               authorize_resource!(@resource)
 
-              if @resource.amount_used.positive?
-                render_error(
-                  code: 'store_credit_in_use',
-                  message: 'Cannot delete a store credit that has already been used',
-                  status: :unprocessable_content
-                )
-                return
-              end
+              @resource.with_lock do
+                next if render_locked('Cannot delete')
 
-              @resource.destroy
-              head :no_content
+                @resource.destroy
+                head :no_content
+              end
             end
 
             protected
 
-            # Customers are global; store credits belong to a store, so the
-            # nested collection is bound to the current store.
+            # A customer moved from a multi-store install may hold another
+            # store's credits, so only this store's show.
             def scope
               @parent.store_credits.for_store(current_store)
             end
@@ -83,6 +79,22 @@ module Spree
             end
 
             private
+
+            # A credit that was spent, or that a seller's earning was reduced
+            # for, records money that moved, so its amount stays and it stays.
+            #
+            # @return [Boolean] true when the request was refused
+            def render_locked(refusal)
+              code, reason = if @resource.amount_used.positive?
+                               ['store_credit_in_use', 'that has already been used']
+                             elsif @resource.taken_from_seller?
+                               ['store_credit_taken_from_seller', "that a seller's earning was reduced for"]
+                             end
+              return false if code.nil?
+
+              render_error(code: code, message: "#{refusal} a store credit #{reason}", status: :unprocessable_content)
+              true
+            end
 
             def store_credit_attributes
               params.permit(*declared_permitted_attributes).to_h

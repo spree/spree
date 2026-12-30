@@ -256,10 +256,13 @@ module Spree
             }.compact
           end
 
+          # A prefixed id that names no record is kept as sent, so the row
+          # fails the store check. Dropped, an unknown `price_list_id` would
+          # read as the base price and overwrite it.
           def decode_id(value)
             return nil if value.blank?
 
-            Spree::PrefixedId.prefixed_id?(value) ? Spree::PrefixedId.decode_prefixed_id(value) : value
+            Spree::PrefixedId.prefixed_id?(value) ? Spree::PrefixedId.decode_prefixed_id(value) || value : value
           end
         end
       end

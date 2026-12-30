@@ -1,5 +1,6 @@
 import type {
   AuthProvidersResponse,
+  CodeInput,
   CountryCode,
   CurrencyCode,
   EmailPasswordLogin,
@@ -28,6 +29,8 @@ import type {
   ApiKeySort,
   BusinessEntityFilters,
   BusinessEntitySort,
+  CartFilters,
+  CartSort,
   CatalogFilters,
   CatalogOrderMinimumFilters,
   CatalogOrderMinimumSort,
@@ -51,6 +54,8 @@ import type {
   CompanyInvitationSort,
   CompanyMembershipFilters,
   CompanyMembershipSort,
+  CompanyRoleFilters,
+  CompanyRoleSort,
   CompanySort,
   ConsentRecordFilters,
   ConsentRecordSort,
@@ -66,6 +71,8 @@ import type {
   CustomFieldDefinitionSort,
   CustomFieldFilters,
   CustomFieldSort,
+  DataFeedFilters,
+  DataFeedSort,
   DataRequestFilters,
   DataRequestSort,
   DeliveryMethodFilters,
@@ -281,7 +288,7 @@ export type ReportingQuery = {
   /** Metric name, `-` prefix for descending. */
   sort?: string
   limit?: number
-  currency?: CurrencyCode
+  currency?: CodeInput<CurrencyCode>
 }
 
 export interface ReportingSchemaMetric {
@@ -448,6 +455,8 @@ import type {
   CustomFieldOwnerType,
   CustomFieldResourceType,
   CustomFieldUpdateParams,
+  DataFeedCreateParams,
+  DataFeedUpdateParams,
   DataRequestCreateParams,
   DeliveryCreateParams,
   DeliveryMarkDeliveredParams,
@@ -512,6 +521,7 @@ import type {
   OauthAuthorizationParams,
   OptionTypeCreateParams,
   OptionTypeUpdateParams,
+  OptionValueCreateParams,
   OrderCancelParams,
   OrderChangeCreateParams,
   OrderChangePreviewParams,
@@ -626,6 +636,7 @@ import type {
   TaxRateCreateParams,
   TaxRateUpdateParams,
   TrackingCarrierOption,
+  UpdateCompanyMembershipParams,
   VariantCreateParams,
   VariantSalesContextParams,
   VariantUpdateParams,
@@ -637,12 +648,15 @@ import type {
   Activity,
   Address,
   AdminUser,
+  AgentPaymentTestResult,
   AllowedOrigin,
   ApiKey,
   BulkProductResult,
   BulkPublicationResult,
   BusinessEntity,
   CalculatorType,
+  Cart,
+  CartSummary,
   Catalog,
   CatalogAssignment,
   CatalogOrderMinimum,
@@ -662,6 +676,7 @@ import type {
   Company,
   CompanyInvitation,
   CompanyMembership,
+  CompanyRole,
   ConsentRecord,
   Country,
   CouponCode,
@@ -671,6 +686,8 @@ import type {
   CustomField,
   CustomFieldDefinition,
   DashboardCounter,
+  DataFeed,
+  DataFeedType,
   DataRequest,
   Delivery,
   DeliveryMethod,
@@ -715,6 +732,7 @@ import type {
   OauthConsentRequest,
   OauthRedirect,
   OptionType,
+  OptionValue,
   Order,
   OrderCancellationReason,
   OrderChange,
@@ -4539,6 +4557,30 @@ export class AdminClient {
     customFields: this.parentScopedCustomFields(CUSTOM_FIELD_OWNER_PATHS.option_type),
 
     translations: this.parentScopedTranslations('/option_types'),
+
+    optionValues: {
+      /**
+       * Adds one value without replacing the list, which `update` does.
+       *
+       * @example
+       * ```ts
+       * const optionValue = await client.optionTypes.optionValues.create('opt_UkLWZg9DAJ', {
+       *   label: 'Navy blue',
+       *   color_code: '#000080',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/option-types/add-an-option-value | API reference}
+       */
+      create: (
+        optionTypeId: string,
+        params: OptionValueCreateParams,
+        options?: RequestOptions,
+      ): Promise<OptionValue> =>
+        this.request<OptionValue>('POST', `/option_types/${optionTypeId}/option_values`, {
+          ...options,
+          body: params,
+        }),
+    },
   }
 
   // ============================================
@@ -5101,6 +5143,23 @@ export class AdminClient {
       options?: RequestOptions,
     ): Promise<PaymentMethod> =>
       this.request<PaymentMethod>('PATCH', `/payment_methods/${id}`, { ...options, body: params }),
+
+    /**
+     * Runs a test payment for AI agents in the provider's test mode. It creates
+     * no order. A method that cannot run one answers `agent_payment_test_unsupported`.
+     *
+     * @example
+     * ```ts
+     * const result = await client.paymentMethods.testAgentPayment('pm_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/payment-methods/run-a-test-payment-for-ai-agents | API reference}
+     */
+    testAgentPayment: (id: string, options?: RequestOptions): Promise<AgentPaymentTestResult> =>
+      this.request<AgentPaymentTestResult>(
+        'POST',
+        `/payment_methods/${id}/test_agent_payment`,
+        options,
+      ),
 
     delete: (id: string, options?: RequestOptions): Promise<void> =>
       this.request<void>('DELETE', `/payment_methods/${id}`, options),
@@ -7191,6 +7250,46 @@ export class AdminClient {
       this.request<Invoice>('POST', `/invoices/${id}/resend`, options),
   }
 
+  /**
+   * Carts that never became an order, read-only, each `active` or `abandoned`
+   * as the reports count it. Filter with `with_status: ['abandoned']` for the
+   * carts a merchant follows up. A completed cart is read through its order.
+   */
+  readonly carts = {
+    /**
+     * @example
+     * ```ts
+     * const { data: carts } = await client.carts.list({
+     *   with_status: ['abandoned'],
+     *   contactable: true,
+     *   sort: '-created_at',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/orders/list-carts | API reference}
+     */
+    list: (
+      params?: ListParams<CartFilters, CartSort>,
+      options?: RequestOptions,
+    ): Promise<PaginatedResponse<CartSummary>> =>
+      this.request<PaginatedResponse<CartSummary>>('GET', '/carts', {
+        ...options,
+        params: params ? transformListParams(params) : undefined,
+      }),
+
+    /**
+     * @example
+     * ```ts
+     * const cart = await client.carts.get('cart_UkLWZg9DAJ', { expand: ['customer'] })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/orders/get-a-cart | API reference}
+     */
+    get: (id: string, params?: { expand?: string[] }, options?: RequestOptions): Promise<Cart> =>
+      this.request<Cart>('GET', `/carts/${id}`, {
+        ...options,
+        params: getParams(params),
+      }),
+  }
+
   readonly returns = {
     /**
      * @example
@@ -7518,6 +7617,54 @@ export class AdminClient {
     delete: (id: string, options?: RequestOptions): Promise<void> =>
       this.request<void>('DELETE', `/companies/${id}`, options),
 
+    /**
+     * Lets a pending company trade, or brings back a denied, suspended or closed one.
+     *
+     * @example
+     * ```ts
+     * const company = await client.companies.approve('comp_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/companies/approve-a-company | API reference}
+     */
+    approve: (id: string, options?: RequestOptions): Promise<Company> =>
+      this.request<Company>('PATCH', `/companies/${id}/approve`, options),
+
+    /**
+     * Turns down a company waiting for approval.
+     *
+     * @example
+     * ```ts
+     * const company = await client.companies.deny('comp_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/companies/deny-a-company | API reference}
+     */
+    deny: (id: string, options?: RequestOptions): Promise<Company> =>
+      this.request<Company>('PATCH', `/companies/${id}/deny`, options),
+
+    /**
+     * Stops an active company, and every company below it, from ordering.
+     *
+     * @example
+     * ```ts
+     * const company = await client.companies.suspend('comp_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/companies/suspend-a-company | API reference}
+     */
+    suspend: (id: string, options?: RequestOptions): Promise<Company> =>
+      this.request<Company>('PATCH', `/companies/${id}/suspend`, options),
+
+    /**
+     * Ends business with a company and keeps its record and orders.
+     *
+     * @example
+     * ```ts
+     * const company = await client.companies.close('comp_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/companies/close-a-company | API reference}
+     */
+    close: (id: string, options?: RequestOptions): Promise<Company> =>
+      this.request<Company>('PATCH', `/companies/${id}/close`, options),
+
     addresses: {
       /**
        * @example
@@ -7649,9 +7796,52 @@ export class AdminClient {
           options,
         ),
 
+      /**
+       * Gives a member another of the company's roles.
+       *
+       * @example
+       * ```ts
+       * const member = await client.companies.memberships.update('comp_86Rf07xd4z', 'cmem_UkLWZg9DAJ', {
+       *   role_id: 'crole_k5nR8xLq',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/companies/change-a-member-role | API reference}
+       */
+      update: (
+        companyId: string,
+        id: string,
+        params: UpdateCompanyMembershipParams,
+        options?: RequestOptions,
+      ): Promise<CompanyMembership> =>
+        this.request<CompanyMembership>('PATCH', `/companies/${companyId}/memberships/${id}`, {
+          ...options,
+          body: params,
+        }),
+
       /** Withdraws the member's standing. The customer account is untouched. */
       delete: (companyId: string, id: string, options?: RequestOptions): Promise<void> =>
         this.request<void>('DELETE', `/companies/${companyId}/memberships/${id}`, options),
+    },
+
+    /** The node's member roles, read only: every company has `admin` and `buyer`. */
+    roles: {
+      /**
+       * @example
+       * ```ts
+       * // Every company has the built-in `admin` and `buyer` roles.
+       * const { data: roles } = await client.companies.roles.list('comp_86Rf07xd4z')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/companies/list-company-roles | API reference}
+       */
+      list: (
+        companyId: string,
+        params?: ListParams<CompanyRoleFilters, CompanyRoleSort>,
+        options?: RequestOptions,
+      ): Promise<PaginatedResponse<CompanyRole>> =>
+        this.request<PaginatedResponse<CompanyRole>>('GET', `/companies/${companyId}/roles`, {
+          ...options,
+          params: params ? transformListParams(params) : undefined,
+        }),
     },
 
     invitations: {
@@ -10749,6 +10939,114 @@ export class AdminClient {
   }
 
   // ============================================
+  // Product Feeds
+  // ============================================
+
+  /**
+   * The store's catalog as files a shopping service reads, generated in the
+   * background. Expand `files` for the address and state of each one.
+   */
+  readonly dataFeeds = {
+    /**
+     * @example
+     * ```ts
+     * const { data: dataFeeds } = await client.dataFeeds.list({ expand: ['files'] })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/product-feeds/list-product-feeds | API reference}
+     */
+    list: (
+      params?: ListParams<DataFeedFilters, DataFeedSort>,
+      options?: RequestOptions,
+    ): Promise<PaginatedResponse<DataFeed>> =>
+      this.request<PaginatedResponse<DataFeed>>('GET', '/data_feeds', {
+        ...options,
+        params: params ? transformListParams(params) : undefined,
+      }),
+
+    /**
+     * The feed types the store can create.
+     *
+     * @example
+     * ```ts
+     * const { data: types } = await client.dataFeeds.types()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/product-feeds/list-product-feed-types | API reference}
+     */
+    types: (options?: RequestOptions): Promise<{ data: DataFeedType[] }> =>
+      this.request<{ data: DataFeedType[] }>('GET', '/data_feeds/types', options),
+
+    /**
+     * @example
+     * ```ts
+     * const dataFeed = await client.dataFeeds.get('df_UkLWZg9DAJ', { expand: ['files'] })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/product-feeds/get-a-product-feed | API reference}
+     */
+    get: (
+      id: string,
+      params?: { expand?: string[] },
+      options?: RequestOptions,
+    ): Promise<DataFeed> =>
+      this.request<DataFeed>('GET', `/data_feeds/${id}`, {
+        ...options,
+        params: getParams(params),
+      }),
+
+    /**
+     * @example
+     * ```ts
+     * const dataFeed = await client.dataFeeds.create({
+     *   type: 'google',
+     *   name: 'Google Shopping',
+     *   slug: 'google-shopping',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/product-feeds/create-a-product-feed | API reference}
+     */
+    create: (params: DataFeedCreateParams, options?: RequestOptions): Promise<DataFeed> =>
+      this.request<DataFeed>('POST', '/data_feeds', { ...options, body: params }),
+
+    /**
+     * @example
+     * ```ts
+     * const dataFeed = await client.dataFeeds.update('df_UkLWZg9DAJ', {
+     *   active: false,
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/product-feeds/update-a-product-feed | API reference}
+     */
+    update: (
+      id: string,
+      params: DataFeedUpdateParams,
+      options?: RequestOptions,
+    ): Promise<DataFeed> =>
+      this.request<DataFeed>('PATCH', `/data_feeds/${id}`, { ...options, body: params }),
+
+    /**
+     * @example
+     * ```ts
+     * await client.dataFeeds.delete('df_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/product-feeds/delete-a-product-feed | API reference}
+     */
+    delete: (id: string, options?: RequestOptions): Promise<void> =>
+      this.request<void>('DELETE', `/data_feeds/${id}`, options),
+
+    /**
+     * Generates the feed's files again in the background. The current files
+     * are served until the new ones are ready.
+     *
+     * @example
+     * ```ts
+     * const dataFeed = await client.dataFeeds.regenerate('df_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/product-feeds/regenerate-a-product-feed | API reference}
+     */
+    regenerate: (id: string, options?: RequestOptions): Promise<DataFeed> =>
+      this.request<DataFeed>('POST', `/data_feeds/${id}/regenerate`, options),
+  }
+
+  // ============================================
   // Stock Locations
   // ============================================
 
@@ -11571,7 +11869,7 @@ export class AdminClient {
       }),
 
     get: (
-      iso: CountryCode,
+      iso: CodeInput<CountryCode>,
       params?: { expand?: string[] },
       options?: RequestOptions,
     ): Promise<Country> =>

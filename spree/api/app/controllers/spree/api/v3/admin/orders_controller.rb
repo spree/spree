@@ -274,7 +274,7 @@ module Spree
           def completed_group(group)
             Spree::OrderGroup.includes(
               :customer, :ship_address, :bill_address,
-              { payments: %i[payment_method source] },
+              { payments: %i[payment_method source external_references] },
               { orders: [:seller, :market, :gift_card, :customer, { line_items: { variant: :prices } }] }
             ).preload_associations_lazily.find(group.id)
           end
@@ -382,7 +382,7 @@ module Spree
             customer_param = params[:customer_id].presence
             return unless customer_param
 
-            Spree.customer_class.
+            current_store.customers.
               accessible_by(current_ability, :show).
               find_by_prefix_id!(customer_param)
           end
@@ -394,8 +394,9 @@ module Spree
             # update runs under with_order_lock, which reads @order — normally
             # set by set_resource, which the create path never runs.
             @order = @resource
-            # The upsert runs before this controller's own before_actions, so
-            # the customer check would otherwise never see the matched order.
+          end
+
+          def authorize_upsert!
             require_customer_read_permission!
           end
 

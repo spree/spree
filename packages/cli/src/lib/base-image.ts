@@ -105,7 +105,7 @@ const COMPOSE_FILES = ['docker-compose.dev.yml', 'docker-compose.yml']
 /**
  * What moving a project's Docker build onto the base image of a Spree major
  * would write. The Dockerfile and the development compose file are replaced
- * with the stock ones, and the Ruby pin is loosened; the caller asks first.
+ * with the stock ones, and the Ruby pin is loosened; the caller decides whether to write them.
  * docker-compose.yml is replaced only when it builds an image (an ejected
  * project). A project already on the base image is left alone: moving it to
  * the next major's base is part of that major's upgrade guide.

@@ -4,13 +4,27 @@ require 'spec_helper'
 # the discount activates on the recalculation where the cart first qualifies
 # and deactivates the same way (docs/plans review 2026-07-29).
 describe 'coupon code retry on recalculation' do
+  use_record_fixtures
+
   let(:store) { @default_store }
   let!(:promotion) do
-    create(:promotion_with_item_total_rule, :with_line_item_adjustment,
-           code: 'save5', kind: :coupon_code, store: store,
-           item_total_threshold_amount: 30, adjustment_rate: 5)
+    create_promotion(Spree::Promotion::Actions::CreateItemAdjustments, code: 'save5')
   end
-  let(:cart) { create(:cart_with_line_items, store: store, line_items_price: 10) }
+  let(:cart) { spree_carts(:filled) }
+
+  # Takes 5 off a cart of 30 or more.
+  def create_promotion(action_class, **attributes)
+    Spree::Promotion.create!(name: 'Promo', starts_at: 1.hour.ago, kind: :coupon_code, store: store, **attributes).tap do |promotion|
+      Spree::Promotion::Rules::ItemTotal.create!(
+        promotion: promotion,
+        preferred_operator_min: 'gte',
+        preferred_operator_max: 'lte',
+        preferred_amount_min: 30,
+        preferred_amount_max: 130
+      )
+      action_class.create!(promotion: promotion, calculator: Spree::Calculator::FlatRate.new(preferred_amount: 5))
+    end
+  end
 
   it 'activates the pending code once the cart qualifies and deactivates below threshold' do
     cart.update!(coupon_code: 'save5')
@@ -18,7 +32,7 @@ describe 'coupon code retry on recalculation' do
     expect(cart.reload.discounts.where(promotion_id: promotion.id)).to be_empty
 
     # Grow the cart past the threshold — recalculation applies the code.
-    create(:line_item, cart: cart, order: nil, price: 25)
+    Spree::LineItem.create!(quantity: 1, cart: cart, order: nil, price: 25, variant: spree_variants(:shirt))
     cart.line_items.reload
     cart.recalculate_totals!
 
@@ -50,12 +64,10 @@ describe 'coupon code retry on recalculation' do
 
   context 'with a batch of single-use codes' do
     let!(:promotion) do
-      create(:promotion_with_item_total_rule, :with_order_adjustment,
-             code: nil, multi_codes: true, number_of_codes: 2, kind: :coupon_code, store: store,
-             item_total_threshold_amount: 30, weighted_order_adjustment_amount: 5)
+      create_promotion(Spree::Promotion::Actions::CreateAdjustment, code: nil, multi_codes: true, number_of_codes: 2)
     end
     let(:coupon_code) { promotion.coupon_codes.first }
-    let(:other_cart) { create(:cart_with_line_items, store: store, line_items_price: 10) }
+    let(:other_cart) { spree_carts(:other_filled) }
 
     def apply_code(owner)
       owner.update!(coupon_code: coupon_code.code)
@@ -63,7 +75,7 @@ describe 'coupon code retry on recalculation' do
     end
 
     def qualify(owner)
-      create(:line_item, cart: owner, order: nil, price: 25)
+      Spree::LineItem.create!(variant: spree_variants(:shirt), quantity: 1, cart: owner, order: nil, price: 25)
       owner.line_items.reload
       owner.recalculate_totals!
     end

@@ -573,7 +573,9 @@ function FulfillmentRow({
                   onClick={async () => {
                     if (
                       await confirm({
-                        message: t('admin.orders.detail.confirm.cancel_shipment_message'),
+                        message: t('admin.orders.detail.confirm.cancel_shipment_message', {
+                          number: fulfillment.number,
+                        }),
                         variant: 'destructive',
                         confirmLabel: t('admin.orders.detail.confirm.cancel_shipment_confirm'),
                         cancelLabel: t('admin.orders.detail.confirm.cancel_shipment_dismiss'),

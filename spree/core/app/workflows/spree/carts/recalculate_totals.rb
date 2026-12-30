@@ -66,7 +66,40 @@ module Spree
         Spree.adjusters.each { |adjuster| adjuster.adjust(cart) }
         refresh_discount_and_fee_columns
         @tax_line_context = run_hooks :set_tax_line_context
+        # Collected before the estimate and deleted only once it answers: a
+        # provider that raises (unreachable, refused) must leave the rows the
+        # cart's totals columns were last summed from, and the rows it has
+        # just written are never in this list whatever they are labelled.
+        stale_ids = other_providers_tax_line_ids
         cart.tax_provider.estimate(cart, **cart.tax_estimate_inputs, context: tax_line_context)
+        Spree::TaxLine.where(id: stale_ids).delete_all if stale_ids.any?
+      end
+
+      # A market can switch tax providers while carts are open, and each
+      # provider replaces only its own rows, so the previous provider's rows
+      # would stay and keep counting. Tax on a customs duty is left alone
+      # unless a market tax provider wrote it: a landed-cost provider writes
+      # the import VAT on a duty, and it is not the market's provider.
+      #
+      # @return [Array<Integer>]
+      def other_providers_tax_line_ids
+        sale = cart.tax_lines.sale
+        stale = sale.where.not(provider_id: cart.tax_provider_class.api_type).or(sale.where(provider_id: nil))
+        duty_fee_ids = cart.fees.where(kind: 'duty').ids
+        if duty_fee_ids.any?
+          stale = stale.where(fee_id: nil).
+                  or(stale.where.not(fee_id: duty_fee_ids)).
+                  or(stale.where(provider_id: registered_tax_provider_ids))
+        end
+        stale.ids
+      end
+
+      # @return [Array<String>] the api_type of every registered tax provider
+      def registered_tax_provider_ids
+        Spree.tax_providers.filter_map do |entry|
+          klass = entry.is_a?(Class) ? entry : entry.to_s.safe_constantize
+          klass&.api_type
+        end
       end
 
       # Re-derives the denormalized per-adjustable columns and the record's

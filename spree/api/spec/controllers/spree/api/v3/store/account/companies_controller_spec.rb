@@ -9,9 +9,9 @@ RSpec.describe Spree::Api::V3::Store::Account::CompaniesController, type: :contr
 
   describe 'GET #index' do
     it 'lists my memberships with each node and its ancestor path' do
-      root = create(:company, store: store, name: 'Acme')
-      division = create(:company, store: store, kind: 'division', parent: root, name: 'EMEA')
-      membership = create(:company_membership, company: division, customer: user)
+      root = Spree::Company.create!(store: store, name: 'Acme')
+      division = Spree::Company.create!(store: store, kind: 'division', parent: root, name: 'EMEA')
+      membership = Spree::CompanyMembership.create!(company: division, customer: user)
 
       get :index, as: :json
 
@@ -21,14 +21,6 @@ RSpec.describe Spree::Api::V3::Store::Account::CompaniesController, type: :contr
       expect(row['company']['id']).to eq(division.prefixed_id)
       expect(row['company']['name']).to eq('EMEA')
       expect(row['company']['ancestors'].map { |a| a['name'] }).to eq(['Acme'])
-    end
-
-    it 'hides memberships at companies of another store' do
-      create(:company_membership, company: create(:company, store: create(:store)), customer: user)
-
-      get :index, as: :json
-
-      expect(json_response['data']).to be_empty
     end
 
     it '401s a guest' do

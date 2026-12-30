@@ -1,31 +1,45 @@
 ---
-description: "Spree open-source comes with a fully-featured Ecommerce API for headless eCommerce apps."
-title: "Ecommerce API"
-noindex: true
+title: "Legacy API v2 (archived)"
+sidebarTitle: "Archived specs"
+description: "Download the archived OpenAPI specs of the Storefront API v2 and Platform API v2, which Spree 5 and earlier serve, and find their Spree 6 replacements."
+keywords: ["API v2", "Storefront API", "Platform API", "legacy", "OpenAPI", "swagger"]
 ---
 
 <Warning>
   This page documents **API v2**, which Spree 5 and earlier serve. Spree 6, the current version, serves the [Store API](/api-reference/store-api/introduction) and the [Admin API](/api-reference/admin-api/introduction) instead. To move a client over, see [Migrating from Storefront API v2](/api-reference/store-api/migrating-from-storefront-api-v2).
 </Warning>
 
-Spree Commerce open-source comes with a fully-featured Ecommerce API enabling a fully headless mode. This means that you can use Spree as a backend to build your custom [Next.js storefront](https://spreecommerce.org/category/next-js-ecommerce/), eCommerce mobile app functionality, or any other customer-facing application that needs to interact with an e-commerce platform.
+API v2 had two REST APIs, both built on the [JSON:API](https://jsonapi.org/) spec:
 
-## API v2
+- **Storefront API** (`/api/v2/storefront`): for storefronts and mobile apps. The [Store API](/api-reference/store-api/introduction) replaces it.
+- **Platform API** (`/api/v2/platform`): for back-office integrations. The [Admin API](/api-reference/admin-api/introduction) replaces it.
 
-Currently Spree includes 2 modern REST APIs:
+Spree 6 answers any request to `/api/v1` or `/api/v2` with `410 Gone` and the error code `api_version_removed`. Spree 5 serves API v2 through the [spree_legacy_api_v2](https://github.com/spree/spree_legacy_api_v2) gem.
+
+## Download the specs
+
+The endpoint reference is no longer published on this site. Use the OpenAPI 3 specs below to maintain or migrate an existing API v2 client.
+
+| API | View on GitHub | Download | Browse |
+| --- | --- | --- | --- |
+| Storefront API v2 | [legacy-v2-storefront.yaml](https://github.com/spree/spree/blob/main/docs/api-reference/legacy-v2-storefront.yaml) | [Raw YAML](https://raw.githubusercontent.com/spree/spree/main/docs/api-reference/legacy-v2-storefront.yaml) | [Open in Swagger Editor](https://editor.swagger.io/?url=https://raw.githubusercontent.com/spree/spree/main/docs/api-reference/legacy-v2-storefront.yaml) |
+| Platform API v2 | [legacy-v2-platform.yaml](https://github.com/spree/spree/blob/main/docs/api-reference/legacy-v2-platform.yaml) | [Raw YAML](https://raw.githubusercontent.com/spree/spree/main/docs/api-reference/legacy-v2-platform.yaml) | [Open in Swagger Editor](https://editor.swagger.io/?url=https://raw.githubusercontent.com/spree/spree/main/docs/api-reference/legacy-v2-platform.yaml) |
+
+To download a spec from the command line:
+
+```bash
+curl -O https://raw.githubusercontent.com/spree/spree/main/docs/api-reference/legacy-v2-storefront.yaml
+curl -O https://raw.githubusercontent.com/spree/spree/main/docs/api-reference/legacy-v2-platform.yaml
+```
+
+## Move to API v3
 
 <CardGroup cols={2}>
-  <Card title="Storefront API" href="/api-reference/storefront/authentication">
-    Designed to allow customers to interact with the store via external applications (e.g. Next.js storefront or a dedicated mobile app)
+  <Card title="Migrating from Storefront API v2" icon="arrow-right-left" href="/api-reference/store-api/migrating-from-storefront-api-v2">
+    Every Storefront API v2 endpoint, concept and SDK call mapped to the Store API.
   </Card>
 
-  <Card title="Platform API" href="/api-reference/platform/authentication">
-    Provides management capabilities, allowing third party apps to perform actions otherwise available via the admin panel.
+  <Card title="Admin API" icon="shield" href="/api-reference/admin-api/introduction">
+    The Platform API's successor for integrations and back-office tools.
   </Card>
 </CardGroup>
-
-## Thank you!
-
-Give Spree a [GitHub Star](https://github.com/spree/spree)<Icon icon="star" iconType="solid" color="#FFD43B" />, why don't ya? Thank you for supporting Spree open-source! <Icon icon="heart" iconType="solid" color="#FF0000" />
-
-Need support or want to give some feedback? Join our [Discord](https://discord.spreecommerce.org/)

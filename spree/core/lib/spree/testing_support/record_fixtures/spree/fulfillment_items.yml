@@ -1,0 +1,38 @@
+DEFAULTS: &DEFAULTS
+  quantity: 1
+  status: on_hand
+  pending: true
+
+<% Spree::TestingSupport::RecordFixtures::PACKED_ORDERS.each do |order| %>
+<%= order %>:
+  <<: *DEFAULTS
+  order: <%= order %>
+  fulfillment: <%= order %>
+  line_item: <%= order %>
+  variant: <%= order %>_goods
+<% if order.end_with?('shipped') %>
+  status: shipped
+<% end %>
+<% end %>
+
+<% Spree::TestingSupport::RecordFixtures::PAIR_ORDERS.product(%w[first second]).each do |order, line| %>
+<%= order %>_<%= line %>:
+  <<: *DEFAULTS
+  order: <%= order %>
+  fulfillment: <%= order %>
+  line_item: <%= order %>_<%= line %>
+  variant: <%= order %>_<%= line %>_goods
+<% if order.start_with?('shipped') %>
+  status: shipped
+<% end %>
+<% end %>
+
+# Nothing is on the shelf for the carts.
+<% Spree::TestingSupport::RecordFixtures::CHECKOUT_CARTS.each do |cart| %>
+<%= cart %>_cart:
+  <<: *DEFAULTS
+  status: backordered
+  fulfillment: <%= cart %>_cart
+  line_item: <%= cart %>_cart
+  variant: <%= cart %>_cart_goods
+<% end %>

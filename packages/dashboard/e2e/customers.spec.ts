@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 import {
   addNewOrderItem,
@@ -12,6 +14,7 @@ import {
   login,
   TEAMMATE_PASSWORD,
 } from './helpers'
+import { API_GEM_DIR, runRailsBootstrap } from './rails'
 
 const CUSTOMERS_PATH = (storeId: string) => `/${storeId}/customers`
 const CTA = /new customer/i
@@ -667,6 +670,8 @@ test.describe('customers', () => {
   })
 
   test('keeps erased customers out of the list until asked for', async ({ page }) => {
+    // Two exports run their background job.
+    test.setTimeout(120_000)
     const creds = await login(page)
     await gotoIndex(page, CUSTOMERS_PATH(creds.store_id), CTA)
 
@@ -682,6 +687,9 @@ test.describe('customers', () => {
 
     await gotoIndex(page, CUSTOMERS_PATH(creds.store_id), CTA)
     await expect(page.getByRole('link', { name: email })).toHaveCount(0, { timeout: 15_000 })
+    // A filtered export holds what the list shows, so no erased customer:
+    // erasure rewrites their address to one at example.invalid.
+    expect(await exportCustomers(page)).not.toContain('@example.invalid')
 
     // Scoped to the panel's list rows: once a field is picked, its name also
     // appears on the header button that goes back to the field list, so a bare
@@ -692,5 +700,49 @@ test.describe('customers', () => {
     await filterOption.getByText(/^erased$/i).click()
 
     await expect(page.getByText('(erased)').first()).toBeVisible({ timeout: 15_000 })
+    expect(await exportCustomers(page)).toContain('@example.invalid')
+  })
+
+  // A customer from before 6.2 has no store until the upgrade step gives
+  // them one: the list leaves them out, and their email stays theirs.
+  test('keeps a customer the upgrade has not given a store hidden, and their email theirs', async ({
+    page,
+  }) => {
+    const email = `e2e-storeless-${Date.now()}@example.com`
+    runRailsBootstrap(
+      `
+      Spree::Events.disable!
+      customer = Spree.customer_class.create!(email: '${email}', store: Spree::Store.default, password: 'secret123')
+      customer.update_column(:store_id, nil)
+      puts({ id: customer.id }.to_json)
+      `,
+      {
+        ...process.env,
+        RAILS_ENV: 'test',
+        DATABASE_URL: `sqlite3:${resolve(API_GEM_DIR, 'spec/dummy/db/spree_test_e2e.sqlite3')}`,
+      },
+    )
+
+    const creds = await login(page)
+    await gotoIndex(page, CUSTOMERS_PATH(creds.store_id), CTA)
+    await expect(page.getByRole('link', { name: email })).toHaveCount(0)
+
+    await page.getByRole('button', { name: CTA }).click()
+    await page.locator('#email').fill(email)
+    await page.getByRole('button', { name: /^create customer$/i }).click()
+    await expect(
+      page.locator('[data-slot="field-error"]').getByText(/has already been taken/i),
+    ).toBeVisible({ timeout: 15_000 })
   })
 })
+
+// Downloads the list's filtered export and returns the file.
+async function exportCustomers(page: Page): Promise<string> {
+  await page.getByRole('button', { name: /^export$/i }).click()
+  const download = page.waitForEvent('download', { timeout: 60_000 })
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^export$/i })
+    .click()
+  return readFileSync(await (await download).path(), 'utf-8')
+}

@@ -1,5 +1,13 @@
 import { expect, type Page, test } from '@playwright/test'
-import { csvFile, deleteSeededRecords, expandCustomFieldsCard, login, seedRecord } from './helpers'
+import {
+  csvFile,
+  deleteSeededRecords,
+  expandCustomFieldsCard,
+  FIXTURE_BULK_CHANNEL_NAME,
+  login,
+  seedRecord,
+} from './helpers'
+import { publishingCard } from './products-helpers'
 
 const PRODUCTS_PATH = (storeId: string) => `/${storeId}/products`
 
@@ -120,6 +128,41 @@ test.describe('csv import', () => {
 
     await page.getByRole('button', { name: /view products/i }).click()
     await expect(page.getByText(name)).toBeVisible({ timeout: 15_000 })
+  })
+
+  // The channels column replaces the product's channels: a new product named
+  // only another channel is not put on the default one.
+  test('publishes a product on the channels its channels column names', async ({ page }) => {
+    test.setTimeout(180_000)
+
+    const creds = await login(page)
+    const suffix = Date.now()
+    const name = `E2E Channels Product ${suffix}`
+
+    await openImportSheet(page, creds.store_id)
+    await page
+      .getByRole('dialog')
+      .locator('input[type="file"]')
+      .setInputFiles(
+        csvFile([
+          'slug,sku,name,price,channels',
+          `e2e-channels-${suffix},E2E-CHAN-${suffix},${name},10.00,${FIXTURE_BULK_CHANNEL_NAME}`,
+        ]),
+      )
+    await page.getByRole('button', { name: /^continue$/i }).click()
+
+    await expect(page.getByText('Map columns')).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByText('Channels', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: /start import/i }).click()
+    await expect(page.getByText(/import completed/i)).toBeVisible({ timeout: 120_000 })
+
+    await page.getByRole('button', { name: /view products/i }).click()
+    await page.getByText(name).click()
+    const card = publishingCard(page)
+    await expect(card.getByText(new RegExp(FIXTURE_BULK_CHANNEL_NAME, 'i'))).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(card.getByText(/online store/i)).toHaveCount(0)
   })
 
   // Customers are validated on save, so a malformed email fails its row

@@ -5,9 +5,16 @@ require 'swagger_helper'
 RSpec.describe 'Admin Tax Rates API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
   include_context 'API v3 Admin'
 
-  let!(:tax_category) { create(:tax_category) }
+  let!(:tax_category) { Spree::TaxCategory.create!(name: 'Tax Category 1') }
   let!(:germany) { Spree::Country.by_iso('DE') }
-  let!(:tax_rate) { create(:tax_rate, tax_category: tax_category, country_code: germany&.iso, amount: 0.19) }
+  let!(:tax_rate) do
+    Spree::TaxRate.create!(
+      name: 'Tax Rate 1',
+      tax_category: tax_category,
+      country_code: germany&.iso,
+      amount: 0.19
+    )
+  end
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   path '/api/v3/admin/tax_rates' do

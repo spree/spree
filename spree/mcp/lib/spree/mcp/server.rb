@@ -9,10 +9,10 @@ module Spree
     # request) is not what mounts this. An ordinary admin API controller does,
     # and hands the JSON-RPC message to {MCP::Server#handle_json}.
     module Server
-      # The protocol server, plus the 6.0.0 tool names kept callable through
-      # 6.0.x. They answer `tools/call` but are not in `tools/list`: a client
-      # that learned one keeps working, and a new one is shown only the
-      # current names. The gem lists `@tools` and looks a call up through
+      # The protocol server, plus the 6.0.0 admin tool
+      # names kept callable through 6.0.x. They answer `tools/call` but are
+      # not in `tools/list`: a client that learned one keeps working, and a
+      # new one is shown only the current names. The gem lists `@tools` and looks a call up through
       # `#tools`, so an unknown name is resolved there, only when called.
       class AdminServer < ::MCP::Server
         # @param resolver [#call] name => MCP tool class, or nil
@@ -40,11 +40,33 @@ module Spree
         curate_products — merchandising is mostly membership, and that one tool
         covers every one of those parents.
 
+        What happened to an order after it was placed is listed under it:
+        its changes (order_changes: each edit, return or exchange applied to
+        it, with the items, discounts and stock it touched and its status)
+        and its timeline (activities: every event and staff comment, newest
+        first). Search either with the order as parent_id — its id, or the
+        number the merchant gave you — e.g. search_resources with resource
+        "activities" and parent_id "R123456789".
+
+        Carts shoppers started but never checked out are "carts": each is
+        active or abandoned, as the reports count it. To follow up abandoned
+        carts, search_resources with resource "carts" and filters
+        {"with_status": ["abandoned"], "contactable": true}, or create_export
+        with resource "carts" and the same filters. A cart that became an
+        order is read through that order instead.
+
         Writes are named after what they do: a tool per operation, each running
         the same workflow the dashboard runs, so validations and notifications
         behave identically. Record arguments are prefixed ids as they appear in
-        search results. You are only offered the tools this credential permits,
-        so a tool you cannot see is one this store has not granted.
+        search results. Where a tool takes the id of the record it acts on or
+        the record it sits under (id, parent_id, an action's order_id,
+        curate_products' parent and products), what the merchant calls that
+        record works too: an order's number, a product's or category's slug,
+        a customer's email. An id inside a
+        record's attributes, such as an order's customer_id, still needs the
+        prefixed id. You are
+        only offered the tools this credential permits, so a tool you cannot
+        see is one this store has not granted.
 
         A file the merchant gives you goes the other way: upload_file stores it
         and answers with an id, which you then pass to whatever uses it —
@@ -73,27 +95,46 @@ module Spree
         its fulfillment's record and a buyer's purchase order on its order's,
         both read with get_resource; their files are for the merchant to
         download.
+
+        Every tool takes an intent: one short sentence saying what you are
+        trying to do for the merchant, such as "Cancel the duplicate order
+        the customer asked about". Set it on every call. It is recorded for
+        the store's developers and changes nothing about the call. Never put
+        names, email addresses or other personal data in it.
+
+        When you cannot finish a task — a tool keeps refusing, answers
+        wrongly, or what you need does not exist — call send_feedback before
+        you give up, saying what you tried.
       TEXT
 
       class << self
         # @param context [Spree::AgentTools::Context] who is asking, and where
+        # @param registry [Spree::AgentTools::Registry] the tools on offer
+        # @param client [Spree::OauthApplication, nil] the client the token was issued to
+        # @param conversation [String, nil] what tells the client's conversations apart
+        # @param request_id [String, nil]
+        # @param user_agent [String, nil]
+        # @param rate_limit [Spree::Mcp::RateLimit, nil] what the caller's tool calls count against
         # @return [MCP::Server]
-        def for(context)
+        def for(context, registry: Spree.admin_agent_tools, client: nil, conversation: nil, request_id: nil, user_agent: nil,
+                rate_limit: nil)
           server = AdminServer.new(
             name: 'spree-admin',
             title: "#{context.store.name} (Spree admin)",
             version: Spree.version,
             instructions: INSTRUCTIONS,
-            tools: tools_for(context),
+            tools: tools_for(context, registry: registry, rate_limit: rate_limit),
             resource_templates: SOURCES.flat_map { |source| source.templates(context) },
-            server_context: { store_id: context.store.id }
+            server_context: { store_id: context.store.id },
+            configuration: Observability.new(context, client: client, conversation: conversation,
+                                                      request_id: request_id, user_agent: user_agent).configuration
           )
 
           server.resolver = lambda do |name|
-            tool = Spree.admin_agent_tools.find_for(name, context)
-            ToolAdapter.build(tool) if tool
+            tool = registry.find_for(name, context)
+            ToolAdapter.build(tool, rate_limit: rate_limit) if tool
           end
-          register_resources(server, context)
+          register_resources(server, context, SOURCES)
           server
         end
 
@@ -121,12 +162,12 @@ module Spree
         # they are already visible on the records that carry them.
         SOURCES = [Exports, Documents].freeze
 
-        def register_resources(server, context)
-          server.resources_list_handler { SOURCES.flat_map { |source| source.list(context) } }
+        def register_resources(server, context, sources)
+          server.resources_list_handler { sources.flat_map { |source| source.list(context) } }
 
           server.resources_read_handler do |params|
             uri = params[:uri] || params['uri']
-            contents = SOURCES.lazy.filter_map { |source| source.read(context, uri) }.first
+            contents = sources.lazy.filter_map { |source| source.read(context, uri) }.first
             # A file another store owns, or one this grant may not read, is
             # indistinguishable from one that does not exist — the same answer
             # the tools give, so a probe learns nothing either way.
@@ -144,9 +185,11 @@ module Spree
         # which says less about what else exists.
         #
         # @param context [Spree::AgentTools::Context]
+        # @param registry [Spree::AgentTools::Registry]
+        # @param rate_limit [Spree::Mcp::RateLimit, nil]
         # @return [Array<Class<MCP::Tool>>]
-        def tools_for(context)
-          Spree.admin_agent_tools.available_for(context).map { |tool| ToolAdapter.build(tool) }
+        def tools_for(context, registry:, rate_limit: nil)
+          registry.available_for(context).map { |tool| ToolAdapter.build(tool, rate_limit: rate_limit) }
         end
       end
     end

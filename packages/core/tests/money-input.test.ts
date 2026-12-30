@@ -32,6 +32,40 @@ describe('normalizeMoneyInput', () => {
     expect(normalizeMoneyInput('3.80', 'de-CH')).toBe('3.80')
   })
 
+  it('reads a lone comma as the decimal in a locale that writes its own marks', () => {
+    // fa and ar-EG group with `٬` and use `٫` as the decimal.
+    for (const locale of ['fa', 'ar-EG']) {
+      expect(normalizeMoneyInput('19,99', locale)).toBe('19.99')
+      expect(normalizeMoneyInput('0,5', locale)).toBe('0.5')
+      expect(normalizeMoneyInput('1234,56', locale)).toBe('1234.56')
+      expect(normalizeMoneyInput('-19,99 €', locale)).toBe('-19.99')
+      expect(normalizeMoneyInput('19.99', locale)).toBe('19.99')
+      expect(normalizeMoneyInput('1,234', locale)).toBe('1234')
+      expect(normalizeMoneyInput('1,234,567', locale)).toBe('1234567')
+      expect(normalizeMoneyInput('1,234.56', locale)).toBe('1234.56')
+      expect(normalizeMoneyInput('1,234٫56', locale)).toBe('1234.56')
+    }
+  })
+
+  it('reads digits typed in another script as the digits they stand for', () => {
+    // Persian and some Arabic keyboards type their own digits, and Japanese
+    // and Chinese input methods can type full-width ones.
+    expect(normalizeMoneyInput('١٩٫٩٩', 'ar')).toBe('19.99')
+    expect(normalizeMoneyInput('۱۹٫۹۹', 'fa')).toBe('19.99')
+    expect(normalizeMoneyInput('١٬٢٣٤٫٥٦', 'ar-EG')).toBe('1234.56')
+    expect(normalizeMoneyInput('१९.९९', 'hi')).toBe('19.99')
+    expect(normalizeMoneyInput('１９．９９', 'ja')).toBe('19.99')
+    expect(normalizeMoneyInput('１，２３４', 'ja')).toBe('1234')
+    expect(normalizeMoneyInput('－５', 'ja')).toBe('-5')
+    expect(normalizeMoneyInput('１２３', 'zh-CN')).toBe('123')
+  })
+
+  it('reads the Arabic decimal mark as the decimal in any locale', () => {
+    expect(normalizeMoneyInput('19٫99', 'en')).toBe('19.99')
+    expect(normalizeMoneyInput('1٫500', 'de')).toBe('1.500')
+    expect(normalizeMoneyInput('1٬500', 'de')).toBe('1500')
+  })
+
   it('handles fr narrow-space grouping', () => {
     // fr groups with U+202F (narrow no-break space) and uses a comma decimal.
     expect(normalizeMoneyInput('1 234,56', 'fr')).toBe('1234.56')
@@ -86,6 +120,25 @@ describe('isMoneyInput', () => {
     expect(isMoneyInput("1'234.50", 'de-CH')).toBe(true)
     expect(isMoneyInput('-5', 'en')).toBe(true)
     expect(isMoneyInput(' 0 ', 'en')).toBe(true)
+  })
+
+  it('reads a typed comma the same way in a locale that writes its own marks', () => {
+    for (const locale of ['fa', 'ar-EG']) {
+      expect(isMoneyInput('19,99', locale)).toBe(true)
+      expect(isMoneyInput('0,5', locale)).toBe(true)
+      expect(isMoneyInput('1,234', locale)).toBe(true)
+      expect(isMoneyInput('1234,567', locale)).toBe(false)
+      expect(isMoneyInput('1,234,56', locale)).toBe(false)
+    }
+  })
+
+  it('accepts digits typed in another script', () => {
+    expect(isMoneyInput('١٩٫٩٩', 'ar')).toBe(true)
+    expect(isMoneyInput('۱۹٫۹۹', 'fa')).toBe(true)
+    expect(isMoneyInput('１９．９９', 'ja')).toBe(true)
+    expect(isMoneyInput('￥１，２３４', 'ja', 'JPY')).toBe(true)
+    expect(isMoneyInput('١٬٢٣٬٤', 'ar-EG')).toBe(false)
+    expect(isMoneyInput('１２ａｂｃ', 'ja')).toBe(false)
   })
 
   it('refuses text that normalizeMoneyInput would quietly blank or truncate', () => {

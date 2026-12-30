@@ -1,12 +1,15 @@
 require 'spec_helper'
+require 'ssrf_filter'
 require 'spree/testing_support/label_provider'
 
 module Spree
   describe ShippingLabels::Purchase do
+    use_record_fixtures
+
     subject { described_class }
 
     let(:store) { @default_store }
-    let(:order) { create(:order_ready_to_ship, store: store) }
+    let(:order) { spree_orders(:ready_to_ship) }
     let(:fulfillment) { order.fulfillments.first }
     let(:provider) { Spree::TestingSupport::LabelProvider.new }
 
@@ -146,7 +149,20 @@ module Spree
     end
 
     describe 'for a return' do
-      let(:return_record) { create(:return, order: create(:shipped_order, store: store)) }
+      let(:shipped) { spree_orders(:shipped) }
+      let(:return_record) do
+        Spree::Return.create!(
+          order: shipped,
+          store: store,
+          stock_location: spree_stock_locations(:warehouse),
+          return_line_items: [Spree::ReturnLineItem.new(
+            fulfillment_item: shipped.fulfillment_items.sole,
+            line_item: shipped.line_items.sole,
+            variant: shipped.line_items.sole.variant,
+            quantity: 1
+          )]
+        )
+      end
 
       before { allow(return_record).to receive(:provider).and_return(provider) }
 

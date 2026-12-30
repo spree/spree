@@ -5,8 +5,11 @@ import {
   useAuth,
 } from '@spree/dashboard-core'
 import { createFileRoute, Navigate } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
 import { AuthShell } from '../../components/spree/auth-shell'
 import { NoStoreAccess } from '../../components/spree/no-store-access'
+import { forgetAuthorization, pendingAuthorization } from '../../lib/pending-authorization'
+import { authorizeSearchSchema } from '../../schemas/oauth-authorize'
 
 export const Route = createFileRoute('/_authenticated/')({
   component: StoreSelection,
@@ -14,7 +17,23 @@ export const Route = createFileRoute('/_authenticated/')({
 
 function StoreSelection() {
   const { user, logout } = useAuth()
+  const [pending] = useState(pendingAuthorization)
+  useEffect(forgetAuthorization, [])
   if (!user) return null
+
+  const request = authorizeSearchSchema.safeParse(pending?.search)
+  if (pending && request.success) {
+    return pending.storeId ? (
+      <Navigate
+        to="/$storeId/oauth/authorize"
+        params={{ storeId: pending.storeId }}
+        search={request.data}
+        replace
+      />
+    ) : (
+      <Navigate to="/connect" search={request.data} replace />
+    )
+  }
 
   const context = { user, signOut: logout }
   return (

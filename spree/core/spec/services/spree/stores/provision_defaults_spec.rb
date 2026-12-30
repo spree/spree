@@ -1,9 +1,11 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Stores::ProvisionDefaults do
+  use_record_fixtures
+
   subject { described_class.call(store: store, country: country, locale: locale) }
 
-  let(:store) { create(:store) }
+  let(:store) { spree_stores(:other) }
   let(:country) { Spree::Country.by_iso('DE') }
   let(:locale) { 'de' }
 
@@ -66,7 +68,7 @@ RSpec.describe Spree::Stores::ProvisionDefaults do
     # Re-provisioning must never replace packaging a merchant measured
     # themselves.
     it 'leaves a box the merchant already chose alone' do
-      existing = create(:package_type, store: store, kind: 'box', name: 'Our own box', default: true)
+      existing = Spree::PackageType.create!(store: store, kind: 'box', name: 'Our own box', default: true)
 
       subject
 
@@ -272,8 +274,8 @@ RSpec.describe Spree::Stores::ProvisionDefaults do
   # calculator captured whatever currency the store had at seed time.
   describe 'methods seeded before the country was known' do
     it 'restates a zero-amount calculator into the store currency' do
-      digital = create(
-        :delivery_method,
+      digital = create_delivery_method(
+        name: 'UPS Ground 1',
         store: store,
         calculator: Spree::Calculator::Shipping::DigitalDelivery.new(preferences: { amount: 0, currency: 'USD' })
       )
@@ -284,8 +286,8 @@ RSpec.describe Spree::Stores::ProvisionDefaults do
     end
 
     it "leaves a merchant's own priced method alone" do
-      priced = create(
-        :delivery_method,
+      priced = create_delivery_method(
+        name: 'UPS Ground 2',
         store: store,
         calculator: Spree::Calculator::Shipping::FlatRate.new(preferences: { amount: 12, currency: 'USD' })
       )

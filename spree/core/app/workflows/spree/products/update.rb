@@ -9,6 +9,7 @@ module Spree
     # drop below cost" expressible without a model validation.
     class Update < Spree::Workflow
       include Spree::Products::NestedAttributes
+      include Spree::Products::SellerOptions
 
       hooks :validate, :after_update
 
@@ -17,15 +18,22 @@ module Spree
 
       # @param product [Spree::Product]
       # @param attributes [Hash]
+      # @param seller [Spree::Seller, nil] the seller writing, passed only by the
+      #   Seller API: the options a save names that the marketplace lacks are
+      #   added under the store's rule for sellers
       # @return [Spree::ServiceModule::Result] value is the product
-      def perform(product:, attributes: {})
+      def perform(product:, attributes: {}, seller: nil)
         super
 
         step :assign_attributes
         step :refuse_review_status_write
+        step :refuse_seller_options
         run_hooks :validate
 
-        ApplicationRecord.transaction do
+        # Its own savepoint, so a refused save inside a caller's transaction
+        # still takes back the options it added.
+        ApplicationRecord.transaction(requires_new: true) do
+          step :add_seller_options
           step :save_product
           step :apply_nested_attributes
           run_hooks :after_update

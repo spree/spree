@@ -30,6 +30,7 @@ module Spree
         'promotions' => '/promotions/%<id>s',
         'channels' => '/settings/channels',
         'markets' => '/settings/markets',
+        'data_feeds' => '/settings/product-feeds/%{id}',
         'payment_methods' => '/settings/payment-methods',
         'delivery_profiles' => '/settings/delivery-profiles',
         'stock_locations' => '/settings/stock-locations',
@@ -193,8 +194,8 @@ module Spree
 
           create_workflow = workflow_key(instance, :create_workflow)
           update_workflow = workflow_key(instance, :update_workflow)
-          writable = AgentWriteSchemas.attribute_names(key)
           api_paths = api_paths_for(controller)
+          writable = AgentWriteSchemas.attribute_names(key).presence || AgentWriteSchemas.at(api_paths).keys
 
           {
             key: key,
@@ -285,6 +286,11 @@ module Spree
             narrowest = (candidates.select { |entry| top_level?(entry) }.presence || candidates).
                         min_by { |entry| [scope_breadth(entry[:permission]), entry[:permission]] }
             contested = candidates.map { |entry| entry[:permission] }.uniq.size > 1
+            # The controller that writes, when the top-level one only reads:
+            # variants are listed at `/variants` and written under their
+            # product, and the reading one left them with nothing to check a
+            # write against.
+            writer = ([narrowest] + candidates).find { |entry| entry[:writable_attributes].present? } || narrowest
 
             # A workflow declaration is not in dispute — whichever controller
             # declares one, that is how the resource is written, and the
@@ -299,8 +305,8 @@ module Spree
               serializer_name: shallowest_candidate(candidates)[:serializer_name],
               create_workflow_key: candidates.filter_map { |entry| entry[:create_workflow_key] }.first,
               update_workflow_key: candidates.filter_map { |entry| entry[:update_workflow_key] }.first,
-              write_permission: contested ? nil : narrowest[:write_permission],
-              writable_attributes: contested ? [] : narrowest[:writable_attributes],
+              write_permission: contested ? nil : writer[:write_permission],
+              writable_attributes: contested ? [] : writer[:writable_attributes],
               # One controller refusing DISTINCT is enough: its sort would
               # make Postgres reject the query, and whichever controller
               # happened to sort first is not an answer.
@@ -313,8 +319,25 @@ module Spree
               api_paths: shallowest_paths(candidates),
               # Every collection path, not only the shallowest, so a search
               # under a parent reaches the controller that lists its records.
-              index_paths: candidates.flat_map { |entry| entry[:index_paths] }.uniq
+              index_paths: candidates.flat_map { |entry| entry[:index_paths] }.uniq,
+              parent_permissions: contested ? parent_permissions_for(candidates) : nil
             )
+          end
+        end
+
+        # The key each parent's route enforces, taken from the controller
+        # serving it. One key for the whole resource sent an order's
+        # timeline to `read_customers`, because customers' activities won
+        # the collision: a `read_orders` grant was refused the order's
+        # timeline, and a `read_customers` one was offered a call the
+        # endpoint then refused.
+        def parent_permissions_for(candidates)
+          candidates.each_with_object({}) do |entry, permissions|
+            paths = Array(entry[:index_paths]) + Array(entry[:api_paths]).map(&:last)
+            paths.each do |path|
+              parent = Spree::AgentTools::ResourceMap.sole_parent(path)
+              permissions[parent] ||= entry[:permission] if parent
+            end
           end
         end
 
@@ -369,9 +392,9 @@ module Spree
         # Asked of the controller rather than listed, so a surface that adopts
         # the guard later is covered without anyone remembering this file.
         def hands_out_authority?(controller)
-          return false unless defined?(Spree::Api::V3::Admin::RoleGrantGuard)
+          return false unless defined?(Spree::Api::V3::RoleGrantGuard)
 
-          controller.include?(Spree::Api::V3::Admin::RoleGrantGuard)
+          controller.include?(Spree::Api::V3::RoleGrantGuard)
         rescue StandardError
           false
         end
@@ -379,8 +402,7 @@ module Spree
         # `Spree::Base.for_store` falls back to the bare class for a model with
         # no Store association, which would hand this store's agent every
         # store's rows. A model that defines its own `for_store` has made a
-        # deliberate choice (customers are global by design and say so);
-        # inheriting the fallback is an accident, and a missing resource is
+        # deliberate choice; inheriting the fallback is an accident, and a missing resource is
         # better than a leaking one.
         def store_scoped?(model)
           return false unless model.respond_to?(:for_store)

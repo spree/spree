@@ -84,8 +84,9 @@ export function PayoutInvoicesCard({
                 <TableCell>
                   <Button
                     type="button"
-                    variant="link"
-                    className="h-auto p-0"
+                    variant="ghost"
+                    size="sm"
+                    className="-ml-2"
                     onClick={() =>
                       download(invoice.download_url, invoice.file_filename ?? invoice.number)
                     }

@@ -3,13 +3,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::PaymentSerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:payment) { create(:payment, status: 'requested') }
+  let(:payment) { create_payment(order: spree_orders(:placed), response_code: 'BGS-1', status: 'requested') }
 
   subject(:payload) { described_class.new(payment, params: { store: store, currency: 'USD' }).to_h }
 
   it 'names a requested capture' do
-    create(:payment_capture_event, :requested, payment: payment)
+    Spree::PaymentCaptureEvent.create!(payment: payment, amount: 10, status: 'requested', transaction_id: 'capture-1')
 
     expect(payload).to include('status' => 'requested', 'requested_action' => 'capture')
   end
@@ -24,12 +26,36 @@ RSpec.describe Spree::Api::V3::Admin::PaymentSerializer do
     expect(payload['requested_action']).to be_nil
   end
 
+  describe 'failure_category' do
+    it 'names the category a failure reason belongs to' do
+      payment.update_columns(status: 'failed', failure_kind: 'insufficient_funds')
+
+      expect(payload).to include('failure_kind' => 'insufficient_funds', 'failure_category' => 'declined')
+    end
+
+    it 'names a suspected fraud as it is' do
+      payment.update_columns(status: 'failed', failure_kind: 'card_testing')
+
+      expect(payload['failure_category']).to eq('fraud_suspected')
+    end
+
+    it 'is null when no reason was recorded' do
+      expect(payload['failure_category']).to be_nil
+    end
+  end
+
   describe 'refundable_amount' do
     it 'is the amount less offsets and refunds that have not failed on a completed payment' do
       payment.update_columns(status: 'completed', amount: 100)
-      create(:refund, payment: payment, amount: 30)
-      create(:refund, payment: payment, amount: 50, status: 'failed')
-      create(:payment, order: payment.order, source: payment, amount: -20, status: 'completed')
+      create_refund(transaction_id: 'refund-1', payment: payment, amount: 30)
+      create_refund(
+        transaction_id: 'refund-2',
+        reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
+        payment: payment,
+        amount: 50,
+        status: 'failed'
+      )
+      create_payment(response_code: 'BGS-2', order: payment.order, source: payment, amount: -20, status: 'completed')
 
       expect(payload['refundable_amount']).to eq('50.00')
     end

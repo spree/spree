@@ -193,6 +193,10 @@ ro:
           attributes:
             origin:
               must_be_origin_only: trebuie să fie o origine (schemă și gazdă) fără cale, interogare sau fragment
+        spree/cart:
+          attributes:
+            company:
+              not_active: nu a fost încă activată pentru cumpărături
         spree/credit_card:
           attributes:
             base:
@@ -409,6 +413,9 @@ ro:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (Inclus în preț)"
     adjustments_deleted: Ajustări șterse
+    agent_payments:
+      amount_exceeds_owed: Plata depășește suma rămasă de plată pentru acest coș.
+      purchase_not_payable: Agenții AI nu pot plăti acest coș. Cumpărătorul poate plăti pe pagina de finalizare a comenzii din magazin.
     all: Toate
     amount: Suma
     api_key_mailer:
@@ -448,6 +455,11 @@ ro:
     channels: Canale de vânzare
     checkout: Efectuați plata
     checkout_requirements:
+      company_activation_required: Pentru a plasa comenzi în acest magazin este necesar un cont de firmă activ
+      company_selection_required: Alegeți pentru ce firmă este această comandă
+      custom_field_invalid: Câmpul %{label} nu este valid
+      custom_field_required: Câmpul %{label} este obligatoriu
+      email_confirmation_required: Confirmați-vă adresa de e-mail pentru a continua
       email_required: Adresa de e-mail este obligatorie
       line_items_required: Adăugați cel puțin un articol în coș
       payment_required: Adăugați o metodă de plată
@@ -455,6 +467,24 @@ ro:
     city: Oraș / Localitate
     color_code: Cod de culoare
     company: Firma
+    company_invitation_accepted: Această invitație a fost deja acceptată. Conectați-vă la contul dvs. pentru a continua.
+    company_invitation_account_exists: are deja un cont. Conectați-vă la el sau resetați-i parola pentru a accepta această invitație
+    company_invitation_expired: Această invitație a expirat. Solicitați una nouă.
+    company_invitation_revoked: Această invitație a fost retrasă.
+    company_member_already_member: este deja membru al acestei companii
+    company_member_last_manager: Acest membru este ultimul care poate gestiona membrii companiei. Acordați mai întâi acest rol altcuiva.
+    company_member_not_permitted: Nu mai puteți modifica acest membru.
+    company_member_tree_changed: Compania a fost mutată în timp ce se salva această modificare. Încercați din nou.
+    company_registration:
+      already_registered: Ați înregistrat deja o firmă în acest magazin
+      disabled: Acest magazin nu acceptă înregistrări de firme
+      invalid_registration: Răspunsurile de înregistrare pot avea cel mult %{count} câmpuri cu text de până la %{length} caractere, numere sau valori da/nu
+    company_role_cannot_be_deleted: Acest rol este încă atribuit unor membri sau invitații și nu poate fi șters
+    company_role_name_cannot_be_changed: nu poate fi schimbat pentru rolurile Administrator și Cumpărător, pe care le are fiecare companie
+    company_role_not_grantable: Nu puteți acorda un rol cu permisiuni pe care nu le aveți
+    company_role_not_in_company: trebuie să fie unul dintre rolurile acestei companii
+    company_role_permissions_invalid: 'nu sunt permisiuni de companie: %{keys}'
+    company_tree_changed: O altă modificare a mutat aceste companii în timp ce se salva aceasta. Încercați din nou.
     compare_at_amount: Sumă de comparație
     compare_at_price: Preț de comparație
     complete: complet
@@ -481,6 +511,8 @@ ro:
     default_stock_location_name: Locația magazinului
     default_wishlist_name: Listă de dorințe
     delivery: Livrare
+    delivery_option_changed: Opțiunea de livrare, prețul ei sau totalul s-a schimbat. Verificați noul total înainte de a plăti
+    delivery_rate_unavailable: Această opțiune de livrare nu mai este oferită. Citiți din nou coșul și alegeți unul dintre tarifele sale de livrare
     depth: Adâncime
     description: Descriere
     destination: Destinație
@@ -498,6 +530,7 @@ ro:
         no_matching_market: Acest cod de cupon nu este valabil pe piața dumneavoastră.
         wrong_country: Acest cod cupon nu este eligibil în țara dvs.
     email: Email
+    email_confirmation_required: Confirmați-vă adresa de e-mail pentru a continua
     error: eroare
     error_user_destroy_with_orders: Utilizatorul asociat cu comenzi nu poate fi șters
     error_user_does_not_have_any_store_credits: Utilizatorul nu are credite de magazin disponibile
@@ -509,6 +542,8 @@ ro:
         invalid_order_routing_strategy: nu este o strategie de rutare a comenzilor înregistrată
         store_association_can_not_be_changed: Asocierea magazinului nu poate fi modificată
         store_is_already_set: Magazinul este deja setat
+        text_filter_on_non_text: "%{filter}: %{predicate} compară text, iar %{attribute} nu este text. Folosiți eq, not_eq, gt, gteq, lt, lteq sau in."
+        unknown_row_attribute: nu este acceptat de tipul %{type}
     expired: Expirat
     export_mailer:
       export_done:
@@ -542,6 +577,7 @@ ro:
     in_stock: În stoc
     internal_note: Notă internă
     inventory: Inventar
+    invitation_email_mismatch: Această invitație a fost trimisă la altă adresă de e-mail.
     invitation_mailer:
       greeting: Bună %{user_name},
       invitation_accepted:
@@ -551,6 +587,9 @@ ro:
         body: "%{inviter_name} v-a invitat să vă alăturați %{resource_name}"
         link_description: 'Pentru a accepta această invitație, vă rugăm să faceți clic pe linkul de mai jos:'
         subject: Invitație de a vă alătura %{resource_name}
+    invitation_not_pending: Această invitație nu mai este în așteptare.
+    invitation_role_not_grantable: Persoana care a trimis această invitație nu îi mai poate acorda rolul.
+    invitation_tree_changed: Compania a fost mutată în timp ce se accepta această invitație. Încercați din nou.
     iso: ISO Alpha-2
     item: Articol
     items_cannot_be_shipped: Itemii nu pot fi cumpărați

@@ -1,7 +1,26 @@
 ---
 lv:
   spree:
+    company_mailer:
+      approved_email:
+        action: Sākt iepirkties
+        heading: Jūsu uzņēmums ir apstiprināts
+        instructions: "%{company} tagad var pasūtīt veikalā %{store}. Pierakstieties, lai redzētu savas cenas un veiktu pasūtījumu."
+        subject: "%{company} ir apstiprināts veikalā %{store}"
+      store_owner_notification_email:
+        action: Pārskatīt uzņēmumu
+        answers: Reģistrācijas atbildes
+        heading: Jauns uzņēmums pārskatīšanai
+        instructions: "%{company} reģistrējās veikalā %{store} un gaida jūsu apstiprinājumu."
+        registered_by: Reģistrēja
+        subject: 'Jauns uzņēmums pārskatīšanai: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Apstiprināt e-pasta adresi
+        expiry_notice: Šīs saites derīgums beidzas %{date}.
+        ignore_notice: Ja nereģistrējāties, ignorējiet šo e-pastu un nespiediet pogu.
+        instructions: Paldies, ka reģistrējāties mūsu veikalā. Apstipriniet, ka šī ir jūsu e-pasta adrese, lai pabeigtu reģistrāciju.
+        subject: Apstipriniet savu e-pasta adresi
       password_reset_email:
         action: Atiestatīt paroli
         expiry_notice: Šī paroles atiestatīšanas saite drīz beigsies. Ja jūs to nepieprasījāt, nekas nav jādara.

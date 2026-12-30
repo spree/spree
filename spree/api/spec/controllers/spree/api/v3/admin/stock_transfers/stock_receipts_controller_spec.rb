@@ -1,14 +1,16 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::StockTransfers::StockReceiptsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
   let(:store) { Spree::Store.default }
-  let!(:source_location) { create(:stock_location, store: store) }
-  let!(:destination_location) { create(:stock_location, store: store) }
-  let(:variant) { create(:variant) }
+  let!(:source_location) { create_stock_location(name: 'Location 1', store: store) }
+  let!(:destination_location) { create_stock_location(name: 'Location 2', store: store) }
+  let(:variant) { spree_variants(:large_mug) }
 
   let!(:transfer) do
     Spree::StockTransfers::Create.call(
@@ -104,7 +106,10 @@ RSpec.describe Spree::Api::V3::Admin::StockTransfers::StockReceiptsController, t
 
     it 'returns 404 for a line belonging to another transfer' do
       ship
-      foreign_item = create(:stock_transfer, store: store).items.sole
+      foreign_item = Spree::StockTransfer.create!(
+        store: store, source_location: source_location, destination_location: destination_location,
+        items_attributes: [{ variant: variant, quantity_shipped: 5 }]
+      ).items.sole
 
       post :create, params: {
         stock_transfer_id: transfer.prefixed_id, items: [{ id: foreign_item.prefixed_id, quantity_accepted: 1 }]

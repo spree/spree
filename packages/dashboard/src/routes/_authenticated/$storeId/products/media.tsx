@@ -676,7 +676,7 @@ function MediaDetailSheet({
                         <Link
                           to={target.to}
                           params={{ storeId, ...target.params }}
-                          className="truncate text-link underline-offset-4 hover:underline"
+                          className="truncate link"
                         >
                           {reference.name}
                         </Link>

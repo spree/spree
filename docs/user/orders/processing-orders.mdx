@@ -48,6 +48,14 @@ Void a payment when the order is not going ahead, when the authorization was tak
 
 <Note>**Void** is offered on a captured payment as well as an authorized one, but what happens then is your payment provider's decision rather than Spree's. Some accept it as a same-day cancellation that never reaches the customer's statement, and others refuse it and expect a refund instead. For money that has genuinely moved, the dependable route back is a [<u>return</u>](/user/orders/returns) or canceling the order with **Refund the customer** switched on.</Note>
 
+### Seeing Why a Payment Failed
+
+A failed payment on the **Payments** card says why it failed in plain words, such as *Insufficient funds*, *Expired card* or *Wrong security code*. A checkout often shows one: the customer's first card was refused, then they paid with another.
+
+Click the payment to open its details. The red box gives the reason again and explains it: what happened, and what you or the customer can do about it. Under **Message from** and the provider's name is each message the payment provider gave, in its own words, and under **Code** the provider's own code for it, which you can look up in the provider's documentation. The same reasons and types are counted in [<u>Why payments fail</u>](/user/reports/reports#why-payments-fail).
+
+Payments that failed before Spree recorded reasons show only the provider's message.
+
 ### Adding a Payment to an Order
 
 ![The Add payment dialog, with its method, amount and capture switch](/docs/images/user/orders/processing-orders/2-add-payment.png)

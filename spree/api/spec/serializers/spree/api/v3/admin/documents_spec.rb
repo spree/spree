@@ -6,6 +6,8 @@ require 'spree/testing_support/label_provider'
 # international return is declared like any other export, and for a long
 # while only fulfillments exposed it.
 RSpec.describe 'admin serializers expose provider documents' do
+  use_record_fixtures
+
   let(:store) { @default_store }
   let(:carrier_documents) do
     [Spree::ShippingDocument.new(kind: 'commercial_invoice', url: 'https://carrier.example/invoice.pdf')]
@@ -22,7 +24,7 @@ RSpec.describe 'admin serializers expose provider documents' do
   end
 
   describe Spree::Api::V3::Admin::FulfillmentSerializer do
-    let(:order) { create(:order_ready_to_ship, store: store) }
+    let(:order) { spree_orders(:ready_to_ship) }
     let(:fulfillment) { order.fulfillments.first }
 
     it 'renders what the provider produced beside the label' do
@@ -35,7 +37,17 @@ RSpec.describe 'admin serializers expose provider documents' do
   end
 
   describe Spree::Api::V3::Admin::ReturnSerializer do
-    let(:return_record) { create(:return, order: create(:shipped_order, store: store)) }
+    let(:return_record) do
+      fulfillment_item = spree_orders(:shipped).fulfillment_items.first
+      Spree::Return.create!(
+        order: spree_orders(:shipped), store: store, stock_location: spree_stock_locations(:warehouse),
+        return_line_items: [
+          Spree::ReturnLineItem.new(
+            fulfillment_item: fulfillment_item, line_item: fulfillment_item.line_item, variant: fulfillment_item.variant, quantity: 1
+          )
+        ]
+      )
+    end
 
     it 'renders the paperwork for the inbound parcel' do
       allow(return_record).to receive(:provider).and_return(provider)

@@ -2,7 +2,9 @@ require 'spec_helper'
 
 module Spree
   describe Orders::RemoveLineItem do
-    let(:order) { create(:order_with_line_items, store: @default_store) }
+    use_record_fixtures
+
+    let(:order) { spree_orders(:draft) }
     let(:line_item) { order.line_items.first }
 
     it 'removes the line item from the order' do
@@ -12,9 +14,9 @@ module Spree
     end
 
     it 'recalculates the order totals from the lines that are left' do
-      order = create(:order, store: @default_store)
-      kept = create(:line_item, order: order, quantity: 2, price: 24.50)
-      removed = create(:line_item, order: order, quantity: 1, price: 18.00)
+      order = spree_orders(:empty)
+      kept = Spree::LineItem.create!(order: order, quantity: 2, price: 24.50, variant: spree_variants(:shirt))
+      removed = Spree::LineItem.create!(order: order, quantity: 1, price: 18.00, variant: spree_variants(:cap))
       Spree::Orders::Recalculate.call(order: order)
       expect(order.reload.item_total).to eq(67.0)
 

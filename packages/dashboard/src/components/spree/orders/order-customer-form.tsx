@@ -66,7 +66,9 @@ export function OrderCustomerForm({ order, onDone }: { order: Order; onDone: () 
     if (
       detachingFromPlacedOrder &&
       !(await confirm({
-        message: t('admin.orders.detail.customer_edit.confirm_detach'),
+        message: t('admin.orders.detail.customer_edit.confirm_detach', {
+          name: order.customer?.full_name.trim() || order.customer?.email || order.email,
+        }),
         variant: 'destructive',
         confirmLabel: t('admin.orders.detail.customer_edit.detach'),
       }))

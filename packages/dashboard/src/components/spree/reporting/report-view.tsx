@@ -360,7 +360,7 @@ export function TimeSeriesChart({
           tile — so below `sm` the strip scrolls sideways at a legible width
           instead. */}
       <CardHeader
-        className="mx-0 grid h-auto auto-cols-[minmax(9rem,1fr)] grid-flow-col gap-0 overflow-x-auto border-b p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="mx-0 grid h-auto auto-cols-[minmax(9rem,1fr)] grid-flow-col gap-0 overflow-x-auto border-border-subtle border-b p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         style={{
           // Applied at every width; below `sm` the auto-column minimum above
           // wins and the strip overflows into a scroll instead of squeezing.
@@ -376,7 +376,7 @@ export function TimeSeriesChart({
               // `min-w-0`: a grid item defaults to `min-width: auto`, which
               // refuses to shrink below its content and defeats the truncation
               // on the label and figure inside.
-              'relative flex min-w-0 flex-col justify-center gap-1 border-l px-6 py-4 text-left first:border-l-0',
+              'relative flex min-w-0 flex-col justify-center gap-1 border-border-subtle border-l px-6 py-4 text-left first:border-l-0',
               active.name === metric.name ? 'bg-muted/50' : 'hover:bg-muted/25',
             )}
           >
@@ -550,9 +550,12 @@ function ResultTable({
 export function ReportSkeleton() {
   return (
     <Card>
-      <CardHeader className="mx-0 grid h-auto grid-cols-2 gap-0 border-b p-0 sm:grid-cols-4">
+      <CardHeader className="mx-0 grid h-auto grid-cols-2 gap-0 border-border-subtle border-b p-0 sm:grid-cols-4">
         {['a', 'b', 'c', 'd'].map((key) => (
-          <div key={key} className="flex flex-col gap-2 px-6 py-4 sm:border-l sm:first:border-l-0">
+          <div
+            key={key}
+            className="flex flex-col gap-2 px-6 py-4 border-border-subtle sm:border-l sm:first:border-l-0"
+          >
             <Skeleton className="h-3 w-20" />
             <Skeleton className="h-7 w-28" />
           </div>

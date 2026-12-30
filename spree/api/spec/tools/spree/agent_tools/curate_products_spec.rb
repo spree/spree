@@ -4,8 +4,10 @@ require 'spec_helper'
 # asks for most. It runs over every parent the Admin API exposes its nested
 # products surface for, derived rather than listed.
 RSpec.describe 'agent product curation' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:api_key) { create(:api_key, :secret, store: store, scopes: ['write_all']) }
+  let(:api_key) { create_api_key(name: 'API key 1', store: store, scopes: ['write_all']) }
   let(:context) { Spree::AgentTools::Context.new(store: store, api_key: api_key, request_headers: agent_headers_for_key(api_key)) }
 
   def tool(ctx = context)
@@ -26,8 +28,8 @@ RSpec.describe 'agent product curation' do
   end
 
   describe 'adding and removing' do
-    let(:category) { create(:category, store: store) }
-    let(:product) { create(:product, store: store) }
+    let(:category) { Spree::Category.create!(name: 'Category 1', store: store) }
+    let(:product) { spree_products(:shirt) }
 
     it 'adds a product and reports what changed' do
       result = tool.call(target: 'category', id: category.prefixed_id, products: [product.prefixed_id])
@@ -35,6 +37,24 @@ RSpec.describe 'agent product curation' do
       expect(result[:error]).to be_nil
       expect(result[:added]).to eq(1)
       expect(category.reload.products).to include(product)
+    end
+
+    it "takes the category's permalink and the products' slugs" do
+      result = tool.call(target: 'category', id: category.permalink, products: [product.slug])
+
+      expect(result[:error]).to be_nil
+      expect(category.reload.products).to include(product)
+    end
+
+    # A `/` would end the segment and send the call to another route.
+    it 'keeps the parent id inside its own segment' do
+      dispatch = instance_double(Spree::AgentTools::ApiDispatch)
+      allow(Spree::AgentTools::ApiDispatch).to receive(:new).and_return(dispatch)
+      allow(dispatch).to receive(:call).and_return(instance_double(Spree::AgentTools::ApiDispatch::Response, success?: false, error_message: 'nope'))
+
+      tool.call(target: 'category', id: 'ctg_1/../../orders', products: [product.prefixed_id])
+
+      expect(dispatch).to have_received(:call).with(hash_including(path: a_string_including('ctg_1%2F..%2F..%2Forders')))
     end
 
     # The count is read back from membership rather than taken from the
@@ -69,8 +89,8 @@ RSpec.describe 'agent product curation' do
   end
 
   describe 'refusals' do
-    let(:category) { create(:category, store: store) }
-    let(:product) { create(:product, store: store) }
+    let(:category) { Spree::Category.create!(name: 'Category 2', store: store) }
+    let(:product) { spree_products(:shirt) }
 
     it 'names the parents it can curate when given one it cannot' do
       result = tool.call(target: 'shelf', id: category.prefixed_id, products: [product.prefixed_id])
@@ -82,7 +102,7 @@ RSpec.describe 'agent product curation' do
     # The server promises that a tool a caller cannot see is one the store has
     # not granted, so a write offered to a read-only grant breaks that promise.
     it 'is not offered to a caller who can curate nothing' do
-      read_only = create(:api_key, :secret, store: store, scopes: %w[read_categories read_products])
+      read_only = create_api_key(name: 'API key 2', store: store, scopes: %w[read_categories read_products])
       read_context = Spree::AgentTools::Context.new(store: store, api_key: read_only, request_headers: agent_headers_for_key(read_only))
 
       expect(tool(read_context)).to be_nil
@@ -91,7 +111,7 @@ RSpec.describe 'agent product curation' do
     # A caller correcting itself should not pick a parent it will then be
     # refused for.
     it 'names only the parents the caller may curate' do
-      partial = create(:api_key, :secret, store: store, scopes: %w[write_categories read_products])
+      partial = create_api_key(name: 'API key 3', store: store, scopes: %w[write_categories read_products])
       partial_context = Spree::AgentTools::Context.new(store: store, api_key: partial, request_headers: agent_headers_for_key(partial))
 
       result = tool(partial_context).call(target: 'shelf', id: category.prefixed_id,
@@ -102,21 +122,37 @@ RSpec.describe 'agent product curation' do
     end
 
     it 'refuses a caller holding only the read permission' do
-      elsewhere = create(:api_key, :secret, store: store, scopes: %w[write_collections read_categories read_products])
+      elsewhere = create_api_key(
+        name: 'API key 4',
+        store: store,
+        scopes: %w[write_collections read_categories read_products]
+      )
       limited = Spree::AgentTools::Context.new(store: store, api_key: elsewhere, request_headers: agent_headers_for_key(elsewhere))
 
       result = tool(limited).call(target: 'category', id: category.prefixed_id,
                                   products: [product.prefixed_id])
 
-      # The endpoint's own refusal, in its own words.
-      expect(result[:error]).to include('write_products')
+      expect(result[:error]).to include('write_categories')
+      expect(category.reload.products).to be_empty
+    end
+
+    # The endpoint asks only for write_products and the owner's whole role, so
+    # the grant's own answer about the parent comes from the tool.
+    it 'refuses a parent the grant does not cover' do
+      staff = spree_admin_users(:admin)
+      granted = Spree::AgentTools::Context.new(store: store, user: staff, granted_scopes: %w[write_products],
+                                               request_headers: agent_headers_for(staff))
+
+      result = tool(granted).call(target: 'category', id: category.prefixed_id, products: [product.prefixed_id])
+
+      expect(result[:error]).to include('write_categories')
       expect(category.reload.products).to be_empty
     end
 
     # The parent is looked up through the store's own scope, so another
     # store's category is not found rather than quietly curated.
     it 'cannot reach a parent belonging to another store' do
-      other_category = create(:category, store: create(:store))
+      other_category = Spree::Category.create!(name: 'Category 3', store: spree_stores(:other))
 
       result = tool.call(target: 'category', id: other_category.prefixed_id,
                          products: [product.prefixed_id])
@@ -126,7 +162,7 @@ RSpec.describe 'agent product curation' do
     end
 
     it 'ignores a product id that names nothing in this store' do
-      foreign = create(:product, store: create(:store))
+      foreign = spree_products(:elsewhere)
 
       result = tool.call(target: 'category', id: category.prefixed_id, products: [foreign.prefixed_id])
 

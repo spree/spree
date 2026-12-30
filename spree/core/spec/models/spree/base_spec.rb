@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 describe Spree::Base do
+  use_record_fixtures
+
   describe '.api_type' do
     it { expect(Spree::FulfillmentItem.api_type).to eq('fulfillment_item') }
     it { expect(Spree::Address.api_type).to eq('address') }
@@ -171,7 +173,7 @@ describe Spree::Base do
   end
 
   describe 'preference defaults on load' do
-    let(:store) { create(:store) }
+    let(:store) { spree_stores(:other) }
 
     it 'backfills preferences added since the record was last saved, without marking the record changed' do
       store.update_column(:preferences, store.preferences.except(:timezone, :install_id))
@@ -213,8 +215,8 @@ describe Spree::Base do
 
   describe '.reset_counters_in_bulk' do
     let(:store) { @default_store }
-    let(:collections) { create_list(:collection, 2, store: store) }
-    let(:products) { create_list(:product, 3, store: store) }
+    let(:collections) { Array.new(2) { Spree::Collection.create!(name: "Collection #{SecureRandom.hex(3)}", store: store) } }
+    let(:products) { spree_products(:shirt, :cap, :belt) }
 
     before do
       Spree::ProductCollection.insert_all([

@@ -38,7 +38,7 @@ describe 'metadata consolidation' do
   end
 
   def insert_row(public_metadata:, private_metadata:)
-    connection.exec_insert(
+    connection.insert(
       "INSERT INTO #{quoted_table} (public_metadata, private_metadata) VALUES " \
       "(#{connection.quote(public_metadata&.to_json)}, #{connection.quote(private_metadata&.to_json)})"
     )

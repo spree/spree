@@ -37,7 +37,7 @@ defineDashboardPlugin({
 
 ## Slot context
 
-The component receives the **slot-specific context** as props — whatever the host page passes via `<Slot name="..." context={{ product, /* etc */ }} />`. The shape varies per slot: `page.actions_dropdown` passes `{ resource }`, `product.form_sidebar` passes `{ product }`, and so on. Each slot's shape is documented in the [Slots catalog](/developer/dashboard/slots-catalog).
+The component receives the **slot-specific context** as props — whatever the host page passes via `<Slot name="..." context={{ product, /* etc */ }} />`. The shape varies per slot: `page.actions_dropdown` passes `{ resource }`, `product.form_sidebar` passes `{ product, mode }` (with `product` undefined on the new product page), and so on. Each slot's shape is documented in the [Slots catalog](/developer/dashboard/slots-catalog).
 
 For anything beyond the slot's own context — permissions, the current store, the signed-in user — call the hooks inside your component: `usePermissions()`, `useStore()`, `useAuth()` from `@spree/dashboard-core`. (A future release may inject these as ambient props, but today the hooks are the way.)
 
@@ -51,13 +51,14 @@ If you'd rather have full type safety, call `registerSlot` directly with the exp
 import { registerSlot } from '@spree/dashboard'
 
 interface ProductSlotContext {
-  product: { id: string; size_guide_id?: string | null }
+  // undefined on the new product page
+  product?: { id: string; size_guide_id?: string | null }
 }
 
 registerSlot<ProductSlotContext>('product.form_sidebar', {
   id: 'size-guide-card',
   component: ({ product }) => (
-    <SizeGuideCard productId={product.id} sizeGuideId={product.size_guide_id} />
+    <SizeGuideCard productId={product?.id} sizeGuideId={product?.size_guide_id} />
   ),
   position: 50,
 })
@@ -77,7 +78,7 @@ function AdminOnlyMenuItem() {
 }
 ```
 
-The entry-level `if` predicate also exists, but it only receives the slot's own context (the same props your component gets) — use it to skip an entry based on the host page's data, e.g. `if: ({ product }) => !!product.size_guide_id`. When it returns `false`, the entry is skipped entirely (no DOM nodes mounted).
+The entry-level `if` predicate also exists, but it only receives the slot's own context (the same props your component gets) — use it to skip an entry based on the host page's data, e.g. `if: ({ product }) => !!product?.size_guide_id`. When it returns `false`, the entry is skipped entirely (no DOM nodes mounted).
 
 ## Binding to the host form
 

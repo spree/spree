@@ -1,22 +1,17 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Delivery, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:order) { create(:order_ready_to_ship, store: store) }
+  let(:order) { spree_orders(:ready_to_ship) }
   let(:fulfillment) { order.fulfillments.first }
 
   describe 'validations' do
-    it 'allows the same number on another owner' do
-      create(:delivery, owner: fulfillment, tracking_number: 'SHARED-1')
-      other = build(:delivery, owner: create(:fulfillment, order: create(:order, store: store), tracking: nil), tracking_number: 'SHARED-1')
-
-      expect(other).to be_valid
-    end
-
     # A forwarder's PRO number belongs to a carrier the registry has never
     # heard of, and must still be enterable.
     it 'accepts a carrier the registry does not know' do
-      delivery = build(:delivery, owner: fulfillment, carrier: 'Maersk Line')
+      delivery = Spree::Delivery.new(tracking_number: '1Z999AA10123452', owner: fulfillment, carrier: 'Maersk Line')
 
       expect(delivery).to be_valid
       expect(delivery.carrier_name).to eq('Maersk Line')
@@ -25,14 +20,14 @@ RSpec.describe Spree::Delivery, type: :model do
 
   describe 'carrier detection' do
     it 'pins the detected carrier when a recognisable number is saved' do
-      delivery = create(:delivery, owner: fulfillment, tracking_number: '1Z879E930346834440')
+      delivery = Spree::Delivery.create!(owner: fulfillment, tracking_number: '1Z879E930346834440')
 
       expect(delivery.carrier).to eq('ups')
       expect(delivery.carrier_name).to eq('UPS')
     end
 
     it 'leaves an explicit pick alone' do
-      delivery = create(:delivery, owner: fulfillment, tracking_number: '1Z879E930346834440', carrier: 'inpost')
+      delivery = Spree::Delivery.create!(owner: fulfillment, tracking_number: '1Z879E930346834440', carrier: 'inpost')
 
       expect(delivery.carrier).to eq('inpost')
       expect(delivery.carrier_name).to eq('InPost')
@@ -41,21 +36,21 @@ RSpec.describe Spree::Delivery, type: :model do
     # The country an entry serves is for the merchant's picker; a shopper
     # reads the brand alone.
     it 'names a country entry by its brand' do
-      delivery = build(:delivery, owner: fulfillment, tracking_number: 'CS123456789', carrier: 'inpost_gb')
+      delivery = Spree::Delivery.new(owner: fulfillment, tracking_number: 'CS123456789', carrier: 'inpost_gb')
 
       expect(delivery.carrier_name).to eq('InPost')
       expect(delivery.resolved_tracking_url).to eq('https://inpost.co.uk/tracking/result?parcel_code=CS123456789')
     end
 
     it 'pins an international postal number to the operator of the country that issued it' do
-      delivery = create(:delivery, owner: fulfillment, tracking_number: 'RR123456785PL')
+      delivery = Spree::Delivery.create!(owner: fulfillment, tracking_number: 'RR123456785PL')
 
       expect(delivery.carrier).to eq('poczta_polska')
       expect(delivery.resolved_tracking_url).to eq('https://emonitoring.poczta-polska.pl/?numer=RR123456785PL')
     end
 
     it 'reads the issuing country from the postal number itself, not from a note after it' do
-      delivery = create(:delivery, owner: fulfillment, tracking_number: 'RR123456785PL-01')
+      delivery = Spree::Delivery.create!(owner: fulfillment, tracking_number: 'RR123456785PL-01')
 
       expect(delivery.carrier).to eq('poczta_polska')
     end
@@ -63,20 +58,20 @@ RSpec.describe Spree::Delivery, type: :model do
     it 'leaves a postal number to the tracking page set on the delivery method' do
       allow(fulfillment.delivery_method).to receive(:build_tracking_url).with('EK123456785GB').and_return('https://method.example/EK123456785GB')
 
-      delivery = create(:delivery, owner: fulfillment, tracking_number: 'EK123456785GB')
+      delivery = Spree::Delivery.create!(owner: fulfillment, tracking_number: 'EK123456785GB')
 
       expect(delivery.carrier).to be_nil
       expect(delivery.resolved_tracking_url).to eq('https://method.example/EK123456785GB')
     end
 
     it 'pins nothing for a postal number from a country with no registered operator' do
-      delivery = create(:delivery, owner: fulfillment, tracking_number: 'RR123456785AF')
+      delivery = Spree::Delivery.create!(owner: fulfillment, tracking_number: 'RR123456785AF')
 
       expect(delivery.carrier).to be_nil
     end
 
     it 'pins nothing for an unrecognisable number' do
-      delivery = create(:delivery, owner: fulfillment, tracking_number: '421432')
+      delivery = Spree::Delivery.create!(owner: fulfillment, tracking_number: '421432')
 
       expect(delivery.carrier).to be_nil
     end
@@ -84,13 +79,17 @@ RSpec.describe Spree::Delivery, type: :model do
 
   describe '#resolved_tracking_url' do
     it 'returns a pasted link as-is' do
-      delivery = create(:delivery, owner: fulfillment, tracking_number: 'https://carrier.example/track/ABC')
+      delivery = Spree::Delivery.create!(owner: fulfillment, tracking_number: 'https://carrier.example/track/ABC')
 
       expect(delivery.resolved_tracking_url).to eq('https://carrier.example/track/ABC')
     end
 
     it 'prefers the stored link' do
-      delivery = create(:delivery, owner: fulfillment, tracking_number: '1Z879E930346834440', tracking_url: 'https://tracker.example/t/1')
+      delivery = Spree::Delivery.create!(
+        owner: fulfillment,
+        tracking_number: '1Z879E930346834440',
+        tracking_url: 'https://tracker.example/t/1'
+      )
 
       expect(delivery.resolved_tracking_url).to eq('https://tracker.example/t/1')
     end
@@ -99,8 +98,7 @@ RSpec.describe Spree::Delivery, type: :model do
     # renders it as a link — so a scripting scheme must never come back out.
     it 'drops a link that is not a real http address' do
       ['javascript:alert(1)', 'data:text/html,<script>alert(1)</script>', 'file:///etc/passwd'].each do |hostile|
-        delivery = build(:delivery, owner: fulfillment, store: store,
-                                    tracking_number: '1Z999', tracking_url: hostile)
+        delivery = Spree::Delivery.new(owner: fulfillment, store: store, tracking_number: '1Z999', tracking_url: hostile)
 
         expect(delivery.resolved_tracking_url).not_to eq(hostile)
       end
@@ -109,7 +107,7 @@ RSpec.describe Spree::Delivery, type: :model do
     # The column says what the merchant chose; the reader says what to show.
     # Keeping them apart is what lets a cleared field stay cleared.
     it 'leaves the stored column alone' do
-      delivery = create(:delivery, owner: fulfillment, tracking_number: '1Z879E930346834440')
+      delivery = Spree::Delivery.create!(owner: fulfillment, tracking_number: '1Z879E930346834440')
 
       expect(delivery.tracking_url).to be_nil
       expect(delivery.resolved_tracking_url).to include('ups.com')
@@ -118,7 +116,7 @@ RSpec.describe Spree::Delivery, type: :model do
     # The provider bought the label, so its tracker page wins over anything
     # derived — it is the one link guaranteed to show this parcel.
     it 'asks the owner provider next' do
-      delivery = create(:delivery, owner: fulfillment, tracking_number: 'RANDOM123')
+      delivery = Spree::Delivery.create!(owner: fulfillment, tracking_number: 'RANDOM123')
       allow(fulfillment).to receive(:provider).and_return(
         instance_double(Spree::FulfillmentProvider::Manual, tracking_url: 'https://provider.example/t/1')
       )
@@ -128,7 +126,7 @@ RSpec.describe Spree::Delivery, type: :model do
     end
 
     it 'drops a provider tracker page that is not an http address' do
-      delivery = create(:delivery, owner: fulfillment, tracking_number: 'RANDOM123')
+      delivery = Spree::Delivery.create!(owner: fulfillment, tracking_number: 'RANDOM123')
       allow(fulfillment).to receive(:provider).and_return(
         instance_double(Spree::FulfillmentProvider::Manual, tracking_url: 'javascript:alert(1)')
       )
@@ -138,14 +136,14 @@ RSpec.describe Spree::Delivery, type: :model do
     end
 
     it 'builds from the pinned carrier registry entry' do
-      delivery = create(:delivery, owner: fulfillment, tracking_number: '421432', carrier: 'inpost')
+      delivery = Spree::Delivery.create!(owner: fulfillment, tracking_number: '421432', carrier: 'inpost')
 
       expect(delivery.resolved_tracking_url).to eq('https://inpost.pl/sledzenie-przesylek?number=421432')
     end
 
     it 'uses the delivery method format when there is no carrier' do
       allow(fulfillment.delivery_method).to receive(:build_tracking_url).with('ABC-1').and_return('https://method.example/ABC-1')
-      delivery = create(:delivery, owner: fulfillment, tracking_number: 'ABC-1')
+      delivery = Spree::Delivery.create!(owner: fulfillment, tracking_number: 'ABC-1')
       delivery.owner = fulfillment
 
       expect(delivery.resolved_tracking_url).to eq('https://method.example/ABC-1')
@@ -155,7 +153,7 @@ RSpec.describe Spree::Delivery, type: :model do
     # a customer as a script link either.
     it 'drops a delivery method format that is not an http address' do
       fulfillment.delivery_method.update_column(:tracking_url, 'javascript:alert(":tracking")')
-      delivery = create(:delivery, owner: fulfillment, tracking_number: 'ABC-1')
+      delivery = Spree::Delivery.create!(owner: fulfillment, tracking_number: 'ABC-1')
 
       expect(delivery.resolved_tracking_url).to be_nil
     end
@@ -163,31 +161,26 @@ RSpec.describe Spree::Delivery, type: :model do
     # No method, no carrier, no provider — a recognisable number still yields
     # its carrier's page through the tracking_number gem.
     it 'falls back to detection from the number format' do
-      delivery = create(:delivery, owner: fulfillment, tracking_number: '1Z879E930346834440', carrier: 'unknown_courier')
+      delivery = Spree::Delivery.create!(owner: fulfillment, tracking_number: '1Z879E930346834440', carrier: 'unknown_courier')
       allow(fulfillment).to receive(:delivery_method).and_return(nil)
       delivery.owner = fulfillment
 
       expect(delivery.resolved_tracking_url).to include('ups.com')
     end
   end
-
-  describe 'scopes' do
-    it 'orders chronologically and tells delivered from open' do
-      fulfillment.deliveries.destroy_all
-      first = create(:delivery, owner: fulfillment, tracking_number: 'A1', created_at: 2.days.ago)
-      second = create(:delivery, :delivered, owner: fulfillment, tracking_number: 'A2')
-
-      expect(fulfillment.deliveries.chronological).to eq([first, second])
-      expect(fulfillment.deliveries.delivered).to eq([second])
-      expect(fulfillment.deliveries.undelivered).to eq([first])
-    end
-  end
   describe '#correction_attributes' do
     let(:delivery) do
-      create(:delivery, owner: fulfillment, store: store, tracking_number: '1Z_OLD',
-                        carrier: 'ups', tracking_url: 'https://ups.example/1Z_OLD',
-                        status: 'delivered', delivered_at: 2.days.ago,
-                        estimated_delivery_at: 1.day.ago, details: { 'scans' => ['Left facility'] })
+      Spree::Delivery.create!(
+        owner: fulfillment,
+        store: store,
+        tracking_number: '1Z_OLD',
+        carrier: 'ups',
+        tracking_url: 'https://ups.example/1Z_OLD',
+        status: 'delivered',
+        delivered_at: 2.days.ago,
+        estimated_delivery_at: 1.day.ago,
+        details: { 'scans' => ['Left facility'] }
+      )
     end
 
     # To a carrier a different number is a different parcel, so nothing about

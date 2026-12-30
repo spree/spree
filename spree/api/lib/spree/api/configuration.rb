@@ -13,6 +13,12 @@ module Spree
       preference :jwt_secret_key, :string, default: nil, env: 'SPREE_JWT_SECRET_KEY'
       preference :refresh_token_expiry, :integer, default: 2_592_000, env: 'SPREE_REFRESH_TOKEN_EXPIRY' # 30 days in seconds
 
+      # Further origins the Admin API answers on, beside the one in the URL
+      # options (`SPREE_HOST`): a tunnel, a proxy or a custom domain. Full
+      # origins such as `https://admin.example.com`. An OAuth client may sign
+      # in at any of them, and a token is accepted for any of them.
+      preference :oauth_additional_origins, :array, default: [], env: 'SPREE_OAUTH_ADDITIONAL_ORIGINS'
+
       # Rate limiting
       preference :rate_limit_per_key, :integer, default: 300, env: 'SPREE_RATE_LIMIT_PER_KEY' # per publishable API key + client IP (per visitor)
       preference :rate_limit_per_secret_key, :integer, default: 600, env: 'SPREE_RATE_LIMIT_PER_SECRET_KEY' # per secret API key, across the whole API
@@ -22,6 +28,9 @@ module Spree
       preference :rate_limit_register, :integer, default: 3, env: 'SPREE_RATE_LIMIT_REGISTER' # per IP
       preference :rate_limit_refresh, :integer, default: 10, env: 'SPREE_RATE_LIMIT_REFRESH' # per IP
       preference :rate_limit_password_reset, :integer, default: 3, env: 'SPREE_RATE_LIMIT_PASSWORD_RESET' # per IP
+      preference :rate_limit_email_confirmation, :integer, default: 3, env: 'SPREE_RATE_LIMIT_EMAIL_CONFIRMATION' # per IP
+      # Requests for the confirmation email to one address, per hour
+      preference :rate_limit_email_confirmation_per_address, :integer, default: 5, env: 'SPREE_RATE_LIMIT_EMAIL_CONFIRMATION_PER_ADDRESS'
 
       # Request body size limit in bytes
       preference :max_request_body_size, :integer, default: 102_400, env: 'SPREE_MAX_REQUEST_BODY_SIZE' # 100KB

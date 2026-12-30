@@ -1,0 +1,22 @@
+<% password_digest = BCrypt::Password.create('secret123', cost: BCrypt::Engine::MIN_COST) %>
+DEFAULTS: &DEFAULTS
+  metadata: {}
+  failed_attempts: 0
+  store_id: <%= Spree::Store.default.id %>
+  email: $LABEL@example.com
+  password_digest: "<%= password_digest %>"
+  last_name: Doe
+  accepts_email_marketing: false
+
+# Customers with nothing to their name.
+<% %w[jane sam ana lee kim max].each do |customer| %>
+<%= customer %>:
+  <<: *DEFAULTS
+  first_name: <%= customer.capitalize %>
+<% end %>
+
+<% (Spree::TestingSupport::RecordFixtures::PACKED_ORDERS + Spree::TestingSupport::RecordFixtures::UNPACKED_ORDERS + Spree::TestingSupport::RecordFixtures::EMPTY_ORDERS + Spree::TestingSupport::RecordFixtures::PAIR_ORDERS).each do |order| %>
+<%= order %>_buyer:
+  <<: *DEFAULTS
+  first_name: Buyer
+<% end %>

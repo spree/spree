@@ -12,7 +12,7 @@ These are the emails your customers receive. Every one of their templates receiv
 | --- | --- |
 | `spree/order_mailer/confirm_email` | `order`, `resend` |
 | `spree/order_mailer/cancel_email` | `order`, `resend` |
-| `spree/order_mailer/payment_link_email` | `order`, `payment_url` |
+| `spree/order_mailer/payment_link_email` | `order`, `payment_url`, `resend` |
 | `spree/order_group_mailer/confirm_email` | `order_group`, `resend` |
 | `spree/fulfillment_mailer/fulfilled_email` | `fulfillment`, `order`, `resend` |
 | `spree/fulfillment_mailer/delivered_email` | `fulfillment`, `order`, `resend` |
@@ -21,20 +21,21 @@ These are the emails your customers receive. Every one of their templates receiv
 | `spree/digital_asset_mailer/files_ready_email` | `order`, `downloads`, `resend` |
 | `spree/gift_card_mailer/issued_email` | `gift_card`, `recipient_name`, `message`, `sender_name` |
 | `spree/customer_mailer/password_reset_email` | `customer`, `reset_url` |
+| `spree/customer_mailer/email_confirmation_email` | `confirmation_url`, `expires_at` |
 | `spree/customer_mailer/data_export_email` | `download_url`, `expires_at` |
 | `spree/customer_mailer/data_request_confirmation_email` | `kind`, `confirmation_url`, `expires_at` |
 | `spree/newsletter_mailer/email_confirmation` | `confirmation_url` |
 | `spree/company_mailer/invitation_email` | `company`, `accept_url` |
+| `spree/company_mailer/approved_email` | `company` |
 
 ## Values
 
 | Variable | What it holds |
 | --- | --- |
-| `resend` | True when staff re-sent the email. |
+| `resend` | True when staff re-sent the email. Always false for the payment link email. |
 | `locale` | The language the email renders in, e.g. `en`. |
 | `payment_url` | Where the customer pays for the order. |
 | `reset_url` | The password reset link, carrying its token. |
-| `previous_email` | The address the account had before staff changed it. The email is sent there; `customer.email` holds the new one. |
 | `accept_url` | The link that accepts the invitation, carrying its token. |
 | `confirmation_url` | The link that confirms the subscription or data request, carrying its token. |
 | `kind` | What a data request asks for: `access` (a copy of the data) or `erasure`. |
@@ -70,7 +71,7 @@ Each object's fields, and the fields of the objects nested in it. Format an amou
 - `order.fulfillments.stock_location`: `id`, `name`, `address1`, `city`, `zipcode`, `country_code`, `country_name`, `state_code`, `state_text`, `pickup_ready_in_minutes`, `pickup_instructions`, `address2`
 - `order.fulfillments.pickup_location`: `id`, `name`, `address1`, `city`, `zipcode`, `country_code`, `country_name`, `state_code`, `state_text`, `pickup_ready_in_minutes`, `pickup_instructions`, `address2`
 - `order.fulfillments.delivery_rates`: `id`, `delivery_method_id`, `name`, `selected`, `cost`, `total`, `additional_tax_total`, `included_tax_total`, `tax_total`, `carrier`, `service_level`, `estimated_delivery_date`, `unpriced`
-- `order.payments`: `id`, `payment_method_id`, `response_code`, `number`, `status`, `amount`, `source_type`, `source_id`, `source`
+- `order.payments`: `id`, `payment_method_id`, `response_code`, `number`, `status`, `failure_category`, `amount`, `source_type`, `source_id`, `source`
 - `order.payments.payment_method`: `id`, `name`, `description`, `type`, `session_required`, `source_required`
 - `order.billing_address`: `id`, `label`, `first_name`, `last_name`, `full_name`, `address1`, `address2`, `postal_code`, `city`, `phone`, `company`, `country_name`, `country_code`, `state_text`, `state_code`, `quick_checkout`, `is_default_billing`, `is_default_shipping`, `state_abbr`, `country_iso`, `state_name`
 - `order.shipping_address`: `id`, `label`, `first_name`, `last_name`, `full_name`, `address1`, `address2`, `postal_code`, `city`, `phone`, `company`, `country_name`, `country_code`, `state_text`, `state_code`, `quick_checkout`, `is_default_billing`, `is_default_shipping`, `state_abbr`, `country_iso`, `state_name`
@@ -91,7 +92,7 @@ Each object's fields, and the fields of the objects nested in it. Format an amou
 - `order_group`: `id`, `number`, `email`, `currency`, `item_total`, `discount_total`, `tax_total`, `included_tax_total`, `additional_tax_total`, `delivery_total`, `fee_total`, `gift_card_total`, `store_credit_total`, `total`, `amount_due`, `covered_by_store_credit`, `fulfillment_status`, `payment_status`, `completed_at`, `customer_name`, `total_minus_store_credits`, `po_number`, `order_count`
 - `order_group.billing_address`: `id`, `label`, `first_name`, `last_name`, `full_name`, `address1`, `address2`, `postal_code`, `city`, `phone`, `company`, `country_name`, `country_code`, `state_text`, `state_code`, `quick_checkout`, `is_default_billing`, `is_default_shipping`, `state_abbr`, `country_iso`, `state_name`
 - `order_group.shipping_address`: `id`, `label`, `first_name`, `last_name`, `full_name`, `address1`, `address2`, `postal_code`, `city`, `phone`, `company`, `country_name`, `country_code`, `state_text`, `state_code`, `quick_checkout`, `is_default_billing`, `is_default_shipping`, `state_abbr`, `country_iso`, `state_name`
-- `order_group.payments`: `id`, `payment_method_id`, `response_code`, `number`, `status`, `amount`, `source_type`, `source_id`, `source`
+- `order_group.payments`: `id`, `payment_method_id`, `response_code`, `number`, `status`, `failure_category`, `amount`, `source_type`, `source_id`, `source`
 - `order_group.payments.payment_method`: `id`, `name`, `description`, `type`, `session_required`, `source_required`
 - `order_group.custom_fields`: `id`, `label`, `field_type`, `key`, `value`, `display_value`
 - `order_group.items`: `id`, `variant_id`, `seller_id`, `preorder`, `preorder_ships_at`, `quantity`, `currency`, `name`, `slug`, `options_text`, `price`, `total`, `adjustment_total`, `additional_tax_total`, `included_tax_total`, `discount_total`, `pre_tax_amount`, `discounted_amount`, `compare_at_amount`, `url`, `image_url`, `sku`, `amount`
@@ -143,7 +144,7 @@ Each object's fields, and the fields of the objects nested in it. Format an amou
 
 ### `company`
 
-- `company`: `id`, `name`, `kind`, `po_number_required`, `parent_id`, `ancestors`
+- `company`: `id`, `name`, `kind`, `status`, `po_number_required`, `parent_id`, `ancestors`
 
 ## Custom fields
 

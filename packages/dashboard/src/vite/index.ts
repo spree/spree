@@ -112,6 +112,7 @@ function dashboardRouterPlugin(hostRoot: string, options: SpreeDashboardPluginOp
     ...mount(publicSources),
     layout('_authenticated.tsx', [
       index('_authenticated/index.tsx'),
+      route('/connect', '_authenticated/connect.tsx'),
       ...mount(authenticatedSources),
       route('/$storeId', '_authenticated/$storeId.tsx', [
         physical('', '_authenticated/$storeId'),

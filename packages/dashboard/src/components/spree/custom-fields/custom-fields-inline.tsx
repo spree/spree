@@ -987,7 +987,7 @@ function FieldsEditor({ onSetUp }: { onSetUp: () => void }) {
         />
       ))}
       {mode.kind === 'editable' && (
-        <div className="border-t pt-3">
+        <div className="border-border-subtle border-t pt-3">
           <Button type="button" variant="ghost" size="sm" onClick={onSetUp}>
             <PlusIcon className="size-4" />
             {t('admin.components.custom_fields.set_up')}

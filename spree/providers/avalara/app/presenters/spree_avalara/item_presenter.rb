@@ -100,11 +100,17 @@ module SpreeAvalara
     end
 
     def destination_country
-      owner.tax_address&.country_code
+      destination&.country_code
     end
 
     def destination_state
-      owner.tax_address&.state_code
+      destination&.state_code
+    end
+
+    def destination
+      return @destination if defined?(@destination)
+
+      @destination = owner.tax_address_for(item)
     end
 
     # An exchange line announces one quantity and may receive fewer; only
@@ -175,17 +181,17 @@ module SpreeAvalara
     # against the sandbox — shipFrom alone re-sources, shipFrom with shipTo does
     # not.
     #
-    # The origin is per line, because an order can ship from several warehouses;
-    # the destination is the owner's, and identical on every line.
+    # Both are per line: an order can ship from several warehouses, and a
+    # pickup's lines are taxed at the counter rather than the owner's address.
     #
     # Avalara expects the bill-to address beside them once lines carry their
     # own addresses, so it repeats the document's.
     def line_addresses
       origin = AddressPresenter.new(SpreeAvalara.origin_location(owner, item: item)).call
-      destination = AddressPresenter.new(owner.tax_address).call
-      return if origin.blank? || destination.blank?
+      ship_to = AddressPresenter.new(destination).call
+      return if origin.blank? || ship_to.blank?
 
-      { shipFrom: origin, shipTo: destination, billTo: AddressPresenter.new(owner.bill_address).call }.compact
+      { shipFrom: origin, shipTo: ship_to, billTo: AddressPresenter.new(owner.bill_address).call }.compact
     end
   end
 end

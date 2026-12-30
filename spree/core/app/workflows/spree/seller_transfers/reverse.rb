@@ -17,12 +17,15 @@ module Spree
 
       # @param order [Spree::Order] the seller order being refunded
       # @param amount [BigDecimal, Numeric] how much of the earning to take
-      #   back; capped at what is left of it
+      #   back; capped at what is left of it. A store credit is taken at the
+      #   amount it holds when the reversal is written.
       # @param refund [Spree::Refund, nil] what caused the clawback. The
       #   reversal's natural key, so a redelivered event reverses once.
+      # @param store_credit [Spree::StoreCredit, nil] the same, for a refund
+      #   given as store credit
       # @return [Spree::ServiceModule::Result] value is the reversal, or the
       #   order when there was nothing to reverse
-      def perform(order:, amount:, refund: nil)
+      def perform(order:, amount:, refund: nil, store_credit: nil)
         super
 
         step :find_earning
@@ -47,27 +50,46 @@ module Spree
 
       # An event can be delivered twice, and a job can retry.
       def replay_existing
-        return if refund.nil?
-
-        existing = Spree::SellerTransfer.reversals_only.find_by(refund_id: refund.id)
+        existing = recorded_reversal
         halt!(existing) if existing.present?
+      end
+
+      # The refund or store credit that gave the money back, as the columns
+      # that make its reversal unique. Nil for a reversal nothing names.
+      def cause_key
+        return { refund_id: refund.id } if refund
+        return { store_credit_id: store_credit.id } if store_credit
+
+        nil
+      end
+
+      # What can name the lines the money was given back for: the refund, or
+      # the return, claim or exchange a store credit was issued for.
+      def line_source
+        refund || store_credit&.originator
       end
 
       # Bounded and written under the earning's own lock, so two refunds
       # landing together cannot each read the same untouched earning and each
-      # take the whole of it. The unique index on `refund_id` covers the other
-      # race — the same refund arriving twice — and resolves to the row that
-      # won rather than failing the caller.
+      # take the whole of it. The unique indexes on `refund_id` and
+      # `store_credit_id` cover the other race — the same refund arriving
+      # twice — and resolve to the row that won rather than failing the caller.
       def build_reversal
         @reversal = write_reversal
-        halt!(order) if @reversal.nil?
+        # Nothing was written. When the same refund got here first and took
+        # all that was left, its reversal is the answer, as on any replay.
+        halt!(recorded_reversal || order) if @reversal.nil?
       rescue ActiveRecord::RecordNotUnique
-        # Only a refund-keyed reversal can collide, since that index is what
-        # makes it unique. Re-raising anything else keeps the real error
+        # Only a keyed reversal can collide, since those indexes are what
+        # make it unique. Re-raising anything else keeps the real error
         # visible rather than replacing it with a lookup that cannot succeed.
-        raise if refund.nil?
+        raise if cause_key.nil?
 
-        halt!(Spree::SellerTransfer.reversals_only.find_by!(refund_id: refund.id))
+        halt!(Spree::SellerTransfer.reversals_only.find_by!(cause_key))
+      end
+
+      def recorded_reversal
+        Spree::SellerTransfer.reversals_only.find_by(cause_key) if cause_key
       end
 
       # The seller's share of a refunded amount.
@@ -96,13 +118,13 @@ module Spree
       #
       # Nil when the refund names nothing, which sends the caller to the blend.
       def attributed_share(refunded)
-        amounts = refund&.refunded_line_amounts
+        amounts = line_source.try(:refunded_line_amounts)
         return if amounts.blank?
 
         gross = amounts.values.sum.to_d
         return if gross <= 0
 
-        taxes = refund.refunded_line_taxes
+        taxes = line_source.try(:refunded_line_taxes) || {}
 
         # Nil from any line means the attribution cannot be trusted whole, so
         # the blend answers for the refund rather than part of it.
@@ -115,7 +137,35 @@ module Spree
         end
         return if earnings.any?(&:nil?)
 
-        quantize(earnings.sum * (refunded.to_d.abs / gross))
+        # Rounded one by one, the parts of one settlement could take a cent
+        # more or less between them than one refund would. So each part takes
+        # what it and the parts already reversed earned together, less what
+        # those parts actually took. Kept within a cent of its own share, so
+        # history this cannot account for moves it a cent at most.
+        rate = earnings.sum / gross
+        own = refunded.to_d.abs * rate
+        # A fixed commission can exceed its line, which then earned nothing.
+        return 0 unless own.positive?
+
+        given_back, taken = reversed_before
+        cent = 1.to_d / (10**Spree::Money::Rounding.precision(@earning.currency))
+        (quantize((given_back * rate) + own) - taken).clamp([quantize(own) - cent, 0].max, quantize(own) + cent)
+      end
+
+      # What the same return, claim or exchange gave back through its other
+      # refunds and store credits that already have a reversal, and what those
+      # reversals took. Read under the earning's lock. A credit withdrawn after
+      # its reversal still counts, since that reversal stands.
+      def reversed_before
+        originator = (refund || store_credit).originator
+        refunds = Spree::Refund.where(originator: originator).where.not(id: refund&.id)
+        credits = Spree::StoreCredit.with_deleted.where(originator: originator).where.not(id: store_credit&.id)
+        reversals = @earning.reversals.where(refund_id: refunds.select(:id)).
+                    or(@earning.reversals.where(store_credit_id: credits.select(:id)))
+
+        given_back = refunds.where(id: reversals.select(:refund_id)).sum(:amount).to_d +
+                     credits.where(id: reversals.select(:store_credit_id)).sum(:amount).to_d
+        [given_back, -reversals.sum(:amount).to_d]
       end
 
       def blended_share(refunded)
@@ -185,8 +235,14 @@ module Spree
       # Nil when there is nothing left to take back, which the caller turns
       # into a halt outside the transaction — `halt!` refuses to run inside one.
       def write_reversal
-        @earning.with_lock do
-          bounded = [seller_share_of(amount), @earning.reversible_amount].min
+        # A transaction of its own, so a reversal that loses to the same
+        # refund arriving twice undoes only itself and the caller's
+        # transaction can still read the one that won.
+        @earning.with_lock(requires_new: true) do
+          given_back = amount_given_back
+          next nil if given_back.nil?
+
+          bounded = [seller_share_of(given_back), @earning.reversible_amount].min
           next nil if bounded <= 0
 
           Spree::SellerTransfer.create!(
@@ -196,6 +252,7 @@ module Spree
               order: order,
               reversed_from: @earning,
               refund: refund,
+              store_credit: store_credit,
               # Negative, so what a seller has earned is the plain sum of the rows.
               amount: -bounded,
               currency: @earning.currency,
@@ -205,6 +262,21 @@ module Spree
             }.merge(@earning.reversal_settlement(bounded))
           )
         end
+      end
+
+      # A store credit is read again under its own row lock, which the Admin
+      # API holds while it changes or deletes one. So the reversal is written
+      # for the amount the credit keeps, and not at all for one withdrawn
+      # before this ran.
+      #
+      # @return [BigDecimal, Numeric, nil]
+      def amount_given_back
+        return amount if store_credit.nil?
+
+        store_credit.lock!
+        store_credit.deleted? ? nil : store_credit.amount
+      rescue ActiveRecord::RecordNotFound
+        nil
       end
 
       # Asked of the provider that made the earning — see

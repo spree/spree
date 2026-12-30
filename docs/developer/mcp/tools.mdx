@@ -4,7 +4,7 @@ sidebarTitle: Tools
 description: "Every tool the MCP server offers, what it is for and which permission it needs."
 ---
 
-111 tools ship with the server: 17 general ones, and one for each action the Admin API offers — cancel an order, capture a payment, approve a seller. An assistant is only ever shown the ones you approved, so a connection for products alone sees a fraction of them.
+The server ships general tools for finding, reporting, files and records, and one tool for each action the Admin API offers — cancel an order, capture a payment, approve a seller. An assistant is only ever shown the ones you approved, so a connection for products alone sees a fraction of them.
 
 The catalog is not a mirror of the API's 500-odd operations. Plain reads and writes of a record go through the generic tools under [creating, changing and deleting records](#creating-changing-and-deleting-records), and each [action](#actions) is a tool of its own, built from the Admin API operation it runs.
 
@@ -13,6 +13,8 @@ The catalog is not a mirror of the API's 500-odd operations. Plain reads and wri
 
   The last column says whether the tool reads or writes. A write asks your client to confirm before it runs.
 </Note>
+
+Every tool also takes an optional `intent`: one sentence from the assistant on what it is trying to do. It changes nothing about the call. It is recorded so your developers can see what assistants try to do, as [Seeing what assistants do](/developer/mcp/custom-tools#seeing-what-assistants-do) describes.
 
 ### Finding and reading
 
@@ -53,10 +55,18 @@ The catalog is not a mirror of the API's 500-odd operations. Plain reads and wri
 | `get_import_status` | — | read |
 | `create_export` | — | write |
 
+### Feedback
+
+| Tool | Permission | |
+| --- | --- | --- |
+| `send_feedback` | — | read |
+
+An assistant uses `send_feedback` to say that it is stuck, that a tool failed or answered wrongly, that it needed something no tool offers, or that a tool could work better. It changes nothing in your store and needs no confirmation. The feedback is written to your store's log and sent to the Spree team, who can fix the built-in tools; [Seeing what assistants do](/developer/mcp/custom-tools#seeing-what-assistants-do) says where it goes and how to turn the second part off.
+
 ### Creating, changing and deleting records
 
 Three tools cover everything your store can write, rather than one tool each:
-48 kinds of record on their own, from products and orders to markets, tax rates
+more than 40 kinds of record on their own, from products and orders to markets, tax rates
 and delivery methods, plus the records that live inside another, described
 below. Creating an order through an assistant does exactly what creating one in
 the dashboard does.
@@ -75,6 +85,24 @@ Some records exist only inside another: an order's items, discounts and fees.
 `describe_resource` names that record as the resource's `parent`, and each
 generic tool that reads or writes a record takes its id as `parent_id`. That is how an assistant changes a
 quantity, sets a negotiated unit price or adds a discount on a draft order.
+
+An order's history is reached the same way. Its changes (`order_changes`) and its timeline of events and staff
+comments (`activities`) are searched with the order as `parent_id`. Reading an order's timeline needs the orders
+permission; reading a customer's needs the customers permission.
+
+Carts that never became an order are the `carts` resource, read-only, each `active` or `abandoned` as the reports count it. An assistant lists the abandoned carts it can follow up with `search_resources` and the filters `{"with_status": ["abandoned"], "contactable": true}`, and exports them with `create_export`. Reading carts needs the orders permission.
+
+**Records can be named the way a merchant names them.** Wherever a tool takes a record's id, as `id`, `parent_id`
+or an action's path argument, it also takes:
+
+- an order's, return's, claim's, exchange's, stock transfer's or purchase order's number (`R123456789`);
+- a product's slug, or a category's or collection's permalink, in any of the store's languages, including one the
+  record has since replaced;
+- a customer's email, or a seller's or policy's slug.
+
+So "show me the timeline for R123456789" or "archive linen-shirt" needs no search first. The lookup keeps to your
+store and to what your permissions let you read. An id inside a record's attributes, such as an order's
+`customer_id`, still takes the prefixed id.
 
 ## Actions
 
@@ -183,6 +211,12 @@ Every Admin API action that is not a plain create, update or delete is a tool, n
 | `payments_capture` | `write_payments` |
 | `payments_void` | `write_payments` |
 | `payments_authorize` | `write_payments` |
+
+### Payment Methods
+
+| Tool | Permission |
+| --- | --- |
+| `payment_methods_test_agent_payment` | `write_settings` |
 
 ### Pricing
 
@@ -308,6 +342,8 @@ Two things worth knowing about the generic writes:
 **Nested records travel with their parent.** A product's variants carry their own options, prices and stock levels in the same write, so creating a product with two sized variants is one call rather than four. `describe_resource` reports what fits inside each list.
 
 **A list replaces rather than appends.** Sending one variant leaves a product with one variant. Send every row you want to keep.
+
+**An attribute the endpoint would ignore is refused.** `create_resource` and `update_resource` name the attributes they do not accept and return the accepted ones under `accepted_attributes`, so a write never reports a change that did not happen. An update can accept fewer fields than a create: a store credit's currency is fixed once it exists. `describe_resource` lists the create fields under `writable_attributes`, and lists the update fields under `update_attributes` where they differ.
 
 **Rows selected by a `type` take a short name, never a class name.** A promotion's rules and actions, a price list's rules and a payment method's provider are chosen by `type`: `item_total`, `create_item_adjustments`, `check`. `describe_resource` on one resource lists the kinds under `types` and `nested_types`, each with the schema its `preferences` follow and, for an action that prices a discount, the calculators it takes. A kind the store does not offer is refused with the accepted ones named, so nothing is saved with a rule or an action missing.
 

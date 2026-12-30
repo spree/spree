@@ -114,7 +114,9 @@ function GiftCardsPage() {
   async function handleDelete(giftCard: GiftCard) {
     const ok = await confirm({
       title: t('admin.pages.promotions.gift_cards.delete_confirm.title'),
-      message: t('admin.pages.promotions.gift_cards.delete_confirm.message'),
+      message: t('admin.pages.promotions.gift_cards.delete_confirm.message', {
+        code: giftCard.code,
+      }),
       variant: 'destructive',
       confirmLabel: t('admin.actions.delete'),
     })

@@ -78,6 +78,7 @@ type StatusTone = 'success' | 'warning' | 'destructive' | 'info' | 'neutral'
  */
 const statusToneMap: Record<string, StatusTone> = {
   active: 'success',
+  abandoned: 'warning',
   // Staff accounts: locked after too many failed sign-ins, deactivated by an admin.
   locked: 'warning',
   deactivated: 'neutral',
@@ -139,6 +140,7 @@ const statusToneMap: Record<string, StatusTone> = {
   credit_owed: 'warning',
   canceled: 'destructive',
   suspended: 'destructive',
+  closed: 'neutral',
   invited: 'info',
   onboarding: 'warning',
   incomplete: 'neutral',

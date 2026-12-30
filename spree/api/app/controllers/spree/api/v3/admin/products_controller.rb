@@ -29,7 +29,7 @@ module Spree
               description: 'The delivery profile deciding how this product ships (`fp_...`); null falls back to the store default.'
             body.attribute :promotionable, :boolean,
                            deprecated: 'Add a product or category rule whose `match_policy` is `none` to every ' \
-                                       'promotion that should skip the product. Removed in 6.5.'
+                                       'promotion that should skip the product. Removed in 6.6.'
             body.attribute :gift_card, :boolean,
                            description: 'Sell this product as a gift card. Each variant is a denomination priced at its face value; ' \
                                         'a paid order issues one card per unit and emails it to the recipient. Turning it on stops ' \
@@ -219,8 +219,10 @@ module Spree
             skipped = bulk_collection.where(status: Spree::Product::REVIEW_STATUSES).count
 
             count = movable.update_all(status: params[:status], updated_at: Time.current)
-            # `update_all` skips `after_commit`, so the search index won't refresh on its own.
+            # `update_all` skips `after_commit`, so the search index and the
+            # product feeds won't refresh on their own.
             movable.each(&:enqueue_search_index)
+            Spree::DataFeed.mark_stale(current_store) if count.positive?
 
             payload = { product_count: count, status: params[:status] }
             # Only when it happened: a key on every response would say
@@ -352,7 +354,9 @@ module Spree
           def collection
             return @collection if @collection.present?
 
-            filters = params[:q]&.to_unsafe_h || params[:q] || {}
+            # A `q` sent as anything but a hash (`q=foo`) filters nothing.
+            q = params[:q]
+            filters = q.respond_to?(:to_unsafe_h) ? q.to_unsafe_h : {}
             # Decode Stripe-style prefixed IDs in `*_id_in`/`id_eq`/etc. so SPA
             # filters can pass `prod_…` keys; the search provider expects raw
             # IDs because it goes straight to Ransack on the underlying scope.
@@ -479,7 +483,7 @@ module Spree
           end
 
           def search_provider
-            @search_provider ||= Spree::SearchProvider::Database.new(current_store, audience: nil)
+            @search_provider ||= Spree::SearchProvider::Database.new(current_store, audience: filter_audience)
           end
 
           # Tag changes can flip automatic-collection matches, and `Tags::Bulk*`

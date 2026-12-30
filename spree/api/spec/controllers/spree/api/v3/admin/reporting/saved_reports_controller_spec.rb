@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Reporting::SavedReportsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
@@ -8,11 +10,11 @@ RSpec.describe Spree::Api::V3::Admin::Reporting::SavedReportsController, type: :
   before { request.headers.merge!(headers) }
 
   let(:query) { { 'metrics' => %w[total_sales orders], 'dimensions' => %w[channel], 'sort' => '-total_sales' } }
-  let!(:report) { create(:saved_report, store: store, name: 'Sales by channel', query: query) }
+  let!(:report) { Spree::SavedReport.create!(store: store, name: 'Sales by channel', query: query) }
 
   describe 'GET #index' do
     it "lists the store's saved reports" do
-      create(:saved_report, store: create(:store), name: 'Elsewhere', query: query)
+      Spree::SavedReport.create!(store: spree_stores(:other), name: 'Elsewhere', query: query)
 
       get :index, as: :json
 
@@ -42,7 +44,7 @@ RSpec.describe Spree::Api::V3::Admin::Reporting::SavedReportsController, type: :
 
   describe 'PATCH #update / DELETE #destroy' do
     it 'refuses to edit a built-in report' do
-      seeded = create(:saved_report, store: store, name: 'Built in', query: query, seeded: true)
+      seeded = Spree::SavedReport.create!(store: store, name: 'Built in', query: query, seeded: true)
 
       patch :update, params: { id: seeded.prefixed_id, name: 'Renamed' }, as: :json
 
@@ -63,14 +65,16 @@ RSpec.describe Spree::Api::V3::Admin::Reporting::SavedReportsController, type: :
     end
 
     it "returns 404 for another store's report" do
-      foreign = create(:saved_report, store: create(:store), name: 'Elsewhere', query: query)
+      foreign = Spree::SavedReport.create!(store: spree_stores(:other), name: 'Elsewhere', query: query)
       patch :update, params: { id: foreign.prefixed_id, name: 'x' }, as: :json
       expect(response).to have_http_status(:not_found)
     end
   end
 
   describe 'secret key scopes' do
-    let(:headers) { { 'x-spree-api-key' => create(:api_key, :secret, store: store, scopes: %w[read_reports]).plaintext_token } }
+    let(:headers) do
+      { 'x-spree-api-key' => create_api_key(name: 'API key 1', store: store, scopes: %w[read_reports]).plaintext_token }
+    end
 
     it 'reads with read_reports but needs write_reports to create' do
       get :index, as: :json

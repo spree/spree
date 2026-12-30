@@ -194,6 +194,10 @@ fi:
           attributes:
             origin:
               must_be_origin_only: on oltava alkuperä (skeema ja isäntä) ilman polkua, kyselyä tai fragmenttia
+        spree/cart:
+          attributes:
+            company:
+              not_active: ei ole vielä aktivoitu ostamista varten
         spree/credit_card:
           attributes:
             base:
@@ -410,6 +414,9 @@ fi:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (sisältyy hintaan)"
     adjustments_deleted: Mukautukset poistettu
+    agent_payments:
+      amount_exceeds_owed: Maksu on suurempi kuin tästä ostoskorista vielä maksamatta oleva summa.
+      purchase_not_payable: Tekoälyagentit eivät voi maksaa tätä ostoskoria. Ostaja voi maksaa kaupan kassalla.
     all: Kaikki
     amount: Määrä
     api_key_mailer:
@@ -452,6 +459,11 @@ fi:
     channels: Myyntikanavat
     checkout: Kassa
     checkout_requirements:
+      company_activation_required: Tilaaminen tästä kaupasta edellyttää aktiivista yritystiliä
+      company_selection_required: Valitse, mille yritykselle tämä tilaus on
+      custom_field_invalid: "%{label} on virheellinen"
+      custom_field_required: "%{label} vaaditaan"
+      email_confirmation_required: Jatka vahvistamalla sähköpostiosoitteesi
       email_required: Sähköpostiosoite vaaditaan
       line_items_required: Lisää vähintään yksi tuote ostoskoriin
       payment_required: Lisää maksutapa
@@ -459,6 +471,24 @@ fi:
     city: Postitoimipaikka
     color_code: Värikoodi
     company: Yritys
+    company_invitation_accepted: Tämä kutsu on jo hyväksytty. Jatka kirjautumalla tilillesi.
+    company_invitation_account_exists: on jo käytössä tilillä. Hyväksy kutsu kirjautumalla tilille tai palauttamalla sen salasana
+    company_invitation_expired: Tämä kutsu on vanhentunut. Pyydä uusi kutsu.
+    company_invitation_revoked: Tämä kutsu on peruttu.
+    company_member_already_member: on jo tämän yrityksen jäsen
+    company_member_last_manager: Tämä jäsen on viimeinen, joka voi hallita yrityksen jäseniä. Anna rooli ensin jollekulle toiselle.
+    company_member_not_permitted: Et voi enää muuttaa tätä jäsentä.
+    company_member_tree_changed: Yritys siirrettiin, kun tätä muutosta tallennettiin. Yritä uudelleen.
+    company_registration:
+      already_registered: Olet jo rekisteröinyt yrityksen tähän kauppaan
+      disabled: Tämä kauppa ei ota vastaan yritysrekisteröintejä
+      invalid_registration: Rekisteröintivastauksissa saa olla enintään %{count} kenttää, joissa on enintään %{length} merkin teksti, luku tai kyllä/ei-arvo
+    company_role_cannot_be_deleted: Tämä rooli on yhä jäsenillä tai kutsuissa, eikä sitä voi poistaa
+    company_role_name_cannot_be_changed: ei voi muuttaa Ylläpitäjä- ja Ostaja-rooleissa, jotka ovat jokaisella yrityksellä
+    company_role_not_grantable: Et voi antaa roolia, jossa on oikeuksia, joita sinulla ei ole
+    company_role_not_in_company: on oltava yksi tämän yrityksen rooleista
+    company_role_permissions_invalid: 'eivät ole yrityksen käyttöoikeuksia: %{keys}'
+    company_tree_changed: Toinen muutos siirsi näitä yrityksiä, kun tätä tallennettiin. Yritä uudelleen.
     compare_at_amount: Vertailumäärä
     compare_at_price: Vertailuhinta
     complete: valmis
@@ -485,6 +515,8 @@ fi:
     default_stock_location_name: Myymälän sijainti
     default_wishlist_name: Toivelista
     delivery: Toimitus
+    delivery_option_changed: Toimitusvaihtoehto, sen hinta tai loppusumma muuttui. Tarkista uusi loppusumma ennen maksamista
+    delivery_rate_unavailable: Tätä toimitusvaihtoehtoa ei enää tarjota. Lue ostoskori uudelleen ja valitse jokin sen toimitushinnoista
     depth: Syvyys
     description: Kuvaus
     destination: Kohde
@@ -503,6 +535,7 @@ fi:
         no_matching_market: Tämä kuponkikoodi ei ole voimassa markkina-alueellasi.
         wrong_country: Tämä alennuskoodi ei kelpaa maassasi
     email: Sähköposti
+    email_confirmation_required: Jatka vahvistamalla sähköpostiosoitteesi
     error: virhe
     error_user_destroy_with_orders: Tilauksiin liitettyä käyttäjää ei voi poistaa
     error_user_does_not_have_any_store_credits: Käyttäjällä ei ole käytettävissä olevia kauppahyvityksiä
@@ -514,6 +547,8 @@ fi:
         invalid_order_routing_strategy: ei ole rekisteröity tilausten reititysstrategia
         store_association_can_not_be_changed: Kaupan liitosta ei voi muuttaa
         store_is_already_set: Kauppa on jo asetettu
+        text_filter_on_non_text: "%{filter}: %{predicate} vertaa tekstiä, eikä %{attribute} ole tekstiä. Käytä ehtoja eq, not_eq, gt, gteq, lt, lteq tai in."
+        unknown_row_attribute: tyyppi %{type} ei hyväksy tätä
     expired: Vanhentunut
     export_mailer:
       export_done:
@@ -547,6 +582,7 @@ fi:
     in_stock: Varastossa
     internal_note: Sisäinen huomautus
     inventory: Varasto
+    invitation_email_mismatch: Tämä kutsu lähetettiin toiseen sähköpostiosoitteeseen.
     invitation_mailer:
       greeting: Hei %{user_name},
       invitation_accepted:
@@ -556,6 +592,9 @@ fi:
         body: "%{inviter_name} on kutsunut sinut liittymään kohteeseen %{resource_name}"
         link_description: 'Hyväksy tämä kutsu napsauttamalla alla olevaa linkkiä:'
         subject: Kutsu liittyä kohteeseen %{resource_name}
+    invitation_not_pending: Tämä kutsu ei enää odota vastausta.
+    invitation_role_not_grantable: Kutsun lähettäjä ei voi enää antaa sen roolia.
+    invitation_tree_changed: Yritys siirrettiin, kun tätä kutsua hyväksyttiin. Yritä uudelleen.
     iso: ISO Alpha-2
     item: Tuote
     items_cannot_be_shipped: Toimituskulujen laskeminen näille tuotteille ei onnistunut.

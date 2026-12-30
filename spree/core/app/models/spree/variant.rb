@@ -304,6 +304,10 @@ module Spree
     # option-value presentation (e.g. "Red", "XL"). The 3-char floor
     # keeps single-letter queries from triggering a full scan.
     def self.search(query)
+      # A SKU can arrive as a number; anything else that isn't text
+      # (true, an array) is not a query and must not become one.
+      query = query.to_s if query.is_a?(Numeric) || query.is_a?(Symbol)
+      return none unless query.is_a?(String)
       return none if query.blank? || query.length < 3
 
       conditions = [
@@ -324,8 +328,9 @@ module Spree
       relation.where(conditions.reduce(:or)).distinct
     end
 
-    # A blank value leaves these as they were rather than clearing them.
-    canonical_decimals :cost_price, places: Spree::Money::Rounding::UNIT_PRICE_DECIMALS, ignore_blank: true
+    # A blank value leaves these as they were rather than clearing them. A cost
+    # is optional, so an explicit nil clears it; the measures are not.
+    canonical_decimals :cost_price, places: Spree::Money::Rounding::UNIT_PRICE_DECIMALS, ignore_blank: :string
     canonical_decimals :weight, :depth, :width, :height, places: nil, ignore_blank: true
 
     accepts_nested_attributes_for(
@@ -560,7 +565,7 @@ module Spree
 
     # @return [Boolean] true if any product-level media is linked to this variant
     def has_associated_media?
-      return variant_media.any? if variant_media.loaded?
+      return variant_media.load.any? if read_association_in_memory?(:variant_media)
 
       variant_media.exists?
     end
@@ -570,9 +575,14 @@ module Spree
     # Uses gallery_media so product-level assets linked via VariantMedia are
     # considered alongside legacy variant-pinned images.
     def update_thumbnail!
+      # Destroying a variant destroys its media, whose commit hooks land here
+      # once the variant itself is gone.
+      return if destroyed?
+
       # Read through a fresh scope, never the cached association — this runs
       # from a media row's after_commit, and a loaded `images`/`associated_media`
       # would be missing the sibling rows created after it.
+      variant_media.reset
       candidates = gallery_media.reload.to_a
       # See Product#update_thumbnail! — a video without a still can't be a thumbnail.
       first_media = candidates.find(&:renderable_as_image?)
@@ -642,12 +652,11 @@ module Spree
     # @return [void]
     def set_option_value(opt_name, opt_value, opt_type_position = nil)
       # The product's own store: option types are store-owned, and matching one
-      # by name elsewhere would attach and extend another store's type.
-      option_type = Spree::OptionType.for_store(product.store).where(name: opt_name.parameterize).first_or_initialize do |o|
-        o.name = o.label = opt_name
-        o.store = product.store
-        o.save!
-      end
+      # by name elsewhere would attach and extend another store's type. Found
+      # or added as staff do, so a name another write has just taken is read
+      # back rather than failing the save.
+      additions = Spree::OptionAdditions.new(store: product.store)
+      option_type = additions.add_option_type(label: opt_name).first
 
       current_value = find_option_value(opt_name)
 
@@ -669,10 +678,7 @@ module Spree
         option_values.delete(current_value)
       end
 
-      option_value = option_type.option_values.where(name: opt_value.parameterize).first_or_initialize do |o|
-        o.name = o.label = opt_value
-        o.save!
-      end
+      option_value = additions.add_option_value(option_type, label: opt_value).first
 
       option_values << option_value
       save
@@ -1266,10 +1272,12 @@ module Spree
 
     # Only the product's own store's locations — a new variant must not grow
     # stock items in every other store's warehouses — and of those, a seller's
-    # location only stocks what that seller sells.
+    # location only stocks what that seller sells. Skips locations whose level was
+    # built with the variant (a duplicated product, say) and is already saved.
     def create_stock_levels
       locations = product&.store ? product.store.stock_locations : StockLocation.all
-      locations.where(propagate_all_variants: true, seller_id: [nil, resolved_seller_id].uniq).each do |stock_location|
+      locations = locations.where(propagate_all_variants: true, seller_id: [nil, resolved_seller_id].uniq)
+      locations.where.not(id: stock_levels.select(:stock_location_id)).each do |stock_location|
         stock_location.propagate_variant(self)
       end
     end

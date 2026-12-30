@@ -28,8 +28,7 @@ ENV['RAILS_ENV'] ||= 'test'
 begin
   require File.expand_path('../dummy/config/environment', __FILE__)
 rescue LoadError
-  puts 'Could not load dummy application. Please ensure you have run `bundle exec rake test_app`'
-  exit
+  abort 'Could not load dummy application. Please ensure you have run `bundle exec rake test_app`'
 end
 
 require 'rspec/rails'
@@ -41,16 +40,17 @@ require 'i18n/tasks'
 # in spec/support/ and its subdirectories.
 Dir[File.dirname(__FILE__) + '/support/**/*.rb'].each { |f| require f }
 
-require 'spree/testing_support/factories'
+require 'spree/testing_support/country_pool'
+require 'spree/testing_support/record_fixtures'
 require 'spree/testing_support/jobs'
 require 'spree/testing_support/store'
 require 'spree/testing_support/preferences'
+require 'spree/testing_support/company_activation_policy'
 require 'spree/testing_support/tax_identifier_validators'
 require 'spree/testing_support/image_helpers'
 require 'spree/testing_support/editable_email_templates'
 
 require 'spree/api/testing_support/v3/base'
-require 'spree/api/testing_support/factories'
 
 def json_response
   case body = JSON.parse(response.body)
@@ -74,8 +74,8 @@ RSpec.configure do |config|
   config.raise_errors_for_deprecations!
   config.use_transactional_fixtures = true
 
-  config.include FactoryBot::Syntax::Methods
   config.include Spree::TestingSupport::Preferences
+  config.include Spree::TestingSupport::CompanyActivationPolicy
   config.include Spree::TestingSupport::ImageHelpers
   config.include ActiveSupport::Testing::TimeHelpers
 
@@ -83,9 +83,13 @@ RSpec.configure do |config|
     Spree::Events.disable!
   end
 
-  # Re-enable events for specs that need them
+  # Re-enable events for specs that need them, re-activating the subscribers
+  # in case an earlier spec in this process called Events.reset!
   config.around(:each, events: true) do |example|
-    Spree::Events.enable { example.run }
+    Spree::Events.enable do
+      Spree::Events.activate!
+      example.run
+    end
   end
 
   config.before do
@@ -107,6 +111,7 @@ RSpec.configure do |config|
   # English name.
   config.after(:each) do
     I18n.locale = I18n.default_locale
+    Mobility.store_based_fallbacks = nil
     Spree::Current.reset
   end
 

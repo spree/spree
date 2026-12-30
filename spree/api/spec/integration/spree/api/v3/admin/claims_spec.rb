@@ -3,9 +3,24 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Claims API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:record) { create(:claim, order: create(:shipped_order, store: store)) }
+  def create_claim(**attributes)
+    line_item = spree_orders(:shipped).line_items.first
+    Spree::Claim.create!(
+      order: spree_orders(:shipped), store: store, memo: 'Arrived with a cracked screen',
+      claim_line_items: [
+        Spree::ClaimLineItem.new(
+          line_item: line_item, variant: line_item.variant, quantity: 1, refund_amount: line_item.price, description: 'Screen is cracked'
+        )
+      ],
+      **attributes
+    )
+  end
+
+  let!(:record) { create_claim }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let(:'x-spree-api-key') { secret_api_key.plaintext_token }
   let(:order) { record.order }
@@ -81,7 +96,7 @@ RSpec.describe 'Admin Claims API', type: :request, swagger_doc: 'api-reference/a
       request_body_for
 
       response '201', 'claim opened' do
-        let(:order) { create(:shipped_order, store: store) }
+        let(:order) { spree_orders(:other_shipped) }
         let(:body) do
           {
             memo: 'Arrived cracked',
@@ -119,7 +134,7 @@ RSpec.describe 'Admin Claims API', type: :request, swagger_doc: 'api-reference/a
 
       response '200', 'claim updated' do
         let(:id) { record.prefixed_id }
-        let(:reason) { create(:claim_reason, store: store) }
+        let(:reason) { Spree::ClaimReason.create!(name: 'Arrived damaged', store: store) }
         let(:body) { { memo: 'Customer sent photos', reason_id: reason.prefixed_id } }
 
         schema '$ref' => '#/components/schemas/Claim'
@@ -176,7 +191,7 @@ RSpec.describe 'Admin Claims API', type: :request, swagger_doc: 'api-reference/a
       request_body_for
 
       response '200', 'claim resolved' do
-        let!(:record) { create(:approved_claim, order: create(:shipped_order, store: store)) }
+        let!(:record) { create_claim(status: 'approved', approved_at: Time.current) }
         let(:id) { record.prefixed_id }
         let(:body) { { resolution: 'refund', refund_method: 'store_credit' } }
 
@@ -190,7 +205,7 @@ RSpec.describe 'Admin Claims API', type: :request, swagger_doc: 'api-reference/a
       end
 
       response '422', 'unknown resolution' do
-        let!(:record) { create(:approved_claim, order: create(:shipped_order, store: store)) }
+        let!(:record) { create_claim(status: 'approved', approved_at: Time.current) }
         let(:id) { record.prefixed_id }
         let(:body) { { resolution: 'apologize' } }
 

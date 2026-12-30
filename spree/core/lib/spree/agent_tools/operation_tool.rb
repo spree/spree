@@ -56,7 +56,7 @@ module Spree
       def call(**arguments)
         arguments, notes = map_legacy_arguments(arguments.transform_keys(&:to_s))
 
-        segments = operation.path_params.index_with { |segment| arguments[segment] }
+        segments = operation.path_params.index_with { |segment| resolve_reference(segment_key(segment), arguments[segment]) }
         derive_parents(segments)
         path = operation.path_for(segments)
         # Only what the path needs is checked here. What the body requires is
@@ -139,8 +139,13 @@ module Spree
         end
       end
 
+      # The resource a path segment names.
+      def segment_key(segment)
+        segment == 'id' ? operation.resource_key : operation.segment_keys[segment]
+      end
+
       def record_for(segment, id)
-        key = segment == 'id' ? operation.resource_key : operation.segment_keys[segment]
+        key = segment_key(segment)
         entry = key && ResourceMap.find(key)
         return if entry.nil? || !entry.readable_by?(context)
 

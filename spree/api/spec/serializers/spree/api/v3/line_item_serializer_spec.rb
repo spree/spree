@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::LineItemSerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:product) { create(:product) }
-  let(:variant) { create(:variant, product: product) }
-  let(:order) { create(:order, store: store) }
-  let(:line_item) { create(:line_item, order: order, variant: variant, quantity: 2) }
+  let(:product) { spree_products(:shirt) }
+  let(:variant) { create_variant(sku: 'SKU-1', product: product) }
+  let(:order) { spree_orders(:empty) }
+  let(:line_item) { Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 2) }
   let(:base_params) { { store: store, currency: 'USD' } }
 
   subject { described_class.new(line_item, params: base_params).to_h }
@@ -55,8 +57,8 @@ RSpec.describe Spree::Api::V3::LineItemSerializer do
 
   describe 'thumbnail_url' do
     context 'when variant has an image' do
-      let(:image) { create(:media) }
-      let(:variant) { create(:variant, product: product, images: [image]) }
+      let(:image) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg')) }
+      let(:variant) { create_variant(product: product, images: [image]) }
 
       before do
         variant.update_thumbnail!
@@ -69,7 +71,7 @@ RSpec.describe Spree::Api::V3::LineItemSerializer do
     end
 
     context 'when variant has no image but product has an image' do
-      let(:image) { create(:media) }
+      let(:image) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg')) }
       let(:variant) { product.default_variant }
 
       before do
@@ -114,7 +116,7 @@ RSpec.describe Spree::Api::V3::LineItemSerializer do
   end
 
   describe 'seller' do
-    let(:seller) { create(:seller, store: store, name: 'Sparks Audio') }
+    let(:seller) { Spree::Seller.create!(store: store, name: 'Sparks Audio') }
 
     it 'exposes the seller id without an expand' do
       line_item.variant.product.update!(seller: seller)

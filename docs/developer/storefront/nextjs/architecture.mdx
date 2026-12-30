@@ -32,6 +32,7 @@ src/
 │       │   │   ├── orders/          # Order history
 │       │   │   │   └── [id]/        # Order details
 │       │   │   ├── profile/         # Profile settings
+│       │   │   ├── wishlist/        # Saved products
 │       │   │   └── register/        # Registration
 │       │   ├── cart/                # Shopping cart
 │       │   ├── products/            # Product listing
@@ -53,25 +54,32 @@ src/
 │               ├── apply/           # Trade-account application
 │               └── _components/     # Gate, header, sign-in wall, pending, guest browse
 ├── components/
+│   ├── account/                     # AccountShell, AuthShell, account skeletons
 │   ├── cart/                        # CartDrawer
-│   ├── checkout/                    # AddressStep, DeliveryStep, PaymentStep, etc.
-│   ├── layout/                      # Header, Footer, CountrySwitcher
+│   ├── checkout/                    # AddressSection, DeliveryMethodSection, PaymentSection, payment forms
+│   ├── home/                        # HeroSection, collection and category shelves
+│   ├── layout/                      # Header, Footer, RegionPreferences, NewsletterSignup
 │   ├── navigation/                  # Breadcrumbs
-│   ├── products/                    # ProductCard, ProductGrid, Filters, MediaGallery, HiddenPricePrompt
+│   ├── order/                       # PaymentInfo, OrderTotals, LineItemCard
+│   ├── products/                    # ProductCard, ProductGrid, filters/, MediaGallery, HiddenPricePrompt
 │   ├── search/                      # SearchBar
-│   └── sellers/                     # SellerCard, SellerHeader
+│   ├── sellers/                     # SellerCard, SellerHeader
+│   ├── ui/                          # Shared primitives and icons
+│   └── wishlist/                    # WishlistButton, WishlistGrid
 ├── contexts/
 │   ├── AuthContext.tsx              # Auth state
 │   ├── CartContext.tsx              # Client-side cart state sync
 │   ├── CheckoutContext.tsx          # Checkout flow state
 │   ├── HiddenPricingContext.tsx     # Prices-hidden signal for wholesale guests
-│   └── StoreContext.tsx             # Store/locale/currency state
+│   ├── StoreContext.tsx             # Store/locale/currency state
+│   └── WishlistContext.tsx          # The customer's saved products
 ├── hooks/
-│   ├── useCarouselProducts.ts      # Product carousel data
-│   └── useProductListing.ts        # Product listing with filters
+│   ├── useCountryStates.ts          # States for the chosen address country
+│   ├── useCountrySwitch.ts          # Moving to another country and language
+│   └── useFormatMoney.ts            # Prices in the visitor's locale
 └── lib/
-    ├── analytics/                   # GTM integration
-    ├── constants.ts                 # App constants
+    ├── analytics/                   # Google Tag Manager and Klaviyo events
+    ├── constants/                   # Shared constants (policy links)
     ├── data/                        # Server Actions (call @spree/sdk directly)
     │   ├── addresses.ts             # Address CRUD
     │   ├── cart.ts                  # Cart operations
@@ -85,6 +93,8 @@ src/
     │   ├── payment.ts               # Payment processing
     │   ├── products.ts              # Product queries
     │   ├── categories.ts            # Categories
+    │   ├── collections.ts           # Collections (home page hero and shelves)
+    │   ├── wishlists.ts             # Wishlist
     │   ├── sellers.ts               # Marketplace seller directory, profile + products
     │   ├── wholesale.ts             # Wholesale channel + catalog + quick-order
     │   ├── utils.ts                 # Shared helpers (actionResult, withFallback)

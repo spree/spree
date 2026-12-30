@@ -1,3 +1,4 @@
+import { dashboardUrl } from '@spree/dashboard-core'
 import { Button, Field, FieldError, FieldGroup, FieldLabel, Input } from '@spree/dashboard-ui'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -30,7 +31,7 @@ export function ForgotPasswordPage() {
         // Where this panel serves its reset page. The server honours it only
         // if the origin is one the marketplace has vouched for, and resolves
         // the panel origin itself otherwise.
-        redirect_url: `${window.location.origin}/reset-password`,
+        redirect_url: dashboardUrl('/reset-password'),
       })
       // Confirmed either way — the API never reveals whether the address
       // matched, and neither may this page.
@@ -50,7 +51,7 @@ export function ForgotPasswordPage() {
           <p className="mt-1 mb-6 text-muted-foreground text-base">
             {t('forgot_password.sent_subtitle')}
           </p>
-          <Link to="/login" className="text-base underline underline-offset-4">
+          <Link to="/login" className="link text-base">
             {t('forgot_password.back_to_login')}
           </Link>
         </div>
@@ -89,7 +90,7 @@ export function ForgotPasswordPage() {
               {isSubmitting ? t('forgot_password.submitting') : t('forgot_password.submit')}
             </Button>
 
-            <Link to="/login" className="text-base underline underline-offset-4">
+            <Link to="/login" className="link text-base">
               {t('forgot_password.back_to_login')}
             </Link>
           </FieldGroup>

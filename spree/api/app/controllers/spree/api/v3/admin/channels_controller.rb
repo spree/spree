@@ -15,10 +15,13 @@ module Spree
             body.attribute :order_routing_strategy, :string,
               nullable: true,
               description: 'Order routing strategy shorthand (built-in: `rules`). Null inherits the store setting.'
-            body.attribute :storefront_access, :string,
+            body.attribute(
+              :storefront_access, :string,
               nullable: true,
               choices: Spree::Channel::Gating::STOREFRONT_ACCESS,
-              description: 'What anonymous visitors can see. Null inherits the store setting.'
+              description: 'What visitors can see. Under company_required, signed-in buyers without an active company also get ' \
+                           'no prices or checkout. Null inherits the store setting.'
+            )
             body.attribute :guest_checkout, :boolean,
               nullable: true,
               description: 'Whether guests can check out without an account. Null inherits the store setting.'
@@ -27,6 +30,9 @@ module Spree
               description: 'Catalog (`cat_...`) shown to shoppers no company or customer group catalog covers. Null means every product published on the channel.'
             body.attribute :stock_location_ids, :array, of: :id,
               description: 'Stock locations (`sloc_...`) that fulfill this channel. Replaces the whole set; an empty list means every location of the store.'
+            body.attribute :create_publishable_api_key, :boolean,
+                           only: :create,
+                           description: 'Also create a publishable API key bound to the new channel. Ignored without permission to create API keys.'
           end
 
           request_params 'ChannelAddProductsParams', action: :add_products do |body|
@@ -104,7 +110,8 @@ module Spree
           end
 
           def create
-            @resource = model_class.new(assignable_params.merge(store: current_store))
+            # Like the API keys endpoint, only a signed-in staff member gets a server-side key.
+            @resource = model_class.new(assignable_params.merge(store: current_store, publishable_api_key_server_side: !scope_limited_principal?))
             authorize_resource!(@resource, :create)
 
             if @resource.save
@@ -143,6 +150,7 @@ module Spree
           # resolution: a foreign location 404s.
           def assignable_params
             attributes = permitted_params.except(:stock_location_ids)
+            attributes.delete(:create_publishable_api_key) unless holds_permission?('write_api_keys')
 
             # An incidental lookup like any other: a foreign catalog 404s.
             if attributes.key?(:default_catalog_id)

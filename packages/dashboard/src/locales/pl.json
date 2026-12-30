@@ -37,7 +37,7 @@
       "created_by": "przez {{actor}}",
       "created_from_ip": "z IP {{ip}}",
       "delete_confirm": {
-        "message": "Spowoduje to trwałe usunięcie klucza. Jeśli możesz chcieć przywrócić dostęp później, lepiej unieważnij klucz.",
+        "message": "Spowoduje to trwałe usunięcie klucza {{name}}. Jeśli możesz chcieć przywrócić dostęp później, lepiej unieważnij klucz.",
         "title": "Usunąć klucz?"
       },
       "dropdown": {
@@ -59,7 +59,7 @@
         "secret_title": "Klucz tajny"
       },
       "revoke_confirm": {
-        "message": "Każda integracja używająca tego klucza natychmiast przestanie działać.",
+        "message": "Każda integracja używająca klucza {{name}} natychmiast przestanie działać.",
         "title": "Unieważnić klucz?"
       },
       "scope_picker": {
@@ -118,6 +118,40 @@
       "text": "Do wystawiania faktur potrzebne są najpierw dane Twojej firmy.",
       "link": "Dodaj je w: Podmioty gospodarcze"
     },
+    "carts": {
+      "search_placeholder": "Szukaj po e-mailu",
+      "empty": "Brak koszyków",
+      "started": "Rozpoczęty",
+      "last_activity": "Ostatnia aktywność",
+      "items": "Produkty",
+      "total": "Suma",
+      "contact": "Kontakt",
+      "contactable": {
+        "true": "Z e-mailem",
+        "false": "Bez e-maila"
+      },
+      "statuses": {
+        "active": "Aktywny",
+        "abandoned": "Porzucony"
+      },
+      "no_email": "Brak e-maila",
+      "detail": {
+        "not_found_title": "Nie znaleziono koszyka",
+        "not_found_description": "Ten koszyk stał się zamówieniem albo już nie istnieje.",
+        "load_failed": "Nie udało się wczytać koszyka",
+        "guest_title": "Koszyk gościa",
+        "started_prefix": "Rozpoczęty",
+        "last_activity_prefix": "Ostatnia aktywność",
+        "marketing_yes": "Zgoda przy kasie",
+        "marketing_no": "Brak zgody przy kasie",
+        "items": "Produkty",
+        "empty": "Ten koszyk jest pusty.",
+        "taxes_empty": "Podatki są liczone przy kasie, gdy klient poda adres.",
+        "marketing": "E-maile marketingowe przy kasie",
+        "discounts_empty": "Brak rabatów w tym koszyku.",
+        "fees_empty": "Brak opłat w tym koszyku."
+      }
+    },
     "catalogs": {
       "actions": {
         "activate": "Aktywuj",
@@ -157,7 +191,7 @@
       "create_label": "Utwórz katalog",
       "deactivate_confirm": {
         "title": "Dezaktywować ten katalog?",
-        "message": "{{name}} przestanie obowiązywać. Odbiorcy wrócą do cen sklepowych, a zawartość katalogu zostanie zachowana."
+        "message": "{{name}} od razu przestanie obowiązywać, a nie dopiero po zapisaniu. Odbiorcy wrócą do cen sklepowych, a zawartość katalogu zostanie zachowana. Niezapisane zmiany na tej stronie pozostaną niezapisane."
       },
       "delete_confirm": {
         "message": "To usunie {{name}} wraz z przypisaniami oraz cennikiem i zawartymi w nim cenami. Produkty pozostaną w sklepie. Tej operacji nie można cofnąć.",
@@ -405,7 +439,7 @@
           "removed": "Wykluczenie usunięte"
         },
         "remove": "Usuń wykluczenie",
-        "remove_confirm_message": "Dopuścić „{{name}}” ponownie? Wróci do kolekcji, jeśli pasuje do reguł.",
+        "remove_confirm_message": "Dopuścić „{{name}}” ponownie? Zmiana obowiązuje od razu, a nie po zapisaniu: produkt wróci do kolekcji, jeśli pasuje do reguł.",
         "remove_confirm_title": "Usuń wykluczenie",
         "remove_row": "Usuń wykluczenie {{name}}",
         "title": "Wykluczone produkty"
@@ -552,6 +586,8 @@
       }
     },
     "companies": {
+      "approve_before_confirmation": "Mimo to możesz ją zatwierdzić.",
+      "awaiting_email_confirmation": "Ta firma nie widzi jeszcze cen i nie może zamawiać, ponieważ klient, który ją zarejestrował, nie potwierdził swojego adresu e-mail.",
       "add_cta": "Dodaj firmę",
       "add_sheet_title": "Nowa firma",
       "autocomplete": {
@@ -583,7 +619,8 @@
       "messages": {
         "created": "Firma utworzona",
         "deleted": "Firma usunięta",
-        "updated": "Firma zaktualizowana"
+        "updated": "Firma zaktualizowana",
+        "status_updated": "Zaktualizowano status firmy"
       },
       "search_placeholder": "Szukaj firm",
       "sub_units": {
@@ -592,6 +629,32 @@
         "add_title": "Nowa jednostka w {{name}}",
         "empty": "Brak jednostek podrzędnych",
         "title": "Jednostki podrzędne"
+      },
+      "status": {
+        "pending": "Oczekuje",
+        "active": "Aktywna",
+        "suspended": "Zawieszona",
+        "denied": "Odrzucona",
+        "closed": "Zamknięta"
+      },
+      "actions": {
+        "approve": "Zaakceptuj",
+        "reactivate": "Aktywuj ponownie",
+        "deny": "Odrzuć",
+        "suspend": "Zawieś",
+        "close": "Zamknij"
+      },
+      "deny_confirm": {
+        "title": "Odrzucić firmę?",
+        "message": "{{name}} nie zobaczy cen firmowych i nie będzie mogła zamawiać. Możesz ją zaakceptować później."
+      },
+      "suspend_confirm": {
+        "title": "Zawiesić firmę?",
+        "message": "{{name}} i jej jednostki podrzędne przestaną widzieć ceny firmowe i nie będą mogły zamawiać. Złożone zamówienia się nie zmienią, a firmę możesz później aktywować ponownie."
+      },
+      "close_confirm": {
+        "title": "Zamknąć firmę?",
+        "message": "{{name}} i jej jednostki podrzędne nie będą mogły już zamawiać. Dane i zamówienia zostaną zachowane, a firmę możesz później aktywować ponownie."
       }
     },
     "company_addresses": {
@@ -628,22 +691,38 @@
     "company_memberships": {
       "add_cta": "Dodaj członka",
       "add_title": "Dodaj członka",
-      "dialog_description": "Członkowie mogą kupować dla tego węzła i wszystkiego poniżej. E-mail bez konta stanie się zaproszeniem.",
+      "dialog_description": "Członkowie mogą kupować dla tej jednostki i wszystkiego poniżej. Adres e-mail bez konta lub niepotwierdzony na koncie staje się zaproszeniem. Wybranie klienta dodaje go od razu.",
       "empty": "Brak członków",
       "messages": {
         "added": "Członek dodany",
-        "removed": "Członek usunięty"
+        "removed": "Członek usunięty",
+        "role_changed": "Rola zmieniona"
       },
       "remove_action": "Usuń członka",
       "remove_confirm": {
         "message": "{{email}} nie będzie już kupować dla tej firmy. Konto klienta pozostaje nietknięte.",
         "title": "Usunąć tego członka?"
       },
-      "roles_enterprise_help": "Dodani tu członkowie mogą kupować dla tej firmy i zarządzać jej katalogiem osób. Role, ścieżki akceptacji i limity wydatków są dostępne w Spree Enterprise.",
-      "roles_enterprise_title": "Role i akceptacje to funkcja Enterprise",
       "title": "Członkowie",
       "columns": {
-        "member": "Członek"
+        "member": "Członek",
+        "role": "Rola"
+      },
+      "change_role_action": "Zmień rolę",
+      "change_role_description": "Wybierz, co {{email}} może robić dla tej firmy w sklepie.",
+      "change_role_title": "Zmień rolę",
+      "last_manager_confirm": {
+        "message": "{{email}} jest jedynym członkiem tej firmy, który może zarządzać jej członkami w sklepie. Potem będą mogli to robić tylko pracownicy albo Administrator firmy nadrzędnej.",
+        "title": "Usunąć ostatnią osobę zarządzającą członkami?"
+      },
+      "last_manager_warning": "Ten członek jako jedyny może zarządzać członkami tej firmy w sklepie. Po tej zmianie będą mogli to robić tylko pracownicy albo Administrator firmy nadrzędnej.",
+      "no_manager_notice": "Żaden członek tej firmy nie może zarządzać jej członkami w sklepie. Nadaj komuś rolę Administratora, chyba że zajmuje się tym już Administrator firmy nadrzędnej."
+    },
+    "company_roles": {
+      "load_failed": "Nie udało się wczytać ról.",
+      "names": {
+        "admin": "Administrator",
+        "buyer": "Kupujący"
       }
     },
     "components": {
@@ -762,7 +841,7 @@
       },
       "detail": {
         "address": {
-          "delete_confirm_message": "Usunąć ten adres?"
+          "delete_confirm_message": "Usunąć adres „{{address}}”?"
         },
         "customer_since": "Klient od",
         "delete_confirm_message": "To usuwa konto w całości i nie jest możliwe po zakończonym zamówieniu. Aby odpowiedzieć na wniosek o usunięcie danych od osoby, która już kupiła, użyj „Usuń dane osobowe”.",
@@ -792,7 +871,7 @@
         },
         "store_credit": {
           "add_description": "Przyznaj kredyt sklepowy na konto tego klienta.",
-          "delete_confirm_message": "Usunąć ten kredyt sklepowy?",
+          "delete_confirm_message": "Usunąć kredyt sklepowy na kwotę {{amount}}?",
           "edit_description": "Dostosuj kwotę lub notatkę. Wykorzystanego salda nie można edytować.",
           "empty": "Nie wydano żadnych kredytów sklepowych",
           "table": {
@@ -870,7 +949,7 @@
       "privacy": {
         "already_anonymized": "Dane osobowe usunięto {{date}}",
         "anonymize": "Usuń dane osobowe",
-        "anonymize_confirm_message": "Imię i nazwisko, adres e-mail, telefon oraz adresy zostaną wszędzie zastąpione, a klient zostanie wylogowany. Zamówienia i zapisy płatności pozostaną, bez danych osobowych. Tej operacji nie można cofnąć.",
+        "anonymize_confirm_message": "Imię i nazwisko, adres e-mail, telefon oraz adresy klienta {{name}} zostaną wszędzie zastąpione, a klient zostanie wylogowany. Zamówienia i zapisy płatności pozostaną, bez danych osobowych. Tej operacji nie można cofnąć.",
         "anonymize_confirm_title": "Usunąć dane osobowe tego klienta?",
         "consent_updated": "Zgoda marketingowa ostatnio zmieniona {{date}}",
         "description": "Odpowiedz na wniosek o ochronę danych. Zamówienia i salda klienta zostają zachowane; jego dane osobowe są usuwane wszędzie tam, gdzie sklep je przechowuje.",
@@ -899,6 +978,54 @@
           "remove_description": "Wybierz tagi, które chcesz usunąć z tych klientów.",
           "remove_title": "Usuń tagi"
         }
+      }
+    },
+    "data_feeds": {
+      "description": "Twój katalog w plikach odczytywanych przez serwisy zakupowe, takie jak Google Merchant Center i ChatGPT.",
+      "details_title": "Szczegóły",
+      "edit_title": "Edytuj feed produktowy",
+      "enable": "Włącz",
+      "files": {
+        "copy_address_aria": "Kopiuj adres: {{market}}, {{language}}",
+        "empty": "Brak plików",
+        "empty_generating": "Generowanie plików. Może to potrwać kilka minut.",
+        "empty_inactive": "Ten feed jest wyłączony, więc nie ma plików.",
+        "empty_no_market": "Wybierz rynek dla tego feedu, aby otrzymać jego plik.",
+        "generated_at": "Ostatnio wygenerowano",
+        "items": "Pozycje",
+        "market": "Rynek i język",
+        "title": "Pliki"
+      },
+      "inactive": "Nieaktywny",
+      "load_failed": "Nie udało się załadować tego feedu produktowego",
+      "manage": "Zobacz pliki",
+      "messages": {
+        "regenerate_failed": "Nie udało się ponownie wygenerować feedu",
+        "regenerating": "Generowanie nowych plików",
+        "updated": "Feed produktowy zaktualizowany",
+        "enabled": "Feed produktowy włączony"
+      },
+      "not_enabled": "Niewłączony",
+      "regenerate": "Wygeneruj ponownie",
+      "state_help": {
+        "generation_failed": "Ostatnie generowanie nie powiodło się. Jeśli istnieje wcześniejszy plik, jest nadal dostępny pod tym adresem.",
+        "storefront_url_missing": "Linki w pliku wymagają adresu URL sklepu. Podaj go w ustawieniach sklepu, a następnie wygeneruj feed ponownie."
+      },
+      "states": {
+        "generating": "Generowanie",
+        "generation_failed": "Błąd",
+        "pending": "Jeszcze nie wygenerowano",
+        "ready": "Gotowy",
+        "storefront_url_missing": "Brak adresu URL sklepu"
+      },
+      "storefront_url_notice": {
+        "link": "Ustawienia sklepu",
+        "text": "Ten feed nie ma adresów, dopóki nie podasz adresu URL sklepu."
+      },
+      "title": "Feedy produktowe",
+      "turn_off_confirm": {
+        "title": "Wyłączyć {{name}}?",
+        "confirm": "Wyłącz"
       }
     },
     "delivery_methods": {
@@ -1107,7 +1234,9 @@
         "expired": "Wygasło",
         "used_up": "Brak pobrań"
       },
-      "title": "Pobrania"
+      "title": "Pobrania",
+      "resend_message": "Klient otrzyma e-mail z linkami do swoich plików cyfrowych.",
+      "resend_title": "Wysłać ponownie linki do pobrania na adres {{email}}?"
     },
     "enterprise": {
       "available_in": "Dostępne w Spree Enterprise",
@@ -1192,7 +1321,7 @@
         "company_onboarding": {
           "benefits": {
             "agreement": {
-              "description": "Zatwierdzona firma otrzymuje swój katalog i ceny. Konto możesz później zawiesić i przywrócić.",
+              "description": "Zatwierdzona firma otrzymuje swój katalog i ceny w jednym kroku.",
               "title": "Zatwierdzenie na Twoich warunkach"
             },
             "checklist": {
@@ -1204,7 +1333,7 @@
               "title": "Prośba o dodatkowe informacje"
             }
           },
-          "intro": "Gdy firma zarejestruje się w Twoim sklepie, Spree Enterprise wstrzymuje jej konto do weryfikacji. Firma może przeglądać katalog bez widocznych cen, a Twój zespół w tym czasie sprawdza jej dane, prosi o brakujące informacje i zatwierdza konto.",
+          "intro": "Każdą firmę, która zarejestruje się w Twoim sklepie, możesz zatwierdzić lub odrzucić. Spree Enterprise dodaje weryfikację przed tą decyzją: firma uzupełnia Twoją listę wymagań, a Twój zespół sprawdza jej dane i prosi o brakujące informacje.",
           "nav": "Onboarding",
           "steps": {
             "approve": {
@@ -1224,7 +1353,7 @@
               "title": "Wymagania"
             }
           },
-          "subtitle": "Weryfikuj rejestracje firm, zanim będą mogły kupować.",
+          "subtitle": "Sprawdzaj rejestracje firm według własnych wymagań.",
           "title": "Rejestracja firm"
         },
         "lots": {
@@ -1481,6 +1610,10 @@
           "label": "Kod",
           "placeholder": "Wyprowadzany automatycznie z nazwy"
         },
+        "create_publishable_api_key": {
+          "help": "Klucz powiązany z tym kanałem, dla sklepu lub aplikacji, która sprzedaje tylko tutaj. Znajdziesz go w kluczach API.",
+          "label": "Utwórz publiczny klucz API"
+        },
         "default": {
           "help": "Dokładnie jeden kanał na sklep jest domyślny. Używany jako rozwiązanie zastępcze, gdy nie wybrano żadnego kanału, oraz jako cel automatycznej publikacji nowych produktów.",
           "label": "Kanał domyślny"
@@ -1523,6 +1656,7 @@
           "inherit": "Dziedzicz ze sklepu",
           "label": "Dostęp do sklepu",
           "options": {
+            "company_required": "Tylko członkowie firm — ceny i zamówienia tylko dla członków aktywnej firmy",
             "login_required": "Wymagane logowanie — odwiedzający muszą się zalogować, aby przeglądać",
             "prices_hidden": "Ceny ukryte — odwiedzający muszą się zalogować, aby zobaczyć ceny",
             "public": "Publiczny — każdy może przeglądać i widzieć ceny"
@@ -1617,6 +1751,10 @@
           "label": "Lub zaproś przez e-mail",
           "help": "Osoba, która nie jest jeszcze klientem, otrzyma zaproszenie e-mailem.",
           "placeholder": "kupiec@przyklad.pl"
+        },
+        "role_id": {
+          "help": "Administratorzy zarządzają firmą i jej członkami oraz widzą wszystkie jej zamówienia. Kupujący kupują dla niej.",
+          "label": "Rola"
         }
       },
       "country": {
@@ -1702,6 +1840,7 @@
           "label": "Widoczne w sklepie"
         },
         "storefront_writable": {
+          "help_company": "Pytamy o nie, gdy klient rejestruje firmę, i w profilu firmy. Pole musi być widoczne w sklepie.",
           "help_customer": "Pytamy o nie przy rejestracji i na koncie klienta. Pole musi być widoczne w sklepie.",
           "help_order": "Pytamy o nie przy składaniu zamówienia i zapisujemy w zamówieniu. Pole musi być widoczne w sklepie.",
           "label": "Wypełniane przez klientów",
@@ -1772,6 +1911,18 @@
       },
       "customer_id": {
         "label": "Klient"
+      },
+      "data_feed": {
+        "active": {
+          "help": "Wyłączenie feedu usuwa jego pliki."
+        },
+        "market_id": {
+          "help": "Feed zawiera produkty i ceny tego rynku. Jeśli go zmienisz, zarejestruj nowy adres w serwisie zakupowym.",
+          "label": "Rynek"
+        },
+        "slug": {
+          "help": "Ostatnia część adresu każdego pliku. Jeśli ją zmienisz, zarejestruj nowe adresy w serwisie zakupowym."
+        }
       },
       "delivery_method": {
         "admin_name": {
@@ -1913,6 +2064,12 @@
         "name": {
           "placeholder": "np. Europa"
         },
+        "return_window_days": {
+          "help": "Ile dni po złożeniu zamówienia klienci mogą poprosić o zwrot lub wymianę. Pozostaw puste, aby nie ustawiać limitu.",
+          "label": "Czas na zwrot",
+          "placeholder": "Bez limitu",
+          "suffix": "dni"
+        },
         "supported_locales": {
           "help": "Dodatkowe języki, na które kupujący mogą się przełączyć. Domyślne ustawienia regionalne są zawsze uwzględnione.",
           "label": "Obsługiwane ustawienia regionalne"
@@ -1924,6 +2081,12 @@
         "tax_provider": {
           "help": "Co nalicza podatek dla zamówień na tym rynku.",
           "label": "Mechanizm podatkowy"
+        },
+        "withdrawal_period_days": {
+          "help": "Ile dni po dostawie klienci mogą odstąpić od umowy. Prawo UE wymaga co najmniej 14. Pozostaw puste, jeśli na tym rynku nie mają takiego prawa.",
+          "label": "Czas na odstąpienie od umowy",
+          "placeholder": "Brak",
+          "suffix": "dni"
         }
       },
       "match_policy": {
@@ -2485,7 +2648,7 @@
           "label": "Nazwa sklepu"
         },
         "new_order_notifications_email": {
-          "help": "Odbiorca powiadomień „złożono nowe zamówienie”. Pozostaw puste, aby wyłączyć.",
+          "help": "Odbiorca powiadomień „złożono nowe zamówienie” oraz powiadomień o nowych firmach czekających na Twoje zatwierdzenie. Pozostaw puste, aby wyłączyć.",
           "label": "Powiadomienia o nowych zamówieniach",
           "placeholder": "ops@twojsklep.com"
         },
@@ -2537,6 +2700,7 @@
           "help": "Domyślne ustawienie dla całego sklepu określające, co widzą anonimowi odwiedzający. Kanały mogą je nadpisać. Gdy ceny są ukryte, goście muszą się zalogować, aby sfinalizować zakup.",
           "label": "Dostęp do sklepu",
           "options": {
+            "company_required": "Tylko członkowie firm — ceny i zamówienia tylko dla członków aktywnej firmy",
             "login_required": "Wymagane logowanie — odwiedzający muszą się zalogować, aby przeglądać",
             "prices_hidden": "Ceny ukryte — odwiedzający muszą się zalogować, aby zobaczyć ceny",
             "public": "Publiczny — każdy może przeglądać i widzieć ceny"
@@ -2699,6 +2863,27 @@
         "instagram": {
           "label": "Instagram",
           "placeholder": "@yourstore"
+        },
+        "seller_option_additions": {
+          "label": "Sprzedawcy mogą dodawać",
+          "help": "Wartość dodana przez sprzedawcę pojawia się w filtrach sklepu, gdy tylko produkt, który jej używa, jest w sprzedaży. Typ dodany przez sprzedawcę nie trafia do filtrów, dopóki nie włączysz ich w Produkty → Opcje.",
+          "levels": {
+            "none": "Nic: sprzedawcy korzystają z opcji marketplace'u",
+            "values": "Wartości do istniejących typów opcji",
+            "types_and_values": "Typy opcji i wartości"
+          }
+        },
+        "company_registration": {
+          "label": "Rejestracja firm",
+          "help": "Pozwala zalogowanym klientom zarejestrować firmę w Twoim sklepie. Nadal możesz samodzielnie dodawać firmy, a firmy mogą nadal zapraszać osoby. Zarejestrowana przez nich firma może zamawiać dopiero po potwierdzeniu adresu e-mail, dlatego sklep internetowy musi mieć stronę potwierdzenia adresu e-mail, a wiadomości do klientów muszą być włączone."
+        },
+        "auto_approve_companies": {
+          "label": "Zatwierdzaj nowe firmy automatycznie",
+          "help": "Gdy włączone, firma zarejestrowana przez klienta w Twoim sklepie jest od razu aktywna. Gdy wyłączone, czeka na Twoje zatwierdzenie."
+        },
+        "require_customer_email_confirmation": {
+          "label": "Wymagaj od klientów potwierdzenia adresu e-mail",
+          "help": "Gdy włączone, nowi klienci mogą się zalogować hasłem dopiero po potwierdzeniu adresu e-mail. Spree wysyła im link. Nie dotyczy to istniejących kont. Sklep internetowy musi mieć stronę potwierdzenia adresu e-mail, a wiadomości do klientów muszą być włączone."
         }
       },
       "store_credit": {
@@ -3077,7 +3262,7 @@
         "cancel_run": "Anuluj uruchomienie"
       },
       "cancel_confirm": {
-        "message": "Zadanie zatrzyma się w najbliższym punkcie kontrolnym. Wykonana już praca pozostaje — anulowanie jej nie cofa.",
+        "message": "{{name}} zatrzyma się w najbliższym punkcie kontrolnym. Wykonana już praca pozostaje — anulowanie jej nie cofa.",
         "title": "Anulować to uruchomienie?"
       },
       "description": "Uruchamiaj kroki danych aktualizacji Spree i śledź ich postęp. Każde uruchomienie jest zapisywane.",
@@ -3282,7 +3467,8 @@
       "loyalty": "Lojalność",
       "store_credits": "Środki w sklepie",
       "commission_rates": "Stawki prowizji",
-      "invoices": "Faktury"
+      "invoices": "Faktury",
+      "carts": "Koszyki"
     },
     "option_types": {
       "columns": {
@@ -3305,7 +3491,12 @@
       "value_count_few": "{{count}} wartości",
       "value_count_many": "{{count}} wartości",
       "value_count_one": "{{count}} wartość",
-      "value_count_other": "{{count}} wartości"
+      "value_count_other": "{{count}} wartości",
+      "seller_additions": {
+        "label": "Dodane przez sprzedawców",
+        "true": "Z dodatkami od sprzedawców",
+        "false": "Bez dodatków od sprzedawców"
+      }
     },
     "order_routing_rules": {
       "messages": {
@@ -3315,6 +3506,7 @@
     },
     "orders": {
       "columns": {
+        "agent": "Agent zakupowy",
         "customer": "Klient",
         "date": "Data",
         "fulfillment": "Realizacja",
@@ -3424,17 +3616,19 @@
           "cancel_message": "Czy na pewno chcesz anulować to zamówienie?",
           "cancel_shipment_confirm": "Anuluj realizację",
           "cancel_shipment_dismiss": "Zachowaj realizację",
-          "cancel_shipment_message": "Anulować tę realizację?",
+          "cancel_shipment_message": "Anulować realizację {{number}}?",
           "capture_message": "Pobrać tę płatność?",
           "complete_message": "Sfinalizować teraz to zamówienie robocze?",
           "delete_message": "Usunąć roboczą wersję zamówienia {{number}}? Tej operacji nie można cofnąć.",
           "delete_title": "Usunąć roboczą wersję zamówienia?",
-          "remove_gift_card_message": "Usunąć tę kartę podarunkową z zamówienia?",
+          "remove_gift_card_message": "Usunąć kartę podarunkową {{code}} z zamówienia?",
           "remove_item_message": "Usunąć tę pozycję z zamówienia?",
           "remove_store_credit_message": "Usunąć kredyt sklepowy z zamówienia?",
           "retry_capture_message": "Pobrać tę płatność ponownie? Poprzednie pobranie zostało odrzucone.",
           "ship_message": "Wysłać tę realizację?",
-          "void_message": "Unieważnić tę płatność?"
+          "void_message": "Unieważnić płatność {{number}} na kwotę {{amount}}?",
+          "resend_confirmation_message": "Klient ponownie otrzyma e-mail z potwierdzeniem zamówienia.",
+          "resend_confirmation_title": "Wysłać ponownie potwierdzenie zamówienia na adres {{email}}?"
         },
         "discount_section": {
           "apply_dialog_description": "Wpisz kod lub wybierz promocję kuponową.",
@@ -3443,7 +3637,7 @@
           "label": "Kod rabatowy",
           "pending_hint": "zostanie zastosowany, gdy zamówienie się zakwalifikuje",
           "promotions_label": "Promocje kuponowe",
-          "remove_confirm_message": "Usunąć kod rabatowy z tego zamówienia?"
+          "remove_confirm_message": "Usunąć kod rabatowy {{code}} z tego zamówienia?"
         },
         "dropdown": {
           "cancel_shipment": "Anuluj wysyłkę",
@@ -3484,7 +3678,7 @@
           "carrier_status_pre_transit": "Etykieta utworzona",
           "carrier_status_return_to_sender": "Powrót do nadawcy",
           "carrier_status_unknown": "Status nieznany",
-          "confirm_delete_delivery": "Usunąć ten numer przesyłki? Zmiana obowiązuje natychmiast.",
+          "confirm_delete_delivery": "Usunąć numer przesyłki {{number}}? Zmiana obowiązuje natychmiast.",
           "confirm_delete_label": "Usunąć tę etykietę? Plik zostanie usunięty z zamówienia. Zmiana obowiązuje natychmiast.",
           "confirm_refund_label": "Poprosić przewoźnika o zwrot za tę etykietę? Opłata wróci na Twoje konto.",
           "confirm_split": "Przenieść te sztuki do nowej przesyłki? Zmiana zadziała natychmiast.",
@@ -3553,7 +3747,9 @@
           "upload_label_cost": "Koszt opłaty pocztowej",
           "upload_label_description": "Zapisz etykietę kupioną gdzie indziej, aby przesyłka miała swój plik, numer i koszt.",
           "upload_label_file": "Plik etykiety",
-          "upload_label_title": "Wgraj etykietę"
+          "upload_label_title": "Wgraj etykietę",
+          "confirm_refund_label_tracking": "Poprosić przewoźnika o zwrot za etykietę {{tracking}}? Opłata wróci na Twoje konto.",
+          "confirm_delete_label_tracking": "Usunąć etykietę {{tracking}}? Plik zostanie usunięty z zamówienia. Zmiana obowiązuje natychmiast."
         },
         "gift_card_section": {
           "applied_suffix": "zastosowano",
@@ -3603,7 +3799,11 @@
         "timeline": {
           "change_requested": "Zmiana czeka na zastosowanie",
           "apply_change": "Zastosuj zmianę",
-          "discard_change": "Odrzuć"
+          "discard_change": "Odrzuć",
+          "discard_confirm": {
+            "title": "Odrzucić tę zmianę?",
+            "message": "Zmiana zgłoszona dla zamówienia {{number}} zostanie odrzucona i nigdy nie zostanie zastosowana. Tej operacji nie można cofnąć."
+          }
         },
         "payment_form": {
           "amount_help": "Pozostaw puste, aby użyć domyślnie pozostałego salda.",
@@ -3755,6 +3955,9 @@
           "refused_by": "Odrzucona przez {{gateway}}",
           "retry_capture_amount": "Ponów pobranie {{amount}}",
           "refused": "Odrzucona przez operatora płatności",
+          "refusal_message_from": "Komunikat od {{gateway}}",
+          "refusal_message": "Komunikat operatora płatności",
+          "refusal_code": "Kod",
           "copy_transaction_id": "Kopiuj identyfikator transakcji",
           "created": "Utworzono",
           "wallet": "Portfel"
@@ -3762,7 +3965,7 @@
         "customer_edit": {
           "title": "Edytuj klienta",
           "customer_help": "Usuń klienta, aby zamówienie stało się zamówieniem gościa.",
-          "confirm_detach": "To zamówienie zniknie z historii zamówień i konta klienta. Usunąć klienta?",
+          "confirm_detach": "Odłączyć {{name}} od tego zamówienia? Zamówienie zniknie z historii zamówień i konta tego klienta.",
           "detach": "Usuń klienta",
           "confirm_change": "To zamówienie zostanie przeniesione do nowego klienta.",
           "confirm_change_to_guest": "To zamówienie stanie się zamówieniem gościa i zniknie z historii zamówień klienta.",
@@ -3797,6 +4000,14 @@
           "submitting": "Zwracanie…",
           "created": "Zwrot wykonany",
           "failed": "Nie udało się wykonać zwrotu."
+        },
+        "agent": {
+          "title": "Agent zakupowy",
+          "verified": "Zweryfikowany",
+          "unverified": "Niezweryfikowany",
+          "verified_help": "Agent podpisał wywołanie, które utworzyło ten koszyk, a podpis jest prawidłowy.",
+          "unverified_help": "Wywołanie agenta, które utworzyło ten koszyk, nie było podpisane albo nie udało się zweryfikować podpisu, więc jego nazwa to tylko to, co sam o sobie podaje.",
+          "handed_off": "Kupujący przejął ten koszyk z linku do kasy od agenta."
         }
       },
       "edit": {
@@ -3906,6 +4117,70 @@
         "failed": "Nieudana",
         "void": "Unieważnione"
       },
+      "payment_failure_kinds": {
+        "declined": "Odrzucono",
+        "insufficient_funds": "Niewystarczające środki",
+        "call_issuer": "Klient musi skontaktować się z bankiem",
+        "transaction_limit_exceeded": "Osiągnięto limit karty",
+        "action_required": "Wymaga uwierzytelnienia klienta",
+        "authentication_required": "Wymagane uwierzytelnienie",
+        "authentication_failed": "Uwierzytelnienie nie powiodło się",
+        "incorrect_details": "Błędne dane karty",
+        "incorrect_cvc": "Błędny kod bezpieczeństwa",
+        "incorrect_postal_code": "Błędny kod pocztowy",
+        "incorrect_address": "Błędny adres rozliczeniowy",
+        "incorrect_pin": "Błędny PIN",
+        "source_invalid": "Nie można użyć metody płatności",
+        "expired_card": "Karta wygasła",
+        "incorrect_number": "Nieprawidłowy numer karty",
+        "lost_or_stolen": "Karta zgubiona lub skradziona",
+        "source_unsupported": "Nieobsługiwana metoda płatności",
+        "authorization_revoked": "Klient cofnął autoryzację",
+        "fraud_suspected": "Podejrzenie oszustwa",
+        "card_testing": "Testowanie kart",
+        "risk_rule": "Zablokowano przez regułę ryzyka",
+        "processing_error": "Błąd przetwarzania",
+        "issuer_unavailable": "Wystawca karty niedostępny",
+        "provider_error": "Błąd dostawcy płatności",
+        "payment_method_misconfigured": "Błędnie skonfigurowana metoda płatności",
+        "provider_account_error": "Problem z kontem u dostawcy płatności",
+        "test_mode_live_card": "Prawdziwa karta w trybie testowym",
+        "amount_too_large": "Kwota za wysoka",
+        "amount_too_small": "Kwota za niska",
+        "currency_unsupported": "Nieobsługiwana waluta"
+      },
+      "payment_failure_descriptions": {
+        "declined": "Płatność została odrzucona, a operator płatności nie podał powodu, który Spree rozpoznaje. Komunikat operatora poniżej może powiedzieć więcej. Klient może zapytać swój bank albo zapłacić w inny sposób.",
+        "insufficient_funds": "Na karcie nie było wystarczających środków ani dostępnego limitu na tę kwotę. Klient może zapłacić inną kartą albo spróbować później.",
+        "call_issuer": "Bank odrzucił płatność i prosi posiadacza karty o kontakt. Tylko klient może to wyjaśnić ze swoim bankiem, albo zapłacić w inny sposób.",
+        "transaction_limit_exceeded": "Płatność przekroczyła limit wydatków na karcie. Klient może poprosić bank o jego podniesienie albo zapłacić w inny sposób.",
+        "action_required": "Bank wymagał potwierdzenia płatności przez klienta, na przykład przez 3D Secure, i nie została potwierdzona. Klient może zapłacić ponownie i dokończyć potwierdzenie.",
+        "authentication_required": "Bank wymaga, aby klient potwierdził tę płatność, na przykład przez 3D Secure, ale klienta nie było, żeby to zrobić. Klient musi zapłacić ponownie sam.",
+        "authentication_failed": "Klient nie dokończył kroku potwierdzenia w swoim banku, na przykład 3D Secure, albo bank go odrzucił. Może spróbować ponownie albo zapłacić inną kartą.",
+        "incorrect_details": "Część danych karty wpisanych przez klienta nie zgadza się z danymi w jego banku. Klient może je sprawdzić i spróbować ponownie.",
+        "incorrect_cvc": "Kod bezpieczeństwa nie pasuje do karty. Klient może sprawdzić trzy lub cztery cyfry na karcie i spróbować ponownie.",
+        "incorrect_postal_code": "Kod pocztowy nie zgadza się z adresem rozliczeniowym karty w banku. Klient może go sprawdzić i spróbować ponownie.",
+        "incorrect_address": "Adres rozliczeniowy nie zgadza się z adresem, który bank ma dla tej karty. Klient może go sprawdzić i spróbować ponownie.",
+        "incorrect_pin": "PIN wpisany dla karty był nieprawidłowy. Klient może spróbować ponownie z prawidłowym PIN-em.",
+        "source_invalid": "Tej metody płatności nie można obciążyć, na przykład dlatego, że powiązane z nią konto jest zamknięte. Klient musi zapłacić w inny sposób.",
+        "expired_card": "Karta straciła ważność. Klient musi zapłacić ważną kartą.",
+        "incorrect_number": "Numer karty jest nieprawidłowy. Klient może go sprawdzić i spróbować ponownie.",
+        "lost_or_stolen": "Bank zgłosił kartę jako zgubioną lub skradzioną. Sprawdź zamówienie, zanim przyjmiesz za nie kolejną płatność.",
+        "source_unsupported": "Ta metoda płatności nie przyjmuje tego rodzaju płatności, na przykład ze względu na markę lub typ karty. Klient musi zapłacić w inny sposób.",
+        "authorization_revoked": "Klient, albo jego bank w jego imieniu, cofnął zgodę na obciążanie tej metody płatności. Klient musi zapłacić ponownie, żeby ją znów udzielić.",
+        "fraud_suspected": "Operator płatności lub bank zablokował płatność jako prawdopodobne oszustwo. Sprawdź zamówienie, zanim poprosisz klienta o ponowną płatność.",
+        "card_testing": "Płatność wyglądała na testowanie kart, czyli próbowanie wielu numerów kart, aby znaleźć działające. Sprawdź zamówienie i klienta, zanim przyjmiesz kolejną płatność.",
+        "risk_rule": "Jedna z reguł ryzyka operatora płatności zablokowała płatność. Jeśli klient jest prawdziwy, sprawdź tę regułę w panelu operatora.",
+        "processing_error": "Coś poszło nie tak podczas przetwarzania płatności, nie z samą kartą. Ponowna próba zwykle się udaje.",
+        "issuer_unavailable": "Nie udało się połączyć z bankiem klienta, aby zatwierdzić płatność. Ponowna próba za kilka minut zwykle się udaje.",
+        "provider_error": "Po stronie operatora płatności wystąpił błąd. Ponowna próba zwykle się udaje; jeśli błąd się powtarza, sprawdź stronę statusu operatora.",
+        "payment_method_misconfigured": "Metoda płatności nie jest poprawnie skonfigurowana, na przykład jej klucze lub ustawienia. Sprawdź ją w Ustawieniach, zanim klienci znów nią zapłacą.",
+        "provider_account_error": "Twoje konto u operatora płatności ma problem, na przykład nie jest aktywne albo jest ograniczone. Sprawdź je w panelu operatora.",
+        "test_mode_live_card": "Metoda płatności działa w trybie testowym, a klient użył prawdziwej karty. Przełącz metodę płatności w tryb produkcyjny, aby przyjmować prawdziwe płatności.",
+        "amount_too_large": "Kwota jest wyższa, niż operator płatności lub ta metoda płatności przyjmuje w jednej płatności. Klient musi zapłacić w inny sposób.",
+        "amount_too_small": "Kwota jest niższa, niż operator płatności przyjmuje w jednej płatności.",
+        "currency_unsupported": "Ta metoda płatności nie przyjmuje waluty zamówienia. Klient musi zapłacić w inny sposób."
+      },
       "statuses": {
         "canceled": "Anulowane",
         "draft": "Szkic",
@@ -3938,7 +4213,7 @@
           "active_toggle": "Reguła aktywna",
           "add_cta": "Dodaj regułę",
           "delete_confirm": {
-            "message": "{{name}} zostanie usunięta z kolejności routingu tego kanału.",
+            "message": "{{name}} zostanie od razu usunięta z kolejności routingu tego kanału, a nie dopiero po zapisaniu. Pozostałe niezapisane zmiany kanału pozostaną niezapisane.",
             "title": "Usunąć regułę routingu?"
           },
           "edit_preferences": "Edytuj ustawienia reguły",
@@ -4190,7 +4465,8 @@
             "confirm": {
               "cancel_confirm": "Anuluj reklamację",
               "cancel_dismiss": "Zachowaj reklamację",
-              "deny": "Odrzucić to zgłoszenie? Klient nie otrzyma zwrotu pieniędzy ani wymiany."
+              "deny": "Odrzucić reklamację {{number}}? Klient nie otrzyma zwrotu pieniędzy ani wymiany.",
+              "cancel": "Anulować reklamację {{number}}? Nic nie wróci do magazynu i żadne pieniądze nie zostaną zwrócone."
             },
             "create_title": "Nowa reklamacja",
             "empty": "Brak reklamacji dla tego zamówienia.",
@@ -4220,7 +4496,8 @@
             "confirm": {
               "cancel_confirm": "Anuluj wymianę",
               "cancel_dismiss": "Zachowaj wymianę",
-              "balance_due": "Zamiennik kosztuje więcej niż zwrócony towar. Jego wysłanie doda różnicę do zamówienia jako kwotę do zapłaty, którą pobierzesz. Nic nie zostanie pobrane automatycznie."
+              "balance_due": "Zamiennik kosztuje więcej niż zwrócony towar. Jego wysłanie doda różnicę do zamówienia jako kwotę do zapłaty, którą pobierzesz. Nic nie zostanie pobrane automatycznie.",
+              "cancel": "Anulować wymianę {{number}}? Nic nie wróci do magazynu i żadne pieniądze nie zostaną zwrócone."
             },
             "create_title": "Nowa wymiana",
             "empty": "Brak wymian dla tego zamówienia.",
@@ -4239,7 +4516,7 @@
             "buy_label": "Kup etykietę zwrotną",
             "buy_label_confirm": "Kupić opłaconą etykietę zwrotną? Twoje konto zostanie obciążone w momencie jej wystawienia.",
             "confirm": {
-              "cancel": "Anulować ten zwrot? Nic nie wróci do magazynu i żadne pieniądze nie zostaną zwrócone.",
+              "cancel": "Anulować zwrot {{number}}? Nic nie wróci do magazynu i żadne pieniądze nie zostaną zwrócone.",
               "cancel_confirm": "Anuluj zwrot",
               "cancel_dismiss": "Zachowaj zwrot"
             },
@@ -4408,7 +4685,9 @@
             "values": "Wartości"
           },
           "values_empty": "Brak wartości.",
-          "values_section": "Wartości"
+          "values_section": "Wartości",
+          "added_by_seller": "Dodane przez {{seller}}",
+          "added_by_a_seller": "Dodane przez sprzedawcę"
         },
         "price_lists": {
           "activate": "Aktywuj",
@@ -4544,7 +4823,7 @@
           "title": "Cenniki",
           "unschedule": "Anuluj harmonogram",
           "unschedule_confirm": {
-            "message": "„{{name}}” nie będzie już aktywowany w zaplanowanej dacie. Możesz go później ponownie zaplanować lub aktywować ręcznie.",
+            "message": "„{{name}}” od razu przestanie być zaplanowany, a nie dopiero po zapisaniu, i nie zostanie aktywowany w zaplanowanej dacie. Niezapisane zmiany na tej stronie pozostaną niezapisane. Możesz go później ponownie zaplanować lub aktywować ręcznie.",
             "title": "Anulować harmonogram cennika?"
           }
         },
@@ -4610,7 +4889,7 @@
           "create_batch_cta": "Utwórz {{count}} kart podarunkowych",
           "create_label": "Utwórz kartę podarunkową",
           "delete_confirm": {
-            "message": "Spowoduje to unieważnienie karty podarunkowej i uniemożliwi jej realizację.",
+            "message": "Spowoduje to unieważnienie karty podarunkowej {{code}} i uniemożliwi jej realizację.",
             "title": "Usunąć kartę podarunkową?"
           },
           "edit_sheet_title": "Karta podarunkowa",
@@ -4852,6 +5131,7 @@
             "collection": "Kolekcja",
             "company": "Firma",
             "company_invitation": "Zaproszenie do firmy",
+            "company_membership": "Członkostwo w firmie",
             "custom": "Niestandardowe",
             "customer": "Klient",
             "data_request": "Wniosek o dane",
@@ -4951,7 +5231,6 @@
           "save_secret_title": "Zapisz swój sekret podpisujący",
           "search_placeholder": "Szukaj po URL…",
           "status": {
-            "disabled": "Automatycznie wyłączony",
             "disabled_reason": "Wyłączony: {{reason}}",
             "inactive": "Nieaktywny"
           },
@@ -4963,7 +5242,11 @@
             "recent_deliveries": "Ostatnie 7 dni",
             "url": "URL"
           },
-          "title": "Webhooki"
+          "title": "Webhooki",
+          "disable_confirm": {
+            "title": "Wyłączyć punkt końcowy webhooka?",
+            "message": "{{name}} natychmiast przestanie otrzymywać dostarczenia, dopóki ponownie go nie włączysz."
+          }
         },
         "package_types": {
           "add_sheet_title": "Dodaj rodzaj opakowania"
@@ -4975,6 +5258,8 @@
           "payouts_description": "Jak i kiedy ten marketplace płaci swoim sprzedawcom. Sprzedawca może mieć własny harmonogram i własną kwotę minimalną.",
           "admission_title": "Zatwierdzanie sprzedawców",
           "admission_description": "Włączenie którejkolwiek z tych opcji usuwa decyzję człowieka. To w porządku na marketplace tylko na zaproszenie, ale ryzykowne tam, gdzie dołączyć może każdy.",
+          "seller_options_title": "Opcje sprzedawców",
+          "seller_options_description": "Czy sprzedawcy mogą dodawać typy opcji i wartości do tych, które dzielą wszystkie produkty marketplace'u. Dodają tylko zatwierdzeni sprzedawcy i nigdy nie zmieniają ani nie usuwają opcji.",
           "seller_files_title": "Pliki sprzedawców",
           "seller_files_description": "Czy sprzedawcy mogą dołączać pliki do pobrania do swoich produktów, jakiego rodzaju, i czy zmiana pliku w zatwierdzonym produkcie wymaga ponownej weryfikacji.",
           "communication_title": "Komunikacja",
@@ -5052,6 +5337,10 @@
           "availability_notice": {
             "title": "Oferuj każdą metodę tam, gdzie pasuje",
             "description": "Ogranicz metodę płatności do wybranych rynków, kanałów, grup klientów lub firm albo do zakresu wartości zamówienia w sekcji Dostępność podczas jej konfiguracji. Na przykład prowadź osobne konto Stripe dla każdego rynku albo oferuj płatność na fakturę tylko klientom hurtowym."
+          },
+          "overlap_warning": {
+            "title": "{{first}} i {{second}} mogą być oferowane na tym samym rynku",
+            "description": "Klienci na tym rynku mogą zobaczyć przy kasie dwie opcje {{provider}}. W sekcji Dostępność nadaj każdej metodzie warunek Rynek z rynkami, których nie ma druga."
           }
         },
         "storefront": {
@@ -5066,6 +5355,52 @@
             "connect": "Połącz",
             "change": "Zmień",
             "help": "Miejsce, w którym klienci robią zakupy. Spree linkuje do niego z e-maili i panelu oraz pozwala mu wywoływać Store API."
+          },
+          "sync": {
+            "title": "Synchronizacja sklepu",
+            "description": "Twój sklep przechowuje strony w pamięci podręcznej, żeby ładowały się szybko. Synchronizacja czyści tę pamięć za każdym razem, gdy zmieniasz produkty, kolekcje, kategorie, sprzedawców lub dane sklepu, więc klienci od razu widzą Twoje zmiany.",
+            "status": {
+              "off": "Wyłączona",
+              "needs_update": "Wymaga aktualizacji",
+              "paused": "Wstrzymana",
+              "checking": "Sprawdzanie…",
+              "unknown": "Jeszcze nie sprawdzona",
+              "working": "Działa",
+              "key_missing": "Nie działa",
+              "key_mismatch": "Nie działa",
+              "unsupported": "Nieobsługiwana",
+              "unreachable": "Nie działa"
+            },
+            "help": {
+              "off": "Włącz ją, żeby zmiany były widoczne od razu. Do tego czasu pojawią się dopiero po wygaśnięciu pamięci podręcznej.",
+              "needs_update": "Zmienił się adres sklepu lub zmiany, na które reaguje. Zaktualizuj synchronizację, żeby pamięć podręczna nadal była czyszczona.",
+              "paused": "Synchronizacja jest wstrzymana, więc zmiany pojawią się dopiero po wygaśnięciu pamięci podręcznej.",
+              "unknown": "Sprawdź, czy sklep odpowiada.",
+              "key_missing": "Twój sklep nie ma jeszcze klucza synchronizacji. Dodaj go do zmiennych środowiskowych sklepu jako SPREE_WEBHOOK_SECRET, wdróż sklep ponownie i sprawdź jeszcze raz.",
+              "key_mismatch": "Twój sklep ma inny klucz synchronizacji. Ustaw SPREE_WEBHOOK_SECRET w jego zmiennych środowiskowych na aktualny klucz, wdróż sklep ponownie i sprawdź jeszcze raz.",
+              "unsupported": "Twój sklep nie obsługuje synchronizacji. Obsługuje ją sklep Spree Next.js.",
+              "unreachable": "Spree nie może połączyć się ze sklepem. Sprawdź, czy działa, i sprawdź jeszcze raz."
+            },
+            "key": {
+              "label": "Klucz synchronizacji",
+              "help": "Wyświetlany tylko raz. Skopiuj go teraz, dodaj do zmiennych środowiskowych sklepu jako SPREE_WEBHOOK_SECRET i wdróż sklep ponownie."
+            },
+            "actions": {
+              "turn_on": "Włącz",
+              "update": "Zaktualizuj",
+              "resume": "Wznów",
+              "check": "Sprawdź ponownie",
+              "new_key": "Utwórz nowy klucz"
+            },
+            "errors": {
+              "turn_on_failed": "Nie udało się włączyć synchronizacji.",
+              "check_failed": "Nie udało się sprawdzić synchronizacji.",
+              "new_key_failed": "Nie udało się utworzyć nowego klucza synchronizacji."
+            },
+            "new_key_confirm": {
+              "title": "Utworzyć nowy klucz synchronizacji?",
+              "message": "Obecny klucz przestanie działać. Spree pokaże nowy tylko raz: ustaw go jako SPREE_WEBHOOK_SECRET w sklepie i wdróż sklep ponownie."
+            }
           }
         }
       },
@@ -5141,6 +5476,8 @@
           "title": "Autoryzuj aplikację",
           "subtitle": "Sprawdź, o co prosi ta aplikacja, przed udzieleniem zgody.",
           "intro": "{{client}} chce uzyskać dostęp do tego sklepu w Twoim imieniu. Będzie mogła robić tylko to, na co zezwolisz poniżej, i nigdy więcej, niż pozwalają Twoje własne uprawnienia.",
+          "client_host": "Adres aplikacji",
+          "resource_host": "Adres sklepu",
           "permissions_heading": "Uprawnienia",
           "revoke_hint": "Możesz odebrać dostęp w dowolnym momencie w Ustawienia → Połączone aplikacje.",
           "approve": "Zezwól na dostęp",
@@ -5148,6 +5485,10 @@
           "invalid_request": "To żądanie autoryzacji jest nieprawidłowe. Zacznij ponownie z aplikacji, która Cię tu skierowała.",
           "decision_failed": "Nie udało się zapisać decyzji. Spróbuj ponownie.",
           "withheld": "Niedostępne, ponieważ Twoja rola nie obejmuje: {{permissions}}"
+        },
+        "connect": {
+          "title": "Wybierz sklep",
+          "subtitle": "To połączenie daje dostęp tylko do wybranego sklepu."
         }
       }
     },
@@ -5215,6 +5556,7 @@
         "purchasing": "Dostawcy i zamówienia zakupu",
         "refunds": "Wystawianie i podgląd zwrotów środków",
         "seller_profile": "Dane, adres i zasady samego sprzedawcy",
+        "seller_team": "Członkowie zespołu sprzedawcy, zapraszanie i usuwanie",
         "sellers": "Konta sprzedawców, wdrożenie i zatwierdzanie",
         "settings": "Konfiguracja sklepu, płatności, dostaw, podatków i kanałów",
         "staff": "Członkowie zespołu, zaproszenia, role i ich uprawnienia",
@@ -5268,6 +5610,7 @@
         "purchasing": "Zakupy",
         "refunds": "Zwroty pieniędzy",
         "seller_profile": "Profil sprzedawcy",
+        "seller_team": "Zespół sprzedawcy",
         "sellers": "Sprzedawcy",
         "settings": "Ustawienia",
         "staff": "Zespół i role",
@@ -5315,11 +5658,14 @@
     "preferences": {
       "additional_item": "Koszt każdej kolejnej pozycji",
       "amount": "Kwota",
+      "restricted_key": "Klucz ograniczony",
       "api_key": "Klucz API",
       "api_key_description": "Znajdziesz go w panelu EasyPost. Klucz testowy i produkcyjny działają inaczej — to klucz decyduje o trybie.",
       "merchant_account": "Konto sprzedawcy",
       "test_mode": "Tryb testowy",
       "live_url_prefix": "Prefiks adresu URL produkcyjnego",
+      "held_methods_auto_captured": "Adyen automatycznie pobiera płatności Klarna, Riverty i Affirm",
+      "held_methods_auto_captured_description": "Włącz tylko wtedy, gdy Twoje konto sprzedawcy Adyen automatycznie pobiera płatności tymi metodami. Gdy płatność jest pobierana przy zamówieniu, Spree zapisuje ją wtedy jako opłaconą w chwili płatności, zamiast prosić Adyen o pobranie pieniędzy.",
       "base_amount": "Kwota podstawowa",
       "base_percent": "Procent podstawowy",
       "company_orders_only": "Tylko dla zamówień firmowych",
@@ -5460,7 +5806,7 @@
         "price": "Cena",
         "sku": "SKU"
       },
-      "delete_confirm": "Czy na pewno chcesz usunąć ten produkt?",
+      "delete_confirm": "Usunąć produkt „{{name}}”?",
       "delete_label": "Usuń produkt",
       "inventory": {
         "backorder_aria": "Zezwól na zamówienia oczekujące w lokalizacji {{location}}",
@@ -5505,7 +5851,7 @@
         "create_description": "Zdefiniuj opcję, której mogą używać warianty (np. rozmiar, kolor).",
         "create_label": "Utwórz typ opcji",
         "delete_confirm": {
-          "message": "Spowoduje to również usunięcie wszystkich jego wartości. Warianty korzystające z tych wartości je utracą.",
+          "message": "Spowoduje to usunięcie {{name}} wraz ze wszystkimi wartościami. Warianty korzystające z tych wartości je utracą.",
           "title": "Usunąć typ opcji?"
         },
         "edit_description": "Edytuj typ opcji i jego wartości.",
@@ -5820,6 +6166,24 @@
             }
           },
           "search_placeholder": "Szukaj produktów po nazwie…"
+        },
+        "tag": {
+          "label": "Tagi produktów",
+          "match_policy": {
+            "all": {
+              "description": "Zamówienie musi zawierać produkt z każdym tagiem.",
+              "label": "Wszystkie te tagi"
+            },
+            "any": {
+              "description": "Zamówienie musi zawierać produkt z co najmniej jednym z nich.",
+              "label": "Dowolny z tych tagów"
+            },
+            "none": {
+              "description": "Produkty z tymi tagami nigdy nie są objęte rabatem. Inne kwalifikujące się produkty nadal mogą być.",
+              "label": "Żaden z tych tagów"
+            }
+          },
+          "placeholder": "Szukaj lub dodaj tagi…"
         }
       },
       "rules_card": {
@@ -6226,6 +6590,7 @@
         "markets": "Kraje, do których sprzedajesz, i ich waluty",
         "payment_methods": "Dostawcy płatności, metody ręczne i moment pobierania płatności",
         "policies": "Regulamin, prywatność, zwroty i wysyłka",
+        "product_feeds": "Twój katalog w plikach dla serwisów zakupowych",
         "product_types": "Szablony wstępnie wypełniające nowe produkty",
         "reasons": "Powody zwrotów, refundacji i reklamacji",
         "roles": "Zestawy uprawnień przypisywane pracownikom",
@@ -6268,6 +6633,7 @@
         "markets": "Rynki",
         "payment_methods": "Płatności",
         "policies": "Polityki",
+        "product_feeds": "Feedy produktowe",
         "product_types": "Typy produktów",
         "profile": "Profil",
         "reasons": "Zwroty i powody",
@@ -6656,7 +7022,8 @@
       "returns": "Towary wracające do sklepu, od zgłoszenia do zwrotu pieniędzy.",
       "exchanges": "Zakupy wymieniane na inny rozmiar, kolor lub produkt.",
       "claims": "Nieudane dostawy — uszkodzone, brakujące lub błędne produkty — i sposób ich rozwiązania.",
-      "invoices": "Wszystkie faktury, paragony i faktury korygujące w sklepie, z zamówień i wypłat dla sprzedawców."
+      "invoices": "Wszystkie faktury, paragony i faktury korygujące w sklepie, z zamówień i wypłat dla sprzedawców.",
+      "carts": "Koszyki, które klienci rozpoczęli, ale jeszcze nie zamówili, oraz czy każdy jest nadal aktywny czy porzucony."
     },
     "tax_categories": {
       "add_cta": "Dodaj kategorię podatkową",
@@ -7119,7 +7486,7 @@
       },
       "cancel_confirm": {
         "title": "Anulować to zamówienie zakupu?",
-        "message": "To, co pozostało niedostarczone, zostanie odwołane. Przyjęte jednostki zostają w magazynie."
+        "message": "To, co w zamówieniu {{number}} pozostało niedostarczone, zostanie odwołane. Przyjęte jednostki zostają w magazynie."
       },
       "edit_title": "Edytuj zamówienie {{number}}",
       "close_confirm": {
@@ -7376,9 +7743,11 @@
         "return_mailer_refunded_email": "Zwrot zrefundowany",
         "digital_asset_mailer_files_ready_email": "Pliki gotowe do pobrania",
         "customer_mailer_password_reset_email": "Reset hasła",
+        "customer_mailer_email_confirmation_email": "Potwierdzenie adresu e-mail",
         "customer_mailer_data_export_email": "Eksport danych osobowych gotowy",
         "customer_mailer_data_request_confirmation_email": "Potwierdzenie wniosku o dane",
         "newsletter_mailer_email_confirmation": "Potwierdzenie newslettera",
+        "company_mailer_approved_email": "Firma zatwierdzona",
         "company_mailer_invitation_email": "Zaproszenie do firmy",
         "spree_base_mailer": "Układ e-maili",
         "shared_line_item": "Produkt",
@@ -7482,9 +7851,9 @@
         "reset_url": "Link do ustawienia nowego hasła.",
         "download_url": "Link do pobrania eksportu.",
         "expires_at": "Kiedy link przestaje działać.",
-        "confirmation_url": "Link potwierdzający subskrypcję lub wniosek o dane.",
+        "confirmation_url": "Link potwierdzający subskrypcję, wniosek o dane lub adres e-mail.",
         "kind": "Czy wniosek o dane dotyczy kopii (access), czy usunięcia (erasure).",
-        "company": "Firma, do której zaproszono klienta.",
+        "company": "Firma, której dotyczy e-mail.",
         "accept_url": "Link przyjmujący zaproszenie.",
         "store": "Twój sklep: nazwa, linki, logo i wygląd marki.",
         "locale": "Język, w którym wysyłany jest e-mail.",

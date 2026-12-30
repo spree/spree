@@ -4,7 +4,7 @@ require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::PromotionRuleSerializer do
   let(:store) { @default_store }
-  let(:promotion) { create(:promotion) }
+  let(:promotion) { Spree::Promotion.create!(name: 'Promo', code: 'CODE-1', starts_at: 1.hour.ago) }
   let(:base_params) { { store: store, currency: 'USD' } }
 
   describe 'preferences masking' do
@@ -41,9 +41,9 @@ RSpec.describe Spree::Api::V3::Admin::PromotionRuleSerializer do
   end
 
   describe 'channel rule embeds' do
-    let(:channel) { create(:channel, store: store) }
+    let(:channel) { Spree::Channel.create!(name: 'Channel 1', code: 'channel-1', store: store) }
     let(:rule) do
-      build(:promotion_rule_channel, promotion: promotion, channel_ids: [channel.id]).tap(&:save!)
+      Spree::Promotion::Rules::Channel.create!(promotion: promotion, preferred_channel_ids: [channel.id])
     end
 
     subject(:payload) { described_class.new(rule, params: base_params).to_h }
@@ -54,9 +54,9 @@ RSpec.describe Spree::Api::V3::Admin::PromotionRuleSerializer do
   end
 
   describe 'market rule embeds' do
-    let(:market) { create(:market, store: store) }
+    let(:market) { create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store) }
     let(:rule) do
-      build(:promotion_rule_market, promotion: promotion, market_ids: [market.id]).tap(&:save!)
+      Spree::Promotion::Rules::Market.create!(promotion: promotion, preferred_market_ids: [market.id])
     end
 
     subject(:payload) { described_class.new(rule, params: base_params).to_h }

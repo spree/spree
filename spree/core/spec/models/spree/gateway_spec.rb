@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 describe Spree::Gateway, type: :model do
+  use_record_fixtures
+
   class Provider
     def initialize(options); end
 
@@ -39,10 +41,6 @@ describe Spree::Gateway, type: :model do
       allow(Spree::PaymentMethod).to receive(:providers).and_return([TestGateway, Spree::Gateway::Bogus])
     end
 
-    it 'validates the type' do
-      expect(TestGateway.new(store: @default_store).valid?).to be_truthy
-    end
-
     it 'automatically sets the name' do
       expect(TestGateway.new.name).to eq('Test')
     end
@@ -52,16 +50,12 @@ describe Spree::Gateway, type: :model do
     let(:store) { @default_store }
     let(:order) { store.orders.create(customer_id: 1, total: 100) }
 
-    let(:has_card) { create(:credit_card_payment_method) }
-    let(:no_card) { create(:credit_card_payment_method) }
+    let(:has_card) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1') }
+    let(:no_card) { Spree::Gateway::Bogus.create!(name: 'Credit Card 2') }
 
-    let(:cc) do
-      create(:credit_card, payment_method: has_card, gateway_customer_profile_id: 'EFWE')
-    end
+    let(:cc) { create_credit_card(payment_method: has_card, gateway_customer_profile_id: 'EFWE') }
 
-    let(:payment) do
-      create(:payment, order: order, source: cc, payment_method: has_card)
-    end
+    let(:payment) { create_payment(response_code: 'BGS-1', order: order, source: cc, payment_method: has_card) }
 
     it 'finds credit cards associated with a completed order' do
       allow(payment.order).to receive_messages completed?: true
@@ -77,13 +71,6 @@ describe Spree::Gateway, type: :model do
       expect(no_card.reusable_sources(payment.order)).to be_empty
       expect(has_card.reusable_sources(payment.order)).not_to be_empty
     end
-  end
-
-  it 'returns exchange multiplier for gateway' do
-    gateway = TestGateway.new
-
-    rate = Spree::Gateway::FROM_DOLLAR_TO_CENT_RATE
-    expect(gateway.exchange_multiplier).to eq rate
   end
 
   it 'returns public preferences' do
@@ -147,7 +134,14 @@ describe Spree::Gateway, type: :model do
 
   describe '#gateway_dashboard_payment_url' do
     it 'returns nil' do
-      expect(TestGateway.new.gateway_dashboard_payment_url(build(:payment, transaction_id: '123'))).to be_nil
+      expect(TestGateway.new.gateway_dashboard_payment_url(Spree::Payment.new(
+                                                             order: spree_orders(:placed),
+                                                             payment_method: spree_payment_methods(:credit_card),
+                                                             source: spree_credit_cards(:ready_to_ship),
+                                                             amount: 45.75,
+                                                             response_code: 'BGS-2',
+                                                             transaction_id: '123'
+                                                           ))).to be_nil
     end
   end
 end

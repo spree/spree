@@ -35,6 +35,11 @@ module Spree
             image_url_for(user.avatar)
           end
 
+          # Roles and stores say what a person can reach, so they are sent
+          # only with `staff_records`: to a caller who may read staff, and to
+          # the person themselves. Embedded elsewhere to say who acted, the
+          # record keeps both keys, empty.
+          #
           # Roles assigned to this user *for the current store*. Each store
           # gets its own role set via `Spree::RoleUser`, so this attribute is
           # scoped against `current_store` rather than returning every role
@@ -46,6 +51,8 @@ module Spree
           typelize({ id: [:string, comment: 'Role ID'], name: [:string, comment: 'Role name, e.g. admin'] },
                    multi: true, comment: 'Role assignments on the current store')
           attribute :roles do |user, params|
+            next [] unless staff_records?
+
             store = params&.dig(:store) || Spree::Current.store
             roles = user.spree_roles.to_a
             roles = roles.select { |role| role.resource == store } if store
@@ -60,11 +67,19 @@ module Spree
           typelize({ id: [:string, comment: 'Store ID'], name: [:string, comment: 'Store name'], code: [:string, comment: 'Store code'] },
                    multi: true, comment: 'Stores the staff member can access through a role assignment')
           attribute :stores do |user|
+            next [] unless staff_records?
+
             stores = user.spree_roles.filter_map { |role| role.resource if role.resource.is_a?(Spree::Store) }
 
             stores.uniq.sort_by(&:name).map do |store|
               { id: store.prefixed_id, name: store.name, code: store.code }
             end
+          end
+
+          # Read off the serializer: Alba hands an attribute block the record
+          # alone, so a block's own `params` argument is always nil.
+          def staff_records?
+            params[:staff_records]
           end
         end
       end

@@ -4,7 +4,27 @@ module Spree::RansackableAttributes
   # Ransack `auth_object` values for callers outside the back office. The
   # allowlists below were written for staff; a shopper or a seller filtering
   # on them would get a yes/no answer about data their responses never show.
+  #
+  # A back-office caller whose permissions cover only some records, such as
+  # an API key with one scope, is an object answering `may_filter?(model)`. A
+  # model it may not read offers it no attribute and no association, so a
+  # filter or a sort cannot reach that model's records through another one.
   RESTRICTED_AUDIENCES = %i[store seller].freeze
+
+  # Column types a text match (`_cont`, `_start`, `_end`, `_matches` and their
+  # negations) can run on. Anything else is refused before it reaches SQL.
+  TEXT_TYPES = %i[string text citext].freeze
+
+  # Raised for a filter that cannot run, such as a text match on a number.
+  class InvalidFilter < StandardError
+    # @return [String] the filter as the caller sent it, e.g. `amount_not_cont`
+    attr_reader :filter
+
+    def initialize(filter, message)
+      @filter = filter
+      super(message)
+    end
+  end
 
   included do
     class_attribute :whitelisted_ransackable_associations
@@ -42,17 +62,34 @@ module Spree::RansackableAttributes
     self.default_ransackable_attributes = %w[id name updated_at created_at position]
 
     def self.ransackable_associations(auth_object = nil)
+      return [] if Spree::RansackableAttributes.withheld?(self, auth_object)
+
       if Spree::RansackableAttributes.restricted_audience?(auth_object)
         return [] unless auth_object.to_sym == :store
 
         return storefront_ransackable_associations.map { |name| storefront_ransackable_association_aliases.fetch(name, name) }
       end
 
-      base = whitelisted_ransackable_associations || []
-      base | Spree.ransack.custom_associations_for(self)
+      names = (whitelisted_ransackable_associations || []) | Spree.ransack.custom_associations_for(self)
+      return names unless auth_object.respond_to?(:may_filter?)
+
+      # Left out here as well as on the model it leads to, or a sort through
+      # it would still join that model's rows and repeat this one per row.
+      names.reject do |name|
+        target = reflect_on_association(name)
+        target && !target.polymorphic? && Spree::RansackableAttributes.withheld?(target.klass, auth_object)
+      end
+    end
+
+    # PostgreSQL has no ILIKE for numbers, dates or ids, so `amount_cont`
+    # failed in SQL and answered the request with a 500.
+    def self.ransack(params = {}, options = {})
+      super.tap { |search| Spree::RansackableAttributes.refuse_text_matches_on_non_text!(search.base) }
     end
 
     def self.ransackable_attributes(auth_object = nil)
+      return [] if Spree::RansackableAttributes.withheld?(self, auth_object)
+
       base = default_ransackable_attributes.select { |attribute| ransack_attribute_defined?(attribute) }
       base |= whitelisted_ransackable_attributes || []
       base |= Spree.ransack.custom_attributes_for(self)
@@ -182,6 +219,57 @@ module Spree::RansackableAttributes
   # @return [Boolean]
   def self.signature_hidden?(method)
     method.parameters.any? { |type, name| type == :keyrest && name == :** }
+  end
+
+  # @param grouping [Ransack::Nodes::Grouping]
+  # @raise [InvalidFilter] for a text match on an attribute that is not text
+  def self.refuse_text_matches_on_non_text!(grouping)
+    grouping.conditions.each do |condition|
+      arel_predicate = condition.predicate&.arel_predicate
+      next unless arel_predicate.is_a?(String) && arel_predicate.include?('match')
+
+      attribute = condition.attributes.find { |candidate| candidate.type && TEXT_TYPES.exclude?(candidate.type.to_sym) }
+      next unless attribute
+
+      raise InvalidFilter.new(condition.key, I18n.t('spree.errors.messages.text_filter_on_non_text',
+                                                    filter: condition.key, predicate: condition.predicate.name, attribute: attribute.name))
+    end
+    grouping.groupings.each { |nested| refuse_text_matches_on_non_text!(nested) }
+  end
+
+  # Whether a search kept less of its query than the same query run for the
+  # back office. Ransack leaves out a condition, a sort or a scope the audience
+  # may not use, without a word.
+  #
+  # @param search [Ransack::Search] the query as its audience ran it
+  # @param whole [Ransack::Search] the same query run with no audience
+  # @param keys [Array<String, Symbol>] the query's own keys, which name its scopes
+  # @return [Boolean]
+  def self.narrowed?(search, whole, keys)
+    lost_scopes = whole.klass.ransackable_scopes - search.klass.ransackable_scopes(search.context.auth_object)
+    kept_of(search) != kept_of(whole) || lost_scopes.intersect?(keys.map(&:to_s))
+  end
+
+  # @param search [Ransack::Search]
+  # @return [Array] the conditions and sorts the search runs. A sort the
+  #   audience may not use stays listed and is skipped when the search runs.
+  def self.kept_of(search)
+    [kept_conditions(search.base), search.sorts.select(&:valid?).map { |sort| [sort.name, sort.dir] }]
+  end
+
+  # @param grouping [Ransack::Nodes::Grouping]
+  # @return [Array]
+  def self.kept_conditions(grouping)
+    [grouping.combinator,
+     grouping.conditions.map { |condition| [condition.attributes.map(&:name), condition.predicate&.name, condition.combinator] },
+     grouping.groupings.map { |nested| kept_conditions(nested) }]
+  end
+
+  # @param model [Class]
+  # @param auth_object [Object, nil] the Ransack auth object a search ran with
+  # @return [Boolean] whether the caller may not filter on this model at all
+  def self.withheld?(model, auth_object)
+    auth_object.respond_to?(:may_filter?) && !auth_object.may_filter?(model)
   end
 
   # @param auth_object [Symbol, nil] the Ransack auth object a search ran with

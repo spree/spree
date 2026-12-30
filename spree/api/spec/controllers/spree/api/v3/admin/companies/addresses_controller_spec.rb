@@ -1,17 +1,29 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Companies::AddressesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:company) { create(:company, store: store) }
+  let!(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
 
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
     it 'lists the node address book' do
-      entry = create(:company_address, owner: company, label: 'HQ')
+      entry = Spree::Address.create!(
+        address1: '1 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        owner: company,
+        label: 'HQ'
+      )
 
       get :index, params: { company_id: company.prefixed_id }, as: :json
 
@@ -23,15 +35,42 @@ RSpec.describe Spree::Api::V3::Admin::Companies::AddressesController, type: :con
     end
 
     it '404s under another store company' do
-      get :index, params: { company_id: create(:company, store: create(:store)).prefixed_id }, as: :json
+      get :index, params: { company_id: Spree::Company.create!(
+        name: 'Acme Corp 2',
+        store: spree_stores(:other)
+      ).prefixed_id }, as: :json
 
       expect(response).to have_http_status(:not_found)
     end
 
     context 'for a division' do
-      let!(:division) { create(:company, store: store, kind: 'division', parent: company) }
-      let!(:headquarters) { create(:company_address, owner: company, label: 'HQ') }
-      let!(:dock) { create(:company_address, owner: division, label: 'Dock') }
+      let!(:division) { Spree::Company.create!(name: 'Acme Corp 3', store: store, kind: 'division', parent: company) }
+      let!(:headquarters) do
+        Spree::Address.create!(
+          address1: '2 Lovely Street',
+          city: 'New York',
+          country_code: 'US',
+          state_code: 'NY',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          owner: company,
+          label: 'HQ'
+        )
+      end
+      let!(:dock) do
+        Spree::Address.create!(
+          address1: '3 Lovely Street',
+          city: 'New York',
+          country_code: 'US',
+          state_code: 'NY',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          owner: division,
+          label: 'Dock'
+        )
+      end
 
       it 'includes the sites inherited from the nodes above it' do
         get :index, params: { company_id: division.prefixed_id }, as: :json
@@ -69,7 +108,17 @@ RSpec.describe Spree::Api::V3::Admin::Companies::AddressesController, type: :con
     # The node points at one address per kind, so promoting a new entry moves
     # the pointer — there is no previous flag left to contradict it.
     it 'moves the default to the new entry' do
-      previous = create(:company_address, owner: company)
+      previous = Spree::Address.create!(
+        address1: '4 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        label: 'Site 4',
+        owner: company
+      )
       company.update!(default_ship_address: previous)
 
       post :create, params: {
@@ -98,7 +147,19 @@ RSpec.describe Spree::Api::V3::Admin::Companies::AddressesController, type: :con
     end
   end
   describe 'PATCH #update' do
-    let!(:entry) { create(:company_address, owner: company, label: 'HQ') }
+    let!(:entry) do
+      Spree::Address.create!(
+        address1: '5 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        owner: company,
+        label: 'HQ'
+      )
+    end
 
     it 'promotes an entry to the node default' do
       patch :update, params: { company_id: company.prefixed_id, id: entry.prefixed_id, default_billing: true },

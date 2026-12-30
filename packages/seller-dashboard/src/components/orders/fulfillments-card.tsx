@@ -148,7 +148,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
 
   async function handleCancel() {
     const ok = await confirm({
-      title: t('orders.fulfillments.cancel_title'),
+      title: t('orders.fulfillments.cancel_title', { number: fulfillment.number }),
       message: t('orders.fulfillments.cancel_message'),
       variant: 'destructive',
       confirmLabel: t('orders.fulfillments.cancel'),
@@ -226,7 +226,12 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
       )}
 
       {activeLabel && !fulfilling && (
-        <ShippingLabelRow orderId={orderId} fulfillmentId={fulfillment.id} label={activeLabel} />
+        <ShippingLabelRow
+          orderId={orderId}
+          fulfillmentId={fulfillment.id}
+          fulfillmentNumber={fulfillment.number}
+          label={activeLabel}
+        />
       )}
 
       <FulfillmentDeliveries

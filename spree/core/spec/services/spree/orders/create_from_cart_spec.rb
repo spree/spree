@@ -2,11 +2,16 @@ require 'spec_helper'
 
 module Spree
   RSpec.describe Orders::CreateFromCart do
+    use_record_fixtures
+
     let(:store) { @default_store }
-    let(:customer) { create(:user) }
+    let(:customer) { spree_customers(:jane) }
     let(:cart) do
-      create(:cart_with_line_items, store: store, customer: customer, line_items_count: 2).tap do |cart|
+      spree_carts(:filled).tap do |cart|
+        Spree::LineItem.create!(cart: cart, variant: spree_variants(:shirt), quantity: 1, price: 10)
+        cart.line_items.reset
         cart.update!(
+          customer: customer,
           email: customer.email,
           customer_note: 'please quote for 10k units',
           metadata: { 'campaign' => 'trade-fair' }
@@ -58,11 +63,19 @@ module Spree
       end
 
       it 'duplicates addresses instead of sharing rows' do
-        create(:delivery_method) if Spree::DeliveryMethod.none?
+        create_delivery_method(name: 'UPS Ground 1') if Spree::DeliveryMethod.none?
         country = Spree::Country.by_iso('US')
         cart.update!(
-          ship_address: create(:address, country: country, state: country.states.first),
-          bill_address: create(:address, country: country, state: country.states.first)
+          ship_address: create_address(
+            address1: '1 Lovely Street',
+            country_code: country.iso,
+            state_code: country.states.first.abbr
+          ),
+          bill_address: create_address(
+            address1: '2 Lovely Street',
+            country_code: country.iso,
+            state_code: country.states.first.abbr
+          )
         )
 
         order = described_class.call(cart: cart).value
@@ -73,7 +86,13 @@ module Spree
       end
 
       it 'carries what the shopper filled in at checkout' do
-        definition = create(:custom_field_definition, :for_order, store: cart.store, key: 'gift_message', storefront_writable: true)
+        definition = create_custom_field_definition(
+          resource_type: 'Spree::Order',
+          label: 'Order Notes',
+          store: cart.store,
+          key: 'gift_message',
+          storefront_writable: true
+        )
         cart.set_custom_field(definition, 'Happy birthday')
 
         order = described_class.call(cart: cart).value
@@ -83,7 +102,13 @@ module Spree
       end
 
       it 'carries what the shopper wrote on each line' do
-        definition = create(:custom_field_definition, :for_line_item, store: cart.store, namespace: 'custom')
+        definition = create_custom_field_definition(
+          resource_type: 'Spree::LineItem',
+          key: 'engraving',
+          label: 'Engraving',
+          storefront_writable: true,
+          store: cart.store
+        )
         cart.line_items.first.set_custom_field(definition, 'Anna')
 
         order = described_class.call(cart: cart).value
@@ -92,8 +117,8 @@ module Spree
       end
 
       it 'stamps created_by and honors a customer override' do
-        admin = create(:admin_user)
-        other_customer = create(:user)
+        admin = spree_admin_users(:admin)
+        other_customer = spree_customers(:sam)
 
         order = described_class.call(cart: cart, created_by: admin, customer: other_customer).value
 
@@ -128,8 +153,8 @@ module Spree
       # Without a node the draft would resolve to the buyer's remaining
       # membership and tax the sale as a business the cart was not for.
       it 'refuses a cart naming a company its buyer has left' do
-        company = create(:company, store: store)
-        membership = create(:company_membership, company: company, customer: customer)
+        company = Spree::Company.create!(name: 'Acme Corp 1', store: store)
+        membership = Spree::CompanyMembership.create!(company: company, customer: customer)
         cart.update!(company: company)
         membership.destroy!
 

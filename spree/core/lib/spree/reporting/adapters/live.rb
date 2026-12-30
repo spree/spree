@@ -347,6 +347,7 @@ module Spree
         def table_placeholders
           @table_placeholders ||= {
             orders: Spree::Order.table_name,
+            order_groups: Spree::OrderGroup.table_name,
             line_items: Spree::LineItem.table_name,
             variants: Spree::Variant.table_name,
             products: Spree::Product.table_name,
@@ -374,8 +375,7 @@ module Spree
         # fabricated collapse. A period's carts are judged by the clock at the
         # end of that period.
         def abandoned_cutoff
-          hours = query.store.preferred_abandoned_cart_after_hours.to_i.hours
-          connection.quote((aggregating_range.last - hours).utc)
+          connection.quote(query.store.abandoned_cart_cutoff(aggregating_range.last).utc)
         end
 
         # The period currently being aggregated. Defaults to the query's own

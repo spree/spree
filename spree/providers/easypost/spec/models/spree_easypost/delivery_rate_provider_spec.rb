@@ -15,8 +15,9 @@ end
 
 def recorded_rate_or_default = recorded_rates.first
 
-
 RSpec.describe SpreeEasyPost::DeliveryRateProvider do
+  use_record_fixtures
+
   let(:store) { @default_store }
   # let! — the delivery method's rate_provider validation requires a
   # connected integration to exist at create time.
@@ -27,9 +28,9 @@ RSpec.describe SpreeEasyPost::DeliveryRateProvider do
     end
   end
   let(:delivery_method) do
-    create(:delivery_method, store: store, rate_provider: described_class.to_s)
+    create_delivery_method(name: 'UPS Ground 1', store: store, rate_provider: described_class.to_s)
   end
-  let(:order) { create(:order_with_line_items, store: store) }
+  let(:order) { spree_orders(:draft) }
   let(:package) { order.fulfillments.first.to_package }
 
   subject(:provider) { described_class.new(delivery_method) }
@@ -104,9 +105,8 @@ RSpec.describe SpreeEasyPost::DeliveryRateProvider do
     # regression this guards had the provider walking to a stranger's order
     # (whose nil address then killed rating inside the provider's rescue).
     it 'quotes for a cart-owned package against the cart ship address' do
-      cart = create(:cart, store: store, ship_address: create(:address))
-      create(:line_item, cart: cart, order: nil)
-      fulfillment = create(:fulfillment, cart: cart, order: nil, stock_location: create(:stock_location))
+      cart = spree_carts(:ready_for_delivery)
+      fulfillment = cart.fulfillments.sole
 
       sent_to_address = nil
       allow(shipment_service).to receive(:create) do |params|
@@ -123,9 +123,8 @@ RSpec.describe SpreeEasyPost::DeliveryRateProvider do
     end
 
     it 'declines to quote when the owner has no ship address yet' do
-      cart = create(:cart, store: store, ship_address: nil)
-      create(:line_item, cart: cart, order: nil)
-      fulfillment = create(:fulfillment, cart: cart, order: nil, stock_location: create(:stock_location))
+      cart = spree_carts(:ready_for_delivery).tap { |cart| cart.update_columns(ship_address_id: nil) }
+      fulfillment = cart.fulfillments.sole
 
       expect(provider.estimates(fulfillment.to_package)).to eq([])
     end
@@ -191,8 +190,16 @@ RSpec.describe SpreeEasyPost::DeliveryRateProvider do
 
     describe 'parcel dimensions' do
       before do
-        create(:package_type, store: store, default: true, length: 12, width: 9, height: 4,
-                              dimensions_unit: 'in')
+        Spree::PackageType.create!(
+          name: 'Package type 1',
+          kind: 'box',
+          store: store,
+          default: true,
+          length: 12,
+          width: 9,
+          height: 4,
+          dimensions_unit: 'in'
+        )
       end
 
       it 'sends the default package dimensions with the quote' do
@@ -222,7 +229,7 @@ RSpec.describe SpreeEasyPost::DeliveryRateProvider do
     # The whole point of the shared shipment call: several methods quoting
     # through this provider must cost one API round-trip, not one each.
     it 'reuses the shipment across methods within a request' do
-      other_method = create(:delivery_method, store: store, rate_provider: described_class.to_s)
+      other_method = create_delivery_method(name: 'UPS Ground 2', store: store, rate_provider: described_class.to_s)
       other_provider = described_class.new(other_method)
       allow(other_provider).to receive(:integration).and_return(integration)
 
@@ -238,7 +245,7 @@ RSpec.describe SpreeEasyPost::DeliveryRateProvider do
     # cache used to key on the location and owner only, handing the second
     # package the first one's rates.
     describe 'split packages from one stock location' do
-      let(:order) { create(:order_with_line_items, store: store, line_items_count: 2) }
+      let(:order) { spree_orders(:draft_pair) }
       let(:fulfillment) { order.fulfillments.first }
       let(:packages) do
         order.line_items.first.variant.update!(weight: 1)
@@ -277,6 +284,8 @@ end
 # provider's shipment.create call shape and rate mapping against EasyPost's
 # wire format, not a hand-stubbed double.
 RSpec.describe SpreeEasyPost::DeliveryRateProvider, 'API contract (VCR)' do
+  use_record_fixtures
+
   let(:store) { @default_store }
   let!(:integration) do
     SpreeEasyPost::Integration.create!(
@@ -285,9 +294,9 @@ RSpec.describe SpreeEasyPost::DeliveryRateProvider, 'API contract (VCR)' do
     ).tap { |record| record.update_columns(active: true) }
   end
   let(:delivery_method) do
-    create(:delivery_method, store: store, rate_provider: described_class.to_s)
+    create_delivery_method(name: 'UPS Ground 3', store: store, rate_provider: described_class.to_s)
   end
-  let(:order) { create(:order_with_line_items, store: store) }
+  let(:order) { spree_orders(:draft) }
   let(:package) { order.fulfillments.first.to_package }
 
   it 'quotes every recorded carrier service end to end' do

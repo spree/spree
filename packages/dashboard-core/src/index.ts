@@ -121,6 +121,7 @@ export * from './lib/create-action-registry'
 export * from './lib/currency-amounts'
 export * from './lib/custom-field-components'
 export * from './lib/custom-field-values'
+export * from './lib/dashboard-url'
 export * from './lib/date-presets'
 export * from './lib/delivery-form'
 export { type DeveloperInspectorEntry, isFailedEntry } from './lib/developer-inspector'
@@ -130,6 +131,7 @@ export { type DeveloperInspectorEntry, isFailedEntry } from './lib/developer-ins
 export * from './lib/docs'
 export * from './lib/download'
 export * from './lib/error-reporting'
+export * from './lib/export-search-params'
 export * from './lib/filters-to-ransack'
 export * from './lib/form-errors'
 export * from './lib/form-fields-registry'
@@ -154,6 +156,12 @@ export * from './lib/route-registry'
 export * from './lib/search-registry'
 export * from './lib/settings-nav-registry'
 export * from './lib/slot-registry'
+export {
+  installStaleBuildRecovery,
+  isReloadingForNewBuild,
+  isStaleBuildError,
+  reloadForNewBuild,
+} from './lib/stale-build'
 export * from './lib/store-config'
 export * from './lib/submit-on-mod-enter'
 export * from './lib/table-registry'

@@ -1,6 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
-import { PAYMENT_FAILURE_KINDS, PAYMENT_SOURCE_TYPES } from '@spree/sdk-core';
+import { PAYMENT_FAILURE_CATEGORIES, PAYMENT_FAILURE_KINDS, PAYMENT_SOURCE_TYPES } from '@spree/sdk-core';
 import type Payment from '../../types/generated/Payment';
 import { CreditCardSchema } from './CreditCard';
 import { CustomFieldSchema } from './CustomField';
@@ -18,12 +18,14 @@ export const PaymentSchema = z.object({
   response_code: z.string().nullable(),
   number: z.string(),
   status: z.string(),
+  failure_category: z.enum(PAYMENT_FAILURE_CATEGORIES).nullable(),
   amount: z.string(),
   source_type: z.enum(PAYMENT_SOURCE_TYPES).nullable(),
   source_id: z.string().nullable(),
   get source() { return z.union([CreditCardSchema, StoreCreditSchema, PaymentSourceSchema]).nullable(); },
   payment_method: PaymentMethodSchema.optional(),
   custom_fields: z.array(CustomFieldSchema).optional(),
+  external_references: z.record(z.string(), z.string()),
   metadata: z.record(z.string(), z.unknown()),
   avs_response: z.string().nullable(),
   cvv_response_code: z.string().nullable(),
@@ -51,12 +53,14 @@ export const PaymentSchema = z.object({
   response_code: z.ZodType<Payment['response_code']>;
   number: z.ZodType<Payment['number']>;
   status: z.ZodType<Payment['status']>;
+  failure_category: z.ZodType<Payment['failure_category']>;
   amount: z.ZodType<Payment['amount']>;
   source_type: z.ZodType<Payment['source_type']>;
   source_id: z.ZodType<Payment['source_id']>;
   source: z.ZodType<Payment['source']>;
   payment_method: z.ZodOptional<z.ZodType<Exclude<Payment['payment_method'], undefined>>>;
   custom_fields: z.ZodOptional<z.ZodType<Exclude<Payment['custom_fields'], undefined>>>;
+  external_references: z.ZodType<Payment['external_references']>;
   metadata: z.ZodType<Payment['metadata']>;
   avs_response: z.ZodType<Payment['avs_response']>;
   cvv_response_code: z.ZodType<Payment['cvv_response_code']>;

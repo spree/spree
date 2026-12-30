@@ -5,6 +5,8 @@ Rake::Task.define_task(:environment)
 load Spree::Core::Engine.root.join('lib', 'tasks', 'migrate_promotion_option_value_rules.rake')
 
 describe 'spree:upgrade:migrate_promotion_option_value_rules' do
+  use_record_fixtures
+
   subject { Rake::Task[task_name] }
 
   let(:task_name) { 'spree:upgrade:migrate_promotion_option_value_rules' }
@@ -12,12 +14,18 @@ describe 'spree:upgrade:migrate_promotion_option_value_rules' do
   before { subject.reenable }
 
   it 'rewrites join-row ids to option value ids' do
-    create_list(:option_value, 3)
-    option_value = create(:option_value, name: 'Medium', label: 'Medium')
-    variant = create(:variant, option_values: [option_value])
+    Array.new(3) { Spree::OptionValue.create!(option_type: Spree::OptionType.create!(name: "option-type-#{SecureRandom.hex(3)}", label: "Option Type #{SecureRandom.hex(3)}"), name: "option-value-#{SecureRandom.hex(3)}", label: "Option Value #{SecureRandom.hex(3)}") }
+    option_value = Spree::OptionValue.create!(
+      option_type: Spree::OptionType.create!(name: 'option-type-2', label: 'Option Type 2'),
+      name: 'Medium',
+      label: 'Medium'
+    )
+    variant = create_variant(product: spree_products(:shirt), sku: 'SKU-1', option_values: [option_value])
     join_row = Spree::OptionValueVariant.find_by!(variant: variant, option_value: option_value)
 
-    rule = create(:promotion_rule_option_value)
+    rule = Spree::Promotion::Rules::OptionValue.create!(
+      promotion: Spree::Promotion.create!(name: 'Promo', code: 'CODE-1', starts_at: 1.hour.ago)
+    )
     rule.update_columns(
       preferences: rule.preferences.merge(eligible_values: [join_row.id.to_s])
     )
@@ -31,8 +39,15 @@ describe 'spree:upgrade:migrate_promotion_option_value_rules' do
   end
 
   it 'leaves rules that already store option value ids untouched' do
-    option_value = create(:option_value)
-    rule = create(:promotion_rule_option_value, preferred_eligible_values: [option_value.id.to_s])
+    option_value = Spree::OptionValue.create!(
+      option_type: Spree::OptionType.create!(name: 'option-type-3', label: 'Option Type 3'),
+      name: 'option-value-3',
+      label: 'Option Value 3'
+    )
+    rule = Spree::Promotion::Rules::OptionValue.create!(
+      promotion: Spree::Promotion.create!(name: 'Promo', code: 'CODE-2', starts_at: 1.hour.ago),
+      preferred_eligible_values: [option_value.id.to_s]
+    )
 
     subject.invoke
 
@@ -40,7 +55,9 @@ describe 'spree:upgrade:migrate_promotion_option_value_rules' do
   end
 
   it 'aborts when an eligible value id cannot be resolved' do
-    rule = create(:promotion_rule_option_value)
+    rule = Spree::Promotion::Rules::OptionValue.create!(
+      promotion: Spree::Promotion.create!(name: 'Promo', code: 'CODE-3', starts_at: 1.hour.ago)
+    )
     rule.update_columns(
       preferences: rule.preferences.merge(eligible_values: ['999999999'])
     )
@@ -50,11 +67,17 @@ describe 'spree:upgrade:migrate_promotion_option_value_rules' do
   end
 
   it 'aborts when an id matches both a join row and an option value' do
-    option_value = create(:option_value, name: 'Small', label: 'Small')
-    variant = create(:variant, option_values: [option_value])
+    option_value = Spree::OptionValue.create!(
+      option_type: Spree::OptionType.create!(name: 'option-type-4', label: 'Option Type 4'),
+      name: 'Small',
+      label: 'Small'
+    )
+    variant = create_variant(product: spree_products(:shirt), sku: 'SKU-2', option_values: [option_value])
     join_row = Spree::OptionValueVariant.find_by!(variant: variant, option_value: option_value)
 
-    rule = create(:promotion_rule_option_value)
+    rule = Spree::Promotion::Rules::OptionValue.create!(
+      promotion: Spree::Promotion.create!(name: 'Promo', code: 'CODE-4', starts_at: 1.hour.ago)
+    )
     rule.update_columns(
       preferences: rule.preferences.merge(eligible_values: [join_row.id.to_s])
     )
@@ -68,11 +91,17 @@ describe 'spree:upgrade:migrate_promotion_option_value_rules' do
   end
 
   it 'continues without aborting when SKIP_FAILED_ROWS is set' do
-    option_value = create(:option_value, name: 'Large', label: 'Large')
-    variant = create(:variant, option_values: [option_value])
+    option_value = Spree::OptionValue.create!(
+      option_type: Spree::OptionType.create!(name: 'option-type-5', label: 'Option Type 5'),
+      name: 'Large',
+      label: 'Large'
+    )
+    variant = create_variant(product: spree_products(:shirt), sku: 'SKU-3', option_values: [option_value])
     join_row = Spree::OptionValueVariant.find_by!(variant: variant, option_value: option_value)
 
-    convertible_rule = create(:promotion_rule_option_value)
+    convertible_rule = Spree::Promotion::Rules::OptionValue.create!(
+      promotion: Spree::Promotion.create!(name: 'Promo', code: 'CODE-5', starts_at: 1.hour.ago)
+    )
     convertible_rule.update_columns(
       preferences: convertible_rule.preferences.merge(eligible_values: [join_row.id.to_s])
     )
@@ -80,7 +109,9 @@ describe 'spree:upgrade:migrate_promotion_option_value_rules' do
     allow(Spree::OptionValue).to receive(:exists?).and_call_original
     allow(Spree::OptionValue).to receive(:exists?).with(join_row.id.to_s).and_return(false)
 
-    bad_rule = create(:promotion_rule_option_value)
+    bad_rule = Spree::Promotion::Rules::OptionValue.create!(
+      promotion: Spree::Promotion.create!(name: 'Promo', code: 'CODE-6', starts_at: 1.hour.ago)
+    )
     bad_rule.update_columns(
       preferences: bad_rule.preferences.merge(eligible_values: ['999999999'])
     )
@@ -103,17 +134,25 @@ describe 'spree:upgrade:migrate_promotion_option_value_rules' do
 end
 
 describe Spree::PromotionOptionValueRulesMigrator do
+  use_record_fixtures
+
   subject(:migrator) { described_class.new(skip_failed: skip_failed) }
 
   let(:skip_failed) { false }
 
   describe '#call' do
     it 'returns the number of converted rules via #converted' do
-      option_value = create(:option_value)
-      variant = create(:variant, option_values: [option_value])
+      option_value = Spree::OptionValue.create!(
+        option_type: Spree::OptionType.create!(name: 'option-type-6', label: 'Option Type 6'),
+        name: 'option-value-6',
+        label: 'Option Value 6'
+      )
+      variant = create_variant(product: spree_products(:shirt), sku: 'SKU-4', option_values: [option_value])
       join_row = Spree::OptionValueVariant.find_by!(variant: variant, option_value: option_value)
 
-      rule = create(:promotion_rule_option_value)
+      rule = Spree::Promotion::Rules::OptionValue.create!(
+        promotion: Spree::Promotion.create!(name: 'Promo', code: 'CODE-7', starts_at: 1.hour.ago)
+      )
       rule.update_columns(
         preferences: rule.preferences.merge(eligible_values: [join_row.id.to_s])
       )

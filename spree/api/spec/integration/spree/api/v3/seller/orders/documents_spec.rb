@@ -3,17 +3,25 @@
 require 'swagger_helper'
 
 RSpec.describe 'Seller Order Documents API', type: :request, swagger_doc: 'api-reference/seller.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Seller'
 
-  let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
-  end
+  let(:seller_role) { seller.default_user_role }
 
   let(:Authorization) { "Bearer #{seller_jwt_token}" }
   let(:'X-Spree-Seller-Id') { seller.prefixed_id }
-  let!(:order) { create(:shipped_order, store: store, seller: seller, line_items_count: 1) }
+  let!(:order) { spree_orders(:shipped).tap { |order| order.update!(seller: seller) } }
   let(:order_id) { order.prefixed_id }
-  let!(:document) { create(:order_document, order: order) }
+  let!(:document) { create_document }
+
+  def create_document(**attributes)
+    Spree::OrderDocument.create!(
+      order: order, store: store, label: 'Signed purchase order', customer_visible: false,
+      file: { io: StringIO.new("%PDF-1.4\n%doc\n%%EOF\n"), filename: 'po.pdf', content_type: 'application/pdf' },
+      **attributes
+    )
+  end
 
   path '/api/v3/seller/orders/{order_id}/documents/{id}' do
     parameter name: :order_id, in: :path, type: :string, required: true
@@ -31,7 +39,7 @@ RSpec.describe 'Seller Order Documents API', type: :request, swagger_doc: 'api-r
       request_body_for
 
       response '200', "the seller's own document" do
-        let(:own) { create(:order_document, order: order, uploaded_by: seller_user) }
+        let(:own) { create_document(uploaded_by: seller_user) }
         let(:id) { own.prefixed_id }
         let(:body) { { label: 'Renamed', customer_visible: true } }
 
@@ -61,7 +69,7 @@ RSpec.describe 'Seller Order Documents API', type: :request, swagger_doc: 'api-r
       parameter name: 'X-Spree-Seller-Id', in: :header, type: :string, required: true
 
       response '204', "the seller's own document" do
-        let(:id) { create(:order_document, order: order, uploaded_by: seller_user).prefixed_id }
+        let(:id) { create_document(uploaded_by: seller_user).prefixed_id }
 
         run_test!
       end
@@ -159,7 +167,7 @@ RSpec.describe 'Seller Order Documents API', type: :request, swagger_doc: 'api-r
       filter_parameters_for
 
       response '200', 'invoice requests listed' do
-        let!(:invoice_request) { create(:invoice_request, order: order) }
+        let!(:invoice_request) { Spree::InvoiceRequest.create!(order: order, store: store, company_name: 'Acme GmbH', tax_id: 'DE123456789') }
 
         schema SwaggerSchemaHelpers.paginated('InvoiceRequest')
 

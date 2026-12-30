@@ -1,10 +1,18 @@
 require 'spec_helper'
 
 RSpec.describe Spree::TaxExemptionCertificates::Verify do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:company) { create(:company, store: store) }
-  let(:certificate) { create(:tax_exemption_certificate, company: company) }
-  let(:staff) { create(:admin_user) }
+  let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
+  let(:certificate) do
+    Spree::TaxExemptionCertificate.create!(
+      certificate_number: 'CERT-1',
+      tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale'),
+      company: company
+    )
+  end
+  let(:staff) { spree_admin_users(:admin) }
 
   before { Spree.hooks.clear! }
   after { Spree.hooks.clear! }
@@ -24,7 +32,12 @@ RSpec.describe Spree::TaxExemptionCertificates::Verify do
   end
 
   it 'refuses anything not pending' do
-    revoked = create(:tax_exemption_certificate, company: company, status: 'revoked')
+    revoked = Spree::TaxExemptionCertificate.create!(
+      certificate_number: 'CERT-2',
+      tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale'),
+      company: company,
+      status: 'revoked'
+    )
 
     result = described_class.call(certificate: revoked)
 

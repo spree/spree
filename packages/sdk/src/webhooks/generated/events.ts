@@ -7,12 +7,14 @@ import type {
   Collection,
   Company,
   CompanyInvitation,
+  CompanyMembership,
   Customer,
   DataRequestConfirmationRequestedEvent,
   DataRequestEvent,
   Delivery,
   DigitalAsset,
   DigitalLink,
+  EmailConfirmationRequestedEvent,
   Exchange,
   Export,
   Fulfillment,
@@ -86,8 +88,11 @@ export interface WebhookEventMap {
   'catalog.updated': WebhookRecordReference
   'catalog_product.created': CatalogProduct
   'catalog_product.deleted': CatalogProduct
+  'category.created': Category
+  'category.deleted': Category
   'category.published': Category
   'category.unpublished': Category
+  'category.updated': Category
   'claim.approved': Claim
   'claim.canceled': Claim
   'claim.created': Claim
@@ -96,18 +101,32 @@ export interface WebhookEventMap {
   'claim.opened': Claim
   'claim.resolved': Claim
   'claim.updated': Claim
+  'collection.created': Collection
+  'collection.deleted': Collection
   'collection.published': Collection
   'collection.unpublished': Collection
+  'collection.updated': Collection
+  'company.approved': Company
+  'company.closed': Company
   'company.created': Company
   'company.deleted': Company
+  'company.denied': Company
+  'company.registered': Company
+  'company.suspended': Company
   'company.updated': Company
   'company_invitation.accepted': CompanyInvitation
   'company_invitation.created': CompanyInvitation
   'company_invitation.deleted': CompanyInvitation
   'company_invitation.revoked': CompanyInvitation
   'company_invitation.updated': CompanyInvitation
+  'company_membership.created': CompanyMembership
+  'company_membership.deleted': CompanyMembership
+  'company_membership.updated': CompanyMembership
   'customer.anonymized': Customer
   'customer.email_changed': Customer
+  /** Carries a live credential: delivered only to endpoints that name this event. */
+  'customer.email_confirmation_requested': EmailConfirmationRequestedEvent
+  'customer.email_confirmed': Customer
   'customer.password_reset': Customer
   /** Carries a live credential: delivered only to endpoints that name this event. */
   'customer.password_reset_requested': PasswordResetRequestedEvent
@@ -294,6 +313,7 @@ export interface WebhookEventMap {
   'purchase_order.partially_received': PurchaseOrderEvent
   'purchase_order.received': PurchaseOrderEvent
   'purchase_order.updated': PurchaseOrderEvent
+  'refund.completed': Refund
   'refund.created': Refund
   'refund.deleted': Refund
   'refund.failed': Refund
@@ -304,6 +324,7 @@ export interface WebhookEventMap {
   'return.created': Return
   'return.deleted': Return
   'return.received': Return
+  'return.refund_completed': Return
   'return.refunded': Return
   'return.requested': Return
   'return.updated': Return

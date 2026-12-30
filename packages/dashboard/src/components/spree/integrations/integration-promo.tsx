@@ -1,6 +1,7 @@
 import type { Integration, IntegrationTypeDefinition } from '@spree/admin-sdk'
 import { Subject, usePermissions, useResourceKey } from '@spree/dashboard-core'
 import {
+  IntegrationLogo,
   Item,
   ItemActions,
   ItemContent,
@@ -12,7 +13,6 @@ import { type QueryKey, useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useMemo, useState } from 'react'
 import { useIntegrations, useIntegrationTypes } from '../../../hooks/use-integrations'
 import { ConfigureIntegrationSheet } from './configure-integration-sheet'
-import { IntegrationLogo } from './integration-card'
 
 export interface ConnectableIntegration {
   type: IntegrationTypeDefinition

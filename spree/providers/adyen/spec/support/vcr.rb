@@ -50,7 +50,7 @@ VCR.configure do |c|
   end
 
   c.filter_sensitive_data('<ADYEN_API_KEY>') { ENV.fetch('ADYEN_API_KEY', nil) }
-  # Recorded as a placeholder and replayed as the factory's merchant account,
+  # Recorded as a placeholder and replayed as the specs' merchant account,
   # since it travels in Management API paths the matcher compares.
   c.filter_sensitive_data('<ADYEN_MERCHANT_ACCOUNT>') { ENV.fetch('ADYEN_MERCHANT_ACCOUNT', 'SpreeTestECOM') }
   c.filter_sensitive_data('<ADYEN_LIMITED_API_KEY>') { ENV.fetch('ADYEN_LIMITED_API_KEY', nil) }

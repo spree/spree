@@ -9,6 +9,8 @@ module Spree
         module CustomerOrderParent
           extend ActiveSupport::Concern
 
+          included { renders_receipts! }
+
           protected
 
           def set_parent

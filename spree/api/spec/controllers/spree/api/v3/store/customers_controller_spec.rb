@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::CustomersController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
@@ -26,10 +28,30 @@ RSpec.describe Spree::Api::V3::Store::CustomersController, type: :controller do
       expect(response).to have_http_status(:created)
     end
 
+    it 'emails a link instead of signing in when the store requires a confirmed email' do
+      stub_store_preferences(require_customer_email_confirmation: true)
+      expect_any_instance_of(Spree.customer_class).to receive(:publish_event).
+        with('customer.email_confirmation_requested', hash_including('confirmation_token'))
+      allow_any_instance_of(Spree.customer_class).to receive(:publish_event)
+
+      expect { post :create, params: valid_params }.not_to change(Spree::RefreshToken, :count)
+
+      expect(response).to have_http_status(:created)
+      expect(json_response).to include('token' => nil, 'refresh_token' => nil)
+      expect(json_response['user']).to include('email' => 'newuser@example.com', 'email_confirmed' => false)
+    end
+
     context 'with custom fields' do
       let!(:gender) do
-        create(:custom_field_definition, :for_user, store: store, namespace: 'profile', key: 'gender', storefront_writable: true,
-                                                    validations: { required: true })
+        create_custom_field_definition(
+          resource_type: Spree.customer_class.name,
+          label: 'User Preference',
+          store: store,
+          namespace: 'profile',
+          key: 'gender',
+          storefront_writable: true,
+          validations: { required: true }
+        )
       end
 
       it 'writes them with the account' do
@@ -53,8 +75,15 @@ RSpec.describe Spree::Api::V3::Store::CustomersController, type: :controller do
       end
 
       it 'names a standard field and every refused custom field in one response' do
-        birthday = create(:custom_field_definition, :for_user, :date_field,
-                          store: store, namespace: 'profile', key: 'birthday', storefront_writable: true)
+        birthday = create_custom_field_definition(
+          resource_type: Spree.customer_class.name,
+          field_type: 'Spree::CustomFields::Date',
+          label: 'Delivery date',
+          store: store,
+          namespace: 'profile',
+          key: 'birthday',
+          storefront_writable: true
+        )
         params = valid_params.merge(email: 'not-an-email', custom_fields: [{ key: birthday.full_key, value: 'soon' }])
 
         expect { post :create, params: params, as: :json }.not_to change(Spree.customer_class, :count)
@@ -121,13 +150,7 @@ RSpec.describe Spree::Api::V3::Store::CustomersController, type: :controller do
 
     context 'with a matching newsletter subscriber on the current store' do
       it 'links an existing unverified subscriber to the new user without auto-opting them in' do
-        subscriber = create(
-          :newsletter_subscriber,
-          :unverified,
-          email: valid_params[:email],
-          customer: nil,
-          store: store
-        )
+        subscriber = Spree::NewsletterSubscriber.create!(email: valid_params[:email], store: store)
 
         post :create, params: valid_params
 
@@ -138,13 +161,7 @@ RSpec.describe Spree::Api::V3::Store::CustomersController, type: :controller do
       end
 
       it 'links an existing verified subscriber and carries the opt-in onto the new user' do
-        subscriber = create(
-          :newsletter_subscriber,
-          :verified,
-          email: valid_params[:email],
-          customer: nil,
-          store: store
-        )
+        subscriber = Spree::NewsletterSubscriber.create!(email: valid_params[:email], store: store, verified_at: Time.current)
 
         # Earlier guest consent should win even when the registration body sends
         # accepts_email_marketing=false.
@@ -168,7 +185,7 @@ RSpec.describe Spree::Api::V3::Store::CustomersController, type: :controller do
       end
 
       it 'returns validation error for duplicate email' do
-        existing_user = create(:user)
+        existing_user = spree_customers(:jane)
         post :create, params: { email: existing_user.email, password: 'password123', password_confirmation: 'password123' }
 
         expect(response).to have_http_status(:unprocessable_content)
@@ -223,9 +240,28 @@ RSpec.describe Spree::Api::V3::Store::CustomersController, type: :controller do
       expect(json_response['email']).to eq(user.email)
     end
 
+    context "with another store's customer's token" do
+      let(:user) { create_customer(email: 'customer1@example.com', store: spree_stores(:other)) }
+
+      it 'is not signed in' do
+        get :show
+
+        expect(response).to have_http_status(:unauthorized)
+      end
+    end
+
     it 'includes storefront visible custom fields on expand' do
-      definition = create(:custom_field_definition, resource_type: Spree.customer_class.to_s)
-      create(:custom_field, resource: user, custom_field_definition: definition, value: 'public')
+      definition = create_custom_field_definition(
+        key: 'custom_field_3',
+        label: 'Custom Field',
+        resource_type: Spree.customer_class.to_s
+      )
+      Spree::CustomField.create!(
+        type: 'Spree::CustomFields::ShortText',
+        resource: user,
+        custom_field_definition: definition,
+        value: 'public'
+      )
 
       get :show, params: { expand: 'custom_fields' }
 
@@ -240,9 +276,9 @@ RSpec.describe Spree::Api::V3::Store::CustomersController, type: :controller do
 
     context 'customer groups' do
       it 'exposes current-store group memberships' do
-        wholesale_group = create(:customer_group, store: store, name: 'Wholesale')
+        wholesale_group = Spree::CustomerGroup.create!(store: store, name: 'Wholesale')
         wholesale_group.add_customers([user.id])
-        other_store_group = create(:customer_group, store: create(:store), name: 'Other Store VIP')
+        other_store_group = Spree::CustomerGroup.create!(store: spree_stores(:other), name: 'Other Store VIP')
         other_store_group.add_customers([user.id])
 
         get :show
@@ -258,7 +294,9 @@ RSpec.describe Spree::Api::V3::Store::CustomersController, type: :controller do
       end
 
       context 'when the request store is not the default store' do
-        let(:store) { create(:store, default_currency: 'EUR') }
+        let(:store) do
+          create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com', default_currency: 'EUR')
+        end
 
         it 'derives currency fallbacks from the request store, not the default store' do
           get :show
@@ -267,9 +305,9 @@ RSpec.describe Spree::Api::V3::Store::CustomersController, type: :controller do
         end
 
         it 'reads memberships from the request store, not the default store' do
-          request_store_group = create(:customer_group, store: store, name: 'Wholesale')
+          request_store_group = Spree::CustomerGroup.create!(store: store, name: 'Wholesale')
           request_store_group.add_customers([user.id])
-          default_store_group = create(:customer_group, store: Spree::Store.default, name: 'Default Store VIP')
+          default_store_group = Spree::CustomerGroup.create!(store: Spree::Store.default, name: 'Default Store VIP')
           default_store_group.add_customers([user.id])
 
           get :show
@@ -282,7 +320,7 @@ RSpec.describe Spree::Api::V3::Store::CustomersController, type: :controller do
 
     context 'newsletter subscriber' do
       it 'exposes the current store subscriber' do
-        subscriber = create(:newsletter_subscriber, :verified, customer: user, email: user.email, store: store)
+        subscriber = Spree::NewsletterSubscriber.create!(verified_at: Time.current, customer: user, email: user.email, store: store)
 
         get :show
 
@@ -296,7 +334,12 @@ RSpec.describe Spree::Api::V3::Store::CustomersController, type: :controller do
       end
 
       it 'is null when the only subscriber is on a different store' do
-        create(:newsletter_subscriber, :verified, customer: user, email: user.email, store: create(:store))
+        other_store = spree_stores(:other)
+        Spree::NewsletterSubscriber.create!(verified_at: Time.current, customer: create_customer(
+          email: 'customer2@example.com',
+          store: other_store
+        ), email: user.email, store: other_store).
+          tap { |legacy| legacy.update_column(:customer_id, user.id) }
 
         get :show
 
@@ -347,11 +390,25 @@ RSpec.describe Spree::Api::V3::Store::CustomersController, type: :controller do
 
     context 'with custom fields' do
       let!(:gender) do
-        create(:custom_field_definition, :for_user, store: store, namespace: 'profile', key: 'gender', storefront_writable: true,
-                                                    validations: { required: true })
+        create_custom_field_definition(
+          resource_type: Spree.customer_class.name,
+          label: 'User Preference',
+          store: store,
+          namespace: 'profile',
+          key: 'gender',
+          storefront_writable: true,
+          validations: { required: true }
+        )
       end
       let!(:nickname) do
-        create(:custom_field_definition, :for_user, store: store, namespace: 'profile', key: 'nickname', storefront_writable: true)
+        create_custom_field_definition(
+          resource_type: Spree.customer_class.name,
+          label: 'User Preference',
+          store: store,
+          namespace: 'profile',
+          key: 'nickname',
+          storefront_writable: true
+        )
       end
 
       before { user.set_custom_field(gender, 'female') }
@@ -546,7 +603,7 @@ RSpec.describe Spree::Api::V3::Store::CustomersController, type: :controller do
       end
 
       it 'returns errors for duplicate email with current password' do
-        other_user = create(:user)
+        other_user = spree_customers(:jane)
         patch :update, params: { email: other_user.email, current_password: 'secret123' }
 
         expect(response).to have_http_status(:unprocessable_content)

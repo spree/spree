@@ -11,8 +11,9 @@ module SpreeStripe
   #
   # Reads the legacy tables through throwaway model classes — the legacy models
   # are gone in 6.0. The secret columns were written with deterministic Active
-  # Record encryption, so the reader declares it too; installs that never
-  # configured encryption keys stored them in plaintext and are read as-is.
+  # Record encryption, so the reader declares it too. An install with no
+  # encryption keys stored them in plaintext, and they are read as-is, also
+  # when keys were added before this runs.
   #
   # Idempotent: gateways that already hold a signing secret are skipped, and the
   # legacy tables are left in place as a rollback path.
@@ -43,8 +44,8 @@ module SpreeStripe
         # Through the preference writers, so the signing secret lands in the
         # encrypted column; saved without callbacks, which would re-register
         # the endpoint the secret belongs to.
-        gateway.preferred_webhook_endpoint_id = key.stripe_id
-        gateway.preferred_webhook_signing_secret = key.signing_secret
+        gateway.preferred_webhook_endpoint_id = legacy_value(key, :stripe_id)
+        gateway.preferred_webhook_signing_secret = legacy_value(key, :signing_secret)
         gateway.update_columns(
           preferences: gateway.preferences,
           secret_preferences: gateway.secret_preferences,
@@ -87,6 +88,21 @@ module SpreeStripe
           encrypts :signing_secret, deterministic: true
         end
       end
+    end
+
+    # Plaintext is read as-is and anything encrypted is decrypted, so a key
+    # that does not match still fails the gateway. Ciphertext that comes back
+    # unchanged fails it too: Rails returns it as-is when
+    # support_unencrypted_data is on for the app, or when no encryption keys
+    # are configured and the reader declares nothing.
+    def legacy_value(key, attribute)
+      raw = key.read_attribute_before_type_cast(attribute)
+      return raw if raw.blank? || !ActiveRecord::Encryption.encryptor.encrypted?(raw)
+
+      value = key.public_send(attribute)
+      raise ActiveRecord::Encryption::Errors::Decryption, "#{attribute} could not be decrypted" if value == raw
+
+      value
     end
 
     def join_model

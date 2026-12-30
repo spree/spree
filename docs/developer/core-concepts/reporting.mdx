@@ -137,7 +137,9 @@ is split: the goods come off `returns` and `net_sales`, and the tax comes off
 
 `cost_of_goods`, `gross_profit` and `gross_margin` read the line item's
 `cost_price`. That column is nullable, so a variant with no cost contributes
-zero and margin over an incompletely-costed catalogue reads high.
+zero and margin over an incompletely-costed catalogue reads high. A line takes its variant's cost only when the variant's
+`cost_currency` is the order's currency. The line stores no currency for its
+cost, so a cost in another currency is left out rather than counted as this one.
 
 ## Dimensions
 

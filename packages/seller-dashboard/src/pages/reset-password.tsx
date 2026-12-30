@@ -94,7 +94,7 @@ export function ResetPasswordPage({ token }: { token?: string }) {
               {isSubmitting ? t('reset_password.submitting') : t('reset_password.submit')}
             </Button>
 
-            <Link to="/forgot-password" className="text-base underline underline-offset-4">
+            <Link to="/forgot-password" className="link text-base">
               {t('reset_password.request_new_link')}
             </Link>
           </FieldGroup>

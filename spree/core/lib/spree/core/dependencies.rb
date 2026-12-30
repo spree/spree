@@ -4,7 +4,8 @@ module Spree
   module Core
     class Dependencies
       INJECTION_POINTS_WITH_DEFAULTS = {
-        # ability (staff / back-office authorization)
+        # ability (staff / back-office authorization). Setting it is
+        # deprecated: see ability_class= below.
         ability_class: 'Spree::Ability',
 
         # reporting (see docs/plans/6.0-analytics-semantic-layer.md)
@@ -13,6 +14,10 @@ module Spree
         # storefront record access (ownership + guest tokens); the B2B seam —
         # see Spree::Storefront::AccessPolicy
         storefront_access_policy_class: 'Spree::Storefront::AccessPolicy',
+
+        # company commercial standing (catalogs, pricing, checkout); the OSS
+        # default activates every company — see Spree::Companies::ActivationPolicy
+        company_activation_policy_class: 'Spree::Companies::ActivationPolicy',
 
         # cart — the legacy Spree::Cart::* namespace is gone (Spree::Cart is the
         # cart model since 6.0); surviving services live under Spree::Carts::.
@@ -190,6 +195,8 @@ module Spree
         # customers
         customer_create_workflow: 'Spree::Customers::Create',
         customer_anonymize_workflow: 'Spree::Customers::Anonymize',
+        customer_confirm_email_workflow: 'Spree::Customers::ConfirmEmail',
+        customer_request_email_confirmation_workflow: 'Spree::Customers::RequestEmailConfirmation',
         customer_data_export_service: 'Spree::Customers::DataExport',
 
         # products — every server-side write path runs through these, so a
@@ -243,8 +250,15 @@ module Spree
 
         # companies — both member-adding surfaces (dashboard and storefront)
         # converge on these
-        company_add_member_service: 'Spree::Companies::AddMember',
-        company_invitation_accept_service: 'Spree::CompanyInvitations::Accept',
+        company_add_member_workflow: 'Spree::Companies::AddMember',
+        company_invitation_accept_workflow: 'Spree::CompanyInvitations::Accept',
+        company_remove_member_workflow: 'Spree::Companies::RemoveMember',
+        company_change_member_role_workflow: 'Spree::Companies::ChangeMemberRole',
+        company_register_workflow: 'Spree::Companies::Register',
+        company_approve_workflow: 'Spree::Companies::Approve',
+        company_deny_workflow: 'Spree::Companies::Deny',
+        company_suspend_workflow: 'Spree::Companies::Suspend',
+        company_close_workflow: 'Spree::Companies::Close',
 
         # catalog-aware product visibility for a buyer
         products_for_context_service: 'Spree::Products::ForContext',
@@ -310,6 +324,20 @@ module Spree
 
       include Spree::DependenciesHelper
 
+      # Swapping the ability class carried Spree 5's code-defined permission
+      # sets. Spree 6 grants through the permission catalog and roles stored
+      # as data, so the swap is deprecated; reading the class is not.
+      prepend(Module.new do
+        def ability_class=(value)
+          Spree::Deprecation.warn(
+            'Spree::Dependencies#ability_class= is deprecated: custom ability classes belong to the ' \
+            'Spree 5 permission system. Register your resources with Spree.permissions.register_scope ' \
+            'and grant them through roles; scope row-level restrictions in the controller. Removed in 6.5.'
+          )
+          super
+        end
+      end)
+
       # 6.0 tier rename: these seams resolve Spree::Workflow classes now.
       # The old *_service names stay settable and readable until 6.3 so
       # applications don't crash at boot — but a legacy write is stashed,
@@ -353,6 +381,16 @@ module Spree
         checkout_remove_store_credit_service: :store_credit_remove_service
       }.freeze
 
+      # The company member services became workflows in 6.2 with new rules:
+      # adding takes `role:`, and accepting re-checks the inviter's keys. An
+      # override written for the old service would miss them, so the old
+      # names are stashed like LEGACY_WORKFLOW_KEYS rather than applied.
+      # Removed in 6.5.
+      LEGACY_COMPANY_SERVICE_KEYS = {
+        company_add_member_service: :company_add_member_workflow,
+        company_invitation_accept_service: :company_invitation_accept_workflow
+      }.freeze
+
       RENAMED_SERVICE_KEYS.each do |legacy, current|
         define_method("#{legacy}=") do |value|
           Spree::Deprecation.warn(
@@ -385,28 +423,33 @@ module Spree
         @legacy_workflow_overrides ||= {}
       end
 
-      LEGACY_WORKFLOW_KEYS.merge(LEGACY_SERVICE_KEYS).each do |legacy, current|
-        define_method("#{legacy}=") do |value|
-          Spree::Deprecation.warn(
-            "Spree::Dependencies##{legacy}= is deprecated and NO LONGER CONSULTED by Spree — " \
-            "the override was not applied. Port the class to the #{current} contract and " \
-            "set #{current}= instead. The #{legacy} name is removed in Spree 6.3."
-          )
-          legacy_workflow_overrides[legacy] = value
-        end
+      {
+        '6.3' => LEGACY_WORKFLOW_KEYS.merge(LEGACY_SERVICE_KEYS),
+        '6.5' => LEGACY_COMPANY_SERVICE_KEYS
+      }.each do |removed_in, keys|
+        keys.each do |legacy, current|
+          define_method("#{legacy}=") do |value|
+            Spree::Deprecation.warn(
+              "Spree::Dependencies##{legacy}= is deprecated and NO LONGER CONSULTED by Spree — " \
+              "the override was not applied. Port the class to the #{current} contract and " \
+              "set #{current}= instead. The #{legacy} name is removed in Spree #{removed_in}."
+            )
+            legacy_workflow_overrides[legacy] = value
+          end
 
-        define_method(legacy) do
-          Spree::Deprecation.warn("Spree::Dependencies##{legacy} is deprecated and will be removed in Spree 6.3. Use #{current} instead.")
-          legacy_workflow_overrides.fetch(legacy) { send(current) }
-        end
+          define_method(legacy) do
+            Spree::Deprecation.warn("Spree::Dependencies##{legacy} is deprecated and will be removed in Spree #{removed_in}. Use #{current} instead.")
+            legacy_workflow_overrides.fetch(legacy) { send(current) }
+          end
 
-        define_method("#{legacy}_class") do
-          Spree::Deprecation.warn("Spree::Dependencies##{legacy} is deprecated and will be removed in Spree 6.3. Use #{current} instead.")
-          if legacy_workflow_overrides.key?(legacy)
-            value = legacy_workflow_overrides[legacy]
-            value.is_a?(String) ? value.constantize : value
-          else
-            send("#{current}_class")
+          define_method("#{legacy}_class") do
+            Spree::Deprecation.warn("Spree::Dependencies##{legacy} is deprecated and will be removed in Spree #{removed_in}. Use #{current} instead.")
+            if legacy_workflow_overrides.key?(legacy)
+              value = legacy_workflow_overrides[legacy]
+              value.is_a?(String) ? value.constantize : value
+            else
+              send("#{current}_class")
+            end
           end
         end
       end

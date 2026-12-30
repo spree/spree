@@ -25,6 +25,12 @@ module Spree
             super.where(store_id: current_store.id)
           end
 
+          # For a single group too: read lazily, a payment's references and an
+          # order's are two queries the N+1 guard cannot tell apart.
+          def scope_includes
+            [{ payments: :external_references }]
+          end
+
           # Everything both serializers touch. The group's figures are summed
           # from its children and its payments are rendered in full, so a page
           # of groups that did not preload them would issue a query per row for

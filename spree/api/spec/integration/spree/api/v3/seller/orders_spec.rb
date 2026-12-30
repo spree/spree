@@ -3,15 +3,23 @@
 require 'swagger_helper'
 
 RSpec.describe 'Seller Orders API', type: :request, swagger_doc: 'api-reference/seller.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Seller'
 
   # The seeded role rather than the shared context's products-only one —
   # orders are gated on the `orders` permission, which that role omits.
-  let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
-  end
+  let(:seller_role) { seller.default_user_role }
 
-  let!(:order) { create(:completed_order_with_totals, store: store, seller: seller) }
+  let!(:order) { spree_orders(:placed).tap { |order| order.update!(seller: seller) } }
+
+  # What the API reference shows for this order.
+  before do
+    order.update_columns(number: 'R123456789')
+    spree_fulfillments(:placed).update_columns(number: 'R123456789-F1')
+    spree_products(:placed_goods).update_columns(name: 'Denim Shirt', slug: 'denim-shirt')
+    spree_variants(:placed_goods).update_columns(sku: 'DENIM-SHIRT')
+  end
 
   path '/api/v3/seller/orders' do
     get 'List orders' do
@@ -91,10 +99,7 @@ RSpec.describe 'Seller Orders API', type: :request, swagger_doc: 'api-reference/
       response '404', "another seller's order" do
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
-        let(:id) do
-          create(:completed_order_with_totals,
-                 store: store, seller: create(:seller, :approved, store: store)).prefixed_id
-        end
+        let(:id) { spree_orders(:other_placed).tap { |order| order.update!(seller: spree_sellers(:northwind)) }.prefixed_id }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
 
@@ -286,7 +291,7 @@ RSpec.describe 'Seller Orders API', type: :request, swagger_doc: 'api-reference/
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
 
-        before { create(:order_cancellation_reason, store: store, name: 'Out of stock') }
+        before { Spree::OrderCancellationReason.create!(store: store, name: 'Out of stock') }
 
         schema type: :object,
                properties: {

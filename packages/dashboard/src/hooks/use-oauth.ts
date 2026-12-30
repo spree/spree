@@ -4,7 +4,12 @@ import type {
   OauthConsentRequest,
   OauthRedirect,
 } from '@spree/admin-sdk'
-import { adminClient, useResourceKey, useResourceMutation } from '@spree/dashboard-core'
+import {
+  adminClient,
+  listEveryPage,
+  useResourceKey,
+  useResourceMutation,
+} from '@spree/dashboard-core'
 import { useQuery } from '@tanstack/react-query'
 
 /**
@@ -41,21 +46,29 @@ export function useDenyOauthAuthorization() {
 }
 
 /**
- * Every client registered against this store. The connected ones are those
- * carrying live scopes, which the row renders from.
+ * Every client registered against this store, and every other assistant a
+ * staff member is connected through, across all pages: an unregistered one can
+ * be revoked nowhere else.
  */
 export function useOauthApplications() {
   return useQuery({
     queryKey: useResourceKey('oauth-applications'),
-    queryFn: () => adminClient.oauth.applications.list(),
+    queryFn: () =>
+      listEveryPage((page) => adminClient.oauth.applications.list({ page, limit: 100 })),
   })
 }
 
-/** Kept for the connect panel, which only needs the client ids. */
+/**
+ * The clients registered against this store, for the connect panel. An
+ * assistant that connected without being registered cannot be updated.
+ */
 export function useOauthRegistrations() {
   return useQuery({
-    queryKey: useResourceKey('oauth-applications'),
-    queryFn: () => adminClient.oauth.applications.list(),
+    queryKey: useResourceKey('oauth-applications', 'registered'),
+    queryFn: () =>
+      listEveryPage((page) =>
+        adminClient.oauth.applications.list({ registered: true, page, limit: 100 }),
+      ),
     staleTime: 30 * 60 * 1000,
   })
 }
@@ -97,9 +110,13 @@ export function useOauthApplicationTokens(applicationId: string | undefined) {
   return useQuery({
     queryKey: useResourceKey('oauth-application-tokens', applicationId ?? ''),
     queryFn: () =>
-      adminClient.oauth.applications.tokens.list(applicationId as string, {
-        expand: ['owner'],
-      }),
+      listEveryPage((page) =>
+        adminClient.oauth.applications.tokens.list(applicationId as string, {
+          expand: ['owner'],
+          page,
+          limit: 100,
+        }),
+      ),
     enabled: Boolean(applicationId),
   })
 }

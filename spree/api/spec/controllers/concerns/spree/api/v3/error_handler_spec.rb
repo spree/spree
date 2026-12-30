@@ -17,6 +17,10 @@ RSpec.describe Spree::Api::V3::ErrorHandler, type: :controller do
     def gateway_error
       raise Spree::Core::GatewayError, 'The gateway is down'
     end
+
+    def payment_in_progress
+      raise Spree::Core::PaymentInProgressError, 'Already paying'
+    end
   end
 
   include_context 'API v3 Store'
@@ -26,6 +30,7 @@ RSpec.describe Spree::Api::V3::ErrorHandler, type: :controller do
       post 'record_invalid' => 'spree/api/v3/store/base#record_invalid'
       post 'parameter_missing' => 'spree/api/v3/store/base#parameter_missing'
       post 'gateway_error' => 'spree/api/v3/store/base#gateway_error'
+      post 'payment_in_progress' => 'spree/api/v3/store/base#payment_in_progress'
     end
     request.headers['X-Spree-Api-Key'] = api_key.token
     allow(Rails.error).to receive(:report)
@@ -55,5 +60,13 @@ RSpec.describe Spree::Api::V3::ErrorHandler, type: :controller do
 
     expect(response).to have_http_status(:unprocessable_content)
     expect(Rails.error).to have_received(:report).with(kind_of(Spree::Core::GatewayError), hash_including(source: 'spree.api.v3'))
+    expect(json_response['error']).not_to have_key('details')
+  end
+
+  it 'tells a payment refused for an earlier one apart from other gateway failures' do
+    post :payment_in_progress
+
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(json_response['error']).to include('code' => 'gateway_error', 'details' => { 'code' => 'payment_in_progress' })
   end
 end

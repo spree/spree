@@ -3,9 +3,11 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Order Changes API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:order) { create(:completed_order_with_totals, store: store) }
+  let!(:order) { spree_orders(:placed) }
   let(:line_item) { order.line_items.first }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let(:'x-spree-api-key') { secret_api_key.plaintext_token }
@@ -14,6 +16,12 @@ RSpec.describe 'Admin Order Changes API', type: :request, swagger_doc: 'api-refe
   let(:requested_change) do
     Spree::OrderChanges::Apply.call(order: order, confirm: false,
                                     actions: [{ kind: 'update_item', line_item: line_item, quantity: 2 }]).value
+  end
+
+  # What the API reference shows for this order.
+  before do
+    spree_products(:placed_goods).update_columns(name: 'Denim Shirt', slug: 'denim-shirt')
+    spree_variants(:placed_goods).update_columns(sku: 'DENIM-SHIRT')
   end
 
   path '/api/v3/admin/orders/{order_id}/order_changes' do
@@ -75,7 +83,7 @@ RSpec.describe 'Admin Order Changes API', type: :request, swagger_doc: 'api-refe
       end
 
       response '422', 'the order is not placed' do
-        let!(:order) { create(:order_with_line_items, store: store) }
+        let!(:order) { spree_orders(:draft) }
         let(:body) { { confirm: true, actions: [{ kind: 'remove_item', line_item_id: line_item.prefixed_id }] } }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'

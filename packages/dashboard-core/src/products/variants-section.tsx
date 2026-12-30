@@ -14,6 +14,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
+import type { CurrencyCode } from '@spree/core'
 import type { ProductFormValues, VariantFormValues } from '@spree/dashboard-core'
 import {
   Alert,
@@ -54,6 +55,7 @@ import { BulkVariantsDialog } from './bulk-variants-dialog'
 import {
   useFormOptionTypes as useOptionTypes,
   useFormOptionTypesByIds as useOptionTypesByIds,
+  useFormOptionTypesByNames as useOptionTypesByNames,
   useFormProductType as useProductType,
 } from './use-product-form-data'
 import { VariantEditSheet } from './variant-edit-sheet'
@@ -88,6 +90,13 @@ interface Props {
    * refetch resets the form, which clears its submitting state.
    */
   saving?: boolean
+  /** Currencies for the variant sheet's cost — see `VariantEditSheet`. */
+  currencies?: CurrencyCode[]
+  defaultCurrency?: CurrencyCode
+  /** Offer to add an option type. Defaults to whether the panel's client can. */
+  canAddOptionTypes?: boolean
+  /** Offer to add a value to an option type. Defaults to whether the panel's client can. */
+  canAddOptionValues?: boolean
 }
 
 // Derive the initial selected option types from current variant rows so the
@@ -155,16 +164,40 @@ export function VariantsSection({
   formKey = 'product',
   settled = 0,
   saving = false,
+  currencies,
+  defaultCurrency,
+  canAddOptionTypes,
+  canAddOptionValues,
 }: Props) {
   const { t } = useTranslation()
   const { data: optionTypesData } = useOptionTypes()
-  const allOptionTypes = useMemo(() => optionTypesData?.data ?? [], [optionTypesData])
   const productTypeId = form.watch('product_type_id') as string | null | undefined
   const { data: productType } = useProductType(productTypeId ?? undefined)
-  // Resolved by id rather than read out of `allOptionTypes`, whose first page
-  // may not contain every option type the product type references.
+  // Resolved by id rather than read out of the form's list of option types,
+  // whose first page may not contain every one the product type references.
   const { data: typeOptionTypesData } = useOptionTypesByIds(productType?.option_type_ids)
   const typeOptionTypes = useMemo(() => typeOptionTypesData?.data ?? [], [typeOptionTypesData])
+  const watchedVariants = useWatch({ control: form.control, name: 'variants' })
+  // The same for the types the product's variants already use.
+  const unlistedNames = useMemo(() => {
+    if (!optionTypesData) return []
+
+    const listed = new Set(optionTypesData.data.map((optionType) => optionType.name))
+    const used = (watchedVariants ?? []).flatMap((variant) => variant.options.map((o) => o.name))
+    return [...new Set(used)].filter((name) => !listed.has(name)).sort()
+  }, [optionTypesData, watchedVariants])
+  const { data: usedOptionTypesData } = useOptionTypesByNames(unlistedNames)
+  const allOptionTypes = useMemo(() => {
+    const byId = new Map<string, OptionType>()
+    for (const optionType of [
+      ...(optionTypesData?.data ?? []),
+      ...(usedOptionTypesData?.data ?? []),
+      ...typeOptionTypes,
+    ]) {
+      if (!byId.has(optionType.id)) byId.set(optionType.id, optionType)
+    }
+    return [...byId.values()]
+  }, [optionTypesData, usedOptionTypesData, typeOptionTypes])
 
   const variantsArray = useFieldArray<ProductFormValues, 'variants', '_key'>({
     control: form.control,
@@ -198,7 +231,6 @@ export function VariantsSection({
   // option-type registry. Changes flow: builder → handleOptionsChange writes
   // RHF variants → next render derives `selected` from the new variants. No
   // local state to drift out of sync.
-  const watchedVariants = useWatch({ control: form.control, name: 'variants' })
   const derived = useMemo(
     () => deriveSelectedFromVariants(watchedVariants ?? [], allOptionTypes),
     [watchedVariants, allOptionTypes],
@@ -274,6 +306,8 @@ export function VariantsSection({
         ...(carry?.id ? { id: carry.id } : {}),
         sku: carry?.sku ?? null,
         barcode: carry?.barcode ?? null,
+        cost_price: carry?.cost_price ?? null,
+        cost_currency: carry?.cost_currency ?? null,
         position: 0,
         options: [],
         weight: carry?.weight ?? null,
@@ -378,7 +412,9 @@ export function VariantsSection({
           <VariantsOptionsBuilder
             selected={selected}
             onChange={handleOptionsChange}
-            extraOptionTypes={typeOptionTypes}
+            optionTypes={allOptionTypes}
+            canAddOptionTypes={canAddOptionTypes}
+            canAddOptionValues={canAddOptionValues}
           />
 
           {orphans.length > 0 && (
@@ -487,6 +523,8 @@ export function VariantsSection({
             formKey={formKey}
             open={sheetOpen}
             readOnly={readOnly}
+            currencies={currencies}
+            defaultCurrency={defaultCurrency}
             onOpenChange={(o) => {
               setSheetOpen(o)
               if (!o) setEditingIndex(null)
@@ -565,7 +603,6 @@ function SortableVariantRow({
       <TableCell>
         <Input
           aria-label={t('admin.fields.variant.sku.label')}
-          placeholder={t('admin.fields.variant.sku.placeholder')}
           {...form.register(`variants.${index}.sku`)}
         />
       </TableCell>

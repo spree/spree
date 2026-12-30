@@ -16,6 +16,7 @@ import { ejectFirst } from '../lib/eject-first.js'
 import {
   type Extension,
   gemfileDeclares,
+  isBeforeMinor,
   lockedSpreeVersion,
   lockfileIncludes,
   snapshotInstallFiles,
@@ -76,11 +77,26 @@ async function installGem(
     process.exit(1)
   }
 
-  if (!isEjectedProject(ctx.projectDir)) {
-    // What the prebuilt image runs is its own Gemfile.lock, not the one on
-    // disk, which may list gems added by hand since.
-    const imageLockfile = await dockerComposeCapture(['cat', 'Gemfile.lock'], ctx.projectDir)
-    if (lockfileIncludes(imageLockfile, gem)) {
+  const ejected = isEjectedProject(ctx.projectDir)
+  // What the prebuilt image runs is its own Gemfile.lock, not the one on
+  // disk, which may list gems added by hand since.
+  const lockfile = ejected
+    ? readIfPresent(path.join(apiPath, 'Gemfile.lock'))
+    : await dockerComposeCapture(['cat', 'Gemfile.lock'], ctx.projectDir)
+
+  // Checked before ejecting: no release of the gem runs on an earlier Spree,
+  // and Bundler's "could not find gem" does not say so.
+  const spreeVersion = lockedSpreeVersion(lockfile)
+  if (extension.since && spreeVersion && isBeforeMinor(spreeVersion, extension.since)) {
+    p.cancel(
+      `${extension.label} ships with Spree from ${extension.since}, and this project is on Spree ${spreeVersion}. ` +
+        `Upgrade first with ${pc.bold('spree upgrade')}, then run this command again.`,
+    )
+    process.exit(1)
+  }
+
+  if (!ejected) {
+    if (lockfileIncludes(lockfile, gem)) {
       p.log.info(`${pc.bold(gem)} is already part of this project. Nothing to install.`)
       return false
     }
@@ -119,6 +135,10 @@ async function installGem(
       : `${pc.bold(gem)} installed.`,
   )
   return true
+}
+
+function readIfPresent(file: string): string {
+  return fs.existsSync(file) ? fs.readFileSync(file, 'utf-8') : ''
 }
 
 async function bundleAdd(

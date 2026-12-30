@@ -204,6 +204,10 @@ vi:
           attributes:
             origin:
               must_be_origin_only: phải là một origin (lược đồ và máy chủ) không có đường dẫn, truy vấn hoặc fragment
+        spree/cart:
+          attributes:
+            company:
+              not_active: chưa được kích hoạt để mua hàng
         spree/classification:
           attributes:
             taxon_id:
@@ -435,6 +439,9 @@ vi:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (Đã bao gồm trong giá)"
     adjustments_deleted: Đã xóa điều chỉnh
+    agent_payments:
+      amount_exceeds_owed: Khoản thanh toán lớn hơn số tiền còn phải trả của giỏ hàng này.
+      purchase_not_payable: Tác nhân AI không thể thanh toán giỏ hàng này. Người mua có thể thanh toán tại trang thanh toán của cửa hàng.
     all: Tất cả
     amount: Giá trị
     api_key_mailer:
@@ -478,6 +485,11 @@ vi:
     channels: Kênh bán hàng
     checkout: Thủ tục mua hàng
     checkout_requirements:
+      company_activation_required: Cần có tài khoản công ty đang hoạt động để đặt hàng tại cửa hàng này
+      company_selection_required: Chọn công ty cho đơn hàng này
+      custom_field_invalid: "%{label} không hợp lệ"
+      custom_field_required: Bắt buộc nhập %{label}
+      email_confirmation_required: Xác nhận địa chỉ email của bạn để tiếp tục
       email_required: Bắt buộc nhập địa chỉ email
       line_items_required: Thêm ít nhất một sản phẩm vào giỏ hàng
       payment_required: Thêm một phương thức thanh toán
@@ -485,6 +497,24 @@ vi:
     city: Thành phố
     color_code: Mã màu
     company: Công ty
+    company_invitation_accepted: Lời mời này đã được chấp nhận. Hãy đăng nhập vào tài khoản của bạn để tiếp tục.
+    company_invitation_account_exists: đã có tài khoản. Hãy đăng nhập vào tài khoản đó hoặc đặt lại mật khẩu để chấp nhận lời mời này
+    company_invitation_expired: Lời mời này đã hết hạn. Hãy yêu cầu lời mời mới.
+    company_invitation_revoked: Lời mời này đã bị thu hồi.
+    company_member_already_member: đã là thành viên của công ty này
+    company_member_last_manager: Thành viên này là người cuối cùng có thể quản lý thành viên của công ty. Trước tiên hãy trao vai trò đó cho người khác.
+    company_member_not_permitted: Bạn không thể thay đổi thành viên này nữa.
+    company_member_tree_changed: Công ty đã được di chuyển trong khi thay đổi này được lưu. Hãy thử lại.
+    company_registration:
+      already_registered: Bạn đã đăng ký một công ty tại cửa hàng này
+      disabled: Cửa hàng này không nhận đăng ký công ty
+      invalid_registration: Câu trả lời đăng ký chỉ được có tối đa %{count} trường, gồm văn bản không quá %{length} ký tự, số hoặc giá trị có/không
+    company_role_cannot_be_deleted: Vai trò này vẫn được gán cho thành viên hoặc lời mời nên không thể xóa
+    company_role_name_cannot_be_changed: không thể thay đổi đối với vai trò Quản trị và Người mua mà công ty nào cũng có
+    company_role_not_grantable: Bạn không thể trao vai trò có những quyền mà bạn không có
+    company_role_not_in_company: phải là một trong các vai trò của công ty này
+    company_role_permissions_invalid: 'không phải là quyền của công ty: %{keys}'
+    company_tree_changed: Một thay đổi khác đã di chuyển các công ty này trong khi thay đổi này được lưu. Hãy thử lại.
     compare_at_amount: Số tiền so sánh
     compare_at_price: Giá so sánh
     complete: hoàn tất
@@ -511,6 +541,8 @@ vi:
     default_stock_location_name: Địa điểm cửa hàng
     default_wishlist_name: Danh sách yêu thích
     delivery: Giao Hàng
+    delivery_option_changed: Tùy chọn giao hàng, giá của tùy chọn đó hoặc tổng tiền đã thay đổi. Hãy kiểm tra tổng tiền mới trước khi thanh toán
+    delivery_rate_unavailable: Tùy chọn giao hàng này không còn được cung cấp. Hãy đọc lại giỏ hàng và chọn một trong các mức phí giao hàng của giỏ
     depth: Sâu
     description: Miêu Tả
     destination: Đích Đến
@@ -538,6 +570,7 @@ vi:
         only_excluded_products: Mã phiếu giảm giá này không áp dụng cho các sản phẩm trong giỏ hàng của bạn.
         wrong_country: Mã giảm giá này không hợp lệ tại quốc gia của bạn
     email: Email
+    email_confirmation_required: Xác nhận địa chỉ email của bạn để tiếp tục
     error: lỗi
     error_user_destroy_with_orders: Không thể xóa người dùng có liên kết với đơn hàng
     error_user_does_not_have_any_store_credits: Người dùng không có tín dụng cửa hàng nào khả dụng
@@ -549,6 +582,8 @@ vi:
         invalid_order_routing_strategy: không phải là chiến lược định tuyến đơn hàng đã đăng ký
         store_association_can_not_be_changed: Không thể thay đổi liên kết cửa hàng
         store_is_already_set: Cửa hàng đã được đặt
+        text_filter_on_non_text: "%{filter}: %{predicate} so khớp văn bản, nhưng %{attribute} không phải văn bản. Hãy dùng eq, not_eq, gt, gteq, lt, lteq hoặc in."
+        unknown_row_attribute: không được loại %{type} chấp nhận
     expired: Đã hết hạn
     export_mailer:
       export_done:
@@ -582,6 +617,7 @@ vi:
     in_stock: Còn hàng
     internal_note: Ghi chú nội bộ
     inventory: Hàng
+    invitation_email_mismatch: Lời mời này đã được gửi đến một địa chỉ email khác.
     invitation_mailer:
       greeting: Chào %{user_name},
       invitation_accepted:
@@ -591,6 +627,9 @@ vi:
         body: "%{inviter_name} đã mời bạn tham gia %{resource_name}"
         link_description: 'Để chấp nhận lời mời này, vui lòng nhấp vào liên kết bên dưới:'
         subject: Lời mời tham gia %{resource_name}
+    invitation_not_pending: Lời mời này không còn chờ phản hồi.
+    invitation_role_not_grantable: Người gửi lời mời này không còn có thể trao vai trò của nó.
+    invitation_tree_changed: Công ty đã được di chuyển trong khi lời mời này được chấp nhận. Hãy thử lại.
     iso: ISO Alpha-2
     item: Món
     key: Khóa

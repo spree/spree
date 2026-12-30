@@ -21,6 +21,7 @@ export {
 } from './code-lists.generated'
 export {
   ACTIVE_CURRENCY_CODES,
+  type CodeInput,
   isCountryCode,
   isCurrencyCode,
   isLocaleCode,
@@ -50,11 +51,14 @@ export type {
   TextFilters,
 } from './filters'
 export { FILTER_PREDICATES } from './filters'
+// Prefixes of the ids the API returns
+export { ID_PREFIXES, type SpreeType } from './id-prefixes'
 export {
   compareMoney,
   decimalPlaces,
   formatMoney,
   fractionToPercent,
+  fromMinorUnits,
   isDecimalString,
   isPositiveMoney,
   isZeroMoney,
@@ -66,6 +70,7 @@ export {
   shiftDecimalPoint,
   subtractMoney,
   sumMoney,
+  toMinorUnits,
 } from './money'
 export { currencyParts, isMoneyInput, normalizeMoneyInput } from './money-input'
 // Units

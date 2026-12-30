@@ -18,7 +18,7 @@ An extension is backend code only. Spree 6 has no Rails storefront or Rails admi
 | Storefront pages | Your storefront application, through [`@spree/sdk`](/developer/sdk/quickstart) |
 
 <Info>
-  Prefer Spree's extension points over [decorators](/developer/customization/decorators): [workflow hooks](/developer/customization/workflows) to change what happens inside a flow, [events](/developer/core-concepts/events) to react after something happened, and `additional_permitted_attributes` to make your own columns writable. They keep working when Spree changes internally. See the [Customization Quickstart](/developer/customization/quickstart) for guidance on choosing the right approach.
+  Prefer Spree's extension points over [decorators](/developer/customization/decorators): [workflow hooks](/developer/customization/workflows) to change what happens inside a flow, [event subscribers](/developer/customization/subscribers) to react after something happened, and `additional_permitted_attributes` to make your own columns writable. They keep working when Spree changes internally. See the [Customization Overview](/developer/customization/overview) for guidance on choosing the right approach.
 </Info>
 
 In this guide we build `spree_reviews`: customers read product reviews through the Store API, and staff manage them through the Admin API.
@@ -51,8 +51,8 @@ Create the migration in `db/migrate/`:
 class CreateSpreeReviews < ActiveRecord::Migration[8.1]
   def change
     create_table :spree_reviews do |t|
-      t.references :store, null: false, index: true, foreign_key: false
-      t.references :product, null: false, index: true, foreign_key: false
+      t.references :store, null: false, foreign_key: { to_table: :spree_stores, on_delete: :cascade }
+      t.references :product, null: false, foreign_key: { to_table: :spree_products, on_delete: :cascade }
       t.integer :rating, null: false
       t.text :body
       t.boolean :approved, null: false, default: false
@@ -88,7 +88,9 @@ A few Spree conventions are at work here:
 
 - **Reviews belong to a store.** `Spree::SingleStoreResource` fills in the store for new records, and the API only returns the current store's reviews. Commerce data is always per store.
 - **Prefixed IDs.** `has_prefix_id` gives every review an ID like `review_k5nR8xLq` in API responses. Integer database IDs are never exposed.
-- **No foreign key constraints** on business tables, and `class_name` on every association.
+- **Foreign keys say what happens on delete.** Use `on_delete: :cascade` for a row that means nothing without the record it points at, and `on_delete: :nullify` for an optional link. Without `on_delete`, the database refuses to delete a product that has a review, so your extension would block the merchant. The database removes the rows without running callbacks or publishing events.
+- **Some references have no foreign key.** The database cannot check a polymorphic reference. A reference to a customer or an admin user takes `foreign_key: false`, because an application can use its own tables for both.
+- **`class_name` on every association.**
 - **Lifecycle events.** `publishes_lifecycle_events` makes the model emit `review.created`, `review.updated` and `review.deleted`, which subscribers and [webhooks](/developer/core-concepts/webhooks) can react to.
 
 ## Expose it through the API
@@ -230,7 +232,7 @@ en:
           description: Product reviews left by customers
 ```
 
-See [Permissions](/developer/customization/permissions) for audiences and read-only scopes.
+See [Custom Permissions](/developer/customization/permissions#who-may-hold-a-key) for audiences and read-only scopes.
 
 ## Extend core models and behavior
 
@@ -299,23 +301,29 @@ Rails.application.config.after_initialize do
 end
 ```
 
-### Decorators, as a last resort
+### Adding to core models
 
-When none of the above fits — adding an association to a core model, for example — use a [decorator](/developer/customization/decorators):
+To add an association, a method, a validation or a scope to a core model, write a concern and register it as a [model extension](/developer/customization/models#extending-a-spree-model):
 
-```ruby app/models/spree_reviews/product_decorator.rb
+```ruby app/models/spree_reviews/product_reviews.rb
 module SpreeReviews
-  module ProductDecorator
-    def self.prepended(base)
-      base.has_many :reviews, class_name: 'Spree::Review', dependent: :destroy
+  module ProductReviews
+    extend ActiveSupport::Concern
+
+    included do
+      has_many :reviews, class_name: 'Spree::Review', dependent: :destroy
     end
   end
 end
-
-Spree::Product.prepend SpreeReviews::ProductDecorator
 ```
 
-Rails does not load decorators on its own, so the scaffold's engine does it for you: `lib/spree_reviews/engine.rb` loads every `app/**/*_decorator*.rb` file at boot and again on each code reload in development. Name the file with a `_decorator` suffix and there is nothing else to wire up.
+```ruby config/initializers/spree.rb
+Rails.application.config.after_initialize do
+  Spree.model_extensions.add('Spree::Product', 'SpreeReviews::ProductReviews')
+end
+```
+
+Spree refuses a concern that would replace something the model already has, so two extensions can't silently overwrite each other. Changing what an existing method does still needs a [decorator](/developer/customization/decorators); keep that a last resort.
 
 ## Add admin screens
 
@@ -363,17 +371,14 @@ An extension is not a full Rails application, so its tests run against a small g
 bundle exec rake test_app
 ```
 
-Run this again whenever you add a migration. Tests use RSpec and Factory Bot, with Spree's factories and test helpers coming from [`spree_dev_tools`](https://github.com/spree/spree_dev_tools). Add a factory for your model:
+Run this again whenever you add a migration. Tests use RSpec, with test helpers coming from [`spree_dev_tools`](https://github.com/spree/spree_dev_tools). Spree's own products, orders and customers come as fixtures. Load them after the other requires in your spec helper:
 
-```ruby lib/spree_reviews/factories.rb
-FactoryBot.define do
-  factory :review, class: Spree::Review do
-    product
-    rating { 5 }
-    approved { true }
-  end
-end
+```ruby spec/spec_helper.rb
+require 'spree/testing_support/store'
+require 'spree/testing_support/record_fixtures'
 ```
+
+`use_record_fixtures` then makes them available in a spec file, such as `spree_products(:shirt)` or `spree_orders(:placed)`. Add `:catalog` to leave out orders and carts. Create your own records with `create!`, or write a factory for your model if you prefer Factory Bot. Spree's own factories are [deprecated](/developer/upgrades/6.1-to-6.2#sprees-test-factories-are-deprecated).
 
 Then test your endpoints:
 
@@ -384,9 +389,11 @@ RSpec.describe Spree::Api::V3::Admin::ReviewsController, type: :controller do
   render_views
   routes { Spree::Core::Engine.routes }
 
+  use_record_fixtures :catalog
+
   include_context 'API v3 Admin authenticated'
 
-  let!(:review) { create(:review, store: store) }
+  let!(:review) { Spree::Review.create!(store: store, product: spree_products(:shirt), rating: 5) }
 
   before { request.headers.merge!(headers) }
 
@@ -409,9 +416,9 @@ Test the logic you wrote — the approved-only scope, your hook handler, your su
 
 ## Related documentation
 
-- [Customization Quickstart](/developer/customization/quickstart) - Choose the right extension point
+- [Customization Overview](/developer/customization/overview) - Choose the right extension point
 - [Customizing the API](/developer/customization/api) - Controllers, serializers and permitted attributes
 - [Services & Workflows](/developer/customization/workflows) - The full list of workflow hooks
 - [Events](/developer/core-concepts/events) - Subscribe to Spree events
-- [Permissions](/developer/customization/permissions) - Register permission scopes
+- [Custom Permissions](/developer/customization/permissions) - Register permission scopes
 - [Dashboard plugins](/developer/dashboard/plugins/overview) - Admin UI for your extension

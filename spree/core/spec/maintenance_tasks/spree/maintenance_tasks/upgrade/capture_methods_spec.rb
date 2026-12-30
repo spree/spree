@@ -10,7 +10,7 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::CaptureMethods do
   end
 
   it 'converts capture-on-authorization into charging at checkout' do
-    payment_method = create(:payment_method, store: store)
+    payment_method = Spree::PaymentMethod.create!(name: 'Test 1', store: store)
     payment_method.update_columns(auto_capture: true, capture_method: nil)
 
     run = run_task
@@ -22,7 +22,7 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::CaptureMethods do
   # The boolean only recorded "not at checkout"; it could not say whether
   # dispatch or staff was meant to charge, so the store keeps deciding.
   it 'leaves a method that did not capture on authorization inheriting' do
-    payment_method = create(:payment_method, store: store)
+    payment_method = Spree::PaymentMethod.create!(name: 'Test 2', store: store)
     payment_method.update_columns(auto_capture: false, capture_method: nil)
 
     run = run_task
@@ -32,7 +32,7 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::CaptureMethods do
   end
 
   it 'never overwrites a method that already has a capture method' do
-    payment_method = create(:payment_method, store: store)
+    payment_method = Spree::PaymentMethod.create!(name: 'Test 3', store: store)
     payment_method.update_columns(auto_capture: true, capture_method: 'manual')
 
     run_task

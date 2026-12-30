@@ -1,15 +1,17 @@
 require 'spec_helper'
 
 describe 'catalog-aware pricing' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:product) { create(:product, store: store, price: 100) }
+  let(:product) { spree_products(:shirt).tap { |product| product.update!(prices: [{ currency: 'USD', amount: 100 }]) } }
   let(:variant) { product.default_variant }
-  let(:company) { create(:company, store: store) }
-  let(:division) { create(:company, store: store, kind: 'division', parent: company) }
+  let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
+  let(:division) { Spree::Company.create!(name: 'Acme Corp 2', store: store, kind: 'division', parent: company) }
 
   def price_list_with_price(amount)
-    price_list = create(:price_list, store: store, status: 'active')
-    create(:price, variant: variant, currency: 'USD', amount: amount, price_list: price_list)
+    price_list = Spree::PriceList.create!(name: "Price List #{SecureRandom.hex(3)}", store: store, status: 'active')
+    Spree::Price.create!(variant: variant, currency: 'USD', amount: amount, price_list: price_list)
     price_list
   end
 
@@ -20,24 +22,44 @@ describe 'catalog-aware pricing' do
   end
 
   it 'prices from the catalog price list for a member of the audience' do
-    catalog = create(:catalog, store: store, price_list: price_list_with_price(80))
-    create(:catalog_assignment, catalog: catalog, assignable: company)
+    catalog = Spree::Catalog.create!(
+      name: 'Wholesale Catalog 1',
+      active: true,
+      store: store,
+      price_list: price_list_with_price(80)
+    )
+    Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
 
     expect(resolve(company: company).amount).to eq(80)
   end
 
   it 'reaches the parent assignment from a division' do
-    catalog = create(:catalog, store: store, price_list: price_list_with_price(80))
-    create(:catalog_assignment, catalog: catalog, assignable: company)
+    catalog = Spree::Catalog.create!(
+      name: 'Wholesale Catalog 2',
+      active: true,
+      store: store,
+      price_list: price_list_with_price(80)
+    )
+    Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
 
     expect(resolve(company: division).amount).to eq(80)
   end
 
   it 'prefers the nearest node when both assign priced catalogs' do
-    parent_catalog = create(:catalog, store: store, price_list: price_list_with_price(90))
-    own_catalog = create(:catalog, store: store, price_list: price_list_with_price(70))
-    create(:catalog_assignment, catalog: parent_catalog, assignable: company)
-    create(:catalog_assignment, catalog: own_catalog, assignable: division)
+    parent_catalog = Spree::Catalog.create!(
+      name: 'Wholesale Catalog 3',
+      active: true,
+      store: store,
+      price_list: price_list_with_price(90)
+    )
+    own_catalog = Spree::Catalog.create!(
+      name: 'Wholesale Catalog 4',
+      active: true,
+      store: store,
+      price_list: price_list_with_price(70)
+    )
+    Spree::CatalogAssignment.create!(catalog: parent_catalog, assignable: company)
+    Spree::CatalogAssignment.create!(catalog: own_catalog, assignable: division)
 
     expect(resolve(company: division).amount).to eq(70)
     expect(resolve(company: company).amount).to eq(90)
@@ -47,10 +69,20 @@ describe 'catalog-aware pricing' do
   # when the group-wide catalog above it happens to be cheaper. Precedence
   # between nodes is real; precedence within a node is not (see below).
   it 'keeps the nearest node even when the parent catalog is cheaper' do
-    parent_catalog = create(:catalog, store: store, price_list: price_list_with_price(70))
-    own_catalog = create(:catalog, store: store, price_list: price_list_with_price(90))
-    create(:catalog_assignment, catalog: parent_catalog, assignable: company)
-    create(:catalog_assignment, catalog: own_catalog, assignable: division)
+    parent_catalog = Spree::Catalog.create!(
+      name: 'Wholesale Catalog 5',
+      active: true,
+      store: store,
+      price_list: price_list_with_price(70)
+    )
+    own_catalog = Spree::Catalog.create!(
+      name: 'Wholesale Catalog 6',
+      active: true,
+      store: store,
+      price_list: price_list_with_price(90)
+    )
+    Spree::CatalogAssignment.create!(catalog: parent_catalog, assignable: company)
+    Spree::CatalogAssignment.create!(catalog: own_catalog, assignable: division)
 
     expect(resolve(company: division).amount).to eq(90)
   end
@@ -62,16 +94,28 @@ describe 'catalog-aware pricing' do
   # (V-3635).
   context 'when one company carries two catalogs' do
     let!(:shallow) do
-      catalog = create(:catalog, store: store, price_list: price_list_with_price(95), position: 1)
-      create(:catalog_assignment, catalog: catalog, assignable: company)
+      catalog = Spree::Catalog.create!(
+        name: 'Wholesale Catalog 7',
+        active: true,
+        store: store,
+        price_list: price_list_with_price(95),
+        position: 1
+      )
+      Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
       catalog
     end
 
     let!(:deep) do
       price_list = price_list_with_price(85)
-      create(:price, variant: variant, currency: 'USD', amount: 50, min_quantity: 24, price_list: price_list)
-      catalog = create(:catalog, store: store, price_list: price_list, position: 2)
-      create(:catalog_assignment, catalog: catalog, assignable: company)
+      Spree::Price.create!(variant: variant, currency: 'USD', amount: 50, min_quantity: 24, price_list: price_list)
+      catalog = Spree::Catalog.create!(
+        name: 'Wholesale Catalog 8',
+        active: true,
+        store: store,
+        price_list: price_list,
+        position: 2
+      )
+      Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
       catalog
     end
 
@@ -101,17 +145,19 @@ describe 'catalog-aware pricing' do
   end
 
   it 'charges the best price across several customer group catalogs' do
-    customer = create(:customer)
-    dearer_group = create(:customer_group, store: store)
-    cheaper_group = create(:customer_group, store: store)
+    customer = spree_customers(:jane)
+    dearer_group = Spree::CustomerGroup.create!(name: 'Customer Group 1', store: store)
+    cheaper_group = Spree::CustomerGroup.create!(name: 'Customer Group 2', store: store)
     dearer_group.customer_group_users.create!(customer: customer)
     cheaper_group.customer_group_users.create!(customer: customer)
-    create(:catalog_assignment,
-           catalog: create(:catalog, store: store, price_list: price_list_with_price(90), position: 1),
-           assignable: dearer_group)
-    create(:catalog_assignment,
-           catalog: create(:catalog, store: store, price_list: price_list_with_price(75), position: 2),
-           assignable: cheaper_group)
+    Spree::CatalogAssignment.create!(
+      catalog: Spree::Catalog.create!(name: 'Wholesale Catalog 9', active: true, store: store, price_list: price_list_with_price(90), position: 1),
+      assignable: dearer_group
+    )
+    Spree::CatalogAssignment.create!(
+      catalog: Spree::Catalog.create!(name: 'Wholesale Catalog 10', active: true, store: store, price_list: price_list_with_price(75), position: 2),
+      assignable: cheaper_group
+    )
 
     expect(resolve(user: customer).amount).to eq(75)
   end
@@ -119,31 +165,46 @@ describe 'catalog-aware pricing' do
   # A price list attached to a catalog is audience-scoped by the catalog; a
   # rule-less one must not leak to every shopper through the generic matcher.
   it 'hides a catalog price list from buyers outside the audience' do
-    catalog = create(:catalog, store: store, price_list: price_list_with_price(80))
-    create(:catalog_assignment, catalog: catalog, assignable: company)
+    catalog = Spree::Catalog.create!(
+      name: 'Wholesale Catalog 11',
+      active: true,
+      store: store,
+      price_list: price_list_with_price(80)
+    )
+    Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
 
     expect(resolve.amount).to eq(100)
   end
 
   it 'prices through a customer group catalog' do
-    customer = create(:customer)
-    group = create(:customer_group, store: store)
+    customer = spree_customers(:jane)
+    group = Spree::CustomerGroup.create!(name: 'Customer Group 3', store: store)
     group.customer_group_users.create!(customer: customer)
-    catalog = create(:catalog, store: store, price_list: price_list_with_price(85))
-    create(:catalog_assignment, catalog: catalog, assignable: group)
+    catalog = Spree::Catalog.create!(
+      name: 'Wholesale Catalog 12',
+      active: true,
+      store: store,
+      price_list: price_list_with_price(85)
+    )
+    Spree::CatalogAssignment.create!(catalog: catalog, assignable: group)
 
     expect(resolve(user: customer).amount).to eq(85)
   end
 
   it 'falls back to base price when the catalog has no price list' do
-    catalog = create(:catalog, store: store)
-    create(:catalog_assignment, catalog: catalog, assignable: company)
+    catalog = Spree::Catalog.create!(name: 'Wholesale Catalog 13', active: true, store: store)
+    Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
 
     expect(resolve(company: company).amount).to eq(100)
   end
 
   it 'prices through the channel default catalog when nothing narrower applies' do
-    catalog = create(:catalog, store: store, price_list: price_list_with_price(95))
+    catalog = Spree::Catalog.create!(
+      name: 'Wholesale Catalog 14',
+      active: true,
+      store: store,
+      price_list: price_list_with_price(95)
+    )
     channel = store.default_channel
     channel.update!(default_catalog: catalog)
 
@@ -160,8 +221,8 @@ describe 'catalog-aware pricing' do
   # Releasing the list is an explicit detach, never a side effect.
   it 'keeps an inactive catalog price list dormant until explicitly detached' do
     price_list = price_list_with_price(80)
-    catalog = create(:catalog, store: store, price_list: price_list, active: false)
-    create(:catalog_assignment, catalog: catalog, assignable: company)
+    catalog = Spree::Catalog.create!(name: 'Wholesale Catalog 15', store: store, price_list: price_list, active: false)
+    Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
 
     expect(resolve(company: company).amount).to eq(100)
     expect(resolve.amount).to eq(100)
@@ -177,7 +238,7 @@ describe 'catalog-aware pricing' do
   # request.
   it 'sees a detach made through the catalog within the same request' do
     price_list = price_list_with_price(80)
-    catalog = create(:catalog, store: store, price_list: price_list)
+    catalog = Spree::Catalog.create!(name: 'Wholesale Catalog 16', active: true, store: store, price_list: price_list)
 
     Spree::Current.store = store
     expect(resolve.amount).to eq(100)
@@ -191,9 +252,14 @@ describe 'catalog-aware pricing' do
   # that apply to this buyer are request scoped, so later rows must not
   # query catalogs again.
   it 'loads applicable catalogs once across many variant resolutions' do
-    catalog = create(:catalog, store: store, price_list: price_list_with_price(80))
-    create(:catalog_assignment, catalog: catalog, assignable: company)
-    variants = create_list(:variant, 3)
+    catalog = Spree::Catalog.create!(
+      name: 'Wholesale Catalog 17',
+      active: true,
+      store: store,
+      price_list: price_list_with_price(80)
+    )
+    Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
+    variants = [spree_variants(:large_mug), spree_variants(:large_hoodie), spree_variants(:large_jacket)]
 
     catalog_query_count = lambda do |&block|
       queries = 0

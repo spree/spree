@@ -6,6 +6,8 @@ require 'spec_helper'
 # process-global I18n.default_locale, which is shared by every thread in the
 # server process and leaked one request's locale into others.
 RSpec.describe 'content locale request state' do
+  use_record_fixtures
+
   describe 'Spree.use_translations?' do
     it 'is false when the current locale matches the content locale' do
       Spree::Current.content_locale = 'de'
@@ -49,7 +51,7 @@ RSpec.describe 'content locale request state' do
 
   describe 'translated attribute reads' do
     it 'read the base column for the content locale and the translation table otherwise' do
-      product = create(:product, name: 'Base name')
+      product = spree_products(:shirt).tap { |product| product.update!(name: 'Base name') }
       product.translations.create!(locale: 'de', name: 'German translation')
 
       # Default content locale (application default): :de reads the translation.

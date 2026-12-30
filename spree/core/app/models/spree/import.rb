@@ -390,11 +390,11 @@ module Spree
       end
     end
 
-    # @deprecated Read `csv_preview`, or `attachment.open` for the whole file. Removed in 6.3.
+    # @deprecated Read `csv_preview`, or `attachment.open` for the whole file. Removed in 6.4.
     # @return [String]
     def attachment_file_content
       Spree::Deprecation.warn(
-        'Spree::Import#attachment_file_content is deprecated and will be removed in Spree 6.3. ' \
+        'Spree::Import#attachment_file_content is deprecated and will be removed in Spree 6.4. ' \
         'Read #csv_preview, or #attachment.open for the whole file.'
       )
       @attachment_file_content ||= attachment.attached? ? attachment.blob.download&.force_encoding('UTF-8') : nil

@@ -38,8 +38,23 @@ module SpreeStripe
         SpreeStripe::PaymentSources::Affirm.create!(source_params)
       when 'customer_balance', 'us_bank_account'
         SpreeStripe::PaymentSources::BankTransfer.create!(source_params)
+      when 'blik'
+        SpreeStripe::PaymentSources::Blik.create!(source_params)
+      when 'bancontact'
+        SpreeStripe::PaymentSources::Bancontact.create!(source_params)
+      when 'eps'
+        SpreeStripe::PaymentSources::Eps.create!(source_params)
+      when 'twint'
+        SpreeStripe::PaymentSources::Twint.create!(source_params)
+      when 'mb_way'
+        SpreeStripe::PaymentSources::MbWay.create!(source_params)
+      when 'revolut_pay'
+        SpreeStripe::PaymentSources::RevolutPay.create!(source_params)
+      when 'mobilepay'
+        SpreeStripe::PaymentSources::Mobilepay.create!(source_params)
       else
-        Spree::PaymentSource.create!(source_params)
+        # No source class yet: keep Stripe's name for it, so the API still says what was paid with.
+        Spree::PaymentSource.create!(source_params.merge(provider_kind: stripe_payment_method_details.type))
       end
     end
 

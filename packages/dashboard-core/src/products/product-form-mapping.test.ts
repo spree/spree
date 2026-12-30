@@ -202,3 +202,27 @@ describe('productToFormValues market availability', () => {
     expect(values.market_ids).toEqual(['mkt_1'])
   })
 })
+
+describe('variant cost', () => {
+  it('round-trips the cost and its currency', () => {
+    const values = variantToFormValues(
+      { ...variantWith([]), cost_price: '12.5000', cost_currency: 'EUR' } as PanelVariant,
+      0,
+    )
+    expect(values.cost_price).toBe('12.5000')
+    expect(values.cost_currency).toBe('EUR')
+
+    const payload = variantToWirePayload(values, 0)
+    expect(payload.cost_price).toBe('12.5000')
+    expect(payload.cost_currency).toBe('EUR')
+  })
+
+  // A cleared cost is sent as null so it is removed; an unset currency is left
+  // out so the server falls back to the store's default rather than refusing it.
+  it('clears a blank cost and leaves an unset currency to the server', () => {
+    const values = variantToFormValues(variantWith([]), 0)
+    const payload = variantToWirePayload({ ...values, cost_price: '' }, 0)
+    expect(payload.cost_price).toBeNull()
+    expect(payload).not.toHaveProperty('cost_currency')
+  })
+})

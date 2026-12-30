@@ -1,0 +1,102 @@
+---
+title: Inventory webhook events
+sidebarTitle: Inventory
+description: Webhook events and payloads for stock levels, stock movements and stock transfers in Spree.
+---
+
+Events for stock: the quantity held at each location, every movement that changes it, and transfers between locations.
+
+Every event is delivered in the same envelope, with the record in `data`. See [Webhook events](/api-reference/webhooks/overview) for the envelope, renamed events and the rules every payload follows, and [Webhooks](/developer/core-concepts/webhooks) to set up an endpoint.
+
+## Stock Level Events
+
+Events: `stock_level.created`, `stock_level.updated`, `stock_level.deleted`
+
+A stock level is the quantity of one variant at one stock location.
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "sl_6nRt2xLq",
+  "count_on_hand": 25,
+  "backorderable": false,
+  "stock_location_id": "sloc_2wMn7xRt",
+  "variant_id": "variant_k5nR8xLq"
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'stock_level.created' || event.name === 'stock_level.updated' || event.name === 'stock_level.deleted') {
+  const stockLevel = event.data // StockLevel from @spree/sdk
+  console.log(stockLevel.id, stockLevel.count_on_hand, stockLevel.variant_id, stockLevel.backorderable)
+}
+```
+
+</CodeGroup>
+
+## Stock Movement Events
+
+Events: `stock_movement.created`, `stock_movement.updated`, `stock_movement.deleted`
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "sm_7xRt4wPq",
+  "quantity": -1,
+  "kind": "shipped",
+  "reason": null,
+  "stock_level_id": "sl_6nRt2xLq",
+  "created_at": "2025-01-15T10:30:00Z",
+  "updated_at": "2025-01-15T10:30:00Z"
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'stock_movement.created' || event.name === 'stock_movement.updated' || event.name === 'stock_movement.deleted') {
+  const stockMovement = event.data // StockMovement from @spree/sdk
+  console.log(stockMovement.id, stockMovement.quantity, stockMovement.reason, stockMovement.stock_level_id)
+}
+```
+
+</CodeGroup>
+
+## Stock Transfer Events
+
+Events: `stock_transfer.created`, `stock_transfer.updated`, `stock_transfer.deleted`, `stock_transfer.draft`, `stock_transfer.ready_to_ship`, `stock_transfer.shipped`, `stock_transfer.partially_received`, `stock_transfer.received`, `stock_transfer.over_received`, `stock_transfer.canceled`
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "st_8mXz3wPq",
+  "number": "T123456789",
+  "reference": "Warehouse rebalance",
+  "source_location_id": "sloc_2wMn7xRt",
+  "destination_location_id": "sloc_9xPq4wMn",
+  "created_at": "2025-01-15T10:00:00Z",
+  "updated_at": "2025-01-15T10:00:00Z"
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'stock_transfer.draft' || event.name === 'stock_transfer.ready_to_ship' || event.name === 'stock_transfer.shipped') {
+  const stockTransfer = event.data // StockTransfer from @spree/sdk
+  console.log(stockTransfer.id, stockTransfer.number, stockTransfer.reference, stockTransfer.source_location_id)
+}
+```
+
+</CodeGroup>

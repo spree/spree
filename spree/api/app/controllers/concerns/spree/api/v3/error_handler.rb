@@ -22,11 +22,22 @@ module Spree
           invalid_oauth_state: 'invalid_oauth_state',
           current_password_invalid: 'current_password_invalid',
           password_reset_token_invalid: 'password_reset_token_invalid',
+          email_confirmation_token_invalid: 'email_confirmation_token_invalid',
+          email_confirmation_required: 'email_confirmation_required',
           redirect_url_not_allowed: 'redirect_url_not_allowed',
 
           # Resource errors
           record_not_found: 'record_not_found',
           resource_invalid: 'resource_invalid',
+
+          # The store does not let customers register companies
+          company_registration_disabled: 'company_registration_disabled',
+
+          # Company invitation errors: a real token that can no longer be
+          # accepted, by the invitation's status
+          company_invitation_accepted: 'company_invitation_accepted',
+          company_invitation_revoked: 'company_invitation_revoked',
+          company_invitation_expired: 'company_invitation_expired',
 
           # Channel errors
           channel_mismatch: 'channel_mismatch',
@@ -65,6 +76,8 @@ module Spree
           payment_processing_error: 'payment_processing_error',
           payment_returned: 'payment_returned',
           gateway_error: 'gateway_error',
+          agent_payment_test_unsupported: 'agent_payment_test_unsupported',
+          agent_instrument_not_accepted: 'agent_instrument_not_accepted',
 
           # Gift card errors
           gift_card_not_found: 'gift_card_not_found',
@@ -80,6 +93,9 @@ module Spree
           # Export errors
           export_not_ready: 'export_not_ready',
 
+          # Product feed errors
+          feed_not_ready: 'feed_not_ready',
+
           # Email template errors
           email_template_stale: 'email_template_stale',
           email_template_invalid: 'email_template_invalid',
@@ -93,6 +109,7 @@ module Spree
 
           # Idempotency errors
           idempotency_key_reused: 'idempotency_key_reused',
+          idempotency_key_in_progress: 'idempotency_key_in_progress',
 
           # Request errors
           request_too_large: 'request_too_large',
@@ -116,6 +133,7 @@ module Spree
           rescue_from Spree::Storefront::AccessDenied, with: :handle_access_denied
           rescue_from Spree::Storefront::SignInRequired, with: :handle_sign_in_required
           rescue_from Spree::Core::GatewayError, with: :handle_gateway_error
+          rescue_from Spree::AgentPayments::InstrumentNotAccepted, with: :handle_agent_instrument_not_accepted
           # The backstop for every path that prices tax. Cart updates and
           # completion answer for themselves, with a message shaped to what the
           # customer was doing; anything else — adding an item, changing a
@@ -125,10 +143,12 @@ module Spree
           rescue_from ActionController::ParameterMissing, with: :handle_parameter_missing
           rescue_from ActiveRecord::RecordInvalid, with: :handle_record_invalid
           rescue_from Spree::Preferences::InvalidPreferences, with: :handle_invalid_preferences
+          rescue_from Spree::RansackableAttributes::InvalidFilter, with: :handle_invalid_filter
           rescue_from ActiveRecord::RecordNotSaved, with: :handle_record_not_saved
           rescue_from ArgumentError, with: :handle_argument_error
           rescue_from ActionDispatch::Http::Parameters::ParseError, with: :handle_parse_error
           rescue_from ActiveSupport::MessageVerifier::InvalidSignature, with: :handle_invalid_signature
+          rescue_from Spree::RefreshToken::CredentialsChanged, with: :handle_credentials_changed
         end
 
         protected
@@ -145,6 +165,14 @@ module Spree
           }
 
           error_response[:error][:details] = details if details.present?
+
+          # Another request held the cart for the moment: a retry with the
+          # same Idempotency-Key must run again, not read this back.
+          detail_code = details[:code] if details.is_a?(Hash)
+          if respond_to?(:skip_idempotent_response_storage!, true) &&
+             [code, detail_code].any? { |c| Spree::Api::V3::Idempotent::RETRYABLE_ERROR_CODES.include?(c.to_s) }
+            skip_idempotent_response_storage!
+          end
 
           render json: error_response, status: status
         end
@@ -303,8 +331,13 @@ module Spree
           render_error(
             code: ERROR_CODES[:gateway_error],
             message: exception.message,
-            status: :unprocessable_content
+            status: :unprocessable_content,
+            details: ({ code: 'payment_in_progress' } if exception.is_a?(Spree::Core::PaymentInProgressError))
           )
+        end
+
+        def handle_agent_instrument_not_accepted(exception)
+          render_error(code: ERROR_CODES[:agent_instrument_not_accepted], message: exception.message, status: :unprocessable_content)
         end
 
         # Refused and unavailable are different instructions to the customer, so
@@ -356,6 +389,16 @@ module Spree
           )
         end
 
+        # Not reported: a filter that cannot run is the client's mistake.
+        def handle_invalid_filter(exception)
+          render_error(
+            code: ERROR_CODES[:parameter_invalid],
+            message: exception.message,
+            status: :unprocessable_content,
+            details: { "q[#{exception.filter}]" => [exception.message] }
+          )
+        end
+
         # Replacing a has_one on a saved record saves the new one at once, and
         # raises when that one fails its own validations.
         def handle_record_not_saved(exception)
@@ -376,6 +419,11 @@ module Spree
 
         # A `signed_id` that was tampered with, or has expired (they last a
         # day), is a bad parameter rather than a server fault.
+        def handle_credentials_changed(_exception)
+          render_error(code: ERROR_CODES[:authentication_failed], message: 'Your password changed while you were signing in. Sign in again.',
+                       status: :unauthorized)
+        end
+
         def handle_invalid_signature(_exception)
           render_error(
             code: ERROR_CODES[:parameter_invalid],

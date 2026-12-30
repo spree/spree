@@ -109,6 +109,57 @@ describe('onRequestComplete', () => {
     expect(onRequestComplete.mock.calls.map(([event]) => event.status)).toEqual([500, 200])
   })
 
+  it('reports a response once when the request aborts while waiting to retry', async () => {
+    const fetchFn = vi
+      .fn()
+      .mockResolvedValue(
+        jsonResponse({ error: { code: 'x', message: 'x' } }, 500, { 'Retry-After': '30' }),
+      )
+    const onRequestComplete = vi.fn()
+    const request = createRequestFn(
+      {
+        baseUrl: 'https://api.test.com',
+        fetchFn,
+        retryConfig: {
+          maxRetries: 1,
+          retryOnStatus: [500],
+          baseDelay: 0,
+          maxDelay: 30_000,
+          retryOnNetworkError: true,
+        },
+        onRequestComplete,
+      },
+      '/api/v3/admin',
+      { headerName: 'Authorization', headerValue: 'Bearer secret-jwt' },
+    )
+
+    await expect(
+      request('GET', '/products', { signal: AbortSignal.timeout(20) }),
+    ).rejects.toMatchObject({ name: 'TimeoutError' })
+
+    expect(fetchFn).toHaveBeenCalledTimes(1)
+    expect(onRequestComplete.mock.calls.map(([event]) => event.status)).toEqual([500])
+  })
+
+  it('reports the response when the request aborts while its error body arrives', async () => {
+    const controller = new AbortController()
+    const response = new Response('{}', { status: 422 })
+    vi.spyOn(response, 'json').mockImplementation(() => {
+      controller.abort()
+      return Promise.reject(controller.signal.reason)
+    })
+    const onRequestComplete = vi.fn()
+
+    await expect(
+      buildRequest(vi.fn().mockResolvedValue(response), onRequestComplete)('GET', '/products', {
+        signal: controller.signal,
+      }),
+    ).rejects.toMatchObject({ name: 'AbortError' })
+
+    expect(onRequestComplete).toHaveBeenCalledTimes(1)
+    expect(onRequestComplete.mock.calls[0][0]).toMatchObject({ status: 422 })
+  })
+
   it('reports a 204 with no response body', async () => {
     const fetchFn = vi.fn().mockResolvedValue(new Response(null, { status: 204 }))
     const onRequestComplete = vi.fn()
@@ -204,5 +255,45 @@ describe('Retry-After', () => {
 
   it('falls back to the backoff delay when the header cannot be read', async () => {
     expect(await attemptsAfter('soon', [0, 999, 1000])).toEqual([1, 1, 2])
+  })
+})
+
+describe('a request whose idempotency key is still in use', () => {
+  const inProgress = () =>
+    jsonResponse(
+      { error: { code: 'idempotency_key_in_progress', message: 'Still being processed' } },
+      409,
+      { 'Retry-After': '0' },
+    )
+
+  it("retries with the same key and returns the first attempt's answer", async () => {
+    const fetchFn = vi
+      .fn()
+      .mockResolvedValueOnce(inProgress())
+      .mockResolvedValueOnce(jsonResponse({ id: 'cart_1' }, 201))
+
+    const result = await buildRequest(fetchFn, undefined, true)('POST', '/carts', { body: {} })
+
+    expect(result).toEqual({ id: 'cart_1' })
+    expect(fetchFn).toHaveBeenCalledTimes(2)
+    const keys = fetchFn.mock.calls.map(
+      ([, init]) =>
+        (init as RequestInit & { headers: Record<string, string> }).headers['Idempotency-Key'],
+    )
+    expect(keys[0]).toBeTruthy()
+    expect(keys[1]).toBe(keys[0])
+  })
+
+  it('does not retry any other conflict', async () => {
+    const fetchFn = vi
+      .fn()
+      .mockResolvedValue(
+        jsonResponse({ error: { code: 'payout_provider_changed', message: 'Changed' } }, 409),
+      )
+
+    await expect(
+      buildRequest(fetchFn, undefined, true)('POST', '/payouts', { body: {} }),
+    ).rejects.toBeInstanceOf(SpreeError)
+    expect(fetchFn).toHaveBeenCalledTimes(1)
   })
 })

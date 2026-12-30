@@ -74,22 +74,17 @@ export function usePaymentMethodRuleTypes() {
 }
 
 interface UsePaymentMethodsParams {
-  page?: number
-  limit?: number
   enabled?: boolean
   /** Associations to embed, such as `rules`, which the API leaves out unless asked. */
   expand?: string[]
 }
 
-export function usePaymentMethods({
-  page = 1,
-  limit = 100,
-  enabled = true,
-  expand,
-}: UsePaymentMethodsParams = {}) {
+/** Every payment method in the store, across all pages. */
+export function usePaymentMethods({ enabled = true, expand }: UsePaymentMethodsParams = {}) {
   return useQuery({
-    queryKey: useResourceKey('payment-methods', { page, limit, expand }),
-    queryFn: () => adminClient.paymentMethods.list({ page, limit, expand }),
+    queryKey: useResourceKey('payment-methods', { all: true, expand }),
+    queryFn: () =>
+      listEveryPage((page) => adminClient.paymentMethods.list({ page, limit: 100, expand })),
     enabled,
   })
 }

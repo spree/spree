@@ -17,9 +17,9 @@ module Spree
   #   Spree::PaymentResponse.new(false, 'Card declined', { message: 'Insufficient funds' })
   #
   class PaymentResponse
-    # Why a charge failed. Each general kind (the keys) says what to do next,
+    # Why a charge failed. Each category (the keys) says what to do next,
     # and a gateway gives it when it knows no more; each specific kind belongs
-    # to one general kind:
+    # to one category:
     # - +:declined+ the bank refused this attempt; a later one may pass
     # - +:action_required+ the bank wants the buyer present (3-D Secure)
     # - +:incorrect_details+ the buyer gave wrong card details; the card works
@@ -41,9 +41,9 @@ module Spree
       ]
     }.freeze
 
-    GENERAL_FAILURE_KINDS = FAILURE_KIND_GROUPS.keys.freeze
+    FAILURE_CATEGORIES = FAILURE_KIND_GROUPS.keys.freeze
 
-    FAILURE_KINDS = FAILURE_KIND_GROUPS.flat_map { |general, specific| [general, *specific] }.freeze
+    FAILURE_KINDS = FAILURE_KIND_GROUPS.flat_map { |category, specific| [category, *specific] }.freeze
 
     # @param value [Symbol, String, nil] a failure kind as a gateway gave it
     # @return [Symbol] that kind, or +:declined+ for a missing or unknown one,
@@ -53,11 +53,11 @@ module Spree
     end
 
     # @param value [Symbol, String, nil] a failure kind
-    # @return [Symbol] the general kind it belongs to, which says what to do
+    # @return [Symbol] the category it belongs to, which says what to do
     #   next; +:declined+ for a missing or unknown one
-    def self.general_failure_kind(value)
+    def self.failure_category(value)
       kind = normalize_failure_kind(value)
-      FAILURE_KIND_GROUPS.find { |general, specific| general == kind || specific.include?(kind) }.first
+      FAILURE_KIND_GROUPS.find { |category, specific| category == kind || specific.include?(kind) }.first
     end
 
     # @return [HashWithIndifferentAccess] raw gateway params
@@ -83,6 +83,10 @@ module Spree
     #   response_code, so it cannot travel there
     attr_reader :reference
 
+    # @return [String, nil] the provider's own code for why it refused, such as
+    #   Stripe's decline code or Adyen's refusal reason code, kept for staff to look up
+    attr_reader :reason_code
+
     # @param success [Boolean] whether the gateway action succeeded
     # @param message [String]  human-readable result message
     # @param params  [Hash]    raw key/value pairs returned by the gateway
@@ -98,6 +102,7 @@ module Spree
     #   not know, as when the provider never answered: not a refusal
     # @option options [Symbol]  :failure_kind   one of {FAILURE_KINDS}, for a failed response:
     #   the most specific the gateway can name; anything else reads as +:declined+
+    # @option options [String]  :reason_code    the provider's own code for a refusal
     def initialize(success, message, params = {}, options = {})
       @success = success
       @message = message
@@ -109,6 +114,7 @@ module Spree
       @outcome_unknown = options[:outcome_unknown] || false
       # Kept as a string so the response still loads with YAML.safe_load.
       @failure_kind = options[:failure_kind].to_s.presence
+      @reason_code = options[:reason_code].to_s.presence
       @avs_result = options[:avs_result] ? { 'code' => options[:avs_result][:code] } : { 'code' => nil }
       @cvv_result = if options[:cvv_result]
                       { 'code' => options[:cvv_result][:code], 'message' => options[:cvv_result][:message] }

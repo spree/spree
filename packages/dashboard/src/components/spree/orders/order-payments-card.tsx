@@ -1,6 +1,13 @@
 import type { Order, Payment } from '@spree/admin-sdk'
 import { type CurrencyCode, compareMoney, isPositiveMoney } from '@spree/core'
-import { adminClient, currencyParts, Money, toastMutationError } from '@spree/dashboard-core'
+import {
+  adminClient,
+  currencyParts,
+  formatAmount,
+  Money,
+  toastMutationError,
+  useMoneyLocale,
+} from '@spree/dashboard-core'
 import {
   Badge,
   Button,
@@ -64,6 +71,7 @@ import { useOrderMutation } from '../../../hooks/use-order'
 import { useOrderGroup } from '../../../hooks/use-seller-ledger'
 import { PaymentRefundDialog } from './payment-refund-dialog'
 import {
+  failureReason,
   gatewayRefusals,
   isCaptureRetry,
   PaymentSheet,
@@ -76,6 +84,7 @@ export function PaymentsCard({ order }: { order: Order }) {
   const { t } = useTranslation()
   const orderId = order.id
   const confirm = useConfirm()
+  const moneyLocale = useMoneyLocale()
   const [addOpen, setAddOpen] = useState(false)
 
   // An order from a split checkout has no payments of its own: the customer
@@ -193,7 +202,10 @@ export function PaymentsCard({ order }: { order: Order }) {
   async function voidPayment(payment: Payment) {
     if (
       await confirm({
-        message: t('admin.orders.detail.confirm.void_message'),
+        message: t('admin.orders.detail.confirm.void_message', {
+          number: payment.number,
+          amount: formatAmount(payment.amount, order.currency, moneyLocale),
+        }),
         variant: 'destructive',
         confirmLabel: t('admin.pages.orders.detail.actions.void'),
       })
@@ -339,8 +351,15 @@ function PaymentItem({
   const { t } = useTranslation()
   const paidWith = paymentSourceLabel(payment, t)
   const method = payment.payment_method?.name
-  // Only the latest refusal, and only while it is why the payment failed.
-  const refusal = payment.status === 'failed' ? gatewayRefusals(payment).at(-1) : undefined
+  // Only while it is why the payment failed: the reason Spree recorded, else
+  // the gateway's latest words, which the payment sheet shows in full.
+  const refusal =
+    payment.status === 'failed'
+      ? (failureReason(payment, t)?.reason ??
+        gatewayRefusals(payment)
+          .filter((refusal) => refusal.message)
+          .at(-1)?.message)
+      : undefined
 
   return (
     <li data-testid="payment-item">
@@ -373,7 +392,9 @@ function PaymentItem({
           {refusal && (
             <p className="flex items-start gap-1.5 text-danger text-base">
               <CircleAlertIcon className="mt-1 size-3.5 shrink-0" />
-              <span className="line-clamp-2">{refusal}</span>
+              <span data-testid="payment-row-failure" className="line-clamp-2">
+                {refusal}
+              </span>
             </p>
           )}
         </ItemContent>

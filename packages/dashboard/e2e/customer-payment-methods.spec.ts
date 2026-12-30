@@ -18,7 +18,7 @@ function seedCustomer() {
       `
       store = Spree::Store.find_by!(code: 'e2e-nl')
       bogus = store.payment_methods.find_by!(name: '${FIXTURE_BOGUS_GATEWAY}')
-      customer = Spree.customer_class.create!(email: 'e2e-wallet-${stamp}@example.com', password: 'spree123', password_confirmation: 'spree123')
+      customer = store.customers.create!(email: 'e2e-wallet-${stamp}@example.com', password: 'spree123', password_confirmation: 'spree123')
       Spree::CreditCard.create!(customer: customer, payment_method: bogus, imported: true, cc_type: 'visa', last_digits: '4242', month: 12, year: Date.current.year + 2, name: 'Ada Lovelace', default: true, wallet: { 'type' => 'apple_pay' }, gateway_customer_profile_id: 'BGS-E2E-W-${stamp}')
       Spree::CreditCard.create!(customer: customer, payment_method: bogus, imported: true, cc_type: 'master', last_digits: '4444', month: 1, year: Date.current.year - 1, name: 'Ada Lovelace', gateway_customer_profile_id: 'BGS-E2E-X-${stamp}')
       Spree::PaymentSource.create!(customer: customer, payment_method: bogus, gateway_payment_profile_id: 'BGS-E2E-S-${stamp}')

@@ -64,7 +64,17 @@ export function OrderDigitalLinksCard({ order }: { order: Order }) {
             variant="outline"
             size="sm"
             disabled={resendEmail.isPending}
-            onClick={() => resendEmail.mutate(undefined)}
+            onClick={async () => {
+              if (
+                await confirm({
+                  title: t('admin.digital_links.resend_title', { email: order.email }),
+                  message: t('admin.digital_links.resend_message'),
+                  confirmLabel: t('admin.actions.send'),
+                })
+              ) {
+                resendEmail.mutate(undefined)
+              }
+            }}
           >
             <MailIcon className="mr-2 size-4" />
             {t('admin.digital_links.resend_email')}

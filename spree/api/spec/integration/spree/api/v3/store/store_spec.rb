@@ -11,7 +11,8 @@ RSpec.describe 'Store API', type: :request, swagger_doc: 'api-reference/store.ya
       produces 'application/json'
       security [api_key: []]
       description "Returns the current store's name, default SEO metadata, logo, social accounts and customer support " \
-                  'email, so a storefront can render its page metadata and structured data. ' \
+                  'email, so a storefront can render its page metadata and structured data, and whether customers can ' \
+                  'register a company. ' \
                   "Translated fields use the requested locale; one without a translation falls back to the store's default locale."
 
       sdk_example 'store/get'
@@ -24,6 +25,16 @@ RSpec.describe 'Store API', type: :request, swagger_doc: 'api-reference/store.ya
         let(:'x-spree-api-key') { api_key.token }
         let(:'x-spree-locale') { nil }
 
+        # A generated key would change the published example on every run.
+        let(:signing_jwk) do
+          {
+            kty: 'EC', crv: 'P-256', x: 'WKn-ZIGevcwGIyyrzFoZNBdaq9_TsqzGl96oc0CWuis', y: 'y77t-RvAHRKTsSGdIYUfweuOvwrvDD-Q3Hv5J0fSKbE',
+            kid: 'qT5yKRo0isoECLGe0-hJJux4iMROawVfs8LFcQ2Aveo', use: 'sig', alg: 'ES256'
+          }
+        end
+
+        before { allow_any_instance_of(Spree::Store).to receive(:published_signing_jwk).and_return(signing_jwk) }
+
         schema '$ref' => '#/components/schemas/Store'
 
         run_test! do |response|
@@ -31,6 +42,8 @@ RSpec.describe 'Store API', type: :request, swagger_doc: 'api-reference/store.ya
           expect(data['id']).to eq(store.prefixed_id)
           expect(data['name']).to eq(store.name)
           expect(data['customer_support_email']).to eq(store.customer_support_email)
+          expect(data).to include('storefront_url', 'company_registration' => false)
+          expect(data).to include('server_side_key' => false, 'signing_jwk' => signing_jwk.stringify_keys)
         end
       end
 

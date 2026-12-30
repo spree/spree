@@ -1,9 +1,11 @@
+import type { TFunction } from 'i18next'
 import { describe, expect, it } from 'vitest'
 import {
   addressCheck,
   addressDetail,
   cardCheckNextSteps,
   checkNextStep,
+  failureReason,
   gatewayRefusals,
   riskyCardChecks,
   securityCodeCheck,
@@ -194,20 +196,57 @@ describe('riskyCardChecks', () => {
 })
 
 describe('gatewayRefusals', () => {
-  it('reads the messages Spree records, oldest first', () => {
+  it('reads the messages Spree records, oldest first, with the codes the gateway gave', () => {
     const metadata = {
-      gateway_processing_errors: [{ message: 'Card declined' }, { message: 'Insufficient funds' }],
+      gateway_processing_errors: [
+        { message: 'Card declined' },
+        { message: 'Insufficient funds', code: 'insufficient_funds' },
+        { message: 'Refused', code: ' ' },
+        { code: '6' },
+      ],
     }
 
-    expect(gatewayRefusals({ metadata })).toEqual(['Card declined', 'Insufficient funds'])
+    expect(gatewayRefusals({ metadata })).toEqual([
+      { message: 'Card declined' },
+      { message: 'Insufficient funds', code: 'insufficient_funds' },
+      { message: 'Refused' },
+      { code: '6' },
+    ])
   })
 
   it.each([
     ['no metadata key', {}],
     ['a value that is not a list', { gateway_processing_errors: 'declined' }],
-    ['entries without a message', { gateway_processing_errors: [null, 'x', {}, { message: 1 }] }],
-    ['blank messages', { gateway_processing_errors: [{ message: ' ' }] }],
+    [
+      'entries without a message or a code',
+      { gateway_processing_errors: [null, 'x', {}, { message: 1 }] },
+    ],
+    ['blank messages and codes', { gateway_processing_errors: [{ message: ' ', code: ' ' }] }],
   ])('reads nothing from %s', (_case, metadata) => {
     expect(gatewayRefusals({ metadata })).toEqual([])
+  })
+})
+
+describe('failureReason', () => {
+  const t = ((key: string, options: { defaultValue: string }) =>
+    `${key}|${options.defaultValue}`) as unknown as TFunction
+
+  it('names the reason and explains it', () => {
+    expect(failureReason({ failure_kind: 'insufficient_funds' }, t)).toEqual({
+      reason: 'admin.orders.payment_failure_kinds.insufficient_funds|insufficient funds',
+      description: 'admin.orders.payment_failure_descriptions.insufficient_funds|',
+    })
+  })
+
+  it('leaves the explanation out when there is none', () => {
+    const labelOnly = ((key: string, options: { defaultValue: string }) =>
+      key.includes('descriptions') ? options.defaultValue : key) as unknown as TFunction
+    expect(failureReason({ failure_kind: 'declined' }, labelOnly)).toEqual({
+      reason: 'admin.orders.payment_failure_kinds.declined',
+    })
+  })
+
+  it('reads nothing when no reason was recorded', () => {
+    expect(failureReason({ failure_kind: null }, t)).toBeNull()
   })
 })

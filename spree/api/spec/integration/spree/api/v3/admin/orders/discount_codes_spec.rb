@@ -3,13 +3,27 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Order Discount Codes API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:order) { create(:order_with_line_items, store: store, line_items_price: 50) }
+  let!(:order) do
+    spree_orders(:draft).tap do |order|
+      order.update!(number: 'R123456789', email: 'jane@example.com')
+      order.line_items.first.update!(price: 50)
+      order.recalculate_totals!
+    end
+  end
   let!(:promotion) do
-    create(:promotion_with_item_total_rule, :with_line_item_adjustment,
-           code: 'save5', kind: :coupon_code, store: store,
-           item_total_threshold_amount: 30, adjustment_rate: 5)
+    Spree::Promotion.create!(store: store, name: 'Save $5', code: 'save5', kind: :coupon_code, starts_at: 1.hour.ago).tap do |promotion|
+      Spree::Promotion::Rules::ItemTotal.create!(
+        promotion: promotion, preferred_operator_min: 'gte', preferred_operator_max: 'lte',
+        preferred_amount_min: 30, preferred_amount_max: 130
+      )
+      Spree::Promotion::Actions::CreateItemAdjustments.create!(
+        promotion: promotion, calculator: Spree::Calculator::FlatRate.new(preferred_amount: 5)
+      )
+    end
   end
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let(:'x-spree-api-key') { secret_api_key.plaintext_token }

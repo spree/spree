@@ -37,7 +37,7 @@
       "created_by": "by {{actor}}",
       "created_from_ip": "from IP {{ip}}",
       "delete_confirm": {
-        "message": "This permanently removes the key. Prefer revoke if you might restore access later.",
+        "message": "This permanently removes {{name}}. Prefer revoke if you might restore access later.",
         "title": "Delete key?"
       },
       "dropdown": {
@@ -59,7 +59,7 @@
         "secret_title": "Secret key"
       },
       "revoke_confirm": {
-        "message": "Any integration using this key will stop working immediately.",
+        "message": "Any integration using {{name}} will stop working immediately.",
         "title": "Revoke key?"
       },
       "scope_picker": {
@@ -116,6 +116,40 @@
       "text": "Invoices need your company's details first.",
       "link": "Add them in Business entities"
     },
+    "carts": {
+      "search_placeholder": "Search by email",
+      "empty": "No carts",
+      "started": "Started",
+      "last_activity": "Last activity",
+      "items": "Items",
+      "total": "Total",
+      "contact": "Contact",
+      "contactable": {
+        "true": "With email",
+        "false": "Without email"
+      },
+      "statuses": {
+        "active": "Active",
+        "abandoned": "Abandoned"
+      },
+      "no_email": "No email",
+      "detail": {
+        "not_found_title": "Cart not found",
+        "not_found_description": "This cart has become an order, or it no longer exists.",
+        "load_failed": "Failed to load cart",
+        "guest_title": "Guest cart",
+        "started_prefix": "Started",
+        "last_activity_prefix": "Last activity",
+        "marketing_yes": "Agreed at checkout",
+        "marketing_no": "Not agreed at checkout",
+        "items": "Items",
+        "empty": "This cart is empty.",
+        "taxes_empty": "Taxes are worked out at checkout, once the shopper gives an address.",
+        "marketing": "Marketing emails at checkout",
+        "discounts_empty": "No discounts on this cart.",
+        "fees_empty": "No fees on this cart."
+      }
+    },
     "catalogs": {
       "actions": {
         "activate": "Activate",
@@ -155,7 +189,7 @@
       "create_label": "Create catalog",
       "deactivate_confirm": {
         "title": "Deactivate this catalog?",
-        "message": "{{name}} stops applying. Its audience goes back to the shop prices, and everything the catalog holds is kept."
+        "message": "{{name}} stops applying immediately, not when you save. Its audience goes back to the shop prices, and everything the catalog holds is kept. Unsaved edits on this page stay unsaved."
       },
       "delete_confirm": {
         "message": "This deletes {{name}}, its assignments, and its price list with the prices in it. The products stay in your store. This cannot be undone.",
@@ -397,7 +431,7 @@
           "removed": "Exclusion removed"
         },
         "remove": "Remove exclusion",
-        "remove_confirm_message": "Let \"{{name}}\" back in? It rejoins the collection if the rules match it.",
+        "remove_confirm_message": "Let \"{{name}}\" back in? This applies now, not when you save: it rejoins the collection if the rules match it.",
         "remove_confirm_title": "Remove exclusion",
         "remove_row": "Remove exclusion of {{name}}",
         "title": "Excluded products"
@@ -544,6 +578,8 @@
       }
     },
     "companies": {
+      "approve_before_confirmation": "You can still approve it.",
+      "awaiting_email_confirmation": "This company can’t see prices or order yet, because the customer who registered it hasn’t confirmed their email address.",
       "add_cta": "Add company",
       "add_sheet_title": "New company",
       "autocomplete": {
@@ -573,7 +609,8 @@
       "messages": {
         "created": "Company created",
         "deleted": "Company deleted",
-        "updated": "Company updated"
+        "updated": "Company updated",
+        "status_updated": "Company status updated"
       },
       "search_placeholder": "Search companies",
       "sub_units": {
@@ -582,6 +619,32 @@
         "add_title": "New sub-unit of {{name}}",
         "empty": "No sub-units yet",
         "title": "Sub-units"
+      },
+      "status": {
+        "pending": "Pending",
+        "active": "Active",
+        "suspended": "Suspended",
+        "denied": "Denied",
+        "closed": "Closed"
+      },
+      "actions": {
+        "approve": "Approve",
+        "reactivate": "Reactivate",
+        "deny": "Deny",
+        "suspend": "Suspend",
+        "close": "Close"
+      },
+      "deny_confirm": {
+        "title": "Deny company?",
+        "message": "{{name}} gets no company prices and can't order. You can approve it later."
+      },
+      "suspend_confirm": {
+        "title": "Suspend company?",
+        "message": "{{name}} and its sub-units stop seeing company prices and can't order. Placed orders stay as they are, and you can reactivate it later."
+      },
+      "close_confirm": {
+        "title": "Close company?",
+        "message": "{{name}} and its sub-units can no longer order. Its record and orders stay, and you can reactivate it later."
       }
     },
     "company_addresses": {
@@ -618,22 +681,38 @@
     "company_memberships": {
       "add_cta": "Add member",
       "add_title": "Add a member",
-      "dialog_description": "Members can buy for this node and everything below it. An email without an account becomes an invitation.",
+      "dialog_description": "Members can buy for this node and everything below it. An email that belongs to no account, or that its account hasn’t confirmed, becomes an invitation. Picking a customer adds them right away.",
       "empty": "No members yet",
       "messages": {
         "added": "Member added",
-        "removed": "Member removed"
+        "removed": "Member removed",
+        "role_changed": "Role changed"
       },
       "remove_action": "Remove member",
       "remove_confirm": {
         "message": "{{email}} will no longer buy for this company. Their customer account is not affected.",
         "title": "Remove this member?"
       },
-      "roles_enterprise_help": "Members you add here can buy for this company and manage its directory. Roles, approval workflows and spending limits come with Spree Enterprise.",
-      "roles_enterprise_title": "Roles and approvals are an Enterprise feature",
       "title": "Members",
       "columns": {
-        "member": "Member"
+        "member": "Member",
+        "role": "Role"
+      },
+      "change_role_action": "Change role",
+      "change_role_description": "Choose what {{email}} can do for this company on the storefront.",
+      "change_role_title": "Change role",
+      "last_manager_confirm": {
+        "message": "{{email}} is the only member of this company who can manage its members on the storefront. Afterwards only staff, or an Admin of a company above, can.",
+        "title": "Remove the last member manager?"
+      },
+      "last_manager_warning": "This member is the only one who can manage this company's members on the storefront. After this change only staff, or an Admin of a company above, can.",
+      "no_manager_notice": "No member of this company can manage its members on the storefront. Give someone the Admin role, unless an Admin of a company above already looks after it."
+    },
+    "company_roles": {
+      "load_failed": "The roles could not be loaded.",
+      "names": {
+        "admin": "Admin",
+        "buyer": "Buyer"
       }
     },
     "components": {
@@ -752,7 +831,7 @@
       },
       "detail": {
         "address": {
-          "delete_confirm_message": "Delete this address?"
+          "delete_confirm_message": "Delete the address \"{{address}}\"?"
         },
         "customer_since": "Customer since",
         "delete_confirm_message": "This removes the account entirely and is refused once the customer has completed an order. To answer an erasure request from someone who has bought something, use Erase personal data instead.",
@@ -782,7 +861,7 @@
         },
         "store_credit": {
           "add_description": "Issue store credit to this customer's account.",
-          "delete_confirm_message": "Delete this store credit?",
+          "delete_confirm_message": "Delete the store credit of {{amount}}?",
           "edit_description": "Adjust the amount or memo. Used balance cannot be edited.",
           "empty": "No store credits issued",
           "table": {
@@ -858,7 +937,7 @@
       "privacy": {
         "already_anonymized": "Personal data was erased {{date}}",
         "anonymize": "Erase personal data",
-        "anonymize_confirm_message": "Their name, email, phone and addresses will be replaced everywhere, and they will be signed out. Orders and payment records are kept, with the personal details removed. This cannot be undone.",
+        "anonymize_confirm_message": "The name, email, phone and addresses of {{name}} will be replaced everywhere, and they will be signed out. Orders and payment records are kept, with the personal details removed. This cannot be undone.",
         "anonymize_confirm_title": "Erase this customer's personal data?",
         "consent_updated": "Marketing consent last changed {{date}}",
         "description": "Answer a data protection request. The customer's orders and balances are kept; their personal details are removed everywhere the shop holds them.",
@@ -887,6 +966,54 @@
           "remove_description": "Pick tags to remove from these customers.",
           "remove_title": "Remove tags"
         }
+      }
+    },
+    "data_feeds": {
+      "description": "Your catalog as files that shopping services such as Google Merchant Center and ChatGPT read.",
+      "details_title": "Details",
+      "edit_title": "Edit product feed",
+      "enable": "Enable",
+      "files": {
+        "copy_address_aria": "Copy address for {{market}}, {{language}}",
+        "empty": "No files yet",
+        "empty_generating": "Generating files. This can take a few minutes.",
+        "empty_inactive": "This feed is turned off, so it has no files.",
+        "empty_no_market": "Choose a market for this feed to get its file.",
+        "generated_at": "Last generated",
+        "items": "Items",
+        "market": "Market and language",
+        "title": "Files"
+      },
+      "inactive": "Inactive",
+      "load_failed": "Couldn't load this product feed",
+      "manage": "View files",
+      "messages": {
+        "regenerate_failed": "Couldn't regenerate the feed",
+        "regenerating": "Generating new files",
+        "updated": "Product feed updated",
+        "enabled": "Product feed enabled"
+      },
+      "not_enabled": "Not enabled",
+      "regenerate": "Regenerate now",
+      "state_help": {
+        "generation_failed": "The last run failed. If there is an earlier file, it is still available at this address.",
+        "storefront_url_missing": "Links in the file need your storefront URL. Enter it in the storefront settings, then regenerate the feed."
+      },
+      "states": {
+        "generating": "Generating",
+        "generation_failed": "Failed",
+        "pending": "Not generated yet",
+        "ready": "Ready",
+        "storefront_url_missing": "No storefront URL"
+      },
+      "storefront_url_notice": {
+        "link": "Storefront settings",
+        "text": "This feed has no addresses until you enter your storefront URL."
+      },
+      "title": "Product feeds",
+      "turn_off_confirm": {
+        "title": "Turn off {{name}}?",
+        "confirm": "Turn off"
       }
     },
     "delivery_methods": {
@@ -1089,7 +1216,9 @@
         "expired": "Expired",
         "used_up": "No downloads left"
       },
-      "title": "Downloads"
+      "title": "Downloads",
+      "resend_message": "The customer gets an email with links to their digital downloads.",
+      "resend_title": "Resend download links to {{email}}?"
     },
     "enterprise": {
       "available_in": "Available in Spree Enterprise",
@@ -1174,7 +1303,7 @@
         "company_onboarding": {
           "benefits": {
             "agreement": {
-              "description": "Approving a company gives it its catalog and prices. You can suspend an account later and restore it.",
+              "description": "Approving a company gives it its catalog and prices in one step.",
               "title": "Approve with terms"
             },
             "checklist": {
@@ -1186,7 +1315,7 @@
               "title": "Ask for more information"
             }
           },
-          "intro": "When a business signs up on your storefront, Spree Enterprise holds its account for review. The business can browse your catalog with prices hidden while your team checks its details, asks for anything missing and approves it.",
+          "intro": "You can approve or deny each business that signs up on your storefront. Spree Enterprise adds the checks before that decision: the business completes your checklist while your team reviews its details and asks for anything missing.",
           "nav": "Onboarding",
           "steps": {
             "approve": {
@@ -1206,7 +1335,7 @@
               "title": "Check"
             }
           },
-          "subtitle": "Review business sign-ups before they can buy.",
+          "subtitle": "Check business sign-ups against your own requirements.",
           "title": "Company onboarding"
         },
         "lots": {
@@ -1463,6 +1592,10 @@
           "label": "Code",
           "placeholder": "Auto-derived from name"
         },
+        "create_publishable_api_key": {
+          "help": "A key bound to this channel, for a storefront or app that sells only here. Find it under API keys.",
+          "label": "Create a publishable API key"
+        },
         "default": {
           "help": "Exactly one channel per store is the default. Used as the fallback when no channel is selected and as the auto-publish target for new products.",
           "label": "Default channel"
@@ -1505,6 +1638,7 @@
           "inherit": "Inherit from store",
           "label": "Storefront access",
           "options": {
+            "company_required": "Company members only — prices and checkout only for members of an active company",
             "login_required": "Login required — visitors must sign in to browse",
             "prices_hidden": "Prices hidden — visitors must sign in to see prices",
             "public": "Public — anyone can browse and see prices"
@@ -1599,6 +1733,10 @@
           "label": "Or invite by email",
           "help": "Someone who is not a customer yet gets an emailed invitation.",
           "placeholder": "buyer@example.com"
+        },
+        "role_id": {
+          "help": "Admins manage the company and its members, and see all its orders. Buyers buy for it.",
+          "label": "Role"
         }
       },
       "country": {
@@ -1684,6 +1822,7 @@
           "label": "Visible on storefront"
         },
         "storefront_writable": {
+          "help_company": "Asked when a customer registers a company, and in the company's profile. Requires the field to be visible on the storefront.",
           "help_customer": "Asked at registration and in the customer's account. Requires the field to be visible on the storefront.",
           "help_order": "Asked at checkout, and kept with the order. Requires the field to be visible on the storefront.",
           "label": "Customers fill this in",
@@ -1754,6 +1893,18 @@
       },
       "customer_id": {
         "label": "Customer"
+      },
+      "data_feed": {
+        "active": {
+          "help": "Turning a feed off deletes its files."
+        },
+        "market_id": {
+          "help": "The feed lists this market's products and prices. If you change it, register the new address with the shopping service.",
+          "label": "Market"
+        },
+        "slug": {
+          "help": "The last part of each file's address. If you change it, register the new addresses with the shopping service."
+        }
       },
       "delivery_method": {
         "admin_name": {
@@ -1895,6 +2046,12 @@
         "name": {
           "placeholder": "e.g. Europe"
         },
+        "return_window_days": {
+          "help": "How many days after ordering customers can ask for a return or an exchange. Leave blank for no limit.",
+          "label": "Return window",
+          "placeholder": "No limit",
+          "suffix": "days"
+        },
         "supported_locales": {
           "help": "Additional languages shoppers can switch to. The default locale is always included.",
           "label": "Supported locales"
@@ -1906,6 +2063,12 @@
         "tax_provider": {
           "help": "Which engine calculates tax for orders in this market.",
           "label": "Tax engine"
+        },
+        "withdrawal_period_days": {
+          "help": "How many days after delivery customers can withdraw from the purchase. EU law requires at least 14. Leave blank if they have no such right in this market.",
+          "label": "Withdrawal period",
+          "placeholder": "None",
+          "suffix": "days"
         }
       },
       "match_policy": {
@@ -2467,7 +2630,7 @@
           "label": "Store name"
         },
         "new_order_notifications_email": {
-          "help": "Recipient of \"new order placed\" notifications. Leave blank to disable.",
+          "help": "Recipient of \"new order placed\" notifications, and of notices that a new company waits for your approval. Leave blank to disable.",
           "label": "New order notifications",
           "placeholder": "ops@yourstore.com"
         },
@@ -2519,6 +2682,7 @@
           "help": "Store-wide default for what anonymous visitors can see. Channels can override this. When prices are hidden, guests must sign in to check out.",
           "label": "Storefront access",
           "options": {
+            "company_required": "Company members only — prices and checkout only for members of an active company",
             "login_required": "Login required — visitors must sign in to browse",
             "prices_hidden": "Prices hidden — visitors must sign in to see prices",
             "public": "Public — anyone can browse and see prices"
@@ -2681,6 +2845,27 @@
         "instagram": {
           "label": "Instagram",
           "placeholder": "@yourstore"
+        },
+        "seller_option_additions": {
+          "label": "Sellers may add",
+          "help": "A value a seller adds appears in storefront filters once a product using it is on sale. A type a seller adds stays out of the filters until you turn them on in Products → Options.",
+          "levels": {
+            "none": "Nothing: sellers use the marketplace's options",
+            "values": "Values to existing option types",
+            "types_and_values": "Option types and values"
+          }
+        },
+        "company_registration": {
+          "label": "Company registration",
+          "help": "Lets signed-in customers register a company on your storefront. You can still add companies yourself, and companies can still invite people. A company they register can order only once they confirm their email address, so your storefront needs an email confirmation page and customer emails have to be on."
+        },
+        "auto_approve_companies": {
+          "label": "Approve new companies automatically",
+          "help": "When on, a company a customer registers on your storefront is active right away. When off, it waits for you to approve it."
+        },
+        "require_customer_email_confirmation": {
+          "label": "Require customers to confirm their email",
+          "help": "When on, new customers can sign in with a password only after they confirm their email address. Spree emails them the link. Existing accounts aren’t affected. Your storefront needs an email confirmation page, and customer emails have to be on."
         }
       },
       "store_credit": {
@@ -2805,8 +2990,7 @@
           "label": "Available for pre-order"
         },
         "sku": {
-          "label": "SKU",
-          "placeholder": "PRODUCT-RED-S"
+          "label": "SKU"
         },
         "weight": {
           "label": "Weight"
@@ -3059,7 +3243,7 @@
         "cancel_run": "Cancel run"
       },
       "cancel_confirm": {
-        "message": "The task stops at its next checkpoint. Work already done stays done — cancelling does not undo it.",
+        "message": "{{name}} stops at its next checkpoint. Work already done stays done — cancelling does not undo it.",
         "title": "Cancel this run?"
       },
       "description": "Run the data steps of a Spree upgrade and follow their progress. Every run is recorded.",
@@ -3258,7 +3442,8 @@
       "loyalty": "Loyalty",
       "store_credits": "Store Credits",
       "commission_rates": "Commission rates",
-      "invoices": "Invoices"
+      "invoices": "Invoices",
+      "carts": "Carts"
     },
     "option_types": {
       "columns": {
@@ -3279,7 +3464,12 @@
         "search_placeholder": "Search by name…"
       },
       "value_count_one": "{{count}} value",
-      "value_count_other": "{{count}} values"
+      "value_count_other": "{{count}} values",
+      "seller_additions": {
+        "label": "Seller additions",
+        "true": "Has additions from sellers",
+        "false": "No additions from sellers"
+      }
     },
     "order_routing_rules": {
       "messages": {
@@ -3289,6 +3479,7 @@
     },
     "orders": {
       "columns": {
+        "agent": "Shopping agent",
         "customer": "Customer",
         "date": "Date",
         "fulfillment": "Fulfillment",
@@ -3398,17 +3589,19 @@
           "cancel_message": "Are you sure you want to cancel this order?",
           "cancel_shipment_confirm": "Cancel fulfillment",
           "cancel_shipment_dismiss": "Keep fulfillment",
-          "cancel_shipment_message": "Cancel this fulfillment?",
+          "cancel_shipment_message": "Cancel fulfillment {{number}}?",
           "capture_message": "Capture this payment?",
           "complete_message": "Complete this draft order now?",
           "delete_message": "Delete draft order {{number}}? This cannot be undone.",
           "delete_title": "Delete draft order?",
-          "remove_gift_card_message": "Remove this gift card from the order?",
+          "remove_gift_card_message": "Remove gift card {{code}} from the order?",
           "remove_item_message": "Remove this item from the order?",
           "remove_store_credit_message": "Remove store credit from the order?",
           "retry_capture_message": "Capture this payment again? Its previous capture was refused.",
           "ship_message": "Ship this fulfillment?",
-          "void_message": "Void this payment?"
+          "void_message": "Void payment {{number}} of {{amount}}?",
+          "resend_confirmation_message": "The customer gets the order confirmation email again.",
+          "resend_confirmation_title": "Resend the order confirmation to {{email}}?"
         },
         "discount_section": {
           "apply_dialog_description": "Enter a code or pick one of the coupon promotions.",
@@ -3417,7 +3610,7 @@
           "label": "Discount code",
           "pending_hint": "applies once the order qualifies",
           "promotions_label": "Coupon promotions",
-          "remove_confirm_message": "Remove the discount code from this order?"
+          "remove_confirm_message": "Remove the discount code {{code}} from this order?"
         },
         "dropdown": {
           "cancel_shipment": "Cancel Shipment",
@@ -3458,7 +3651,7 @@
           "carrier_status_pre_transit": "Label created",
           "carrier_status_return_to_sender": "Returning to sender",
           "carrier_status_unknown": "Status unknown",
-          "confirm_delete_delivery": "Remove this tracking number? This takes effect immediately.",
+          "confirm_delete_delivery": "Remove tracking number {{number}}? This takes effect immediately.",
           "confirm_delete_label": "Delete this label? The file is removed from the order. This takes effect immediately.",
           "confirm_refund_label": "Ask the carrier to refund this label? Postage is credited back to your carrier account.",
           "confirm_split": "Move these units into a new fulfillment? This takes effect immediately.",
@@ -3525,7 +3718,9 @@
           "upload_label_cost": "Postage cost",
           "upload_label_description": "Record a label you bought elsewhere, so the parcel has its file, its tracking number and what it cost.",
           "upload_label_file": "Label file",
-          "upload_label_title": "Upload label"
+          "upload_label_title": "Upload label",
+          "confirm_refund_label_tracking": "Ask the carrier to refund label {{tracking}}? Postage is credited back to your carrier account.",
+          "confirm_delete_label_tracking": "Delete label {{tracking}}? The file is removed from the order. This takes effect immediately."
         },
         "gift_card_section": {
           "applied_suffix": "applied",
@@ -3573,7 +3768,11 @@
         "timeline": {
           "change_requested": "A change is waiting to be applied",
           "apply_change": "Apply change",
-          "discard_change": "Discard"
+          "discard_change": "Discard",
+          "discard_confirm": {
+            "title": "Discard this change?",
+            "message": "The change requested on order {{number}} is dropped and never applied. This cannot be undone."
+          }
         },
         "payment_form": {
           "amount_help": "Leave blank to default to the outstanding balance.",
@@ -3725,6 +3924,9 @@
           "refused_by": "Refused by {{gateway}}",
           "retry_capture_amount": "Retry capture {{amount}}",
           "refused": "Refused by the payment provider",
+          "refusal_message_from": "Message from {{gateway}}",
+          "refusal_message": "Message from the payment provider",
+          "refusal_code": "Code",
           "copy_transaction_id": "Copy transaction ID",
           "created": "Created",
           "wallet": "Wallet"
@@ -3732,7 +3934,7 @@
         "customer_edit": {
           "title": "Edit customer",
           "customer_help": "Clear the customer to make this a guest order.",
-          "confirm_detach": "This order will no longer appear in the customer's order history or account. Remove the customer?",
+          "confirm_detach": "Remove {{name}} from this order? It will no longer appear in their order history or account.",
           "detach": "Remove customer",
           "confirm_change": "This order will move to the new customer.",
           "confirm_change_to_guest": "This order will become a guest order and leave the customer's order history.",
@@ -3767,6 +3969,14 @@
           "submitting": "Refunding…",
           "created": "Refund issued",
           "failed": "The refund could not be issued."
+        },
+        "agent": {
+          "title": "Shopping agent",
+          "verified": "Verified",
+          "unverified": "Not verified",
+          "verified_help": "The agent signed the call that started this cart, and the signature checked out.",
+          "unverified_help": "The agent's call that started this cart was not signed, or its signature could not be verified, so its name is what it says about itself.",
+          "handed_off": "The buyer took this cart over from the agent's checkout link."
         }
       },
       "edit": {
@@ -3870,6 +4080,70 @@
         "failed": "Failed",
         "void": "Void"
       },
+      "payment_failure_kinds": {
+        "declined": "Declined",
+        "insufficient_funds": "Insufficient funds",
+        "call_issuer": "Customer must contact their bank",
+        "transaction_limit_exceeded": "Card limit reached",
+        "action_required": "Needs customer authentication",
+        "authentication_required": "Authentication required",
+        "authentication_failed": "Authentication failed",
+        "incorrect_details": "Incorrect card details",
+        "incorrect_cvc": "Wrong security code",
+        "incorrect_postal_code": "Wrong postal code",
+        "incorrect_address": "Wrong billing address",
+        "incorrect_pin": "Wrong PIN",
+        "source_invalid": "Payment method can't be used",
+        "expired_card": "Expired card",
+        "incorrect_number": "Invalid card number",
+        "lost_or_stolen": "Lost or stolen card",
+        "source_unsupported": "Payment method not supported",
+        "authorization_revoked": "Customer revoked authorization",
+        "fraud_suspected": "Suspected fraud",
+        "card_testing": "Card testing",
+        "risk_rule": "Blocked by a risk rule",
+        "processing_error": "Processing error",
+        "issuer_unavailable": "Card issuer unavailable",
+        "provider_error": "Payment provider error",
+        "payment_method_misconfigured": "Payment method set up incorrectly",
+        "provider_account_error": "Payment provider account problem",
+        "test_mode_live_card": "Real card in test mode",
+        "amount_too_large": "Amount too large",
+        "amount_too_small": "Amount too small",
+        "currency_unsupported": "Currency not supported"
+      },
+      "payment_failure_descriptions": {
+        "declined": "The payment was declined, and the payment provider gave no reason that Spree recognizes. Any message from the provider below may say more. The customer can ask their bank, or pay another way.",
+        "insufficient_funds": "The card didn't have enough money or available credit for this amount. The customer can pay with another card, or try again later.",
+        "call_issuer": "The bank declined the payment and asks the cardholder to contact it. Only the customer can clear this with their bank, or they can pay another way.",
+        "transaction_limit_exceeded": "The payment went over a spending limit on the card. The customer can ask their bank to raise it, or pay another way.",
+        "action_required": "The bank needed the customer to confirm the payment, for example with 3D Secure, and it wasn't confirmed. The customer can pay again and complete the confirmation.",
+        "authentication_required": "The bank requires the customer to confirm this payment, for example with 3D Secure, but the customer wasn't there to do it. The customer needs to pay again themselves.",
+        "authentication_failed": "The customer didn't complete their bank's confirmation step, for example 3D Secure, or the bank rejected it. They can try again, or pay with another card.",
+        "incorrect_details": "Some card details the customer entered didn't match what their bank holds. The customer can check them and try again.",
+        "incorrect_cvc": "The security code didn't match the card. The customer can check the three or four digits on the card and try again.",
+        "incorrect_postal_code": "The postal code didn't match the card's billing address at the bank. The customer can check it and try again.",
+        "incorrect_address": "The billing address didn't match the one the bank holds for the card. The customer can check it and try again.",
+        "incorrect_pin": "The PIN entered for the card was wrong. The customer can try again with the right PIN.",
+        "source_invalid": "This payment method can't be charged, for example because the account behind it is closed. The customer needs to pay another way.",
+        "expired_card": "The card has expired. The customer needs to pay with a current card.",
+        "incorrect_number": "The card number isn't valid. The customer can check it and try again.",
+        "lost_or_stolen": "The bank has reported the card as lost or stolen. Check the order before taking another payment for it.",
+        "source_unsupported": "This payment method doesn't accept this kind of payment, for example its card brand or card type. The customer needs to pay another way.",
+        "authorization_revoked": "The customer, or their bank for them, withdrew permission to charge this payment method. The customer needs to pay again to give it back.",
+        "fraud_suspected": "The payment provider or the bank blocked the payment as likely fraud. Check the order before asking the customer to pay again.",
+        "card_testing": "The payment looked like card testing, where someone tries many card numbers to find ones that work. Check the order and the customer before accepting another payment.",
+        "risk_rule": "One of the payment provider's risk rules blocked the payment. If the customer is genuine, check the rule in the provider's dashboard.",
+        "processing_error": "Something went wrong while the payment was processed, not with the card itself. Trying again usually works.",
+        "issuer_unavailable": "The customer's bank couldn't be reached to approve the payment. Trying again in a few minutes usually works.",
+        "provider_error": "The payment provider had an error of its own. Trying again usually works; if it keeps happening, check the provider's status page.",
+        "payment_method_misconfigured": "The payment method isn't set up correctly, for example its keys or settings. Check it in Settings before customers pay with it again.",
+        "provider_account_error": "Your account at the payment provider has a problem, for example it isn't activated or is restricted. Check it in the provider's dashboard.",
+        "test_mode_live_card": "The payment method is in test mode and the customer used a real card. Switch the payment method to live mode to take real payments.",
+        "amount_too_large": "The amount is more than the payment provider or this payment method takes in one payment. The customer needs to pay another way.",
+        "amount_too_small": "The amount is less than the payment provider takes in one payment.",
+        "currency_unsupported": "This payment method doesn't take the order's currency. The customer needs to pay another way."
+      },
       "statuses": {
         "canceled": "Canceled",
         "draft": "Draft",
@@ -3902,7 +4176,7 @@
           "active_toggle": "Rule active",
           "add_cta": "Add rule",
           "delete_confirm": {
-            "message": "{{name}} will be removed from this channel's routing order.",
+            "message": "{{name}} is removed from this channel's routing order immediately, not when you save. Other unsaved changes to the channel stay unsaved.",
             "title": "Delete routing rule?"
           },
           "edit_preferences": "Edit rule settings",
@@ -4150,7 +4424,8 @@
             "confirm": {
               "cancel_confirm": "Cancel claim",
               "cancel_dismiss": "Keep claim",
-              "deny": "Deny this claim? The customer will not receive a refund or replacement."
+              "deny": "Deny claim {{number}}? The customer will not receive a refund or replacement.",
+              "cancel": "Cancel claim {{number}}? Nothing will be restocked and no money will move."
             },
             "create_title": "New claim",
             "empty": "No claims for this order.",
@@ -4180,7 +4455,8 @@
             "confirm": {
               "cancel_confirm": "Cancel exchange",
               "cancel_dismiss": "Keep exchange",
-              "balance_due": "The replacement costs more than what came back. Shipping it adds the difference to the order as a balance due, for you to collect. Nothing is charged automatically."
+              "balance_due": "The replacement costs more than what came back. Shipping it adds the difference to the order as a balance due, for you to collect. Nothing is charged automatically.",
+              "cancel": "Cancel exchange {{number}}? Nothing will be restocked and no money will move."
             },
             "create_title": "New exchange",
             "empty": "No exchanges for this order.",
@@ -4199,7 +4475,7 @@
             "buy_label": "Buy return label",
             "buy_label_confirm": "Buy a prepaid return label? Your carrier account is charged as soon as the label is issued.",
             "confirm": {
-              "cancel": "Cancel this return? Nothing will be restocked and no money will move.",
+              "cancel": "Cancel return {{number}}? Nothing will be restocked and no money will move.",
               "cancel_confirm": "Cancel return",
               "cancel_dismiss": "Keep return"
             },
@@ -4366,7 +4642,9 @@
             "values": "Values"
           },
           "values_empty": "No values yet.",
-          "values_section": "Values"
+          "values_section": "Values",
+          "added_by_seller": "Added by {{seller}}",
+          "added_by_a_seller": "Added by a seller"
         },
         "price_lists": {
           "activate": "Activate",
@@ -4494,7 +4772,7 @@
           "title": "Price Lists",
           "unschedule": "Unschedule",
           "unschedule_confirm": {
-            "message": "\"{{name}}\" will no longer activate on its scheduled date. You can re-schedule or activate it manually later.",
+            "message": "\"{{name}}\" is unscheduled immediately, not when you save, and will no longer activate on its scheduled date. Unsaved edits on this page stay unsaved. You can re-schedule or activate it manually later.",
             "title": "Unschedule price list?"
           }
         },
@@ -4560,7 +4838,7 @@
           "create_batch_cta": "Create {{count}} gift cards",
           "create_label": "Create gift card",
           "delete_confirm": {
-            "message": "This will void the gift card and prevent it from being redeemed.",
+            "message": "This voids gift card {{code}} so it can no longer be redeemed.",
             "title": "Delete gift card?"
           },
           "edit_sheet_title": "Gift card",
@@ -4802,6 +5080,7 @@
             "collection": "Collection",
             "company": "Company",
             "company_invitation": "Company invitation",
+            "company_membership": "Company membership",
             "custom": "Custom",
             "customer": "Customer",
             "data_request": "Data request",
@@ -4895,7 +5174,6 @@
           "save_secret_title": "Save your signing secret",
           "search_placeholder": "Search by URL…",
           "status": {
-            "disabled": "Auto-disabled",
             "disabled_reason": "Disabled: {{reason}}",
             "inactive": "Inactive"
           },
@@ -4907,7 +5185,11 @@
             "recent_deliveries": "Last 7 days",
             "url": "URL"
           },
-          "title": "Webhooks"
+          "title": "Webhooks",
+          "disable_confirm": {
+            "title": "Disable webhook endpoint?",
+            "message": "{{name}} stops receiving deliveries immediately, until you re-enable it."
+          }
         },
         "package_types": {
           "add_sheet_title": "Add package type"
@@ -4919,6 +5201,8 @@
           "payouts_description": "How and when this marketplace pays its sellers. A seller can carry their own schedule and minimum instead.",
           "admission_title": "Seller admission",
           "admission_description": "Turning either of these on removes a human decision. Fine for an invite-only marketplace where you already know every seller; risky for one anyone can join.",
+          "seller_options_title": "Seller options",
+          "seller_options_description": "Whether sellers may add to the option types and values that every product in the marketplace shares. Only approved sellers add, and they never change or remove an option.",
           "seller_files_title": "Seller files",
           "seller_files_description": "Whether sellers may attach downloadable files to their products, which kinds, and whether changing a file on an approved product needs another look.",
           "communication_title": "Communication",
@@ -4996,6 +5280,10 @@
           "availability_notice": {
             "title": "Offer each method where it fits",
             "description": "Limit a payment method to some markets, channels, customer groups or companies, or to a range of order totals, under Availability when you configure it. For example, run a separate Stripe account for each market, or offer pay on invoice to wholesale buyers only."
+          },
+          "overlap_warning": {
+            "title": "{{first}} and {{second}} can be offered in the same market",
+            "description": "Customers there may see two {{provider}} options at checkout. Under Availability, give each a Market condition with markets the other doesn't have."
           }
         },
         "storefront": {
@@ -5010,6 +5298,52 @@
             "connect": "Connect",
             "change": "Change",
             "help": "Where customers shop. Spree links to it from emails and the dashboard, and allows it to call the Store API."
+          },
+          "sync": {
+            "title": "Storefront sync",
+            "description": "Your storefront keeps pages in a cache so they load fast. Storefront sync clears that cache whenever you change products, collections, categories, sellers or store details, so shoppers see your changes right away.",
+            "status": {
+              "off": "Off",
+              "needs_update": "Needs an update",
+              "paused": "Paused",
+              "checking": "Checking…",
+              "unknown": "Not checked yet",
+              "working": "Working",
+              "key_missing": "Not working",
+              "key_mismatch": "Not working",
+              "unsupported": "Not supported",
+              "unreachable": "Not working"
+            },
+            "help": {
+              "off": "Turn it on so your changes show right away. Until then, they show when the cache expires.",
+              "needs_update": "Your storefront address or the changes it listens for have changed. Update storefront sync to keep clearing the cache.",
+              "paused": "Storefront sync is paused, so your changes show only when the cache expires.",
+              "unknown": "Check that your storefront answers.",
+              "key_missing": "Your storefront doesn't have its sync key yet. Add the key to your storefront's environment variables as SPREE_WEBHOOK_SECRET, redeploy, then check again.",
+              "key_mismatch": "Your storefront has a different sync key. Set SPREE_WEBHOOK_SECRET in its environment variables to the current key, redeploy, then check again.",
+              "unsupported": "Your storefront doesn't support storefront sync. The Spree Next.js storefront does.",
+              "unreachable": "Spree couldn't reach your storefront. Check that it's online, then check again."
+            },
+            "key": {
+              "label": "Sync key",
+              "help": "Shown only once. Copy it now, add it to your storefront's environment variables as SPREE_WEBHOOK_SECRET and redeploy."
+            },
+            "actions": {
+              "turn_on": "Turn on",
+              "update": "Update",
+              "resume": "Resume",
+              "check": "Check again",
+              "new_key": "Get a new key"
+            },
+            "errors": {
+              "turn_on_failed": "Couldn't turn on storefront sync.",
+              "check_failed": "Couldn't check storefront sync.",
+              "new_key_failed": "Couldn't create a new sync key."
+            },
+            "new_key_confirm": {
+              "title": "Get a new sync key?",
+              "message": "The current key stops working. Spree shows a new one once: set it as SPREE_WEBHOOK_SECRET in your storefront and redeploy."
+            }
           }
         }
       },
@@ -5085,6 +5419,8 @@
           "title": "Authorize application",
           "subtitle": "Review what this application is asking for before you allow it.",
           "intro": "{{client}} wants access to this store on your behalf. It will be able to do only what you allow below, and never more than your own permissions allow.",
+          "client_host": "Application address",
+          "resource_host": "Store address",
           "permissions_heading": "Permissions",
           "revoke_hint": "You can revoke this at any time under Settings → Connected apps.",
           "approve": "Allow access",
@@ -5092,6 +5428,10 @@
           "invalid_request": "This authorization request is not valid. Start again from the application that sent you here.",
           "decision_failed": "The decision could not be recorded. Try again.",
           "withheld": "Not offered, because your own role does not include: {{permissions}}"
+        },
+        "connect": {
+          "title": "Choose a store",
+          "subtitle": "This connection gives access only to the store you choose."
         }
       }
     },
@@ -5159,6 +5499,7 @@
         "purchasing": "Suppliers and purchase orders",
         "refunds": "Issue and view refunds",
         "seller_profile": "A seller's own details, address and policies",
+        "seller_team": "Who is on a seller's team, and inviting or removing them",
         "sellers": "Seller accounts, onboarding and approval",
         "settings": "Store, payment, delivery, tax and channel configuration",
         "staff": "Team members, invitations, roles and their permissions",
@@ -5212,6 +5553,7 @@
         "purchasing": "Purchasing",
         "refunds": "Refunds",
         "seller_profile": "Seller profile",
+        "seller_team": "Seller team",
         "sellers": "Sellers",
         "settings": "Settings",
         "staff": "Staff & roles",
@@ -5259,11 +5601,14 @@
     "preferences": {
       "additional_item": "Additional Item Cost",
       "amount": "Amount",
+      "restricted_key": "Restricted key",
       "api_key": "API key",
       "api_key_description": "Found in your EasyPost dashboard. A test key and a live key behave differently — the key itself decides the mode.",
       "merchant_account": "Merchant account",
       "test_mode": "Test mode",
       "live_url_prefix": "Live URL prefix",
+      "held_methods_auto_captured": "Adyen captures Klarna, Riverty and Affirm automatically",
+      "held_methods_auto_captured_description": "Turn on only if your Adyen merchant account captures these methods automatically. When payments are taken at checkout, Spree then records them as paid when the customer pays, instead of asking Adyen to take the money.",
       "base_amount": "Base Amount",
       "base_percent": "Base Percent",
       "company_orders_only": "Only for company orders",
@@ -5400,7 +5745,7 @@
         "price": "Price",
         "sku": "SKU"
       },
-      "delete_confirm": "Are you sure you want to delete this product?",
+      "delete_confirm": "Delete the product \"{{name}}\"?",
       "delete_label": "Delete product",
       "inventory": {
         "backorder_aria": "Allow backorder at {{location}}",
@@ -5443,7 +5788,7 @@
         "create_description": "Define an option that variants can use (e.g. size, color).",
         "create_label": "Create option type",
         "delete_confirm": {
-          "message": "This will also delete all of its values. Variants using these values will lose them.",
+          "message": "This deletes {{name}} and all of its values. Variants using these values will lose them.",
           "title": "Delete option type?"
         },
         "edit_description": "Edit the option type and its values.",
@@ -5754,6 +6099,24 @@
             }
           },
           "search_placeholder": "Search products by name…"
+        },
+        "tag": {
+          "label": "Product tags",
+          "match_policy": {
+            "all": {
+              "description": "Order must contain a product with each tag.",
+              "label": "All of these tags"
+            },
+            "any": {
+              "description": "Order must contain a product with at least one of them.",
+              "label": "Any of these tags"
+            },
+            "none": {
+              "description": "Products with these tags are never discounted. Other eligible products can still be.",
+              "label": "None of these tags"
+            }
+          },
+          "placeholder": "Search or add tags…"
         }
       },
       "rules_card": {
@@ -6160,6 +6523,7 @@
         "markets": "Countries you sell to and their currencies",
         "payment_methods": "Payment providers, manual methods and when payments are taken",
         "policies": "Terms, privacy, returns and shipping documents",
+        "product_feeds": "Your catalog as files for shopping services",
         "product_types": "Templates that pre-fill new products",
         "reasons": "Reasons offered for returns, refunds and claims",
         "roles": "Permission sets you assign to staff",
@@ -6202,6 +6566,7 @@
         "markets": "Markets",
         "payment_methods": "Payments",
         "policies": "Policies",
+        "product_feeds": "Product feeds",
         "product_types": "Product types",
         "profile": "Profile",
         "reasons": "Returns & reasons",
@@ -6588,7 +6953,8 @@
       "returns": "Goods coming back, from request to refund.",
       "exchanges": "Purchases swapped for a different size, colour or product.",
       "claims": "Deliveries that went wrong — damaged, missing or wrong items — and how each was resolved.",
-      "invoices": "Every invoice, receipt and credit note in the store, across orders and seller payouts."
+      "invoices": "Every invoice, receipt and credit note in the store, across orders and seller payouts.",
+      "carts": "Carts shoppers started but have not checked out yet, and whether each one is still active or abandoned."
     },
     "tax_categories": {
       "add_cta": "Add tax category",
@@ -7049,7 +7415,7 @@
       },
       "cancel_confirm": {
         "title": "Cancel this purchase order?",
-        "message": "What is still outstanding is called off. Units already received stay on the shelf."
+        "message": "What is still outstanding on {{number}} is called off. Units already received stay on the shelf."
       },
       "edit_title": "Edit order {{number}}",
       "close_confirm": {
@@ -7306,9 +7672,11 @@
         "return_mailer_refunded_email": "Return refunded",
         "digital_asset_mailer_files_ready_email": "Downloads ready",
         "customer_mailer_password_reset_email": "Password reset",
+        "customer_mailer_email_confirmation_email": "Confirm email address",
         "customer_mailer_data_export_email": "Personal data export ready",
         "customer_mailer_data_request_confirmation_email": "Data request confirmation",
         "newsletter_mailer_email_confirmation": "Newsletter confirmation",
+        "company_mailer_approved_email": "Company approved",
         "company_mailer_invitation_email": "Company invitation",
         "spree_base_mailer": "Email layout",
         "shared_line_item": "Item",
@@ -7412,9 +7780,9 @@
         "reset_url": "The link to choose a new password.",
         "download_url": "The link to download the export.",
         "expires_at": "When the link stops working.",
-        "confirmation_url": "The link that confirms the subscription or data request.",
+        "confirmation_url": "The link that confirms the subscription, data request or email address.",
         "kind": "Whether the data request asks for a copy (access) or for erasure (erasure).",
-        "company": "The company the customer is invited to.",
+        "company": "The company the email is about.",
         "accept_url": "The link that accepts the invitation.",
         "store": "Your store: name, links, logo and branding.",
         "locale": "The language the email is sent in.",

@@ -57,7 +57,7 @@ module Spree
           # Resolved through the caller's ability, like every other customer
           # lookup in the Admin API, so a customer they may not see 404s.
           def customer
-            @customer ||= Spree.customer_class.accessible_by(current_ability, :show).find_by_prefix_id!(params[:customer_id])
+            @customer ||= current_store.customers.accessible_by(current_ability, :show).find_by_prefix_id!(params[:customer_id])
           end
         end
       end

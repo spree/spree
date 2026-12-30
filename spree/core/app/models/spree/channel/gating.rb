@@ -1,17 +1,19 @@
 module Spree
   class Channel
-    # Storefront access gating for a channel. Decides what an anonymous
-    # (not-logged-in) visitor may see and whether an order may be placed
-    # without an account. Both controls fall back to the owning Store when the
+    # Storefront access gating for a channel. Decides what a visitor may
+    # see and whether an order may be placed without an account. Both controls fall back to the owning Store when the
     # channel preference is unset, mirroring +OrderRouting::HasStrategyPreference+.
     module Gating
       extend ActiveSupport::Concern
 
-      # Posture controlling catalog/price visibility for anonymous visitors:
-      # - +public+         products + prices visible to anyone
-      # - +prices_hidden+  products browsable, prices null for guests
-      # - +login_required+ catalog reads rejected for guests
-      STOREFRONT_ACCESS = %w[public prices_hidden login_required].freeze
+      # Posture controlling catalog/price visibility:
+      # - +public+           products + prices visible to anyone
+      # - +prices_hidden+    products browsable, prices null for guests
+      # - +login_required+   catalog reads rejected for guests
+      # - +company_required+ products browsable by anyone, prices and
+      #   checkout only for buyers with standing over a policy-active company
+      #   (docs/plans/6.2-b2b-company-self-registration.md)
+      STOREFRONT_ACCESS = %w[public prices_hidden login_required company_required].freeze
 
       included do
         # Empty -> falls back to the Store-level preference. Both are `nullable`
@@ -49,6 +51,12 @@ module Spree
       # @return [Boolean] true when guests must authenticate before browsing.
       def storefront_login_required?
         resolved_storefront_access == 'login_required'
+      end
+
+      # @return [Boolean] true when prices and checkout require standing over
+      #   a policy-active company on this channel.
+      def storefront_company_required?
+        resolved_storefront_access == 'company_required'
       end
 
       private

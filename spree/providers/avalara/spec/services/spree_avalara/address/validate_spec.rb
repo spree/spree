@@ -3,9 +3,28 @@ require 'spec_helper'
 RSpec.describe SpreeAvalara::Address::Validate do
   subject(:service) { described_class.new }
 
-  let!(:integration) { create(:avalara_integration, :active, store: @default_store) }
+  let!(:integration) do
+    SpreeAvalara::Integration.create!(
+      store: @default_store,
+      preferred_account_number: '2000000000',
+      preferred_license_key: 'test_license_key',
+      preferred_company_code: 'DEFAULT'
+    ).tap { |integration| integration.update_column(:active, true) }
+  end
   let(:client) { instance_double(SpreeAvalara::Client) }
-  let(:address) { build(:address, city: 'Seattle', state_code: 'WA', country_code: 'US', zipcode: '98109') }
+  let(:address) do
+    Spree::Address.new(
+      first_name: 'John',
+      last_name: 'Doe',
+      address1: '1 Lovely Street',
+      company: 'Company',
+      phone: '555-555-0199',
+      city: 'Seattle',
+      state_code: 'WA',
+      country_code: 'US',
+      zipcode: '98109'
+    )
+  end
 
   before do
     allow(SpreeAvalara::Integration).to receive(:active_for).with(@default_store).and_return(integration)
@@ -76,7 +95,15 @@ RSpec.describe SpreeAvalara::Address::Validate do
   # be had about anywhere else.
   it 'has no opinion outside the countries Avalara covers' do
     allow(client).to receive(:resolve_address).and_return({})
-    german = build(:address, country_code: 'DE')
+    german = Spree::Address.new(
+      first_name: 'John',
+      last_name: 'Doe',
+      address1: '1 Lovely Street',
+      phone: '555-555-0199',
+      city: 'Berlin',
+      country_code: 'DE',
+      zipcode: '10115'
+    )
 
     expect(service.call(address: german, store: @default_store)).to be_success
     expect(client).not_to have_received(:resolve_address)

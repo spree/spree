@@ -25,7 +25,9 @@ module Spree
     # lives under another record, such as an order's items.
     PARENT_ID_DESCRIPTION = 'For a resource reached through another record (describe_resource names ' \
                             'it as parent or listed_under, e.g. an order for its items and claims, a ' \
-                            'category for its products): that record\'s id as shown in search results'.freeze
+                            'category for its products): that record\'s id as shown in search results, or ' \
+                            'what the merchant calls it — an order\'s number, a product\'s slug, a ' \
+                            'customer\'s email'.freeze
 
     # Declarations live in class attributes rather than plain class-level
     # instance variables so a subclass inherits them. Subclassing a tool to
@@ -72,8 +74,7 @@ module Spree
         declared_permission
       end
 
-      # Which surface this tool belongs to: `:admin` for the back office,
-      # `:store` for the storefront.
+      # Which surface this tool belongs to: `:admin`, the back office.
       #
       # Declared on the tool rather than inferred from the registry it was
       # pushed into, so filing one in the wrong place is refused at
@@ -81,9 +82,17 @@ module Spree
       # of their own — they are gated per resource, and a blank permission
       # reads as "anyone may see this".
       #
+      # Tools for shoppers' agents are written in TypeScript, with the
+      # @spree/mcp package, so no other surface is taken.
+      #
       # @param value [Symbol, nil]
       # @return [Symbol]
       def audience(value = nil)
+        if value && value.to_sym != :admin
+          raise ArgumentError, "#{name || 'A tool'} declares audience #{value.inspect}, but a Ruby agent tool can only " \
+                               'be :admin. Tools for shoppers\' agents belong to the @spree/mcp package.'
+        end
+
         self.declared_audience = value.to_sym if value
         declared_audience
       end
@@ -206,6 +215,16 @@ module Spree
       raise NotImplementedError, 'Agent tools must implement #call'
     end
 
+    # Whether an answer that carries no `:error` still reports something the
+    # agent must correct, such as a protocol's own error object. The agent
+    # reads it as a normal result, and the call is recorded as refused.
+    #
+    # @param _result [Hash]
+    # @return [Boolean]
+    def refused?(_result)
+      false
+    end
+
     # One line saying what approving this call would do. It is the entire
     # approval card — the merchant decides on this sentence and nothing else,
     # so every mutating tool should override it with something that reads
@@ -286,6 +305,28 @@ module Spree
       end
 
       { error: sentences.join(' '), parent: parent }
+    end
+
+    # `value` as a prefixed id when it names a record of one of `keys` the
+    # way a merchant would — an order's number, a product's slug, a
+    # customer's email — else unchanged, for the endpoint to answer.
+    #
+    # A value that names records under two of the keys is left as it is
+    # rather than guessed at. A prefixed id comes back as it is too, once
+    # the lookup has found that it is one.
+    #
+    # @param keys [String, Array<String>, nil] the resources `value` may name
+    # @param value [String, nil]
+    # @return [String, nil]
+    def resolve_reference(keys, value)
+      return value if value.blank?
+
+      matches = Array(keys).filter_map do |key|
+        entry = Spree::AgentTools::ResourceMap.find(key)
+        Spree::AgentTools::RecordReference.resolve(entry, value, context) if entry
+      end.uniq
+
+      matches.one? ? matches.first : value
     end
 
     # Refuses unless this admin may take `action` on `record`.

@@ -64,9 +64,9 @@ The [Next.js storefront](https://github.com/spree/storefront) is one such surfac
 
 <img alt="Spree Commerce - Cross-border eCommerce" src="docs/images/readme/cross-border-multi-region.webp" width="600" >
 
-### [Multi-tenant SaaS](https://spreecommerce.org/docs/developer/multi-tenant/quickstart) <sup>Enterprise</sup>
+### [Multi-tenant SaaS](https://spreecommerce.org/docs/developer/how-to/build-a-multi-tenant-saas-platform) <sup>Enterprise</sup>
 
-Run a SaaS platform where each tenant gets its own isolated store — catalog, orders, customers, payment methods and branding — with staff able to manage several tenants. Requires the [Enterprise Edition](https://spreecommerce.org/pricing).
+Launch a commerce SaaS on one deployment: merchants sign up, create a store ready to trade in about a second through the Platform API, and run it in complete isolation — catalog, orders, customers, payment methods and branding — with staff able to work across several stores. Requires [Spree Enterprise](https://spreecommerce.org/enterprise/).
 
 ## Getting Started
 
@@ -86,6 +86,12 @@ This sets up the Spree backend, the React Admin Dashboard, and optionally the [N
 
 You need Node.js 24+, Git and Docker running. The backend runs as a Docker image, and you can configure it entirely with [environment variables](https://spreecommerce.org/docs/developer/deployment/environment_variables). Learn more in the [installation docs](https://spreecommerce.org/docs/developer/getting-started/quickstart).
 
+### Headless and language-agnostic
+
+Spree runs as one Docker container: the REST APIs, the admin dashboard, the seller panel and background jobs. It needs only a database, with PostgreSQL recommended. You configure it with environment variables, migrations run on startup, and you upgrade by pulling a new image.
+
+Everything else talks to Spree over its APIs, so you build in the language you already use. Use the TypeScript SDKs, call the REST APIs from any stack, extend the admin dashboard with React, and pick any frontend, or none. See [what skills you need](https://spreecommerce.org/docs/developer/deployment/quickstart#what-skills-you-need).
+
 ### Agentic Development
 
 Spree comes with [agent skills](https://github.com/spree/agent-skills), which teach Claude Code, Codex, Cursor, Copilot and 60+ other tools Spree's conventions, customization patterns and upgrade flows. It also connects Claude Code, Cursor and VS Code to the [documentation MCP server](https://spreecommerce.org/docs/developer/agentic/mcp), so your agent can search the latest docs. This is automatically set up for you when you run `npx create-spree-app` and can be added to existing projects with `spree add ai`. See the [Agentic Development docs](https://spreecommerce.org/docs/developer/agentic/overview) for more details.
@@ -104,7 +110,7 @@ Everything below ships in this repository under the BSD 3-Clause license.
 * **[Payments](https://spreecommerce.org/docs/developer/core-concepts/payments)** — provider-agnostic payment sessions that finish reliably even when a tab closes. Ships with [Stripe](https://spreecommerce.org/docs/integrations/payments/stripe), [Adyen](https://spreecommerce.org/docs/integrations/payments/adyen) and [PayPal](https://spreecommerce.org/docs/integrations/payments/paypal). Add your own with the [Payment Provider SDK](https://spreecommerce.org/docs/developer/how-to/custom-payment-method).
 * **[Promotions & Gift Cards](https://spreecommerce.org/docs/developer/core-concepts/promotions)** — a rules-based [promotions engine](https://spreecommerce.org/docs/developer/core-concepts/promotions) for percentage and fixed discounts, free shipping, BOGO offers and coupon codes, plus native [store credits and gift cards](https://spreecommerce.org/docs/developer/core-concepts/store-credits-gift-cards).
 * **[Fulfillment](https://spreecommerce.org/docs/developer/core-concepts/fulfillments)** — shipping, digital delivery and in-store pickup, [delivery profiles and zones](https://spreecommerce.org/docs/developer/core-concepts/delivery-setup), multi-location [inventory](https://spreecommerce.org/docs/developer/core-concepts/inventory), and [returns, exchanges and claims](https://spreecommerce.org/docs/developer/core-concepts/returns-exchanges-claims).
-* **[Taxes & Compliance](https://spreecommerce.org/docs/developer/core-concepts/taxes)** — inclusive or added-on tax, automatic calculation via Avalara and Stripe Tax, cross-border [customs fees & duties](https://spreecommerce.org/docs/developer/core-concepts/fees), and [data privacy](https://spreecommerce.org/docs/developer/core-concepts/data-privacy) tooling for GDPR subject requests and EU Omnibus price history.
+* **[Taxes & Compliance](https://spreecommerce.org/docs/developer/core-concepts/taxes)** — inclusive or added-on tax, automatic calculation via [Avalara AvaTax](https://spreecommerce.org/docs/integrations/tax/avalara) and [Stripe Tax](https://spreecommerce.org/docs/integrations/tax/stripe-tax), cross-border [customs fees & duties](https://spreecommerce.org/docs/developer/core-concepts/fees), and [data privacy](https://spreecommerce.org/docs/developer/core-concepts/data-privacy) tooling for GDPR subject requests and EU Omnibus price history.
 * **Products & Catalog** — [custom fields](https://spreecommerce.org/docs/developer/core-concepts/custom-fields) on any record, [CSV imports and exports](https://spreecommerce.org/docs/developer/core-concepts/imports-exports), digital products, product tags, a shared [media library](https://spreecommerce.org/docs/developer/core-concepts/media) and bulk operations.
 * **[Provider Contracts](https://spreecommerce.org/docs/developer/providers/overview)** — plug your existing stack in rather than replacing it: [ERP](https://spreecommerce.org/docs/developer/providers/erp), [PIM](https://spreecommerce.org/docs/developer/providers/pim), [WMS and carriers](https://spreecommerce.org/docs/developer/providers/fulfillment), [DAM](https://spreecommerce.org/docs/developer/providers/dam), [SSO](https://spreecommerce.org/docs/developer/providers/sso) and [payouts](https://spreecommerce.org/docs/developer/providers/payouts).
 * **[Security & Identity](https://spreecommerce.org/docs/developer/providers/sso)** — [OpenID Connect](https://spreecommerce.org/docs/developer/providers/sso) single sign-on for staff and customers, [custom auth adapters](https://spreecommerce.org/docs/developer/how-to/custom-api-authentication) for any JWT issuer, [role-based permissions](https://spreecommerce.org/docs/developer/customization/permissions) scoped per store, and a [PCI-compliant](https://spreecommerce.org/docs/developer/security/pci_compliance) payment architecture where card data never touches your server.
@@ -114,7 +120,7 @@ Everything below ships in this repository under the BSD 3-Clause license.
 
 ## Deployment
 
-The Spree backend can be deployed anywhere — cloud, on-prem or VPS. We provide official Docker images (`ghcr.io/spree/spree`), so you can use AWS, Azure, GCP, Render, Railway, Fly.io, Heroku, or any other Docker-compatible host. The Next.js storefront can be deployed to Vercel, Netlify, or any Node.js host. See the [Deployment Documentation](https://spreecommerce.org/docs/developer/deployment) for more details.
+The Spree backend can be deployed anywhere — cloud, on-prem or VPS. We provide official Docker images (`ghcr.io/spree/spree`) with the admin dashboard and seller panel built in, so you can use AWS, Azure, GCP, Render, Railway, Fly.io, Heroku, or any other Docker-compatible host. The storefront is optional and deploys on its own: the Next.js storefront runs on Vercel, Netlify, or any Node.js host. See the [Deployment Documentation](https://spreecommerce.org/docs/developer/deployment) for more details.
 
 ## Community & Contributing
 
@@ -128,7 +134,7 @@ Spree is an open-source project, and we love contributions in any form — pull 
 
 Spree is built and maintained by a funded team behind the open-source project. Beyond the open-source core, we offer a paid [Enterprise Edition](https://spreecommerce.org/enterprise/) for organizations that need additional modules and SLA-backed support.
 
-Enterprise adds **B2B approval workflows** with role-based approval chains and ERP connectors, **marketplace automations** such as Shopify and WooCommerce seller sync and advanced reporting, **[multi-tenant SaaS](https://spreecommerce.org/docs/developer/multi-tenant/quickstart)** — running many isolated tenant stores from one deployment, with a super-admin, tenant provisioning and white-label billing — **audit logging and encryption at-rest**, and **SLA support** with a dedicated success manager, LTS releases and 24/7 monitoring.
+Enterprise adds **B2B approval workflows** with role-based approval chains and ERP connectors, **marketplace automations** such as Shopify and WooCommerce seller sync and advanced reporting, **[multi-tenant SaaS](https://spreecommerce.org/docs/developer/how-to/build-a-multi-tenant-saas-platform)** — many isolated merchant stores on one deployment, with self-service store creation through the Platform API — **audit logging and encryption at-rest**, and **SLA support** with a dedicated success manager, LTS releases and 24/7 monitoring.
 
 Everything else — the APIs, the SDKs, the dashboard, marketplace, B2B and cross-border — is in this repository. Enterprise Edition builds on the same BSD 3-Clause core, so your team keeps full ownership of the code, the data, and the infrastructure. Zero platform fees. Zero transaction fees.
 

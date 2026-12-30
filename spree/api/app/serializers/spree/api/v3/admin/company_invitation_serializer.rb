@@ -9,6 +9,7 @@ module Spree
           attributes accepted_at: :iso8601, revoked_at: :iso8601,
                      created_at: :iso8601, updated_at: :iso8601
 
+          one :role, resource: proc { Spree.api.admin_company_role_serializer }
           one :company, resource: proc { Spree.api.admin_company_serializer }, if: proc { expand?('company') }
 
           # Only the Store API's token lookup sends these.

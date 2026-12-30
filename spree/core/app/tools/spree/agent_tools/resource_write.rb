@@ -65,9 +65,9 @@ module Spree
       # that generates it, not worked around here.
       #
       # @return [Array(Hash, nil), Array(nil, Hash)]
-      def body_for(entry, attributes)
+      def body_for(entry, attributes, action = nil)
         body = (attributes || {}).to_h.deep_transform_keys(&:to_s)
-        accepted = entry.writable_attribute_names
+        accepted = entry.writable_attribute_names(action)
         return [body, nil] if accepted.blank?
 
         unknown = body.keys - accepted
@@ -82,6 +82,8 @@ module Spree
       #
       # @return [Array(String, nil), Array(nil, Hash)]
       def write_path(entry, action, id: nil, parent_id: nil)
+        id = resolve_reference(entry.key, id)
+        parent_id = resolve_reference(entry.parent_key(action), parent_id)
         path = entry.path_for(action, id: id, parent_id: parent_id)
         return [path, nil] if path
 

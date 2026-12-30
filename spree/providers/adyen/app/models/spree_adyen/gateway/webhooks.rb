@@ -46,13 +46,12 @@ module SpreeAdyen
         raise Spree::PaymentMethod::WebhookSignatureError
       end
 
-      # A cancel names the payment by its PSP reference, which lives in
-      # metadata: only payments waiting on Adyen are read, and compared in
-      # Ruby. Captures and refunds are found by core's default.
+      # A cancel names the payment by its PSP reference. Captures and refunds
+      # are found by core's default.
       def modification_record(action, reference)
         return super unless VOID_OUTCOMES.include?(action.to_sym)
 
-        payment_with_psp_reference(payments.requested, reference)
+        PspReference.find_payment(payments.requested, reference)
       end
 
       private
@@ -98,10 +97,10 @@ module SpreeAdyen
         payment_session = notified_payment_session(item)
         return if payment_session.nil?
 
-        failure_kind = refusal_failure_kind(item.dig('additionalData', 'refusalReasonCode'))
+        code = item.dig('additionalData', 'refusalReasonCode').to_s.presence
         { action: :refused, payment_session: payment_session,
-          metadata: { 'reference' => item['pspReference'].to_s, 'reason' => item['reason'].presence,
-                      'failure_kind' => failure_kind&.to_s }.compact }
+          metadata: { 'reference' => item['pspReference'].to_s, 'reason' => item['reason'].presence, 'reason_code' => code,
+                      'failure_kind' => refusal_failure_kind(code)&.to_s }.compact }
       end
 
       def notified_payment_session(item)
@@ -142,17 +141,10 @@ module SpreeAdyen
         automatic_capture ? original : psp
       end
 
-      # Bounded to payments mid-capture, or left processing by a capture whose
-      # answer never came, and compared in Ruby: no JSON queries.
+      # Only payments mid-capture, or left processing by a capture whose
+      # answer never came.
       def payment_awaiting_capture(original)
-        payment_with_psp_reference(payments.processing, original)
-      end
-
-      def payment_with_psp_reference(scope, psp_reference)
-        return if psp_reference.blank?
-
-        id, = scope.pluck(:id, :metadata).find { |_id, metadata| metadata&.dig('adyen_psp_reference') == psp_reference }
-        payments.find(id) if id
+        PspReference.find_payment(payments.processing, original)
       end
     end
   end

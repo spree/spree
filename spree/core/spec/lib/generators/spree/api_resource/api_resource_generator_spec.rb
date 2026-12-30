@@ -63,11 +63,11 @@ RSpec.describe Spree::ApiResourceGenerator, type: :generator do
       expect { run_generator(['SizeGuide', 'name:string']) }.to output(/Prefixed ID:  sg_x/).to_stdout
     end
 
-    it 'generates the migration with null: false + foreign_key: false on references' do
+    it 'generates the migration with null: false and a foreign key on references' do
       result = run_generator(['Variant', 'product:references', 'name:string'])
 
       expect(result[:migration]).to include('t.string :name, null: false')
-      expect(result[:migration]).to include('t.references :product, null: false, index: true, foreign_key: false')
+      expect(result[:migration]).to include('t.references :product, null: false, foreign_key: { to_table: :spree_products, on_delete: :cascade }')
     end
 
     it 'respects Spree.customer_class for user references' do

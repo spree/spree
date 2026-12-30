@@ -1,8 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe 'Spree::Imports pipeline workflows' do
+  use_record_fixtures :catalog
+
   let(:store) { Spree::Store.default }
-  let(:import) { create(:product_import, store: store) }
+  let(:import) do
+    Spree::Imports::Products.create!(store: store, user: spree_admin_users(:admin)).tap do |import|
+      import.attachment.attach(attachable_fixture('files/products_import.csv').merge(filename: 'products_import.csv', content_type: 'text/csv'))
+    end
+  end
 
   describe Spree::Imports::StartMapping do
     it 'moves the import into mapping and builds a mapping per schema field' do
@@ -84,7 +90,7 @@ RSpec.describe 'Spree::Imports pipeline workflows' do
     before { import.update!(status: 'completed') }
 
     context 'with failed rows' do
-      before { create(:import_row, import: import, status: 'failed') }
+      before { Spree::ImportRow.create!(import: import, row_number: 1, data: { 'slug' => 'test-product' }.to_json, status: 'failed') }
 
       it 'puts the import back to processing' do
         expect { described_class.call(import: import) }.to change { import.reload.status }.from('completed').to('processing')
@@ -112,8 +118,10 @@ end
 # keep those guards or a failed import can flip to completed and announce
 # itself as done.
 RSpec.describe 'Spree::Imports status guards' do
+  use_record_fixtures :catalog
+
   let(:store) { Spree::Store.default }
-  let(:import) { create(:product_import, store: store) }
+  let(:import) { Spree::Imports::Products.create!(store: store, user: spree_admin_users(:admin)) }
 
   it 'refuses to complete an import that is not processing' do
     import.update!(status: 'failed')

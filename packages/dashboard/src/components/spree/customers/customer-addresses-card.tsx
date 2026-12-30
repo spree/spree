@@ -15,6 +15,7 @@ import {
   SectionActions,
   SectionHeader,
   SectionTitle,
+  summarizeAddress,
   useConfirm,
 } from '@spree/dashboard-ui'
 import { MapPinIcon, PlusIcon } from '@spree/dashboard-ui/icons'
@@ -92,7 +93,9 @@ export function CustomerAddressesCard({ customer }: { customer: Customer }) {
                   onRemove={async () => {
                     if (
                       await confirm({
-                        message: t('admin.customers.detail.address.delete_confirm_message'),
+                        message: t('admin.customers.detail.address.delete_confirm_message', {
+                          address: summarizeAddress(addr),
+                        }),
                         variant: 'destructive',
                         confirmLabel: t('admin.actions.delete'),
                       })

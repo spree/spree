@@ -73,6 +73,11 @@ module SpreeAvalara
       entry = exemptions.first
       return if entry.item_overrides.present?
       return unless entry.covers_jurisdiction?(destination_country, destination_state)
+      # On the document it reaches every line, so it must cover each line's own destination: a pickup's is the counter.
+      return unless items.all? do |item|
+        destination = owner.tax_address_for(item)
+        destination && entry.covers_jurisdiction?(destination.country_code, destination.state_code)
+      end
 
       entry
     end
@@ -90,12 +95,12 @@ module SpreeAvalara
       (tax_date || Time.current).in_time_zone(zone).to_date.iso8601
     end
 
-    # The bill-to address rides along for the record; tax follows the tax
-    # address, which shipTo already carries.
+    # The bill-to address rides along for the record; tax follows each line's
+    # own shipTo, so the document's only has to read true.
     def addresses
       {
         shipFrom: AddressPresenter.new(SpreeAvalara.origin_location(owner)).call,
-        shipTo: AddressPresenter.new(owner.tax_address).call,
+        shipTo: AddressPresenter.new(document_destination).call,
         billTo: AddressPresenter.new(owner.bill_address).call
       }.compact
     end
@@ -110,12 +115,19 @@ module SpreeAvalara
       end
     end
 
+    # @return [Spree::Address, nil]
+    def document_destination
+      return @document_destination if defined?(@document_destination)
+
+      @document_destination = SpreeAvalara.document_destination(owner, items)
+    end
+
     def destination_country
-      owner.tax_address&.country_code
+      document_destination&.country_code
     end
 
     def destination_state
-      owner.tax_address&.state_code
+      document_destination&.state_code
     end
   end
 end

@@ -2,17 +2,21 @@ require 'spec_helper'
 require 'email_spec'
 
 describe Spree::OrderMailer, type: :mailer do
+  use_record_fixtures
+
   include EmailSpec::Helpers
   include EmailSpec::Matchers
 
   let!(:store) { @default_store }
-  let(:second_store) { create(:store, name: 'Second Store', url: 'other.example.com', default_locale: 'en') }
+  let(:second_store) do
+    create_store(code: 'other-1', name: 'Second Store', url: 'other.example.com', default_locale: 'en')
+  end
 
   let(:order) do
-    order = create(:completed_order_with_totals, email: 'test@example.com', store: store)
-    product = create(:product, name: %{The "BEST" product})
-    variant = create(:variant, product: product)
-    line_item = create(:line_item, variant: variant, order: order, quantity: 1, price: 4.99)
+    order = spree_orders(:placed).tap { |order| order.update!(email: 'test@example.com') }
+    product = spree_products(:shirt).tap { |record| record.update!(name: %(The "BEST" product)) }
+    variant = create_variant(sku: 'SKU-1', product: product)
+    line_item = Spree::LineItem.create!(variant: variant, order: order, quantity: 1, price: 4.99)
     allow(product).to receive_messages(default_variant: variant)
     allow(order).to receive_messages(line_items: [line_item])
     allow(order).to receive_messages(store: store)
@@ -20,11 +24,18 @@ describe Spree::OrderMailer, type: :mailer do
   end
 
   let(:second_order) do
-    order = create(:completed_order_with_totals, email: 'test2@example.com', store: second_store)
-    product = create(:product, name: %{The "BESTEST" product})
-    variant = create(:variant, product: product)
+    order = spree_orders(:other_placed).tap do |order|
+      order.update_columns(
+        email: 'test2@example.com',
+        store_id: second_store.id,
+        channel_id: second_store.default_channel.id,
+        market_id: second_store.default_market.id
+      )
+    end
+    product = spree_products(:cap).tap { |record| record.update!(name: %(The "BESTEST" product)) }
+    variant = create_variant(sku: 'SKU-2', product: product)
     store = second_store
-    line_item = create(:line_item, variant: variant, order: order, quantity: 1, price: 4.99)
+    line_item = Spree::LineItem.create!(variant: variant, order: order, quantity: 1, price: 4.99)
     allow(product).to receive_messages(default_variant: variant)
     allow(order).to receive_messages(line_items: [line_item])
     allow(order).to receive_messages(store: store)
@@ -83,16 +94,28 @@ describe Spree::OrderMailer, type: :mailer do
 
   context 'when the order is collected from a pickup location' do
     let(:pickup_location) do
-      create(:stock_location, store: store, name: 'Pickup counter', address1: '12 Market Street', address2: 'Unit 4B',
-                              city: 'Brooklyn', state: nil,
-                              zipcode: '11201', pickup_enabled: true, pickup_instructions: 'Ring the bell at the side door.')
+      Spree::StockLocation.create!(
+        store: store,
+        name: 'Pickup counter',
+        address1: '12 Market Street',
+        address2: 'Unit 4B',
+        city: 'Brooklyn',
+        country_code: 'US',
+        zipcode: '11201',
+        pickup_enabled: true,
+        pickup_instructions: 'Ring the bell at the side door.'
+      )
     end
 
     before do
       fulfillment = order.fulfillments.first
       fulfillment.update_columns(stock_location_id: pickup_location.id)
       fulfillment.delivery_rates.update_all(selected: false)
-      fulfillment.delivery_rates.create!(delivery_method: create(:pickup_delivery_method, name: 'Store Pickup'),
+      fulfillment.delivery_rates.create!(delivery_method: create_delivery_method(
+        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0),
+        name: 'Store Pickup'
+      ),
                                          cost: 0, selected: true)
     end
 
@@ -118,8 +141,13 @@ describe Spree::OrderMailer, type: :mailer do
 
     context 'when it ships to the chosen counter from a warehouse without pickup' do
       let(:counter) do
-        create(:stock_location, store: store, name: 'Brooklyn counter', address1: '9 Front Street',
-                                pickup_enabled: true, pickup_stock_policy: 'any')
+        create_stock_location(
+          store: store,
+          name: 'Brooklyn counter',
+          address1: '9 Front Street',
+          pickup_enabled: true,
+          pickup_stock_policy: 'any'
+        )
       end
 
       before do
@@ -268,9 +296,18 @@ describe Spree::OrderMailer, type: :mailer do
     before do
       order.update_columns(item_total: 40, delivery_total: 5, additional_tax_total: 0, total: 45)
       order.fulfillments.first.update_columns(cost: 5)
-      store_credit = create(:store_credit, amount: 10, store: store, customer: order.customer)
-      create(:store_credit_payment, order: order, amount: 10, source: store_credit)
-      create(:check_payment, order: order, amount: 35)
+      store_credit = create_store_credit(amount: 10, store: store, customer: order.customer)
+      pay_with(store_credit)
+      Spree::Payment.create!(payment_method: spree_payment_methods(:manual), order: order, amount: 35)
+    end
+
+    def pay_with(store_credit)
+      create_payment(
+        order: order,
+        amount: 10,
+        source: store_credit,
+        payment_method: Spree::PaymentMethod::StoreCredit.first || Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit', auto_capture: true)
+      )
     end
 
     def row(label, value)
@@ -296,9 +333,14 @@ describe Spree::OrderMailer, type: :mailer do
     context 'when a gift card pays instead' do
       before do
         order.payments.store_credits.each(&:invalidate!)
-        gift_card = create(:gift_card, amount: 10, store: store)
-        gift_card_credit = create(:store_credit, amount: 10, store: store, customer: order.customer, originator: gift_card)
-        create(:store_credit_payment, order: order, amount: 10, source: gift_card_credit)
+        gift_card = Spree::GiftCard.create!(amount: 10, store: store)
+        gift_card_credit = create_store_credit(
+          amount: 10,
+          store: store,
+          customer: order.customer,
+          originator: gift_card
+        )
+        pay_with(gift_card_credit)
         order.update_columns(gift_card_id: gift_card.id)
       end
 
@@ -458,23 +500,40 @@ describe Spree::OrderMailer, type: :mailer do
     # A store of its own: the shared default store memoizes its supported
     # locales, which an earlier example may already have read.
     let(:dutch_store) do
-      created = create(:store, name: 'Dutch Store', url: 'nl.example.com')
+      created = create_store(code: 'other-2', name: 'Dutch Store', url: 'nl.example.com')
       created.default_market.update!(default_locale: 'nl', supported_locales: 'nl')
       Spree::Store.find(created.id)
     end
 
     let(:dutch_order) do
-      kleur = create(:option_type, store: dutch_store, name: 'kleur', label: 'Kleur', position: 1)
-      formaat = create(:option_type, store: dutch_store, name: 'formaat', label: 'Formaat', position: 2)
-      product = create(:product, name: 'Template binder', store: dutch_store, option_types: [kleur, formaat])
-      variant = create(:variant, product: product, option_values: [
-        create(:option_value, option_type: kleur, name: 'donker-blauw', label: 'Donker blauw'),
-        create(:option_value, option_type: formaat, name: '4-pocket', label: '4-Pocket')
-      ])
+      kleur = Spree::OptionType.create!(store: dutch_store, name: 'kleur', label: 'Kleur', position: 1)
+      formaat = Spree::OptionType.create!(store: dutch_store, name: 'formaat', label: 'Formaat', position: 2)
+      product = create_product(
+        sku: 'PRODUCT-1',
+        name: 'Template binder',
+        store: dutch_store,
+        option_types: [kleur, formaat]
+      )
+      variant = create_variant(
+        sku: 'SKU-2',
+        product: product,
+        track_inventory: false,
+        option_values: [
+          Spree::OptionValue.create!(option_type: kleur, name: 'donker-blauw', label: 'Donker blauw'),
+          Spree::OptionValue.create!(option_type: formaat, name: '4-pocket', label: '4-Pocket')
+        ]
+      )
 
-      order = create(:completed_order_with_totals, email: 'klant@example.com', store: dutch_store, locale: 'nl')
+      order = spree_orders(:placed)
+      order.update_columns(
+        email: 'klant@example.com',
+        locale: 'nl',
+        store_id: dutch_store.id,
+        channel_id: dutch_store.default_channel.id,
+        market_id: dutch_store.default_market.id
+      )
       order.line_items.destroy_all
-      create(:line_item, variant: variant, order: order, quantity: 1, price: BigDecimal('12.50'))
+      Spree::LineItem.create!(variant: variant, order: order, quantity: 1, price: BigDecimal('12.50'))
       order.reload
     end
 
@@ -491,8 +550,16 @@ describe Spree::OrderMailer, type: :mailer do
         <mj-text>Artikel: <a href="{{ item.url }}" class="item_name">{{ item.name }}</a>
         {%- if item.options_text != blank -%}<p class="item_meta">{{ item.options_text }}</p>{%- endif -%}</mj-text>
       LIQUID
-      create(:email_template, store: dutch_store, key: 'spree/shared/line_item', locale: 'nl',
-                              subject: nil, base_subject: nil, body: item_template, base_body: item_template)
+      Spree::EmailTemplate.create!(
+        published_at: Time.current,
+        store: dutch_store,
+        key: 'spree/shared/line_item',
+        locale: 'nl',
+        subject: nil,
+        base_subject: nil,
+        body: item_template,
+        base_body: item_template
+      )
 
       body = email_body(described_class.confirm_email(dutch_order))
 
@@ -548,7 +615,7 @@ describe Spree::OrderMailer, type: :mailer do
   describe '#payment_link_email' do
     let(:payment_link_email) { described_class.payment_link_email(order_for_payment.id) }
 
-    let(:order_for_payment) { create(:order_with_line_items, store: store) }
+    let(:order_for_payment) { spree_orders(:draft) }
     let(:payment_url) { "#{store.storefront_url.chomp('/')}/checkout/#{order_for_payment.token}/payment" }
 
     it 'sends an email with the cart checkout payment link' do

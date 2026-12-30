@@ -33,6 +33,15 @@ module Spree
         #
         after_save :add_users
 
+        # Only the promotion's store's customers can be named.
+        def customer_ids=(ids)
+          super((promotion&.store || Spree::Current.store).customers.ids_among(ids))
+        end
+
+        def user_ids=(ids)
+          super((promotion&.store || Spree::Current.store).customers.ids_among(ids))
+        end
+
         def eligible_user_ids
           @eligible_user_ids ||= promotion_rule_users.pluck(:customer_id)
         end

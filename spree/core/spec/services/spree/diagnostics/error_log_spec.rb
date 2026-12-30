@@ -66,6 +66,16 @@ RSpec.describe Spree::Diagnostics::ErrorLog do
     expect(described_class.entries).to be_empty
   end
 
+  # A stuck agent is reported so error trackers see it, but it is not a bug
+  # in Spree, and a bug report should not list it.
+  it 'ignores a signal that is not an error' do
+    stuck = Spree::AgentTools::AgentStuck.new('stuck').tap { |e| e.set_backtrace(error.backtrace) }
+
+    report(stuck, source: 'spree.mcp')
+
+    expect(described_class.entries).to be_empty
+  end
+
   it "leaves the merchant's own errors alone, though Spree's middleware is on the stack" do
     error.set_backtrace(["#{Rails.root.join('app/controllers/acme_controller.rb')}:3:in 'create'",
                          "#{spree_root}/lib/spree/core/middleware.rb:10:in 'call'"])

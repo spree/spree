@@ -1,13 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::CollectionsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let!(:collection) { create(:collection, store: store, name: 'Summer Sale') }
-  let!(:other_store) { create(:store) }
-  let!(:other_collection) { create(:collection, store: other_store) }
+  let!(:collection) { Spree::Collection.create!(store: store, name: 'Summer Sale', channels: [store.default_channel]) }
+  let!(:other_store) { spree_stores(:other) }
+  let!(:other_collection) { Spree::Collection.create!(name: 'Collection 2', store: other_store, channels: [other_store.default_channel]) }
 
   before { request.headers['X-Spree-Api-Key'] = api_key.token }
 
@@ -69,7 +71,7 @@ RSpec.describe Spree::Api::V3::Store::CollectionsController, type: :controller d
 
     it 'finds a permalink containing an underscore' do
       # Generated permalinks turn underscores into hyphens; imported ones keep them.
-      underscored = create(:collection, store: store, name: 'Beach')
+      underscored = Spree::Collection.create!(store: store, name: 'Beach', channels: [store.default_channel])
       underscored.update_columns(permalink: 'summer_sale')
 
       get :show, params: { id: 'summer_sale' }
@@ -96,6 +98,36 @@ RSpec.describe Spree::Api::V3::Store::CollectionsController, type: :controller d
 
         expect(response).to have_http_status(:not_found)
       end
+
+      it "returns not found for an old permalink of another store's collection" do
+        other_collection.update!(permalink: 'elsewhere-renamed')
+        old_permalink = other_collection.slugs.where.not(slug: 'elsewhere-renamed').pick(:slug)
+
+        get :show, params: { id: old_permalink }
+
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+
+    context 'after a French rename', if: Spree::Collection.include?(Spree::TranslatableResource) do
+      before do
+        store.default_market.update!(default_locale: 'en', supported_locales: %w[en fr])
+        store.reload
+        Mobility.with_locale(:fr) { collection.update!(name: 'Soldes', permalink: 'soldes-ete') }
+        Mobility.with_locale(:fr) { collection.update!(permalink: 'soldes') }
+      end
+
+      around { |example| I18n.with_locale(:en) { example.run } }
+
+      it 'resolves the old French permalink and returns the current one' do
+        request.headers['x-spree-locale'] = 'fr'
+
+        get :show, params: { id: 'soldes-ete' }
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['id']).to eq(collection.prefixed_id)
+        expect(json_response['permalink']).to eq('soldes')
+      end
     end
 
     describe 'image alt text' do
@@ -106,7 +138,8 @@ RSpec.describe Spree::Api::V3::Store::CollectionsController, type: :controller d
       end
 
       it 'comes from the media library placement of the image' do
-        with_image = create(:collection, :with_image, store: store)
+        with_image = Spree::Collection.create!(store: store, name: 'Hats', image: attachable_fixture('thinking-cat.jpg'),
+                                               channels: [store.default_channel])
         with_image.media.first.update!(alt: 'Summer hats on a beach')
 
         get :show, params: { id: with_image.prefixed_id }
@@ -118,10 +151,10 @@ RSpec.describe Spree::Api::V3::Store::CollectionsController, type: :controller d
   end
 
   describe 'publishing' do
-    let(:other_channel) { create(:channel, store: store) }
+    let(:other_channel) { Spree::Channel.create!(name: 'Channel 1', code: 'channel-1', store: store) }
 
     it 'hides an unpublished collection from the list and show' do
-      hidden = create(:collection, :unpublished, store: store)
+      hidden = Spree::Collection.create!(name: 'Collection 4', store: store)
 
       get :index
       expect(json_response['data'].pluck('id')).not_to include(hidden.prefixed_id)
@@ -131,8 +164,8 @@ RSpec.describe Spree::Api::V3::Store::CollectionsController, type: :controller d
     end
 
     it 'hides a collection published only on another channel' do
-      elsewhere = create(:collection, :unpublished, store: store)
-      create(:collection_publication, collection: elsewhere, channel: other_channel)
+      elsewhere = Spree::Collection.create!(name: 'Collection 5', store: store)
+      Spree::CollectionPublication.create!(collection: elsewhere, channel: other_channel)
 
       get :show, params: { id: elsewhere.prefixed_id }
 
@@ -140,8 +173,8 @@ RSpec.describe Spree::Api::V3::Store::CollectionsController, type: :controller d
     end
 
     it 'hides a collection scheduled for later' do
-      scheduled = create(:collection, :unpublished, store: store)
-      create(:collection_publication, collection: scheduled, channel: store.default_channel, published_at: 1.day.from_now)
+      scheduled = Spree::Collection.create!(name: 'Collection 6', store: store)
+      Spree::CollectionPublication.create!(collection: scheduled, channel: store.default_channel, published_at: 1.day.from_now)
 
       get :show, params: { id: scheduled.prefixed_id }
 
@@ -149,9 +182,13 @@ RSpec.describe Spree::Api::V3::Store::CollectionsController, type: :controller d
     end
 
     it 'hides a collection whose window has closed' do
-      ended = create(:collection, :unpublished, store: store)
-      create(:collection_publication, collection: ended, channel: store.default_channel,
-                                      published_at: 2.days.ago, unpublished_at: 1.day.ago)
+      ended = Spree::Collection.create!(name: 'Collection 7', store: store)
+      Spree::CollectionPublication.create!(
+        collection: ended,
+        channel: store.default_channel,
+        published_at: 2.days.ago,
+        unpublished_at: 1.day.ago
+      )
 
       get :show, params: { id: ended.prefixed_id }
 

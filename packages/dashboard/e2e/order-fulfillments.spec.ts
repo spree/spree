@@ -260,8 +260,8 @@ test.describe('order fulfillments', () => {
     // The consignment's own menu sits on its row, beside the tracking number.
     const card = fulfillmentsCard(page)
     await card
-      .getByText(tracking, { exact: true })
-      .locator('xpath=ancestor::div[2]')
+      .getByRole('listitem')
+      .filter({ has: page.getByText(tracking, { exact: true }) })
       .getByRole('button', { name: /^actions$/i })
       .click({ timeout: 15_000 })
     await page.getByRole('menuitem', { name: /^mark arrived$/i }).click()

@@ -1,0 +1,102 @@
+---
+http_interactions:
+- request:
+    method: get
+    uri: https://api.stripe.com/v1/tax/registrations?limit=1
+    body:
+      encoding: US-ASCII
+      string: ''
+    headers:
+      User-Agent:
+      - Stripe/v1 RubyBindings/18.4.3
+      Authorization:
+      - "<STRIPE_AUTHORIZATION>"
+      Stripe-Version:
+      - 2024-09-30.acacia
+      X-Stripe-Client-User-Agent:
+      - '{"bindings_version":"18.4.3","lang":"ruby","lang_version":"4.0.9 p0 (2026-10-23)","platform":"aarch64-linux","engine":"ruby","publisher":"stripe","uname":"Linux
+        version 7.0.12-linuxkit (root@buildkitsandbox) (gcc (Alpine 15.2.0) 15.2.0,
+        GNU ld (GNU Binutils) 2.45.1) #1 SMP PREEMPT Fri Aug 14 16:27:59 UTC 2026","hostname":"e2db7e74c18c"}'
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Server:
+      - nginx
+      Date:
+      - Thu, 17 Dec 2026 20:43:03 GMT
+      Content-Type:
+      - application/json
+      Content-Length:
+      - '472'
+      Connection:
+      - keep-alive
+      Access-Control-Allow-Credentials:
+      - 'true'
+      Access-Control-Allow-Methods:
+      - GET, HEAD, PUT, PATCH, POST, DELETE
+      Access-Control-Allow-Origin:
+      - "*"
+      Access-Control-Expose-Headers:
+      - Request-Id, Stripe-Manage-Version, Stripe-Should-Retry, X-Stripe-External-Auth-Required,
+        X-Stripe-Privileged-Session-Required
+      Access-Control-Max-Age:
+      - '300'
+      Cache-Control:
+      - no-cache, no-store
+      Content-Security-Policy:
+      - base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none';
+        img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src
+        'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=c80AtPZdozEk9JUko5x6U77lXKY-RIMpa4-MnlJV5eki5HNapV-ldayECqteD_2SSAfK-mUNk7e1QvPo;
+        report-to csp
+      Report-To:
+      - '{"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=c80AtPZdozEk9JUko5x6U77lXKY-RIMpa4-MnlJV5eki5HNapV-ldayECqteD_2SSAfK-mUNk7e1QvPo&t=1"}],"include_subdomains":true}'
+      Reporting-Endpoints:
+      - csp="https://q.stripe.com/csp-report-v2?q=c80AtPZdozEk9JUko5x6U77lXKY-RIMpa4-MnlJV5eki5HNapV-ldayECqteD_2SSAfK-mUNk7e1QvPo&t=1"
+      Request-Id:
+      - req_2wx5DnBUJUp4xp
+      Stripe-Version:
+      - 2024-09-30.acacia
+      Vary:
+      - Origin
+      X-Stripe-Priority-Routing-Enabled:
+      - 'true'
+      X-Stripe-Routing-Context-Priority-Tier:
+      - api-testmode
+      X-Wc:
+      - 3c3
+      Strict-Transport-Security:
+      - max-age=63072000; includeSubDomains; preload
+    body:
+      encoding: UTF-8
+      string: |-
+        {
+          "object": "list",
+          "data": [
+            {
+              "id": "taxreg_1UnQX2Gl8ZkryZSXJ989J5bt",
+              "object": "tax.registration",
+              "active_from": 1797459524,
+              "country": "US",
+              "country_options": {
+                "us": {
+                  "state": "WA",
+                  "type": "state_sales_tax"
+                }
+              },
+              "created": 1797459524,
+              "expires_at": null,
+              "livemode": false,
+              "status": "active"
+            }
+          ],
+          "has_more": true,
+          "url": "/v1/tax/registrations"
+        }
+  recorded_at: Thu, 17 Dec 2026 20:43:03 GMT
+recorded_with: VCR 6.4.1

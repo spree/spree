@@ -1,13 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::ImportMailer, type: :mailer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:user) { create(:admin_user) }
-  let(:import) { create(:product_import, store: store, user: user) }
+  let(:user) { spree_admin_users(:admin) }
+  let(:import) { Spree::Imports::Products.create!(store: store, user: user) }
 
   before do
     import.update_columns(status: 'completed')
-    create(:import_row, import: import, row_number: 1, status: 'completed')
+    Spree::ImportRow.create!(import: import, row_number: 1, status: 'completed', data: '{}')
   end
 
   describe '#import_done' do
@@ -31,7 +33,7 @@ RSpec.describe Spree::ImportMailer, type: :mailer do
 
     context 'with failed rows' do
       before do
-        create(:import_row, import: import, row_number: 2, status: 'failed', validation_errors: 'boom')
+        Spree::ImportRow.create!(import: import, row_number: 2, status: 'failed', validation_errors: 'boom', data: '{}')
       end
 
       it 'calls out the failed row count' do

@@ -181,6 +181,10 @@ lv:
           attributes:
             origin:
               must_be_origin_only: jābūt avotam (shēma un resursdators) bez ceļa, vaicājuma vai fragmenta
+        spree/cart:
+          attributes:
+            company:
+              not_active: vēl nav aktivizēts pirkumiem
         spree/gift_card:
           attributes:
             base:
@@ -392,6 +396,9 @@ lv:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (Iekļauts cenā)"
     adjustments_deleted: Korekcijas dzēstas
+    agent_payments:
+      amount_exceeds_owed: Maksājums pārsniedz summu, kas vēl jāmaksā par šo grozu.
+      purchase_not_payable: MI aģenti nevar apmaksāt šo grozu. Pircējs var samaksāt veikala norēķinu lapā.
     all: Visi
     amount: Summa
     api_key_mailer:
@@ -430,12 +437,35 @@ lv:
     channels: Tirdzniecības kanāli
     checkout: Pasūtīt
     checkout_requirements:
+      company_activation_required: Lai veiktu pasūtījumus šajā veikalā, ir nepieciešams aktīvs uzņēmuma konts
+      company_selection_required: Izvēlieties, kuram uzņēmumam ir šis pasūtījums
+      custom_field_invalid: Lauks “%{label}” nav derīgs
+      custom_field_required: Lauks “%{label}” ir obligāts
+      email_confirmation_required: Lai turpinātu, apstipriniet savu e-pasta adresi
       email_required: Nepieciešama e-pasta adrese
       line_items_required: Pievienojiet grozam vismaz vienu vienību
       payment_required: Pievienojiet maksājuma metodi
       ship_address_required: Nepieciešama piegādes adrese
     city: Pilsēta
     color_code: Krāsas kods
+    company_invitation_accepted: Šis ielūgums jau ir pieņemts. Lai turpinātu, pierakstieties savā kontā.
+    company_invitation_account_exists: jau ir konts. Lai pieņemtu šo ielūgumu, pierakstieties tajā vai atiestatiet tā paroli
+    company_invitation_expired: Šī ielūguma derīguma termiņš ir beidzies. Palūdziet jaunu.
+    company_invitation_revoked: Šis ielūgums ir atsaukts.
+    company_member_already_member: jau ir šī uzņēmuma dalībnieks
+    company_member_last_manager: Šis dalībnieks ir pēdējais, kas var pārvaldīt uzņēmuma dalībniekus. Vispirms piešķiriet šo lomu kādam citam.
+    company_member_not_permitted: Jūs vairs nevarat mainīt šo dalībnieku.
+    company_member_tree_changed: Uzņēmums tika pārvietots, kamēr šīs izmaiņas tika saglabātas. Mēģiniet vēlreiz.
+    company_registration:
+      already_registered: Jūs jau esat reģistrējis uzņēmumu šajā veikalā
+      disabled: Šis veikals nepieņem uzņēmumu reģistrācijas
+      invalid_registration: Reģistrācijas atbildēs drīkst būt ne vairāk kā %{count} lauki ar tekstu līdz %{length} rakstzīmēm, skaitļiem vai jā/nē vērtībām
+    company_role_cannot_be_deleted: Šī loma joprojām ir piešķirta dalībniekiem vai ielūgumiem, un to nevar dzēst
+    company_role_name_cannot_be_changed: nevar mainīt lomām Administrators un Pircējs, kas ir katram uzņēmumam
+    company_role_not_grantable: Jūs nevarat piešķirt lomu ar atļaujām, kuru jums nav
+    company_role_not_in_company: jābūt vienai no šī uzņēmuma lomām
+    company_role_permissions_invalid: 'nav uzņēmuma atļaujas: %{keys}'
+    company_tree_changed: Citas izmaiņas pārvietoja šos uzņēmumus, kamēr tika saglabātas šīs. Mēģiniet vēlreiz.
     compare_at_amount: Salīdzinājuma summa
     compare_at_price: Salīdzinājuma cena
     complete: Pabeigts
@@ -452,6 +482,8 @@ lv:
     default_stock_location_name: Veikala atrašanās vieta
     default_wishlist_name: Vēlmju saraksts
     delivery: Piegāde
+    delivery_option_changed: Mainījās piegādes iespēja, tās cena vai kopsumma. Pirms maksāšanas pārbaudiet jauno kopsummu
+    delivery_rate_unavailable: Šī piegādes iespēja vairs netiek piedāvāta. Nolasiet grozu vēlreiz un izvēlieties vienu no tā piegādes tarifiem
     depth: Dziļums
     description: Apraksts
     destroy: Izdzēst
@@ -468,6 +500,7 @@ lv:
         no_matching_market: Šis kupona kods nav derīgs jūsu tirgū.
         wrong_country: Šis kupona kods nav derīgs jūsu valstī
     email: E-pasts
+    email_confirmation_required: Lai turpinātu, apstipriniet savu e-pasta adresi
     error: Kļūda
     error_user_destroy_with_orders: Lietotāju, kas saistīts ar pasūtījumiem, nevar dzēst
     error_user_does_not_have_any_store_credits: Lietotājam nav pieejams neviens veikala kredīts
@@ -479,6 +512,8 @@ lv:
         invalid_order_routing_strategy: nav reģistrēta pasūtījumu maršrutēšanas stratēģija
         store_association_can_not_be_changed: Veikala piesaisti nevar mainīt
         store_is_already_set: Veikals jau ir iestatīts
+        text_filter_on_non_text: "%{filter}: %{predicate} salīdzina tekstu, bet %{attribute} nav teksts. Izmantojiet eq, not_eq, gt, gteq, lt, lteq vai in."
+        unknown_row_attribute: tips %{type} to nepieņem
     expired: Beidzies
     export_mailer:
       export_done:
@@ -512,6 +547,7 @@ lv:
     in_stock: Pieejams noliktavā
     internal_note: Iekšējā piezīme
     inventory: Inventūra
+    invitation_email_mismatch: Šis ielūgums tika nosūtīts uz citu e-pasta adresi.
     invitation_mailer:
       greeting: Sveiki, %{user_name}!
       invitation_accepted:
@@ -521,6 +557,9 @@ lv:
         body: "%{inviter_name} jūs uzaicināja pievienoties %{resource_name}"
         link_description: 'Lai pieņemtu šo uzaicinājumu, lūdzu, noklikšķiniet uz zemāk esošās saites:'
         subject: Uzaicinājums pievienoties %{resource_name}
+    invitation_not_pending: Šis ielūgums vairs negaida atbildi.
+    invitation_role_not_grantable: Persona, kas nosūtīja šo ielūgumu, vairs nevar piešķirt tā lomu.
+    invitation_tree_changed: Uzņēmums tika pārvietots, kamēr šis ielūgums tika pieņemts. Mēģiniet vēlreiz.
     iso: ISO Alpha-2
     item: Prece
     key: Atslēga

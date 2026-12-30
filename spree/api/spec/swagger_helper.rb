@@ -57,7 +57,7 @@ RSpec.configure do |config|
 
           ## Response Format
 
-          All responses are JSON. List endpoints return paginated responses with `data` and `meta` keys.
+          All responses are JSON, except file downloads such as product feeds, whose errors are still JSON. List endpoints return paginated responses with `data` and `meta` keys.
 
           ## Error Handling
 
@@ -87,7 +87,8 @@ RSpec.configure do |config|
         { name: 'Wishlists', description: 'Customer wishlists' },
         { name: 'Newsletter Subscribers', description: 'Guest and customer newsletter subscriptions (double opt-in)' },
         { name: 'Policies', description: 'Store policies (return policy, privacy policy, terms of service)' },
-        { name: 'Digital Links', description: 'Digital product downloads' }
+        { name: 'Digital Links', description: 'Digital product downloads' },
+        { name: 'Product Feeds', description: "The store's product feeds, which the storefront reads with a server-side key" }
       ],
       components: {
         securitySchemes: {
@@ -165,7 +166,7 @@ RSpec.configure do |config|
       externalDocs: { description: 'Guides and concepts', url: 'https://spreecommerce.org/docs/api-reference/admin-api/introduction' },
       # Descriptions for the sidebar groups. Order doesn't matter: the
       # rswag:specs:swaggerize task sorts groups alphabetically, Authentication
-      # first (Spree::Api::OpenAPI::PathSorter).
+      # first (scripts/openapi/sort-paths.mts).
       tags: [
         { name: 'Authentication', description: 'Admin user login, logout, token refresh, and current user profile' },
         { name: 'Allowed Origins', description: 'CORS allowlist for storefront and admin client origins' },

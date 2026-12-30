@@ -106,7 +106,7 @@ module SpreeAvalara
     # Where the tax was levied, read off the jurisdiction that levied it and
     # falling back to where the request said the goods went.
     def country_code
-      details.first&.dig('country').presence || context[:ship_to_country]
+      details.first&.dig('country').presence || ship_to_country
     end
 
     # Only a region that genuinely is a subdivision of the country. For a tax
@@ -204,7 +204,7 @@ module SpreeAvalara
 
     def cross_border?
       from = ship_from_country.to_s
-      to = context[:ship_to_country].to_s
+      to = ship_to_country.to_s
 
       from.present? && to.present? && from != to
     end
@@ -217,7 +217,7 @@ module SpreeAvalara
     # wrong in the place the distinction is read.
     def intra_eu?
       EU_COUNTRY_CODES.include?(ship_from_country.to_s.upcase) &&
-        EU_COUNTRY_CODES.include?(context[:ship_to_country].to_s.upcase) &&
+        EU_COUNTRY_CODES.include?(ship_to_country.to_s.upcase) &&
         cross_border?
     end
 
@@ -228,6 +228,14 @@ module SpreeAvalara
       return context[:ship_from_country] unless per_line.is_a?(Hash)
 
       per_line.fetch(line_number.to_s) { context[:ship_from_country] }
+    end
+
+    # This line's own destination, for the same reason: a pickup's lines go to the counter.
+    def ship_to_country
+      per_line = context[:ship_to_countries]
+      return context[:ship_to_country] unless per_line.is_a?(Hash)
+
+      per_line.fetch(line_number.to_s) { context[:ship_to_country] }
     end
 
     def export?

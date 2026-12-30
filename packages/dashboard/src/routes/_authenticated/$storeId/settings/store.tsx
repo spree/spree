@@ -780,7 +780,7 @@ function StoreSettingsForm({ store }: { store: Store }) {
                       />
                     )}
                   </SettingsFieldGroup>
-                  <div className="mt-6 border-t pt-4">
+                  <div className="mt-6 border-border-subtle border-t pt-4">
                     <ExternalLink href={PRICING_PROVIDER_DOCS_URL}>
                       {t('admin.fields.store.data_sources.pricing_provider.docs_link')}
                     </ExternalLink>
@@ -813,7 +813,7 @@ function StoreSettingsForm({ store }: { store: Store }) {
                       />
                     )}
                   </SettingsFieldGroup>
-                  <div className="mt-6 border-t pt-4">
+                  <div className="mt-6 border-border-subtle border-t pt-4">
                     <ExternalLink href={INVENTORY_PROVIDER_DOCS_URL}>
                       {t('admin.fields.store.data_sources.inventory_provider.docs_link')}
                     </ExternalLink>

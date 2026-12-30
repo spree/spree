@@ -38,6 +38,8 @@ module SpreeAdyen
       )
     end
 
+    # The variant table, not the gateway's switch: with the switch on these
+    # settle as captured, so one still authorized settled while it was off.
     def held_for_capture?(payment)
       payment.payment_method.is_a?(SpreeAdyen::Gateway) &&
         payment.payment_method.capture_at_checkout? &&

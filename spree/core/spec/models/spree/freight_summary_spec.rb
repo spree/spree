@@ -1,22 +1,40 @@
 require 'spec_helper'
 
 RSpec.describe Spree::FreightSummary do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:carton) { create(:carton_package_type, store: store, length: 40, width: 30, height: 25) }
+  let(:carton) { Spree::PackageType.create!(kind: 'carton', name: 'Carton', length: 40, width: 30, height: 25, dimensions_unit: 'cm') }
+
+  let(:tared_carton) do
+    Spree::PackageType.create!(
+      kind: 'carton', name: 'Tared carton', length: 40, width: 30, height: 25, dimensions_unit: 'cm', weight: 0.4, weight_unit: 'kg'
+    )
+  end
 
   # 40 x 30 x 25 cm = 0.03 CBM per carton.
   let(:packed_variant) do
-    create(:variant,
-           units_per_carton: 12,
-           cartons_per_pallet: 40,
-           carton_weight: 10,
-           weight_unit: 'kg',
-           carton_package_type: carton)
+    create_variant(
+      product: spree_products(:shirt),
+      sku: 'SKU-1',
+      units_per_carton: 12,
+      cartons_per_pallet: 40,
+      carton_weight: 10,
+      weight_unit: 'kg',
+      carton_package_type: carton
+    )
   end
 
   def summary_for(pairs)
     contents = pairs.map do |variant, quantity|
-      Spree::Stock::ContentItem.new(build(:fulfillment_item, variant: variant, quantity: quantity))
+      Spree::Stock::ContentItem.new(Spree::FulfillmentItem.new(
+                                      order: spree_orders(:empty),
+                                      line_item: spree_line_items(:unpacked),
+                                      fulfillment: spree_fulfillments(:empty_parcel),
+                                      status: 'on_hand',
+                                      variant: variant,
+                                      quantity: quantity
+                                    ))
     end
 
     described_class.build(contents)
@@ -50,7 +68,9 @@ RSpec.describe Spree::FreightSummary do
 
   describe 'a variant with no carton' do
     let(:loose_variant) do
-      create(:variant, width: 10, height: 10, depth: 10, dimensions_unit: 'cm', weight: 2, weight_unit: 'kg')
+      spree_variants(:large_mug).tap do |variant|
+        variant.update!(width: 10, height: 10, depth: 10, dimensions_unit: 'cm', weight: 2, weight_unit: 'kg')
+      end
     end
 
     subject(:summary) { summary_for([[loose_variant, 3]]) }
@@ -73,10 +93,15 @@ RSpec.describe Spree::FreightSummary do
   # The merchant recorded the carton's own weight; leaving it out of a
   # summary that calls itself complete loses the packaging from the load.
   it 'counts the empty carton weight when no gross weight is declared' do
-    tared_carton = create(:carton_package_type, store: store, length: 40, width: 30, height: 25,
-                                                weight: 0.4, weight_unit: 'kg')
-    variant = create(:variant, units_per_carton: 12, carton_package_type: tared_carton,
-                               carton_weight: nil, weight: 1, weight_unit: 'kg')
+    variant = create_variant(
+      product: spree_products(:cap),
+      sku: 'SKU-2',
+      units_per_carton: 12,
+      carton_package_type: tared_carton,
+      carton_weight: nil,
+      weight: 1,
+      weight_unit: 'kg'
+    )
 
     summary = summary_for([[variant, 12]])
 
@@ -84,29 +109,40 @@ RSpec.describe Spree::FreightSummary do
   end
 
   it 'trusts a declared gross weight, which already includes the box' do
-    tared_carton = create(:carton_package_type, store: store, length: 40, width: 30, height: 25,
-                                                weight: 0.4, weight_unit: 'kg')
-    variant = create(:variant, units_per_carton: 12, carton_package_type: tared_carton,
-                               carton_weight: 10, weight: 1, weight_unit: 'kg')
+    variant = create_variant(
+      product: spree_products(:cap),
+      sku: 'SKU-3',
+      units_per_carton: 12,
+      carton_package_type: tared_carton,
+      carton_weight: 10,
+      weight: 1,
+      weight_unit: 'kg'
+    )
 
     expect(summary_for([[variant, 12]]).total_weight).to eq(BigDecimal('10'))
   end
 
   it 'is incomplete when any single line is unmeasured' do
-    loose = create(:variant, width: 10, height: 10, depth: 10, dimensions_unit: 'cm')
+    loose = spree_variants(:large_mug).tap { |variant| variant.update!(width: 10, height: 10, depth: 10, dimensions_unit: 'cm') }
 
     expect(summary_for([[packed_variant, 12], [loose, 1]])).not_to be_complete
   end
 
   describe 'pallet counting' do
     it 'reports nothing when a carton-bearing line does not say how it stacks' do
-      unstacked = create(:variant, units_per_carton: 6, carton_package_type: carton, cartons_per_pallet: nil)
+      unstacked = create_variant(
+        product: spree_products(:cap),
+        sku: 'SKU-4',
+        units_per_carton: 6,
+        carton_package_type: carton,
+        cartons_per_pallet: nil
+      )
 
       expect(summary_for([[packed_variant, 12], [unstacked, 6]]).total_pallets).to be_nil
     end
 
     it 'reports nothing when nothing is packed in cartons at all' do
-      loose = create(:variant, width: 10, height: 10, depth: 10)
+      loose = spree_variants(:large_mug).tap { |variant| variant.update!(width: 10, height: 10, depth: 10) }
 
       expect(summary_for([[loose, 2]]).total_pallets).to be_nil
     end
@@ -127,9 +163,23 @@ RSpec.describe Spree::FreightSummary do
   # answer than the loose goods' weight even when nobody measured the
   # carton's sides.
   it 'uses a declared carton weight even when the carton is unmeasured' do
-    unmeasured_carton = create(:package_type, store: store, kind: 'carton', length: nil, width: nil, height: nil)
-    variant = create(:variant, units_per_carton: 12, carton_weight: 10, weight_unit: 'kg',
-                               weight: 0.2, carton_package_type: unmeasured_carton)
+    unmeasured_carton = Spree::PackageType.create!(
+      name: 'Package type 1',
+      store: store,
+      kind: 'carton',
+      length: nil,
+      width: nil,
+      height: nil
+    )
+    variant = create_variant(
+      product: spree_products(:cap),
+      sku: 'SKU-5',
+      units_per_carton: 12,
+      carton_weight: 10,
+      weight_unit: 'kg',
+      weight: 0.2,
+      carton_package_type: unmeasured_carton
+    )
 
     summary = summary_for([[variant, 24]])
 
@@ -184,8 +234,14 @@ RSpec.describe Spree::FreightSummary do
     # Goods scale with units and sum correctly; the packaging scales with
     # cartons, and a carton the merge collapses must give its share back.
     it 're-derives a declared gross weight from the recombined cartons' do
-      heavy = create(:variant, units_per_carton: 12, carton_package_type: carton,
-                               carton_weight: 10, weight_unit: 'kg')
+      heavy = create_variant(
+        product: spree_products(:cap),
+        sku: 'SKU-6',
+        units_per_carton: 12,
+        carton_package_type: carton,
+        carton_weight: 10,
+        weight_unit: 'kg'
+      )
       merged = described_class.merge([summary_for([[heavy, 3]]), summary_for([[heavy, 9]])])
 
       expect(merged.total_cartons).to eq(1)
@@ -193,10 +249,15 @@ RSpec.describe Spree::FreightSummary do
     end
 
     it 'counts a collapsed carton tare once, while the goods keep summing' do
-      tared_carton = create(:carton_package_type, store: store, length: 40, width: 30, height: 25,
-                                                  weight: 0.4, weight_unit: 'kg')
-      variant = create(:variant, units_per_carton: 12, carton_package_type: tared_carton,
-                                 carton_weight: nil, weight: 1, weight_unit: 'kg')
+      variant = create_variant(
+        product: spree_products(:cap),
+        sku: 'SKU-7',
+        units_per_carton: 12,
+        carton_package_type: tared_carton,
+        carton_weight: nil,
+        weight: 1,
+        weight_unit: 'kg'
+      )
       merged = described_class.merge([summary_for([[variant, 3]]), summary_for([[variant, 9]])])
 
       expect(merged.total_weight).to eq(BigDecimal('12.4'))
@@ -214,7 +275,12 @@ RSpec.describe Spree::FreightSummary do
     end
 
     it 'keeps distinct variants as separate lines' do
-      other = create(:variant, units_per_carton: 6, carton_package_type: carton)
+      other = create_variant(
+        product: spree_products(:cap),
+        sku: 'SKU-8',
+        units_per_carton: 6,
+        carton_package_type: carton
+      )
       merged = described_class.merge([summary_for([[packed_variant, 12]]), summary_for([[other, 6]])])
 
       expect(merged.lines.length).to eq(2)
@@ -222,7 +288,7 @@ RSpec.describe Spree::FreightSummary do
     end
 
     it 'is incomplete when any part was' do
-      loose = create(:variant, width: 10, height: 10, depth: 10, dimensions_unit: 'cm')
+      loose = spree_variants(:large_mug).tap { |variant| variant.update!(width: 10, height: 10, depth: 10, dimensions_unit: 'cm') }
 
       merged = described_class.merge([summary_for([[packed_variant, 12]]), summary_for([[loose, 1]])])
 
@@ -239,13 +305,13 @@ RSpec.describe Spree::FreightSummary do
     # zero cartons taking up no space, which reads as a measured empty load
     # rather than an unmeasured one.
     it 'is empty when the goods carry no measurements at all' do
-      unmeasured = create(:variant, width: nil, height: nil, depth: nil, weight: 0)
+      unmeasured = spree_variants(:scarf)
 
       expect(summary_for([[unmeasured, 3]])).to be_empty
     end
 
     it 'is not empty once anything is measured' do
-      measured = create(:variant, width: 10, height: 10, depth: 10, dimensions_unit: 'cm')
+      measured = spree_variants(:large_mug).tap { |variant| variant.update!(width: 10, height: 10, depth: 10, dimensions_unit: 'cm') }
 
       expect(summary_for([[measured, 1]])).not_to be_empty
     end

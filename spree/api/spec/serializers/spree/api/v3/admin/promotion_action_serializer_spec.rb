@@ -4,7 +4,7 @@ require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::PromotionActionSerializer do
   let(:store) { @default_store }
-  let(:promotion) { create(:promotion) }
+  let(:promotion) { Spree::Promotion.create!(name: 'Promo', code: 'CODE-1', starts_at: 1.hour.ago) }
   let(:base_params) { { store: store, currency: 'USD' } }
 
   describe 'preferences masking' do

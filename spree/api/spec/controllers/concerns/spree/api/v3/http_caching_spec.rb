@@ -1,13 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let!(:product) { create(:product, status: 'active') }
-  let!(:product2) { create(:product, status: 'active') }
-  let!(:pos_channel) { create(:channel, store: store, code: 'pos', name: 'POS') }
+  let!(:product) { spree_products(:shirt).tap { |product| product.update!(status: 'active') } }
+  let!(:product2) { spree_products(:cap).tap { |product| product.update!(status: 'active') } }
+  let!(:pos_channel) { Spree::Channel.create!(store: store, code: 'pos', name: 'POS') }
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
@@ -16,25 +18,19 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
   describe 'Spree::Api::V3::HttpCaching' do
     describe 'Vary headers' do
       context 'for guest users' do
-        it 'sets Vary header for CDN caching' do
+        it 'varies on every header that changes the body', :aggregate_failures do
           get :index
 
           expect(response.headers['Vary']).to eq(
             'Accept, X-Spree-Api-Key, Authorization, X-Spree-Country, X-Spree-Currency, X-Spree-Locale, X-Spree-Channel'
           )
-        end
 
-        # Every header that changes the body must be in Vary, or a shared
-        # cache serves one market's/store's/customer's response to another.
-        %w[
-          X-Spree-Country X-Spree-Currency X-Spree-Locale X-Spree-Channel X-Spree-Api-Key Authorization
-        ].each do |header|
-          it "varies on #{header}" do
-            get :index
-
-            vary = response.headers['Vary'].split(',').map { |h| h.strip.downcase }
-            expect(vary).to include(header.downcase)
-          end
+          # Every header that changes the body must be in Vary, or a shared
+          # cache serves one market's/store's/customer's response to another.
+          vary = response.headers['Vary'].split(',').map { |h| h.strip.downcase }
+          expect(vary).to include(
+            'x-spree-country', 'x-spree-currency', 'x-spree-locale', 'x-spree-channel', 'x-spree-api-key', 'authorization'
+          )
         end
 
         it 'sets Vary on show responses too' do
@@ -49,17 +45,13 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
           request.headers['Authorization'] = "Bearer #{jwt_token}"
         end
 
-        it 'sets Cache-Control to private, no-store' do
+        it 'keeps the response out of shared caches', :aggregate_failures do
           get :index
 
           expect(response.headers['Cache-Control']).to include('private')
           expect(response.headers['Cache-Control']).to include('no-store')
-        end
 
-        # Rails varies every negotiated response on Accept and X-Requested-With on its own.
-        it 'adds none of the guest cache headers to Vary' do
-          get :index
-
+          # Rails varies every negotiated response on Accept and X-Requested-With on its own.
           vary = response.headers['Vary'].to_s.split(',').map { |h| h.strip.downcase }
           guest_headers = Spree::Api::V3::HttpCaching::VARY_HEADERS - %w[Accept]
           expect(vary).not_to include(*guest_headers.map(&:downcase))
@@ -69,22 +61,12 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
 
     describe '#cache_collection' do
       context 'for guest users' do
-        it 'sets ETag header' do
+        it 'lets shared caches keep the response and revalidate it by ETag', :aggregate_failures do
           get :index
 
           expect(response.headers['ETag']).to be_present
-        end
-
-        it 'sets Cache-Control with public and max-age' do
-          get :index
-
           expect(response.headers['Cache-Control']).to include('public')
           expect(response.headers['Cache-Control']).to include('max-age=300')
-        end
-
-        it 'sets stale-while-revalidate' do
-          get :index
-
           expect(response.headers['Cache-Control']).to include('stale-while-revalidate=30')
         end
 
@@ -123,7 +105,8 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
           get :index
           original_etag = response.headers['ETag']
 
-          create(:product, status: 'active')
+          create_product(name: 'New arrival', store: store).
+            publications.find_or_create_by!(channel: store.default_channel)
 
           get :index
           new_etag = response.headers['ETag']
@@ -165,10 +148,16 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
         # Two markets sharing a currency and locale — the market (tax display,
         # availability) is the only dimension that differs.
         context 'when the country resolves a different market' do
-          let!(:germany) { create(:country, iso: 'DE', name: 'Germany') }
+          let!(:germany) { Spree::Country.by_iso('DE') }
           let!(:de_market) do
-            create(:market, store: store, currency: store.default_currency, default_locale: store.default_locale,
-                            tax_inclusive: true, countries: [germany])
+            create_market(
+              name: 'Market 1',
+              store: store,
+              currency: store.default_currency,
+              default_locale: store.default_locale,
+              tax_inclusive: true,
+              countries: [germany]
+            )
           end
 
           it 'changes ETag when the resolved market changes' do
@@ -217,16 +206,11 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
           request.headers['Authorization'] = "Bearer #{jwt_token}"
         end
 
-        it 'does not set ETag header' do
-          get :index
-
-          expect(response.headers['ETag']).to be_nil
-        end
-
-        it 'does not return 304' do
+        it 'answers in full, without an ETag', :aggregate_failures do
           get :index
 
           expect(response).to have_http_status(:ok)
+          expect(response.headers['ETag']).to be_nil
         end
       end
     end

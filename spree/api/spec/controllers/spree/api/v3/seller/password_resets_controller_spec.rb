@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Seller::PasswordResetsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller'
@@ -37,7 +39,12 @@ RSpec.describe Spree::Api::V3::Seller::PasswordResetsController, type: :controll
     # Staff share the user class, so matching an address is not enough: a store
     # admin who runs no seller has no panel to be sent to.
     it 'says nothing different for a staff member who runs no seller' do
-      staff = create(:admin_user, email: 'staff@example.com')
+      staff = Spree.admin_user_class.create!(
+        password: 'secret123',
+        first_name: 'Ada',
+        last_name: 'Admin',
+        email: 'staff@example.com'
+      ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
 
       post :create, params: { email: staff.email }, as: :json
 
@@ -66,13 +73,22 @@ RSpec.describe Spree::Api::V3::Seller::PasswordResetsController, type: :controll
     # one marketplace's allowlist would approve a live reset token mailed to
     # another marketplace's seller.
     context 'when the seller belongs to a store other than the default' do
-      let(:other_store) { create(:store) }
-      let(:other_seller) { create(:seller, :approved, store: other_store) }
+      let(:other_store) { spree_stores(:other) }
+      let(:other_seller) do
+        Spree::Seller.create!(
+          name: 'Seller 1',
+          status: 'approved',
+          terms_accepted_at: Time.current,
+          store: other_store
+        )
+      end
       let(:other_role) do
-        create(:role, name: 'Other seller', resource: other_seller, permissions: %w[write_products])
+        Spree::Role.create!(name: 'Other seller', resource: other_seller, permissions: %w[write_products])
       end
       let(:other_user) do
-        create(:admin_user, :without_admin_role).tap { |user| other_seller.add_user(user, other_role) }
+        Spree.admin_user_class.create!(email: 'other-seller-staff@example.com', password: 'secret123').tap do |user|
+          other_seller.add_user(user, other_role)
+        end
       end
 
       before do
@@ -184,7 +200,12 @@ RSpec.describe Spree::Api::V3::Seller::PasswordResetsController, type: :controll
     # opened, and a token that no longer belongs to a seller is reported exactly
     # as an expired one.
     it 'refuses a valid token whose seller membership has gone' do
-      staff = create(:admin_user, email: 'staff@example.com')
+      staff = Spree.admin_user_class.create!(
+        password: 'secret123',
+        first_name: 'Ada',
+        last_name: 'Admin',
+        email: 'staff@example.com'
+      ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
       token = staff.generate_token_for(:password_reset)
 
       patch :update, params: { id: token, password: 'new-secret-123', password_confirmation: 'new-secret-123' }, as: :json

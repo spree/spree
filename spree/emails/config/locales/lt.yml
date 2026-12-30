@@ -1,7 +1,26 @@
 ---
 lt:
   spree:
+    company_mailer:
+      approved_email:
+        action: Pradėti apsipirkti
+        heading: Jūsų įmonė patvirtinta
+        instructions: "%{company} jau gali užsakyti parduotuvėje %{store}. Prisijunkite, kad matytumėte savo kainas ir pateiktumėte užsakymą."
+        subject: "%{company} patvirtinta parduotuvėje %{store}"
+      store_owner_notification_email:
+        action: Peržiūrėti įmonę
+        answers: Registracijos atsakymai
+        heading: Nauja įmonė peržiūrai
+        instructions: "%{company} užsiregistravo parduotuvėje %{store} ir laukia jūsų patvirtinimo."
+        registered_by: Užregistravo
+        subject: 'Nauja įmonė peržiūrai: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Patvirtinti el. pašto adresą
+        expiry_notice: Ši nuoroda nustos galioti %{date}.
+        ignore_notice: Jei nesiregistravote, nepaisykite šio el. laiško ir nespauskite mygtuko.
+        instructions: Dėkojame, kad užsiregistravote mūsų parduotuvėje. Patvirtinkite, kad tai jūsų el. pašto adresas, kad užbaigtumėte registraciją.
+        subject: Patvirtinkite savo el. pašto adresą
       password_reset_email:
         action: Atstatyti slaptažodį
         expiry_notice: Ši slaptažodžio atstatymo nuoroda netrukus nustos galioti. Jei to neprašėte, jokių veiksmų atlikti nereikia.

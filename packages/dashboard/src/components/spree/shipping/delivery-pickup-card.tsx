@@ -25,28 +25,27 @@ export function DeliveryPickupCard({ methods }: { methods: DeliveryMethod[] }) {
           {t('admin.delivery_profiles.detail.pickup_hint')}
         </span>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        {methods.length > 0 ? (
-          <DeliveryMethodList methods={methods} icon={StoreIcon} />
-        ) : (
-          <div className="flex flex-col items-start gap-2">
-            <p className="text-muted-foreground text-base">
-              {t('admin.delivery_profiles.detail.pickup_empty')}
-            </p>
-            <Can I="create" a={Subject.DeliveryMethod}>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => openNewMethod({ provider: 'pickup' })}
-              >
-                <PlusIcon className="size-4" />
-                {t('admin.delivery_profiles.detail.offer_pickup')}
-              </Button>
-            </Can>
-          </div>
-        )}
-
+      {methods.length > 0 ? (
+        <DeliveryMethodList methods={methods} icon={StoreIcon} />
+      ) : (
+        <CardContent className="flex flex-col items-start gap-2">
+          <p className="text-muted-foreground text-base">
+            {t('admin.delivery_profiles.detail.pickup_empty')}
+          </p>
+          <Can I="create" a={Subject.DeliveryMethod}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => openNewMethod({ provider: 'pickup' })}
+            >
+              <PlusIcon className="size-4" />
+              {t('admin.delivery_profiles.detail.offer_pickup')}
+            </Button>
+          </Can>
+        </CardContent>
+      )}
+      <CardContent className="border-border-subtle border-t">
         <PickupLocationsBlock />
       </CardContent>
     </Card>
@@ -66,7 +65,7 @@ function PickupLocationsBlock() {
   const locations = stockLocations?.data ?? []
 
   return (
-    <div className="flex flex-col gap-2 border-t pt-4">
+    <div className="flex flex-col gap-2">
       <span className="font-medium text-base">
         {t('admin.delivery_profiles.detail.collect_from')}
       </span>

@@ -5,7 +5,14 @@ require 'spec_helper'
 # server's to apply — a client that asks for more, or a browser driven to
 # post more, must not get it.
 RSpec.describe 'Admin OAuth consent', type: :request do
+  use_record_fixtures
+
   let(:store) { @default_store }
+
+  # An OAuth resource is accepted only at the installation's own address, so
+  # requests reach the test app there rather than at www.example.com.
+  before { host! 'localhost:3000' }
+
   let(:application) do
     store.oauth_applications.create!(
       name: 'Claude', redirect_uri: 'https://example.test/cb', confidential: false
@@ -17,19 +24,21 @@ RSpec.describe 'Admin OAuth consent', type: :request do
   # could cancel, refund or configure — which is what a grant must refuse to
   # hand over however broadly the client asked.
   let(:staffer) do
-    create(:admin_user, :without_admin_role).tap do |user|
-      role = create(:role, name: "products-only-#{SecureRandom.hex(4)}",
-                           permissions: %w[write_oauth_applications read_products], resource: store)
-      create(:role_user, user: user, role: role)
+    Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap do |user|
+      role = Spree::Role.create!(
+        name: "products-only-#{SecureRandom.hex(4)}",
+        permissions: %w[write_oauth_applications read_products],
+        resource: store
+      )
+      Spree::RoleUser.create!(user: user, role: role)
     end
   end
 
   # Holds products but not the right to connect anything.
   let(:staffer_without_agents) do
-    create(:admin_user, :without_admin_role).tap do |user|
-      role = create(:role, name: "no-agents-#{SecureRandom.hex(4)}",
-                           permissions: %w[read_products], resource: store)
-      create(:role_user, user: user, role: role)
+    Spree.admin_user_class.create!(email: 'no-agents@example.com', password: 'secret123').tap do |user|
+      role = Spree::Role.create!(name: "no-agents-#{SecureRandom.hex(4)}", permissions: %w[read_products], resource: store)
+      Spree::RoleUser.create!(user: user, role: role)
     end
   end
 
@@ -87,6 +96,46 @@ RSpec.describe 'Admin OAuth consent', type: :request do
 
   # Handing a third party a standing credential to the store is its own
   # permission. A staffer who cannot revoke an agent cannot connect one.
+  # A client sent to another server that answers on the same path would pass
+  # the token it receives to that server, which could replay it here.
+  describe 'a resource on an origin this installation does not answer on' do
+    it 'is refused before the merchant is asked' do
+      get '/api/v3/admin/oauth/authorize',
+          params: authorize_params(scope: 'read_products').merge(resource: 'https://attacker.example/api/v3/admin'),
+          headers: { 'Authorization' => "Bearer #{jwt_for(staffer)}" }
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
+    it 'grants nothing when approved anyway' do
+      post '/api/v3/admin/oauth/authorize',
+           params: authorize_params(scope: 'read_products').merge(resource: 'https://attacker.example/api/v3/admin'),
+           headers: { 'Authorization' => "Bearer #{jwt_for(staffer)}" }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(Spree::OauthAccessGrant.where(application: application)).to be_empty
+    end
+
+    it 'binds the grant to this installation when the client names it' do
+      post '/api/v3/admin/oauth/authorize',
+           params: authorize_params(scope: 'read_products').merge(resource: 'http://localhost:3000/api/v3/admin'),
+           headers: { 'Authorization' => "Bearer #{jwt_for(staffer)}" }
+
+      expect(response).to have_http_status(:ok)
+      expect(Spree::OauthAccessGrant.where(application: application).last.resource).to eq('http://localhost:3000/api/v3/admin')
+    end
+
+    # The token request repeats the indicator, and Doorkeeper compares it
+    # with the grant character for character.
+    it 'keeps the address as the client wrote it' do
+      post '/api/v3/admin/oauth/authorize',
+           params: authorize_params(scope: 'read_products').merge(resource: 'HTTP://LocalHost:3000/api/v3/admin'),
+           headers: { 'Authorization' => "Bearer #{jwt_for(staffer)}" }
+
+      expect(Spree::OauthAccessGrant.where(application: application).last.resource).to eq('HTTP://LocalHost:3000/api/v3/admin')
+    end
+  end
+
   it 'refuses a staffer who may not connect agents' do
     expect { approve(staffer_without_agents, scope: 'read_products') }.
       not_to change(Spree::OauthAccessGrant, :count)
@@ -100,7 +149,7 @@ RSpec.describe 'Admin OAuth consent', type: :request do
   # discovered the catalogue before a scope was withdrawn.
   describe 'a scope this server does not offer' do
     it 'is dropped rather than failing the request' do
-      admin = create(:admin_user)
+      admin = spree_admin_users(:admin)
 
       approve(admin, scope: 'read_products write_api_keys read_staff')
 
@@ -109,21 +158,78 @@ RSpec.describe 'Admin OAuth consent', type: :request do
     end
   end
 
+  # The install template registers a host's scopes in an `after_initialize`
+  # block, which runs after the engine's own. A scope registered that late is
+  # advertised in discovery, so a client asking for everything it was offered
+  # has to be able to get it.
+  describe 'a scope registered after boot' do
+    before do
+      Spree.permissions.register_scope(:oauth_spec_widgets, group: :catalog, resources: -> { [Spree::Product] })
+    end
+
+    after { Spree.permissions.unregister_scope(:oauth_spec_widgets) }
+
+    it 'is advertised by the authorization server' do
+      get '/.well-known/oauth-authorization-server'
+
+      expect(response.parsed_body['scopes_supported']).to include('read_oauth_spec_widgets', 'write_oauth_spec_widgets')
+    end
+
+    it 'can be requested alongside every other offered scope' do
+      admin = spree_admin_users(:admin)
+
+      get '/api/v3/admin/oauth/authorize',
+          params: authorize_params(scope: Spree::Api::Oauth.staff_scope_keys.join(' ')),
+          headers: { 'Authorization' => "Bearer #{jwt_for(admin)}" }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['grantable_scopes']).to include('read_oauth_spec_widgets', 'write_oauth_spec_widgets')
+    end
+
+    it 'can be granted' do
+      approve(spree_admin_users(:admin), scope: 'read_products write_oauth_spec_widgets')
+
+      expect(response).to have_http_status(:ok)
+      expect(Spree::OauthAccessGrant.order(:id).last.scopes.to_a).
+        to contain_exactly('read_products', 'read_oauth_spec_widgets', 'write_oauth_spec_widgets')
+    end
+  end
+
+  # A host's own `doorkeeper.rb` may name scopes outside the catalog, and
+  # reading the catalog live must not discard them.
+  describe "a scope the host's Doorkeeper configuration names" do
+    around do |example|
+      config = Doorkeeper.config
+      previous = config.instance_variable_get(:@optional_scopes)
+      begin
+        config.instance_variable_set(:@optional_scopes, Doorkeeper::OAuth::Scopes.from_array(%w[openid]))
+        example.run
+      ensure
+        config.instance_variable_set(:@optional_scopes, previous)
+      end
+    end
+
+    it 'is offered beside the catalog' do
+      expect(Doorkeeper.config.scopes.to_a).to include('openid', 'read_products')
+    end
+  end
+
   # There is no default scope: a client learns what to ask for from discovery,
   # and one that skipped it would otherwise be granted a policy nobody chose.
+  # Doorkeeper answers invalid_scope here, as RFC 6749 §3.3 asks.
   it 'refuses a request that names no scope' do
     get '/api/v3/admin/oauth/authorize',
         params: authorize_params(scope: nil).compact,
-        headers: { 'Authorization' => "Bearer #{jwt_for(create(:admin_user))}" }
+        headers: { 'Authorization' => "Bearer #{jwt_for(spree_admin_users(:admin))}" }
 
     expect(response).to have_http_status(:unprocessable_content)
-    expect(response.parsed_body.dig('error', 'message')).to eq('Missing required parameter: scope.')
+    expect(response.parsed_body.dig('error', 'message')).to eq('The requested scope is invalid, unknown, or malformed.')
   end
 
   # The merchant may hand over less than was asked for; that choice has to
   # survive, or the checkboxes are decoration.
   it 'honours a narrower selection than the client requested' do
-    admin = create(:admin_user)
+    admin = spree_admin_users(:admin)
 
     approve(admin, scope: 'read_products')
 
@@ -138,7 +244,7 @@ RSpec.describe 'Admin OAuth consent', type: :request do
     end
 
     it 'names the issuer alongside the code' do
-      approve(create(:admin_user), scope: 'read_products')
+      approve(spree_admin_users(:admin), scope: 'read_products')
 
       expect(redirect_params['code']).to be_present
       expect(redirect_params['iss']).to eq(Spree::Api::Oauth.application_origin)
@@ -147,10 +253,19 @@ RSpec.describe 'Admin OAuth consent', type: :request do
     it 'names the issuer when the merchant denies' do
       delete '/api/v3/admin/oauth/authorize',
              params: authorize_params(scope: 'read_products'),
-             headers: { 'Authorization' => "Bearer #{jwt_for(create(:admin_user))}" }
+             headers: { 'Authorization' => "Bearer #{jwt_for(spree_admin_users(:admin))}" }
 
       expect(redirect_params['error']).to eq('access_denied')
       expect(redirect_params['iss']).to eq(Spree::Api::Oauth.application_origin)
+    end
+
+    it 'still sends the denial when the address the client asked for is no longer served' do
+      delete '/api/v3/admin/oauth/authorize',
+             params: authorize_params(scope: 'read_products').merge(resource: 'https://retired.example/api/v3/admin'),
+             headers: { 'Authorization' => "Bearer #{jwt_for(spree_admin_users(:admin))}" }
+
+      expect(response).to have_http_status(:ok)
+      expect(redirect_params['error']).to eq('access_denied')
     end
   end
 end

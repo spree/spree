@@ -1,7 +1,7 @@
 import type { Company } from '@spree/admin-sdk'
-import { COMPANY_KINDS } from '@spree/core'
+import { COMPANY_KINDS, COMPANY_STATUSES } from '@spree/core'
 import { defineTable } from '@spree/dashboard-core'
-import { RelativeTime, ResourceNameCell } from '@spree/dashboard-ui'
+import { RelativeTime, ResourceNameCell, StatusBadge } from '@spree/dashboard-ui'
 import { Building2Icon } from '@spree/dashboard-ui/icons'
 import i18n from 'i18next'
 import { CompanyKindBadge } from '../components/spree/company-kind-badge'
@@ -49,6 +49,25 @@ defineTable<Company>('companies', {
       quickFilter: true,
       default: true,
       render: (company) => <CompanyKindBadge kind={company.kind} />,
+    },
+    {
+      key: 'status',
+      label: i18n.t('admin.fields.status.label'),
+      sortable: true,
+      filterable: true,
+      filterType: 'enum',
+      filterOptions: COMPANY_STATUSES.map((status) => ({
+        value: status,
+        label: i18n.t(`admin.companies.status.${status}`),
+      })),
+      quickFilter: true,
+      default: true,
+      render: (company) => (
+        <StatusBadge
+          status={company.status}
+          label={i18n.t(`admin.companies.status.${company.status}`)}
+        />
+      ),
     },
     {
       key: 'members_count',

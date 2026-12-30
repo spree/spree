@@ -4,13 +4,15 @@ require 'swagger_helper'
 
 RSpec.describe 'Admin Seller Requirement Submissions API', type: :request,
                                                            swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-  let(:seller) { create(:seller, store: store) }
-  let(:requirement) { create(:attestation_requirement, store: store) }
-  let(:submission) { create(:seller_requirement_submission, seller: seller, requirement: requirement) }
+  let(:seller) { spree_sellers(:newcomer) }
+  let(:requirement) { Spree::SellerRequirements::Attestation.create!(name: 'Confirm something 1', store: store) }
+  let(:submission) { Spree::SellerRequirementSubmission.create!(seller: seller, requirement: requirement) }
 
   path '/api/v3/admin/sellers/{seller_id}/requirement_submissions' do
     parameter name: :seller_id, in: :path, type: :string, required: true, description: 'Seller prefixed ID'
@@ -55,7 +57,16 @@ RSpec.describe 'Admin Seller Requirement Submissions API', type: :request,
 
       response '404', 'the requirement belongs to another store' do
         let(:seller_id) { seller.prefixed_id }
-        let(:body) { { requirement_id: create(:attestation_requirement, store: create(:store)).prefixed_id } }
+        let(:body) do
+          { requirement_id: Spree::SellerRequirements::Attestation.create!(
+            name: "Confirm something #{SecureRandom.hex(3)}",
+            store: create_store(
+              name: "Other Store #{SecureRandom.hex(3)}",
+              code: "other-#{SecureRandom.hex(3)}",
+              url: "other#{SecureRandom.hex(3)}.example.com"
+            )
+          ).prefixed_id }
+        end
 
         run_test!
       end

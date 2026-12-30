@@ -198,7 +198,9 @@ export function OrderReturnsCard({ order }: { order: Order }) {
                               onClick={async () => {
                                 if (
                                   await confirm({
-                                    message: t('admin.pages.orders.detail.returns.confirm.cancel'),
+                                    message: t('admin.pages.orders.detail.returns.confirm.cancel', {
+                                      number: returnRecord.number,
+                                    }),
                                     variant: 'destructive',
                                     confirmLabel: t(
                                       'admin.pages.orders.detail.returns.confirm.cancel_confirm',

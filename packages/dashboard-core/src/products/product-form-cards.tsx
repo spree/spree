@@ -195,11 +195,22 @@ export function VariantsCard({
   formKey = 'product',
   settled,
   saving,
+  currencies,
+  defaultCurrency,
+  canAddOptionTypes,
+  canAddOptionValues,
 }: FormCardProps & {
   seedFromType?: boolean
   formKey?: string
   settled?: number
   saving?: boolean
+  /** A panel with no store context supplies these itself, as for `PricesCard`. */
+  currencies?: CurrencyCode[]
+  defaultCurrency?: CurrencyCode
+  /** Offer to add an option type. Defaults to whether the panel's client can. */
+  canAddOptionTypes?: boolean
+  /** Offer to add a value to an option type. Defaults to whether the panel's client can. */
+  canAddOptionValues?: boolean
 }) {
   return (
     <VariantsSection
@@ -208,6 +219,10 @@ export function VariantsCard({
       formKey={formKey}
       settled={settled}
       saving={saving}
+      currencies={currencies}
+      defaultCurrency={defaultCurrency}
+      canAddOptionTypes={canAddOptionTypes}
+      canAddOptionValues={canAddOptionValues}
     />
   )
 }

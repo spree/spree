@@ -8,6 +8,35 @@ module Spree
     class DeliverWebhook
       TIMEOUT = 30
 
+      TIMEOUT_ERRORS = [Net::OpenTimeout, Net::ReadTimeout, Net::WriteTimeout].freeze
+
+      # Failures on the receiving end: the endpoint refused, dropped or broke
+      # the connection, its TLS handshake or session failed, its host does not
+      # resolve, or it points at an address SsrfFilter blocks. These are the
+      # endpoint's outcome, not a fault in Spree: they are recorded on the
+      # delivery (where the merchant sees them, and auto-disable counts them)
+      # and retried, but not reported to the error tracker.
+      CONNECTION_ERRORS = [
+        SocketError,
+        EOFError,
+        IOError,
+        OpenSSL::SSL::SSLError,
+        Errno::ECONNREFUSED,
+        Errno::ECONNRESET,
+        Errno::ECONNABORTED,
+        Errno::EHOSTUNREACH,
+        Errno::ENETUNREACH,
+        Errno::ETIMEDOUT,
+        Errno::EPIPE,
+        Net::HTTPBadResponse,
+        # Not SsrfFilter::Error as a whole: its CRLFInjection is raised for a
+        # header Spree or a header decorator built, which is a fault to report.
+        SsrfFilter::PrivateIPAddress,
+        SsrfFilter::UnresolvedHostname,
+        SsrfFilter::InvalidUriScheme,
+        SsrfFilter::TooManyRedirects
+      ].freeze
+
       def self.call(delivery:, secret_key:)
         new(delivery: delivery, secret_key: secret_key).call
       end
@@ -42,41 +71,85 @@ module Spree
         ) do |payload|
           start_time = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
-          begin
-            response = make_request
-            execution_time = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time) * 1000).round
-
-            payload[:response_code] = response.code.to_i
-            @delivery.complete!(
-              response_code: response.code.to_i,
-              execution_time: execution_time,
-              response_body: response.body.to_s.truncate(10_000)
-            )
-          rescue Net::OpenTimeout, Net::ReadTimeout => e
-            execution_time = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time) * 1000).round
-            Rails.error.report(e, context: { webhook_delivery_id: @delivery.id, url: @delivery.url })
-            payload[:error_type] = 'timeout'
-            @delivery.complete!(
-              execution_time: execution_time,
-              error_type: 'timeout',
-              request_errors: e.message
-            )
+          # Building the request (payload, signature, header decorators) is
+          # Spree's side, so any error there is reported, whatever its class.
+          headers, body = begin
+            build_request
           rescue StandardError => e
-            execution_time = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time) * 1000).round
-            Rails.error.report(e, context: { webhook_delivery_id: @delivery.id, url: @delivery.url })
-            payload[:error_type] = 'connection_error'
-            @delivery.complete!(
-              execution_time: execution_time,
-              error_type: 'connection_error',
-              request_errors: e.message
-            )
+            next report_failure(payload, e, start_time)
           end
+
+          # Only the HTTP call is covered by the endpoint-failure rescues.
+          response = begin
+            send_request(headers, body)
+          rescue *TIMEOUT_ERRORS => e
+            next record_failure(payload, e, start_time, error_type: 'timeout')
+          rescue *CONNECTION_ERRORS => e
+            next record_failure(payload, e, start_time, error_type: 'connection_error')
+          rescue StandardError => e
+            next report_failure(payload, e, start_time)
+          end
+
+          record_response(payload, response, start_time)
         end
       end
 
       private
 
-      def make_request
+      def elapsed_ms(start_time)
+        ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time) * 1000).round
+      end
+
+      def report(error)
+        Rails.error.report(
+          error,
+          context: { webhook_delivery_id: @delivery.id, url: @delivery.url },
+          source: 'spree.webhooks'
+        )
+      end
+
+      def report_failure(payload, error, start_time)
+        report(error)
+        record_failure(payload, error, start_time, error_type: 'connection_error')
+      end
+
+      def record_response(payload, response, start_time)
+        execution_time = elapsed_ms(start_time)
+        payload[:response_code] = response.code.to_i
+        @delivery.complete!(
+          response_code: response.code.to_i,
+          execution_time: execution_time,
+          response_body: response.body.to_s.truncate(10_000)
+        )
+      rescue StandardError => e
+        report(e)
+        # A saved outcome stamps delivered_at; then only the auto-disable check
+        # after it failed, so keep the outcome and run the check again, which
+        # raises into the job's retry if it fails twice. Otherwise the outcome
+        # was not saved (a response body the database refuses, a lost
+        # connection): save it again without the body so it still counts.
+        if @delivery.saved_change_to_delivered_at?
+          @delivery.webhook_endpoint.check_auto_disable! unless @delivery.success?
+        else
+          @delivery.complete!(response_code: response.code.to_i, execution_time: execution_time)
+        end
+      end
+
+      def record_failure(payload, error, start_time, error_type:)
+        execution_time = elapsed_ms(start_time)
+        payload[:error_type] = error_type
+        # The message stays on the delivery only: some carry the full endpoint
+        # URL (SsrfFilter's TooManyRedirects), credentials in it included.
+        Rails.logger.warn("[Spree] Webhook delivery #{@delivery.id} to #{url_host} failed: #{error.class}")
+        @delivery.complete!(
+          execution_time: execution_time,
+          error_type: error_type,
+          request_errors: error.message
+        )
+      end
+
+      # The headers and the JSON body to send.
+      def build_request
         headers = {
           'Content-Type' => 'application/json',
           'User-Agent' => 'Spree-Webhooks/1.0',
@@ -86,7 +159,10 @@ module Spree
         }
         self.class.header_decorators.each { |decorator| decorator.call(headers, @delivery) }
 
-        body = payload_json
+        [headers, payload_json]
+      end
+
+      def send_request(headers, body)
         http_options = { open_timeout: TIMEOUT, read_timeout: TIMEOUT, verify_mode: ssl_verify_mode }
 
         # SSRF protection is disabled in development so webhooks can reach

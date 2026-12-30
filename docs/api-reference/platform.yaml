@@ -1,0 +1,263 @@
+---
+openapi: 3.0.3
+info:
+  title: Platform API
+  version: v3
+  description: |
+    Manages the signed-in staff user's stores: create, list and delete them,
+    and list the countries a store can be created in.
+
+    A store's `id` is its prefixed id (`store_…`), the same value the Admin API
+    takes in the `X-Spree-Store-Id` header and the dashboard uses in its URLs
+    (`/dashboard/{id}`).
+
+    ## Authentication
+
+    The admin JWT (`Authorization: Bearer <token>`) from
+    `POST /api/v3/admin/auth/login`. No `X-Spree-Store-Id` is needed; if one is
+    sent it is ignored. A user with no store yet may create their first one.
+
+    ## Errors
+
+    Errors use Spree's v3 error shape:
+    ```json
+    { "error": { "code": "validation_error", "message": "…", "details": { "currency": ["Unknown currency XYZ"] } } }
+    ```
+paths:
+  "/api/v3/platform/stores":
+    get:
+      summary: List stores
+      tags:
+      - Stores
+      security:
+      - bearer_auth: []
+      description: 'The stores the signed-in user holds a role on: the same stores
+        as `user.stores` in `GET /api/v3/admin/me`.'
+      responses:
+        '200':
+          description: the stores the user can work in
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  stores:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/Store"
+                required:
+                - stores
+        '401':
+          description: without an admin token
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+    post:
+      summary: Create a store
+      tags:
+      - Stores
+      security:
+      - bearer_auth: []
+      description: |
+        Creates a store for the signed-in user and returns it once it is fully set
+        up (about a second): the user's admin role, core's per-store defaults, and
+        the market, warehouse and delivery zones for the chosen country. It is one
+        transaction; a failure leaves nothing behind.
+
+        Sample data, when asked for, loads in the background after the response.
+        The body takes the same answers as core's first-run setup
+        (`POST /api/v3/admin/auth/setup`). Send an `Idempotency-Key` so a retry
+        returns the first response instead of creating a second store.
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        description: Replays the first response for 24 hours for the same user, key
+          and body
+        schema:
+          type: string
+      responses:
+        '201':
+          description: the store, ready to use
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  store:
+                    "$ref": "#/components/schemas/Store"
+                required:
+                - store
+        '401':
+          description: without an admin token
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '422':
+          description: 'Invalid answers (`validation_error`: unknown `country_code`
+            or `currency` in `details`, or a store field such as a blank `store_name`),
+            or the user already has as many stores as allowed (`store_limit_reached`)'
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                store_name:
+                  type: string
+                  example: Hemd GmbH
+                country_code:
+                  type: string
+                  example: DE
+                  description: Where the shop ships from (ISO 3166-1 alpha-2)
+                locale:
+                  type: string
+                  example: de
+                  description: Storefront locale; blank means the country's language
+                currency:
+                  type: string
+                  example: EUR
+                  description: ISO 4217; blank means the country's currency
+                sample_data:
+                  type: boolean
+                  example: false
+                  description: Load the demo catalog, customers and orders
+              required:
+              - store_name
+              - country_code
+  "/api/v3/platform/countries":
+    get:
+      summary: List countries a store can be created in
+      tags:
+      - Stores
+      security:
+      - bearer_auth: []
+      description: |
+        The same payload as core's `GET /api/v3/admin/auth/setup/countries`, which
+        only answers before the first admin exists: each country's currency and its
+        official languages.
+      responses:
+        '200':
+          description: every country
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  countries:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/Country"
+                required:
+                - countries
+        '401':
+          description: without an admin token
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+servers:
+- url: http://{defaultHost}
+  variables:
+    defaultHost:
+      default: localhost:3000
+tags:
+- name: Stores
+  description: Stores the signed-in staff user creates and manages
+components:
+  securitySchemes:
+    bearer_auth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Admin JWT
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              example: record_not_found
+            message:
+              type: string
+              example: Record not found
+            details:
+              type: object
+              description: Field-specific validation errors
+              nullable: true
+              example:
+                name:
+                - is too short
+                - is required
+                email:
+                - is invalid
+          required:
+          - code
+          - message
+      required:
+      - error
+      example:
+        error:
+          code: validation_error
+          message: Validation failed
+          details:
+            name:
+            - is too short
+            email:
+            - is invalid
+    Store:
+      type: object
+      properties:
+        id:
+          type: string
+          example: store_UkLWZg9DAJ
+          description: 'The store id: X-Spree-Store-Id, and the dashboard URL segment'
+        name:
+          type: string
+          example: Hemd GmbH
+      required:
+      - id
+      - name
+    Country:
+      type: object
+      properties:
+        iso:
+          type: string
+          example: DE
+          description: ISO 3166-1 alpha-2
+        iso3:
+          type: string
+          example: DEU
+          description: ISO 3166-1 alpha-3
+        states_required:
+          type: boolean
+        zipcode_required:
+          type: boolean
+        currency:
+          type: string
+          nullable: true
+          example: EUR
+          description: The country's own currency
+        locales:
+          type: array
+          items:
+            type: string
+          example:
+          - de
+          description: The country's official languages
+      required:
+      - iso
+      - iso3
+      - states_required
+      - zipcode_required
+      - currency
+      - locales

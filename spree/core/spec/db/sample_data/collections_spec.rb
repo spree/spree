@@ -1,14 +1,19 @@
 require 'spec_helper'
 
 RSpec.describe 'sample_data/collections.rb' do
+  use_record_fixtures
+
   let!(:store) { @default_store }
 
   # Discounted and recent — matches both automatic collections.
-  let!(:recent) { create(:product, store: store, price: 20, compare_at_price: 30) }
+  let!(:recent) do
+    spree_products(:cap).tap { |product| product.update!(prices: [{ currency: 'USD', amount: 20, compare_at_amount: 30 }]) }
+  end
   # Full price and long past the AvailableOn window — matches neither. The
   # window reads `created_at`/`available_on` directly, so set the columns.
   let!(:old_product) do
-    create(:product, store: store, price: 15).tap do |product|
+    spree_products(:shirt).tap do |product|
+      product.update!(prices: [{ currency: 'USD', amount: 15 }])
       product.update_columns(available_on: 400.days.ago, created_at: 400.days.ago)
     end
   end

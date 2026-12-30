@@ -1,15 +1,17 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Orders::ItemsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:order) { create(:order, store: store, state: 'cart') }
-  let!(:variant) { create(:variant, product: create(:product)) }
+  let!(:order) { spree_orders(:empty) }
+  let!(:variant) { spree_variants(:large_mug) }
 
   describe 'GET #index' do
-    let!(:line_item) { create(:line_item, order: order, variant: variant) }
+    let!(:line_item) { Spree::LineItem.create!(quantity: 1, price: 10, order: order, variant: variant) }
 
     subject { get :index, params: { order_id: order.prefixed_id }, as: :json }
 
@@ -55,7 +57,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ItemsController, type: :controller
     # The same property via the secret-API-key path: a read-only
     # `read_orders` key is rejected at the scope-check layer on a write.
     context 'with a read-only secret API key' do
-      let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: [granted_scope]) }
+      let(:secret_api_key) { create_api_key(name: 'API key 1', store: store, scopes: [granted_scope]) }
       let(:headers) { { 'x-spree-api-key' => secret_api_key.plaintext_token } }
 
       context 'granting only read_orders' do
@@ -141,7 +143,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ItemsController, type: :controller
   end
 
   describe 'PATCH #update' do
-    let!(:line_item) { create(:line_item, order: order, variant: variant, quantity: 1) }
+    let!(:line_item) { Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 1) }
 
     subject { patch :update, params: { order_id: order.prefixed_id, id: line_item.prefixed_id, quantity: 5 }, as: :json }
 
@@ -155,7 +157,14 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ItemsController, type: :controller
     end
 
     it "corrects the line's custom fields with staff rules, and names a refused value" do
-      engraving = create(:custom_field_definition, :for_line_item, store: store, validations: { required: true, max: 5 })
+      engraving = create_custom_field_definition(
+        resource_type: 'Spree::LineItem',
+        key: 'engraving',
+        label: 'Engraving',
+        storefront_writable: true,
+        store: store,
+        validations: { required: true, max: 5 }
+      )
 
       patch :update, params: { order_id: order.prefixed_id, id: line_item.prefixed_id, expand: 'custom_fields',
                                custom_fields: [{ custom_field_definition_id: engraving.prefixed_id, value: 'Anna' }] }, as: :json
@@ -289,7 +298,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ItemsController, type: :controller
   end
 
   describe 'DELETE #destroy' do
-    let!(:line_item) { create(:line_item, order: order, variant: variant) }
+    let!(:line_item) { Spree::LineItem.create!(quantity: 1, price: 10, order: order, variant: variant) }
 
     subject { delete :destroy, params: { order_id: order.prefixed_id, id: line_item.prefixed_id }, as: :json }
 
@@ -301,7 +310,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ItemsController, type: :controller
     end
 
     it 'brings the order totals in line with the lines that are left' do
-      kept = create(:line_item, order: order, variant: create(:variant), quantity: 2, price: 24.50)
+      kept = Spree::LineItem.create!(order: order, variant: spree_variants(:large_hoodie), quantity: 2, price: 24.50)
       Spree::Orders::Recalculate.call(order: order)
 
       subject
@@ -325,7 +334,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ItemsController, type: :controller
 
     it 'refuses to remove a line that issued gift cards' do
       line_item.variant.product.update_column(:gift_card, true)
-      create(:gift_card, line_item: line_item, store: order.store)
+      Spree::GiftCard.create!(amount: 10, line_item: line_item, store: order.store)
 
       subject
 

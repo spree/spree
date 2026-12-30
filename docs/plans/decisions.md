@@ -1,12 +1,551 @@
-## 2026-12-10: A failed payment records the reason its provider gave, under one of six general kinds
+## 2026-12-30: A registered company always needs a confirmed email, and the setting is about signing in only
+
+**Context:** With one setting for customers and companies, off by default, a customer with a made-up address could register a company and have the store email invitations to strangers before staff had looked at it. With automatic approval they also saw prices at once.
+
+**Decision:** Every store holds a registered company back until its registrant has confirmed their email. There is no setting for it. `require_customer_email_confirmation` stays off by default and decides only whether new customers confirm before they sign in with a password. An approval given before the confirmation emails the registrant once they confirm.
+
+**Why:** No store that sells to businesses wants companies from unproven addresses, so a setting would only be a way to get it wrong. A consumer store may well want to sign customers in at once.
+
+**Rejected:** A second setting for companies. Blocking invitations until staff approve, which leaves stores with automatic approval open.
+
+**Consequences:** A store has to have the confirmation page on its storefront, and send the email, before it turns `company_registration` on. No released version recorded who registered a company, so no company that trades today is stopped.
+
+**Plans amended:** `6.2-b2b-company-self-registration.md`. Supersedes the part about companies in the next entry.
+
+## 2026-12-30: One setting requires a confirmed email, for signing in and for companies
+
+**Context:** The store setting `require_company_email_confirmation` covered only companies registered on the storefront. A consumer store that wants only customers with a working address had nothing, and a second setting for them would have overlapped with the first.
+
+**Decision:** `require_customer_email_confirmation`, off by default, replaces it before release. When on, a sign-up emails the link and returns no session, a password sign-in is refused with `email_confirmation_required`, and a registered company waits as before. It applies to accounts and companies created since it was turned on, which the store records.
+
+**Why:** Owning a mailbox is a fact about the person, so one rule about the person covers both. Counting from the moment it was turned on means it never locks out customers who already sign in, nor stops a company that already trades.
+
+**Rejected:** Two settings. Asking every existing customer to confirm, which would refuse nearly all of them on the day it is turned on. Asking customers who sign in through another identity provider, whose strategy already decides whom it lets in.
+
+**Consequences:** By default a registered company no longer waits for a confirmed email, only for staff. A storefront has to handle a sign-up without a session before the merchant turns the setting on.
+
+**Plans amended:** `6.2-b2b-company-self-registration.md`.
+
+## 2026-12-29: A registered company trades only once its registrant has confirmed their email
+
+**Context:** Anyone can sign up with an address they don't own and is signed in at once. That suits consumer stores. For a registered company it means staff review an application without knowing whether the applicant owns the address, and a store with automatic approval shows them prices immediately.
+
+**Decision:** Customers record when they confirmed their current email. The activation policy holds a registered company back until its registrant has, whatever its status, and `pricing_access` answers `email_confirmation_required`. The emailed link, an accepted invitation and a password reset confirm an address. The store setting `require_company_email_confirmation`, on by default, turns the rule off. The email about a company to review waits for the confirmation. Staff who type the email of an unconfirmed account send an invitation. Ordinary signups are untouched.
+
+**Why:** Owning a mailbox is a fact about the person, so it lives on the customer, and one policy already decides whether a company may trade. Confirming comes before approval in the code a buyer sees because it is the step they can take themselves. The registrant counts only while they are a member, so someone who left cannot stop the company by changing their email.
+
+**Rejected:** Using the company status `pending`, which means waiting for staff. Confirming on a `GET`, because mail scanners open links. Signing the person in on confirmation, because someone else may have created the account. Marking existing customers as confirmed, which nobody has proved. Emailing a new address by itself after a change, which would let an account send mail to strangers.
+
+**Consequences:** Password reset tokens now carry the address, so links sent before the upgrade stop working. An existing customer added by typed email gets an invitation until they have confirmed. A company registered while the setting was on, and never confirmed, sends staff no email after it is turned off; it is in the list as pending.
+
+**Plans amended:** `6.2-b2b-company-self-registration.md`.
+
+## 2026-12-29: Customers can register a company only where the merchant turned it on
+
+**Context:** `POST /store/companies` let any signed-in customer register a company, and no setting turned it off. Most Spree stores sell to consumers. The storefront is getting a "Register your company" prompt, which must not appear in those stores.
+
+**Decision:** A store setting `company_registration`, off by default, decides whether customers can register a company. The Store API returns it on the store; `auto_approve_companies` stays out of it. While it is off, `Companies::Register` refuses with `company_registration_disabled`, answered as 403. Staff creating a company and people accepting an invitation are not affected.
+
+**Why:** Whether a store sells to businesses is the merchant's decision, so it is a setting and not an environment variable of the storefront. The workflow is the one path a customer founds a company through, and already reads `auto_approve_companies`, so a host app calling it from its own endpoint follows the setting too. 403 says the store does not offer this, as `channel_inactive` does; a 422 would tell a client to correct what it sent.
+
+**Rejected:** One setting with three values (closed, reviewed, automatic): two of them would change what `auto_approve_companies`, already in the API, means. Checking only in the controller, which leaves the workflow open to other callers. Hiding the prompt in the storefront alone, which leaves the endpoint open.
+
+**Consequences:** Amends the entry of 2026-12-26 that opened registration to any signed-in customer: that now holds only where the setting is on. Registration is unreleased, so no upgrade step is needed. On a `company_required` channel, `company_required` no longer implies that a buyer can register: a storefront reads the setting before it offers that.
+
+**Plans amended:** `6.2-b2b-company-self-registration.md`.
+
+## 2026-12-29: A registered company waits for approval by default, and Spree emails both sides
+
+**Context:** The entry "Company status and basic approval are open source" of the same day left `auto_approve_companies` on by default and sent no mail. Any signed-in customer could register a company and see prices on a `company_required` channel until the merchant found the setting. A merchant who turned it off learned of a waiting company only by looking at the list, and the buyer never heard they were approved.
+
+**Decision:** `auto_approve_companies` is off by default, so a company registered on the storefront starts as `pending`. Companies staff create stay `active`. `spree_emails` sends two emails. The store's `new_order_notifications_email` hears about a company to review, with who registered it and their answers. The customer in `registered_by` hears that it is approved, under the `sends_customer_email?` rule.
+
+**Why:** Showing prices to a business nobody checked is the mistake a merchant cannot take back; a company that waits is one click away. Waiting works only if both sides are told.
+
+**Rejected:** A separate address for company notifications, a second setting for what one inbox does today. Adding the previous status to `company.approved` to word a return differently: "can now order" is true for a first approval and for a company brought back.
+
+**Consequences:** Supersedes the default and "Core sends no mail on a status change" in that entry. The setting is unreleased, so no upgrade step is needed. A company approved under a parent that cannot trade sends no email, then or when the parent is approved. Denying, suspending or closing a company still sends nothing.
+
+**Plans amended:** `6.2-b2b-company-self-registration.md`.
+
+## 2026-12-29: Accepting a company invitation is a full registration, and a dead link says why
+
+**Context:** `POST /store/company_invitations/:token/accept` registered a person with less than `POST /store/customers`: it skipped the store's required customer fields without a word, recorded no consent and returned no session. The account was committed before the membership, so a refusal in between left an account that had joined nothing. An expired, withdrawn or used token read as an unknown one. The storefront worked around this with two requests.
+
+**Decision:** Accepting while signed out takes everything registration takes except the email, through the same request fields, arguments and session code, and has registration's rate limit. The account and the membership are one transaction. The response stays the membership, with `token`, `refresh_token` and `user` added only for an account the request created. A signed-in customer keeps the session they have. A token whose invitation is accepted, withdrawn or expired still answers 404, on lookup and accept, with `company_invitation_accepted`, `company_invitation_revoked` or `company_invitation_expired`. Only the code is returned, not the company or the email.
+
+**Why:** The emailed token proves who the invitation was sent to, which is enough to create that person's account but not to open one that exists. The locks are taken before the customer registers, so nothing can change in between, and two submissions of one form make one account. Keeping 404 means a client written for 6.1 still treats such a link as dead.
+
+**Rejected:** Answering the lookup with 200 and a `status`, because a 6.1 client would show the acceptance form for a dead invitation. Answering 410, for the same compatibility. Returning the company or the email for a dead token: a page needs neither to say "sign in" or "ask for a new one", and an old link may have been forwarded.
+
+**Consequences:** The 2026-11-27 decision that invitation acceptance skips required customer fields is superseded; the checkout account box still skips them. The hooks of `customers.create` run inside a transaction, holding the lock on the company's tree, when the customer registers by accepting an invitation.
+
+**Plans amended:** `6.2-company-member-roles.md`, `6.0-6.1-custom-fields-roadmap.md` (Shopper writes), `6.0-b2b-companies-and-catalogs.md`.
+
+## 2026-12-28: An Admin API filter may reach what an expand may show
+
+**Context:** `Admin::EmbedPermissions` drops an `expand` path to records the caller's permissions do not cover. Filters and sorts were not checked, so a caller who could list one resource could filter it by the attributes of another and learn them from which rows came back.
+
+**Decision:** The Admin API hands Ransack an auth object that answers `may_filter?(model)` from the same `EXPANSION_PERMISSIONS` table, looked up by the model an association leads to. `Spree::RansackableAttributes` offers such a caller no attribute or association of a model it may not read, and leaves an association to one off the parent too. A condition or sort that reaches it is ignored. The model an endpoint lists is always filterable. An export is refused instead, because its filter runs later in a job.
+
+**Why:** One table decides both, so a record kind guarded for `expand` is guarded for filters without a second list. Deciding by the target model and not by the association's name covers an association under another name, such as a gift card's `users`.
+
+**Rejected:** Reading the association names out of the `q` keys in the controller, which has to re-implement Ransack's parsing of combined attributes, groupings and sorts. Guarding every model the permission catalog names, which would stop a key with `read_orders` filtering orders by address, fulfillment or channel, and would differ from what `expand` allows.
+
+**Consequences:** A key or role with few permissions gets a wider list where it used to filter through another resource; the upgrade guide says so. The filter tables the API publishes still list every filter, whoever asks.
+
+**Plans amended:** none.
+
+## 2026-12-29: Company status and basic approval are open source
+
+**Context:** Under the 2026-12-26 decision registration was open source but approval was Enterprise. An account needs no confirmed email and a registered company was active at once, so a merchant without a developer had no way to choose who sees prices on a `company_required` channel.
+
+**Decision:** `spree_companies` gets a `status`: `pending`, `active`, `suspended`, `denied` or `closed`. Staff change it with approve, deny, suspend and close, each a workflow with its own Admin API action and event. The store setting `auto_approve_companies`, on by default, decides whether a registered company starts active or pending. The default activation policy reads the status of the company and every company above it, and answers `approval_pending` for a buyer whose company waits.
+
+**Why:** The setting is a decision a merchant makes, not a developer. One status on the company is what every rule already asks the policy about.
+
+**Rejected:** A `pending` flag without the other statuses, which leaves no way to stop a company that already trades.
+
+**Consequences:** Supersedes "no status column on `spree_companies`" (2026-08-30) and the part of 2026-12-26 that kept approval in Enterprise. Requirements per country or region, the review queue and requests for more information stay Enterprise, and move companies through these workflows. The migration marks existing companies active. Core sends no mail on a status change.
+
+**Plans amended:** `6.2-b2b-company-self-registration.md`.
+
+## 2026-12-29: A payment provider's id for a payment is an External Reference
+
+**Context:** Adyen kept its PSP reference in payment metadata, so a webhook found its payment by loading the waiting payments and comparing their JSON in Ruby.
+
+**Decision:** `Spree::Payment` includes `Spree::HasExternalReferences`, and the Adyen provider records the PSP reference under `adyen`. The Admin API returns a payment's references but never accepts them, and a create that names one does not update the payment holding it.
+
+**Why:** An external reference is another system's key for a record, unique per store and indexed, which is what a webhook looks up. A capture or refund is sent to the payment the reference names, so only the provider writes it.
+
+**Rejected:** Moving Adyen's cancellation references too: a payment can have several, and a record has one reference per system.
+
+**Consequences:** 6.2 copies earlier references with `record_adyen_psp_references` and reads the metadata, with a warning, until 6.5. Stripe and PayPal still keep their ids in metadata.
+
+**Plans amended:** `6.0-adyen-payment-provider.md` (Key Decisions 6 and 28, Design Details, Constraints).
+
+## 2026-12-28: A refund given as store credit takes back the seller's earning
+
+**Context:** A return, claim or exchange can give the money back as store credit. That writes a `Spree::StoreCredit` naming the order and no `Spree::Refund`. `SellerTransferReversalSubscriber` heard refunds only, so the seller kept the earning for goods the marketplace had given the money back for. The 2026-09-22 entry on store credit left this open.
+
+**Decision:** The subscriber also hears `store_credit.created` and reverses for a credit that names an order of a seller. `spree_seller_transfers` gets a `store_credit_id` with its own unique index, next to `refund_id`, so a credit reverses once however often its event is delivered. `SellerTransfers::Reverse` takes `store_credit:` and reads the refunded lines from the return, claim or exchange the credit was issued for.
+
+**Why:** The marketplace owes the customer the credit whichever seller it is spent with, so the seller whose goods it was given for carries it, as with a refund to the payment.
+
+**Rejected:** Writing a `Spree::Refund` row for store credit, which would make a refund mean two things again (see the 2026-09-22 entry). A polymorphic cause on the transfer, which would need a migration of `refund_id`, a column the Admin API exposes.
+
+**Consequences:** No backfill. Credit given before the upgrade for an order that already has its earning is not reversed, and the upgrade guide says how to find it. The Admin and Seller APIs do not expose `store_credit_id`; a credit-keyed reversal reads `refund_id: null`.
+
+A reversal is a ledger row that is never rewritten, so the credit it names is fixed too: the Admin API refuses to change its amount or delete it (`store_credit_taken_from_seller`). Both sides take the credit's row lock, the API from its check to its write and the reversal while it reads the amount, so a reversal is never written for an amount an edit then replaces, nor for a credit deleted first. The alternative, a second ledger row for every later change of the credit, would make an admin's correction of a typo move a seller's money.
+
+A reversal needs an earning to reverse. Money given back before the earning is written (a return on the first of two parcels, or an event handled before the earning's job ran) is taken back by `SellerTransfers::Create` once it has written the earning: every store credit that names the order, and every refund of a return, claim or exchange. Only an earning this workflow wrote owes the step, and its row says so (`earlier_refunds_pending`) until the step has finished. An earning written before 6.2 has the column false and is never scanned, which is where the line between old and new credit falls. A run that stops part-way is finished by the next delivery of the fulfillment event or by `SellerTransfers::ExecutePendingJob`, and the earning is not sent to the payout provider before then. Any other refund made that early names nothing it was for. One that settled an order edit is already out of the order's total, which the earning is worked out from, so taking it again would charge the seller twice; a goodwill refund made before the goods went out is therefore still not taken from the seller (open).
+
+**Plans amended:** `6.0-multi-vendor-marketplace.md` (settlement rules).
+
+## 2026-12-28: A delivery price is never below zero
+
+**Context:** Nothing checked the amounts a delivery calculator works from. A method priced below zero was quoted as the cheapest rate, selected by default and taken off the order's goods. In a checkout split across sellers the payment was then shared out by totals of which one was negative.
+
+**Decision:** Every calculator that inherits from `Spree::ShippingCalculator` refuses a `:money` or `:decimal` setting below zero, on the model and with a pointer in the API. `Stock::Estimator` quotes a price that still works out negative as zero. `OrderGroups::AllocatePayments` gives an order that needs nothing no share of a payment.
+
+**Why:** Delivery is a charge. Money off an order is a promotion, which is recorded as a discount and reported as one. The check sits on the calculator base class so that an operator's method and a calculator from an extension get it too.
+
+**Rejected:** Validating only in the Seller API, which would leave the Admin API, nested attributes and custom calculators open.
+
+**Consequences:** A method saved earlier with a negative amount is offered as free. Its other settings can still be edited, and its next price has to be zero or more.
+
+**Plans amended:** none.
+
+## 2026-12-25: The storefront is the authorization server for customer sign-in
+
+**Context:** Staff and customers signed in through one authorization server, on the API's address. A shopping agent starts at the storefront's `/mcp`, but was then sent to the API's `/oauth/authorize`, which had to work out which store was meant and send the browser back to the storefront. A request that mixed staff and customer scopes had no clear destination.
+
+**Decision:** The storefront is its own authorization server. Its server metadata names the storefront as the issuer, `/account/authorize` as the authorization endpoint, and `/oauth/token` and `/oauth/revoke` on the storefront. The storefront passes token and revocation requests on to `POST /api/v3/store/oauth/token` and `/revoke` with its publishable key. Rails still issues, stores and checks every token. The API's own `/oauth/authorize` and `/oauth/token` serve staff alone and refuse customer requests. Built in step 6, build step 4.
+
+**Why:** Agents then meet only the storefront, as they already do for `/mcp`, so the API's address can stay private and the merchant's own firewall covers sign-in. The publishable key names the store everywhere, so nothing guesses it. Agents remember the issuer, so changing it after agents had connected would have made every one connect again.
+
+**Rejected:** Keeping one shared entry address and sending mixed requests to staff sign-in.
+
+**Consequences:** The storefront serves three more routes, and `@spree/mcp` exports them for custom storefronts. The storefront must name the agent's address in `X-Spree-Buyer-IP`, or all agents share one rate limit.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md` (Summary, Key Decisions, Customer sign-in, step 6).
+
+## 2026-12-25: The storefront's publishable key picks the store for customer sign-in discovery
+
+**Context:** `GET /api/v3/oauth/protected-resource/store` names the storefront's `/mcp` address. The request carries nothing that says which store it is for, so it could only name the default store's storefront. That is right for an installation with one store, and wrong for a host app that serves several from one API address.
+
+**Decision:** The storefront sends its publishable key when it reads the document, and the key picks the store. A request without a valid key is refused with `401`, and nothing in customer sign-in falls back to the default store. Built with the store resource (step 6, build step 2).
+
+**Why:** The key already picks the store on every Store API call, the storefront already holds it, and only the storefront reads this document.
+
+**Consequences:** The key covers every endpoint of customer sign-in, which the storefront calls for the agent (see the entry above).
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md`.
+
+## 2026-12-24: An agent payment handler lists its instruments as objects
+
+**Context:** The store MCP plan's contract made `Spree::AgentPayments::Handler#instruments` a list of type names. Stripe's handler schema requires a `config` on two of its three instruments: the business profile for Link and the merchant identifiers for Apple Pay.
+
+**Decision:** Each instrument is an object with a `type`, and `config` or `constraints` when the handler's schema asks for them, as the Universal Commerce Protocol lists `available_instruments`. The Store and Admin APIs return the same objects.
+
+**Why:** `@spree/mcp` can pass a provider's instruments on as they are, with no knowledge of any one provider.
+
+**Rejected:** type names with the values kept in the handler's own `config`, which would make `@spree/mcp` rebuild Stripe's shape.
+
+**Consequences:** The field was in no release, so nothing is deprecated. A provider gem written against the unreleased contract returns objects instead of strings.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md`, in V-3935.
+
+## 2026-12-26: Storefront company registration returns to open source
+
+**Context:** On 2026-11-02 registration moved to Enterprise, because instant registration lets anyone with an email address reach prices on a `company_required` channel. The company member roles plan meanwhile assumed registration endpoints in core 6.2.
+
+**Decision:** `POST /store/companies`, the `Companies::Register` workflow and the `company.registered` event ship in open source in 6.2, as designed on 2026-08-30 with the answer limits of 2026-11-01. The person who registers gets the company's Admin role, and the company records them as `registered_by`. Verification requirements, the review queue and approval stay Enterprise.
+
+**Consequences:** Supersedes 2026-11-02. Under the default policy, `company_required` shows prices to any customer who registers a company, and the docs say so. A store that vets businesses replaces the activation policy or refuses registrations in the `companies.register.validate` hook.
+
+**Plans amended:** `6.2-b2b-company-self-registration.md` (renamed from `6.1-b2b-company-activation.md`, retargeted to 6.2), `6.2-company-member-roles.md`, `6.0-6.1-custom-fields-roadmap.md`.
+
+## 2026-12-24: OpenAI fetches the ChatGPT feed from the storefront; Spree does not upload it
+
+**Context:** The product feeds plan (2026-12-21) had an upload job send the ChatGPT feed to OpenAI. OpenAI's docs on submitting feeds, not read then, offer three ways: a manual upload, a hosted URL or SFTP, chosen by the merchant in its merchant portal.
+
+**Decision:** The storefront serves the `openai` feed at its own address, `/{country}/{locale}/feeds/{slug}.jsonl`, as it serves Google's, and the merchant enters that address in OpenAI's portal. The feed covers one market per store, by default the one that sells to the United States.
+
+**Why:** Both services then work the same way for the merchant. Spree stores no OpenAI credential and has no second way to deliver a file.
+
+**Rejected:** an SFTP upload job.
+
+**Consequences:** OpenAI decides when it fetches the file, and Spree cannot show whether it was accepted. A storefront that already serves feeds must accept `.jsonl` addresses.
+
+**Plans amended:** `6.2-product-feeds.md`.
+
+## 2026-12-22: The 5.6 upgrade moves images inline, gives 5.x delivery methods a profile, and lists staff left without a role
+
+**Context:** Upgrading a 5.6.1 store with `db:migrate` and `spree:upgrade` (V-3931) failed in five places. The roles migration copied a role for each further store while the global unique index on the role's name was still in place. `INSERT … ON CONFLICT DO NOTHING` dropped every copy, so the staff and invitations it re-pointed got `role_id` NULL, and the migration failed on the invitations' NOT NULL. A store with no pending invitation completed the migration and lost those staff without an error. `migrate_master_images_to_product_media` only enqueued jobs, and `remove_master_variant` ran two steps later, deleting every image a worker had not moved yet. Deleting a master that still had media or media links raised `cannot update a destroyed record` from the variant's thumbnail refresh, after the delete had committed and before `variant_count` was recounted. `migrate_delivery_profiles` matched methods by `store_id` while every 5.x method's store was still NULL, and folded categories moved only their products, so no 5.x method had a profile and checkout quoted no rates. `backfill_delivery_and_stock_store_ids` skipped soft-deleted methods.
+
+**Decision:**
+- The roles migration removes the name index before it copies, and copies with `insert!`, so a conflict fails loudly instead of leaving holders with no role.
+- A new upgrade step, `report_staff_without_role` (`Spree::MaintenanceTasks::Upgrade::StaffWithoutRole`), lists by email every staff assignment with no role and deletes nothing. Which store each belonged to was dropped by the migration, so the merchant invites them again.
+- `migrate_master_images_to_product_media` runs `MigrateProductMediaJob` inline, through `perform` so a transient error is not swallowed by the job's retry handling. A product whose images fail to move is named, the others still move, and the step stops the upgrade. `remove_master_variant` moves a ghost master's images through the same job before setting `default_variant_id`, so each image keeps its link to the variant that had it, and keeps a master the move could not empty as a discontinued variant. The job, and the media step, reach soft-deleted products too, and the job writes each move and its variant link in one transaction, since a moved image no longer names the variant a rerun would link it to. `Variant#update_thumbnail!` returns on a destroyed variant.
+- `migrate_delivery_profiles` resolves a store-less method to the default store, keeps a category no product uses as a profile of its kind for its live methods, even when they are the store's full set (a live method its category's kind refuses gets a second, product-less profile of its own kind, used category or not), keeps a used category whose methods are all deleted rather than folding its products into "General", and gives every method still without a profile its store's default profile and first origin group. A digital method goes to the store's Digital profile instead, created if the store has none (under a free name if a kept category is already called "Digital"), since a Shipping profile refuses it; the task warns that it serves no product until the merchant assigns some. A method a category's profile kind refuses takes the same route. Deleted methods do not count when deciding a category's kind or whether it narrows. Every method is stamped with the store whose profile it joined, and each category is migrated in one transaction, so a rerun after a failure never meets a promoted profile without its methods.
+- `backfill_delivery_and_stock_store_ids` binds soft-deleted methods, as the stock location and tax backfills already do.
+- `migrate_zones_to_delivery_zones` reads each method's legacy zone before creating any delivery zone, and runs as one transaction. Once methods have profiles, a legacy zone split across them yields more delivery zones than legacy ones, and a new id equal to a later legacy id would have moved that zone's methods to the wrong countries. A 5.x method (one linked to a legacy shipping category, which 5.x required and 6.0 never writes) that ships to an address but has no zone gets its own empty zone, so adding countries for one enables no other, while a 6.x method without a zone keeps shipping everywhere, since 5.x matched no address for it and 6.0 treats a missing zone as every address; giving such methods a profile would otherwise have offered them everywhere.
+
+**Rejected:** waiting for the images queue to drain, which needs a worker during the upgrade; refusing to delete a master that still owns images, which stops a run that goes straight through; putting the methods of a product-less category in the default profile, which would offer, for example, digital delivery for physical products; deleting the role-less assignments.
+
+**Consequences:** Migration `20260815000002` changed after it shipped in 6.0. A store that already ran it is unaffected, except that staff it left without a role are now listed. Moving images inline makes the media step slower on a large catalog. A store already on 6.0 or 6.1 whose methods have no profile gets them by re-running `spree:upgrade` from the command line, which walks every manifest, or `STEP=migrate_delivery_profiles` alone. Its zones were converted, all into the default profile, while no method had a profile, so once converted zones exist the step also gives each method it moves, in the same transaction, a copy of its zone in the method's own profile, or an empty zone if it is a shipping method without one; without that, the admin could not save the moved methods and a zone-less one would ship everywhere. A store whose 5.x category no product used now has an extra, empty-of-products profile.
+
+**Plans amended:** `5.4-6.0-product-media-system.md`, `6.0-remove-master-variant.md`, `6.0-delivery-profiles.md`, `6.0-delivery-zones.md`, in V-3931.
+
+## 2026-12-21: The store MCP package builds the checkout link, and the Store API's cart has no `checkout_url`
+
+**Context:** `6.2-store-mcp-and-ucp.md` gave the Store API's cart a `checkout_url`, built from the storefront URL setting, because the store MCP server was a Rails endpoint. That server is now `@spree/mcp`, mounted inside the storefront, which owns the link route and already reads the store record's `storefront_url` for the UCP profile.
+
+**Decision:**
+- `@spree/mcp` builds `continue_url` from the store record's `storefront_url`, never the address the request arrived on, followed by the path the storefront returns from `createStoreMcpHandler`'s `checkoutPath` option for the cart's id and token. The package never guesses a storefront route. Tools read the link from `ctx.checkoutUrl`. The link requires `https`, or a loopback host in development.
+- The Store API's cart has no `checkout_url`. It was in no release, so it is removed with no deprecation.
+
+**Rejected:** keeping `checkout_url` in the Store API, which would hard-code a storefront route in the API and send a second copy of the token in every cart response with no reader.
+
+**Consequences:** A storefront that passes no `checkoutPath` gives agents no checkout link. A store whose storefront URL setting is blank still has no checkout link.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md`, in spree/spree#15657.
+
+## 2026-12-21: Product feeds are generated in the background, per market and language for Google and per agreed market for ChatGPT
+
+**Context:** `Spree::DataFeed` (Google Merchant Center) has shipped since 5.4, served by `GET /api/v3/store/feeds/:slug.xml` with no key. The endpoint reads `Spree::Store.default` instead of the store a key selects and builds the whole file on every request. In 6.x no Admin API, dashboard screen or docs page manages feeds.
+
+**Decision:**
+- Feeds are generated in Rails by a background job, kept in storage, and never built per request. A Google feed is one file per market and language the default channel sells in, since Google takes one data source per language and currency. A ChatGPT feed is one file for one market the merchant agreed with OpenAI, uploaded to OpenAI, since its feed has one currency and standard uploads target the US. A recurring job regenerates them every four hours, and product, price and stock changes schedule one regeneration ten minutes later.
+- The storefront serves Google feeds at its own address, reading them through `GET /api/v3/store/data_feeds/:slug` with its server-side publishable key. No other key reads a feed.
+- The keyless URL keeps working, deprecated, until 6.5, served from storage for the default store's default market.
+- Product links use the storefront URL setting alone, never `Spree::Store#storefront_url`; a store with the setting blank gets no feed.
+- Feeds gain an Admin API, a "Product feeds" settings page after Agentic Shopping, and docs. A second type, `openai`, writes OpenAI's Agentic Commerce Protocol feed format.
+
+**Rejected:** generating feeds in the storefront, which could only page through the Store API; any publishable key reading a feed; requiring a key on the released URL at once; one channel and market per feed record; keeping the storefront URL fallbacks for feed links.
+
+**Consequences:** A store with no storefront has no feed address until its own server reads the feed. A channel other than the default one has no feed.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md` (the storefront URL constraint no longer leaves the product feed on the fallbacks), in spree/spree#15683.
+
+## 2026-12-21: The store MCP server is a TypeScript package, `@spree/mcp`, mounted by the storefront
+
+**Context:** `6.2-store-mcp-and-ucp.md` built the store MCP server as a Rails endpoint, `POST /api/v3/store/mcp` in `spree_mcp`, which the storefront forwarded `/mcp` to. Step 1 merged (spree/spree#15656, changed by #15678) and was in no release. The storefront is being rebuilt as packages that Next.js host apps install, and Spree 7 moves the server to TypeScript, so a Ruby server would be rewritten within a major release.
+
+**Decision:**
+- The store MCP server is `@spree/mcp`, a package in this monorepo. It imports no framework: it takes a `Request` and returns a `Response`. The storefront mounts it at `/mcp`, and the Spree 7 server will mount the same package.
+- Tools call named `@spree/sdk` Store API methods with the storefront's server-side key, as operations rather than an HTTP client (`6.2-typescript-subscribers.md`), so the same tools run in-process in Spree 7.
+- The Ruby store endpoint is removed with no deprecation, since none of it was released: the route and controller, its tools, `StoreResourceMap`, `rate_limit_store_mcp`, the store call log, `GET /api/v3/store/ucp_profile`, and spree/storefront#427's forward. `Spree.store_agent_tools` and `audience :store`, which Spree 6.1 shipped as an empty registry no tool used, are removed too, with no deprecation and no mention in the docs.
+- Developers add store tools in the host app with `defineStoreTool` and pass the list to `createStoreMcpHandler`; feature packages export their own. UCP tool names are reserved for the specification's shapes.
+- The package builds the UCP profile, which the storefront serves at `/.well-known/ucp`, and checks agents' signatures with its own guarded fetcher.
+- The package is `@spree/mcp`, with the store server at `@spree/mcp/store`; the admin server becomes `@spree/mcp/admin` when it moves to TypeScript in Spree 7.
+- Each Store API call is an HTTP round trip in 6.x, so a tool makes at most three calls, and the docs require the storefront to run in the same region as the API.
+- Agents are rate limited by the Store API's own limits per server-side key and reported caller address. There is no store tool call log in 6.2.
+- The agent behind a cart reaches `POST carts` in `X-Spree-Agent-*` headers, read only from a server-side key.
+- Rails keeps the Store API fields and endpoints, payment handlers and Stripe, the signing key and order webhooks with `Spree::GuardedFetch`, and the authorization server for customer sign-in. The admin MCP server stays Ruby in 6.x.
+
+**Rejected:** putting the server inside `@spree/storefront` in the storefront repository, which would tie it to one storefront and keep it out of the Spree 7 server; a Rails endpoint for signature checks; keeping `ucp_profile` in Rails; a rate limit counter in the package, which would need a shared store on every host; logging store tool calls through the Store API.
+
+**Consequences:** A store with no storefront has no server for agents until Spree 7. Two guarded fetchers keep the same rules, one per language. The dashboard shows no store tool calls.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md` (Summary, Key Decisions, Request flow, The `/mcp` route, Discovery, signing, customer sign-in, Migration Path, the tracks, the contracts and the constraints), `6.0-mcp-oauth.md` (constraints).
+
+## 2026-12-20: A store's storefront address is its storefront URL setting alone
+
+**Context:** `6.2-store-mcp-and-ucp.md` names one address for agents, the store's storefront address followed by `/mcp`. Step 1 (spree/spree#15656) read that address through `Spree::Store#configured_storefront_url`: the `storefront_url` preference, or else the oldest allowed origin that is not loopback. Customer sign-in already counted the preference only, so one store could publish a profile and offer no sign-in.
+
+**Decision:**
+- The storefront address is the `storefront_url` preference and nothing else. The UCP profile, the address a signature is checked against, the store's OAuth resource, a product's `storefront_url`, a cart's `checkout_url` and the Agentic Shopping page all read it.
+- `Spree::Store#configured_storefront_url` is removed. It was in no release, so nothing is deprecated.
+- `Spree::Store#storefront_url` keeps the fallbacks it had in 6.1, for the links in emails. It is not the test for "has a storefront".
+
+**Rejected:** counting the oldest allowed origin. An allowed origin says which sites may call the API from a browser, not which one shoppers use, and a store may list several.
+
+**Consequences:** A store that listed its storefront as an allowed origin and never filled in the setting publishes no profile and gives no product or checkout links until the merchant sets it. The 6.1 to 6.2 upgrade guide and the Agentic Shopping page say so.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md` (Key Decisions, Discovery, customer sign-in, step 1, the contracts and the constraints).
+
+## 2026-12-20: Shoppers' agents reach the store MCP endpoint only through the storefront, with no Agentic channel or key
+
+**Context:** `6.2-store-mcp-and-ucp.md` gave agents a publishable key of their own, published in the store's profile as part of the API's address, and a sales channel of their own, Agentic. Both merged (spree/spree#15653, spree/spree#15656) and neither was in a release. The plan also had the storefront forward `/mcp` to the same endpoint, so there were two ways in. The channel meant a merchant published every new product twice, and one channel could not stand for a store with two storefronts.
+
+**Decision:**
+- An agent's only address for a store is `/mcp` on its storefront. The storefront forwards the call to `POST /api/v3/store/mcp` with its own publishable key, and reports the agent's address in `X-Spree-Buyer-IP`.
+- The endpoint takes a server-side publishable key only. A key that is not server-side is refused, and the form with the key in the address is removed. This reverses the 2026-12-18 rule that the endpoint refuses server-side keys.
+- The Agentic channel, the Agentic key, `spree_stores.agentic_channel_id`, the 6.2 upgrade step and the job that copied publications are removed. Nothing is deprecated, because none of it shipped.
+- The endpoint runs in the channel the storefront's key resolves to, by the Store API's own resolution. Agent orders are told apart by the agent columns on carts and orders, never by a channel.
+- `GET /api/v3/store/ucp_profile` names the store's storefront address followed by `/mcp`, carries no key, takes a server-side key only, and answers `404` for a store with no storefront address. A signature is checked against that address.
+- The forward never shows an agent a refusal of the storefront's own key: it answers `502`. The endpoint refuses an `Authorization` header with `400` until sign-in ships, so a chat app is not told to start a sign-in that does not exist.
+- The store's OAuth resource for customer sign-in has one name, the storefront's `/mcp`. Its second name on the API's origin is dropped.
+
+Rejected: keeping the direct address beside the forward, with the Agentic key as its credential; and keeping the Agentic channel as an option that is off by default.
+
+**Consequences:** A store with no storefront has no endpoint for agents, and a custom storefront builds the forward itself. A merchant cannot offer agents a different set of products from the storefront's, and a report by channel does not separate agent orders. A store has one address for agents, so a second storefront of the same store is not offered to agents in 6.2. Nothing tells the forward apart from a merchant who pastes the storefront's key into a chat app, so the docs warn against it. A store upgraded from before 6.1 creates a new server-side key for its storefront; a key that was ever public is never made server-side. The entries of 2026-12-18 below still say "Agentic key" and "a channel of their own"; this entry replaces those parts.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md` (Key Decisions, The storefront's forward, the Agentic Shopping page, Discovery, the store's protected resource, step 1, the contracts and the constraints).
+
+## 2026-12-18: The agent payment contract in core: one place decides what agents are offered
+
+**Context:** `6.2-store-mcp-and-ucp.md` gives every payment method `agent_payment_handlers`, `agent_payment_requirements`, a switch and a test payment, and leaves provider gems to fill them in. Each provider would otherwise repeat the check of the switch and the requirements, and the first to forget it would offer a handler the merchant never turned on.
+
+**Decision:**
+- A payment method says whether agents can pay with it at all with `agent_payments_supported?`, false by default; a provider gem answers true. The Admin API returns it as `agent_payments_supported`, so the dashboard offers the switch only there, and turning the switch on is refused for a method that answers false, before any requirement is read.
+- `Spree::PaymentMethod#offered_agent_payment_handlers` is the only answer to "what may agents use". It is empty unless the method supports agent payments, is active and `agent_payments_enabled` is on. It reads no requirement, because requirements may call the provider and the Store API serializes the handlers inside every cart, payment and payment session. The Store and Admin API records serialize it as `agent_payment_handlers`. Provider gems override `agent_payment_handlers`, build it from stored values and never check the switch.
+- The switch is a boolean preference, `agent_payments_enabled`, marked internal so it stays out of the provider's settings form. It is read and written under that name, never inside `preferences`. Turning it on is refused while a requirement is `unmet`, or has a status outside the four, or the provider cannot be reached; `optional` and `unknown` block nothing. Only turning it on is checked, so a requirement that lapses later never blocks saving anything else, and never takes the handlers away by itself.
+- The Admin API returns `agent_payment_requirements` only under `expand=agent_payment_requirements`. Reading requirements or running a test payment never fails with the provider: a `Spree::Core::GatewayError` is answered in the provider's own words, any other error is reported and answered as the provider being unreachable. A status a provider gem misspells reads as `unmet`. Expanding `agent_payment_requirements` anywhere in an expand path needs `read_settings`, so payments staff and order readers never see a provider's setup. The switch shares the `preferences` column with the provider's settings, and the column is written whole, so a payment method update lays only the keys its copy changed over the stored row, locked until the save commits, and does it before validation, for the plain and the secret preferences column alike. Turning the switch on is checked against the stored switch and on exactly the settings and credentials the save writes. A save that sets the switch writes it even when the copy loaded that value.
+- A payment method refuses `external_data.agent_instrument` on every payment session call (create, update, complete) unless its `handler_id` names a handler the method offers now (`PaymentMethod#agent_instrument_allowed?`). The check is prepended to every provider's session methods, as tracing is, so it holds for any caller, and the Store API answers 422 `agent_instrument_not_accepted`. A replay of `complete` on a finished session never reaches the check, because the workflow answers with its result first.
+- `test_agent_payment` returns a `Spree::AgentPayments::TestPayment` that is `succeeded`, `failed` or `unsupported`. The default is `unsupported`, and a provider answers it outside its test mode too. The Admin API answers `unsupported` with 422 `agent_payment_test_unsupported` and the provider's message, and the other two with 200 `{ succeeded, error_message }`.
+- `Spree::AgentPayments::Handler.id_for(provider, payment_method)` builds a handler id.
+
+Rejected: a migration for the switch, which a preference makes unnecessary; reading support from whether a method has handlers, which a supported method has none of until the merchant finishes its setup; and raising an error for an unsupported test payment, which would make the provider's own refusal outside test mode a second path.
+
+**Consequences:** The order emails do not carry `agent_payment_handlers`. A provider whose setup lapses after the switch is on keeps offering its handlers until the merchant turns the switch off or the provider gem answers no handlers; the Agentic Shopping page shows the lapsed requirement.
+
+**Plans amended:** none.
+
+## 2026-12-18: The UCP catalog tools read one product per id, and the profile needs an Agentic key
+
+**Context:** Step 1 of `6.2-store-mcp-and-ucp.md` ports the UCP catalog tools onto the Store API. UCP's lookup takes product and variant ids together. A search provider may ignore an id filter it does not index, and would then answer with the whole catalog. The profile must name an endpoint address with a key in it.
+
+**Decision:**
+- `lookup_catalog` reads each id, at most 10, through `GET /api/v3/store/products/:id`. That endpoint now also takes a variant's id and answers with its product.
+- `context.currency` is never sent to the Store API. The market the shopper's country picks sets the currency, which is the one UCP's rule allows whenever the shopper's currency is not the market's.
+- A UCP error is answered as a normal tool result, as UCP defines it, and recorded as a refused call.
+- `GET /api/v3/store/ucp_profile` answers `404` until the store has an Agentic key. It never falls back to another key.
+
+Rejected: an `id_in` search for lookup, and reading slugs or variants from the models in a tool.
+
+**Consequences:** A lookup costs up to 10 Store API calls, none of them counted against the agent's rate limit. A store must create its Agentic key before agents can discover it.
+
+**Plans amended:** none.
+
+## 2026-12-25: A client known from its metadata document belongs to no store
+
+**Context:** A client ID metadata document (CIMD) client got one row for the whole installation, stamped with the store that opened its consent screen first. The client's address means the same client to everyone, so tying it to one store is wrong wherever a database holds more than one, and the host a request arrives on does not always say which store is meant.
+
+**Decision:** Such a client has no store. The grant records the store its approver was in, and the token and its refreshes copy it, so an OAuth token names its store itself. The authorization endpoint sends a CIMD request to the dashboard's `/connect`, where the person chooses the store. Registered clients still belong to one store and name it.
+
+Rejected: a row per store and client id, because the token request carries only the client id, so the server could not tell which row it means; resolving the store from the hostname.
+
+**Consequences:** `Spree::OauthApplication#store` can be nil. An application with its own Doorkeeper configuration must copy `store_id` to tokens to accept CIMD clients. Step 4's customer consent records the store the same way.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md`.
+
+## 2026-12-18: Shoppers sign in to their agents on the storefront, and the Store API enforces UCP's scopes
+
+**Context:** Step 6 of `6.2-store-mcp-and-ucp.md`, customer sign-in through UCP identity linking, was left undesigned. Customers have no consent screen, UCP does not say how an agent gets a client id, and a customer's Store API JWT carries no scopes. Doorkeeper 6.0.0.rc4 now supports client ID metadata documents (CIMD), which `6.0-mcp-oauth.md` deferred until it did. Spree allows rc3 today, so step 6 raises the dependency.
+
+**Decision:**
+- The buyer signs in and consents on the storefront, at `/account/authorize`, backed by new Store API consent endpoints under the customer's own session. The API's authorization endpoint sends a request for the store resource there. A buyer lists and revokes grants on a Connected apps account page.
+- The authorization server accepts CIMD client ids at both MCP endpoints. Pre-registered clients keep working. A request is routed by its resource indicator, and each surface drops the other's scopes rather than refusing it. Doorkeeper's own fetcher reads the documents, as the one exception to the guarded fetcher rule.
+- A customer grant's audience is the Store API, which accepts it beside the customer JWT. Each customer route declares the UCP scope a grant needs there, and a route with no declaration refuses every grant. The store MCP endpoint dispatches with the same grant.
+- The store resource has two names, `/api/v3/store` on the API's origin and the storefront's `/mcp`, with protected resource documents for both. Neither name accepts an admin grant, and the admin audience accepts no customer grant. No grant carries both staff and UCP scopes.
+- A resource indicator and a token's audience are matched by their whole address against the addresses the installation answers on. The admin check, which compares paths only, accepted a token issued for another host with the same path; step 6 fixes it for both resources before client ID metadata documents are turned on. A password change or reset revokes the person's OAuth tokens and grants, for customers and admins alike.
+- A tool that needs a signed-in buyer, called with no token, answers HTTP `401` with the store's challenge. A token without the needed scope gets an `insufficient_scope` result.
+- The profile lists only the order scopes at a store that allows guest checkout, and all four where sign-in is required.
+
+Rejected: a sign-in page rendered by Rails on the API host; pre-registration as the only route to a client id; swapping the grant for a customer JWT inside the MCP endpoint and checking scopes only in the tools; a second store MCP address that always asks for sign-in, kept as the fallback if chat apps ignore a `401` mid-session.
+
+**Consequences:** A store with no storefront address offers no sign-in, and a custom storefront builds the consent page itself. Any client can ask a merchant for consent, so the admin consent screen shows the client's host. Whether a store MCP call ends in `401` depends on the tool. A new customer route in the Store API is closed to agents until it declares a scope. UCP's accelerated identity provider flow is not in 6.2.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md` (Customer sign-in, step 6, Key Decisions, constraints), `6.0-mcp-oauth.md` (CIMD is built in 6.2's step 6; the store endpoint's exception to "Do not widen the 401").
+
+
+## 2026-12-18: The store MCP server speaks UCP, and agents pay through handlers the provider gems declare
+
+**Context:** Two open pull requests added the same shopper endpoint, `POST /api/v3/store/mcp`. spree/spree#15408 is hardened and read-only, with Spree's own tool names. spree/spree#14941 has Universal Commerce Protocol (UCP) tools, carts and a checkout link, on an older base. They cannot both merge, and neither takes payment. `6.1-store-mcp-server.md` left tool names, checkout completion and the customer grant open.
+
+**Decision:**
+- One plan, `6.2-store-mcp-and-ucp.md`, replaces `6.1-store-mcp-server.md`. #15408 is the base, the UCP layer is ported from #14941, and #14941 is closed.
+- Tools carry UCP's names and objects wherever UCP defines one, pinned to version `2026-08-25`. Tools UCP has no equivalent for keep Spree names and Store API records. #15408's `search_products` and its `get_product` do not ship.
+- `complete_checkout` pays through payment sessions: the same three Store API calls a storefront makes. No tool takes a card number.
+- A payment method declares its UCP payment handlers through `agent_payment_handlers`, none by default, and its provider gem charges the credential. Core names no provider.
+- 6.2 delivers `com.stripe.payments` only, with cards, Link and Apple Pay. A cart that must save its payment source, such as one with a subscription line, goes to the store's checkout. The Google Pay handler, through Stripe as well, and with it Adyen and PayPal, comes after 6.2. For Stripe, Spree reads the merchant's Stripe profile through the API and links to the Stripe Dashboard for the rest; agreements with agents stay in Stripe.
+- A dashboard settings page, Agentic Shopping, walks the merchant through setup end to end and stays as the status page. It renders the requirements each payment method's provider reports, and in test mode it can run a test payment that creates no order.
+- In-agent payment is off until the merchant turns it on per payment method. Browsing, carts and the checkout link are on for every store.
+- 6.2 is MCP only. UCP's REST binding ships with the Google Pay handler, as a second adapter over the same tools.
+- Order webhooks and customer sign-in (UCP identity linking, with UCP's four scopes) are both in 6.2. Every order that began in an agent is posted to that agent: in full when it was paid in the agent, and without the buyer's name, address, email and phone when the buyer finished on the store's checkout. Sign-in is not designed yet: its step starts with research.
+- The store endpoint has its own rate limit per key and caller address, and only the agent's request counts, not the Store API calls behind it. The agent behind a checkout is stored in columns only the server sets, never in `metadata`: the request's user agent and the agent's profile address.
+- Agent orders land in a channel of their own, `agentic`. New stores get it from the seeds and existing stores from a 6.2 upgrade step, which publishes the default channel's products to it. A channel preference, on for this channel, publishes a product there whenever it is published on the default channel. The store MCP endpoint runs in it unless the key is bound to another channel. Agents get a publishable key of their own, not server-side and bound to this channel; the endpoint refuses a server-side key, and no server-side key is ever published.
+
+Rejected: merging #15408 first and renaming later, which would leave `search_products` alive for five releases under the deprecation rule. Also rejected: a payment path of its own for agents, a store-wide switch for the endpoint, and handlers declared automatically from stored credentials.
+
+**Consequences:** A store tool never reads a model and never depends on MCP. A Store API route added after step 1 is mapped or excluded in `StoreResourceMap` in the same pull request. A new provider gem offers nothing to agents until it implements a handler. An agent cannot show where a handed-off order is being delivered. In 6.2 a store on Adyen or PayPal, and any purchase from Google's own agents, ends in the checkout link. A checkout that needs something an agent cannot supply, such as a cart custom field, sends the buyer to the store's checkout. The "no key path" rule in `6.0-mcp-oauth.md` applies to the admin endpoint only: the store endpoint takes a publishable key and never a secret one.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md` (new), `6.1-store-mcp-server.md` (superseded), `6.0-6.1-custom-fields-roadmap.md` (shopping agents do not see the cart field), `6.0-mcp-server.md` (pointer), `6.0-mcp-oauth.md` (the "no key path" constraint names the admin endpoint).
+
+## 2026-12-17: Connecting Avalara gives a store the reasons the upgrade does
+
+**Context:** A store upgraded from the 5.x extension got one exemption reason per Avalara entity use code from `spree_avalara:upgrade`. A store that connected Avalara on Spree 6 got only core's six neutral reasons. Apart from `RESALE`, Avalara defines none of their codes, so their certificates were filed as `L` (other) unless the merchant re-coded each reason, which only the guide asked for. The two paths offered different lists for the same engine.
+
+**Decision:** Creating an Avalara integration gives its store one reason per entity use code through `SpreeAvalara::SeedExemptionReasons`, the same service the upgrade task now calls. It runs in `SpreeAvalara::SeedExemptionReasonsJob`, enqueued after commit, so a seeding failure retries instead of failing the request that already saved the integration. The service first moves a reason still named `Educational org (N)` to `M`, then finds or creates each code's reason by code or name, as before. Core's six neutral reasons stay, so core stays engine-neutral and a provider still does not own the list. A store connected before this runs `spree_avalara:upgrade:exemption_reasons`, which seeds every connected store without the rest of the upgrade.
+
+Rejected: translating core's seed codes to Avalara's when a sale is sent, which would need hand-written aliases the 2026-10-16 plan ruled out and would leave the list showing codes other than the ones filed. Also rejected: re-coding the neutral reasons on connect, which rewrites reasons the merchant may already use for another engine or have chosen to keep.
+
+**Consequences:** Seeding happens once, when the integration is created, so a reason the merchant deletes stays deleted unless they run the task; switching the integration off and on seeds nothing. The neutral reasons still go to Avalara as `L` apart from `RESALE`, and the guide says to use the Avalara reasons instead. Every spec that creates an Avalara integration now creates its store's reasons.
+
+**Plans amended:** `6.0-avalara-provider-gem.md` (the upgrade task's reasons, its separate tasks).
+
+## 2026-12-17: Avalara's entity use codes follow Avalara's own list
+
+**Context:** QA found that the dashboard offered `N` as an educational organization and had no `M` (V-3536). AvaTax's `definitions/entityusecodes` defines `M` as an educational organization and `N` as a local government. `EntityUseCodes::ALL` was the legacy extension's seeded table, which carried the same error and also lacked `S`, `T`, `U` and `W`. A school's certificate was filed as a local government's, and a reason set to `M` through the API was sent as `L`. The upgrade task had created an `Educational org (N)` reason in every connected store.
+
+**Decision:** `EntityUseCodes::ALL` holds what AvaTax's definitions return: `M` educational organization, `N` local government, and `S` contractor exemption, `T` building permit, `U` renewable energy and `W` multiple points of use. The upgrade task moves a reason still named `Educational org (N)` to `M` and renames it `Educational org (M)`, so its certificates are filed as merchants meant. It leaves a renamed reason alone, and one in a store that already has an `M` reason, which it reports. Stores that already upgraded run the move alone, as `spree_avalara:upgrade:exemption_reasons` (see the next entry): a second full upgrade would point a market left on the default engine since then at Avalara.
+
+Rejected: renaming the reason to local government and keeping `N`, which keeps schools filed wrong until a merchant moves each certificate. Also rejected: changing no data and documenting it, which leaves every upgraded store filing schools as local government. Also rejected: a step in the core upgrade manifest, which would wait for a 6.1 → 6.2 manifest while the error shipped in 6.0.6 through 6.1.1; only stores that ran this gem's own upgrade task have the generated reason.
+
+**Consequences:** The label `EDUCATIONAL ORG` now resolves to `M`. A merchant who picked `N` for schools from the dashboard and named the reason themselves is not caught by the move; the guide tells them to change it. Placed orders keep the code in their frozen exemption snapshot, so documents already filed with `N` are unchanged.
+
+**Plans amended:** `6.0-avalara-provider-gem.md` (the source of `EntityUseCodes::ALL`, the upgrade task's reasons, the guide's table).
+
+## 2026-12-16: Staff define seller roles, and sellers only ever add to the shared options
+
+**Context:** Every member of a seller's team holds one locked role with every seller permission, and only Ruby can change it. Sellers pick from the marketplace's option types and cannot add to them. Marketplaces want both to be adjustable: some keep them strict, others let sellers do more.
+
+**Decision:** Staff define the roles seller teams use in Settings → Roles, including the Owner role that every seller's owner holds, so what sellers may do is edited there and not in a separate limit. A definition (`Spree::SellerRole`) belongs to the store, and each seller has its own `Spree::Role` linked to it that reads name and permissions through the link. Sellers assign roles and never define them, and nobody grants more than they hold. Option types stay one shared list per marketplace: a store setting lets sellers add values, or values and types, but never change or delete any.
+
+Rejected: option types per seller, which would give shoppers several "Size" filters and stop sellers lining up variants of one product. Also rejected: one role row shared by all sellers, since an assignment does not say which seller it applies to and a store-owned role counts as a staff role.
+
+**Consequences:** A Seller API endpoint can no longer assume the caller holds every seller permission. No Seller API endpoint may update or delete an option type or value. Code reads a role's permissions through the model, never from the column.
+
+**Plans amended:** `6.2-seller-permissions.md` (new), `5.6-admin-spa-csv-import.md` (a seller's CSV may add options when the store allows it), `6.0-admin-rbac.md` (its seller tiers section is superseded), `6.0-multi-vendor-marketplace.md` (pointer from seller teams).
+
+## 2026-12-15: What AI agents do is recorded, and their feedback on the tools reaches the Spree team
+
+**Context:** The MCP server reported almost nothing. A tool that crashed inside a dispatched Admin API call reached the agent as an ordinary refusal, nobody learned when an agent kept failing, and the merchant's developers could not fix the built-in tools that mislead agents even if they heard about it.
+
+**Decision:**
+- Every tool call is recorded in core by `Spree::AgentTools::CallLog`, as a `spree.agent_tools.tool_call` event with the agent's `intent`, the outcome and the caller as prefixed ids. Every tool takes an optional `intent` that adapters strip before the tool runs.
+- Faults go to `Rails.error`: a tool that raises, and an Admin API 5xx behind a refusal (`DispatchFailed`). An agent whose calls keep failing in one conversation is reported as an `AgentStuck` warning. Both are marked `Spree::Diagnostics::NotAnError`, so they stay out of bug reports.
+- A default subscriber writes the events to the Rails log as one JSON line each.
+- Agents send feedback with `send_feedback`. It and each detected stuck agent go to `POST https://spreecloud.io/agent-feedback` from a job, scrubbed of email addresses and long numbers, naming only tools Spree ships. The telemetry switches, `SPREE_AGENT_FEEDBACK_DISABLED` and `Spree::Config.agent_feedback_reporting_enabled` turn it off.
+- Amended 2026-12-17: each report also describes the failed call by names Spree chose (resource, error type, Admin API status, error code and error fields, what the refusal offered, which arguments were given) and names the client as one of a fixed list. spreecloud.io passes reports to Sentry instead of storing them.
+
+Rejected: storing feedback in the merchant's database behind a dashboard page, because the merchant's developers cannot change built-in tools.
+
+**Consequences:** Agent-written text (an intent, a feedback message) never goes into a `Rails.error` context; error trackers are third parties. No tool declares an `intent` parameter unless it means to receive it. The update check is no longer the server's only channel to spreecloud.io.
+
+**Plans amended:** `6.0-mcp-server.md` (Key Decisions and constraints), `6.0-telemetry-and-update-check.md` (a second, event-driven channel narrows "the update check is the heartbeat").
+
+## 2026-12-15: Migrations from other platforms are CSV imports with presets, and imported orders are history
+
+**Context:** Merchants moving from Shopify map every CSV column by hand, and orders, payments and saved cards cannot be brought over at all. A hosted or API-based Shopify migration app was considered and rejected: Shopify's API License §2.3.12 forbids an app whose primary purpose is migrating merchants off Shopify, and §2.3.19 restricts apps whose primary purpose is moving merchant data to a third party. Merchants usually run Spree as staging next to the live store and re-import several times before cutover.
+
+**Decision:** Platform exports are imported through the existing CSV pipeline. An import preset maps an export's columns and translates its values without rewriting the file. Platform-specific handling lives only in presets, never in import schemas or row processors. A new orders import writes historical orders through `Spree::Orders::ImportHistorical`:
+- An imported order is written as completed, with the file's money. Nothing re-prices it, calculates tax on it, moves stock, notifies a customer or publishes `order.*` events.
+- It keeps its source number. Spree's own numbers start above them with a buffer. The order number start can therefore be raised after the first number is issued, which also advances the counter; lowering it stays locked.
+- Its payments map to the store's own payment methods, or to a record-only `Spree::PaymentMethod::Imported` that never reaches a payment provider.
+- A line whose SKU matches no product gets an archived placeholder product. A later import of that SKU takes the placeholder over.
+
+Stock levels, catalogs and gift cards get general-purpose import types. Collections are a products import field, because Shopify has no collection export. Saved cards are linked, never moved. Provider gems sync the cards already stored in the merchant's account (`spree_stripe` first), and a universal CSV covers the rest.
+
+After a review against the code the same day:
+- A re-import refreshes the payment status, fulfillment status, refunded total and cancellation of an imported order, but only while nobody has changed them in Spree. It never rewrites lines or money.
+- A re-import of products or customers starts from the previous import's mapping, and an "Update existing records" switch lets it create new records only. Tracking edits per field was rejected.
+- Imports of orders, gift cards and saved cards can be reverted. Imports of products and customers cannot.
+- Staff can refund, cancel and ship an imported order. Returns, exchanges, claims, order edits, invoices and resent confirmations are refused.
+- Subscriptions are out of scope. A subscriptions import is a follow-up of `6.2-subscriptions.md`.
+
+**Consequences:** Every import is safe to re-run. Imported orders count in reports, and an `imported` reporting dimension can filter them out. Code that brings in orders placed in another system goes through `Spree::Orders::ImportHistorical`; admin orders and subscription renewals keep the normal order workflows. Post-sale workflows must refuse an order where `imported?` is true. Uploaded import files and row data are purged after `import_retention_days` (90 by default).
+
+**Plans amended:** `6.2-csv-import-presets-and-order-import.md` (new), `6.0-document-numbers.md` (the starting value can be raised after it locks), `6.2-subscriptions.md` (pointer from its import open question).
+
+## 2026-12-14: A pickup is taxed at the counter the customer collects it from
+
+**Context:** Every tax engine read `owner.tax_address`, the customer's ship or bill address, whatever the delivery. A store pickup in Seattle by a customer from Irvine was quoted and filed with Avalara at Irvine's 7.25%; at the counter it owed nothing, since the company had no Washington nexus. A pickup with no customer address was worse: the estimate skipped it as having nowhere to ship, so the customer paid no tax, and the order was still filed at placement. Spree's own rates matched the customer's address the same way. Found in V-3536 QA.
+
+**Decision:** A sale is taxed where the customer takes the goods (SSUTA §310(A)(1); Article 31 of the VAT Directive), so the tax destination is per item. `Fulfillment#pickup_address` is the counter's address for a pickup, and `Purchase::Taxation#tax_address_for(item)` returns it for that fulfillment's lines and delivery, and `#tax_address` otherwise. A charge no fulfillment carries follows the order, and an order with no address whose fulfillments are all collected from one counter is taxed there. Internal matches rates per destination; `ResolveExemptions` reads certificates for every destination; Avalara sends the counter as each pickup line's `shipTo` beside its `shipFrom`, classifies each line against its own destination country, keys its cache on it, and estimates a pickup with no customer address. `#tax_address` and `#tax_country` do not move: pricing, price lists and the tax-inclusive display read them.
+
+Rejected: changing `#tax_address` itself, which moves the customer's prices with the counter's country. Also rejected: fixing it in the Avalara gem alone, which leaves Spree's own rates taxing pickups at the customer's address, and one destination per order, which taxes the shipped half of a mixed cart at the counter or the collected half at home.
+
+**Consequences:** A cart that switches to pickup is re-taxed at the counter, behind the existing drift guard. A counter with no street address taxes its pickups at the customer's address, as before. A pickup under the 'any' stock policy keeps the warehouse as its origin and the counter as its destination. A single exemption claim goes on Avalara's document only when it covers every line's destination. Avalara's document-level `shipTo`, on the sale and on its return, is the destination every line shares, so an order collected at one counter shows that counter, and the customer's address when the lines go to different places; it changes no figure, because AvaTax taxes each line at its own. Avalara refusing a counter's address is reported in Avalara's words, not as the customer's shipping address. A custom provider that reads `owner.tax_address` for each line keeps taxing pickups at the customer's address until it reads `tax_address_for`.
+
+**Plans amended:** `6.0-tax-provider.md` (Sourcing, Constraints), `6.0-avalara-provider-gem.md` (per-line request facts, estimate sketch, cache key, Constraints).
+
+## 2026-12-11: An upgrade moves a project onto the base image by default, and the CLI that does it ships before Spree 6.1
+
+**Context:** `spree upgrade` offered to replace a project's Dockerfile and development compose file with the stock ones on the Spree base image. It asked at a terminal with "no" as the default, and `--yes` never replaced the files. Most upgrades of ejected projects are run by a coding agent, which has no terminal and passes `--yes`, so those projects would never reach the base image. Without `--yes` and without a terminal, the command ended at its first question with nothing done and exit code 0. The move is also made by the CLI a project already has installed, and the only released CLI, 3.8.2, does not make it. `spree/spree-starter` switched to the base image on 2026-12-11, and `create-spree-app` clones its `main`, so new projects need a CLI that knows the base image before Spree 6.1 exists.
+
+**Decision:** The move is the default of an upgrade to Spree 6.1 or later. `--yes` makes it, a terminal is asked with yes as the default, and `--no-base-image` keeps the project's files. The move is made for the stock Dockerfile and compose file: the files are replaced as they are, and on an ejected project whose app is running the app container is recreated on the base image, because a restart would keep the container built from the old Dockerfile. Without a terminal and without `--yes` the upgrade stops with an error that names the command to run. `@spree/cli` 3.9.0 is released on its own, ahead of Spree 6.1, with `pnpm version:tools`, and `create-spree-app` requires it.
+
+Rejected: an opt-in flag (`--base-image`) beside a `--yes` that never replaces, which was built first on the same day. An agent would have had to stop the upgrade, ask the developer and run it again, and a project nobody asked about would stay off the base image. Also rejected, each built and removed the same day as more than the step needs: `.bak` copies of the replaced files, a check of what git holds, and guards that skipped a project whose compose file had its own database setup or services. Also rejected: releasing the CLI together with 6.1, which leaves every project on the old CLI for the one upgrade that should make the move.
+
+**Consequences:** A project that had changed its Dockerfile or development compose file gets the stock ones on its upgrade to 6.1 and fixes its setup afterwards, or passes `--no-base-image`. A project created before 5.4.3.1 mounts its database volume elsewhere, so the stock compose file starts an empty development database beside its data. A project that upgrades to 6.1 with a CLI older than 3.9.0 is not moved until its next upgrade; the upgrade guide says to update the CLI first. Until Spree 6.1 is released, CLI 3.9.0 describes Admin API endpoints the released server does not have, and `spree add klaviyo` stops on Spree 6.0 and says to upgrade first, because the Spree 6 Klaviyo gem first ships in 6.1. New pnpm projects exempt `@spree/*` from pnpm's one-day wait for new versions in their root, as the dashboard apps already did, so `create-spree-app` can require a CLI published the same day. `pnpm version:tools` now leaves every package other than the two tools alone: it had versioned `@spree/docs`.
+
+**Plans amended:** `6.1-spree-base-image.md` (Status, Key Decisions, CLI and scaffolder). Supersedes its 2026-12-01 rule that `spree upgrade` asks with "no" as the default and that `--yes` never replaces the files.
+
+## 2026-12-11: An Adyen payment method says whether Adyen captures Klarna, Riverty and Affirm itself
+
+**Context:** Since 2026-11-18 Spree asks Adyen to capture Klarna, Riverty and Affirm payments once the order is placed, because Adyen holds them for a capture request. Adyen Support can turn on automatic capture for them, and QA found a shared Adyen test account capturing Klarna that way with nobody having asked (V-3819). Adyen then takes the money at authorisation, sends no `CAPTURE` webhook for it and refuses Spree's capture with "Insufficient balance on payment", so the payment read failed and the order unpaid although the shopper had paid in full. The plan had accepted this, on the grounds that it needs a request to Adyen Support and that Spree cannot detect it. The same Klarna order placed on an account that holds the payment and on one that captures it gave identical `AUTHORISATION` webhooks: `operations` and `captureDelayHours` follow the account's capture delay, and the Management API returns an empty `klarna` object for both.
+
+**Decision:** `SpreeAdyen::Gateway` gains `held_methods_auto_captured`, a boolean preference, off by default, shown on the payment method form as "Adyen captures Klarna, Riverty and Affirm automatically". When on, a session that captures at checkout settles these methods as captured, and `CaptureHeldPaymentsSubscriber` sends no capture. A session that asked Adyen for manual capture still settles them as authorized, because Adyen honours a session's `manualCapture` even on an account that captures them automatically (a Klarna payment on the test account stayed Authorised), so Spree captures them later as usual. Settlement asks the gateway (`held_for_capture?`) when a payment first settles; an authorisation Adyen delivers again leaves one that settled as authorized waiting for its capture. The subscriber keeps to the variant table: with the switch on, a method capturing at checkout never settles these as authorized, so one still authorized settled while the switch was off, and turning it on cannot leave that payment uncaptured. Adyen's own Magento plugin asks the merchant the same question, with "Capture for OpenInvoice Methods". Rejected: reading the refusal as a capture, because Adyen documents the reason as no balance left on the payment, which a cancelled or expired authorisation also gives.
+
+**Consequences:** A merchant whose account captures these methods automatically turns the switch on. A switch out of line with the account still goes wrong, either way round: off, a paid payment reads failed; on, a payment Adyen still holds reads paid until its authorisation expires. The guide says to keep the two in line and to ask Adyen Support. One switch covers all three methods. It is read when a payment first settles, so payments that already failed this way stay failed.
+
+**Plans amended:** `6.0-adyen-payment-provider.md` (Key Decision 10, Gateway, Payment sessions). Supersedes Key Decision 10's "Accepted trade-off: automatic capture turned on in Adyen" (2026-11-18).
+
+## 2026-12-11: A failed payment shows its reason in plain words, and keeps the provider's own code beside each message
+
+**Context:** The dashboard showed a failed payment's provider message on the order's payments list and on its payment sheet, but not the reason Spree recorded, which only reports and the Admin API carried. Provider messages vary in wording and length, and the provider's own code for a refusal, such as Stripe's decline code or Adyen's refusal reason code, was read to choose the failure kind and then dropped, so staff could not look a refusal up in the provider's documentation.
+
+**Decision:** The payments list names a failed payment's reason in plain words, falling back to the provider's latest message when no reason was recorded. The payment sheet shows the reason with one sentence on what happened and what the operator or the customer can do, then each message the provider gave under a header naming the provider, beside the provider's code under its own header. The sheet leaves the general type out, since the explanation says more than it. The dashboard keeps its own labels for the 30 reasons, copied from the report labels, and its own explanations of them. The Admin API payment gains `failure_category`, for clients that act on the type. A gateway passes the provider's code as `reason_code`: on a failed `Spree::PaymentResponse`, to `PaymentSession#fail` and `#record_refused_attempt`, and under `metadata['reason_code']` of a `:failed` or `:refused` webhook outcome. It is kept beside its message in the payment's `gateway_processing_errors` metadata, as `{ message, code }`. Stripe passes the decline code, or the error code when there is none; Adyen passes `refusalReasonCode`; PayPal gives none.
+
+Rejected: a `failure_code` column on `spree_payments`. It would hold only the latest refusal's code where a payment can be refused more than once, and nothing filters or reports on a provider's own codes, which differ between providers. Also rejected: the API sending the reason's label, which would put the dashboard's wording in the API.
+
+**Consequences:** Failures recorded before this change show their reason but no codes. A refusal Adyen describes in its own message, such as a saved-card charge's "Not enough balance (12)", shows its code twice. The 2026-12-08 entry's "no column for the raw decline code" still holds: the code is not a column.
+
+**Plans amended:** none; the dashboard and the gateway contract docs (`custom-payment-method.mdx`, `PaymentMethod#parse_webhook_event`) carry it.
+
+## 2026-12-10: A failed payment records the reason its provider gave, under one of six categories
 
 **Context:** The 2026-12-08 entry kept three failure kinds, made for the next step a subscription renewal takes. In Failed payments by reason nearly every failure then read Declined, so a merchant could not tell insufficient funds from an expired card or suspected fraud, and a lost connection or a misconfigured payment method read as the buyer's decline too.
 
-**Decision:** `failure_kind` stays one column and grows to 30 values: six general kinds, each naming what to do next, and 24 specific kinds, each belonging to one general kind (`Spree::PaymentResponse::FAILURE_KIND_GROUPS`). The general kinds are `declined` (retry later), `action_required` (the buyer authenticates), `incorrect_details` (the buyer corrects their card details), `source_invalid` (the source can no longer be charged), `fraud_suspected` (never retried automatically) and `processing_error` (the provider, the connection or the merchant's setup failed). A gateway records the most specific kind it can, and a general one when it knows no more; an unknown kind is still recorded as `declined`. The specific names follow Shopify's `OrderTransactionErrorCode`, lower-cased, except where Spree's own words differ: `source_unsupported` (in Spree a payment method is the merchant's gateway setup), `payment_method_misconfigured`, `provider_error`, `provider_account_error`, `risk_rule`, `incorrect_postal_code`, `lost_or_stolen` and `currency_unsupported`. `issuer_unavailable` and `authorization_revoked` are Spree's own. The split into general kinds follows the card networks, which set wrong card details apart from a decline a later attempt may pass. `Payment#general_failure_kind` reads the group, and reports gain a `general_failure_kind` dimension, Failure type, built from the same groups when a query runs. A built-in Failed payments by type report groups by it beside Failed payments by reason, which keeps the specific reason; the dashboard's report builder takes one grouping, so the two are separate reports, and a reason report filtered by Failure type shows the reasons behind one type. A charge that never reached an answer, such as a lost connection, is now `processing_error`. Stripe reads its decline code before its error code; Adyen maps its refusal reason codes; PayPal gives no reason, so its declines stay `declined`.
+**Decision:** `failure_kind` stays one column and grows to 30 values: six categories, each naming what to do next, and 24 specific kinds, each belonging to one category (`Spree::PaymentResponse::FAILURE_KIND_GROUPS`). The categories are `declined` (retry later), `action_required` (the buyer authenticates), `incorrect_details` (the buyer corrects their card details), `source_invalid` (the source can no longer be charged), `fraud_suspected` (never retried automatically) and `processing_error` (the provider, the connection or the merchant's setup failed). A gateway records the most specific kind it can, and a general one when it knows no more; an unknown kind is still recorded as `declined`. The specific names follow Shopify's `OrderTransactionErrorCode`, lower-cased, except where Spree's own words differ: `source_unsupported` (in Spree a payment method is the merchant's gateway setup), `payment_method_misconfigured`, `provider_error`, `provider_account_error`, `risk_rule`, `incorrect_postal_code`, `lost_or_stolen` and `currency_unsupported`. `issuer_unavailable` and `authorization_revoked` are Spree's own. The split into categories follows the card networks, which set wrong card details apart from a decline a later attempt may pass. `Payment#failure_category` reads the group, and reports gain a `failure_category` dimension, Failure category, built from the same groups when a query runs. A built-in Failed payments by category report groups by it beside Failed payments by reason, which keeps the specific reason; the dashboard's report builder takes one grouping, so the two are separate reports, and a reason report filtered by Failure category shows the reasons behind one category. A charge that never reached an answer, such as a lost connection, is now `processing_error`. Stripe reads its decline code before its error code; Adyen maps its refusal reason codes; PayPal gives no reason, so its declines stay `declined`.
 
 Rejected: a second column with a reason code beside a three-value kind. Groups kept in core give every caller the next step from one column, without a second list to keep in step. Also rejected: Shopify's list whole. Its Amazon Pay values, card number formats a card form checks before any charge, and capture and refund limits are not reasons a charge fails. Also rejected: a kind for a buyer who cancels, since an abandoned checkout cancels or expires its session and records no failed payment.
 
-**Consequences:** The renewal engine reads the general kind. `incorrect_details` and `fraud_suspected` skip the remaining retries until the customer changes the payment source, as `source_invalid` does; `processing_error` retries on the schedule without emailing the customer. A gateway that returns only the first three kinds keeps working, and payments that failed before this change keep their kind. The Admin API's `PaymentFailureKind` lists all 30. A reporting dimension's SQL expression may now be a lambda, so it can read model constants when a query runs.
+**Consequences:** The renewal engine reads the category. `incorrect_details` and `fraud_suspected` skip the remaining retries until the customer changes the payment source, as `source_invalid` does; `processing_error` retries on the schedule without emailing the customer. A gateway that returns only the first three kinds keeps working, and payments that failed before this change keep their kind. The Admin API's `PaymentFailureKind` lists all 30. A reporting dimension's SQL expression may now be a lambda, so it can read model constants when a query runs.
 
 **Plans amended:** `6.2-subscriptions.md` (Failure kinds, Failed payments), `6.0-analytics-semantic-layer.md` (the payments family). Supersedes two rules of the 2026-12-08 entry "Reports break failed payments down by the gateway's reason": that the list stays at three kinds, and that a lost connection stays `declined`.
 
@@ -59,6 +598,18 @@ Rejected: limiting the breakdown to charges Spree made, which the first version 
 **Consequences:** The breakdown counts payments on orders: checkout declines once the cart becomes an order, admin saved-card charges, sessionless charges, refusals Adyen reports after receiving a payment and, from 6.2, renewals. A cart that never becomes an order keeps its declines out of it. A Stripe session records only its first decline, while every Adyen refusal is recorded; the storefront starts a new Stripe session for each retry, so in practice both count each declined attempt. Payments that failed before this change, or failed at capture, group as Unassigned. Existing stores get the built-in report only when the seeds run again. An Adyen refusal reported by webhook carries its refusal code, seen live in the test environment on 2026-12-08, though Adyen documents it only for CAPTURE_FAILED and REFUND_FAILED; without it the refusal is `declined`. PayPal's authorize and purchase are unchanged: they only read back what the buyer approved. Adyen code 11 now gets the message code 38 already had.
 
 **Plans amended:** `6.0-analytics-semantic-layer.md` (the payments family), `6.2-subscriptions.md` (Failure kinds, and Adyen's row in the gateway table). Amends the Consequences of the 2026-12-04 entry "A payment records who initiated it and why it failed": Adyen now reports failure kinds, and declined checkout sessions record one.
+
+## 2026-12-08: Customers belong to a store
+
+**Context:** Core kept customers global: `spree_customers` had a unique index on `email` alone, `Spree.customer_class.for_store` returned the whole table, and login, password reset, the JWT subject, registration, checkout adoption, the newsletter, imports and the Admin API found a customer in any store. Everything a customer owns (orders, store credits, groups, companies) already belonged to a store. The hosted multi-tenant gem added the missing column and index itself through its stamp migration.
+
+**Decision:** Customers are store-owned in core from 6.2. The customers table (`Spree.customer_class.table_name`) gets a nullable `store_id` and a unique `(store_id, email)` index in place of the global one; the customer model is a `Spree::SingleStoreResource`, so `for_store` filters; email uniqueness is per store; every customer lookup goes through the store's `customers` association. OAuth identities get a `store_id` as well, NULL for staff. An upgrade step gives each existing customer the store of their latest order, else the default store. A customer with no store belongs to no store until then. The column becomes `NOT NULL` in 6.5. Both migrations skip what the gem's stamp already added.
+
+Rejected: keeping customers global and scoping only what hangs off them (spree#15502, closed), and treating store-less customers as every store's during the upgrade window.
+
+**Consequences:** Between deploying 6.2 and running the upgrade step, existing customers cannot sign in or be found; the upgrade guide says to run it straight away. `Store#customers` now means the store's own customers, not customers who ordered there. The same email can hold a separate account in each store of an installation. The hosted gem drops `CustomerTags` and `IdentityStore` and guards its identity migration.
+
+**Plan:** `6.2-store-owned-customers.md`. **Plans amended:** `5.5-admin-customers-api.md`, `6.0-b2b-companies-and-catalogs.md` (both said customers stay global).
 
 ## 2026-12-06: Adyen charges a saved card with no shopper present; one flag says which methods can
 
@@ -500,6 +1051,26 @@ Cards are issued on `order.placed` as well as `order.paid`, whichever finds the 
 
 **Plans amended:** `5.4-metafield-translations.md` (6.1, superseded on mechanism), `5.5-6.0-resource-translations-api.md` (custom-field phase moves to 6.1), `5.4-search-provider.md` (faceting dropped, filterable-attribute constraint superseded), `6.0-extendable-validations.md` (validation designed here; checkout requirement, not hook), `6.0-seller-order-management.md` (sellers see shopper-writable order fields), `6.0-payment-gateways-monorepo.md` (Adyen references in metadata), `6.0-admin-spa.md` (6.1 kinds), `6.0-cli-configurator.md` (section order, no type updates). Amends decisions.md "`storefront_visible` boolean (default: true)" for custom field definitions only.
 
+## 2026-11-02: Storefront company registration moves to Enterprise
+
+**Context:** With instant registration in open source, the `company_required` posture protected nothing: anyone with an email address could create an account, register a company and see prices in two calls. Adding a simple approve or reject step to open source was considered and rejected. Merchants who want approval almost always want checks as well, such as tax ID validation, documents or rules that differ by country, so a simple step is the part every merchant outgrows first, and it would leave two versions of one flow to maintain.
+
+**Decision:** `POST /store/companies`, the `Companies::Register` workflow and the `company.registered` event leave open source before release. Business registration ships as one Enterprise product: application, verification requirements, review and approval. Open source keeps the mechanisms both tiers and host apps need: the activation policy, the `company_required` posture, the `pricing_access` codes and the two checkout requirement codes. In open source, companies are created by staff and joined through invitations, so `company_required` means "only businesses the merchant set up". Company requirements stay separate from seller requirements, in their own tables, rather than sharing one STI hierarchy.
+
+**Consequences:** Supersedes the registration half of 2026-08-30 and the registration answer limits of 2026-11-01. Nothing shipped, so nothing is deprecated. A host app that wants its own front door builds it on the activation policy and the company models. The plan is renamed `6.1-b2b-company-activation.md`.
+
+**Plans amended:** `6.1-b2b-company-activation.md` (renamed from `6.1-b2b-company-self-registration.md`).
+
+## 2026-11-01: The members-only posture is `company_required`, and `pricing_access` is a Store API field
+
+**Context:** Reviewing company self-registration before its 6.1 release raised two problems with the posture's name. Under the open-source default policy every company is active, so a merchant choosing `approval_required` got "company members only" with nothing approved. And `approval_required` is already the documented Enterprise order-approval checkout response, so one string would have named both approval concepts this log keeps apart. The same review found `pricing_access` rendered always-null on admin, seller, email and event payloads, and registration answers stored with no limits.
+
+**Decision:** The posture is `company_required`, matching the `pricing_access` code the default policy returns; an approval flow still shows "awaiting approval" through its own code. Nothing shipped under the old name, so there is no deprecation bridge. `pricing_access` renders only when the Store API's gating params supply it, is dropped by the back-office and email serializers, and is typed as the open list `PricingAccess`. `Companies::Register` refuses registration answers that are not a flat form: at most 50 answers, keys up to 100 characters, and scalar values with text up to 1,000 characters.
+
+**Consequences:** The price check still runs once per request on `company_required` channels for signed-in buyers. Making it lazy would mean a lazy value inside the serializer params, and any code path copying that hash would silently show prices, so it stays eager and the lookup reads memberships in small batches instead of loading them all.
+
+**Plans amended:** `6.1-b2b-company-activation.md` (posture, `pricing_access`, registration answers).
+
 ## 2026-10-27: PayPal becomes a provider gem in a 6.0 patch release
 
 **Context:** `spree_paypal_checkout` 0.7.1 does not run on 6.0, so merchants taking PayPal on 5.x cannot upgrade. Its payment-session code predates the cart/order split, `settle_payment!` and money amounts, and several of its behaviours are wrong under 6.0: it stores the capture id as the payment's reference, maps the buyer's approval to an authorization, which in 6.0 would place an order with no money taken, and logs buyer details.
@@ -636,7 +1207,7 @@ Cards are issued on `order.placed` as well as `order.paid`, whichever finds the 
 
 **Decision:** `Spree::TaxExemptionCertificate` `belongs_to :tax_exemption_reason`, like products and tax categories; the API takes `tax_exemption_reason_id`. A reason's code can change at any time and is stored in upper case. A tax line's exemption snapshot keeps the reason's name beside its code.
 
-**Consequences:** Merchants on Avalara change each seeded code to Avalara's. Placed orders keep the code and name they were taxed with. A `spree:upgrade:tax_exemption_reasons` step seeds existing stores, saves existing codes in capitals, and links certificates recorded before reasons existed to the reason matching their old `reason_code`, which the migration keeps (nullable) for that purpose; until it runs, tax still reads an unlinked certificate's old code. The dashboard offers an engine's own codes only once a market uses that engine.
+**Consequences:** Merchants on Avalara change each seeded code to Avalara's (since 2026-12-17, connecting Avalara also adds a reason per code). Placed orders keep the code and name they were taxed with. A `spree:upgrade:tax_exemption_reasons` step seeds existing stores, saves existing codes in capitals, and links certificates recorded before reasons existed to the reason matching their old `reason_code`, which the migration keeps (nullable) for that purpose; until it runs, tax still reads an unlinked certificate's old code. The dashboard offers an engine's own codes only once a market uses that engine.
 
 **Plan:** `6.0-tax-provider.md`.
 
@@ -646,7 +1217,7 @@ Cards are issued on `order.placed` as well as `order.paid`, whichever finds the 
 
 **Decision:** `Spree::TaxExemptionReason` is a store-owned model (`name`, `code`, `active`), managed beside return, claim, refund and order-cancellation reasons through `/api/v3/admin/tax_exemption_reasons`. A certificate keeps its `reason_code` string, which must name an active reason of its store when set. A tax provider declares the codes its engine understands (`exemption_reason_codes`, published on `/tax_providers`) so the dashboard can offer them, but it does not own the list. The registry, the default list in core and the `…/tax_exemption_certificates/reason_codes` endpoint are removed.
 
-**Consequences:** Seeds give each store six neutral reasons; the Avalara upgrade task adds one per Avalara entity use code. A provider whose engine reads reason codes adds `exemption_reason_codes` rather than registering a list.
+**Consequences:** Seeds give each store six neutral reasons; the Avalara upgrade task adds one per Avalara entity use code (and, since 2026-12-17, so does connecting Avalara). A provider whose engine reads reason codes adds `exemption_reason_codes` rather than registering a list.
 
 **Plan:** `6.0-tax-provider.md`.
 
@@ -4680,7 +5251,11 @@ serves payments and Stripe Tax" only holds single-entity. Under multiple
 merchants of record, tax liability follows the charging entity per
 market — a Stripe Tax provider must resolve credentials consistently
 with the market's selected payment entity, not via a store-singleton
-Integration lookup.
+Integration lookup. Narrowed for the calculation-only gem (2026-12-14,
+`6.1-stripe-tax.md`): that version uses one Integration per store,
+because orders not paid with Stripe have no payment method to read.
+Two Stripe accounts remain unbuilt, and this paragraph still governs
+that case.
 
 ## 2026-07-30 — Reference providers: Stripe (payments), Avalara (tax), EasyPost-or-Shippo (delivery)
 
@@ -4695,6 +5270,10 @@ stays the OSS default), and the **EasyPost-or-Shippo** multi-carrier
 gem for delivery rates (pick still pending; Integration + provider
 pair). Stripe Tax remains buildable by third parties but is not the
 reference — and carries the merchant-of-record caveat recorded above.
+Narrowed 2026-12-14 (`6.1-stripe-tax.md`, entry below): Stripe Tax is
+first-party and calculation-only. Avalara stays the reference. One
+Integration per store in that version; two Stripe accounts are still
+unbuilt.
 
 ## 2026-07-30 — Service workflows: one step DSL, Carts::Complete as the stress test
 
@@ -5750,18 +6329,15 @@ Deliberately 6.1: every piece is additive, nothing needs the 6.0 breaking
 window, and 6.0 work must not build interim approval primitives in the
 meantime.
 
-**Enterprise** (`ee/docs/plans/b2b-company-onboarding.md`)
+**Enterprise** (the company onboarding plan in the Enterprise repository)
 registers the policy and owns the flow: an application record (FK → the
 OSS company; `spree_companies` stays status-free — this supersedes the
 same-day draft that put five statuses on Company), the seller-onboarding
 shape reused deliberately — requirements + submissions + evaluated-on-read
 statuses + exactly two enforcement points, reopen-with-note as the
 request-more-information move — plus the review queue, mails, and
-`approval_pending` pricing codes. Rationale: no modern platform ships
-registration approval in open source and everyone who has it charges for
-it, while the OSS side keeps a real free feature (instant self-registration
-— open-starter parity) and the funnel shape holds: registration works free,
-verification is the upgrade trigger. Two approval concepts stay distinct
+`approval_pending` pricing codes. The OSS side keeps a real free feature:
+instant self-registration with a members-only posture. Two approval concepts stay distinct
 forever: account verification (merchant ↔ company, this split) vs order
 approvals/spend limits (company-internal governance, the existing
 Enterprise plan).
@@ -7237,6 +7813,29 @@ the 5.x line's 1.8.2, the newest stable release on RubyGems. A gem a project
 already lists is reported as installed rather than ejecting the project to
 re-add it.
 
+## 2026-10-27 — Company self-registration retargets to 6.1 and is built on released 6.0
+
+6.0 shipped stable without the B2B front door. The mechanisms
+(`6.1-b2b-company-activation.md`, renamed from 6.0) are additive and
+need no breaking window, so they land in the next minor rather than a patch
+release. The August pull-forward to 6.0 GA is spent; Enterprise onboarding
+builds on 6.1.
+
+Implementation choices, settled while porting the work onto released 6.0:
+the one-root guard refuses a second founding (`already_registered`) in a store
+where the customer already holds a root membership; `pricing_access` rides every
+payload that nulls a price rather than the channel, and admin and event
+payloads carry it always-null as an additive constant; receipts (completed
+orders, order history, own balances) opt out of the posture through a
+`renders_receipts!` macro, because the posture protects catalog prices and
+not the record of money already taken; an explicitly named inactive company
+keeps the sale's attribution and loses only its agreements and exemptions,
+with a placed order exempt from the question entirely; and completion
+distinguishes `company_selection_required` from `company_activation_required`
+so a multi-company buyer is asked to choose rather than to register.
+
+Plans amended: `6.1-b2b-company-activation.md` (retargeted, In
+development).
 ## 2026-11-02 — Dashboard packages are tree-shakeable; registration at import time lives only in the bootstrap modules
 
 The dashboard and seller panel ship as one JavaScript file because the four
@@ -7377,7 +7976,9 @@ A session payment's `response_code` stays its Adyen session id, and the PSP refe
 
 **Plan:** `6.1-cli-inside-the-container.md`. **Plans amended:** `6.1-spree-base-image.md` (the image contract gains the CLI's operations commands).
 
-**Amended 2026-12-11:** Step 1 is built. The list of commands that work inside the image lives in one place, `packages/cli/src/runner.ts`, and a hook stops every other command before it runs, so a new command is refused by default. Inside the image `spree upgrade` does not ask before it runs the post-deploy steps.
+**Amended 2026-12-11:** Step 1 is built. The list of commands that work inside the image lives in one place, `packages/cli/src/runner.ts`, and a hook stops every other command before it runs, so a new command is refused by default. Inside the image `spree upgrade` does not ask before it runs the post-deploy steps. Step 2 is built the same day: the runtime image installs `@spree/cli` in its own stage, the line's range is in `docker/base/lines.json`, and `edge` and pull requests carry the CLI packed from the commit being built, so the workflow's `spree migrate:status` check proves CLI changes before they reach npm. Step 3 follows: the upgrade guides, the upgrade quickstart and the Docker guide now say which steps run on the developer's machine and which on production, after the deploy.
+
+**Amended 2026-12-15:** All three steps have shipped, and the base image's CLI range moved to `^3.9.0`, the first release with direct mode. The plan is Implemented.
 
 ## 2026-11-22 — Store currency and locale columns stop writing through to the default market
 
@@ -7510,3 +8111,86 @@ Customers are the second subject, recording their creation, their orders placed 
 **Consequences:** Event metadata keys `actor_id` and `actor_type` are reserved, and webhook consumers receive them. A background job acting for a staff member or API key sets `Spree::Current.actor`, or its entries name no one. A new step a merchant should see on an order must publish an event. Order change sets record `confirmed_by`, `canceled_by`, `previous_total` and `new_total` (amended into the order change plan the same day), which the timeline reads.
 
 **Plans:** `6.1-order-timeline.md` (new), `6.1-order-change-substrate.md` (Key Decision "A change set records who closed it and what it did to the total").
+
+## 2026-12-14 — Stripe Tax is a first-party calculation-only provider
+
+**Context:** Stripe Tax was removed from `spree_stripe` when that gem moved into the monorepo (2026-08-09) and left as third-party (2026-07-30), with a caveat that its credentials follow the market's merchant of record rather than a store Integration. The payments doc and the root README still describe the Spree 5 calculator. A store that files its own returns, and takes orders that are not paid with Stripe, needs a quote and nothing recorded.
+
+**Decision:** `spree_stripe_tax` ships in this repo, beside Avalara, not inside the payment gem. The release is not set. Which engine runs is the market's existing `tax_provider`; connecting the gem does not turn Stripe Tax on for every market. `estimate` calls Stripe's Tax Calculations API and writes `TaxLine` rows. `commit`, `void`, `refund` and `commit_replacement` stay no-ops — there is no recording preference, and the gem does not call the Tax Transactions API. The credential is one restricted key on `SpreeStripeTax::Integration`. Refunds give back the tax already charged (`RecordedShare`). Avalara stays the reference tax provider.
+
+**Consequences:** Do not put Stripe Tax back into `spree_stripe`, and do not read a payment method's secret key to price tax. A store with two Stripe merchant-of-record accounts is not served; the 2026-07-30 credential rule still governs that case. Quotes are cached, because each uncached call is billed. The stale calculator docs come out with the gem.
+
+**Plan:** `6.1-stripe-tax.md`. Narrows the 2026-07-30 reference-provider entry and the merchant-of-record paragraph above. `6.0-payment-gateways-monorepo.md` points here for the revisit.
+
+## 2026-12-20 — Company members get two roles in core, held by a company role model
+
+**Context:** Since 2026-08-25 open source has trusted every company member: anyone with standing could see the whole company's orders, manage members and addresses, and edit the company. Roles were left to Enterprise. The wholesale storefront package needs a company portal where ordinary buyers cannot manage members or see colleagues' orders, and it must work on open source.
+
+**Decision:** Core adds `Spree::CompanyRole`. Every company (legal entity or division) owns its roles and is seeded with `admin` and `buyer` when created; a membership or invitation points at one of its own company's roles through a required `role_id`. A role is a named list of permission keys. The keys come from the shared permission catalog, registered as five scopes (`company_profile`, `company_addresses`, `company_carts`, `company_orders`, `company_members`) for a new `company` audience, with symbols as resources. Admin and Buyer are ordinary rows with their keys stored on them, seeded with every company key and with Buyer's list; their names cannot be changed (2026-12-22), because the code finds them by name, and nothing else about them is locked. A company permission added later reaches existing Admins only when the upgrade or extension adds it to them. A role reaches its company and everything below it, and memberships combine by union. The Store API exposes the signed-in buyer's keys on each company and checks them through the storefront access policy (`permitted?(key, on:)`). A Buyer's company order list narrows to their own orders. Two rules run on the Store API only: nobody gives a role, or removes a member whose role, holds a key they lack; and the last member who can manage members cannot be removed, demoted or leave. Buying for a company needs `write_company_carts` on every path, including the implicit single-company one. Buyer is always the default; Admin is only ever chosen, and registration chooses it for the registrant. Nobody can be invited to a company they already belong to. The 6.2 migration gives every existing membership and invitation its company's Buyer (a deliberate exception to "no data changes in migrations", so the column is required from the first day); staff choose existing companies' Admins in the dashboard, with no upgrade step, because company accounts have seen almost no use. The Store API gains a list of every company the caller has standing over. Memberships now publish `company_membership.created`, `.updated` and `.deleted`. Open source has no role management; Enterprise lets a company's own Admins create and manage custom roles on the same model.
+
+Staff roles and storefront access stay apart: customers never hold `spree_role_users` rows, and company roles are never `Spree::Role` rows.
+
+Rejected: keeping roles Enterprise-only (the open-source portal could not restrain anyone); a company-only key registry with its own grammar (the first draft of the same day); company roles as `Spree::Role` rows owned by the company (the second draft: storefront roles in the staff roles table, changes to a model sellers share, and a grant check that counts `spree_role_users`); assigning through `spree_role_users`; replacing company invitations with the staff `Spree::Invitation`; the nearest membership deciding the role; merchant-only store-wide role definitions as Enterprise's model.
+
+**Consequences:** The 2026-08-25 "OSS trusts every member" decision, the companies plan's "never by role" and "no governance fields" constraints (for roles), and the admin RBAC plan's "company roles share nothing with the catalog" are superseded. New company permissions are catalog scopes for the `company` audience, never a second registry. `Spree::Role`, `Spree::Ability` and `RoleGrantGuard` are untouched. Enterprise's `b2b-companies.md` must drop its own `Spree::CompanyRole`, join table and vocabulary and build on core's model.
+
+**Plans:** `6.2-company-member-roles.md` (new), `6.0-b2b-companies-and-catalogs.md` and `6.0-admin-rbac.md` (superseding notes).
+## 2026-12-16 — TypeScript models decrypt encrypted values with the keys Rails uses
+
+**Context:** `6.2-typescript-models.md` left every encrypted column out of the generated models, so ciphertext would never reach a handler. Two things undo that reasoning. The subscribers worker runs in the same container as Rails and inherits its environment, encryption keys included, so keeping the keys from it protects nothing. And the generator, which runs when Spree is released, cannot see the `encrypts :email` a project adds to a covered model: that column would reach handlers as ciphertext under an ordinary field name.
+
+**Decision:** `@spree/server/db` decrypts values in Rails' Active Record Encryption format, reading the `ACTIVE_RECORD_ENCRYPTION_*` variables the starter sets. It recognises an encrypted value by its envelope when reading, so it needs no list of encrypted columns. It supports AES-256-GCM with PBKDF2 key derivation (SHA-256, or SHA-1 through `SPREE_ENCRYPTION_HASH_DIGEST`), deterministic values, compression and columns that mix plain and encrypted rows, with one key per variable as the starter sets them. Spree's credential columns (seven attributes: secret preferences, OAuth tokens, webhook signing keys, gateway customer profile ids, IP addresses) stay out of the models. A value that cannot be decrypted (no key, keys only in Rails credentials, a rotated-out key, key references) reads as `null` with a warning.
+
+**Consequences:** Rails' encryption format is reimplemented in TypeScript; fixtures encrypted by Ruby in every supported mode keep the two in step in CI. A handler never receives ciphertext and never fails because of encryption. A new Spree credential column is added to the generator's exclusions.
+
+**Plans:** `6.2-typescript-models.md` (Key Decisions, new "Encrypted values" section), `6.2-typescript-subscribers.md` (Reading the database).
+
+## 2026-12-17 — TypeScript models are generated once, then maintained by hand and tested
+
+**Context:** `6.2-typescript-models.md` regenerated the Drizzle models from the Rails models on every change, and rejected hand-written models because nothing would notice them falling behind a migration. The models are also meant to be the starting point of the TypeScript-native next major, which needs a reviewed, tested set of models it can take over, not output overwritten on every release.
+
+**Decision:** The models are written by hand and from then on maintained by hand (revised the same day, see the next entry: no scaffold). CI checks every covered table against the Rails schema: each column is in the model with matching type and nullability or on a list of columns left out with a reason, and the same holds for associations, enum and state-machine values (typed as unions), id prefixes and the class-name map. A spec builds records with Spree's factories and the package's tests read them through the models and compare with what Rails returned. Associations follow Rails: `belongs_to`, `has_one`, `has_many` and `has_many :through` a join table become Drizzle 1.0 relations under their camelCase Rails names; polymorphic associations, soft-deleted targets and simple scoped associations become relations with a predefined filter; chained `:through` and scopes with Ruby logic are left out and listed. Rails scopes subscribers use are exported as typed filter objects.
+
+**Consequences:** A migration that changes a covered table, an association, an enum or a state machine updates the TypeScript model in the same pull request. Each model ships with a test. In the next major the scaffold and the schema check against Rails are retired and the models become the schema's source.
+
+**Plans:** `6.2-typescript-models.md` (Key Decisions, new "How the models are written", "Associations", "Scopes" and "Testing the models" sections; open questions on custom fields and status unions closed), `6.2-typescript-subscribers.md` (wording).
+
+## 2026-12-17 — TypeScript models are written TypeScript first, without a generator
+
+**Context:** A preview of the product model, written as the planned scaffold would, read as a copy of the Rails model: integer ids decoded at every call site, counter caches, Rails scopes, no exported types. The models are meant to be the base of the TypeScript-native next major, so they should read as idiomatic Drizzle.
+
+**Decision:** No generator. `Customer`, `Cart`, `Order` and `Product` are written by hand first and become the reference; AI agents draft the remaining models against them and a written model style, and every model is reviewed. The style follows Drizzle's documented conventions: one file per table, `snakeCase.table`, exported inferred types, `enum` unions, shared column helpers, indexes as the database has them, named filters rather than scopes, Rails internals (counter caches, deprecated columns, credentials) left out. Ids are prefixed strings in TypeScript through a column type, replacing `decodeId` at call sites. `customers` always maps to `spree_customers`; the TypeScript models do not follow `Spree.customer_class`.
+
+**Consequences:** The schema check and the fixture tests are the only automated safety net, so neither is optional. The prefixed-id column type depends on Drizzle applying custom types to filters and relations; the prototype confirms it, and if it fails ids fall back to numbers with `decodeId`. An app that swapped the customer class declares its own Drizzle table to read it. A project or extension adds tables and relations, including new relations on Spree's models, through a Drizzle relations part that `@spree/server/db` merges one table at a time, since Drizzle's own spread would replace Spree's relations on that table.
+
+**Plans:** `6.2-typescript-models.md` (Key Decisions, new "Model style" section, "How the models are written", "Associations", "Filters", Migration Path), `6.2-typescript-subscribers.md` (handler example).
+
+## 2026-12-28 — TypeScript models: deleted rows, polymorphic keys and how the work is split
+
+**Context:** Building the first part of `6.2-typescript-models.md` settled its open question about soft-deleted rows, and raised one the plan had not seen: a polymorphic key (`viewable_id`) has no fixed id prefix.
+
+**Decision:** A top-level query through `@spree/server/db` returns soft-deleted rows, and a handler adds the exported `notDeleted` filter; relations keep leaving them out as Rails does. A polymorphic key reads as the full prefixed id when the query also selects its type, and as the encoded id alone otherwise; a filter takes both. An association that can point at many kinds of record (custom fields, external references) is only read from the record's side. The central models are written by an agent and reviewed line by line by a person, instead of written by a person. The first pull request holds the package, the checks, the central models and the modules many models share (custom fields, external references, files, metadata, translations); a second adds the remaining models. Active Storage tables are never exported, because the next major moves away from them: a `files` relation gives the facts of a file in the words of the files API, and a handler reads its URL from the API.
+
+**Consequences:** Code that queries a table with `deletedAt` adds `notDeleted` or means to read deleted rows. The polymorphic side of an association (`viewableProduct`) returns a deleted target, unlike in Rails. Drizzle stays pinned to an exact version until 1.0 is final.
+
+**Plans:** `6.2-typescript-models.md` (Key Decisions, "Testing the models", "Keeping the models in step with Rails", Migration Path), `6.2-typescript-subscribers.md` (soft deletes).
+
+## 2026-12-29 — TypeScript models: an app's own customer and staff tables
+
+**Context:** The entry of 2026-12-17 fixed `customers` to `spree_customers`. Stores that move to Spree with a large existing system keep their own accounts table through `Spree.customer_class` or `Spree.admin_user_class`, and the TypeScript models would show them no customers, or the wrong ones.
+
+**Decision:** `createReadOnlyDb` takes the app's table and the name of its Ruby class. Every relation to a customer then reads that table, and type columns read and filter the class as `customer`. Both are given together. The option covers customers first and staff with the staff model. The part of the 2026-12-17 entry about `Spree.customer_class` is superseded.
+
+**Consequences:** An area's relations are a function of the tables. The app's table must be in Spree's database, have integer ids and use Spree's names for the fields Spree joins on. CI cannot check it. A relations part that was defined with Spree's own customers is refused when the app replaced them.
+
+**Plans:** `6.2-typescript-models.md` (Key Decisions, Constraints on Current Work).
+
+## 2026-12-29 — New tables have foreign key constraints
+
+**Context:** Spree's migrations add no foreign key constraints, by rule; only a few translation tables and payment sources have them. Rails alone keeps the links between records right, so a bulk delete or a write from outside Rails can leave rows that point at nothing. A TypeScript application on the same tables would not have Rails' `dependent:` to rely on.
+
+**Decision:** A new table has a constraint on every reference that can have one, with its `on_delete` chosen for each link. Polymorphic references cannot have one, and references to customers and admin users do not, since an app can use its own tables for both.
+
+**Consequences:** Existing columns stay without constraints: adding them needs rows that point at nothing cleaned up first. A cascade in the database runs no callbacks and sends no events, so a model that needs either keeps `dependent: :destroy`. The schema check compares the constraints of the covered tables with the TypeScript models.
+
+**Plans:** `6.2-typescript-models.md` ("Keeping the models in step with Rails"). Earlier plans that say a reference has no foreign key keep that decision.

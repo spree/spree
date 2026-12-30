@@ -1,7 +1,9 @@
 require 'spec_helper'
 
 RSpec.describe Spree::GiftCardIssuanceSubscriber do
-  let(:order) { create(:completed_order_with_totals) }
+  use_record_fixtures
+
+  let(:order) { spree_orders(:placed) }
 
   def event(name)
     Spree::Event.new(name: name, payload: { 'id' => order.prefixed_id })

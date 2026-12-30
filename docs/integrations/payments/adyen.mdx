@@ -55,6 +55,7 @@ In the Spree admin go to **Settings → Payments**, find Adyen under **Payment p
 - **Merchant account** — the merchant account's name, exactly as Adyen shows it
 - **Test mode** — on for test credentials, off for live
 - **Live URL prefix** — live only: **Developers → API URLs → Prefix** in the Customer Area
+- **Adyen captures Klarna, Riverty and Affirm automatically** — leave off unless Adyen Support has turned on automatic capture for these methods (see [Capturing payments](#capturing-payments))
 
 When you save, Spree checks that the API key reaches the merchant account and has the roles above, and names what is missing if it does not. It then configures Adyen in the background:
 
@@ -75,7 +76,9 @@ Adyen follows the capture setting of the payment method, or the store's when the
 - **At checkout**: Adyen takes the money when the shopper pays, even when its merchant account has a **Capture delay** set. On `spree_adyen` 6.0.7 and earlier, leave **Capture delay**, under **Settings → Merchant account settings**, at **Immediate**: those versions record the payment as captured while Adyen still holds it.
 - **On dispatch** or **Manually**: Adyen authorises the payment at checkout, and Spree captures it when the order is dispatched or when staff capture it from the dashboard.
 
-Adyen holds Klarna, Riverty and Affirm payments for a capture request whatever its own capture delay says. With capture **At checkout**, Spree records them as authorised and asks Adyen to capture them as soon as the order is placed; the payment shows **Capture requested** until Adyen confirms. Leave these methods on manual capture in Adyen, as they come: if Adyen Support turns on automatic capture for one, Adyen takes the money itself, refuses Spree's capture request, and the payment shows as failed in Spree although it was paid.
+Adyen holds Klarna, Riverty and Affirm payments for a capture request whatever its own capture delay says. With capture **At checkout**, Spree records them as authorised and asks Adyen to capture them as soon as the order is placed; the payment shows **Capture requested** until Adyen confirms.
+
+Adyen Support can turn on automatic capture for these methods, and some Adyen test accounts already capture Klarna automatically. With capture **At checkout**, Adyen then takes the money when the shopper pays and refuses Spree's capture request. If your account works this way, turn on **Adyen captures Klarna, Riverty and Affirm automatically** on the payment method: Spree then records these payments as paid at once and sends no capture request. With capture **On dispatch** or **Manually** nothing changes: Spree asks Adyen to hold each payment, Adyen does so even with automatic capture turned on, and Spree captures it later. Adyen's API does not report it, so Spree cannot check: ask Adyen Support if you are unsure, and keep the switch in line with your account. A payment Adyen captured automatically shows a capture with the reference `<auto>` in the Customer Area. Off while Adyen captures automatically, the payment shows as failed in Spree although it was paid. On while Adyen holds the payments, Spree shows them as paid while Adyen still holds the money, and the authorisation expires, after 90 days for Klarna. The switch covers all three methods, so have automatic capture turned on for all of them or for none.
 
 Some methods cannot be captured later, iDEAL and BLIK among them: Adyen takes the money at once whatever the setting, and Spree records those payments as paid. Adyen expires card authorisations after 28 days, and schemes may do so sooner; a capture after that fails with Adyen's reason.
 

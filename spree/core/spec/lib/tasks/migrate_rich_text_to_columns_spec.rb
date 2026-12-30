@@ -2,6 +2,8 @@ require 'spec_helper'
 require 'rake'
 
 describe 'spree:migrate_rich_text_to_columns' do
+  use_record_fixtures
+
   subject { Rake::Task[task_name] }
 
   let(:task_name) { 'spree:migrate_rich_text_to_columns' }
@@ -15,7 +17,7 @@ describe 'spree:migrate_rich_text_to_columns' do
 
   before { subject.reenable }
 
-  let(:store) { Spree::Store.default || create(:store) }
+  let(:store) { Spree::Store.default || spree_stores(:other) }
 
   # Pre-6.0 rows live in Action Text, so they're written directly — the models
   # store rich text in their own columns now and no longer create these.
@@ -27,7 +29,7 @@ describe 'spree:migrate_rich_text_to_columns' do
   end
 
   describe 'category descriptions' do
-    let!(:category) { create(:category, store: store) }
+    let!(:category) { Spree::Category.create!(name: 'Category 1', store: store) }
 
     it 'copies the body into the description column' do
       legacy_rich_text(category, 'description', '<p>Legacy <strong>copy</strong></p>')
@@ -81,7 +83,7 @@ describe 'spree:migrate_rich_text_to_columns' do
   end
 
   describe 'policy bodies' do
-    let!(:policy) { create(:policy, owner: store) }
+    let!(:policy) { Spree::Policy.create!(name: 'My Policy 1', owner: store) }
 
     it 'copies the body into the body column' do
       legacy_rich_text(policy, 'body', '<p>Terms</p>')
@@ -93,7 +95,7 @@ describe 'spree:migrate_rich_text_to_columns' do
   end
 
   describe 'order internal notes' do
-    let!(:order) { create(:order, store: store) }
+    let!(:order) { Spree::Order.create!(email: 'buyer@example.com', store: store) }
 
     it 'copies the note into the internal_note column' do
       legacy_rich_text(order, 'internal_note', '<p>Called the customer</p>')
@@ -105,7 +107,7 @@ describe 'spree:migrate_rich_text_to_columns' do
   end
 
   describe 'customer internal notes' do
-    let!(:customer) { create(:user) }
+    let!(:customer) { spree_customers(:jane) }
 
     it 'copies the note into the internal_note column' do
       legacy_rich_text(customer, 'internal_note', '<p>VIP</p>')

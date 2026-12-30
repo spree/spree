@@ -16,6 +16,8 @@ module Spree
 
         attributes :number, :email, :currency
 
+        include Spree::Api::V3::PurchaseBuyer
+
         # Every figure is rolled up from the children, never prorated back
         # down. The payments are the group's own: a split checkout pays once,
         # against the group, so a child holds none.

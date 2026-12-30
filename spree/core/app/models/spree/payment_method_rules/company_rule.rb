@@ -17,7 +17,7 @@ module Spree
         return true if preferred_company_ids.empty? && !preferred_company_orders_only
 
         company = purchase.resolved_company
-        return false if company.nil?
+        return false unless purchase.company_active?(company)
         return true if preferred_company_ids.empty?
 
         listed = preferred_company_ids.map(&:to_s)

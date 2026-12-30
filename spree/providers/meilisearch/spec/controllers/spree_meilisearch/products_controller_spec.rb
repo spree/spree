@@ -4,6 +4,8 @@ require 'spec_helper'
 # the wiring that only holds when this gem is installed. Provider-agnostic
 # controller behaviour is covered by spree_api's own products controller spec.
 RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
+  use_record_fixtures
+
   # The dummy app mounts only spree_core's routes, so drive the real controller
   # through an anonymous subclass rather than the named route.
   controller(Spree::Api::V3::Store::ProductsController) {}
@@ -12,9 +14,9 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
 
   include_context 'API v3 Store'
 
-  let!(:product) { create(:product, status: 'active') }
-  let!(:product2) { create(:product, status: 'active') }
-  let!(:draft_product) { create(:product, status: 'draft') }
+  let!(:product) { spree_products(:shirt).tap { |product| product.update!(status: 'active') } }
+  let!(:product2) { spree_products(:cap).tap { |product| product.update!(status: 'active') } }
+  let!(:draft_product) { spree_products(:belt).tap { |product| product.update!(status: 'draft') } }
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
@@ -129,6 +131,18 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
       ))
     end
 
+    # What a storefront's seller page lists.
+    it 'filters by seller in Meilisearch' do
+      seller = spree_sellers(:newcomer)
+      allow(mock_index).to receive(:search).and_return({ 'hits' => [], 'totalHits' => 0, 'facetDistribution' => {} })
+
+      get :index, params: { q: { seller_id_eq: seller.prefixed_id } }
+
+      expect(response).to have_http_status(:ok)
+      expect(mock_index).to have_received(:search).
+        with(anything, hash_including(filter: include("seller_id = '#{seller.prefixed_id}'")))
+    end
+
     it 'always filters by active status in Meilisearch' do
       allow(mock_index).to receive(:search).and_return({
         'hits' => [{ 'product_id' => product.prefixed_id }],
@@ -176,11 +190,11 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
       end
 
       it 'keeps the count and pages of a catalog buyer to the products the catalog holds' do
-        company = create(:company, store: store)
-        catalog = create(:catalog, store: store)
-        create(:catalog_assignment, catalog: catalog, assignable: company)
+        company = Spree::Company.create!(name: 'Acme Corp 1', store: store)
+        catalog = Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store)
+        Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
         catalog.add_products([product.id])
-        create(:company_membership, company: company, customer: user)
+        Spree::CompanyMembership.create!(company: company, customer: user)
         request.headers['Authorization'] = "Bearer #{jwt_token}"
 
         get :index

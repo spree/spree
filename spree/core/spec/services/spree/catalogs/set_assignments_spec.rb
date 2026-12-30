@@ -2,9 +2,9 @@ require 'spec_helper'
 
 RSpec.describe Spree::Catalogs::SetAssignments do
   let(:store) { @default_store }
-  let(:catalog) { create(:catalog, store: store) }
-  let(:company) { create(:company, store: store) }
-  let(:group) { create(:customer_group, store: store) }
+  let(:catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store) }
+  let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
+  let(:group) { Spree::CustomerGroup.create!(name: 'Customer Group 1', store: store) }
 
   def apply(assignables)
     described_class.call(catalog: catalog, assignables: assignables)

@@ -4,6 +4,7 @@ module Spree
       module Store
         class CustomersController < Store::BaseController
           include Spree::Api::V3::CurrentPasswordConfirmation
+          include Spree::Api::V3::Store::CustomerRegistration
 
           allow_guest_storefront_access!
           rate_limit to: Spree::Api::Config[:rate_limit_register],
@@ -15,24 +16,11 @@ module Spree
           skip_before_action :authenticate_user, only: [:create]
           prepend_before_action :require_authentication!, only: [:show, :update]
 
-          CUSTOMER_FIELDS = Spree::Api::V3::RequestSchema.new do |schema|
-            schema.attribute :first_name, :string, example: 'John'
-            schema.attribute :last_name, :string, example: 'Doe'
-            schema.attribute :phone, :string, example: '+1 555 123 4567'
-            schema.attribute :accepts_email_marketing, :boolean
-            schema.attribute :metadata, :hash, description: 'Write-only key-value metadata.'
-            schema.attribute :custom_fields, :array, of: Spree::Api::V3::Store::CustomFieldValueRequestSchema, description: <<~TEXT.squish
-              Values for the customer fields shoppers fill in, listed by `GET /store/custom_field_definitions?q[resource_type_eq]=customer`.
-              Each is checked against its field's rules; an unknown key is refused, and a required field cannot be left out
-              at registration or blanked later. Fields not named keep their values.
-            TEXT
-          end
-
           request_params 'RegisterParams', action: :create do |body|
             body.attribute :email, :string, required: true, format: :email, example: 'newuser@example.com'
             body.attribute :password, :string, required: true, example: 'password123'
             body.attribute :password_confirmation, :string, example: 'password123'
-            body.include_attributes CUSTOMER_FIELDS
+            body.include_attributes Spree::Api::V3::Store::CustomerFieldsRequestSchema
             body.attribute :terms_of_service, :boolean,
               permit: false,
               description: "Whether the customer ticked the storefront's terms of service box. Recorded as their consent."
@@ -45,39 +33,21 @@ module Spree
             body.attribute :password_confirmation, :string
             body.attribute :current_password, :string,
               description: 'Required when changing the email or the password.'
-            body.include_attributes CUSTOMER_FIELDS
+            body.include_attributes Spree::Api::V3::Store::CustomerFieldsRequestSchema
           end
 
           # POST /api/v3/store/customers
-          # Registration runs through the customer_create_workflow seam
-          # (password requirement, newsletter-subscriber linking, registration
-          # policy hooks); token issuance is an HTTP session concern and
-          # stays here.
+          # Registration runs through the customer_create_workflow (password
+          # requirement, newsletter-subscriber linking, registration policy
+          # hooks); starting the session is an HTTP concern and stays in the API.
+          # Where the store requires a confirmed email address, the customer
+          # gets the link instead of a session.
           def create
-            result = Spree.customer_create_workflow.call(
-              store: current_store,
-              # Records that the storefront's terms box was ticked. Read from
-              # params rather than permitted: it is evidence the workflow acts
-              # on, not an attribute of the customer row.
-              terms_of_service: params[:terms_of_service],
-              # Where and from what the agreement was made. A consent record
-              # without them says only that someone ticked a box.
-              ip_address: client_ip,
-              user_agent: request.user_agent,
-              **permitted_params.except(:current_password, :custom_fields).to_h.symbolize_keys,
-              # Always a list, so a registration that names no fields is still
-              # refused when the store requires one.
-              custom_fields: permitted_params[:custom_fields] || []
-            )
+            result = Spree.customer_create_workflow.call(store: current_store, **registration_arguments(permitted_params))
 
             if result.success?
-              user = result.value
-              refresh_token = Spree::RefreshToken.create_for(user, audience: JWT_AUDIENCE_STORE, request_env: request_env_for_token)
-              render json: {
-                token: generate_jwt(user),
-                refresh_token: refresh_token.token,
-                user: user_serializer.new(user, params: serializer_params).to_h
-              }, status: :created
+              Spree.customer_request_email_confirmation_workflow.call(customer: result.value, store: current_store)
+              render json: new_customer_session(result.value), status: :created
             else
               render_result_error(result)
             end
@@ -141,10 +111,6 @@ module Spree
           def sensitive_update?
             (params[:email].present? && params[:email] != current_user.email) ||
               (params.key?(:password) && params[:password] != '')
-          end
-
-          def user_serializer
-            Spree.api.customer_serializer
           end
         end
       end

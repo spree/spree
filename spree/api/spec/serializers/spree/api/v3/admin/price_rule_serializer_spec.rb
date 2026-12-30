@@ -3,15 +3,17 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::PriceRuleSerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:price_list) { create(:price_list, store: store) }
+  let(:price_list) { Spree::PriceList.create!(name: 'Price List 1', store: store) }
   let(:base_params) { { store: store, currency: 'USD' } }
 
   subject(:payload) { described_class.new(rule, params: base_params).to_h }
 
   describe 'market rule' do
-    let(:market) { create(:market, store: store) }
-    let(:other_market) { create(:market, store: store) }
+    let(:market) { create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store) }
+    let(:other_market) { create_market(countries: [Spree::Country.by_iso('DE')], name: 'Market 2', store: store) }
     let(:rule) do
       r = Spree::PriceRules::MarketRule.create!(price_list: price_list)
       r.preferred_market_ids = [market.id, other_market.id]
@@ -31,7 +33,7 @@ RSpec.describe Spree::Api::V3::Admin::PriceRuleSerializer do
   end
 
   describe 'customer group rule' do
-    let(:customer_group) { create(:customer_group, store: store) }
+    let(:customer_group) { Spree::CustomerGroup.create!(name: 'Customer Group 1', store: store) }
     let(:rule) do
       r = Spree::PriceRules::CustomerGroupRule.create!(price_list: price_list)
       r.preferred_customer_group_ids = [customer_group.id]
@@ -51,7 +53,7 @@ RSpec.describe Spree::Api::V3::Admin::PriceRuleSerializer do
   end
 
   describe 'user (customer) rule' do
-    let(:user) { create(:user) }
+    let(:user) { spree_customers(:jane) }
     let(:rule) do
       r = Spree::PriceRules::UserRule.create!(price_list: price_list)
       r.preferred_user_ids = [user.id]
@@ -78,7 +80,7 @@ RSpec.describe Spree::Api::V3::Admin::PriceRuleSerializer do
   end
 
   describe 'channel rule' do
-    let(:channel) { create(:channel, store: store) }
+    let(:channel) { Spree::Channel.create!(name: 'Channel 1', code: 'channel-1', store: store) }
     let(:rule) do
       r = Spree::PriceRules::ChannelRule.create!(price_list: price_list)
       r.preferred_channel_ids = [channel.id]
@@ -112,7 +114,7 @@ RSpec.describe Spree::Api::V3::Admin::PriceRuleSerializer do
   end
 
   describe 'prefixed-ID decoding via the API surface' do
-    let(:market) { create(:market, store: store) }
+    let(:market) { create_market(countries: [Spree::Country.by_iso('IT')], name: 'Market 3', store: store) }
     let(:rule) { Spree::PriceRules::MarketRule.create!(price_list: price_list) }
 
     it 'stores raw IDs when the wire sends prefixed IDs' do

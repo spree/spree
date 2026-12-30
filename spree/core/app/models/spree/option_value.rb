@@ -17,8 +17,14 @@ module Spree
     #
     # Magic methods
     #
+    # The `name` and `label` columns' limit on MySQL. PostgreSQL refuses a
+    # much longer name in the unique index.
+    MAX_NAME_LENGTH = 255
+
     acts_as_list scope: :option_type
-    self.whitelisted_ransackable_attributes = ['label']
+    self.whitelisted_ransackable_attributes = %w[label added_by_seller_id]
+    # One seller must not learn what another added, by reading or by filtering.
+    self.private_ransackable_attributes = { store: %w[added_by_seller_id], seller: %w[added_by_seller_id] }
 
     #
     # Attachments
@@ -33,6 +39,8 @@ module Spree
     has_many :option_value_variants, class_name: 'Spree::OptionValueVariant'
     has_many :variants, through: :option_value_variants, class_name: 'Spree::Variant'
     has_many :products, through: :variants, class_name: 'Spree::Product'
+    # Null means staff. Kept when the seller is deleted.
+    belongs_to :added_by_seller, -> { with_deleted }, class_name: 'Spree::Seller', optional: true, inverse_of: false
 
     #
     # Validations
@@ -41,6 +49,7 @@ module Spree
       validates :name, uniqueness: { scope: :option_type_id, case_sensitive: false }
       validates :label
     end
+    validates :name, :label, length: { maximum: MAX_NAME_LENGTH }
 
     validates :color_code, format: { with: /\A#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?\z/, message: 'must be a valid hex color (e.g. #FF0000)' },
                            allow_blank: true

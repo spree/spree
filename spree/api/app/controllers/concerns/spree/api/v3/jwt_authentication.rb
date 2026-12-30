@@ -27,11 +27,12 @@ module Spree
           token = extract_token
           return unless token.present?
 
-          payload = decode_jwt(token)
-          @current_user = find_user_from_payload(payload)
+          @jwt_payload = decode_jwt(token)
+          @current_user = find_user_from_payload(@jwt_payload)
         rescue JWT::DecodeError, JWT::ExpiredSignature, JWT::InvalidIssuerError,
                JWT::InvalidAudError, ActiveRecord::RecordNotFound => e
           Rails.logger.debug { "JWT authentication failed: #{e.message}" }
+          @jwt_payload = nil
           @current_user = nil
         end
 
@@ -54,6 +55,18 @@ module Spree
           'Authentication required'
         end
 
+        # Whether this request's JWT was signed for the user's current
+        # password (Spree::OauthResourceOwner#password_version). A user whose
+        # password never changed has nothing to compare, so any session
+        # counts; once it has, a JWT from before, or one that names no
+        # version, does not.
+        #
+        # @return [Boolean]
+        def jwt_for_current_password?
+          current = current_user.try(:password_version)
+          current.nil? || @jwt_payload&.dig('pwv') == current
+        end
+
         # Generate a JWT token for a user
         # @param user [Object] The user to generate a token for
         # @param expiration [Integer] Time in seconds until expiration (default from config, 1 hour)
@@ -66,8 +79,9 @@ module Spree
             jti: SecureRandom.uuid,
             iss: JWT_ISSUER,
             aud: audience,
+            pwv: user.try(:password_version),
             exp: Time.current.to_i + expiration
-          }
+          }.compact
           JWT.encode(payload, jwt_secret, 'HS256')
         end
 
@@ -128,8 +142,13 @@ module Spree
         # would otherwise keep working until it expired — long enough to write
         # a name and phone back onto the record, after which a second erasure
         # is refused as already done.
+        #
+        # Customer endpoints check the token before the API key, so no store
+        # may have resolved yet; the key check then answers 401.
         def customer_from(user_id)
-          customer = Spree.customer_class.find(user_id)
+          return if current_store.nil?
+
+          customer = current_store.customers.find(user_id)
 
           customer.respond_to?(:anonymized?) && customer.anonymized? ? nil : customer
         end

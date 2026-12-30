@@ -1,0 +1,185 @@
+---
+title: Fulfillment and return webhook events
+sidebarTitle: Fulfillment and returns
+description: Webhook events and payloads for fulfillments, returns, exchanges and claims in Spree.
+---
+
+Events for getting goods to the customer and back: fulfillments as parcels go out, and the returns, exchanges and claims that follow.
+
+Every event is delivered in the same envelope, with the record in `data`. See [Webhook events](/api-reference/webhooks/overview) for the envelope, renamed events and the rules every payload follows, and [Webhooks](/developer/core-concepts/webhooks) to set up an endpoint.
+
+## Fulfillment Events
+
+Events: `fulfillment.created`, `fulfillment.updated`, `fulfillment.deleted`, `fulfillment.fulfilled`, `fulfillment.delivered`, `fulfillment.canceled`
+
+`fulfillment.fulfilled` fires when a fulfillment is handed over — shipped, collected, or made available for download. Its `metadata` contains `notify_customer`, which tells you whether the customer should be emailed about it. `fulfillment.delivered` carries the same key.
+
+Fulfillment payloads include nested `deliveries`, `delivery_method`, `stock_location`, and `delivery_rates`.
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "ful_9xPq4wMn",
+  "number": "H123456789",
+  "status": "fulfilled",
+  "fulfillment_type": "shipping",
+  "tracking": "1Z999AA10123456784",
+  "tracking_url": "https://www.ups.com/track?tracknum=1Z999AA10123456784",
+  "pickup_point_data": null,
+  "selected_delivery_rate_id": "dr_5wPq9mXz",
+  "unpriced": false,
+  "cost": "10.00",
+  "display_cost": "$10.00",
+  "total": "10.00",
+  "display_total": "$10.00",
+  "discount_total": "0.00",
+  "display_discount_total": "$0.00",
+  "additional_tax_total": "0.00",
+  "display_additional_tax_total": "$0.00",
+  "included_tax_total": "0.00",
+  "display_included_tax_total": "$0.00",
+  "tax_total": "0.00",
+  "display_tax_total": "$0.00",
+  "fulfilled_at": "2025-01-16T14:00:00Z",
+  "delivered_at": null,
+  "items": [
+    { "item_id": "li_7xRt4wPq", "variant_id": "variant_k5nR8xLq", "quantity": 2 }
+  ],
+  "deliveries": [],
+  "delivery_method": {
+    "id": "dm_2wMn7xRt",
+    "..."
+  },
+  "stock_location": {
+    "id": "sloc_2wMn7xRt",
+    "..."
+  },
+  "delivery_rates": []
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'fulfillment.fulfilled' || event.name === 'fulfillment.delivered' || event.name === 'fulfillment.canceled') {
+  const fulfillment = event.data // Fulfillment from @spree/sdk
+  console.log(fulfillment.id, fulfillment.number, fulfillment.total, fulfillment.tracking)
+}
+```
+
+</CodeGroup>
+
+## Return Events
+
+Events: `return.created`, `return.updated`, `return.deleted`, `return.requested`, `return.approved`, `return.received`, `return.refunded`, `return.refund_completed`, `return.canceled`
+
+`return.refunded` fires when a return is refunded. Some payment providers, such as Adyen, accept a refund first and confirm it later. `return.refund_completed` fires once the return's refunds are settled and money has actually gone back: straight after `return.refunded` for store credit or a refund the gateway completes at once, or when the provider has answered every refund of the return. It is not sent when nothing went back. Send your own "return refunded" email from it.
+
+The returned items are not included. Fetch the return from the API with `expand=return_line_items` when you need them.
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "ret_8mXz3wPq",
+  "number": "RET123456789",
+  "status": "received",
+  "order_id": "or_m3Rp9wXz",
+  "reason_id": "rar_9xPq4wMn",
+  "refund_total": "0.0",
+  "display_refund_total": "$0.00",
+  "approved_at": "2025-01-18T10:00:00Z",
+  "received_at": "2025-01-20T10:00:00Z",
+  "refunded_at": null,
+  "canceled_at": null
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'return.requested' || event.name === 'return.approved' || event.name === 'return.received') {
+  const returnRequest = event.data // Return from @spree/sdk
+  console.log(returnRequest.id, returnRequest.number, returnRequest.order_id, returnRequest.reason_id)
+}
+```
+
+</CodeGroup>
+
+## Exchange Events
+
+Events: `exchange.created`, `exchange.updated`, `exchange.deleted`, `exchange.requested`, `exchange.approved`, `exchange.received`, `exchange.fulfilled`, `exchange.canceled`
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "exch_4xLq8nRt",
+  "number": "EX123456789",
+  "status": "approved",
+  "order_id": "or_m3Rp9wXz",
+  "reason_id": "rar_9xPq4wMn",
+  "price_difference": "0.0",
+  "display_price_difference": "$0.00",
+  "approved_at": "2025-01-18T10:00:00Z",
+  "received_at": null,
+  "fulfilled_at": null,
+  "canceled_at": null
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'exchange.requested' || event.name === 'exchange.approved' || event.name === 'exchange.received') {
+  const exchange = event.data // Exchange from @spree/sdk
+  console.log(exchange.id, exchange.number, exchange.order_id, exchange.reason_id)
+}
+```
+
+</CodeGroup>
+
+## Claim Events
+
+Events: `claim.created`, `claim.updated`, `claim.deleted`, `claim.opened`, `claim.approved`, `claim.resolved`, `claim.denied`, `claim.canceled`
+
+The `resolution` field is `refund`, `replacement`, `refund_and_replacement`, or `null` until the claim is resolved.
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "claim_2wMn9xPq",
+  "number": "CLM123456789",
+  "status": "resolved",
+  "resolution": "refund",
+  "order_id": "or_m3Rp9wXz",
+  "reason_id": "clr_3xLq8nRt",
+  "refund_total": "29.99",
+  "display_refund_total": "$29.99",
+  "approved_at": "2025-01-18T10:00:00Z",
+  "resolved_at": "2025-01-19T10:00:00Z",
+  "denied_at": null,
+  "canceled_at": null
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'claim.opened' || event.name === 'claim.approved' || event.name === 'claim.resolved') {
+  const claim = event.data // Claim from @spree/sdk
+  console.log(claim.id, claim.number, claim.order_id, claim.reason_id)
+}
+```
+
+</CodeGroup>

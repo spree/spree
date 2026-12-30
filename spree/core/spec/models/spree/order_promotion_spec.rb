@@ -1,12 +1,18 @@
 require 'spec_helper'
 
 describe Spree::OrderPromotion, type: :model do
+  use_record_fixtures
+
   subject { order.order_promotions.find_by(promotion: promotion) }
 
-  let(:order) { create(:order_with_line_items) }
-  let(:promotion) { create(:promotion_with_item_adjustment, code: 'test') }
+  let(:order) { spree_orders(:draft) }
+  let(:promotion) { Spree::Promotion.create!(name: 'Promo', code: 'test', starts_at: 1.hour.ago) }
 
   before do
+    Spree::Promotion::Actions::CreateItemAdjustments.create!(
+      promotion: promotion,
+      calculator: Spree::Calculator::FlatRate.new(preferred_amount: 10)
+    )
     order.coupon_code = promotion.code
     Spree::PromotionHandler::Coupon.new(order).apply
     order.save!

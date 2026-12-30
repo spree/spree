@@ -28,9 +28,10 @@ import {
   XCircleIcon,
 } from '@spree/dashboard-ui/icons'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { orderQueryKey, useDeleteOrder } from '../../../hooks/use-order'
+import { useOrderGroup } from '../../../hooks/use-seller-ledger'
 import { orderGroupSearch } from '../../../lib/order-group-search'
 import { OrderCancelDialog } from './order-cancel-dialog'
 
@@ -97,6 +98,52 @@ export function OrderHeader({ order }: { order: Order }) {
     successMessage: t('admin.orders.detail.messages.captured'),
     showValidationErrors: true,
   })
+  // A grouped order's confirmation is the purchase's, sent to the group's email.
+  const {
+    data: orderGroup,
+    isLoading: orderGroupLoading,
+    refetch: refetchOrderGroup,
+  } = useOrderGroup(order.order_group_id)
+
+  // Bumped whenever this header shows another order or unmounts. A resend
+  // started before that (a retried group load, an open prompt) is stale, even
+  // after coming back to the same order, and must not prompt or send.
+  const visit = useRef(0)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new orderId is what starts a new visit
+  useEffect(() => {
+    visit.current += 1
+    return () => {
+      visit.current += 1
+    }
+  }, [orderId])
+
+  // A failed group load is retried on click, so the resend never stays stuck.
+  async function resendConfirmation() {
+    const started = visit.current
+    let recipient = order.order_group_id ? orderGroup?.email : order.email
+    if (!recipient && order.order_group_id) {
+      recipient = (await refetchOrderGroup()).data?.email
+      if (visit.current !== started) return
+    }
+    if (!recipient) {
+      toastManager.add({
+        type: 'error',
+        title: t('admin.orders.detail.errors.confirmation_send_failed'),
+      })
+      return
+    }
+    if (
+      await confirm({
+        title: t('admin.orders.detail.confirm.resend_confirmation_title', { email: recipient }),
+        message: t('admin.orders.detail.confirm.resend_confirmation_message'),
+        confirmLabel: t('admin.actions.send'),
+      })
+    ) {
+      // The prompt outlives a back navigation; never send for an order it did not name.
+      if (visit.current !== started) return
+      resendMutation.mutate(undefined)
+    }
+  }
   const resendMutation = useResourceMutation({
     mutationFn: () => adminClient.orders.resendConfirmation(orderId, {}),
     successMessage: t('admin.orders.detail.messages.confirmation_sent'),
@@ -142,8 +189,8 @@ export function OrderHeader({ order }: { order: Order }) {
             {t('admin.orders.detail.dropdown.preview_order')}
           </DropdownMenuItem>
           <DropdownMenuItem
-            onClick={() => resendMutation.mutate(undefined)}
-            disabled={resendMutation.isPending}
+            onClick={resendConfirmation}
+            disabled={resendMutation.isPending || orderGroupLoading}
           >
             <MailIcon className="size-4" />
             {t('admin.orders.detail.dropdown.resend_confirmation')}

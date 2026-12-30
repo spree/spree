@@ -205,6 +205,7 @@ function StoreCreditsPage() {
 function useStoreCreditActions() {
   const { t } = useTranslation()
   const confirm = useConfirm()
+  const moneyLocale = useMoneyLocale()
   const { permissions } = usePermissions()
   const deleteMutation = useDeleteCustomerStoreCredit()
 
@@ -220,7 +221,9 @@ function useStoreCreditActions() {
   async function deleteCredit(credit: StoreCredit) {
     if (!credit.customer_id) return false
     const ok = await confirm({
-      message: t('admin.customers.detail.store_credit.delete_confirm_message'),
+      message: t('admin.customers.detail.store_credit.delete_confirm_message', {
+        amount: formatAmount(credit.amount, credit.currency, moneyLocale),
+      }),
       variant: 'destructive',
       confirmLabel: t('admin.actions.delete'),
     })

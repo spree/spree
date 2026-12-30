@@ -16,6 +16,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   hasMetadata,
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
   Progress,
   StatusBadge as SharedStatusBadge,
   Sheet,
@@ -117,30 +123,30 @@ export function SellerOnboardingCard({ seller, canEdit }: { seller: Seller; canE
       </CardHeader>
 
       {/* The progress stays when folded; only the steps slide away. */}
-      <CardContent className="flex flex-col">
+      <CardContent>
         <Progress value={progressPercentage(progress)} />
-
-        <Collapsible open={expanded}>
-          <CollapsibleContent>
-            <div className="mt-4 border-border-subtle border-t pt-4">
-              {data ? (
-                <ul className="flex flex-col divide-y divide-border-subtle">
-                  {data.requirements.map((requirement) => (
-                    <RequirementRow
-                      key={requirement.id}
-                      sellerId={seller.id}
-                      requirement={requirement}
-                      canEdit={canEdit}
-                    />
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-muted-foreground text-base">{t('admin.common.loading')}</p>
-              )}
-            </div>
-          </CollapsibleContent>
-        </Collapsible>
       </CardContent>
+
+      <Collapsible open={expanded}>
+        <CollapsibleContent>
+          {data ? (
+            <ul className="divide-y divide-border-subtle border-border-subtle border-t">
+              {data.requirements.map((requirement) => (
+                <RequirementRow
+                  key={requirement.id}
+                  sellerId={seller.id}
+                  requirement={requirement}
+                  canEdit={canEdit}
+                />
+              ))}
+            </ul>
+          ) : (
+            <CardContent className="border-border-subtle border-t">
+              <p className="text-muted-foreground text-base">{t('admin.common.loading')}</p>
+            </CardContent>
+          )}
+        </CollapsibleContent>
+      </Collapsible>
     </Card>
   )
 }
@@ -195,96 +201,101 @@ function RequirementRow({
   const submissionHasMetadata = hasMetadata(submission?.metadata)
 
   return (
-    <li className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
-      <div className="flex items-start gap-2">
-        <StatusIcon status={requirement.status} waived={submission?.status === 'waived'} />
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="font-medium text-base">{requirement.name}</span>
-          {!requirement.required && (
-            <Badge variant="outline">{t('admin.seller_requirements.required.no')}</Badge>
+    <li>
+      <Item className="flex-nowrap items-start gap-2 rounded-none border-0 px-3.5 py-3">
+        {/* The icon lines itself up with the title, with or without notes below. */}
+        <ItemMedia className="group-has-data-[slot=item-description]/item:translate-y-0">
+          <StatusIcon status={requirement.status} waived={submission?.status === 'waived'} />
+        </ItemMedia>
+        <ItemContent className="min-w-0">
+          <ItemTitle className="w-full flex-wrap gap-x-2 gap-y-1 overflow-visible">
+            {requirement.name}
+            {!requirement.required && (
+              <Badge variant="outline">{t('admin.seller_requirements.required.no')}</Badge>
+            )}
+            {requirement.description && <DescriptionHint text={requirement.description} />}
+          </ItemTitle>
+
+          {/* What the operator decides on stays in view; only the requirement's
+              own description, which they wrote, moves into the hint above. */}
+          {submission?.note && (
+            <ItemDescription className="line-clamp-none text-xs">
+              {t('admin.sellers.onboarding.seller_note', { note: submission.note })}
+            </ItemDescription>
           )}
-          {requirement.description && <DescriptionHint text={requirement.description} />}
-        </div>
+          {submission?.review_note && (
+            <ItemDescription className="line-clamp-none text-xs">
+              {t('admin.sellers.onboarding.review_note', { note: submission.review_note })}
+            </ItemDescription>
+          )}
+          {requirement.published_policy && (
+            <button
+              type="button"
+              className="flex cursor-pointer items-center gap-1 self-start text-xs link"
+              onClick={() => setPolicyOpen(true)}
+            >
+              <FileTextIcon className="size-3" />
+              {t('admin.sellers.onboarding.view_policy')}
+            </button>
+          )}
+          {submission?.file_url && (
+            <a
+              href={submission.file_url}
+              className="flex min-w-0 items-center gap-1 self-start text-xs link"
+            >
+              <DownloadIcon className="size-3 shrink-0" />
+              <span className="truncate">
+                {submission.file_name ?? t('admin.sellers.onboarding.download')}
+              </span>
+            </a>
+          )}
+          {canEdit && submission?.status === 'pending' && (
+            <div className="flex gap-2 pt-1">
+              <Button
+                size="xs"
+                variant="outline"
+                disabled={busy}
+                onClick={() =>
+                  acceptMutation.mutateAsync({ id: submission.id }).catch(() => undefined)
+                }
+              >
+                {t('admin.sellers.onboarding.actions.accept')}
+              </Button>
+              <Button size="xs" variant="ghost" disabled={busy} onClick={handleReject}>
+                {t('admin.sellers.onboarding.actions.reject')}
+              </Button>
+            </div>
+          )}
+        </ItemContent>
 
         {(canWaive || submissionHasMetadata) && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                size="icon-xs"
-                variant="ghost"
-                disabled={busy}
-                aria-label={t('admin.actions.actions_menu')}
-              >
-                <EllipsisVerticalIcon className="size-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <ViewMetadataMenuItem
-                metadata={submission?.metadata}
-                onClick={() => metadataSheet.show(submission?.metadata, requirement.name)}
-              />
-              {canWaive && (
-                <DropdownMenuItem onClick={handleWaive}>
-                  {t('admin.sellers.onboarding.actions.waive')}
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <ItemActions>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  size="icon-xs"
+                  variant="ghost"
+                  disabled={busy}
+                  aria-label={t('admin.actions.actions_menu')}
+                >
+                  <EllipsisVerticalIcon className="size-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <ViewMetadataMenuItem
+                  metadata={submission?.metadata}
+                  onClick={() => metadataSheet.show(submission?.metadata, requirement.name)}
+                />
+                {canWaive && (
+                  <DropdownMenuItem onClick={handleWaive}>
+                    {t('admin.sellers.onboarding.actions.waive')}
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </ItemActions>
         )}
-      </div>
-
-      {/* What the operator decides on stays in view; only the requirement's
-          own description, which they wrote, moves into the hint above. */}
-      <div className="flex flex-col gap-1 pl-6 empty:hidden">
-        {submission?.note && (
-          <span className="text-muted-foreground text-xs">
-            {t('admin.sellers.onboarding.seller_note', { note: submission.note })}
-          </span>
-        )}
-        {submission?.review_note && (
-          <span className="text-muted-foreground text-xs">
-            {t('admin.sellers.onboarding.review_note', { note: submission.review_note })}
-          </span>
-        )}
-        {requirement.published_policy && (
-          <button
-            type="button"
-            className="flex cursor-pointer items-center gap-1 self-start text-link text-xs hover:text-link-hover"
-            onClick={() => setPolicyOpen(true)}
-          >
-            <FileTextIcon className="size-3" />
-            {t('admin.sellers.onboarding.view_policy')}
-          </button>
-        )}
-        {submission?.file_url && (
-          <a
-            href={submission.file_url}
-            className="flex min-w-0 items-center gap-1 self-start text-link text-xs hover:text-link-hover"
-          >
-            <DownloadIcon className="size-3 shrink-0" />
-            <span className="truncate">
-              {submission.file_name ?? t('admin.sellers.onboarding.download')}
-            </span>
-          </a>
-        )}
-        {canEdit && submission?.status === 'pending' && (
-          <div className="flex gap-2 pt-1">
-            <Button
-              size="xs"
-              variant="outline"
-              disabled={busy}
-              onClick={() =>
-                acceptMutation.mutateAsync({ id: submission.id }).catch(() => undefined)
-              }
-            >
-              {t('admin.sellers.onboarding.actions.accept')}
-            </Button>
-            <Button size="xs" variant="ghost" disabled={busy} onClick={handleReject}>
-              {t('admin.sellers.onboarding.actions.reject')}
-            </Button>
-          </div>
-        )}
-      </div>
+      </Item>
 
       {metadataSheet.sheet}
 

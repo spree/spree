@@ -70,7 +70,7 @@ export function ReturnsCard({ order }: { order: Order }) {
 
   async function handleCancel(returnRecord: Return) {
     const ok = await confirm({
-      title: t('orders.post_sale.returns.cancel_title'),
+      title: t('orders.post_sale.returns.cancel_title', { number: returnRecord.number }),
       message: t('orders.post_sale.returns.cancel_message'),
       variant: 'destructive',
       confirmLabel: t('orders.post_sale.cancel'),

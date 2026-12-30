@@ -41,6 +41,10 @@ module Spree
         ]
       end
 
+      def deduplicate_records?
+        true
+      end
+
       def multi_line_csv?
         true
       end

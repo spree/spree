@@ -122,8 +122,8 @@ module SpreeAdyen
 
       # Whether Adyen took the money for this report: at once for some methods
       # whatever the session asked (Key Decision 10 of the design), never for
-      # one it holds for a capture request, which CaptureHeldPaymentsSubscriber
-      # sends once the order is placed.
+      # one this merchant account holds for a capture request, which
+      # CaptureHeldPaymentsSubscriber sends once the order is placed.
       #
       # @param payment_session [Spree::PaymentSessions::Adyen]
       # @param result [SpreeAdyen::Result]
@@ -131,8 +131,17 @@ module SpreeAdyen
         return false unless result.authorised?
 
         return SpreeAdyen::Variants.captured_at_once?(result.variant) if payment_session.manual_capture?
+        return false if settled_authorized?(payment_session)
 
-        !SpreeAdyen::Variants.held_for_capture?(result.variant)
+        !held_for_capture?(result.variant)
+      end
+
+      # A redelivered authorisation leaves a payment that settled as authorized
+      # waiting for its capture, whatever the switch says now.
+      def settled_authorized?(payment_session)
+        payment = payment_session.own_payment
+        payment.present? && payment.pending? &&
+          !payment.metadata.to_h.key?(Spree::PaymentSessions::Adyen::AWAITING_AUTHORISATION)
       end
 
       # A report must describe one payment before it settles anything. Its
@@ -209,7 +218,8 @@ module SpreeAdyen
           if payment_session.can_fail?
             reference = result.psp_reference.presence
             payment_session.fail(failure_kind: refusal_failure_kind(result.refusal_reason_code),
-                                 reason: result.refusal_reason.presence, reference: reference, record_attempt: reference.present?)
+                                 reason: result.refusal_reason.presence, reason_code: result.refusal_reason_code.to_s.presence,
+                                 reference: reference, record_attempt: reference.present?)
           end
           return payment_session
         when 'expired'
@@ -246,7 +256,7 @@ module SpreeAdyen
       def refuse_if_already_paid!(order)
         return unless order.payment_sessions.exists?(payment_method: self, status: 'completed')
 
-        raise Spree::Core::GatewayError, I18n.t('spree.adyen.payment_session_errors.already_paid')
+        raise Spree::Core::PaymentInProgressError, I18n.t('spree.adyen.payment_session_errors.already_paid')
       end
 
       # Only the payable ones are canceled.

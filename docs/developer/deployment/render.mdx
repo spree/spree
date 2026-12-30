@@ -41,7 +41,11 @@ The `/jobs` dashboard uses HTTP Basic auth: user `jobs`, with a password the Blu
 
 Render sets `DATABASE_URL`, `SECRET_KEY_BASE` and the three [Active Record encryption](/developer/deployment/environment_variables#active-record-encryption) keys automatically from the Blueprint. Copy the encryption keys from the **Environment** tab into your secret manager as a backup — never change them once data is encrypted. For additional configuration (SMTP, file storage, Sentry, etc.), see [Environment Variables](/developer/deployment/environment_variables).
 
-Generated URLs (images and attachments in API responses, email links) automatically use Render's `RENDER_EXTERNAL_HOSTNAME` (`<your-app-name>.onrender.com`). When you attach a custom domain, set [`SPREE_HOST`](/developer/deployment/environment_variables#urls-and-hosts) to it — it takes precedence.
+Spree builds every address it hands out from [`SPREE_HOST`](/developer/deployment/environment_variables#urls-and-hosts): image and file URLs in API responses, links in emails, and the address AI assistants sign in at. The Blueprint asks for it when you deploy. Left empty, it falls back to Render's `<your-app-name>.onrender.com` address.
+
+<Warning>
+  When you attach a custom domain, set `SPREE_HOST` to it in the web service's **Environment** tab. Otherwise emails and API responses keep pointing at `onrender.com`, and AI assistants connecting at your domain are refused.
+</Warning>
 
 ## Scaling Out
 

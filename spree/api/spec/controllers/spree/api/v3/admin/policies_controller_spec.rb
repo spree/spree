@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::PoliciesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
   let!(:restocking_policy) do
-    create(:policy, owner: store, name: 'Restocking Policy', slug: 'restocking-policy', body: '<p>Send it back.</p>')
+    Spree::Policy.create!(owner: store, name: 'Restocking Policy', slug: 'restocking-policy', body: '<p>Send it back.</p>')
   end
 
   before { request.headers.merge!(headers) }
@@ -20,7 +22,7 @@ RSpec.describe Spree::Api::V3::Admin::PoliciesController, type: :controller do
     end
 
     it 'does not return policies belonging to another store' do
-      other_policy = create(:policy, owner: create(:store), name: 'Elsewhere')
+      other_policy = Spree::Policy.create!(owner: spree_stores(:other), name: 'Elsewhere')
 
       get :index, as: :json
 
@@ -29,7 +31,7 @@ RSpec.describe Spree::Api::V3::Admin::PoliciesController, type: :controller do
 
     # Seller policies are the seller's to manage, on their own branch.
     it 'does not return a seller’s policies' do
-      seller_policy = create(:policy, owner: create(:seller, store: store), name: 'Seller Returns')
+      seller_policy = Spree::Policy.create!(owner: spree_sellers(:newcomer), name: 'Seller Returns')
 
       get :index, as: :json
 
@@ -64,7 +66,7 @@ RSpec.describe Spree::Api::V3::Admin::PoliciesController, type: :controller do
     end
 
     it 'returns 404 for a policy owned by another store' do
-      other_policy = create(:policy, owner: create(:store))
+      other_policy = Spree::Policy.create!(name: 'My Policy 4', owner: spree_stores(:other))
 
       get :show, params: { id: other_policy.prefixed_id }, as: :json
 
@@ -108,7 +110,7 @@ RSpec.describe Spree::Api::V3::Admin::PoliciesController, type: :controller do
     end
 
     it 'does not update a policy owned by another store' do
-      other_policy = create(:policy, owner: create(:store), name: 'Elsewhere')
+      other_policy = Spree::Policy.create!(owner: spree_stores(:other), name: 'Elsewhere')
 
       patch :update, params: { id: other_policy.prefixed_id, name: 'Hijacked' }, as: :json
 

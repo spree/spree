@@ -48,11 +48,12 @@ module Spree
 
         run_hooks :after_refund
         # A requested refund is confirmed by the provider's webhook, which
-        # publishes payment.refunded then.
+        # publishes payment.refunded and refund.completed then.
         if refund.requested?
           refund.publish_event('refund.requested')
         else
           payment.publish_event('payment.refunded', nil, refund_id: refund.prefixed_id)
+          refund.publish_event('refund.completed')
         end
         success(refund)
       end

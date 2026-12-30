@@ -65,6 +65,8 @@ Validation errors include an additional `details` field with per-field error mes
 | `invalid_token` | 401 | API key or JWT token is invalid or expired. The message says so when the key is a secret key (`sk_`), or was sent in the `Authorization` header instead of `X-Spree-Api-Key`. |
 | `invalid_provider` | 400 | OAuth provider not recognized |
 | `access_denied` | 403 | User doesn't have permission for this action |
+| `email_confirmation_required` | 403 | The customer has to [confirm their email address](/developer/core-concepts/customers#confirming-the-email-address) first. Returned when the right password is used while the store requires a confirmed address. Offer to send the link again. |
+| `email_confirmation_token_invalid` | 422 | The confirmation link was used, has expired or belongs to an earlier address. Offer to send a new one. |
 
 ### Resource Errors
 
@@ -72,6 +74,20 @@ Validation errors include an additional `details` field with per-field error mes
 |------|--------|-------------|
 | `record_not_found` | 404 | Resource doesn't exist or isn't accessible in the current store |
 | `resource_invalid` | 422 | Resource couldn't be saved |
+
+### Company Registration Errors
+
+| Code | Status | Description |
+|------|--------|-------------|
+| `company_registration_disabled` | 403 | The store does not let customers register companies. Read `company_registration` from `GET /api/v3/store/store` before showing the form. |
+
+### Company Invitation Errors
+
+| Code | Status | Description |
+|------|--------|-------------|
+| `company_invitation_accepted` | 404 | The invitation was already accepted. Ask the person to sign in. |
+| `company_invitation_expired` | 404 | The invitation has expired. The person needs a new one. |
+| `company_invitation_revoked` | 404 | The invitation was withdrawn. |
 
 ### Validation Errors
 
@@ -113,8 +129,8 @@ Validation errors include an additional `details` field with per-field error mes
 |------|--------|-------------|
 | `payment_failed` | 422 | Payment was declined or couldn't be processed |
 | `payment_processing_error` | 422 | Error communicating with the payment gateway |
-| `payment_returned` | 422 | The cart was paid for but can't become an order (for example, it changed after payment), so the payment is being returned. Show the message and open a new payment session for the buyer to pay again |
-| `gateway_error` | 422 | Payment gateway returned an error |
+| `payment_returned` | 422 | The cart was paid for but can't become an order (for example, it changed after payment), so the payment is being returned. Show the message and open a new payment session for the buyer to pay again. Completing a payment session answers `processing_error` with this code in `details.code` |
+| `gateway_error` | 422 | Payment gateway returned an error. `details.code` is `payment_in_progress` when an earlier payment for the cart was accepted, is still being taken, or could not be looked up: read the cart again instead of asking for another payment |
 
 ### Digital Download Errors
 
@@ -130,6 +146,7 @@ Validation errors include an additional `details` field with per-field error mes
 | Code | Status | Description |
 |------|--------|-------------|
 | `order_already_updated` | 409 | Order was modified by another concurrent request. Retry with fresh data. |
+| `idempotency_key_in_progress` | 409 | A request with the same idempotency key is still being processed. Retry after the `Retry-After` interval. See [Idempotency](/api-reference/store-api/idempotency). |
 | `idempotency_key_reused` | 422 | Idempotency key was already used with different request parameters. See [Idempotency](/api-reference/store-api/idempotency). |
 
 ### Other Errors

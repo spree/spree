@@ -38,6 +38,10 @@ module Spree
     # `approve` also lifts a suspension, and a rejected seller can be revived,
     # so the reachable set is deliberately wider than that line suggests.
     include Spree::HasStatus
+
+    # What a merchant names a seller by in place of its id (see
+    # Spree::AgentTools::RecordReference).
+    def self.reference_column = 'slug'
     has_status :pending, :invited, :canceled, :onboarding, :ready_for_review,
                :approved, :rejected, :suspended, default: :pending
 
@@ -266,6 +270,8 @@ module Spree
     # goes: its roles govern nothing else. Dissolving the team first lets the
     # cascade through, so an invited seller stays deletable.
     before_destroy :dissolve_team, prepend: true
+    # Runs before the products are released, so it still finds them.
+    before_destroy :refresh_released_products, prepend: true
     # A seller is paranoid, so the row and its slug outlive the destroy. The
     # slug's unique index does not know about `deleted_at`, so the slug is
     # released for a new seller rather than reserved by a departed one.
@@ -605,6 +611,21 @@ module Spree
       Spree::RoleUser.where(role_id: roles.ids).delete_all
       invitations.destroy_all
       roles.each { |role| role.update_columns(mutable: true) unless role.mutable? }
+    end
+
+    # Releasing the products skips their callbacks, so this refreshes what
+    # reads them: the search document names the seller, and the Store API's
+    # filters cache key reads the products' latest update.
+    def refresh_released_products
+      # Read from the database, as the release is, not from a loaded association.
+      product_ids = Spree::Product.where(seller_id: id).ids
+      return if product_ids.empty?
+
+      ActiveRecord.after_all_transactions_commit do
+        released = Spree::Product.where(id: product_ids)
+        released.update_all(updated_at: Time.current)
+        released.find_each(&:enqueue_search_index)
+      end
     end
   end
 end

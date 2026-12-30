@@ -12,6 +12,7 @@ import {
   Item,
   ItemActions,
   ItemContent,
+  ItemDescription,
   ItemMedia,
   ItemTitle,
   Sheet,
@@ -187,35 +188,41 @@ export function PublishingCard<T extends FieldValues>({
           {t('admin.pages.products.publishing.manage_cta')}
         </Button>
       </CardHeader>
-      <CardContent className="flex flex-col gap-1">
-        {rows.length > 0 && notice}
-        {rows.length === 0 && (
+      {rows.length === 0 ? (
+        <CardContent>
           <p className="text-base text-muted-foreground">
             {t(`${translationNamespace}.publishing.empty`)}
           </p>
-        )}
-        {rows.map((row, index) =>
-          editingIndex === index ? (
-            <PublicationEditor
-              key={row._key}
-              form={form}
-              path={`${name}.${index}`}
-              channelName={channelName(row.channel_id)}
-              onDone={() => setEditingIndex(null)}
-            />
-          ) : (
-            <PublicationRow
-              key={row._key}
-              form={form}
-              path={`${name}.${index}`}
-              statusField={statusField}
-              channelName={channelName(row.channel_id)}
-              hiddenReason={hiddenReason?.(row.channel_id)}
-              onEdit={() => setEditingIndex(index)}
-            />
-          ),
-        )}
-      </CardContent>
+        </CardContent>
+      ) : (
+        <>
+          {/* The notice may render nothing, so its wrapper collapses with it. */}
+          <div className="px-4 empty:hidden">{notice}</div>
+          <ul className="divide-y divide-border-subtle">
+            {rows.map((row, index) => (
+              <li key={row._key}>
+                {editingIndex === index ? (
+                  <PublicationEditor
+                    form={form}
+                    path={`${name}.${index}`}
+                    channelName={channelName(row.channel_id)}
+                    onDone={() => setEditingIndex(null)}
+                  />
+                ) : (
+                  <PublicationRow
+                    form={form}
+                    path={`${name}.${index}`}
+                    statusField={statusField}
+                    channelName={channelName(row.channel_id)}
+                    hiddenReason={hiddenReason?.(row.channel_id)}
+                    onEdit={() => setEditingIndex(index)}
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       <ManageChannelsSheet
         open={manageOpen}
         onOpenChange={setManageOpen}
@@ -293,27 +300,38 @@ function PublicationRow<T extends FieldValues>({
   })()
 
   return (
-    <div className="flex flex-col">
-      <button
-        type="button"
-        onClick={onEdit}
-        className="group flex w-full items-start justify-between gap-3 rounded-md px-2 py-2 text-left hover:bg-accent cursor-pointer"
-      >
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <div className="flex items-center gap-2">
-            <span className="truncate text-base font-medium">{channelName}</span>
-            <span className="flex items-center gap-1 text-xs text-muted-foreground">
-              <StatusDot status={status} />
-              {t(`admin.pages.products.publishing.status_${status}`)}
-            </span>
-          </div>
-          {!hiddenReason && <span className="text-xs text-muted-foreground">{caption}</span>}
-        </div>
-        <PencilIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-      </button>
-      {/* Outside the button: the reason may carry a link. */}
-      {hiddenReason && <p className="px-2 pb-2 text-xs text-muted-foreground">{hiddenReason}</p>}
-    </div>
+    <Item className="relative flex-nowrap items-start gap-3 rounded-none border-0 px-3.5 py-3 has-[[data-publication-edit]:hover]:bg-muted/50">
+      <ItemContent className="min-w-0 gap-0.5">
+        <ItemTitle className="w-full">
+          {/* Stretched over the row, so the whole of it opens the editor. */}
+          <button
+            type="button"
+            data-publication-edit
+            onClick={onEdit}
+            className="min-w-0 cursor-pointer truncate text-left outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring/50"
+          >
+            {channelName}
+          </button>
+          <span className="flex items-center gap-1 font-normal text-muted-foreground text-xs">
+            <StatusDot status={status} />
+            {t(`admin.pages.products.publishing.status_${status}`)}
+          </span>
+        </ItemTitle>
+        {hiddenReason ? (
+          // Above the stretched button: the reason may carry a link. The span
+          // keeps that link out of ItemDescription's own `[&>a]` styling, so
+          // it keeps the `link` treatment.
+          <ItemDescription className="relative z-10 line-clamp-none text-xs">
+            <span>{hiddenReason}</span>
+          </ItemDescription>
+        ) : (
+          <ItemDescription className="text-xs">{caption}</ItemDescription>
+        )}
+      </ItemContent>
+      <ItemActions>
+        <PencilIcon className="mt-0.5 size-3.5 text-muted-foreground opacity-0 transition-opacity group-has-[[data-publication-edit]:hover]/item:opacity-100 group-has-[[data-publication-edit]:focus-visible]/item:opacity-100" />
+      </ItemActions>
+    </Item>
   )
 }
 
@@ -333,7 +351,10 @@ function PublicationEditor<T extends FieldValues>({
   const unpublishedAtPath = `${path}.unpublished_at` as Path<T>
 
   return (
-    <Item variant="outline" className="flex-col items-stretch gap-3">
+    <Item
+      variant="muted"
+      className="flex-col items-stretch gap-3 rounded-none border-0 px-3.5 py-3"
+    >
       <div className="flex items-center justify-between">
         <span className="text-base font-medium">{channelName}</span>
         <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={onDone}>

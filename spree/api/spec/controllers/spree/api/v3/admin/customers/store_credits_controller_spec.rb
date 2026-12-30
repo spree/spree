@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Customers::StoreCreditsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let(:customer) { create(:user) }
-  let!(:store_credit) { create(:store_credit, customer: customer, store: store, amount: 50.00) }
+  let(:customer) { spree_customers(:jane) }
+  let!(:store_credit) { create_store_credit(customer: customer, store: store, amount: 50.00) }
 
   before { request.headers.merge!(headers) }
 
@@ -65,7 +67,7 @@ RSpec.describe Spree::Api::V3::Admin::Customers::StoreCreditsController, type: :
   # `read_store_credits` key must be rejected on any write at the scope-check
   # layer, while `write_store_credits` succeeds.
   describe 'secret API key scope enforcement on writes' do
-    let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: [granted_scope]) }
+    let(:secret_api_key) { create_api_key(name: 'API key 1', store: store, scopes: [granted_scope]) }
     let(:headers) { { 'x-spree-api-key' => secret_api_key.plaintext_token } }
 
     let(:create_params) do
@@ -125,7 +127,7 @@ RSpec.describe Spree::Api::V3::Admin::Customers::StoreCreditsController, type: :
     # A credit issued by an integration names the key it called with, as the
     # order operations do.
     context 'with a secret API key' do
-      let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: %w[write_store_credits]) }
+      let(:secret_api_key) { create_api_key(name: 'API key 2', store: store, scopes: %w[write_store_credits]) }
       let(:headers) { api_key_headers }
 
       it 'records the key as the issuer' do
@@ -150,9 +152,10 @@ RSpec.describe Spree::Api::V3::Admin::Customers::StoreCreditsController, type: :
       before { store_credit.update_column(:amount_used, 10.00) }
 
       it 'rejects amount changes with 422' do
-        patch :update, params: { customer_id: customer.prefixed_id, id: store_credit.prefixed_id, amount: 100.00 }, as: :json
+        patch :update, params: { customer_id: customer.prefixed_id, id: store_credit.prefixed_id, amount: '100.00' }, as: :json
 
         expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['code']).to eq('store_credit_in_use')
       end
 
       it 'allows memo changes' do
@@ -181,10 +184,47 @@ RSpec.describe Spree::Api::V3::Admin::Customers::StoreCreditsController, type: :
     end
   end
 
+  # The seller's ledger row is never rewritten, so the credit it answers for
+  # stays as it was issued.
+  describe 'a credit that a seller\'s earning was reduced for' do
+    before do
+      create_seller_transfer(kind: 'refund_reversal', store_credit: store_credit, amount: -40,
+                             seller: spree_sellers(:northwind), order: spree_orders(:shipped))
+    end
+
+    it 'keeps its amount' do
+      patch :update, params: { customer_id: customer.prefixed_id, id: store_credit.prefixed_id, amount: '10.00' }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['code']).to eq('store_credit_taken_from_seller')
+      expect(store_credit.reload.amount).to eq(50)
+    end
+
+    it 'takes a new memo sent with the amount it has' do
+      patch :update, params: { customer_id: customer.prefixed_id, id: store_credit.prefixed_id, memo: 'Still ok', amount: '50.00' },
+                     as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(store_credit.reload.memo).to eq('Still ok')
+    end
+
+    it 'cannot be deleted' do
+      delete :destroy, params: { customer_id: customer.prefixed_id, id: store_credit.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(Spree::StoreCredit.exists?(store_credit.id)).to be(true)
+    end
+  end
+
   describe 'cross-store isolation' do
-    let(:other_store) { create(:store) }
+    let(:other_store) { spree_stores(:other) }
     let!(:foreign_credit) do
-      create(:store_credit, customer: customer, store: other_store, amount: 99.00)
+      create_store_credit(
+        customer: create_customer(email: 'customer1@example.com', store: other_store),
+        store: other_store,
+        amount: 99.00
+      ).
+        tap { |legacy| legacy.update_column(:customer_id, customer.id) }
     end
 
     it 'excludes other stores\' credits from the index' do

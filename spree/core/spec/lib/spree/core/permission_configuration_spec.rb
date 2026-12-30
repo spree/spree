@@ -2,6 +2,8 @@ require 'spec_helper'
 require 'cancan'
 
 RSpec.describe Spree::PermissionConfiguration do
+  use_record_fixtures
+
   subject(:configuration) { described_class.new }
 
   describe 'default catalog' do
@@ -122,7 +124,7 @@ RSpec.describe Spree::PermissionConfiguration do
     end
 
     it 'reads an unregistered audience as granting nothing' do
-      expect(configuration.grantable_keys(:company)).to be_empty
+      expect(configuration.grantable_keys(:partner)).to be_empty
     end
   end
 
@@ -258,12 +260,12 @@ RSpec.describe Spree::PermissionConfiguration do
 
   describe 'seller_earnings' do
     let(:store) { @default_store }
-    let(:seller) { create(:seller, store: store) }
-    let(:user) { create(:admin_user) }
+    let(:seller) { spree_sellers(:newcomer) }
+    let(:user) { spree_admin_users(:admin) }
 
     def ability_with(*permissions)
-      role = create(:role, name: 'seller', resource: seller, permissions: permissions)
-      create(:role_user, role: role, user: user)
+      role = Spree::Role.create!(name: 'seller', resource: seller, permissions: permissions)
+      Spree::RoleUser.create!(role: role, user: user)
 
       Spree::Ability.new(user, resource: seller)
     end
@@ -290,12 +292,12 @@ RSpec.describe Spree::PermissionConfiguration do
 
   describe 'seller_profile' do
     let(:store) { @default_store }
-    let(:seller) { create(:seller, store: store) }
-    let(:user) { create(:admin_user) }
+    let(:seller) { spree_sellers(:newcomer) }
+    let(:user) { spree_admin_users(:admin) }
 
     let(:seller_ability) do
-      role = create(:role, name: 'seller', resource: seller, permissions: %w[write_seller_profile])
-      create(:role_user, role: role, user: user)
+      role = Spree::Role.create!(name: 'seller', resource: seller, permissions: %w[write_seller_profile])
+      Spree::RoleUser.create!(role: role, user: user)
 
       Spree::Ability.new(user, resource: seller)
     end
@@ -314,6 +316,20 @@ RSpec.describe Spree::PermissionConfiguration do
 
     it 'leaves Spree::Seller mapped to the operator resource' do
       expect(Spree.permissions.scope_for_resource(Spree::Seller).name).to eq(:sellers)
+    end
+  end
+
+  describe 'seller_team' do
+    it 'is grantable to a seller and to nobody else' do
+      expect(Spree.permissions.grantable_keys(:seller)).to include('read_seller_team', 'write_seller_team')
+      expect(Spree.permissions.grantable_keys(:store)).not_to include('read_seller_team')
+      expect(Spree.permissions.expand_keys(%w[write_all])).not_to include('write_seller_team')
+    end
+
+    it 'is born on a seller owner role' do
+      seller = spree_sellers(:newcomer)
+
+      expect(Spree::Role.default_admin_role(seller).permissions).to include('write_seller_team')
     end
   end
 

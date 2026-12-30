@@ -27,6 +27,8 @@ export function variantToFormValues(
     id: variant.id,
     sku: variant.sku ?? null,
     barcode: variant.barcode ?? null,
+    cost_price: variant.cost_price ?? null,
+    cost_currency: variant.cost_currency ?? null,
     position,
     // Derive {name, value} pairs from option_values. The serializer carries
     // option_type_name on each OptionValue, so no extra expand is needed.
@@ -267,6 +269,7 @@ export function variantToWirePayload(v: VariantFormValues, index: number, formKe
     sku: v.sku ?? '',
     weight: v.weight ?? 0,
     barcode: v.barcode ?? null,
+    cost_price: v.cost_price || null,
     height: v.height ?? null,
     width: v.width ?? null,
     depth: v.depth ?? null,
@@ -285,6 +288,8 @@ export function variantToWirePayload(v: VariantFormValues, index: number, formKe
     carton_package_type_id: v.carton_package_type_id ?? null,
   }
   if (v.id) payload.id = v.id
+  // Left out when unset, so the server picks the store's default currency.
+  if (v.cost_currency) payload.cost_currency = v.cost_currency
   if (v.track_inventory != null) payload.track_inventory = v.track_inventory
   if (v.preorderable != null) payload.preorderable = v.preorderable
   if (v.preorder_ships_at !== undefined) payload.preorder_ships_at = v.preorder_ships_at

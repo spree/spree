@@ -27,6 +27,7 @@ namespace :spree do
   task migrate_incomplete_orders_to_carts: :environment do
     batch_size = ENV.fetch('BATCH_SIZE', 250).to_i
     stats = Hash.new(0)
+    failures = []
 
     # spree_state_changes has no model anymore (removed in 6.0; the table
     # survives until 6.3 as legacy data), so read it anonymously.
@@ -37,6 +38,25 @@ namespace :spree do
     plain_ids = incomplete.where.not(id: with_sessions_ids).ids
 
     puts "#{plain_ids.size} incomplete orders to convert (+#{with_sessions_ids.size} with payment sessions, converted last)"
+
+    # A cart keeps its order's market when that market is its store's and
+    # serves the ship address. Otherwise it takes the store's market that
+    # serves the address in the order's currency, so checkout can go on. Failing
+    # that, it keeps its store's market, else takes the store's market in the
+    # order's currency, else the store's default or first market.
+    # Spree::Current is the default store here, so a callback may have given
+    # the order another store's market.
+    market_for = lambda do |cart|
+      own = cart.market if cart.market&.store_id == cart.store_id
+      return own if own && cart.market_serves_address?(cart.ship_address)
+
+      serving = Spree::Market.for_country(cart.ship_address&.country_code, store: cart.store)
+      return serving if serving && serving.currency == cart.currency
+
+      own ||
+        Spree::Market.where(store_id: cart.store_id, currency: cart.currency).order(:position).first ||
+        Spree::Market.default_for_store(cart.store)
+    end
 
     convert = lambda do |order|
       ActiveRecord::Base.transaction do
@@ -49,8 +69,6 @@ namespace :spree do
           customer_id: order.user_id,
           market_id: order.market_id,
           channel_id: order.channel_id,
-          ship_address_id: order.ship_address_id,
-          bill_address_id: order.bill_address_id,
           accept_marketing: order.accept_marketing,
           customer_note: order.customer_note,
           last_ip_address: order.last_ip_address,
@@ -70,10 +88,20 @@ namespace :spree do
           total: order.total
         )
         cart.preferred_stock_location_id = order.preferred_stock_location_id if order.preferred_stock_location_id.present?
+        # Written directly: the ship_address_id= and bill_address_id= writers
+        # accept only address-book entries, and would drop a guest's address.
+        cart[:ship_address_id] = order.ship_address_id
+        cart[:bill_address_id] = order.bill_address_id
         # save!(validate: false) skips before_validation, so resolve the now
         # mandatory market/channel explicitly (legacy rows may have neither).
-        cart.send(:ensure_market_presence)
+        # An order whose store has no market stays for a retry.
+        cart.market = market_for.call(cart)
+        raise "store #{order.store_id} has no market" if cart.market.nil?
+
         cart.send(:ensure_channel_presence)
+        # spree_carts.locale is NOT NULL, but a legacy order's locale is
+        # optional, and older orders may have none.
+        cart.locale = cart.market.default_locale if cart.locale.blank?
         cart.save!(validate: false)
         cart.update_columns(created_at: order.created_at, updated_at: order.updated_at)
 
@@ -96,18 +124,36 @@ namespace :spree do
       end
     rescue StandardError => e
       stats[:errored] += 1
-      puts "ERROR order #{order.number}: #{e.class} #{e.message}"
+      # A database error's later lines hold the failing row, customer data included.
+      failures << "#{order.number}: #{e.class} #{e.message.lines.first&.strip}"
+      puts "ERROR order #{failures.last}"
     end
 
     [plain_ids, with_sessions_ids].each do |ids|
       ids.each_slice(batch_size) do |slice|
-        Spree::Order.unscoped.where(id: slice).each { |order| convert.call(order) }
+        Spree::Order.unscoped.where(id: slice).find_each { |order| convert.call(order) }
         print '.'
       end
     end
 
     puts
     stats.each { |key, value| puts "#{key}: #{value}" }
+
+    # Aborts so spree:upgrade stops here rather than completing over orders
+    # that never became carts. A re-run retries only those: converted orders
+    # are gone.
+    if stats[:errored].positive?
+      # The abort message is all a dashboard run records, so it names the
+      # first failures too.
+      unless ENV['SKIP_FAILED_ROWS'] == 'true'
+        sample = failures.first(5).join('; ')
+        sample += "; and #{failures.size - 5} more" if failures.size > 5
+        abort "#{failures.size} order(s) could not be converted (#{sample}). " \
+              'Re-run to retry them, or pass SKIP_FAILED_ROWS=true to accept the gap and continue.'
+      end
+
+      puts 'Continuing anyway (SKIP_FAILED_ROWS=true).'
+    end
     puts 'migrate_incomplete_orders_to_carts done.'
   end
 end

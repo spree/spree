@@ -78,11 +78,18 @@ spree upgrade --plan           # List the data backfills without running anythin
 spree upgrade --to 6.1         # Set the target version for the data backfills
 spree upgrade --step <id>      # Re-run a single data backfill (runs nothing else)
 spree upgrade --yes            # Skip the prompts
+spree upgrade --no-base-image  # Keep your own Dockerfile and development compose file
 ```
+
+From Spree 6.1, the upgrade also moves a project's Docker build onto the [Spree base image](/developer/deployment/docker#moving-an-existing-project), unless it is there already: it replaces `server/Dockerfile` and the development compose file with the stock ones. At a terminal it asks first, with yes as the default; with `--yes` it makes the move. On an ejected project whose app is running, it then recreates the app container on the base image.
+
+The move is made for the stock Dockerfile and compose file. If you changed yours, the stock ones still replace them: pass `--no-base-image` to keep your own Docker build, or bring your changes back afterwards. Commit your work first, so `git diff` shows what changed.
+
+With no terminal to ask in, for example when a coding agent runs it, the command needs `--yes`: without it, it stops and prints the command to run.
 
 Your storefront is your own code, so `spree upgrade` does not change it — it tells you which `@spree/sdk` version to move to.
 
-Production upgrades only need the data backfills — installing gems and migrating happen in your deploy pipeline. See [Upgrades](/developer/upgrades) for the manual production path.
+Commit what the upgrade changed and deploy it. Then run `spree upgrade` once more on production, in the app container: inside an image built on the Spree base image it runs only the data backfills, because the gems and packages are already in the image. See [Running commands in production](/developer/deployment/docker#running-commands-in-production). An image that is not built on the base and does not carry the CLI runs `bin/rails spree:upgrade` instead.
 
 <Note>
 `spree update` is the old name for this command. It still works, prints a deprecation warning, and will be removed in a future release.
@@ -134,6 +141,7 @@ spree add stripe              # an extension, installed end to end
 | [PayPal](/integrations/payments/paypal) | `spree add paypal` |
 | [Adyen](/integrations/payments/adyen) | `spree add adyen` |
 | [Avalara AvaTax](/integrations/tax/avalara) | `spree add avatax` |
+| [Stripe Tax](/integrations/tax/stripe-tax) | `spree add stripe_tax` |
 | [Klaviyo](/integrations/marketing/klaviyo) | `spree add klaviyo` |
 | [EasyPost](/integrations/shipping/easypost) | `spree add easypost` |
 | [Meilisearch](/integrations/search/meilisearch) | `spree add meilisearch` |
@@ -418,3 +426,12 @@ The CLI can also run inside your production image. When the environment sets `SP
 | `spree exec <command>` | The command, unchanged |
 
 Every other command needs the project's source, so it stops and tells you to run it on your machine.
+
+An image built on the [Spree base image](/developer/deployment/docker#the-spree-base-image) already has `spree` on its path and `SPREE_CLI_RUNNER=direct` set, so these commands work in a running container with no setup. For example, in a shell in your production container:
+
+```bash
+spree migrate:status
+spree task <name>
+```
+
+The base image installs the newest CLI release for its Spree major, and these commands keep working across every CLI release of that major. An image not built on the base image needs the CLI installed and `SPREE_CLI_RUNNER=direct` set in its environment; see [Images not built on the base image](/developer/deployment/docker#images-not-built-on-the-base-image). For running these commands on each platform, see [Running commands in production](/developer/deployment/docker#running-commands-in-production).

@@ -1,0 +1,38 @@
+DEFAULTS: &DEFAULTS
+  metadata: {}
+  accept_marketing: false
+  store_id: <%= Spree::Store.default.id %>
+  channel_id: <%= Spree::Store.default.default_channel.id %>
+  market_id: <%= Spree::Store.default.default_market.id %>
+  token: cart_token_$LABEL
+  currency: USD
+  locale: en
+
+empty:
+  <<: *DEFAULTS
+
+other_empty:
+  <<: *DEFAULTS
+
+# One line and nothing else.
+<% (Spree::TestingSupport::RecordFixtures::FILLED_CARTS - Spree::TestingSupport::RecordFixtures::CHECKOUT_CARTS).each do |cart| %>
+<%= cart %>:
+  <<: *DEFAULTS
+  item_total: 10
+  total: 10
+  total_quantity: 1
+<% end %>
+
+# One line, addresses and a delivery proposal; ready_to_complete has a payment
+# for the total as well.
+<% Spree::TestingSupport::RecordFixtures::CHECKOUT_CARTS.each do |cart| %>
+<%= cart %>:
+  <<: *DEFAULTS
+  email: buyer@example.com
+  bill_address: <%= cart %>_cart_billing
+  ship_address: <%= cart %>_cart_shipping
+  item_total: 10
+  delivery_total: 10
+  total: 20
+  total_quantity: 1
+<% end %>

@@ -4,7 +4,8 @@ name: Base image
 # docker/base/lines.json, proves each build by booting a stock Spree image on
 # top of it, and publishes it. See docker/README.md.
 #
-#   edge   built from main: on every merge that changes the base, and weekly
+#   edge   built from main: on every merge that changes the base or the CLI,
+#          and weekly
 #   6, 7…  built from the newest Spree release of that major: when a release
 #          is published, and weekly
 #
@@ -14,13 +15,17 @@ name: Base image
 on:
   pull_request:
     paths:
-      - "docker/**"
-      - ".github/workflows/base-image.yml"
+      - 'docker/**'
+      # The image carries the CLI built from the pull request.
+      - 'packages/cli/**'
+      - '.github/workflows/base-image.yml'
   push:
     branches: [main]
     paths:
-      - "docker/**"
-      - ".github/workflows/base-image.yml"
+      - 'docker/**'
+      # edge carries the CLI built from main.
+      - 'packages/cli/**'
+      - '.github/workflows/base-image.yml'
   # A Spree release publishes its major's line. The release workflow runs on
   # the release tag, and a tag made with a workflow token starts no workflow
   # of its own, so the line follows the release workflow instead.
@@ -30,7 +35,7 @@ on:
   schedule:
     # Weekly, so operating system, Ruby and Node security fixes reach projects
     # that rebuild.
-    - cron: "23 3 * * 1"
+    - cron: '23 3 * * 1'
   workflow_dispatch:
 
 # One group per ref, whatever started the run: the weekly rebuild and a merge
@@ -148,7 +153,7 @@ jobs:
           echo "date=$(date -u +%Y%m%d%H%M)" >> "$GITHUB_OUTPUT"
 
   build:
-    name: "Build ${{ matrix.line.line }} (${{ matrix.platform.arch }})"
+    name: 'Build ${{ matrix.line.line }} (${{ matrix.platform.arch }})'
     needs: lines
     if: needs.lines.outputs.lines != '[]'
     runs-on: ${{ matrix.platform.runner }}
@@ -170,6 +175,14 @@ jobs:
       STAGED: ${{ matrix.line.line }}-${{ needs.lines.outputs.date }}
       RUBY_VERSION: ${{ matrix.line.ruby }}
       NODE_VERSION: ${{ matrix.line.node }}
+      SPREE_CLI_VERSION: ${{ matrix.line.cli }}
+      # The base this run built, as the gate's stock images name it.
+      CANDIDATE: localhost/spree-base-candidate:${{ matrix.line.line }}
+      # edge, a pull request and a manual run from another branch carry the
+      # CLI built from the checkout, so the checks below prove CLI changes
+      # that are not on npm yet. A major's line installs the newest release in
+      # its range.
+      PACK_CLI: ${{ (matrix.line.ref != '' || github.ref != 'refs/heads/main') && 'true' || 'false' }}
     steps:
       # A run on main (a merge, a release, the weekly rebuild) builds each line
       # from the commit it resolved to: main for edge, the release for a
@@ -180,8 +193,28 @@ jobs:
           ref: ${{ github.ref == 'refs/heads/main' && matrix.line.sha || github.sha }}
           persist-credentials: false
 
+      - uses: pnpm/action-setup@v6
+        if: env.PACK_CLI == 'true'
+
+      - uses: actions/setup-node@v7.1.0
+        if: env.PACK_CLI == 'true'
+        with:
+          node-version: 26
+          cache: pnpm
+
+      # The image's build context is docker/base, so the packed CLI goes there.
+      - name: Pack the CLI from the checkout
+        if: env.PACK_CLI == 'true'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm turbo build --filter=@spree/cli
+          pnpm --dir packages/cli pack --pack-destination "$RUNNER_TEMP/cli"
+          mv "$RUNNER_TEMP"/cli/spree-cli-*.tgz docker/base/spree-cli.tgz
+
       - name: Build the runtime image and the build variant
         run: |
+          # An empty range would install the newest CLI of any major.
+          : "${SPREE_CLI_VERSION:?line $LINE has no cli range in docker/base/lines.json}"
           # The pnpm the repository pins (packageManager, without the
           # +sha512 suffix only Corepack reads), from the checked-out line.
           # Without a pin the Dockerfile's own default applies.
@@ -195,9 +228,15 @@ jobs:
               --build-arg RUBY_VERSION="$RUBY_VERSION" \
               --build-arg NODE_VERSION="$NODE_VERSION" \
               "${pnpm_arg[@]}" \
+              --build-arg SPREE_CLI_VERSION="$SPREE_CLI_VERSION" \
               --build-arg SPREE_LINE="$LINE" \
               --tag "$tag"
           done
+          # The gate builds the stock app on these images under a name no
+          # registry holds. Under the published name, BuildKit resolved the
+          # registry's copy and the gate booted the previous base.
+          docker tag "$IMAGE:$LINE" "$CANDIDATE"
+          docker tag "$IMAGE:$LINE-build" "$CANDIDATE-build"
 
       - name: Check what the images hold
         run: |
@@ -210,6 +249,16 @@ jobs:
           docker run --rm -w /tmp "$IMAGE:$LINE-build" sh -c \
             'echo "{\"packageManager\":\"pnpm@10.33.4\"}" > package.json && CI=1 pnpm --version' | tail -n 1 | grep -x 10.33.4
           docker run --rm "$IMAGE:$LINE-build" psql --version
+          # The CLI is part of the image contract once the definition sets the
+          # runner. A release built before that carries no CLI.
+          if grep -q SPREE_CLI_RUNNER docker/base/Dockerfile; then
+            docker run --rm "$IMAGE:$LINE" spree --version
+            # Every image on the base, both variants included, runs the CLI
+            # directly; a project image inherits the variable from them.
+            for image in "$IMAGE:$LINE" "$IMAGE:$LINE-build"; do
+              docker run --rm "$image" printenv SPREE_CLI_RUNNER | grep -x direct
+            done
+          fi
 
           size() { docker image inspect "$1" --format '{{.Size}}' | awk '{ printf "%.0f MB", $1 / 1000000 }'; }
           {
@@ -249,7 +298,10 @@ jobs:
           cp docker/project/Dockerfile starter/Dockerfile
           sed -i -E "s/^ruby file: ['\"]\.ruby-version['\"][[:space:]]*$/ruby '~> ${RUBY_VERSION}.0'/" starter/Gemfile
           grep -n '^ruby' starter/Gemfile
-          docker build starter --build-arg SPREE_BASE="$IMAGE:$LINE" --tag stock:standalone
+          docker build starter --build-arg SPREE_BASE="$CANDIDATE" --tag stock:standalone
+          # The stock image must hold the base this run built, not another copy.
+          top=$(docker image inspect "$CANDIDATE" --format '{{json .RootFS.Layers}}' | jq -r 'last')
+          docker image inspect stock:standalone --format '{{json .RootFS.Layers}}' | jq -e --arg top "$top" 'any(.[]; . == $top)'
 
       - name: Build a stock image on the base (create-spree-app layout)
         if: matrix.platform.arch == 'amd64'
@@ -258,7 +310,7 @@ jobs:
           cp -R starter project/server
           printf '**/.git\n**/node_modules\n' > project/.dockerignore
           docker build project --file project/server/Dockerfile \
-            --build-arg SPREE_BASE="$IMAGE:$LINE" --tag stock:project
+            --build-arg SPREE_BASE="$CANDIDATE" --tag stock:project
 
       - name: Boot the stock image
         run: |
@@ -298,6 +350,12 @@ jobs:
           curl -fsSL -o /dev/null http://localhost:3000/sellers/
           docker exec app node --version
 
+          # The CLI's direct mode against a real app and database.
+          if grep -q SPREE_CLI_RUNNER docker/base/Dockerfile; then
+            docker exec app printenv SPREE_CLI_RUNNER | grep -x direct
+            docker exec app spree migrate:status
+          fi
+
       # A report, not a gate: a scan that fails must not stop the rebuild
       # that delivers the fixes.
       - name: Scan the runtime image for known vulnerabilities
@@ -334,7 +392,7 @@ jobs:
           docker push "$IMAGE:$STAGED-build-$ARCH"
 
   publish:
-    name: "Publish ${{ matrix.line.line }}"
+    name: 'Publish ${{ matrix.line.line }}'
     if: github.ref == 'refs/heads/main' && needs.lines.outputs.lines != '[]'
     needs: [lines, build]
     runs-on: ubuntu-latest

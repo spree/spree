@@ -3,11 +3,16 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Order Payments API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:order) { create(:order_ready_to_ship, store: store) }
+  let!(:order) { spree_orders(:ready_to_ship) }
   let!(:payment) { order.payments.first }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
+
+  # What the API reference shows for this payment.
+  before { payment.update_columns(number: 'R123456789-P1') }
 
   path '/api/v3/admin/orders/{order_id}/payments' do
     let(:order_id) { order.prefixed_id }
@@ -65,9 +70,9 @@ RSpec.describe 'Admin Order Payments API', type: :request, swagger_doc: 'api-ref
 
       response '201', 'payment created' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:order_without_payment) { create(:completed_order_with_totals, store: store) }
+        let(:order_without_payment) { spree_orders(:placed).tap { |order| order.update!(number: 'R987654321') } }
         let(:order_id) { order_without_payment.prefixed_id }
-        let(:payment_method) { create(:check_payment_method) }
+        let(:payment_method) { Spree::PaymentMethod::Check.create!(name: 'Bank transfer') }
         let(:body) { { payment_method_id: payment_method.prefixed_id, amount: order_without_payment.total } }
 
         run_test! do |response|
@@ -204,14 +209,24 @@ RSpec.describe 'Admin Order Payments API', type: :request, swagger_doc: 'api-ref
       parameter name: :id, in: :path, type: :string, required: true,
                 description: 'Payment ID'
 
-      let(:customer) { create(:user) }
-      let(:retried_order) { create(:completed_order_with_totals, store: store, customer: customer) }
+      let(:customer) { spree_customers(:jane) }
+      let(:retried_order) { spree_orders(:placed).tap { |order| order.update!(customer: customer) } }
       let(:saved_card) do
-        create(:credit_card, customer: customer, payment_method: payment.payment_method, gateway_customer_profile_id: 'BGS-RETRY')
+        create_credit_card(
+          customer: customer,
+          payment_method: payment.payment_method,
+          gateway_customer_profile_id: 'BGS-RETRY'
+        )
       end
       let(:failed_payment) do
-        create(:payment, order: retried_order, payment_method: payment.payment_method, source: saved_card,
-                         amount: retried_order.total, status: 'failed', response_code: nil)
+        create_payment(
+          order: retried_order,
+          payment_method: payment.payment_method,
+          source: saved_card,
+          amount: retried_order.total,
+          status: 'failed',
+          response_code: nil
+        )
       end
 
       response '200', 'payment authorized' do

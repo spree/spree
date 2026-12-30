@@ -37,7 +37,7 @@ module Spree
 
             # POST /api/v3/store/password_resets
             def create
-              user = Spree.customer_class.find_by(email: params[:email])
+              user = current_store.customers.lookup_by_email(params[:email])
 
               if user
                 event_name = 'customer.password_reset_requested'
@@ -54,7 +54,7 @@ module Spree
 
             # PATCH /api/v3/store/password_resets/:id
             def update
-              user = Spree.customer_class.find_by_password_reset_token(params[:id])
+              user = current_store.customers.find_by_password_reset_token(params[:id])
 
               unless user
                 return render_error(
@@ -64,6 +64,8 @@ module Spree
                 )
               end
 
+              # The address the link was sent to: the token dies with it.
+              emailed_address = user.email
               password = string_param(:password)
               # Without this a reset link could clear the password, or sign in
               # without setting one: the model only validates a password it is given.
@@ -81,6 +83,7 @@ module Spree
                 Spree::RefreshToken.revoke_all_for(user)
                 refresh_token = Spree::RefreshToken.create_for(user, audience: JWT_AUDIENCE_STORE, request_env: request_env_for_token)
                 user.publish_event('customer.password_reset')
+                Spree.customer_confirm_email_workflow.call(customer: user, email: emailed_address)
 
                 render json: {
                   token: jwt,

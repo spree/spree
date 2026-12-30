@@ -1,6 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
-import { PAYMENT_SOURCE_TYPES } from '@spree/sdk-core';
+import { PAYMENT_FAILURE_CATEGORIES, PAYMENT_SOURCE_TYPES } from '@spree/sdk-core';
 import { EmailPaymentMethodSchema } from './EmailPaymentMethod';
 
 export const EmailPaymentSchema = z.object({
@@ -9,6 +9,7 @@ export const EmailPaymentSchema = z.object({
   response_code: z.string().nullable(),
   number: z.string(),
   status: z.string(),
+  failure_category: z.enum(PAYMENT_FAILURE_CATEGORIES).nullable(),
   amount: z.string().nullable(),
   source_type: z.enum(PAYMENT_SOURCE_TYPES).nullable(),
   source_id: z.string().nullable(),

@@ -700,16 +700,33 @@ These are the fields the Store API returns:
 | `source_id` | The source's ID. | `cc_abc123` |
 | `source` | The source itself, embedded. | `{ brand: "visa", last4: "4242" }` |
 | `response_code` | The gateway's transaction reference. | `pi_3ABC123` |
+| `failure_category` | Why a `failed` payment failed, as one of five kinds. Null when it did not fail or no reason was recorded. | `incorrect_details` |
 
 <Note>
   `source_type` is a plain name — `credit_card`, not a class name — so you can
   switch on it directly.
 </Note>
 
-A cart's or an order's `payments` in the Store API leave out `failed`, `void`
-and `invalid` payments: none of them paid for the purchase, and a declined card
-is kept as a `failed` payment only for the store's reports. The Admin API lists
-every payment.
+A cart's or an order's `payments` include every attempt, oldest first, a
+declined card among them as a `failed` payment. A `failed`, `void` or `invalid`
+payment paid for nothing, so don't list it as a payment. Show the latest
+`failed` one to the customer when nothing else paid, so they know the order
+still needs paying.
+
+Its `failure_category` says what the customer can do next:
+
+| Kind | What the customer can do |
+|---|---|
+| `declined` | Try again later, or pay another way. |
+| `action_required` | Authenticate the payment with their bank. |
+| `incorrect_details` | Correct their card details. |
+| `source_invalid` | Pay with another card or method. |
+| `processing_error` | Nothing: it is not their fault, so the store has to look into it. |
+
+A payment refused as suspected fraud reads `declined` in the Store API, so a
+shopper is never told a fraud check stopped them. Webhook payloads and the
+Admin API name it `fraud_suspected`, and the Admin API gives the precise reason
+in `failure_kind`.
 
 #### Payment statuses
 
@@ -997,7 +1014,7 @@ Spree team maintains several payment gateway integrations. All of these gateways
 
 ## Payment Events
 
-Spree publishes events throughout the payment lifecycle that you can subscribe to. For the delivered payload schemas of these events (e.g. `payment.paid`, `payment_session.completed`), see the [Webhooks & Events reference](/api-reference/webhooks-events):
+Spree publishes events throughout the payment lifecycle that you can subscribe to. For the delivered payload schemas of these events (e.g. `payment.paid`, `payment_session.completed`), see the [Webhooks & Events reference](/api-reference/webhooks/overview):
 
 ### Payment Events
 | Event | Description |

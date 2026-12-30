@@ -1,10 +1,12 @@
 require 'spec_helper'
 
 RSpec.describe Spree::AgentTools::CreateExport do
+  use_record_fixtures
+
   subject(:tool) { described_class.new(context) }
 
   let(:store) { @default_store }
-  let(:admin) { create(:admin_user) }
+  let(:admin) { spree_admin_users(:admin) }
   let(:context) { Spree::AgentTools::Context.new(store: store, user: admin, ability: ability,
                                    request_headers: agent_headers_for(admin)) }
   let(:ability) do
@@ -63,6 +65,20 @@ RSpec.describe Spree::AgentTools::CreateExport do
       expect(Spree::Export.count).to be_zero
     end
   end
+  context 'when the filter reaches records the caller may not read' do
+    let(:api_key) { create_api_key(name: 'Products only', store: store, scopes: %w[read_products]) }
+    let(:context) do
+      Spree::AgentTools::Context.new(store: store, api_key: api_key, request_headers: agent_headers_for_key(api_key))
+    end
+
+    it 'refuses the export, as the Admin API does' do
+      result = tool.call(resource: 'products', filters: { 'seller_contact_email_start' => 'a' })
+
+      expect(result[:error]).to include('permissions')
+      expect(Spree::Export.count).to be_zero
+    end
+  end
+
   # The code IS the instrument: whoever reads it can spend the balance, which
   # is why gift cards are kept out of the resource map and out of any order
   # payload. An export must not be the way around that — a merchant holding

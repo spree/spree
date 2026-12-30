@@ -32,7 +32,7 @@ export function IntegrationLogs({ integrationId }: { integrationId: string }) {
         <Link
           to={LOGS_PATH}
           params={{ storeId, integrationId }}
-          className="shrink-0 text-base text-primary underline-offset-2 hover:underline"
+          className="link shrink-0 text-base"
         >
           {t('admin.integrations.logs.view_all')}
         </Link>

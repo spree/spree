@@ -12,6 +12,11 @@ class Spree::CustomerPreview < ActionMailer::Preview
     )
   end
 
+  def email_confirmation_email
+    customer = Spree::PreviewData.customer
+    Spree::CustomerMailer.email_confirmation_email(customer, customer.generate_token_for(:email_confirmation), Spree::PreviewData.store(locale))
+  end
+
   def data_request_confirmation_email
     data_request = Spree::DataRequest.new(
       store: Spree::PreviewData.store(locale), kind: Spree::DataRequest::ERASURE,

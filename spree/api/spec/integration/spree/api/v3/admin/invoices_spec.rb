@@ -3,12 +3,31 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Invoices API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-  let(:order) { create(:completed_order_with_totals, store: store) }
-  let!(:invoice) { create(:invoice, order: order, number: 'FV/2026/11/1') }
+  let(:order) { spree_orders(:placed).tap { |order| order.update!(number: 'R123456789') } }
+  let(:entity) { create_business_entity(store) }
+  let!(:invoice) { create_invoice(number: 'FV/2026/11/1') }
+
+  def create_business_entity(store)
+    Spree::BusinessEntity.create!(
+      store: store, name: 'Acme Trading GmbH', registration_number: 'HRB 123456',
+      address: Spree::Address.new(address1: '1 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118')
+    )
+  end
+
+  def create_invoice(**attributes)
+    Spree::Invoice.create!(
+      order: order, issuer: entity, store: store, kind: 'invoice', source: 'uploaded', number: 'INV-2026-0001',
+      issued_on: Date.current, currency: 'USD', total: 100, net_total: 81.30, tax_total: 18.70,
+      file: { io: StringIO.new("%PDF-1.4\n%invoice\n%%EOF\n"), filename: 'invoice.pdf', content_type: 'application/pdf' },
+      **attributes
+    )
+  end
 
   path '/api/v3/admin/invoices' do
     get 'List invoices' do
@@ -71,7 +90,9 @@ RSpec.describe 'Admin Invoices API', type: :request, swagger_doc: 'api-reference
       end
 
       response '404', "another store's invoice" do
-        let(:id) { create(:invoice, order: create(:completed_order_with_totals, store: create(:store))).prefixed_id }
+        let(:other_store) { spree_stores(:other) }
+        let(:other_order) { Spree::Order.create!(store: other_store, email: 'elsewhere@example.com', status: 'placed', completed_at: Time.current) }
+        let(:id) { create_invoice(order: other_order, store: other_store, issuer: create_business_entity(other_store)).prefixed_id }
 
         run_test!
       end
@@ -126,7 +147,7 @@ RSpec.describe 'Admin Invoices API', type: :request, swagger_doc: 'api-reference
       end
 
       response '422', 'invoice already sent' do
-        let(:id) { create(:invoice, :sent, order: order).prefixed_id }
+        let(:id) { create_invoice(sent_at: 1.hour.ago).prefixed_id }
 
         run_test!
       end

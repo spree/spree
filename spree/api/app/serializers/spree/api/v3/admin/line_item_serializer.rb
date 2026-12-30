@@ -35,11 +35,12 @@ module Spree
                    price_list_name: [:string, nullable: true],
                    catalog_id: [:string, nullable: true],
                    catalog_name: [:string, nullable: true],
-                   product_id: [:string, nullable: true]
+                   product_id: [:string, nullable: true],
+                   sku: [:string, nullable: true]
 
           # price_source is operational provenance — admin-only, never on the
           # store serializer.
-          attributes :metadata, :price_source,
+          attributes :metadata, :price_source, :sku,
                      created_at: :iso8601, updated_at: :iso8601
 
           # Base price, not resolved: resolving would call the pricing provider

@@ -1,8 +1,12 @@
 require 'spec_helper'
 
 describe Spree::CustomFields::RichText, type: :model do
-  let(:custom_field_definition) { create(:custom_field_definition, :rich_text_field) }
-  let(:product) { create(:product) }
+  use_record_fixtures :catalog
+
+  let(:custom_field_definition) do
+    create_custom_field_definition(field_type: 'Spree::CustomFields::RichText', key: 'content', label: 'Content')
+  end
+  let(:product) { spree_products(:shirt) }
   let(:custom_field) do
     described_class.new(resource: product, custom_field_definition: custom_field_definition,
                         value: '<p>Rich text with <strong>formatting</strong></p>')

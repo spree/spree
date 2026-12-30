@@ -1,7 +1,26 @@
 ---
 cs:
   spree:
+    company_mailer:
+      approved_email:
+        action: Začít nakupovat
+        heading: Vaše firma byla schválena
+        instructions: Firma %{company} teď může objednávat v obchodě %{store}. Přihlaste se, uvidíte své ceny a můžete objednat.
+        subject: Firma %{company} byla schválena v obchodě %{store}
+      store_owner_notification_email:
+        action: Posoudit firmu
+        answers: Odpovědi z registrace
+        heading: Nová firma ke schválení
+        instructions: Firma %{company} se zaregistrovala v obchodě %{store} a čeká na vaše schválení.
+        registered_by: Zaregistroval(a)
+        subject: 'Nová firma ke schválení: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Potvrdit e-mailovou adresu
+        expiry_notice: Platnost tohoto odkazu vyprší %{date}.
+        ignore_notice: Pokud jste se neregistrovali, tento e-mail ignorujte a na tlačítko neklikejte.
+        instructions: Děkujeme za registraci v našem obchodě. Potvrďte, že je to vaše e-mailová adresa, a dokončete tak registraci.
+        subject: Potvrďte svou e-mailovou adresu
       password_reset_email:
         action: Obnovit heslo
         expiry_notice: Tento odkaz pro obnovení hesla brzy vyprší. Pokud jste o to nežádali, není třeba nic dělat.

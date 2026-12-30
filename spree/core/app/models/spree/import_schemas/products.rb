@@ -46,7 +46,8 @@ module Spree
         { name: 'option3_value', label: 'Option 3 Value' },
         { name: 'category1', label: 'Category 1' },
         { name: 'category2', label: 'Category 2' },
-        { name: 'category3', label: 'Category 3' }
+        { name: 'category3', label: 'Category 3' },
+        { name: 'channels', label: 'Channels' }
       ].freeze
     end
   end

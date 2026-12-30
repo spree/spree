@@ -30,10 +30,12 @@ module Spree
           'spree/digital_asset_mailer/files_ready_email' => 'Spree::Emails::Samples::Downloads',
           'spree/gift_card_mailer/issued_email' => 'Spree::Emails::Samples::GiftCard',
           'spree/customer_mailer/password_reset_email' => 'Spree::Emails::Samples::PasswordReset',
+          'spree/customer_mailer/email_confirmation_email' => 'Spree::Emails::Samples::EmailConfirmation',
           'spree/customer_mailer/data_export_email' => 'Spree::Emails::Samples::DataExport',
           'spree/customer_mailer/data_request_confirmation_email' => 'Spree::Emails::Samples::DataRequestConfirmation',
           'spree/newsletter_mailer/email_confirmation' => 'Spree::Emails::Samples::NewsletterConfirmation',
-          'spree/company_mailer/invitation_email' => 'Spree::Emails::Samples::CompanyInvitation'
+          'spree/company_mailer/invitation_email' => 'Spree::Emails::Samples::CompanyInvitation',
+          'spree/company_mailer/approved_email' => 'Spree::Emails::Samples::CompanyApproved'
         }.each { |key, sample| Spree.editable_email_templates.register(key, kind: :email, sample: sample) }
 
         Spree.editable_email_templates.register('layouts/spree/base_mailer', kind: :layout)
@@ -52,6 +54,7 @@ module Spree
           Spree::InvoiceEmailSubscriber,
           Spree::NewsletterSubscriberEmailSubscriber,
           Spree::CustomerEmailSubscriber,
+          Spree::CustomerEmailConfirmationSubscriber,
           Spree::DataRequestEmailSubscriber,
           Spree::DataRequestConfirmationEmailSubscriber,
           Spree::CompanyEmailSubscriber,

@@ -1,0 +1,394 @@
+---
+title: Build a Multi-Tenant SaaS Platform
+sidebarTitle: Build a SaaS Platform
+description: Run many independent merchants on one Spree deployment, each with its own isolated store, catalog, customers and orders, using the Spree Enterprise multi-tenant gems.
+---
+
+<Card title="Multi-tenancy requires a Spree Enterprise licence" icon="lock" href="https://spreecommerce.org/enterprise/">
+  It ships in two licensed gems, `spree_enterprise_core` and `spree_multi_tenant`, distributed through a private gem server. Your licence comes with the account ID and licence key you need to install them.
+</Card>
+
+Spree can power a commerce SaaS: one deployment, one database, and any number of merchants, each running their own store without ever seeing another merchant's data. You sell the platform; your merchants sign up, create a store and start trading.
+
+You don't build the isolation yourself. Once the gems are installed, every query, write and background job is limited to one store automatically. Your work is the part that is specific to your business: how merchants sign up, what they pay, and which storefront they get. That turns months of building and securing tenancy by hand into an install and a few configuration steps.
+
+## What you get
+
+- **Full data isolation** — products, orders, customers, payment and delivery methods, settings and every other record belong to one store. It is enforced in the data layer, so it holds across the Admin API, the Store API, the dashboard, webhooks and background jobs.
+- **Self-service store creation** — the Platform API creates a store that is ready to trade in about a second: owner access, default market, warehouse, delivery zones, roles and API keys, all from four answers.
+- **One dashboard for every merchant** — staff sign in once and switch between the stores they work in. Merchants invite their own team with the standard invitation flow.
+- **Customers per store** — the same email address can hold separate accounts at two stores, and a customer signed in to one store cannot reach another.
+- **Platform-branded email** — every store sends from your verified address under its own name, so your email provider accepts the mail.
+- **Encryption at rest and audit logs** — `spree_enterprise_core` encrypts personal data and records who changed what.
+- **Safe upgrades** — a generator checks the schema after each Spree upgrade and adds anything a new release needs to stay isolated.
+
+## Is multi-tenant the right model?
+
+Spree supports three ways of selling with more than one party. Pick the one that matches who owns the customer.
+
+| Your business | What you need | Licence |
+|---|---|---|
+| One brand, one store, many channels or markets | A standard Spree store with [channels](/developer/core-concepts/channels) and [markets](/developer/core-concepts/markets) | Open source |
+| Many sellers listing products under **your** storefront, one checkout | A [multi-vendor marketplace](/developer/how-to/build-a-marketplace) | Open source |
+| Many independent merchants, each with **their own** storefront, customers and settings | Multi-tenant SaaS (this guide) | Enterprise |
+
+Typical multi-tenant platforms are white-label commerce for an industry (restaurants, florists, schools), franchise and reseller networks where each location runs its own shop, and agencies hosting many client stores on one stack.
+
+## How it works
+
+**The store is the tenant.** Each merchant gets one store, and the store owns everything inside it. There is no separate "tenant" record to manage and nothing to configure per merchant.
+
+```mermaid
+flowchart LR
+    Staff[Staff account<br/>global] -->|role| A[Store A]
+    Staff -->|role| B[Store B]
+    A --- AC[Catalog, orders,<br/>customers, settings]
+    B --- BC[Catalog, orders,<br/>customers, settings]
+```
+
+| Record | Belongs to | Why |
+|---|---|---|
+| Store | The platform | It is the tenant itself |
+| Staff accounts and their roles | The platform | A person signs in once and can work in several stores |
+| Everything else (products, orders, customers, payments, settings…) | One store | That is the isolation |
+
+**No subdomains, no host names.** Spree works out the store from the credentials on each request, not from the URL:
+
+- The dashboard and the Admin API send the store's ID (`X-Spree-Store-Id`), and Spree checks that the signed-in staff member holds a role in that store.
+- A storefront sends the store's publishable API key, which belongs to exactly one store.
+- A background job runs in the store that queued it.
+
+So the whole platform runs on one host name, and you can put a merchant's storefront on any domain you like.
+
+## Before you start
+
+- A Spree 6.1 project with its backend in your own code. A project made with `create-spree-app` runs a prebuilt image until you run [`spree eject`](/developer/cli/commands#spree-eject).
+- PostgreSQL or MySQL.
+- Your licence credentials: `KEYGEN_ACCOUNT_ID` and `KEYGEN_LICENSE_KEY`.
+
+The Enterprise gems follow Spree's version numbers: Spree 6.1 uses `spree_enterprise_core` 6.1 and `spree_multi_tenant` 6.1. Upgrade them together with Spree.
+
+## Step 1: Install the gems
+
+Add your licence credentials to `server/.env`, and to every environment that builds or runs the backend (CI, staging, production):
+
+```bash server/.env
+KEYGEN_ACCOUNT_ID=your-account-id
+KEYGEN_LICENSE_KEY=your-licence-key
+```
+
+Add the gems to `server/Gemfile`:
+
+```ruby server/Gemfile
+source "https://license:#{ENV['KEYGEN_LICENSE_KEY']}@rubygems.pkg.keygen.sh/#{ENV['KEYGEN_ACCOUNT_ID']}" do
+  gem 'spree_enterprise_core', '~> 6.1.0'
+  gem 'spree_multi_tenant', '~> 6.1.0'
+end
+```
+
+Install them, run the installers, scope the schema by store and migrate:
+
+<Tabs>
+  <Tab title="Spree CLI">
+    ```bash
+    spree exec bundle install
+    spree generate spree_enterprise_core:install
+    spree generate spree_multi_tenant:install
+    spree generate spree_multi_tenant:stamp
+    spree migrate
+    ```
+  </Tab>
+  <Tab title="Without CLI">
+    ```bash
+    bundle install
+    bin/rails g spree_enterprise_core:install
+    bin/rails g spree_multi_tenant:install
+    bin/rails g spree_multi_tenant:stamp
+    bin/rails db:migrate
+    ```
+  </Tab>
+</Tabs>
+
+What each step does:
+
+- **`spree_enterprise_core:install`** adds the Enterprise foundation, including encryption at rest and audit logs.
+- **`spree_multi_tenant:install`** makes slugs, order numbers and SKUs unique per store instead of across the platform, and copies the gem's migrations. Customer emails are already unique per store in core Spree from 6.2.
+- **`spree_multi_tenant:stamp`** writes one migration that adds a `store_id` column to every table that needs one and makes unique indexes per store. Review it before you migrate.
+
+<Warning>
+**Personal data is encrypted, so the app needs encryption keys to boot.** Projects created with Spree 6 already have them in `.env`; older projects can add them with [`spree encryption init`](/developer/cli/commands#spree-encryption-init). Keep them in your secret manager: losing them makes the encrypted data unreadable. If the database already holds customers and orders, convert them with `bin/rails spree_enterprise:encryption:backfill`, as the gem's installer explains.
+</Warning>
+
+### Build the production image
+
+Your production image installs the licensed gems when it is built, so the build needs the credentials too. Pass them as [BuildKit secrets](https://docs.docker.com/build/building/secrets/), which reach `bundle install` only and never end up in the image:
+
+```dockerfile server/Dockerfile
+RUN --mount=type=secret,id=keygen_license_key,env=KEYGEN_LICENSE_KEY \
+    --mount=type=secret,id=keygen_account_id,env=KEYGEN_ACCOUNT_ID \
+    bundle install && \
+  rm -rf ~/.bundle/ "${BUNDLE_PATH}"/ruby/*/cache "${BUNDLE_PATH}"/ruby/*/bundler/gems/*/.git && \
+  bundle exec bootsnap precompile --gemfile
+```
+
+```bash
+docker build \
+  --secret id=keygen_license_key,env=KEYGEN_LICENSE_KEY \
+  --secret id=keygen_account_id,env=KEYGEN_ACCOUNT_ID \
+  -t my-platform server
+```
+
+Never pass the credentials as build arguments (`ARG`) or `ENV`: both are saved in the image's history.
+
+## Step 2: Configure the platform
+
+Platform settings live in one initializer:
+
+```ruby server/config/initializers/spree_multi_tenant.rb
+SpreeMultiTenant.configure do |config|
+  # Every store's email goes out from this address, under the store's own name.
+  # Replies still go to the store's support email.
+  config.mail_from_address = ENV.fetch('MAIL_FROM_ADDRESS', 'hello@your-platform.com')
+
+  # How many stores one staff account may create. Stores they are invited to
+  # don't count. Leave it unset for no limit.
+  config.stores_per_admin_limit = ENV['STORES_PER_ADMIN_LIMIT'].presence&.to_i
+end
+```
+
+| Setting | Default | What it decides |
+|---|---|---|
+| `mail_from_address` | unset | The sender of every store's email. Email providers only accept mail from an address you have verified, and merchants can type any address into their store settings. Unset keeps each store's own sender. |
+| `stores_per_admin_limit` | unset | A cap on self-service store creation per staff account, for example to match a pricing plan. |
+
+That is all. There are no domains, cookies or host names to configure.
+
+## Step 3: Let merchants create stores
+
+The [Platform API](/api-reference/platform-api/introduction) at `/api/v3/platform` is what your signup and onboarding screens call. It takes the staff token from the normal admin sign-in (`POST /api/v3/admin/auth/login`) and needs no store, so a merchant who has just signed up can create their first one.
+
+<Info>
+Staff sign-up is yours to design: a form, single sign-on, an invitation from your sales team. Create the staff account in your own sign-up flow, then call the Platform API as that user.
+</Info>
+
+### Ask where the merchant sells from
+
+List the countries a store can be created in, with each country's currency and languages, to fill your onboarding form:
+
+<Tabs>
+  <Tab title="TypeScript">
+    ```typescript
+    const res = await fetch('https://api.your-platform.com/api/v3/platform/countries', {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    })
+    const { countries } = await res.json()
+    // [{ iso: 'DE', iso3: 'DEU', currency: 'EUR', locales: ['de'], ... }]
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl 'https://api.your-platform.com/api/v3/platform/countries' \
+      -H 'Authorization: Bearer <admin_token>'
+    ```
+  </Tab>
+</Tabs>
+
+### Create the store
+
+<Tabs>
+  <Tab title="TypeScript">
+    ```typescript
+    const res = await fetch('https://api.your-platform.com/api/v3/platform/stores', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${adminToken}`,
+        'Content-Type': 'application/json',
+        'Idempotency-Key': crypto.randomUUID(),
+      },
+      body: JSON.stringify({
+        store_name: 'Hemd GmbH',
+        country_code: 'DE',
+        currency: 'EUR',
+        locale: 'de',
+        sample_data: false,
+      }),
+    })
+    const { store } = await res.json() // { id: 'store_UkLWZg9DAJ', name: 'Hemd GmbH' }
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl -X POST 'https://api.your-platform.com/api/v3/platform/stores' \
+      -H 'Authorization: Bearer <admin_token>' \
+      -H 'Content-Type: application/json' \
+      -H 'Idempotency-Key: 6f1c2a9e-…' \
+      -d '{
+            "store_name": "Hemd GmbH",
+            "country_code": "DE",
+            "currency": "EUR",
+            "locale": "de",
+            "sample_data": false
+          }'
+    ```
+  </Tab>
+</Tabs>
+
+| Field | Required | Meaning |
+|---|---|---|
+| `store_name` | Yes | The store's name, shown to its customers |
+| `country_code` | Yes | Where the store ships from (ISO 3166-1 alpha-2) |
+| `currency` | No | Blank means the country's currency |
+| `locale` | No | Blank means the country's language |
+| `sample_data` | No | Loads a demo catalog, customers and orders in the background, so the merchant can explore before adding their own |
+
+The response arrives once the store is ready to trade: the merchant owns it, and it has its market, warehouse, delivery zones, roles and API keys. Creating a store is all or nothing, so a failure leaves nothing half-built. The fields match Spree's first-run setup, so the same onboarding form serves both.
+
+Send an `Idempotency-Key` so a retried request returns the first store instead of creating a second one. A merchant over `stores_per_admin_limit` gets a `422` with the code `store_limit_reached`, which is your cue to offer an upgrade.
+
+`GET /api/v3/platform/stores` lists the stores the signed-in staff member works in.
+
+### React to a new store
+
+Each new store publishes a `store.provisioned` event with the store's ID and its owner's ID. Use it to start a subscription in your billing system, add the merchant to your CRM or send a welcome email:
+
+<Tabs>
+  <Tab title="Spree CLI">
+    ```bash
+    spree generate subscriber StoreProvisioned store.provisioned
+    ```
+  </Tab>
+  <Tab title="Without CLI">
+    ```bash
+    bin/rails g spree:subscriber StoreProvisioned store.provisioned
+    ```
+  </Tab>
+</Tabs>
+
+```ruby server/app/subscribers/store_provisioned_subscriber.rb
+class StoreProvisionedSubscriber < Spree::Subscriber
+  subscribes_to 'store.provisioned'
+
+  def handle(event)
+    Billing.start_trial(store_id: event.payload['id'], owner_id: event.payload['owner_id'])
+  end
+end
+```
+
+See [Events](/developer/core-concepts/events) for delivery guarantees and retries.
+
+## Step 4: Give merchants the dashboard
+
+Every merchant uses the same [admin dashboard](/developer/dashboard/overview) at the same address. Staff sign in once, and each store opens at its own URL (`/dashboard/store_UkLWZg9DAJ`). A staff member only ever sees the stores they hold a role in.
+
+- **Teams.** A merchant invites colleagues from **Settings → Staff**. The invitation gives a role in that store only. The same person can be invited to several stores and switch between them.
+- **The landing page.** After sign-in, the dashboard opens the merchant's first store, or shows a "no store access" screen to someone who has none. Replace that page through the [`store_selection` slot](/developer/dashboard/slots-catalog#store_selection) with a list of the merchant's stores and a "Create store" button that calls the Platform API. Add your sign-up page as a [custom route](/developer/dashboard/customization/routes).
+
+Ship these as a [dashboard plugin](/developer/dashboard/plugins/overview) so they survive dashboard upgrades.
+
+## Step 5: Connect storefronts
+
+Each store has its own publishable API key, and the key decides which store a storefront shows. Find it under **Settings → API keys** in the merchant's dashboard, or create one through the Admin API.
+
+- **One storefront per merchant.** Deploy the [Next.js Storefront](/developer/storefront/nextjs/quickstart) once per store with that store's `SPREE_PUBLISHABLE_KEY`. Simple, and each merchant can customize theirs.
+- **One storefront for everyone.** Deploy one storefront that looks up the publishable key from the domain the shopper visits. Cheaper to run at scale; your storefront keeps the domain-to-key map.
+
+Either way, a merchant's domain is a storefront setting. The backend needs no changes when a merchant connects a domain.
+
+## Run the platform
+
+### Upgrading Spree
+
+Upgrade Spree and the Enterprise gems to the same version, then run the stamp generator again. It adds `store_id` to any table the new release introduced and creates nothing when the schema is already up to date:
+
+<Tabs>
+  <Tab title="Spree CLI">
+    ```bash
+    spree generate spree_multi_tenant:stamp
+    spree migrate
+    ```
+  </Tab>
+  <Tab title="Without CLI">
+    ```bash
+    bin/rails g spree_multi_tenant:stamp
+    bin/rails db:migrate
+    ```
+  </Tab>
+</Tabs>
+
+### Running a task in every store
+
+Rake tasks and the console start outside any store. To run a task once for each store, with that store current:
+
+<Tabs>
+  <Tab title="Spree CLI">
+    ```bash
+    spree task spree_multi_tenant:each_store RAKE="namespace:task[arg1,arg2]"
+    ```
+  </Tab>
+  <Tab title="Without CLI">
+    ```bash
+    bin/rails spree_multi_tenant:each_store RAKE="namespace:task[arg1,arg2]"
+    ```
+  </Tab>
+</Tabs>
+
+### Closing a store
+
+Closing a store hides it at once and deletes all of its data in a background job: records, attachments, translations, roles and customer sign-ins.
+
+```ruby
+store = Spree::Store.find_by_prefix_id!('store_UkLWZg9DAJ')
+SpreeMultiTenant::Stores::HardDelete.schedule(store)
+```
+
+It cannot be undone. Export anything you need to keep first. It does not cancel accounts the store holds with outside services, such as its payment provider, and it keeps staff accounts, even those left with no store.
+
+## Writing custom code
+
+Most platforms add a few models of their own. Isolation covers them too, as long as you follow four rules.
+
+**New models are scoped automatically.** A model generated with [`spree generate model`](/developer/cli/commands#spree-generate) inherits from `Spree.base_class`, which the gem points at its store-scoped base class. Run the stamp generator after the model's migration so its table gets a `store_id`.
+
+**Bulk writes skip isolation.** `insert_all`, `upsert_all` and raw SQL don't add the store. Set `store_id` on every row yourself.
+
+**Use the current store, never the default one.** `Spree::Store.default` and `Spree::Store.first` return whichever store came first on the platform. Read `Spree::Current.store` in your own code instead.
+
+**Change the store deliberately.** Inside a request or job the store is already set. In the console, a script or a platform-wide task, choose it explicitly:
+
+```ruby
+store = Spree::Store.find_by_prefix_id!('store_UkLWZg9DAJ')
+
+SpreeMultiTenant.with_store(store) do
+  # every query and write here belongs to this store
+end
+
+SpreeMultiTenant.without_store do
+  # every store's data, for platform-wide reports or maintenance
+end
+```
+
+Background jobs queued inside a store run in that store. A recurring job runs outside any store, so loop over the stores and queue one job inside each.
+
+In development and tests, a query that reads store-owned data with no store set raises an error, so a missing scope fails your test suite instead of reaching production. In production it is logged instead.
+
+## Why build on Spree Enterprise
+
+Multi-tenancy is easy to start and hard to get right. One query that forgets the tenant leaks one merchant's customers to another, and every framework upgrade can bring new tables that need the same protection. Spree Enterprise takes that work off your team:
+
+- **Isolation you don't maintain.** It is enforced in the data layer covered by the gem's own test suite, and checked again against every Spree release.
+- **Upgrades in lockstep.** Each Spree release has matching Enterprise gems, so your platform gets new commerce features as soon as open-source Spree does.
+- **More than tenancy.** Spree Enterprise also brings encryption at rest, audit logs, B2B company governance, marketplace automations and support with a service-level agreement.
+- **Open-source core.** Your merchants run on the same open-source Spree as everyone else. There is no proprietary fork to be locked into.
+
+<Card title="Talk to us about your platform" icon="rocket" href="https://spreecommerce.org/enterprise/">
+  Get a Spree Enterprise licence, a walkthrough of the multi-tenant gems, and help planning your launch.
+</Card>
+
+## Related
+
+- [Platform API reference](/api-reference/platform-api/introduction) — create and list stores
+- [Stores](/developer/core-concepts/stores) — what a store holds and how it is configured
+- [Build a marketplace](/developer/how-to/build-a-marketplace) — many sellers under one storefront
+- [Dashboard slots](/developer/dashboard/slots-catalog) — replace the landing page and the "no store access" screen
+- [Events](/developer/core-concepts/events) — subscribers and webhooks
+- [Deployment](/developer/deployment/quickstart) — running the platform in production

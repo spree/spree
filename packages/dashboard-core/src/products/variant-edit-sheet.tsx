@@ -1,6 +1,13 @@
-import { DimensionUnit, WeightUnit } from '@spree/core'
+import {
+  type CurrencyCode,
+  currencyParts,
+  DimensionUnit,
+  isMoneyInput,
+  normalizeMoneyInput,
+  WeightUnit,
+} from '@spree/core'
 import type { ProductFormValues, VariantFormValues } from '@spree/dashboard-core'
-import { CountryCombobox, Slot, StoreDatePicker } from '@spree/dashboard-core'
+import { CountryCombobox, CurrencySelect, Slot, StoreDatePicker } from '@spree/dashboard-core'
 import {
   Alert,
   AlertDescription,
@@ -30,9 +37,11 @@ import {
 } from '@spree/dashboard-ui'
 import { Link } from '@tanstack/react-router'
 import { InfoIcon } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Controller, type UseFormReturn } from 'react-hook-form'
 import { Trans, useTranslation } from 'react-i18next'
+import { useMoneyLocale } from '../hooks/use-money-locale'
+import { useOptionalStore } from '../providers/store-provider'
 import { useTenantId } from '../providers/tenant-provider'
 import { cartonSize } from './carton-size'
 import { normalizeCustomsDescription, normalizeHsCode } from './normalize-customs'
@@ -55,6 +64,12 @@ interface Props {
   onOpenChange: (open: boolean) => void
   /** A product save is in flight: the editor's controls are held until it settles. */
   readOnly?: boolean
+  /**
+   * Currencies a cost can be recorded in. The operator's panel reads them from
+   * the store; the seller panel, which has no store, passes its own.
+   */
+  currencies?: CurrencyCode[]
+  defaultCurrency?: CurrencyCode
 }
 
 // Per-variant detail editor. Binds to variants.${i}.* on the parent product
@@ -89,8 +104,13 @@ export function VariantEditSheet({
   open,
   onOpenChange,
   readOnly = false,
+  currencies: currenciesProp,
+  defaultCurrency: defaultCurrencyProp,
 }: Props) {
   const { t } = useTranslation()
+  const store = useOptionalStore()
+  const currencies = currenciesProp ?? store?.currencies
+  const defaultCurrency = defaultCurrencyProp ?? store?.defaultCurrency
   const { data: taxCategoriesResponse } = useTaxCategories()
   const taxCategories = taxCategoriesResponse?.data ?? []
   const hasTaxCategories = taxCategories.length > 0
@@ -175,6 +195,9 @@ export function VariantEditSheet({
   }
 
   const handleDone = async () => {
+    // Checked here, beside the field: once the sheet closes, the product's
+    // Save would refuse it with the error out of sight.
+    if (!(await form.trigger(`variants.${variantIndex}.cost_price`))) return
     if (await saveAll()) onOpenChange(false)
   }
 
@@ -211,7 +234,6 @@ export function VariantEditSheet({
                   render={({ field }) => (
                     <Input
                       id={`variant-${variantIndex}-sku`}
-                      placeholder={t('admin.fields.variant.sku.placeholder')}
                       value={field.value ?? ''}
                       onChange={(e) => field.onChange(e.target.value)}
                       onBlur={field.onBlur}
@@ -230,6 +252,55 @@ export function VariantEditSheet({
                 />
                 <FieldError errors={[form.formState.errors.variants?.[variantIndex]?.barcode]} />
               </Field>
+            </FormSection>
+
+            <FormSection title={t('admin.products.variants.sheet.cost')}>
+              <p className="text-base text-muted-foreground">
+                {t('admin.products.variants.sheet.cost_help')}
+              </p>
+              <div className="grid grid-cols-[1fr_160px] gap-3">
+                <Field>
+                  <FieldLabel htmlFor={`variant-${variantIndex}-cost-price`}>
+                    {t('admin.fields.variant.cost_price.label')}
+                  </FieldLabel>
+                  <Controller
+                    name={`variants.${variantIndex}.cost_price`}
+                    control={form.control}
+                    render={({ field, fieldState }) => (
+                      <CostPriceInput
+                        id={`variant-${variantIndex}-cost-price`}
+                        value={field.value ?? null}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
+                        currency={variant.cost_currency ?? defaultCurrency}
+                        invalid={fieldState.invalid}
+                      />
+                    )}
+                  />
+                  <FieldError
+                    errors={[form.formState.errors.variants?.[variantIndex]?.cost_price]}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor={`variant-${variantIndex}-cost-currency`}>
+                    {t('admin.fields.variant.cost_currency.label')}
+                  </FieldLabel>
+                  <Controller
+                    name={`variants.${variantIndex}.cost_currency`}
+                    control={form.control}
+                    render={({ field }) => (
+                      <CurrencySelect
+                        id={`variant-${variantIndex}-cost-currency`}
+                        value={field.value ?? defaultCurrency ?? ''}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
+                        options={currencies}
+                        disabled={readOnly}
+                      />
+                    )}
+                  />
+                </Field>
+              </div>
             </FormSection>
 
             <FormSection title={t('admin.fields.shipping.label')}>
@@ -772,4 +843,83 @@ export function VariantEditSheet({
       </SheetContent>
     </Sheet>
   )
+}
+
+/**
+ * A unit cost typed in the admin's own number format. Form state holds the
+ * canonical `"12.50"` the API speaks; text that is not an amount is kept as
+ * typed so the schema reports it rather than it quietly clearing the cost.
+ */
+function CostPriceInput({
+  id,
+  value,
+  onChange,
+  onBlur,
+  currency,
+  invalid,
+}: {
+  id: string
+  value: string | null
+  onChange: (value: string | null) => void
+  onBlur: () => void
+  currency: CurrencyCode | undefined
+  invalid: boolean
+}) {
+  const moneyLocale = useMoneyLocale()
+  const { symbol } = currencyParts(currency ?? 'USD', moneyLocale)
+  // From plain number formatting, not the currency's: a yen amount has no
+  // decimals, so its parts carry no decimal mark, yet a unit cost may have some.
+  const decimal = decimalMark(moneyLocale)
+  const [text, setText] = useState(() => (value ? value.replace('.', decimal) : ''))
+  // The value this input last sent to the form. A value that differs came
+  // from outside (a form reset after a refetch), so the text follows it;
+  // otherwise the text keeps what the admin is typing.
+  const [sent, setSent] = useState(value)
+  if (value !== sent) {
+    setSent(value)
+    setText(value ? value.replace('.', decimal) : '')
+  }
+
+  const handleChange = (next: string) => {
+    setText(next)
+    const trimmed = next.trim()
+    const parsed =
+      trimmed === ''
+        ? null
+        : isMoneyInput(trimmed, moneyLocale, currency)
+          ? normalizeMoneyInput(trimmed, moneyLocale)
+          : trimmed
+    setSent(parsed)
+    onChange(parsed)
+  }
+
+  return (
+    <InputGroup>
+      {currency && (
+        <InputGroupAddon>
+          <InputGroupText>{symbol}</InputGroupText>
+        </InputGroupAddon>
+      )}
+      <InputGroupInput
+        id={id}
+        type="text"
+        inputMode="decimal"
+        value={text}
+        onChange={(e) => handleChange(e.target.value)}
+        onBlur={onBlur}
+        aria-invalid={invalid || undefined}
+      />
+    </InputGroup>
+  )
+}
+
+export function decimalMark(locale: string): string {
+  try {
+    return (
+      new Intl.NumberFormat(locale).formatToParts(1.5).find((part) => part.type === 'decimal')
+        ?.value ?? '.'
+    )
+  } catch {
+    return '.'
+  }
 }

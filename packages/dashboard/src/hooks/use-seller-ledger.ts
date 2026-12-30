@@ -106,7 +106,9 @@ export function useOrderGroup(orderGroupId: string | null | undefined) {
     queryKey: useResourceKey('order-groups', orderGroupId ?? 'noop', 'payments'),
     queryFn: () =>
       adminClient.orderGroups.get(orderGroupId as string, {
-        fields: ['payments', 'number'],
+        // `email`: a grouped order's confirmation goes to the group, and the
+        // order header names that address before resending it.
+        fields: ['payments', 'number', 'email'],
         expand: ['payments.payment_method', 'payments.capture_events', 'payments.refunds'],
       }),
     enabled: !!orderGroupId,

@@ -2,8 +2,9 @@ module SpreeAdyen
   # Adyen gateway built on the payment session API: Adyen's Sessions flow with
   # Drop-in. A session payment's response code is always its Adyen session id,
   # the key core links a session to its payment by; the PSP reference Adyen
-  # needs for a capture, cancel or refund lives in the payment's metadata. A
-  # saved card charged with no session has the PSP reference as both.
+  # needs for a capture, cancel or refund is the payment's external reference
+  # (SpreeAdyen::PspReference). A saved card charged with no session has the
+  # PSP reference as both.
   class Gateway < ::Spree::Gateway
     self.accepts_money_amounts = true
 
@@ -18,6 +19,9 @@ module SpreeAdyen
     preference :test_mode, :boolean, default: true
     # Adyen's live Checkout endpoints need it; the Management API does not.
     preference :live_url_prefix, :string
+    # On once Adyen Support has turned on automatic capture for the methods it
+    # otherwise holds for a capture request, which no Adyen API reports.
+    preference :held_methods_auto_captured, :boolean, default: false
 
     # Written by configuration after save, never by an operator.
     preference :client_key, :password, internal: true
@@ -101,7 +105,7 @@ module SpreeAdyen
     # A failed payment kept for an attempt refused at checkout carries its PSP
     # reference as its response code, where a session's payment names the session.
     def gateway_dashboard_payment_url(payment)
-      psp_reference = payment.metadata['adyen_psp_reference'].presence ||
+      psp_reference = PspReference.of(payment) ||
                       (payment.response_code.presence if payment.failed? && payment.payment_session.nil?)
       return if psp_reference.nil?
 
@@ -210,6 +214,16 @@ module SpreeAdyen
       raise Spree::Core::GatewayError, result.error.value.to_s if result.failure?
 
       success(session_id, requested: true)
+    end
+
+    # Only for a session that did not ask Adyen to hold the money: Adyen
+    # honours a session's manual capture even where it captures these itself.
+    #
+    # @param variant [String, nil] Adyen's payment method variant
+    # @return [Boolean] whether Adyen keeps the money until Spree asks it to
+    #   capture, on this merchant account
+    def held_for_capture?(variant)
+      !preferred_held_methods_auto_captured && SpreeAdyen::Variants.held_for_capture?(variant)
     end
 
     # A captured payment is refunded instead.
@@ -417,7 +431,7 @@ module SpreeAdyen
     end
 
     def psp_reference!(payment)
-      payment.metadata['adyen_psp_reference'].presence ||
+      PspReference.of(payment) ||
         raise(Spree::Core::GatewayError, I18n.t('spree.adyen.errors.psp_reference_missing'))
     end
 
@@ -464,8 +478,9 @@ module SpreeAdyen
                                  cvv_result: { code: risk_codes[:cvv_response_code], message: risk_codes[:cvv_response_message] })
     end
 
-    def failure(message, outcome_unknown: false, failure_kind: nil)
-      Spree::PaymentResponse.new(false, message, {}, outcome_unknown: outcome_unknown, failure_kind: failure_kind)
+    def failure(message, outcome_unknown: false, failure_kind: nil, reason_code: nil)
+      Spree::PaymentResponse.new(false, message, {}, outcome_unknown: outcome_unknown, failure_kind: failure_kind,
+                                                     reason_code: reason_code)
     end
   end
 end

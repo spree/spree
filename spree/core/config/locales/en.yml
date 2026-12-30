@@ -288,6 +288,10 @@ en:
               thresholds_should_be_positive_number: should all have a threshold larger than 0
               thresholds_should_be_unique: should not repeat a threshold
               values_should_be_percent: should all have a value between 0% and 100%
+        spree/cart:
+          attributes:
+            company:
+              not_active: has not been activated for purchasing yet
         spree/catalog:
           attributes:
             base:
@@ -401,6 +405,10 @@ en:
               not_allowed_content_type: has not allowed content type
             external_video_url:
               unsupported_video_provider: must be a YouTube or Vimeo link
+        spree/option_type:
+          attributes:
+            option_values:
+              in_use: 'cannot drop %{labels}: variants use them. Rename a value instead of removing it'
         spree/package_type:
           attributes:
             default:
@@ -411,6 +419,11 @@ en:
           attributes:
             amount:
               greater_than_max_amount: is greater than the allowed maximum amount of %{max_amount}
+        spree/payment_method:
+          attributes:
+            agent_payments_enabled:
+              agent_payment_requirements_unmet: 'cannot be turned on until the provider''s setup is finished: %{requirements}'
+              agent_payments_unsupported: cannot be turned on, because this payment method does not take payment from AI agents
         spree/price:
           attributes:
             amount:
@@ -680,6 +693,7 @@ en:
       invalid_document_number_affix: 'can only contain uppercase letters, digits, dashes and #'
       invalid_system_key: can only contain lowercase letters, digits and underscores
       invalid_uri: must be a valid URL
+      invalid_url: must be a valid http or https URL
       locked_after_first_number: cannot change once numbering has started
       locked_once_shipped: cannot change once goods have shipped from this location. Add a new location for the new country instead.
       not_a_number: is not a number
@@ -727,6 +741,12 @@ en:
         ignore_notice: If you did not request a password reset, you can safely ignore this email. Your password will not be changed.
         instructions: We received a request to reset the password for your %{store_name} admin account. Click the button below to choose a new password.
         subject: Password Reset Instructions
+    agent_payments:
+      amount_exceeds_owed: The payment is for more than this cart still owes.
+      instrument_not_accepted: This payment method does not take payment from AI agents.
+      provider_unavailable: The payment provider could not be reached. Try again later.
+      purchase_not_payable: AI agents cannot pay for this cart. The buyer can pay on the store's checkout.
+      test_unsupported: This payment method cannot run a test payment for AI agents.
     all: All
     amount: Amount
     any: Any
@@ -796,6 +816,7 @@ en:
       quantity_rule_violated: "%{li_name} cannot be ordered in that quantity. Try %{quantities}."
       recipient_not_allowed: A recipient can only be given for a gift card.
       tax_unavailable: Tax could not be calculated. Please try again.
+    cart_token_replaced: This cart was handed to someone else with a new link. Open the cart again to continue.
     catalogs:
       no_price_list_to_import: This catalog has no price list to import products from.
       product_not_in_store: One of those products belongs to another store.
@@ -805,9 +826,13 @@ en:
     channels: Sales channels
     checkout: Checkout
     checkout_requirements:
+      company_activation_required: An active company account is required to place orders on this store
+      company_selection_required: Choose which company this order is for
       company_unavailable: You can no longer buy for this company. Remove it or choose another company.
+      custom_field_invalid: "%{label} is invalid"
       custom_field_required: "%{label} is required"
       delivery_method_required: Select a delivery method for all fulfillments
+      email_confirmation_required: Confirm your email address to continue
       email_required: Email address is required
       gift_card_paid_with_balance: A gift card can't be paid for with a gift card or store credit. Remove the gift card or store credit from your cart.
       line_item_custom_field_required: "%{label} is required for %{item}"
@@ -865,8 +890,26 @@ en:
         description: Charges this rate only when the seller is one of the selected
         name: Seller
     company: Company
+    company_invitation_accepted: This invitation has already been accepted. Sign in to your account to continue.
+    company_invitation_account_exists: already has an account. Sign in to it, or reset its password, to accept this invitation
+    company_invitation_expired: This invitation has expired. Ask for a new one.
+    company_invitation_revoked: This invitation has been withdrawn.
     company_invitations:
       not_pending: This invitation is no longer pending and cannot be revoked.
+    company_member_already_member: is already a member of this company
+    company_member_last_manager: This member is the last one who can manage the company's members. Give someone else that role first.
+    company_member_not_permitted: You can no longer change this member.
+    company_member_tree_changed: The company was moved while this change was saved. Try again.
+    company_registration:
+      already_registered: You have already registered a company on this store
+      disabled: This store does not accept company registrations
+      invalid_registration: Registration answers must be at most %{count} fields of text up to %{length} characters, numbers or yes/no values
+    company_role_cannot_be_deleted: This role is still held by members or invitations and cannot be deleted
+    company_role_name_cannot_be_changed: cannot be changed on the Admin and Buyer roles every company has
+    company_role_not_grantable: You cannot give a role with permissions you do not hold
+    company_role_not_in_company: must be one of this company's roles
+    company_role_permissions_invalid: 'are not company permissions: %{keys}'
+    company_tree_changed: Another change moved these companies while this one was saved. Try again.
     compare_at_amount: Compare at amount
     compare_at_price: Compare at price
     complete: complete
@@ -929,6 +972,8 @@ en:
       weight_rule:
         description: Limits the delivery method to packages within a weight range
         name: Weight
+    delivery_option_changed: The delivery option, its price or the total changed. Check the new total before you pay
+    delivery_rate_unavailable: This delivery option is no longer offered. Read the cart again and choose one of its delivery rates
     delivery_rates:
       quoted_after_review: Quoted after review
     depth: Depth
@@ -947,6 +992,8 @@ en:
     digital_assets_upload_not_found: The uploaded file could not be found. Upload it again
     discontinued: Discontinued
     discontinued_variants_present: Some line items in this order have products that are no longer available.
+    discount_code_not_kept: Only one discount code can wait for the cart to qualify, so this one was not kept
+    discount_codes_too_many: List at most %{count} discount codes
     display_delivery_range: Delivery in %{delivery_range} business days
     draft: Draft
     eligibility_errors:
@@ -958,11 +1005,13 @@ en:
         limit_once_per_user: This coupon code can only be used once per user.
         missing_collection: You need to add a product from all applicable collections before applying this coupon code.
         missing_product: This coupon code can't be applied because you don't have all of the necessary products in your cart.
+        missing_tag: You need to add a product with each applicable tag before applying this coupon code.
         missing_taxon: You need to add a product from all applicable categories before applying this coupon code.
         no_applicable_products: You need to add an applicable product before applying this coupon code.
         no_matching_channel: This coupon code is not eligible for this sales channel.
         no_matching_collections: You need to add a product from an applicable collection before applying this coupon code.
         no_matching_market: This coupon code is not eligible in your market.
+        no_matching_tags: You need to add a product with an applicable tag before applying this coupon code.
         no_matching_taxons: You need to add a product from an applicable category before applying this coupon code.
         no_user_or_email_specified: You need to login or provide your email before applying this coupon code.
         no_user_specified: You need to login before applying this coupon code.
@@ -971,6 +1020,7 @@ en:
         wrong_country: This coupon code is not eligible in your country
         wrong_currency: This coupon code is not eligible for orders in this currency.
     email: Email
+    email_confirmation_required: Confirm your email address to continue
     email_templates:
       another_admin: another admin
       no_sample_record: There is no %{record} in this store to preview this email with yet.
@@ -1006,7 +1056,7 @@ en:
         custom_field_not_taken_by_product: is not a field %{item} takes
         custom_field_not_translatable: "%{label} cannot be translated: only short text, long text and rich text fields are"
         custom_field_regex_mismatch: does not match the required format
-        custom_field_resource_not_storefront_writable: is available only for order, customer and line item fields
+        custom_field_resource_not_storefront_writable: is available only for order, customer, line item and company fields
         custom_field_single_choice_only: allows only one choice
         custom_field_sortable_single_choice_only: is not supported for a choice field that allows several values
         custom_field_too_long: is too long (maximum is %{bound} characters)
@@ -1066,6 +1116,9 @@ en:
         oidc_authentication_failed: We could not sign you in with this provider. Please try again.
         oidc_missing_code: The identity provider did not return an authorization code.
         oidc_requires_redirect: This provider requires signing in through its own login page.
+        option_latin_name_required: is needed in Latin letters, because %{label} has none
+        option_name_required: names %{label}, which needs a name in Latin letters. Add it on the product form first, where a name can be entered
+        option_name_too_long: names %{label}, which is longer than %{count} characters
         payout_provider_unavailable: "%{provider} cannot pay sellers on this store yet. Check its requirements, such as having exactly one active payment method of that provider"
         pickup_point_not_found: pickup point could not be found with this provider
         product_in_review: A product awaiting review is approved or rejected, not moved to another status
@@ -1085,10 +1138,13 @@ en:
         stock_level_immutable: cannot be changed after the hold is taken — release the hold and take it again
         store_association_can_not_be_changed: The store association can not be changed
         store_is_already_set: Store is already set
+        text_filter_on_non_text: "%{filter}: %{predicate} matches text, and %{attribute} is not text. Use eq, not_eq, gt, gteq, lt, lteq or in."
+        too_many_new_options: add %{count} new options; one save can add at most %{max}
         unknown_calculator_type: "%{type} is not a calculator offered here"
         unknown_custom_field_type: 'is not a known custom field type (expected one of: %{types})'
-        unknown_option_type: names %{name}, which is not one of the marketplace's option types
-        unknown_option_value: names %{value}, which is not one of the values of %{option_type}
+        unknown_option_type: names %{name}, which is not one of the marketplace's option types. The marketplace manages its option types
+        unknown_option_value: names %{value}, which is not one of the values of %{option_type}. The marketplace manages its option values
+        unknown_row_attribute: is not accepted by the %{type} type
         unknown_row_type: "%{type} is not a %{family} offered here (expected one of: %{types})"
         unknown_scopes: 'contains unknown scopes: %{scopes}'
         unregistered_actor: is not a registered actor class
@@ -1148,6 +1204,7 @@ en:
     height: Height
     i18n:
       this_file_language: English (US)
+    idempotency_key_in_progress: A request with this Idempotency-Key is still being processed. Retry once it has finished.
     idempotency_key_reused: This Idempotency-Key has already been used with different request parameters.
     image: Image
     import: Import
@@ -1173,6 +1230,7 @@ en:
     invalid_password: Invalid password.
     inventory: Inventory
     invitation_already_accepted: This invitation has already been accepted.
+    invitation_email_mismatch: This invitation was sent to another email address.
     invitation_expired: This invitation has expired. Invite them again to send a new one.
     invitation_invitee_missing: This invitation has no invitee.
     invitation_mailer:
@@ -1185,9 +1243,12 @@ en:
         link_description: 'To accept this invitation, please click the link below:'
         subject: Invitation to join %{resource_name}
     invitation_not_acceptable: Invitation not found, expired, or already accepted.
+    invitation_not_pending: This invitation is no longer pending.
     invitation_revoked: This invitation was revoked. Invite them again to send a new one.
+    invitation_role_not_grantable: The person who sent this invitation can no longer give its role.
     invitation_role_resource_mismatch: must belong to the same store or seller as the invitation
     invitation_seller_rejected: This seller was rejected, so nobody can join its team.
+    invitation_tree_changed: The company was moved while this invitation was accepted. Try again.
     invoice_requests:
       errors:
         already_invoiced: This order already has an invoice.
@@ -1476,8 +1537,12 @@ en:
     processing: Processing
     product: Product
     product_import_no_stock_location: You have no active stock location to keep this stock in.
-    product_import_unknown_option_type: The marketplace has no option type named %{name}.
-    product_import_unknown_option_value: "%{option_type} has no value named %{value}."
+    product_import_option_name_required: "%{label} needs a name in Latin letters. Add the option on the product form first, where a name can be entered."
+    product_import_option_name_too_long: "%{label} is longer than %{count} characters."
+    product_import_option_value_limit: This import has already added %{count} new option values, the most one import may add. Check that the option columns are mapped correctly.
+    product_import_unknown_channel: You have no sales channel named %{name}.
+    product_import_unknown_option_type: The marketplace has no option type named %{name}, and it manages its option types.
+    product_import_unknown_option_value: "%{option_type} has no value named %{value}, and the marketplace manages its option values."
     product_import_unknown_stock_location: You have no stock location named %{name}.
     product_translations: Product Translations
     products: Products
@@ -1543,6 +1608,9 @@ en:
       product:
         description: Order includes specified product(s)
         name: Product(s)
+      tag:
+        description: Order includes products with specified tags
+        name: Product tags
     promotions: Promotions
     promotions_changed_during_completion: The order's promotions changed while it was being completed. Try again.
     purchase_order:
@@ -1621,15 +1689,15 @@ en:
         customer_type:
           description: Whether the buyer had placed an earlier order at the time of this one.
           label: Customer type
+        failure_category:
+          description: 'What a failed payment needs next: a later retry, the customer authenticating or correcting their card details, another payment method, a fraud check, or a fix to the payment setup. Groups the failure reasons.'
+          label: Failure category
         failure_kind:
           description: 'Why a failed payment failed, as precisely as the payment provider said: for example insufficient funds, an expired card or a wrong security code. Counts cards declined at checkout once the order is placed, and charges Spree made, such as saved-card charges.'
           label: Failure reason
         fulfillment_status:
           description: Fulfillment state of the order.
           label: Fulfillment status
-        general_failure_kind:
-          description: 'What a failed payment needs next: a later retry, the customer authenticating or correcting their card details, another payment method, a fraud check, or a fix to the payment setup. Groups the failure reasons.'
-          label: Failure type
         market:
           description: The market the order was placed in.
           label: Market
@@ -1826,12 +1894,12 @@ en:
         failed_payments:
           description: Charges that failed over the last four weeks, by payment method.
           name: Failed payments
+        failed_payments_by_category:
+          description: Charges that failed over the last four weeks, by what they need next.
+          name: Failed payments by category
         failed_payments_by_reason:
           description: Charges that failed over the last four weeks, by the reason the payment provider gave.
           name: Failed payments by reason
-        failed_payments_by_type:
-          description: Charges that failed over the last four weeks, by what they need next.
-          name: Failed payments by type
         first_time_vs_returning:
           description: Sales split between first-time and returning buyers over the last four weeks.
           name: First-time vs returning
@@ -1891,6 +1959,13 @@ en:
           name: Top products
       unassigned: Unassigned
       values:
+        failure_category:
+          action_required: Needs customer authentication
+          declined: Declined
+          fraud_suspected: Suspected fraud
+          incorrect_details: Incorrect card details
+          processing_error: Processing error
+          source_invalid: Payment method can't be used
         failure_kind:
           action_required: Needs customer authentication
           amount_too_large: Amount too large
@@ -1929,13 +2004,6 @@ en:
           fulfilled: Fulfilled
           partial: Partially fulfilled
           unfulfilled: Unfulfilled
-        general_failure_kind:
-          action_required: Needs customer authentication
-          declined: Declined
-          fraud_suspected: Suspected fraud
-          incorrect_details: Incorrect card details
-          processing_error: Processing error
-          source_invalid: Payment method can't be used
         payment_status:
           authorized: Authorized
           none: Unpaid
@@ -1976,6 +2044,8 @@ en:
     seller: Seller
     seller_access_denied: You do not have access to this seller.
     seller_membership_required: This account does not belong to any seller.
+    seller_option_types_managed: The marketplace manages its option types, so sellers cannot add one.
+    seller_option_values_managed: The marketplace manages its option values, so sellers cannot add one.
     seller_payout_nothing_to_settle: This seller has nothing to settle right now.
     seller_payout_provider_changed: The payout provider is now %{provider}. Review the settlement and confirm it again.
     seller_requirement_types:

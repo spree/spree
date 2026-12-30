@@ -1,16 +1,23 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Payments::Void do
+  use_record_fixtures
+
   let(:store) { @default_store }
   let(:gateway) do
     gateway = store.payment_methods.create!(type: 'Spree::Gateway::Bogus', active: true)
     allow(gateway).to receive_messages(source_required: true)
     gateway
   end
-  let(:card) { create(:credit_card) }
+  let(:card) { create_credit_card }
   let(:payment) do
-    create(:payment, payment_method: gateway, source: card, status: 'pending',
-                     amount: 45.75, response_code: '123')
+    create_payment(
+      order: spree_orders(:placed),
+      payment_method: gateway,
+      source: card,
+      status: 'pending',
+      response_code: '123'
+    )
   end
   let(:success_response) do
     Spree::PaymentResponse.new(true, nil, {}, authorization: '456', avs_result: { code: 'D' })
@@ -47,14 +54,26 @@ RSpec.describe Spree::Payments::Void do
     end
 
     it 'is a no-op for an already-void payment' do
-      voided = create(:payment, payment_method: gateway, source: card, status: 'void')
+      voided = create_payment(
+        order: spree_orders(:other_placed),
+        response_code: 'BGS-2',
+        payment_method: gateway,
+        source: card,
+        status: 'void'
+      )
       expect(gateway).not_to receive(:void)
 
       expect(described_class.call(payment: voided)).to be_success
     end
 
     it 'fails without calling the gateway when the payment cannot be voided' do
-      failed = create(:payment, payment_method: gateway, source: card, status: 'failed')
+      failed = create_payment(
+        order: spree_orders(:other_placed),
+        response_code: 'BGS-3',
+        payment_method: gateway,
+        source: card,
+        status: 'failed'
+      )
       expect(gateway).not_to receive(:void)
 
       result = described_class.call(payment: failed)

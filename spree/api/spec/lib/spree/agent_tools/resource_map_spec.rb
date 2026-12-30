@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::AgentTools::ResourceMap do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:admin) { create(:admin_user) }
+  let(:admin) { spree_admin_users(:admin) }
   let(:context) do
     Spree::AgentTools::Context.new(store: store, user: admin, ability: full_ability,
                                    request_headers: agent_headers_for(admin))
@@ -101,6 +103,14 @@ RSpec.describe Spree::AgentTools::ResourceMap do
       expect(described_class.find('media').permission).to eq('read_media')
     end
 
+    # Orders' and customers' timelines are both `activities`; each parent's
+    # route is guarded by its own controller's scope.
+    it 'keeps the permission of the controller serving each parent' do
+      entry = described_class.find('activities')
+
+      expect(entry.parent_permissions).to eq('orders' => 'read_orders', 'customers' => 'read_customers')
+    end
+
     it 'keeps the parent segment for a genuinely nested resource' do
       expect(described_class.find('line_items').api_path(:index)).to include(':')
     end
@@ -159,15 +169,15 @@ RSpec.describe Spree::AgentTools::ResourceMap do
   end
 
   describe 'store scoping' do
-    it 'reaches customers, which have no Store association' do
-      # Customers are global; `for_store` is how the Admin API scopes them, and
-      # the reason this map uses it rather than a Store association.
+    it 'reaches customers through their store' do
       expect { described_class.find('customers').scope_for(context).count }.not_to raise_error
     end
   end
 end
 
 RSpec.describe Spree::AgentTools::ResourceMap, 'permission alignment' do
+  use_record_fixtures
+
   # A resource must not be reachable through the assistant on a looser key than
   # the Admin API demands for the same records — otherwise an admin can ask the
   # assistant for something the dashboard would refuse them, and the permission

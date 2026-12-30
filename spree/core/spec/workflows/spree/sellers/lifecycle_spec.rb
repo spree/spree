@@ -1,9 +1,11 @@
 require 'spec_helper'
 
 RSpec.describe 'Spree::Sellers workflows' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:seller) { create(:seller, store: store) }
-  let(:staff) { create(:admin_user) }
+  let(:seller) { spree_sellers(:newcomer) }
+  let(:staff) { spree_admin_users(:admin) }
 
   before { Spree.hooks.clear! }
   after { Spree.hooks.clear! }
@@ -153,7 +155,7 @@ RSpec.describe 'Spree::Sellers workflows' do
       seller.update!(status: 'ready_for_review')
       Spree::Sellers::Approve.call(seller: seller)
       Spree::Sellers::Suspend.call(seller: seller.reload)
-      Spree::Sellers::Reject.call(seller: create(:seller, store: store))
+      Spree::Sellers::Reject.call(seller: spree_sellers(:other_newcomer))
 
       expect(seen).to eq(%w[invite approve suspend reject])
     end

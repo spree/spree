@@ -57,6 +57,7 @@ import {
 import {
   ASYNC_JOBS_INITIALIZER,
   CREDENTIALS_FILE,
+  IDEMPOTENCY_CACHE_INITIALIZER,
   QUIET_SERVER_INITIALIZER,
   RAILS_PID_FILE,
   SLOT_PROBES_INITIALIZER,
@@ -140,7 +141,7 @@ const BOOTSTRAP_RUBY = [
   // Category used by the bulk-add-to-categories test, found by permalink for the
   // same reason as the promo category above.
   `s.categories.where(permalink: '${FIXTURE_BULK_CATEGORY_PERMALINK}').first_or_create!(name: '${FIXTURE_BULK_CATEGORY}', parent: nil)`,
-  `Spree.customer_class.where(email: '${FIXTURE_PROMO_CUSTOMER_EMAIL}').first_or_create! { |u| u.password = 'customer123'; u.password_confirmation = 'customer123'; u.first_name = '${FIXTURE_PROMO_CUSTOMER_FIRST_NAME}'; u.last_name = '${FIXTURE_PROMO_CUSTOMER_LAST_NAME}' }`,
+  `Spree.customer_class.where(email: '${FIXTURE_PROMO_CUSTOMER_EMAIL}').first_or_create! { |u| u.password = 'customer123'; u.password_confirmation = 'customer123'; u.first_name = '${FIXTURE_PROMO_CUSTOMER_FIRST_NAME}'; u.last_name = '${FIXTURE_PROMO_CUSTOMER_LAST_NAME}'; u.email_confirmed_at = Time.current }`,
   `s.customer_groups.where(name: '${FIXTURE_PROMO_CUSTOMER_GROUP}').first_or_create!`,
   // Make the store multi-currency so the money-entry forms (store credit,
   // refunds, manual prices) offer EUR alongside the USD default. Markets own
@@ -324,6 +325,22 @@ export default async function globalSetup() {
       '      model.additional_permitted_attributes += [{ metadata: {} }]',
       '    end',
       '  end',
+      'end',
+      '',
+    ].join('\n'),
+  )
+
+  // The test environment caches nothing, so a repeated write would always run
+  // again. Only the answers kept for an idempotency key are remembered: with
+  // everything else cached, the login rate limit would stop the suite.
+  writeFileSync(
+    IDEMPOTENCY_CACHE_INITIALIZER,
+    [
+      '# Written by packages/dashboard/e2e/global-setup.ts — safe to delete.',
+      "if ENV['DASHBOARD_E2E'] == '1'",
+      '  Rails.cache = ActiveSupport::Cache::MemoryStore.new.extend(Module.new do',
+      "    private def write_entry(key, ...) = key.start_with?('spree:idempotency:') ? super : true",
+      '  end)',
       'end',
       '',
     ].join('\n'),

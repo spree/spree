@@ -103,10 +103,13 @@ module Spree
       # An unpriced quote has no amount to mark up or tax — a percentage of an
       # unknown price is still unknown. Its cost stays zero and every display
       # surface reads +unpriced+ instead.
+      #
+      # Never below zero either: a method priced negative before its
+      # calculator refused that, or by a custom calculator or markup, is free.
       def rate_cost(estimate, delivery_method, service_row, provider)
         return 0 if estimate.unpriced
 
-        apply_markup(estimate.cost, delivery_method, service_row, provider)
+        [apply_markup(estimate.cost, delivery_method, service_row, provider), 0].max
       end
 
       # Handling fee on top of provider quotes: the service row's values when
@@ -187,14 +190,8 @@ module Spree
         end
       end
 
-      # A seller's package is quoted by that seller's own methods plus the
-      # marketplace ones the operator shares; a first-party package sees the
-      # marketplace's methods only.
       def offered_to_seller?(delivery_method, package_seller_id)
-        return delivery_method.seller_id.nil? if package_seller_id.nil?
-        return true if delivery_method.seller_id == package_seller_id
-
-        delivery_method.seller_id.nil? && delivery_method.available_to_sellers?
+        delivery_method.offered_to_seller?(package_seller_id)
       end
 
       # The calculator's say in eligibility.

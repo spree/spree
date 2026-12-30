@@ -8,6 +8,7 @@ import {
   ComboboxItem,
   ComboboxList,
   ComboboxValue,
+  isShiftPress,
   useComboboxAnchor,
 } from '@spree/dashboard-ui'
 import { useMemo, useState } from 'react'
@@ -57,9 +58,9 @@ export function MarketMultiCombobox({
       multiple
       items={markets}
       value={selected}
-      onValueChange={(next: Market[]) => {
+      onValueChange={(next: Market[], eventDetails) => {
         onValueChange(next.map((m) => m.id))
-        setInputValue('')
+        if (!isShiftPress(eventDetails.event)) setInputValue('')
       }}
       itemToStringLabel={(m: Market | null) => m?.name ?? ''}
       itemToStringValue={(m: Market | null) => m?.id ?? ''}

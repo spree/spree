@@ -39,10 +39,12 @@ module Spree
         step :apply_outcome
         # Reported straight after the refusal is recorded: a redelivery finds it applied and reports nothing.
         step :report_failed_return if @return_refused && payment.unapplied?
+        # Published before the steps that may raise, for the same reason.
+        step :publish_outcome
         external_step :authorize_remainder
         step :rederive_order_figures
+        step :complete_return_refund
 
-        @events.each { |(publisher, name, metadata)| publisher.publish_event(name, nil, metadata || {}) }
         success(record)
       end
 
@@ -139,6 +141,7 @@ module Spree
 
         record.update!(status: 'completed')
         @events << [payment, 'payment.refunded', { refund_id: record.prefixed_id }]
+        @events << [record, 'refund.completed']
       end
 
       def refund_failed
@@ -190,8 +193,19 @@ module Spree
         end
       end
 
+      # An event that cannot be published is reported rather than raised: a
+      # retry finds the outcome applied, so it would skip the steps after this.
+      def publish_outcome
+        @events.each do |(publisher, name, metadata)|
+          publisher.publish_event(name, nil, metadata || {})
+        rescue StandardError => e
+          Rails.error.unexpected(e, severity: :error, context: { event_name: name, record: publisher.class.name, record_id: publisher.id },
+                                    source: 'spree.payments.modification_webhook')
+        end
+      end
+
       def record_reason_on_payment
-        payment.add_gateway_processing_error(reason) if reason.present?
+        payment.add_gateway_processing_error(reason, code: metadata['reason_code'] || metadata[:reason_code])
       end
 
       def reason
@@ -228,6 +242,15 @@ module Spree
           order.recalculate_totals!
           order.update_statuses!
         end
+      end
+
+      # A return refunded through a provider that answers later is completed
+      # once the provider has answered all its refunds. Run on every delivery,
+      # like the step above, so a retry after a failure there still completes it.
+      def complete_return_refund
+        return unless record.is_a?(Spree::Refund) && record.originator.is_a?(Spree::Return)
+
+        record.originator.complete_refund!
       end
 
       def payment_orders
