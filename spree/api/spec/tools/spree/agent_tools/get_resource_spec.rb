@@ -57,25 +57,40 @@ RSpec.describe Spree::AgentTools::GetResource do
     expect(result.dig(:record, 'items').first['option_values'].first).to include('option_type')
   end
 
-  it 'refuses a dotted name whose nested association the item does not offer' do
+  it 'fetches the record without a dotted name whose nested association the item does not offer' do
     result = tool.call(resource: 'orders', id: order.number, expand: ['items.nonexistent'])
 
-    expect(result[:error]).to include('items.nonexistent (items offers')
-    expect(result[:error]).to include('variant')
+    expect(result[:error]).to be_nil
+    expect(result.dig(:record, 'id')).to eq(order.prefixed_id)
+    expect(result[:not_expanded]).to include('items.nonexistent (items offers')
+    expect(result[:not_expanded]).to include('variant')
   end
 
-  it 'refuses a dotted name whose first association is not offered' do
-    result = tool.call(resource: 'orders', id: order.number, expand: ['line_items.variant'])
+  # The admin variant names its product by id and never expands it, so an
+  # agent asking for an item's variant's product was refused every time and
+  # retried until it was reported stuck, without the items it could have had.
+  it 'expands what it can and names what it cannot' do
+    result = tool.call(resource: 'orders', id: order.number, expand: %w[items.variant items.variant.product])
 
-    expect(result[:error]).to include('line_items.variant')
-    expect(result[:expandable]).to include('items')
+    expect(result[:error]).to be_nil
+    expect(result.dig(:record, 'items').first).to include('variant')
+    expect(result[:not_expanded]).to include('items.variant.product (items.variant offers')
+    expect(result[:not_expanded]).not_to include('items.variant (')
   end
 
   it 'names the expandable associations when one is unknown' do
     result = tool.call(resource: 'orders', id: order.number, expand: ['line_items'])
 
-    expect(result[:error]).to include('line_items')
+    expect(result[:error]).to be_nil
+    expect(result[:not_expanded]).to include('line_items')
     expect(result[:expandable]).to include('items', 'payments')
+  end
+
+  it 'accepts an association the order always includes' do
+    result = tool.call(resource: 'orders', id: order.number, expand: %w[market items])
+
+    expect(result[:not_expanded]).to be_nil
+    expect(result[:record]).to include('market', 'items')
   end
 
   it "fetches an order's change with the order's number as parent" do

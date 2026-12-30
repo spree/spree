@@ -34,8 +34,7 @@ module Spree
         path = entry.path_for(:show, id: id, parent_id: parent_id)
         return nested_resource_error(entry, 'fetched', :show) if path.nil?
 
-        requested, refusal = expansions(entry, expand)
-        return refusal if refusal
+        requested, not_expanded = expansions(entry, expand)
 
         response = dispatch.call(method: :get, path: path,
                                  params: requested.any? ? { expand: requested.join(',') } : {})
@@ -55,30 +54,34 @@ module Spree
           records: [RecordSummary.from_payload(entry: entry, payload: attributes)],
           count: 1,
           total: 1
-        }
+        }.merge(not_expanded_note(entry, not_expanded))
       end
 
       # An association the serializer does not offer is named back rather than
       # ignored, so a model that guessed learns the real list instead of
-      # reading a record that silently lacks what it asked for.
+      # reading a record that silently lacks what it asked for. The record is
+      # still fetched with the names that can be expanded: refusing the whole
+      # call for one wrong name left an agent with nothing to answer from, and
+      # one that kept reaching for an association the API does not have, such
+      # as an item's variant's product, retried until it was reported stuck.
       #
       # A dotted name such as `items.variant` is the API's own way to expand
       # inside an expanded association. Each segment is checked against the
-      # serializer the one before it is written with. Comparing the whole name
-      # against the top-level list refused every nested expand, and an agent
-      # that wanted an order's items with their variants retried until it was
-      # reported stuck; checking only the first segment would let a mistyped
-      # tail through, and the API drops that tail without a word.
+      # serializer the one before it is written with; checking only the first
+      # segment would let a mistyped tail through, and the API drops that tail
+      # without a word.
+      #
+      # @return [Array(Array<String>, Array<String>)] the names to expand, and
+      #   why each of the others cannot be
       def expansions(entry, expand)
         requested = expand_names(expand)
-        return [[], nil] if requested.empty?
-
-        offered = entry.expandable_associations
-        refused = requested.filter_map { |name| refusal_for(entry, name) }
-        return [requested, nil] if refused.empty?
-
-        [nil, { error: "#{entry.key} cannot expand #{refused.to_sentence}.",
-                expandable: offered }]
+        not_expanded = []
+        expandable = requested.select do |name|
+          reason = refusal_for(entry, name)
+          not_expanded << reason if reason
+          reason.nil?
+        end
+        [expandable, not_expanded]
       end
 
       # Named, not identified: "Look up Rotary Shaver 9000" is what the
@@ -88,6 +91,14 @@ module Spree
       end
 
       private
+
+      def not_expanded_note(entry, not_expanded)
+        return {} if not_expanded.empty?
+
+        { not_expanded: "#{entry.key} cannot expand #{not_expanded.to_sentence}. The record below leaves " \
+                        'those out; read a related record with its own get_resource call.',
+          expandable: entry.expandable_associations }
+      end
 
       # Agents send the list in more shapes than the schema asks for: one
       # comma-separated string, or the array itself JSON-encoded into a
@@ -105,7 +116,9 @@ module Spree
         return "#{name} (an empty segment)" if segments.any?(&:blank?)
 
         serializer = entry.serializer_class
-        offered = entry.expandable_associations
+        # An association the record always includes, such as an order's
+        # market, is already there: asking for it is not a mistake.
+        offered = (entry.expandable_associations + ResourceMap.association_names_of(serializer)).uniq
         segments.each_with_index do |segment, index|
           unless offered.include?(segment)
             return name if index.zero?

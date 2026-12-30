@@ -430,7 +430,8 @@ RSpec.describe 'agent generic record writes' do
     it 'names the real list when asked for one that does not exist' do
       result = fetch(expand: ['nonsense'])
 
-      expect(result[:error]).to include('nonsense')
+      expect(result[:record]).to be_present
+      expect(result[:not_expanded]).to include('nonsense')
       expect(result[:expandable]).to include('variants')
     end
 

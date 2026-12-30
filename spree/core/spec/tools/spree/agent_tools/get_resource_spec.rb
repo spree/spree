@@ -17,6 +17,7 @@ RSpec.describe Spree::AgentTools::GetResource do
 
   before do
     allow(Spree::AgentTools::ResourceMap).to receive(:nested_serializer).and_return(nil)
+    allow(Spree::AgentTools::ResourceMap).to receive(:association_names_of).and_return([])
     allow(Spree::AgentTools::ResourceMap).to receive(:nested_serializer).with(entry.serializer_class, 'items').and_return(item_serializer)
     allow(Spree::AgentTools::ResourceMap).to receive(:expandable_associations_of).with(item_serializer).and_return(%w[variant tax_lines])
     allow(Spree::AgentTools::ResourceMap).to receive(:association_names_of).with(item_serializer).and_return(%w[option_values variant])
@@ -30,62 +31,65 @@ RSpec.describe Spree::AgentTools::GetResource do
   end
 
   it 'asks for nothing when no names are given' do
-    expect(expansions(nil)).to eq([[], nil])
+    expect(expansions(nil)).to eq([[], []])
   end
 
   it 'accepts a dotted name by the association it starts with' do
-    expect(expansions(['items.variant'])).to eq([['items.variant'], nil])
+    expect(expansions(['items.variant'])).to eq([['items.variant'], []])
   end
 
   it 'reads a comma-separated string' do
-    expect(expansions(['items, payments'])).to eq([%w[items payments], nil])
+    expect(expansions(['items, payments'])).to eq([%w[items payments], []])
   end
 
   it 'reads a list JSON-encoded into one string' do
-    expect(expansions(['["items", "Payments"]'])).to eq([%w[items payments], nil])
+    expect(expansions(['["items", "Payments"]'])).to eq([%w[items payments], []])
   end
 
   it 'reads a bracketed list that is not valid JSON' do
-    expect(expansions('[items, payments]')).to eq([%w[items payments], nil])
+    expect(expansions('[items, payments]')).to eq([%w[items payments], []])
   end
 
-  it 'refuses what is left of a bracketed string that is not a list of names' do
-    _, refusal = expansions(['[1]x'])
+  it 'names what is left of a bracketed string that is not a list of names' do
+    _, not_expanded = expansions(['[1]x'])
 
-    expect(refusal[:error]).to include('1]x')
+    expect(not_expanded).to eq(['1]x'])
   end
 
-  it 'refuses a dotted name whose later segment the association does not offer' do
-    _, refusal = expansions(['items.nonexistent'])
+  it 'names a dotted name whose later segment the association does not offer' do
+    _, not_expanded = expansions(['items.nonexistent'])
 
-    expect(refusal[:error]).to eq('orders cannot expand items.nonexistent (items offers option_values, tax_lines, and variant).')
+    expect(not_expanded).to eq(['items.nonexistent (items offers option_values, tax_lines, and variant)'])
   end
 
   it 'passes through an association the item always includes' do
-    expect(expansions(['items.option_values'])).to eq([['items.option_values'], nil])
+    expect(expansions(['items.option_values'])).to eq([['items.option_values'], []])
   end
 
   it 'still checks a child below an association the item always includes' do
-    expect(expansions(['items.option_values.option_type'])).to eq([['items.option_values.option_type'], nil])
+    expect(expansions(['items.option_values.option_type'])).to eq([['items.option_values.option_type'], []])
 
-    _, refusal = expansions(['items.option_values.nonexistent'])
-    expect(refusal[:error]).to eq('orders cannot expand items.option_values.nonexistent (items.option_values offers option_type).')
+    _, not_expanded = expansions(['items.option_values.nonexistent'])
+    expect(not_expanded).to eq(['items.option_values.nonexistent (items.option_values offers option_type)'])
   end
 
-  it 'refuses a dotted name with an empty segment' do
-    _, refusal = expansions(['items..variant'])
+  it 'names a dotted name with an empty segment' do
+    _, not_expanded = expansions(['items..variant'])
 
-    expect(refusal[:error]).to include('items..variant (an empty segment)')
+    expect(not_expanded).to eq(['items..variant (an empty segment)'])
   end
 
   it 'leaves the rest to the API past an association whose serializer it cannot tell' do
-    expect(expansions(['payments.anything'])).to eq([['payments.anything'], nil])
+    expect(expansions(['payments.anything'])).to eq([['payments.anything'], []])
   end
 
-  it 'refuses a name the resource does not offer and lists the ones it does' do
-    requested, refusal = expansions(['line_items.variant'])
+  it 'keeps the names it can expand and sets aside the ones it cannot' do
+    expect(expansions(%w[items line_items.variant])).to eq([%w[items], %w[line_items.variant]])
+  end
 
-    expect(requested).to be_nil
-    expect(refusal).to eq(error: 'orders cannot expand line_items.variant.', expandable: %w[items payments])
+  it 'accepts an association the record always includes' do
+    allow(Spree::AgentTools::ResourceMap).to receive(:association_names_of).with(entry.serializer_class).and_return(%w[market])
+
+    expect(expansions(%w[market])).to eq([%w[market], []])
   end
 end
