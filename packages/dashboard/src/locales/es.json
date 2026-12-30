@@ -3345,7 +3345,15 @@
             "update_discount": "Se cambió un descuento a «{{label}}», {{amount}}",
             "update_discount_label": "Se renombró un descuento a «{{label}}»",
             "update_discount_amount": "Se cambió un descuento a {{amount}}",
-            "remove_discount": "Se eliminó el descuento «{{label}}»"
+            "remove_discount": "Se eliminó el descuento «{{label}}»",
+            "remove_discount_amount": "Se eliminó el descuento «{{label}}» ({{amount}})",
+            "add_fee": "Se añadió el cargo «{{label}}» ({{amount}})",
+            "update_fee": "Se cambió un cargo a «{{label}}», {{amount}}",
+            "update_fee_label": "Se renombró un cargo a «{{label}}»",
+            "update_fee_amount": "Se cambió un cargo a {{amount}}",
+            "update_fee_kind": "Se cambió el tipo de un cargo a {{fee_kind}}",
+            "update_fee_kind_named": "Se cambió un cargo a «{{label}}», {{fee_kind}}",
+            "remove_fee": "Se eliminó el cargo «{{label}}» ({{amount}})"
           }
         },
         "timeline": {

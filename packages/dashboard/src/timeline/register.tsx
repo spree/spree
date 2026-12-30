@@ -299,25 +299,42 @@ function describeAction(
       ? `${action.value}%`
       : formatAmount(action.value, currency, moneyLocale)
 
-  // A discount edit can rename it, re-amount it, or both.
-  const kind =
-    action.kind === 'update_discount'
-      ? action.label && action.amount
-        ? 'update_discount'
-        : action.label
-          ? 'update_discount_label'
-          : 'update_discount_amount'
-      : action.kind
+  return actionSentences(action)
+    .map((sentence) =>
+      t(`admin.orders.detail.order_changes.actions.${sentence}`, {
+        name,
+        quantity: action.quantity,
+        label: action.label ?? '',
+        value,
+        amount: formatAmount(action.amount, currency, moneyLocale),
+        fee_kind: action.fee_kind
+          ? t(`admin.orders.detail.adjustment_lines.fee_kind_${action.fee_kind}`, {
+              defaultValue: action.fee_kind,
+            })
+          : '',
+        // An extension's own kind has no copy here, so it is named as sent.
+        defaultValue: action.kind,
+      }),
+    )
+    .join(' · ')
+}
 
-  return t(`admin.orders.detail.order_changes.actions.${kind}`, {
-    name,
-    quantity: action.quantity,
-    label: action.label ?? '',
-    value,
-    amount: formatAmount(action.amount, currency, moneyLocale),
-    // An extension's own kind has no copy here, so it is named as sent.
-    defaultValue: action.kind,
-  })
+/** A discount or fee edit can rename it, re-amount it, or both, and a fee's can change its kind. */
+function actionSentences({ kind, label, amount, fee_kind }: OrderChangeAction): string[] {
+  // Discounts removed before 6.2 kept no amount.
+  if (kind === 'remove_discount' && amount) return ['remove_discount_amount']
+  if (kind !== 'update_discount' && kind !== 'update_fee') return [kind]
+
+  const sentences: string[] = []
+  const kindChanged = kind === 'update_fee' && !!fee_kind
+  // An applied change always names its row, renamed or not, so beside another
+  // change the sentence says what the row became rather than that it was renamed.
+  if (label && amount) sentences.push(kind)
+  else if (label && kindChanged) return ['update_fee_kind_named']
+  else if (label) sentences.push(`${kind}_label`)
+  else if (amount) sentences.push(`${kind}_amount`)
+  if (kindChanged) sentences.push('update_fee_kind')
+  return sentences
 }
 
 function group(

@@ -90,6 +90,8 @@ curl -X POST 'https://api.mystore.com/api/v3/admin/orders/or_xxx/fees' \
 
 </CodeGroup>
 
+On a placed order, adding, changing or removing a fee is an [order change](/developer/core-concepts/orders): it is recorded on the order's timeline, and refused while another change to the order is waiting to be applied or once the order is canceled. A draft order's fees are written directly.
+
 Fees are visible to the storefront on the cart and the order, so a customer sees what they're being charged before they pay:
 
 <CodeGroup>

@@ -182,7 +182,8 @@ RSpec.describe 'Admin Order Adjustment Lines API', type: :request, swagger_doc: 
       consumes 'application/json'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
-      description 'Creates a fee (surcharge, handling, gift wrap, COD, payment fee). Order-level when no target is given. Works on completed orders.'
+      description 'Creates a fee (surcharge, handling, gift wrap, COD, payment fee). Order-level when no target is given. ' \
+                  'On a placed order it is recorded as an order change, and refused while another change is open.'
       admin_scope :write, :orders
 
       admin_sdk_example 'orders/fees-create'
@@ -216,7 +217,8 @@ RSpec.describe 'Admin Order Adjustment Lines API', type: :request, swagger_doc: 
       consumes 'application/json'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
-      description 'Edits the label, amount or kind of a fee and re-sums the order totals. Works on completed orders.'
+      description 'Edits the label, amount or kind of a fee and re-sums the order totals. ' \
+                  'On a placed order it is recorded as an order change, and refused while another change is open.'
       admin_scope :write, :orders
 
       admin_sdk_example 'orders/fees-update'

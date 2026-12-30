@@ -613,6 +613,8 @@ ja:
     options: オプション
     or: もしくは
     order: 注文
+    order_change_fee_gone: この変更が対象とする手数料、商品、または配送は、すでに注文にありません。変更をキャンセルして、もう一度作成してください。
+    order_change_update_fee_empty: 手数料の新しいラベル、金額、または種類を指定してください。
     order_routing:
       strategies:
         legacy: レガシー

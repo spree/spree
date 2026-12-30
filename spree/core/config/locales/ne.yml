@@ -676,6 +676,8 @@ ne:
     or: वा
     order: अर्डर
     order_canceled: अर्डर रद्द गरियो
+    order_change_fee_gone: यो परिवर्तनले उल्लेख गरेको शुल्क, वस्तु वा डेलिभरी अब अर्डरमा छैन। परिवर्तन रद्द गरेर फेरि बनाउनुहोस्।
+    order_change_update_fee_empty: शुल्कलाई नयाँ लेबल, रकम वा प्रकार दिनुहोस्।
     order_routing:
       strategies:
         legacy: लिगेसी

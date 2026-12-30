@@ -603,6 +603,8 @@ sk:
     options: Voľby
     or: alebo
     order: Objednávka
+    order_change_fee_gone: Poplatok, položka alebo zásielka uvedená v tejto zmene už v objednávke nie je. Zrušte zmenu a vytvorte ju znova.
+    order_change_update_fee_empty: Zadajte nový názov, sumu alebo druh poplatku.
     order_routing:
       strategies:
         legacy: Staršie

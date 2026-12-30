@@ -3793,7 +3793,15 @@
             "update_discount": "Zmieniono rabat na „{{label}}”, {{amount}}",
             "update_discount_label": "Zmieniono nazwę rabatu na „{{label}}”",
             "update_discount_amount": "Zmieniono rabat na {{amount}}",
-            "remove_discount": "Usunięto rabat „{{label}}”"
+            "remove_discount": "Usunięto rabat „{{label}}”",
+            "remove_discount_amount": "Usunięto rabat „{{label}}” ({{amount}})",
+            "add_fee": "Dodano opłatę „{{label}}” ({{amount}})",
+            "update_fee": "Zmieniono opłatę na „{{label}}”, {{amount}}",
+            "update_fee_label": "Zmieniono nazwę opłaty na „{{label}}”",
+            "update_fee_amount": "Zmieniono opłatę na {{amount}}",
+            "update_fee_kind": "Zmieniono rodzaj opłaty na {{fee_kind}}",
+            "update_fee_kind_named": "Zmieniono opłatę na „{{label}}”, {{fee_kind}}",
+            "remove_fee": "Usunięto opłatę „{{label}}” ({{amount}})"
           }
         },
         "timeline": {

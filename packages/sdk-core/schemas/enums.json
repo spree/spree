@@ -519,7 +519,10 @@
       "add_fulfillment",
       "add_discount",
       "update_discount",
-      "remove_discount"
+      "remove_discount",
+      "add_fee",
+      "update_fee",
+      "remove_fee"
     ]
   },
   {

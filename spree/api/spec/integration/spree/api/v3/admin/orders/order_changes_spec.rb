@@ -60,8 +60,9 @@ RSpec.describe 'Admin Order Changes API', type: :request, swagger_doc: 'api-refe
       consumes 'application/json'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
-      description 'Changes the line items of a placed order in one transaction. With `confirm: true` the change is applied at once; ' \
-                  'otherwise it waits as `requested`. No money moves: the order shows any balance due or credit owed, ' \
+      description 'Changes the line items, manual discounts and fees of a placed order in one transaction. ' \
+                  'With `confirm: true` the change is applied at once; otherwise it waits as `requested`. ' \
+                  'No money moves: the order shows any balance due or credit owed, ' \
                   'settled from its payments. Edit a draft order through the order itself instead.'
       admin_scope :write, :orders
 

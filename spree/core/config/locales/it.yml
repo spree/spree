@@ -687,6 +687,8 @@ it:
     or: o
     order: Ordine
     order_canceled: Ordine Annullato
+    order_change_fee_gone: Il costo, l'articolo o la spedizione indicati da questa modifica non sono più nell'ordine. Annulla la modifica e ripetila.
+    order_change_update_fee_empty: Assegna al costo una nuova etichetta, un nuovo importo o un nuovo tipo.
     order_routing:
       strategies:
         legacy: Legacy

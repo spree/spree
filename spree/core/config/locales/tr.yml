@@ -649,6 +649,8 @@ tr:
     options: Seçenekler
     or: veya
     order: Sipariş
+    order_change_fee_gone: Bu değişikliğin belirttiği ücret, ürün veya teslimat artık siparişte yok. Değişikliği iptal edip yeniden yapın.
+    order_change_update_fee_empty: Ücrete yeni bir etiket, tutar veya tür verin.
     order_routing:
       strategies:
         legacy: Eski

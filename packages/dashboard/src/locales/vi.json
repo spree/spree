@@ -3762,7 +3762,15 @@
             "update_discount": "Đã đổi giảm giá thành “{{label}}”, {{amount}}",
             "update_discount_label": "Đã đổi tên giảm giá thành “{{label}}”",
             "update_discount_amount": "Đã đổi giảm giá thành {{amount}}",
-            "remove_discount": "Đã xóa giảm giá “{{label}}”"
+            "remove_discount": "Đã xóa giảm giá “{{label}}”",
+            "remove_discount_amount": "Đã xóa giảm giá “{{label}}” ({{amount}})",
+            "add_fee": "Đã thêm phí “{{label}}” ({{amount}})",
+            "update_fee": "Đã đổi phí thành “{{label}}”, {{amount}}",
+            "update_fee_label": "Đã đổi tên phí thành “{{label}}”",
+            "update_fee_amount": "Đã đổi phí thành {{amount}}",
+            "update_fee_kind": "Đã đổi loại phí thành {{fee_kind}}",
+            "update_fee_kind_named": "Đã đổi phí thành “{{label}}”, {{fee_kind}}",
+            "remove_fee": "Đã xóa phí “{{label}}” ({{amount}})"
           }
         },
         "timeline": {

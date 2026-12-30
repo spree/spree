@@ -635,6 +635,8 @@ bg:
     option_type: Параметър
     option_value: Стойност
     or: или
+    order_change_fee_gone: Таксата, артикулът или доставката, посочени в тази промяна, вече не са в поръчката. Отменете промяната и я направете отново.
+    order_change_update_fee_empty: Задайте на таксата ново име, сума или вид.
     order_routing:
       strategies:
         legacy: Наследена

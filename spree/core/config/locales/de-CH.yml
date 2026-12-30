@@ -251,6 +251,8 @@ de-CH:
     min_quantity: Min. Menge
     no_cc_type: N/A
     only_active_products_can_be_added_to_cart: Produkte im Entwurfsstatus oder archivierte Produkte können nicht in den Warenkorb gelegt werden. Bitte markieren Sie das Produkt zuerst als aktiv.
+    order_change_fee_gone: Die Gebühr, der Artikel oder die Lieferung dieser Änderung ist nicht mehr in der Bestellung. Brechen Sie die Änderung ab und erstellen Sie sie neu.
+    order_change_update_fee_empty: Geben Sie der Gebühr eine neue Bezeichnung, einen neuen Betrag oder eine neue Art.
     order_routing:
       strategies:
         legacy: Legacy

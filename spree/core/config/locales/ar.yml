@@ -667,6 +667,8 @@ ar:
     or: أو
     order: الطلب
     order_canceled: تم إلغاء الطلب
+    order_change_fee_gone: الرسوم أو المنتج أو الشحنة التي يشير إليها هذا التغيير لم تعد موجودة في الطلب. ألغِ التغيير وأنشئه من جديد.
+    order_change_update_fee_empty: أعطِ الرسوم تسمية أو مبلغًا أو نوعًا جديدًا.
     order_routing:
       strategies:
         legacy: القديم

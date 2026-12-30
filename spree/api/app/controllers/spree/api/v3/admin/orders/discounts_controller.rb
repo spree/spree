@@ -10,7 +10,11 @@ module Spree
           # recorded and waits for no other open change; a draft's rows are
           # written directly.
           class DiscountsController < BaseController
+            include Spree::Api::V3::Admin::PlacedOrderAdjustments
+
             scoped_resource :orders
+
+            CHANGE_ATTRIBUTES = { 'label' => :label, 'amount' => :amount }.freeze
 
             request_params :discount do |body|
               body.attribute :label, :string, required: true, on: :create, example: 'Customer appeasement'
@@ -72,12 +76,9 @@ module Spree
                 if @parent.completed?
                   next render_promotion_row_error if @resource.promotion?
 
-                  amount = money_param(:amount, @parent.currency) if params.key?(:amount)
-                  # Read as a draft's update reads it: a blank label is refused,
-                  # and anything but a string is dropped rather than stringified.
-                  label = permitted_params[:label]
-                  result = apply_change(kind: 'update_discount', discount: @resource, label: label, amount: amount)
-                  next result.success? ? render(json: serialize_resource(@resource.reload)) : render_change_error(result)
+                  attributes = permitted_params
+                  attributes[:amount] = money_param(:amount, @parent.currency) if params.key?(:amount)
+                  next update_placed_order_row(:discount, attributes, Spree.order_discount_update_service)
                 end
 
                 result = Spree.order_discount_update_service.call(order: @parent, discount: @resource, attributes: permitted_params)
@@ -98,8 +99,7 @@ module Spree
                 if @parent.completed?
                   next render_promotion_row_error if @resource.promotion?
 
-                  result = apply_change(kind: 'remove_discount', discount: @resource)
-                  next result.success? ? head(:no_content) : render_change_error(result)
+                  next remove_placed_order_row(:discount)
                 end
 
                 result = Spree.order_discount_destroy_service.call(order: @parent, discount: @resource)
@@ -135,15 +135,6 @@ module Spree
             end
 
             private
-
-            def apply_change(**action)
-              Spree.order_change_apply_service.call(order: @parent, actions: [action.compact], requested_by: current_actor)
-            end
-
-            # A refusal reads as it does on a draft, whichever path wrote the discount.
-            def render_change_error(result)
-              render_result_error(result, code: ERROR_CODES[:validation_error])
-            end
 
             def render_promotion_row_error
               render_error(

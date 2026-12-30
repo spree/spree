@@ -629,6 +629,8 @@ ku:
     options: Options
     or: or
     order: Order
+    order_change_fee_gone: Xerc, berhem an şandina ku ev guhertin nav dike êdî ne di fermanê de ye. Guhertinê betal bike û ji nû ve çêke.
+    order_change_update_fee_empty: Nav, mîqdar an cureyekî nû bide xercê.
     order_routing:
       strategies:
         legacy: Kevneşopî
