@@ -628,6 +628,8 @@ id:
     options: Pilihan
     or: Atau
     order: Pemesanan
+    order_change_fee_gone: Biaya, barang, atau pengiriman yang disebut perubahan ini sudah tidak ada di pesanan. Batalkan perubahan dan buat lagi.
+    order_change_update_fee_empty: Beri biaya label, jumlah, atau jenis baru.
     order_routing:
       strategies:
         legacy: Lama

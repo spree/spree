@@ -3753,7 +3753,13 @@
             "update_discount": "将折扣改为“{{label}}”，{{amount}}",
             "update_discount_label": "将折扣重命名为“{{label}}”",
             "update_discount_amount": "将折扣改为 {{amount}}",
-            "remove_discount": "移除了折扣“{{label}}”"
+            "remove_discount": "移除了折扣“{{label}}”",
+            "add_fee": "添加了费用“{{label}}”（{{amount}}）",
+            "update_fee": "将费用改为“{{label}}”，{{amount}}",
+            "update_fee_label": "将费用重命名为“{{label}}”",
+            "update_fee_amount": "将费用改为 {{amount}}",
+            "update_fee_kind": "将费用类型改为{{fee_kind}}",
+            "remove_fee": "移除了费用“{{label}}”（{{amount}}）"
           }
         },
         "timeline": {

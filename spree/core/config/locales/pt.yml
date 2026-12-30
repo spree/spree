@@ -536,6 +536,8 @@ pt:
     options: Opções
     or: ou
     order: Pedido
+    order_change_fee_gone: A taxa, o artigo ou a entrega indicada nesta alteração já não está na encomenda. Cancele a alteração e faça-a novamente.
+    order_change_update_fee_empty: Dê à taxa um novo nome, valor ou tipo.
     order_routing:
       strategies:
         legacy: Legado

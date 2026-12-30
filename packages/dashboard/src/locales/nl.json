@@ -3762,7 +3762,13 @@
             "update_discount": "Korting gewijzigd naar “{{label}}”, {{amount}}",
             "update_discount_label": "Korting hernoemd naar “{{label}}”",
             "update_discount_amount": "Korting gewijzigd naar {{amount}}",
-            "remove_discount": "Korting “{{label}}” verwijderd"
+            "remove_discount": "Korting “{{label}}” verwijderd",
+            "add_fee": "Toeslag “{{label}}” ({{amount}}) toegevoegd",
+            "update_fee": "Toeslag gewijzigd naar “{{label}}”, {{amount}}",
+            "update_fee_label": "Toeslag hernoemd naar “{{label}}”",
+            "update_fee_amount": "Toeslag gewijzigd naar {{amount}}",
+            "update_fee_kind": "Soort toeslag gewijzigd naar {{fee_kind}}",
+            "remove_fee": "Toeslag “{{label}}” ({{amount}}) verwijderd"
           }
         },
         "timeline": {

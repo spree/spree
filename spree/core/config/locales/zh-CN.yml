@@ -652,6 +652,8 @@ zh-CN:
     or: 或
     order: 订单
     order_canceled: 订单已取消
+    order_change_fee_gone: 此更改涉及的费用、商品或配送已不在订单中。请取消此更改并重新创建。
+    order_change_update_fee_empty: 请为费用设置新的标签、金额或类型。
     order_routing:
       strategies:
         legacy: 传统

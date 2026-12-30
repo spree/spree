@@ -502,6 +502,8 @@ sl-SI:
     options: Možnosti
     or: ali
     order: Naročilo
+    order_change_fee_gone: Pristojbine, izdelka ali pošiljke, ki jo navaja ta sprememba, ni več v naročilu. Prekličite spremembo in jo ustvarite znova.
+    order_change_update_fee_empty: Vnesite nov naziv, znesek ali vrsto pristojbine.
     order_routing:
       strategies:
         legacy: Podedovano

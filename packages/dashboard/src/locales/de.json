@@ -3762,7 +3762,13 @@
             "update_discount": "Rabatt in „{{label}}“, {{amount}} geändert",
             "update_discount_label": "Rabatt in „{{label}}“ umbenannt",
             "update_discount_amount": "Rabatt auf {{amount}} geändert",
-            "remove_discount": "Rabatt „{{label}}“ entfernt"
+            "remove_discount": "Rabatt „{{label}}“ entfernt",
+            "add_fee": "Gebühr „{{label}}“ ({{amount}}) hinzugefügt",
+            "update_fee": "Gebühr in „{{label}}“, {{amount}} geändert",
+            "update_fee_label": "Gebühr in „{{label}}“ umbenannt",
+            "update_fee_amount": "Gebühr auf {{amount}} geändert",
+            "update_fee_kind": "Art einer Gebühr in {{fee_kind}} geändert",
+            "remove_fee": "Gebühr „{{label}}“ ({{amount}}) entfernt"
           }
         },
         "timeline": {

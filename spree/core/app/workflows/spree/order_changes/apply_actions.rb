@@ -20,10 +20,11 @@ module Spree
         # A set confirmed in a later request arrives with its actions
         # unloaded; one query per association rather than one per action.
         ActiveRecord::Associations::Preloader.new(
-          records: order_change.actions.to_a, associations: [:line_item, :variant, :fulfillment, :delivery_method, :discount]
+          records: order_change.actions.to_a, associations: [:line_item, :variant, :fulfillment, :delivery_method, :discount, :fee]
         ).call
         step :apply_item_actions
         step :apply_discount_actions
+        step :apply_fee_actions
         step :apply_receive_actions
         step :apply_fulfillment_actions
         order.recalculate_totals! if order_change.moves_money?
@@ -120,6 +121,49 @@ module Spree
                                                    attributes: { label: action.label, amount: action.amount }.compact)
         when 'remove_discount'
           Spree.order_discount_destroy_service.call(order: order, discount: action.discount)
+        end
+      end
+
+      # After the item edits, like discounts, and through the same services as
+      # the fees endpoints. The balance an exchange leaves owed is not one of
+      # these: Spree::Exchanges::Fulfill writes that fee itself.
+      def apply_fee_actions
+        actions = actions_of(*Spree::OrderChangeAction::FEE_KINDS)
+        return if actions.empty?
+
+        # A line or parcel removed by this change, or since it was requested,
+        # takes its fees with it.
+        failure(order_change, :order_change_fee_gone) if fee_records_gone?(actions)
+
+        actions.sort_by(&:position).each do |action|
+          result = apply_fee_action(action)
+          return result if result.failure?
+        end
+        nil
+      end
+
+      def fee_records_gone?(actions)
+        { line_item_id: order.line_items, fulfillment_id: order.fulfillments, fee_id: order.fees }.any? do |key, records|
+          (actions.filter_map(&key) - records.ids).any?
+        end
+      end
+
+      def apply_fee_action(action)
+        case action.kind
+        when 'add_fee'
+          result = Spree.order_fee_create_service.call(
+            order: order,
+            attributes: { label: action.label, amount: action.amount, kind: action.fee_kind,
+                          line_item: action.line_item, fulfillment: action.fulfillment }.compact
+          )
+          # So the set says which fee it created.
+          action.update!(fee: result.value) if result.success?
+          result
+        when 'update_fee'
+          Spree.order_fee_update_service.call(order: order, fee: action.fee,
+                                              attributes: { label: action.label, amount: action.amount, kind: action.fee_kind }.compact)
+        when 'remove_fee'
+          Spree.order_fee_destroy_service.call(order: order, fee: action.fee)
         end
       end
 

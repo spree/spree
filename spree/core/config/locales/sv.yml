@@ -1355,6 +1355,7 @@ sv:
     order_cannot_be_deleted: Slutförda ordrar och ordrar med genomförda betalningar kan inte tas bort
     order_change_actions_malformed: Varje åtgärd måste vara ett objekt med fältet kind.
     order_change_empty: Lägg till minst en ändring innan du skickar in den.
+    order_change_fee_gone: Avgiften, artikeln eller leveransen som den här ändringen gäller finns inte längre på ordern. Avbryt ändringen och gör om den.
     order_change_in_progress: En annan ändring av den här ordern pågår redan. Bekräfta eller avbryt den först.
     order_change_line_item_gone: En orderrad som den här ändringen redigerar finns inte längre på ordern. Avbryt ändringen och gör om den.
     order_change_not_open: Den här ändringen har redan bekräftats eller avbrutits.
@@ -1364,6 +1365,7 @@ sv:
     order_change_order_not_placed: Endast en lagd order kan ändras på det här sättet. Redigera ett orderutkast direkt.
     order_change_requires_post_sale_record: görs via returer, byten och reklamationer, som först kontrollerar vad som kommit tillbaka och vilket belopp som gäller
     order_change_update_discount_empty: Ge rabatten en ny etikett eller ett nytt belopp.
+    order_change_update_fee_empty: Ge avgiften en ny etikett, ett nytt belopp eller en ny typ.
     order_item_quantity_must_be_positive: Antalet måste vara minst 1 (artikel %{position})
     order_line_items_required: Lägg till minst en artikel i ordern
     order_payment_already_covered: Orderns övriga betalningar täcker redan det återstående beloppet, så den här betalningen debiterades inte.

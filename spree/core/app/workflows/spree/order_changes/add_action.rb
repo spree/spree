@@ -19,14 +19,16 @@ module Spree
       # @param fulfillment [Spree::Fulfillment, nil]
       # @param delivery_method [Spree::DeliveryMethod, nil]
       # @param discount [Spree::Discount, nil] the manual row to update or remove
-      # @param label [String, nil] a discount's name
+      # @param fee [Spree::Fee, nil] the row to update or remove
+      # @param fee_kind [String, nil] one of Spree::Fee::KINDS
+      # @param label [String, nil] a discount's or fee's name
       # @param value [Numeric, String, nil] what a new discount takes off: money for `flat`, a rate for `percent`
       # @param value_type [String, nil] 'flat' or 'percent'
-      # @param amount [Numeric, String, nil] a discount row's new amount, zero or less
+      # @param amount [Numeric, String, nil] a discount row's new amount, zero or less; a fee's, zero or more
       # @param metadata [Hash]
       def perform(order_change:, kind:, line_item: nil, variant: nil, quantity: nil, fulfillment: nil,
                   delivery_method: nil, discount: nil, label: nil, value: nil, value_type: nil, amount: nil,
-                  metadata: {})
+                  fee: nil, fee_kind: nil, metadata: {})
         super
 
         failure(order_change, :order_change_not_pending) unless order_change.pending?
@@ -49,21 +51,32 @@ module Spree
         @action = order_change.actions.build(
           kind: kind.to_s,
           line_item: line_item,
-          # A discount on a line is about the line, not its product.
-          variant: variant || (line_item&.variant unless Spree::OrderChangeAction::DISCOUNT_KINDS.include?(kind.to_s)),
+          # A discount or fee on a line is about the line, not its product.
+          variant: variant || (line_item&.variant unless money_row_kind?),
           quantity: quantity,
           fulfillment: fulfillment,
           delivery_method: delivery_method,
           discount: discount,
-          # A removed discount's row is destroyed, so the action keeps its name.
-          label: label || (discount&.label if kind.to_s == 'remove_discount'),
+          fee: fee,
+          # A removed row is destroyed, so the action keeps what it said. A
+          # fee's own values win: what the caller sent would be a false record.
+          label: removed_fee&.label || label || (discount&.label if kind.to_s == 'remove_discount'),
           value: value,
           value_type: value_type || ('flat' if kind.to_s == 'add_discount'),
-          amount: amount,
+          amount: removed_fee&.amount || amount,
+          fee_kind: removed_fee&.kind || fee_kind || ('surcharge' if kind.to_s == 'add_fee'),
           # Loaded once and then kept, so adding many actions counts none of them twice.
           position: order_change.actions.load.size,
           metadata: metadata.to_h
         )
+      end
+
+      def money_row_kind?
+        (Spree::OrderChangeAction::DISCOUNT_KINDS + Spree::OrderChangeAction::FEE_KINDS).include?(kind.to_s)
+      end
+
+      def removed_fee
+        fee if kind.to_s == 'remove_fee'
       end
 
       def save_action

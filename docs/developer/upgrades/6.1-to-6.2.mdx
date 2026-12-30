@@ -252,6 +252,16 @@ Spree::StoreCredit.
 
 An order whose goods had not all gone out at the upgrade has no earning yet. Its earning is written by 6.2 and takes back the credit given for it, so leave those orders out of what you settle by hand.
 
+### Fees on a placed order are order changes
+
+Adding, changing or removing a fee on a placed order through the Admin API (`/api/v3/admin/orders/{id}/fees`) now makes an [order change](/developer/core-concepts/orders), as a discount does, so the order's timeline shows it. The responses are the same. Three things differ for an integration that writes fees:
+
+- The request is refused with `422` while another change to the order is waiting to be confirmed, and on a canceled order.
+- It sends the `order_change.requested` and `order_change.confirmed` events. On a store that issues invoices automatically, a fee that moves an invoiced order's total credits the invoice and issues a new one.
+- Handlers on the `order_changes` hooks run for fees too, with the kinds `add_fee`, `update_fee` and `remove_fee`.
+
+Fees on draft orders are written as before. Fees added to placed orders before the upgrade are not on the timeline.
+
 ### Delivery prices are never below zero
 
 A delivery method's calculator no longer accepts an amount or a percentage below zero. The Admin and Seller APIs answer such a request with `422` and the `invalid_preferences` code, naming the setting. To take money off an order, use a promotion.

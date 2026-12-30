@@ -1,0 +1,39 @@
+import { expect, test } from '@playwright/test'
+import { createPlacedOrder, login } from './helpers'
+
+test.describe('order fees on the timeline', () => {
+  test('shows a fee added to and removed from a placed order', async ({ page }) => {
+    const creds = await login(page)
+    const order = await createPlacedOrder(page, creds.accessToken, { quantity: 1, ship: false })
+    const label = `Gift wrap ${Date.now()}`
+    await page.goto(`/${creds.store_id}/orders/${order.id}`)
+
+    await page.getByRole('button', { name: /^add fee$/i }).click({ timeout: 15_000 })
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel(/label/i).fill(label)
+    await dialog.getByLabel(/amount/i).fill('3.50')
+    await dialog.getByRole('button', { name: /^add fee$/i }).click()
+    await expect(dialog).toBeHidden({ timeout: 15_000 })
+
+    const changes = page.locator('[data-kind="order_change.confirmed"]')
+    await expect(changes).toHaveCount(1, { timeout: 15_000 })
+    await changes.first().getByRole('button', { name: 'Show details' }).click()
+    await expect(changes.getByText(`Added the fee “${label}” ($3.50)`)).toBeVisible()
+
+    await page
+      .getByRole('row')
+      .filter({ hasText: label })
+      .getByRole('button', { name: /actions/i })
+      .click()
+    await page.getByRole('menuitem', { name: /^delete$/i }).click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^delete$/i })
+      .click()
+
+    // Newest first. The fee's row is gone, so the change names it.
+    await expect(changes).toHaveCount(2, { timeout: 15_000 })
+    await changes.first().getByRole('button', { name: 'Show details' }).click()
+    await expect(changes.getByText(`Removed the fee “${label}” ($3.50)`)).toBeVisible()
+  })
+})

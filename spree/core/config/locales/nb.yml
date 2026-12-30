@@ -677,6 +677,8 @@ nb:
     or: eller
     order: Ordre
     order_canceled: Bestillingen kansellert
+    order_change_fee_gone: Gebyret, varen eller leveringen denne endringen gjelder, finnes ikke lenger på bestillingen. Avbryt endringen og gjør den på nytt.
+    order_change_update_fee_empty: Gi gebyret et nytt navn, beløp eller en ny type.
     order_routing:
       strategies:
         legacy: Eldre

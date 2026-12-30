@@ -3786,7 +3786,13 @@
             "update_discount": "تغيّر خصم إلى «{{label}}»، {{amount}}",
             "update_discount_label": "أُعيدت تسمية خصم إلى «{{label}}»",
             "update_discount_amount": "تغيّر خصم إلى {{amount}}",
-            "remove_discount": "أُزيل الخصم «{{label}}»"
+            "remove_discount": "أُزيل الخصم «{{label}}»",
+            "add_fee": "أُضيفت الرسوم «{{label}}» ({{amount}})",
+            "update_fee": "تغيّرت رسوم إلى «{{label}}»، {{amount}}",
+            "update_fee_label": "أُعيدت تسمية رسوم إلى «{{label}}»",
+            "update_fee_amount": "تغيّرت رسوم إلى {{amount}}",
+            "update_fee_kind": "تغيّر نوع رسوم إلى {{fee_kind}}",
+            "remove_fee": "أُزيلت الرسوم «{{label}}» ({{amount}})"
           }
         },
         "timeline": {

@@ -685,6 +685,8 @@ es:
     or: o
     order: Pedido
     order_canceled: Pedido Cancelado
+    order_change_fee_gone: El cargo, el artículo o el envío que indica este cambio ya no está en el pedido. Cancela el cambio y vuelve a hacerlo.
+    order_change_update_fee_empty: Asigna al cargo una etiqueta, un importe o un tipo nuevo.
     order_routing:
       strategies:
         legacy: Heredado

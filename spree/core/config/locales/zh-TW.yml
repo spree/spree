@@ -687,6 +687,8 @@ zh-TW:
     or: 或
     order: 訂單
     order_canceled: 訂單已取消
+    order_change_fee_gone: 此變更涉及的費用、商品或配送已不在訂單中。請取消此變更並重新建立。
+    order_change_update_fee_empty: 請為費用設定新的標籤、金額或類型。
     order_routing:
       strategies:
         legacy: 舊版

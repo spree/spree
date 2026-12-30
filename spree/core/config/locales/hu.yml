@@ -627,6 +627,8 @@ hu:
     options: Options
     or: or
     order: Order
+    order_change_fee_gone: A módosításban megadott díj, tétel vagy szállítmány már nem szerepel a rendelésben. Vonja vissza a módosítást, és hozza létre újra.
+    order_change_update_fee_empty: Adjon meg új nevet, összeget vagy típust a díjhoz.
     order_routing:
       strategies:
         legacy: Örökölt

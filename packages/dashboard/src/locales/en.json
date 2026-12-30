@@ -3762,7 +3762,13 @@
             "update_discount": "Changed a discount to “{{label}}”, {{amount}}",
             "update_discount_label": "Renamed a discount to “{{label}}”",
             "update_discount_amount": "Changed a discount to {{amount}}",
-            "remove_discount": "Removed the discount “{{label}}”"
+            "remove_discount": "Removed the discount “{{label}}”",
+            "add_fee": "Added the fee “{{label}}” ({{amount}})",
+            "update_fee": "Changed a fee to “{{label}}”, {{amount}}",
+            "update_fee_label": "Renamed a fee to “{{label}}”",
+            "update_fee_amount": "Changed a fee to {{amount}}",
+            "update_fee_kind": "Changed the kind of a fee to {{fee_kind}}",
+            "remove_fee": "Removed the fee “{{label}}” ({{amount}})"
           }
         },
         "timeline": {
