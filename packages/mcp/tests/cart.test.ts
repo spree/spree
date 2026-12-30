@@ -742,6 +742,8 @@ describe('what a checkout is missing', () => {
       '$.fulfillment.methods[0].destinations[0]',
     ],
     ['delivery_method_required', 'delivery_method_required', '$.fulfillment.methods[0].groups'],
+    ['not_orderable', 'item_unavailable', '$.line_items'],
+    ['quantity_rule_violated', 'quantity_rule_violated', '$.line_items'],
     ['order_minimum_not_met', 'order_minimum_not_met', '$.line_items'],
   ])('asks the agent for %s', async (missing, code, path) => {
     const { call } = setup({

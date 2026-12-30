@@ -7,6 +7,10 @@ module Spree
     # row whoever asked for it.
     attr_accessor :price_source
 
+    # True on a catalog price given because the store's pricing provider could
+    # not answer, so an empty amount does not mean the item is not sold.
+    attr_accessor :provider_unavailable
+
     has_prefix_id :price
 
     include Spree::StorePreferences

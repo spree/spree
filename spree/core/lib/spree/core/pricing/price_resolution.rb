@@ -146,7 +146,7 @@ module Spree
           policy: policy || Spree::ProviderFailurePolicy::DEFAULT_PRICING_POLICY
         )
 
-        return internal_price unless policy == 'strict'
+        return internal_price&.tap { |price| price.provider_unavailable = true } unless policy == 'strict'
         return nil if context.order.blank?
 
         raise ProviderUnavailable.new(error.message, provider_key: provider.class.key)

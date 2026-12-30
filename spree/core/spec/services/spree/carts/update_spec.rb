@@ -104,6 +104,296 @@ module Spree
         end
       end
 
+      describe 'updating the purchase company' do
+        let(:first_company) { create_company_priced_at(7) }
+        let(:second_company) { create_company_priced_at(13) }
+        let(:variants) { spree_variants(:elsewhere, :other_elsewhere) }
+
+        before do
+          variants.each { |variant| variant.set_price('USD', 10) }
+          [first_company, second_company]
+          cart.line_items.create!(variant: spree_variants(:other_elsewhere), quantity: 1, price: 10)
+          cart.recalculate_totals!
+        end
+
+        def create_company_priced_at(amount)
+          company = Spree::Company.create!(name: "Company at #{amount}", store: store)
+          Spree::CompanyMembership.create!(company: company, customer: user)
+          price_list = create_price_list_for(company)
+          variants.each { |variant| Spree::Price.create!(variant: variant, price_list: price_list, currency: 'USD', amount: amount) }
+          company
+        end
+
+        def create_price_list_for(company)
+          catalog = Spree::Catalog.create!(store: store, name: company.name, active: true)
+          Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
+          Spree::PriceList.create!(store: store, catalog: catalog, name: company.name, status: 'active')
+        end
+
+        def switch_to(company, **params)
+          described_class.call(cart: cart, params: { company_id: company&.prefixed_id, **params })
+        end
+
+        def line_prices
+          cart.reload.line_items.map(&:price)
+        end
+
+        it 'reprices every line when choosing, switching and clearing the company' do
+          [[first_company, 7], [second_company, 13], [nil, 10]].each do |company, amount|
+            expect(switch_to(company)).to be_success
+            expect(cart.reload.company).to eq(company)
+            expect(line_prices).to eq([amount, amount])
+            expect(cart.item_total).to eq(amount * 2)
+          end
+        end
+
+        it 'reprices every line when the same request changes one item' do
+          result = switch_to(first_company, items: [{ variant_id: variants.first.prefixed_id, quantity: 2 }])
+
+          expect(result).to be_success
+          expect(line_prices).to eq([7, 7])
+          expect(cart.line_items.map(&:quantity)).to contain_exactly(2, 1)
+          expect(cart.total).to eq(21)
+        end
+
+        it 'does not rebuild delivery proposals for the unchanged company' do
+          switch_to(first_company)
+
+          expect(cart).not_to receive(:rebuild_fulfillments!)
+
+          expect(switch_to(first_company)).to be_success
+        end
+
+        it 'gives the volume price of the new company for the quantity in the cart' do
+          bulk_list = first_company.catalogs.first.price_list
+          Spree::PriceRules::VolumeRule.create!(price_list: bulk_list, preferred_min_quantity: 5)
+          cart.line_items.first.update!(quantity: 5)
+
+          expect(switch_to(first_company)).to be_success
+          expect(line_prices).to eq([7, 10])
+        end
+
+        it 'recomputes discounts and tax on the new prices' do
+          promotion = Spree::Promotion.create!(store: store, name: 'Tenth off', kind: 'automatic', starts_at: 1.hour.ago)
+          Spree::Promotion::Actions::CreateItemAdjustments.create!(
+            promotion: promotion, calculator: Spree::Calculator::PercentOnLineItem.new(preferred_percent: 10)
+          )
+          tax_category = Spree::TaxCategory.create!(name: 'Goods', store: store)
+          Spree::TaxRate.create!(name: 'US', store: store, amount: 0.1, tax_category: tax_category, country_code: cart.tax_country.iso)
+          variants.each { |variant| variant.product.update!(tax_category: tax_category) }
+          cart.reload.line_items.each(&:save!)
+          Spree::PromotionHandler::Cart.new(cart).activate
+          cart.recalculate_totals!
+          expect(cart).to have_attributes(discount_total: -2, additional_tax_total: 1.8, total: 19.8)
+
+          expect(switch_to(second_company)).to be_success
+
+          expect(cart.reload).to have_attributes(discount_total: -2.6, additional_tax_total: 2.34, total: 25.74)
+        end
+
+        it 'applies an automatic promotion the new prices qualify for' do
+          promotion = Spree::Promotion.create!(store: store, name: 'Over 25', kind: 'automatic', starts_at: 1.hour.ago)
+          Spree::Promotion::Rules::ItemTotal.create!(
+            promotion: promotion, preferred_operator_min: 'gte', preferred_operator_max: 'lte',
+            preferred_amount_min: 25, preferred_amount_max: 100
+          )
+          Spree::Promotion::Actions::CreateItemAdjustments.create!(
+            promotion: promotion, calculator: Spree::Calculator::FlatRate.new(preferred_amount: 1)
+          )
+
+          expect(switch_to(second_company)).to be_success
+          expect(cart.reload.discount_total).to eq(-2)
+
+          expect(switch_to(first_company)).to be_success
+          expect(cart.reload.discount_total).to eq(0)
+        end
+
+        it 'judges a discount code sent with the company on the new prices' do
+          promotion = Spree::Promotion.create!(store: store, name: 'Over 25', code: 'over25', starts_at: 1.hour.ago)
+          Spree::Promotion::Rules::ItemTotal.create!(
+            promotion: promotion, preferred_operator_min: 'gte', preferred_operator_max: 'lte',
+            preferred_amount_min: 25, preferred_amount_max: 100
+          )
+          Spree::Promotion::Actions::CreateItemAdjustments.create!(
+            promotion: promotion, calculator: Spree::Calculator::FlatRate.new(preferred_amount: 1)
+          )
+
+          expect(switch_to(second_company, discount_codes: ['over25'])).to be_success
+
+          expect(cart.warnings).to be_empty
+          expect(cart.reload.discount_total).to eq(-2)
+        end
+
+        it 'keeps the company, prices and totals when the cart cannot be recalculated' do
+          allow_any_instance_of(Spree::PromotionHandler::Cart).to receive(:activate).and_raise(StandardError, 'refused')
+
+          expect { expect(switch_to(first_company)).to be_failure }.
+            not_to change { [cart.reload.company_id, line_prices, cart.total] }
+        end
+
+        # Sold only under the previous company's agreement.
+        it 'removes a line the new buyer has no price for, with a warning' do
+          switch_to(first_company)
+          line_item = cart.line_items.find_by(variant: variants.first)
+          line_item.variant.prices.base_prices.delete_all
+
+          expect(switch_to(nil)).to be_success
+
+          expect(cart.warnings).to match([a_hash_including(code: 'line_item_removed', line_item_id: line_item.prefixed_id)])
+          expect(line_prices).to eq([10])
+          expect(cart.total).to eq(10)
+        end
+
+        # The tax estimate still writes each line it taxes.
+        it 'reads no more for a cart with more lines' do
+          switch_to(first_company)
+          with_two_lines = reads_when_switching_to(second_company)
+          %i[shirt mug hoodie].each { |name| cart.line_items.create!(variant: spree_products(name).default_variant, quantity: 1, price: 10) }
+          switch_to(first_company)
+
+          expect(reads_when_switching_to(second_company)).to be_within(2).of(with_two_lines)
+        end
+
+        def reads_when_switching_to(company)
+          reads = 0
+          count = ->(*, payload) { reads += 1 if payload[:sql].start_with?('SELECT') && !payload[:cached] && payload[:name] != 'SCHEMA' }
+          ActiveSupport::Notifications.subscribed(count, 'sql.active_record') { switch_to(company) }
+          reads
+        end
+
+        context 'with a delivery chosen' do
+          let(:cart) { create_cart(email: user.email, ship_address: create_address(address1: '6 Lovely Street', owner: user)) }
+          let(:express) do
+            create_delivery_method(name: 'Express', store: store).tap { |method| method.calculator.update!(preferred_amount: 15) }
+          end
+
+          before do
+            express
+            cart.recalculate_for_address_change!
+            cart.fulfillments.each do |fulfillment|
+              fulfillment.selected_delivery_rate_id = fulfillment.delivery_rates.find_by!(delivery_method: express).id
+            end
+            cart.reload
+          end
+
+          def chosen_methods
+            cart.reload.fulfillments.map { |fulfillment| fulfillment.selected_delivery_rate.delivery_method }
+          end
+
+          it 'keeps the choice while it is still offered' do
+            expect(switch_to(first_company)).to be_success
+
+            expect(chosen_methods).to eq([express])
+            expect(cart.delivery_total).to eq(15)
+            expect(cart.total).to eq(14 + 15)
+          end
+
+          it 'keeps the pickup point' do
+            point = { 'external_id' => 'locker-1', 'name' => 'Locker 1' }
+            cart.fulfillments.first.update_columns(pickup_point_data: point)
+
+            expect(switch_to(first_company)).to be_success
+            expect(cart.reload.fulfillments.first.pickup_point_data).to eq(point)
+          end
+
+          it 'drops the pickup point when the same request chooses another method and changes an item' do
+            fulfillment = cart.fulfillments.first
+            fulfillment.update_columns(pickup_point_data: { 'external_id' => 'locker-1' })
+            other_rate = fulfillment.delivery_rates.where.not(delivery_method: express).first
+
+            result = described_class.call(cart: cart, params: {
+              fulfillments: [{ id: fulfillment.prefixed_id, selected_delivery_rate_id: other_rate.prefixed_id }],
+              items: [{ variant_id: variants.first.prefixed_id, quantity: 2 }]
+            })
+
+            expect(result).to be_success
+            expect(chosen_methods).to eq([other_rate.delivery_method])
+            expect(cart.fulfillments.first.pickup_point_data).to be_nil
+          end
+
+          it 'stops offering a method the company cannot use' do
+            Spree::DeliveryMethodRules::CompanyRule.create!(delivery_method: express, preferred_company_orders_only: false)
+
+            expect(switch_to(first_company)).to be_success
+            expect(chosen_methods).to eq([store_delivery_method])
+            expect(cart.delivery_total).to eq(10)
+          end
+
+          it 'drops the choice when the same request ships the cart elsewhere' do
+            elsewhere = create_address(address1: '9 Other Street', owner: user)
+
+            expect(switch_to(first_company, shipping_address_id: elsewhere.prefixed_id)).to be_success
+            expect(chosen_methods).to eq([store_delivery_method])
+          end
+
+          it 'takes off store credit sized for the old total, as a change of items does' do
+            Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit', store: store)
+            create_store_credit(customer: user, amount: 150, store: store)
+            cart.add_store_credit_payments
+
+            expect(switch_to(first_company)).to be_success
+            expect(cart.reload.payments).to be_empty
+          end
+
+          # The first origin's shelf is promised to another checkout, so the
+          # cart's own hold at the second is the one to keep.
+          it 'keeps its own holds and leaves those of other checkouts alone' do
+            stub_store_preferences(store, stock_reservations_enabled: true)
+            second_origin = create_stock_location(name: 'Location 2', store: store, backorderable_default: false)
+            other_cart = Spree::Cart.create!(store: store, currency: 'USD')
+            cart.line_items.each do |line_item|
+              first_level, second_level = [store_stock_location, second_origin].map do |location|
+                location.stock_level_or_create(line_item.variant).tap do |level|
+                  level.update!(backorderable: false)
+                  level.set_count_on_hand(1)
+                end
+              end
+              other_line = other_cart.line_items.create!(variant: line_item.variant, quantity: 1, price: 10)
+              { other_line => first_level, line_item => second_level }.each do |line, level|
+                Spree::StockReservation.create!(cart: line.cart, line_item: line, stock_level: level, quantity: 1, expires_at: 5.minutes.from_now)
+              end
+            end
+            holds = Spree::StockReservation.order(:id).pluck(:id, :stock_level_id, :quantity)
+
+            expect(switch_to(first_company)).to be_success
+
+            expect(Spree::StockReservation.order(:id).pluck(:id, :stock_level_id, :quantity)).to eq(holds)
+            expect(cart.reload.fulfillments.map(&:stock_location)).to eq([second_origin])
+            expect(line_prices).to eq([7, 7])
+          end
+        end
+
+        context 'when the pricing provider is down' do
+          let(:provider) do
+            Class.new(Spree::PricingProvider::Base) do
+              def self.key = 'company_contract'
+              def price_for(_context) = raise(Timeout::Error)
+            end
+          end
+
+          before { Spree.pricing_providers << provider }
+          after { Spree.pricing_providers.delete(provider) }
+
+          it 'rolls the company change back when prices cannot be confirmed' do
+            stub_store_preferences(store, pricing_provider: 'company_contract')
+
+            expect(switch_to(first_company)).to be_failure
+            expect(cart.company_id).to be_nil
+            expect(cart.reload.company_id).to be_nil
+            expect(line_prices).to eq([10, 10])
+          end
+
+          it 'refuses the change rather than remove a line only the provider can price' do
+            stub_store_preferences(store, pricing_provider: 'company_contract', pricing_provider_failure_policy: 'fallback')
+            Spree::Price.where(variant: variants.first).delete_all
+
+            expect(switch_to(first_company)).to be_failure
+            expect(cart.reload.company_id).to be_nil
+            expect(line_prices).to eq([10, 10])
+          end
+        end
+      end
+
       describe 'updating customer_note' do
         let(:params) { { customer_note: 'Leave at the door' } }
 

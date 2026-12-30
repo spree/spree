@@ -34,7 +34,14 @@ module Spree
       # @param purchase [Spree::Cart, Spree::Order]
       # @return [Spree::Catalogs::ResolveQuantityRules]
       def self.for_purchase(purchase)
-        new(catalogs_for(purchase))
+        store = purchase.store
+        return new(catalogs_for(purchase)) if store.nil? || store != Spree::Current.store
+
+        customer = purchase.try(:customer)
+        Spree::Current.quantity_rules_resolver_for(
+          company: purchase.try(:resolved_company) || Spree::Current.standing_company_for(customer),
+          user: customer, channel: purchase.try(:channel)
+        )
       end
 
       # @param variant [Spree::Variant]
@@ -58,6 +65,24 @@ module Spree
           minimum_order_quantity: minimum || variant.minimum_order_quantity,
           order_multiple: multiple || variant.order_multiple
         )
+      end
+
+      # Reads the terms of many variants at once, so checking a whole cart, or
+      # a list of them, does not cost a query per line. Variants already read
+      # are not read again.
+      #
+      # @param variant_ids [Array<Integer>]
+      # @return [void]
+      def preload(variant_ids)
+        return if catalogs.empty?
+
+        @overrides ||= {}
+        keys = catalogs.map(&:id).product(variant_ids.compact.uniq).reject { |key| @overrides.key?(key) }
+        return if keys.empty?
+
+        rules = Spree::CatalogQuantityRule.where(catalog_id: keys.map(&:first).uniq, variant_id: keys.map(&:last).uniq).
+                index_by { |rule| [rule.catalog_id, rule.variant_id] }
+        @overrides.merge!(keys.index_with { |key| rules[key] })
       end
 
       # The order minimum in effect for a currency: the first catalog with a
