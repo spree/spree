@@ -45,6 +45,8 @@ module Spree
         # with no fields, which is worse than saying the read failed.
         return { error: "Could not read this #{entry.key.singularize}." } if attributes.blank?
 
+        not_expanded += absent_expansions(attributes, requested)
+
         {
           resource: entry.key,
           # The full record for the model to answer from, plus the same
@@ -98,6 +100,28 @@ module Spree
         { not_expanded: "#{entry.key} cannot expand #{not_expanded.to_sentence}. The record below leaves " \
                         'those out; read a related record with its own get_resource call.',
           expandable: entry.expandable_associations }
+      end
+
+      # A serializer can declare an association it writes only for some
+      # records, such as a promotion rule's products, so a name that passed
+      # the check can still come back missing. Said, not left silent.
+      def absent_expansions(attributes, requested)
+        requested.reject { |name| expanded_in?(attributes, name.split('.')) }.
+          map { |name| "#{name} (not on this record)" }
+      end
+
+      # Whether the record holds the dotted path. An empty list or a nil
+      # along the way has nothing to expand into, so it counts as present.
+      def expanded_in?(value, segments)
+        return true if segments.empty?
+
+        case value
+        when Array then value.empty? || value.any? { |element| expanded_in?(element, segments) }
+        when Hash
+          key = [segments.first, segments.first.to_sym].find { |candidate| value.key?(candidate) }
+          !key.nil? && expanded_in?(value[key], segments.drop(1))
+        else true
+        end
       end
 
       # Agents send the list in more shapes than the schema asks for: one

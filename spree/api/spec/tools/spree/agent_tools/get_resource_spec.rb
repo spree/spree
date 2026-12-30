@@ -93,6 +93,18 @@ RSpec.describe Spree::AgentTools::GetResource do
     expect(result[:record]).to include('market', 'items')
   end
 
+  # The rule serializer declares products but writes them only for a rule
+  # that has them, so the name passes the check and still comes back absent.
+  it 'names an association the record leaves out for itself' do
+    promotion = Spree::Promotion.create!(name: 'First order', store: store, kind: :automatic)
+    rule = Spree::Promotion::Rules::FirstOrder.create!(promotion: promotion)
+
+    result = tool.call(resource: 'promotion_rules', id: rule.prefixed_id, parent_id: promotion.prefixed_id, expand: ['products'])
+
+    expect(result[:error]).to be_nil
+    expect(result[:not_expanded]).to include('products (not on this record)')
+  end
+
   it "fetches an order's change with the order's number as parent" do
     change = Spree::OrderChange.create!(order: order, status: 'requested', requested_at: Time.current)
     line_item = order.line_items.first
