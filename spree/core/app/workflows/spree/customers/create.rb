@@ -3,6 +3,10 @@ module Spree
     # Creates a customer account — the single storefront registration flow
     # (docs/plans/6.0-service-workflows.md decision 13).
     #
+    # Store self-registration may register the customer's company with the
+    # account (`company:`), in one transaction: a refused company leaves no
+    # account behind.
+    #
     # Two callers today: store self-registration and the checkout "create an
     # account" box, which passes `order:` — the customer is built from the
     # order without a password (the account is claimed via password reset,
@@ -51,11 +55,15 @@ module Spree
       #   row — absent means "not asked", which is not agreement
       # @param created_by [Object, nil] the staff actor; nil for storefront
       #   self-registration
+      # @param company [Hash, nil] a company to register with the account, as
+      #   {Spree::Companies::Register} arguments without the store and customer
+      # @return [Spree::ServiceModule::Result] value is the customer, or
+      #   +:company+ when it was the company that was refused
       def perform(store:, email: nil, password: nil, password_confirmation: nil,
                   first_name: nil, last_name: nil, phone: nil,
                   accepts_email_marketing: nil, metadata: nil, custom_fields: nil,
                   order: nil, password_required: nil, created_by: nil,
-                  terms_of_service: nil, ip_address: nil, user_agent: nil)
+                  terms_of_service: nil, ip_address: nil, user_agent: nil, company: nil)
         super
 
         step :adopt_existing_customer
@@ -70,6 +78,7 @@ module Spree
           step :create_customer
           step :link_order
           step :record_consent
+          step :register_company if company
         end
 
         step :link_newsletter_subscriber
@@ -204,6 +213,11 @@ module Spree
       # then there is nothing to snapshot rather than something to guess at.
       def consent_policies
         store.policies.with_matching_name(I18n.t('spree.terms_of_service')).to_a
+      end
+
+      def register_company
+        result = Spree.company_register_workflow.call(**company, store: store, customer: customer)
+        failure(:company, result.error.value) if result.failure?
       end
 
       def link_order

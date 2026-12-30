@@ -83,6 +83,8 @@ curl -X POST 'https://api.mystore.com/api/v3/store/customers' \
 
 </CodeGroup>
 
+To register the customer's company with the account, add [`company`](/developer/core-concepts/companies#registering-a-company).
+
 <Note>
 The Store API flow above is **customer self-registration** — the customer sets a password and gets a JWT back. To [create a customer record from the back office](/developer/sdk/admin/resources) (importers, CRM sync, phone orders), use the [Admin SDK](/developer/sdk/admin/quickstart) instead. No password is set, so it's a managed record rather than a sign-up:
 

@@ -10618,6 +10618,15 @@ paths:
         When the store turned `require_customer_email_confirmation` on, nobody is signed in:
         `token` and `refresh_token` are `null`, and Spree emails the customer a link to confirm
         their address. Until they use it, signing in is refused with `email_confirmation_required`.
+
+        Send `company` to register the customer's company with the account. Both are created or
+        neither is, also when nobody is signed in yet. The customer becomes the company's first
+        member, with the Admin role, and the response carries the company. What is wrong with it is
+        reported under `company.`, such as `company.name`. As with `POST /store/companies`, the company
+        has no prices or orders until the customer has confirmed their email address and staff have
+        approved it, unless the store turned `auto_approve_companies` on. Refused with
+        `company_registration_disabled` unless the store turned on its `company_registration`
+        setting, which `GET /store` returns.
       x-codeSamples:
       - lang: javascript
         label: Spree SDK
@@ -10644,6 +10653,12 @@ paths:
               { key: 'profile.birthday', value: '1990-05-14' },
               { key: 'profile.preferred_contact', value: 'email' },
             ],
+            // Leave out unless the customer also registers a company, where the store's
+            // `company_registration` is on.
+            company: {
+              name: 'Nowak Tools sp. z o.o.',
+              registration: { vat_number: 'PL1234567890' },
+            },
           })
       x-spree-sdk-call: client.customers.create
       parameters:
@@ -10684,8 +10699,37 @@ paths:
                     verified_at: '2026-01-15T12:00:00Z'
                     customer_id:
                   customer_groups: []
+                company:
+                  id: comp_UkLWZg9DAJ
+                  name: Nowak Tools sp. z o.o.
+                  kind: company
+                  status: pending
+                  po_number_required: false
+                  parent_id:
+                  ancestors: []
+                  permissions:
+                  - read_company_profile
+                  - write_company_profile
+                  - read_company_addresses
+                  - write_company_addresses
+                  - read_company_carts
+                  - write_company_carts
+                  - read_company_orders
+                  - read_company_members
+                  - write_company_members
+                  awaiting_email_confirmation: true
               schema:
                 "$ref": "#/components/schemas/CustomerRegistration"
+        '403':
+          description: the store does not take company registrations
+          content:
+            application/json:
+              example:
+                error:
+                  code: company_registration_disabled
+                  message: This store does not accept company registrations
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
         '422':
           description: email already taken or malformed
           content:
@@ -30790,6 +30834,10 @@ components:
           description: Refresh token for obtaining new access tokens
         user:
           "$ref": "#/components/schemas/Customer"
+        company:
+          allOf:
+          - "$ref": "#/components/schemas/Company"
+          description: The company registered with the account
       required:
       - token
       - refresh_token
@@ -31804,6 +31852,27 @@ components:
           type: boolean
           description: True makes this the node's default shipping address, false
             gives that up, and leaving it out changes nothing.
+    CompanyRegistrationParams:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Nowak Tools sp. z o.o.
+        registration:
+          type: object
+          additionalProperties: true
+          description: Free-form answers from the merchant's registration form, stored
+            on the company.
+        custom_fields:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomFieldEntryParams"
+          description: Values for the company fields shoppers fill in, listed by `GET
+            /store/custom_field_definitions?q[resource_type_eq]=company`. Each is
+            checked against its field's rules; an unknown key is refused, and a required
+            field cannot be left out.
+      required:
+      - name
     CompletePaymentSessionParams:
       type: object
       properties:
@@ -32328,6 +32397,13 @@ components:
           type: boolean
           description: Whether the customer ticked the storefront's terms of service
             box. Recorded as their consent.
+        company:
+          allOf:
+          - "$ref": "#/components/schemas/CompanyRegistrationParams"
+          description: A company to register with the account, with the customer as
+            its Admin. Both are created, or neither. Refused unless the store turned
+            `company_registration` on.
+          nullable: true
       required:
       - email
       - password
