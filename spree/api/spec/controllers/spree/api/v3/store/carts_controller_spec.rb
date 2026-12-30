@@ -956,6 +956,22 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         expect(json_response['item_total']).to eq('7.00')
       end
 
+      it 'says at once which items the company cannot buy as they stand, until the buyer switches back' do
+        # A buyer with one company always buys for it.
+        Spree::CompanyMembership.create!(company: Spree::Company.create!(name: 'Globex', store: store), customer: user)
+        item = order.line_items.first
+        catalog = company.reload.catalogs.first
+        catalog.update!(minimum_order_quantity: 10)
+        Spree::CatalogProduct.create!(catalog: catalog, product: spree_products(:belt))
+        requirements = -> { json_response['requirements'].select { |entry| entry['line_item_id'] == item.prefixed_id }.pluck('code') }
+
+        choose_company
+        expect(requirements.call).to contain_exactly('not_orderable', 'quantity_rule_violated')
+
+        patch :update, params: { id: order.prefixed_id, company_id: nil }, as: :json
+        expect(requirements.call).to be_empty
+      end
+
       # The request holds the cart's lock in a transaction of its own, so
       # these prove the refused change does not commit with it.
       it 'keeps the company and prices when tax cannot be calculated' do

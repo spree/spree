@@ -41,6 +41,10 @@ test('reprices every cart line when the buyer chooses, switches or clears a comp
         Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
         company
       end
+      # The second company buys only the first item, and at least five of it.
+      second_catalog = companies.last.catalogs.first
+      second_catalog.update!(minimum_order_quantity: 5)
+      Spree::CatalogProduct.create!(catalog: second_catalog, product: variants.first.product)
       cart = Spree::Cart.create!(store: store, currency: 'USD', customer: customer)
       key = Spree::ApiKey.create!(store: store, name: 'Storefront', key_type: 'publishable', server_side: false)
       puts({cart: cart.prefixed_id, key: key.plaintext_token, variants: variants.map(&:prefixed_id),
@@ -52,6 +56,11 @@ test('reprices every cart line when the buyer chooses, switches or clears a comp
   const rails = `http://localhost:${process.env.E2E_RAILS_PORT || '3010'}`
   const cartUrl = `${rails}/api/v3/store/carts/${fixture.cart}`
   const headers = { 'X-Spree-API-Key': fixture.key, Authorization: `Bearer ${fixture.jwt}` }
+  const blocked = (cart: { requirements: { code: string }[] }) =>
+    cart.requirements
+      .map(({ code }) => code)
+      .filter((code) => ['not_orderable', 'quantity_rule_violated'].includes(code))
+      .sort()
   const prices = (cart: { items: { price: string }[] }) => cart.items.map((item) => item.price)
 
   const filled = await request.patch(cartUrl, {
@@ -61,10 +70,15 @@ test('reprices every cart line when the buyer chooses, switches or clears a comp
   expect(filled.status()).toBe(200)
   expect(prices(await filled.json())).toEqual(['10.00', '10.00'])
 
-  for (const [company_id, price, total] of [
-    [fixture.companies[0], '7.00', '14.00'],
-    [fixture.companies[1], '13.00', '26.00'],
-    [null, '10.00', '20.00'],
+  for (const [company_id, price, total, problems] of [
+    [fixture.companies[0], '7.00', '14.00', []],
+    [
+      fixture.companies[1],
+      '13.00',
+      '26.00',
+      ['not_orderable', 'quantity_rule_violated', 'quantity_rule_violated'],
+    ],
+    [null, '10.00', '20.00', []],
   ] as const) {
     const updated = await request.patch(cartUrl, { headers, data: { company_id } })
     expect(updated.status()).toBe(200)
@@ -73,6 +87,7 @@ test('reprices every cart line when the buyer chooses, switches or clears a comp
       expect(cart.company_id).toBe(company_id)
       expect(prices(cart)).toEqual([price, price])
       expect(cart.item_total).toBe(total)
+      expect(blocked(cart)).toEqual(problems)
     }
   }
 })

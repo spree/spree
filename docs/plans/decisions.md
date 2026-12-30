@@ -8194,3 +8194,13 @@ Rejected: keeping roles Enterprise-only (the open-source portal could not restra
 **Consequences:** Existing columns stay without constraints: adding them needs rows that point at nothing cleaned up first. A cascade in the database runs no callbacks and sends no events, so a model that needs either keeps `dependent: :destroy`. The schema check compares the constraints of the covered tables with the TypeScript models.
 
 **Plans:** `6.2-typescript-models.md` ("Keeping the models in step with Rails"). Earlier plans that say a reference has no foreign key keep that decision.
+
+## 2026-12-30 — An open cart reports items its buyer cannot order
+
+**Context:** A cart switched to another company can hold items outside that company's catalogs, or in quantities its terms refuse. The 2026-10-01 decision reported both only at completion, to keep reading a cart cheap, so the cart looked fine until the buyer tried to place the order.
+
+**Decision:** `not_orderable` and `quantity_rule_violated` are advisory requirements, reported on every cart read with their `line_item_id`, as `not_available_in_market` is. The item stays in the cart, because switching back makes it orderable again and a quantity can be corrected. Only an item with no price for the new buyer is removed, with a `line_item_removed` warning, because no correct total can be shown for it.
+
+**Consequences:** A cart read costs one query for the catalogs and one for the quantity terms, whatever the number of items. This replaces the completion-only part of "A buyer can buy only what their catalogs show them" (2026-10-01).
+
+**Plans amended:** `6.0-b2b-companies-and-catalogs.md`, `6.0-b2b-quantity-rules.md`.

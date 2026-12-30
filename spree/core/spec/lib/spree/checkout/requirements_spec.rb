@@ -556,12 +556,43 @@ RSpec.describe Spree::Checkout::Requirements do
 
     # A guest cart claimed after sign-in carries lines no add ever checked
     # against this buyer's catalogs.
-    it "refuses a line outside the buyer's catalogs at completion" do
-      Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, order: nil, variant: hidden.default_variant)
+    it "names a line outside the buyer's catalogs before completion, and once at it" do
+      line_item = Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, order: nil, variant: hidden.default_variant)
 
-      expect(described_class.new(cart.reload).call(completion: true)).to include(
-        a_hash_including(step: 'cart', field: 'line_items', code: 'not_orderable', message: include('Gravel Bike'))
+      expect(described_class.new(cart.reload).call).to include(
+        a_hash_including(step: 'cart', field: 'line_items', code: 'not_orderable', message: include('Gravel Bike'),
+                         line_item_id: line_item.prefixed_id)
       )
+      expect(described_class.new(cart).call(completion: true).pluck(:code).count('not_orderable')).to eq(1)
+    end
+
+    it 'checks every line against the catalogs and quantity rules at the cost of one' do
+      catalog.update!(minimum_order_quantity: 5)
+      query_count = lambda do
+        count = 0
+        counter = ->(*, payload) { count += 1 unless payload[:name].to_s.match?(/SCHEMA|TRANSACTION/) || payload[:cached] }
+        # Lines come with their products, as when a cart is rendered.
+        fresh = Spree::Cart.includes(line_items: { variant: :product }).find(cart.id)
+        # Each run resolves the catalogs itself, as a new request does.
+        Spree::Current.reset_catalog_memos
+        Spree::Current.set(store: store) do
+          ActiveRecord::Base.uncached do
+            ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { described_class.new(fresh).call }
+          end
+        end
+        count
+      end
+      Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, order: nil, variant: spree_products(:belt).default_variant)
+      query_count.call
+      with_one = query_count.call
+      %i[shirt lamp].each do |name|
+        product = spree_products(name)
+        Spree::CatalogProduct.create!(catalog: catalog, product: product)
+        Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, order: nil, variant: product.default_variant)
+      end
+
+      expect(query_count.call).to eq(with_one)
+      expect(described_class.new(cart.reload).call.pluck(:code).count('quantity_rule_violated')).to eq(3)
     end
 
     it 'accepts a line inside them' do

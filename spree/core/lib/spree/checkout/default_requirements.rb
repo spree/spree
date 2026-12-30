@@ -49,6 +49,8 @@ module Spree
           r << req('delivery', 'delivery_method', I18n.t('spree.checkout_requirements.delivery_method_required')) if delivery_step_required? && !delivery_method_selected?
           r.concat(undeliverable_errors)
           r.concat(market_exclusion_errors)
+          r.concat(assortment_errors)
+          r.concat(quantity_rule_errors)
           r << req('payment', 'payment', I18n.t('spree.checkout_requirements.payment_required')) if payment_required? && !payment_satisfied?
           r << gift_card_paid_with_balance_requirement if gift_card_paid_with_balance?
           r << req('address', 'po_number', I18n.t('spree.checkout_requirements.po_number_required')) if po_number_missing?
@@ -60,7 +62,7 @@ module Spree
       end
 
       def completion_requirements
-        errors = stock_errors + quantity_rule_errors + assortment_errors + payment_rule_errors
+        errors = stock_errors + payment_rule_errors
         errors << req('address', 'email', I18n.t('spree.guest_checkout_not_allowed'), code: 'guest_checkout_not_allowed') if @cart.guest_checkout_disallowed?
         errors << company_requirement
         errors.compact
@@ -75,31 +77,31 @@ module Spree
         req('address', 'company', I18n.t("spree.checkout_requirements.#{code}"), code: code) if code
       end
 
-      # Re-checked at completion because an agreement can change between the
-      # add and the checkout — a company moved to a different tier, a term
-      # edited. Naming the nearest valid quantities rather than rounding: a
+      # An agreement can change between the add and the checkout — the cart
+      # moved to another company, a term edited. Advisory, so the buyer reads
+      # it while they can still change the quantity. Naming the nearest valid quantities rather than rounding: a
       # silent adjustment on a wholesale order is a five-figure surprise.
       def quantity_rule_errors
-        @cart.quantity_rule_violations.map do |_line_item, message|
-          req('cart', 'line_items', message, code: 'quantity_rule_violated')
+        @cart.quantity_rule_violations.map do |line_item, message|
+          req('cart', 'line_items', message, code: 'quantity_rule_violated').merge(line_item_id: line_item.prefixed_id)
         end
       end
 
-      # Re-checked at completion because a line can outlive the add that
-      # admitted it: a guest cart claimed after sign-in, a cart moved to
-      # another company, an assortment edited since. An order arriving here is
-      # staff's draft, which may sell outside the buyer's catalogs. A
-      # discontinued line already has its own requirement.
+      # A line can outlive the add that admitted it: a guest cart claimed after
+      # sign-in, a cart moved to another company, an assortment edited since.
+      # Advisory and kept in the cart, as switching back makes it orderable
+      # again. An order arriving here is staff's draft, which may sell outside
+      # the buyer's catalogs. A discontinued line has its own requirement; only
+      # lines outside the catalogs pay for that check.
       def assortment_errors
-        return [] unless @cart.is_a?(Spree::Cart)
+        return [] unless @cart.is_a?(Spree::Cart) && @cart.line_items.any?
 
-        line_items = completion_line_items.reject do |line_item|
-          discontinued?(line_item) || market_excluded_line_items.include?(line_item)
-        end
-        orderable_ids = @cart.orderable_variants.where(id: line_items.map(&:variant_id)).pluck(:id).to_set
+        orderable_ids = @cart.orderable_variants.where(id: @cart.line_items.map(&:variant_id)).pluck(:id).to_set
+        hidden = @cart.line_items.reject { |line_item| orderable_ids.include?(line_item.variant_id) } - market_excluded_line_items
 
-        line_items.reject { |line_item| orderable_ids.include?(line_item.variant_id) }.map do |line_item|
-          req('cart', 'line_items', I18n.t('spree.cart_line_item.not_orderable', li_name: line_item.name), code: 'not_orderable')
+        hidden.reject { |line_item| discontinued?(line_item) }.map do |line_item|
+          req('cart', 'line_items', I18n.t('spree.cart_line_item.not_orderable', li_name: line_item.name), code: 'not_orderable').
+            merge(line_item_id: line_item.prefixed_id)
         end
       end
 

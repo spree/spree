@@ -60,6 +60,20 @@ module Spree
         )
       end
 
+      # Reads the terms of many variants at once, so checking a whole cart does
+      # not cost a query per line.
+      #
+      # @param variant_ids [Array<Integer>]
+      # @return [void]
+      def preload(variant_ids)
+        return if catalogs.empty?
+
+        keys = catalogs.map(&:id).product(variant_ids.compact.uniq)
+        rules = Spree::CatalogQuantityRule.where(catalog_id: catalogs.map(&:id), variant_id: variant_ids).
+                index_by { |rule| [rule.catalog_id, rule.variant_id] }
+        @overrides = (@overrides || {}).merge(keys.index_with { |key| rules[key] })
+      end
+
       # The order minimum in effect for a currency: the first catalog with a
       # row for it. Catalogs saying nothing about this currency pass through,
       # so an agreement priced only in EUR does not waive a USD threshold set

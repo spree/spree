@@ -645,6 +645,8 @@ const AGENT_CAN_SEND = new Map<string, { code?: string; path: string }>(
     delivery_unavailable: { code: 'address_undeliverable', path: `${DESTINATIONS}[0]` },
     delivery_method_required: { path: GROUPS },
     not_available_in_market: { code: 'item_unavailable', path: '$.line_items' },
+    not_orderable: { code: 'item_unavailable', path: '$.line_items' },
+    quantity_rule_violated: { path: '$.line_items' },
     order_minimum_not_met: { path: '$.line_items' },
   }),
 )
