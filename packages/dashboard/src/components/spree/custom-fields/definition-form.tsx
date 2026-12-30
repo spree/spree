@@ -21,7 +21,7 @@ import {
   Switch,
 } from '@spree/dashboard-ui'
 import { ChevronRightIcon, PlusIcon, Trash2Icon } from '@spree/dashboard-ui/icons'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Controller,
   type FieldError as FieldErrorType,
@@ -353,14 +353,20 @@ export function DefinitionFormFields({
 
 /**
  * The namespace and key, closed by default: only integrations use them. An
- * error on either opens the section, so a refused save never hides its reason.
+ * error on either opens the section, so a refused save never hides its reason,
+ * and it stays open once the error clears: that happens while someone types.
  */
 function DeveloperFields({ form }: { form: UseFormReturn<CustomFieldDefinitionFormValues> }) {
   const { t } = useTranslation()
   const { errors } = form.formState
   const [expanded, setExpanded] = useState(false)
-  const open = expanded || !!errors.namespace || !!errors.key
+  const invalid = !!errors.namespace || !!errors.key
+  const open = expanded || invalid
   const prefix = 'admin.fields.custom_field_definition'
+
+  useEffect(() => {
+    if (invalid) setExpanded(true)
+  }, [invalid])
 
   return (
     <Collapsible

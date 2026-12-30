@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   canSeeSettingsEntry,
+  filterSettingsByQuery,
   listedSettingsEntries,
   type SettingsNavEntry,
 } from './settings-nav-registry'
@@ -60,5 +61,27 @@ describe('listedSettingsEntries', () => {
     expect(
       listedSettingsEntries({ key: 'developer', label: 'Developer', page }, entries, 'hook'),
     ).toBe(entries)
+  })
+})
+
+describe('filterSettingsByQuery', () => {
+  const webhooks = entry({ key: 'settings.webhooks', label: 'Webhooks', group: 'developer' })
+  const origins = entry({ key: 'settings.origins', label: 'Allowed origins', group: 'developer' })
+  const page = { key: 'settings.developer', label: 'Developer tools', path: '/developer' }
+  const snapshot = {
+    groups: [
+      { group: { key: 'developer', label: 'Developer', page }, entries: [webhooks, origins] },
+    ],
+    all: [webhooks, origins],
+  }
+  const found = (query: string) =>
+    filterSettingsByQuery(snapshot, query, (key) => key).all.map(({ key }) => key)
+
+  it('finds every entry of a group by the name of its page', () => {
+    expect(found('developer tools')).toEqual(['settings.webhooks', 'settings.origins'])
+  })
+
+  it('finds one entry by its own name', () => {
+    expect(found('webhooks')).toEqual(['settings.webhooks'])
   })
 })

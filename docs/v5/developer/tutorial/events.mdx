@@ -117,7 +117,7 @@ The payload defaults to the serializer output; pass your own hash as the second 
 
 ## Step 4: Outbound Webhooks — No Code Required
 
-When the consumer is an external system you don't deploy code into, use webhooks. In the admin, go to **Settings → Developer tools → Webhooks**, add an endpoint with the destination URL, and pick the events to deliver — `order.completed`, `brand.created`, anything publishing in your store. The endpoint's **signing secret is shown once on creation** — store it in the receiving system.
+When the consumer is an external system you don't deploy code into, use webhooks. In the admin, go to **Settings → Webhooks**, add an endpoint with the destination URL, and pick the events to deliver — `order.completed`, `brand.created`, anything publishing in your store. The endpoint's **signing secret is shown once on creation** — store it in the receiving system.
 
 Each delivery is an HTTP POST with this envelope:
 

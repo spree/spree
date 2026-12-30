@@ -49,9 +49,10 @@ test.describe('system info', () => {
     const creds = await login(page)
     await page.goto(`/${creds.store_id}/settings`)
 
+    await page.getByRole('link', { name: 'Developer tools' }).click()
     await page
-      .getByRole('link', { name: /system info/i })
-      .first()
+      .getByRole('main')
+      .getByRole('link', { name: /^system info/i })
       .click()
 
     await expect(page.getByRole('heading', { name: 'System info' })).toBeVisible()

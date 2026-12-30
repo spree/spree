@@ -343,6 +343,22 @@ function buildGotoCommands({
     })
   }
 
+  // A group's own page lists its entries, so it needs one of them to be reachable.
+  for (const { group, entries } of settingsNav.groups) {
+    const { page } = group
+    if (!page) continue
+    const reachable = entries.some((entry) =>
+      canSeeSettingsEntry(entry, (action, subject) => permissions.can(action, subject)),
+    )
+    if (!reachable) continue
+    commands.push({
+      key: `settings:${page.key}`,
+      label: resolveNavLabel(page, t),
+      icon: page.icon ?? SettingsIcon,
+      url: `/${storeId}/settings${page.path}`,
+    })
+  }
+
   return commands
 }
 

@@ -269,13 +269,22 @@ export function filterSettingsByPermissions(
   )
 }
 
-/** Narrow the nav to entries matching the merchant's search. */
+/**
+ * Narrow the nav to entries matching the merchant's search. Naming a group's
+ * page finds all of its entries, as the page would list them.
+ */
 export function filterSettingsByQuery(
   snapshot: SettingsNavSnapshot,
   query: string,
   t: (key: string) => string,
 ): SettingsNavSnapshot {
-  return regroup(snapshot, (entry) => settingsEntryMatches(entry, query, t))
+  const needle = query.trim().toLowerCase()
+  return regroup(
+    snapshot,
+    (entry, { page }) =>
+      settingsEntryMatches(entry, query, t) ||
+      (!!page && resolveNavLabel(page, t).toLowerCase().includes(needle)),
+  )
 }
 
 /**
@@ -294,10 +303,13 @@ export function listedSettingsEntries(
 /** Rebuild a snapshot from the entries passing `keep`, dropping emptied groups. */
 function regroup(
   snapshot: SettingsNavSnapshot,
-  keep: (entry: SettingsNavEntry) => boolean,
+  keep: (entry: SettingsNavEntry, group: SettingsNavGroup) => boolean,
 ): SettingsNavSnapshot {
   const groups = snapshot.groups
-    .map(({ group, entries }) => ({ group, entries: entries.filter(keep) }))
+    .map(({ group, entries }) => ({
+      group,
+      entries: entries.filter((entry) => keep(entry, group)),
+    }))
     .filter((g) => g.entries.length > 0)
   return { groups, all: groups.flatMap((g) => g.entries) }
 }

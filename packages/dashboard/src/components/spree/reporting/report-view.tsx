@@ -350,13 +350,14 @@ export function TimeSeriesChart({
 
   const columns = Math.min(metrics.length, 5)
   // One bar on an empty axis reads as a broken chart, not a new store.
-  const sparse = chartData.filter((point) => point.current > 0).length <= 1
+  const sparse = chartData.filter((point) => point.current !== 0).length <= 1
   // With no figure on a second day, in either period, there is nothing to draw.
+  // A figure can be negative: stock adjusted down, refunds above payments.
   const hasTrend = metrics.some(({ name }) =>
     (['value', 'previous'] as const).some(
       (period) =>
-        result.rows.filter((row) => metricNumberForChart(row.metrics[name]?.[period]) > 0).length >
-        1,
+        result.rows.filter((row) => metricNumberForChart(row.metrics[name]?.[period]) !== 0)
+          .length > 1,
     ),
   )
 
