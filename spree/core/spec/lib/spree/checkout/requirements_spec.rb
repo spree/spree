@@ -615,6 +615,30 @@ RSpec.describe Spree::Checkout::Requirements do
       expect(refused.call).to be_empty
     end
 
+    # Each buyer's check reads their own carts' variants, never the whole list's.
+    it 'reads the terms and memberships of listed carts for their own buyers only' do
+      carts = %i[belt cap shirt].map.with_index do |name, index|
+        buyer = create_customer(email: "listed-#{index}@example.com", store: store)
+        node = Spree::Company.create!(name: "Listed #{index}", store: store)
+        Spree::CompanyMembership.create!(company: node, customer: buyer)
+        Spree::CatalogAssignment.create!(catalog: Spree::Catalog.create!(name: node.name, active: true, store: store), assignable: node)
+        Array.new(2) do
+          Spree::Cart.create!(currency: 'USD', store: store, customer: buyer, company: node).tap do |entry|
+            Spree::LineItem.create!(quantity: 1, price: 10, cart: entry, order: nil, variant: spree_products(name).default_variant)
+          end
+        end
+      end
+      preloaded = []
+      allow_any_instance_of(Spree::Catalogs::ResolveQuantityRules).to receive(:preload) { |_resolver, ids| preloaded << ids.uniq }
+      listed = Spree::Cart.where(id: carts.flatten.map(&:id)).preload_associations_lazily.to_a
+
+      Spree::Current.set(store: store) { listed.each { |entry| described_class.new(entry).call } }
+
+      expect(preloaded.uniq).to match_array(carts.map { |pair| [pair.first.line_items.first.variant_id] })
+      listed.each { |entry| allow(entry).to receive(:resolved_company).and_raise('looked up a listed cart\'s company') }
+      expect(listed.first.listed_carts_of_same_buyer).to match_array(carts.find { |pair| pair.include?(listed.first) })
+    end
+
     it 'reports a discontinued line once' do
       hidden.update_column(:discontinue_on, 1.day.ago)
       Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, order: nil, variant: hidden.default_variant)

@@ -649,11 +649,11 @@ module Spree
     #
     # @return [Set<Integer>]
     def orderable_variant_ids
-      buyer = orderability_key
+      buyer = buyer_key
       variant_ids = line_items.map(&:variant_id)
       return @orderability[:orderable] if @orderability && @orderability[:buyer] == buyer && @orderability[:checked].superset?(variant_ids.to_set)
 
-      alike = carts_in_list.select { |cart| cart == self || cart.orderability_key == buyer }
+      alike = listed_carts_of_same_buyer
       checked = alike.flat_map { |cart| cart.line_items.map(&:variant_id) }.to_set
       orderable = orderable_variants.where(id: checked.to_a).pluck(:id).to_set
       alike.each { |cart| cart.orderability = { buyer: buyer, checked: checked, orderable: orderable } }
@@ -665,11 +665,13 @@ module Spree
       super
     end
 
-    # The carts this one was listed with, itself included.
+    # The carts this one was listed with that share its buyer, company, channel
+    # and market, itself included: the ones a single catalog check can answer.
     #
     # @return [Array<Spree::Cart>]
-    def carts_in_list
-      lazy_preload_context&.records&.grep(Spree::Cart).presence || [self]
+    def listed_carts_of_same_buyer
+      listed = lazy_preload_context&.records&.grep(Spree::Cart) || []
+      [self] | listed.select { |cart| cart.buyer_key == buyer_key }
     end
 
     # Removes out-of-stock/discontinued items and populates warnings
@@ -732,9 +734,11 @@ module Spree
 
     attr_writer :orderability
 
-    # Everything {#orderable_variants} depends on.
-    def orderability_key
-      [store_id, channel_id, market_id, customer_id, resolved_company&.id]
+    # Everything {#orderable_variants} depends on. The named company, not the
+    # resolved one: the same buyer naming the same company resolves alike, and
+    # comparing a list of carts must not look up memberships.
+    def buyer_key
+      [store_id, channel_id, market_id, customer_id, company_id]
     end
 
     private
