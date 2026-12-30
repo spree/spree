@@ -85,6 +85,18 @@ RSpec.describe Spree::Companies::Register do
     expect(customer).to have_received(:publish_event).with('customer.email_confirmation_requested', anything)
   end
 
+  it 'tells nobody about a company the caller takes back' do
+    allow(Spree::Events).to receive(:enabled?).and_return(true)
+    allow(Spree::Events).to receive(:publish)
+    ApplicationRecord.transaction do
+      expect(register).to be_success
+      raise ActiveRecord::Rollback
+    end
+
+    expect(Spree::Events).not_to have_received(:publish).with('company.registered', anything, anything)
+    expect(Spree::Events).not_to have_received(:publish).with('customer.email_confirmation_requested', anything, anything)
+  end
+
   it 'fails on an invalid company without creating anything' do
     result = nil
 

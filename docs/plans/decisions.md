@@ -1,3 +1,17 @@
+## 2026-12-30: One request registers the account and the company
+
+**Context:** The account and the company were two requests, and the second needs a signed-in customer. A store that requires a confirmed email signs nobody in at sign-up, so a business could not register its company there until it had confirmed and signed in. The storefront had to keep what was entered in a cookie in the meantime.
+
+**Decision:** `POST /store/customers` takes an optional `company` and creates both or neither. `Customers::Create` runs `Companies::Register` as the last step of its transaction, and `Companies::Register` publishes its event and asks for the confirmation email once the transaction has committed. Errors about the company are reported under `company.`. `POST /store/companies` is unchanged.
+
+**Why:** A company already waits for its registrant's confirmed email, so nothing is gained by refusing to record it before then. One transaction leaves no account behind without its company.
+
+**Rejected:** A token that lets someone without a session register a company, which is one more credential to protect. A separate endpoint, which would repeat everything registration does.
+
+**Consequences:** The `customers.create` transaction holds both `companies.register` hooks when a company is sent, so a handler must not make slow requests there, and one that refuses undoes the account too.
+
+**Plan amended:** `6.2-b2b-company-self-registration.md`.
+
 ## 2026-12-30: Company buyers see their price breaks on the Store API
 
 **Context:** Merchants can set lower prices for larger quantities and the cart charges them, but the Store API did not send them, so a buyer found out only by changing the quantity. The volume pricing plan had left showing them for later.

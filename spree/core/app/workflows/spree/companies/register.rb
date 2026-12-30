@@ -1,12 +1,13 @@
 module Spree
   module Companies
     # Founds a company from the storefront
-    # (docs/plans/6.2-b2b-company-self-registration.md): a signed-in customer
-    # creates a root company and becomes its first member, holding its Admin
-    # role. Refused unless the store turned +company_registration+ on. The
-    # company waits as +pending+ for staff, or is active at once when the store
-    # turned +auto_approve_companies+ on. Either way it can't trade until the
-    # founder has confirmed their email address.
+    # (docs/plans/6.2-b2b-company-self-registration.md): a customer, signed in
+    # or just registering ({Spree::Customers::Create}), creates a root company
+    # and becomes its first member, holding its Admin role. Refused unless the
+    # store turned +company_registration+ on. The company waits as +pending+ for
+    # staff, or is active at once when the store turned +auto_approve_companies+
+    # on. Either way it can't trade until the founder has confirmed their email
+    # address.
     #
     # The `validate` hook is the screening point (domain rules, fraud
     # checks); it fires only here — joining an existing company through
@@ -32,7 +33,7 @@ module Spree
       attr_reader :membership
 
       # @param store [Spree::Store] the store the business registers with
-      # @param customer [Object] the authenticated customer founding it
+      # @param customer [Object] the customer founding it
       # @param name [String] the company name
       # @param registration [Hash, nil] free-form registration answers,
       #   stored under `metadata['registration']`
@@ -62,8 +63,14 @@ module Spree
           step :create_membership
         end
 
-        step :publish_registered
-        step :request_email_confirmation, with: -> { Spree.customer_request_email_confirmation_workflow }
+        # A customer registering with their company is still inside that
+        # transaction here, and nobody may hear of a company it takes back.
+        ActiveRecord.after_all_transactions_commit do
+          step :publish_registered
+          step :request_email_confirmation, with: -> { Spree.customer_request_email_confirmation_workflow }
+        end
+        # Not held back: inside that transaction, a handler that refuses or
+        # fails still takes the account and the company back together.
         run_hooks :after_register
         success(company)
       end
