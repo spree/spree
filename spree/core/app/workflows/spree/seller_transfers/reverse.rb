@@ -137,7 +137,35 @@ module Spree
         end
         return if earnings.any?(&:nil?)
 
-        quantize(earnings.sum * (refunded.to_d.abs / gross))
+        # Rounded one by one, the parts of one settlement could take a cent
+        # more or less between them than one refund would. So each part takes
+        # what it and the parts already reversed earned together, less what
+        # those parts actually took. Kept within a cent of its own share, so
+        # history this cannot account for moves it a cent at most.
+        rate = earnings.sum / gross
+        own = refunded.to_d.abs * rate
+        # A fixed commission can exceed its line, which then earned nothing.
+        return 0 unless own.positive?
+
+        given_back, taken = reversed_before
+        cent = 1.to_d / (10**Spree::Money::Rounding.precision(@earning.currency))
+        (quantize((given_back * rate) + own) - taken).clamp([quantize(own) - cent, 0].max, quantize(own) + cent)
+      end
+
+      # What the same return, claim or exchange gave back through its other
+      # refunds and store credits that already have a reversal, and what those
+      # reversals took. Read under the earning's lock. A credit withdrawn after
+      # its reversal still counts, since that reversal stands.
+      def reversed_before
+        originator = (refund || store_credit).originator
+        refunds = Spree::Refund.where(originator: originator).where.not(id: refund&.id)
+        credits = Spree::StoreCredit.with_deleted.where(originator: originator).where.not(id: store_credit&.id)
+        reversals = @earning.reversals.where(refund_id: refunds.select(:id)).
+                    or(@earning.reversals.where(store_credit_id: credits.select(:id)))
+
+        given_back = refunds.where(id: reversals.select(:refund_id)).sum(:amount).to_d +
+                     credits.where(id: reversals.select(:store_credit_id)).sum(:amount).to_d
+        [given_back, -reversals.sum(:amount).to_d]
       end
 
       def blended_share(refunded)
