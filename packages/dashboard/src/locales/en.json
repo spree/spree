@@ -3769,6 +3769,7 @@
             "update_fee_label": "Renamed a fee to “{{label}}”",
             "update_fee_amount": "Changed a fee to {{amount}}",
             "update_fee_kind": "Changed the kind of a fee to {{fee_kind}}",
+            "update_fee_kind_named": "Changed the kind of the fee “{{label}}” to {{fee_kind}}",
             "remove_fee": "Removed the fee “{{label}}” ({{amount}})"
           }
         },

@@ -38,6 +38,7 @@ test.describe('order fees and discounts on the timeline', () => {
   })
 
   test('shows what a removed discount took off', async ({ page }) => {
+    const label = `Goodwill ${Date.now()}`
     const creds = await login(page)
     const order = await createPlacedOrder(page, creds.accessToken, { quantity: 1, ship: false })
     const { data } = await adminRequest<{ data: { id: string }[] }>(
@@ -45,13 +46,13 @@ test.describe('order fees and discounts on the timeline', () => {
       creds,
       'post',
       `/orders/${order.id}/discounts`,
-      { label: 'Goodwill', value: '1.00' },
+      { label, value: '1.00' },
     )
     await adminRequest(page, creds, 'delete', `/orders/${order.id}/discounts/${data[0].id}`)
     await page.goto(`/${creds.store_id}/orders/${order.id}`)
 
     const removal = page.locator('[data-kind="order_change.confirmed"]').first()
     await removal.getByRole('button', { name: 'Show details' }).click({ timeout: 15_000 })
-    await expect(removal.getByText('Removed the discount “Goodwill” (-$1.00)')).toBeVisible()
+    await expect(removal.getByText(`Removed the discount “${label}” (-$1.00)`)).toBeVisible()
   })
 })

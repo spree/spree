@@ -393,6 +393,12 @@ RSpec.describe 'Spree::OrderChanges workflows' do
       expect(removed.value.actions.sole).to have_attributes(label: 'Goodwill', amount: -1, fee_kind: nil)
     end
 
+    it 'names the discount a change of amount is about' do
+      result = apply({ kind: 'update_discount', discount: manual_discount, amount: -0.5 })
+
+      expect(result.value.actions.sole).to have_attributes(label: 'Goodwill', amount: -0.5)
+    end
+
     it 'records a removed discount as an earlier action of the change left it' do
       discount = manual_discount
 
@@ -528,6 +534,12 @@ RSpec.describe 'Spree::OrderChanges workflows' do
         expect(order.reload.fees.sole.amount).to eq(5)
         fee.reload
       end
+    end
+
+    it 'names the fee a change of kind is about' do
+      result = apply({ kind: 'update_fee', fee: fee, fee_kind: 'duty' })
+
+      expect(result.value.actions.sole).to have_attributes(label: fee.label, amount: nil, fee_kind: 'duty')
     end
 
     it 'records a removed fee as an earlier action of the change left it' do

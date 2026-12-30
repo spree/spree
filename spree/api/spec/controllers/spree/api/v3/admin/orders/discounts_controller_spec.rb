@@ -143,7 +143,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::DiscountsController, type: :contro
 
         patch :update, params: { order_id: order.prefixed_id, id: discount.prefixed_id, label: 'Loyalty', amount: '-1.00' }, as: :json
         action = order.order_changes.sole.actions.sole
-        expect([action.label, action.amount]).to eq([nil, -1])
+        expect([action.label, action.amount]).to eq(['Loyalty', -1])
       end
 
       it 'compares and records the discount as it is once the order is locked' do

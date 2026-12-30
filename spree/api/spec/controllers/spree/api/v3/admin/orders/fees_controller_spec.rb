@@ -74,7 +74,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::FeesController, type: :controller 
 
       actions = order.order_changes.order(:id).map { |change| change.actions.sole }
       expect(actions.map { |action| [action.kind, action.label, action.amount, action.fee_kind] }).to eq(
-        [['add_fee', 'Gift wrap', 3.5, 'gift_wrap'], ['update_fee', nil, 4, nil], ['remove_fee', 'Gift wrap', 4, 'gift_wrap']]
+        [['add_fee', 'Gift wrap', 3.5, 'gift_wrap'], ['update_fee', 'Gift wrap', 4, nil], ['remove_fee', 'Gift wrap', 4, 'gift_wrap']]
       )
       expect(order.order_changes.pluck(:status).uniq).to eq(['confirmed'])
       expect(order.order_changes.map(&:requested_by).uniq).to eq([admin_user])

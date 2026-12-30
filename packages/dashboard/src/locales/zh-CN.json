@@ -3760,6 +3760,7 @@
             "update_fee_label": "将费用重命名为“{{label}}”",
             "update_fee_amount": "将费用改为 {{amount}}",
             "update_fee_kind": "将费用类型改为{{fee_kind}}",
+            "update_fee_kind_named": "将费用“{{label}}”的类型改为 {{fee_kind}}",
             "remove_fee": "移除了费用“{{label}}”（{{amount}}）"
           }
         },

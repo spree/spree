@@ -3768,6 +3768,7 @@
             "update_fee_label": "手数料の名前を「{{label}}」に変更",
             "update_fee_amount": "手数料を {{amount}} に変更",
             "update_fee_kind": "手数料の種類を {{fee_kind}} に変更",
+            "update_fee_kind_named": "手数料「{{label}}」の種類を {{fee_kind}} に変更",
             "remove_fee": "手数料「{{label}}」({{amount}})を削除"
           }
         },

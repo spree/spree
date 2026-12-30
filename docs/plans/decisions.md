@@ -2,7 +2,7 @@
 
 **Context:** A fee added, changed or removed on a placed order was written straight through `orders/:id/fees`. The order's total moved, but its timeline and change history said nothing. The 2026-11-04 entry made discounts order changes and named fees as next.
 
-**Decision:** `add_fee`, `update_fee` and `remove_fee` are order change kinds, applied through the existing fee services after item edits and discounts. The order fees endpoints apply a one-action change set on a placed order and keep their responses; drafts keep writing rows directly. A removed fee's label, amount and kind are kept on the action, and a removed discount's amount now is too. An update of either records only what it changes.
+**Decision:** `add_fee`, `update_fee` and `remove_fee` are order change kinds, applied through the existing fee services after item edits and discounts. The order fees endpoints apply a one-action change set on a placed order and keep their responses; drafts keep writing rows directly. A removed fee's label, amount and kind are kept on the action, and a removed discount's amount now is too. An update of either records the row's name and what changed.
 
 **Why:** One record of what changed on an order, with the same rules for every edit, and a preview that covers fees.
 

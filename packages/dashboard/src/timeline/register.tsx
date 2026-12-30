@@ -327,9 +327,12 @@ function actionSentences({ kind, label, amount, fee_kind }: OrderChangeAction): 
 
   const sentences: string[] = []
   if (label && amount) sentences.push(kind)
-  else if (label) sentences.push(`${kind}_label`)
+  else if (label && !fee_kind) sentences.push(`${kind}_label`)
   else if (amount) sentences.push(`${kind}_amount`)
-  if (kind === 'update_fee' && fee_kind) sentences.push('update_fee_kind')
+  if (kind === 'update_fee' && fee_kind) {
+    // A change not yet applied may not name the fee.
+    sentences.push(label ? 'update_fee_kind_named' : 'update_fee_kind')
+  }
   return sentences
 }
 
