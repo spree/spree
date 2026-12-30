@@ -128,6 +128,14 @@ describe Spree::CompanyEmailSubscriber do
         expect { call('customer.email_confirmed', founder) }.to have_enqueued_mail(Spree::CompanyMailer, :approved_email).once
       end
 
+      it 'keeps waiting when they changed their address before the email was sent' do
+        founder.update!(email: 'new@example.com')
+        expect { call('customer.email_confirmed', founder) }.not_to have_enqueued_mail(Spree::CompanyMailer)
+
+        founder.update!(email_confirmed_at: Time.current)
+        expect { call('customer.email_confirmed', founder) }.to have_enqueued_mail(Spree::CompanyMailer, :approved_email).once
+      end
+
       it 'sends nothing for a company suspended in the meantime' do
         company.update!(status: 'suspended')
 

@@ -65,12 +65,14 @@ module Spree
       return deliver_approved_email(company) if company.approval_email_postponed_at.nil?
 
       # They may have confirmed while this ran, and that event found nothing to send.
-      company = Spree::Company.find(company.id)
-      send_postponed_approval(company) unless company.awaiting_email_confirmation?
+      send_postponed_approval(Spree::Company.find(company.id))
     end
 
     # Whoever clears the time sends the one email.
     def send_postponed_approval(company)
+      # Also when they changed their address again before this ran.
+      return if company.awaiting_email_confirmation?
+
       postponed_at = company.approval_email_postponed_at
       return if Spree::Company.where(id: company.id).where.not(approval_email_postponed_at: nil).update_all(approval_email_postponed_at: nil).zero?
 
