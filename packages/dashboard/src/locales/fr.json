@@ -2865,7 +2865,7 @@
         },
         "require_customer_email_confirmation": {
           "label": "Exiger que les clients confirment leur e-mail",
-          "help": "Si cette option est activée, les nouveaux clients ne peuvent se connecter qu’après avoir confirmé leur adresse e-mail, et une entreprise qu’ils enregistrent ne peut pas commander avant. Spree leur envoie le lien. Les comptes et entreprises existants ne sont pas concernés. Votre boutique en ligne doit avoir une page de confirmation d’e-mail, et les e-mails aux clients doivent être activés."
+          "help": "Si cette option est activée, les nouveaux clients ne peuvent se connecter avec un mot de passe qu’après avoir confirmé leur adresse e-mail, et une entreprise qu’ils enregistrent ne peut pas commander avant. Spree leur envoie le lien. Les comptes et entreprises existants ne sont pas concernés. Votre boutique en ligne doit avoir une page de confirmation d’e-mail, et les e-mails aux clients doivent être activés."
         }
       },
       "store_credit": {

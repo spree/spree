@@ -2865,7 +2865,7 @@
         },
         "require_customer_email_confirmation": {
           "label": "Klanten hun e-mailadres laten bevestigen",
-          "help": "Als dit aanstaat, kunnen nieuwe klanten pas inloggen nadat ze hun e-mailadres hebben bevestigd, en kan een bedrijf dat ze registreren tot dan niet bestellen. Spree stuurt de link per e-mail. Bestaande accounts en bedrijven merken hier niets van. Je webwinkel heeft een pagina nodig om het e-mailadres te bevestigen, en e-mails aan klanten moeten aanstaan."
+          "help": "Als dit aanstaat, kunnen nieuwe klanten pas met een wachtwoord inloggen nadat ze hun e-mailadres hebben bevestigd, en kan een bedrijf dat ze registreren tot dan niet bestellen. Spree stuurt de link per e-mail. Bestaande accounts en bedrijven merken hier niets van. Je webwinkel heeft een pagina nodig om het e-mailadres te bevestigen, en e-mails aan klanten moeten aanstaan."
         }
       },
       "store_credit": {

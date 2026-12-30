@@ -2883,7 +2883,7 @@
         },
         "require_customer_email_confirmation": {
           "label": "Wymagaj od klientów potwierdzenia adresu e-mail",
-          "help": "Gdy włączone, nowi klienci mogą się zalogować dopiero po potwierdzeniu adresu e-mail, a zarejestrowana przez nich firma nie może do tego czasu zamawiać. Spree wysyła im link. Nie dotyczy to istniejących kont i firm. Sklep internetowy musi mieć stronę potwierdzenia adresu e-mail, a wiadomości do klientów muszą być włączone."
+          "help": "Gdy włączone, nowi klienci mogą się zalogować hasłem dopiero po potwierdzeniu adresu e-mail, a zarejestrowana przez nich firma nie może do tego czasu zamawiać. Spree wysyła im link. Nie dotyczy to istniejących kont i firm. Sklep internetowy musi mieć stronę potwierdzenia adresu e-mail, a wiadomości do klientów muszą być włączone."
         }
       },
       "store_credit": {
