@@ -27,13 +27,17 @@ src/
 │       │   ├── page.tsx             # Homepage
 │       │   ├── account/             # Customer account
 │       │   │   ├── addresses/       # Address management
+│       │   │   ├── company/         # Company area for business customers
+│       │   │   ├── confirm-email/   # Email confirmation
 │       │   │   ├── credit-cards/    # Saved payment methods
 │       │   │   ├── gift-cards/      # Gift cards
 │       │   │   ├── orders/          # Order history
 │       │   │   │   └── [id]/        # Order details
 │       │   │   ├── profile/         # Profile settings
+│       │   │   ├── quick-order/     # Ordering by SKU for company buyers
 │       │   │   ├── wishlist/        # Saved products
 │       │   │   └── register/        # Registration
+│       │   │       └── business/    # Registration with a company
 │       │   ├── cart/                # Shopping cart
 │       │   ├── products/            # Product listing
 │       │   │   └── [slug]/          # Product details
@@ -42,26 +46,20 @@ src/
 │       │   ├── policies/[slug]/     # Store policies
 │       │   └── sellers/             # Opt-in marketplace seller pages (see Marketplace guide)
 │       │       └── [slug]/          # Seller profile + product listing
-│       ├── (checkout)/              # Checkout layout (no header/footer)
-│       │   ├── checkout/[id]/       # Checkout flow
-│       │   └── order-placed/[id]/   # Order confirmation
-│       └── (wholesale)/             # Opt-in B2B portal (gated — see Wholesale guide)
-│           └── wholesale/
-│               ├── page.tsx         # Trade catalog
-│               ├── products/[slug]/ # Wholesale PDP
-│               ├── cart/            # Wholesale cart
-│               ├── quick-order/     # SKU quick-order form
-│               ├── apply/           # Trade-account application
-│               └── _components/     # Gate, header, sign-in wall, pending, guest browse
+│       └── (checkout)/              # Checkout layout (no header/footer)
+│           ├── checkout/[id]/       # Checkout flow
+│           └── order-placed/[id]/   # Order confirmation
 ├── components/
 │   ├── account/                     # AccountShell, AuthShell, account skeletons
 │   ├── cart/                        # CartDrawer
+│   ├── company/                     # Company area, registration, email confirmation
 │   ├── checkout/                    # AddressSection, DeliveryMethodSection, PaymentSection, payment forms
 │   ├── home/                        # HeroSection, collection and category shelves
 │   ├── layout/                      # Header, Footer, RegionPreferences, NewsletterSignup
 │   ├── navigation/                  # Breadcrumbs
 │   ├── order/                       # PaymentInfo, OrderTotals, LineItemCard
 │   ├── products/                    # ProductCard, ProductGrid, filters/, MediaGallery, HiddenPricePrompt
+│   ├── quick-order/                 # QuickOrderForm, SkuCombobox
 │   ├── search/                      # SearchBar
 │   ├── sellers/                     # SellerCard, SellerHeader
 │   ├── ui/                          # Shared primitives and icons
@@ -70,7 +68,6 @@ src/
 │   ├── AuthContext.tsx              # Auth state
 │   ├── CartContext.tsx              # Client-side cart state sync
 │   ├── CheckoutContext.tsx          # Checkout flow state
-│   ├── HiddenPricingContext.tsx     # Prices-hidden signal for wholesale guests
 │   ├── StoreContext.tsx             # Store/locale/currency state
 │   └── WishlistContext.tsx          # The customer's saved products
 ├── hooks/
@@ -96,11 +93,13 @@ src/
     │   ├── collections.ts           # Collections (home page hero and shelves)
     │   ├── wishlists.ts             # Wishlist
     │   ├── sellers.ts               # Marketplace seller directory, profile + products
-    │   ├── wholesale.ts             # Wholesale channel + catalog + quick-order
+    │   ├── companies.ts             # Companies: members, addresses, orders, registration
+    │   ├── quick-order.ts           # Looking up SKUs for quick order
     │   ├── utils.ts                 # Shared helpers (actionResult, withFallback)
     │   └── …                        # One file per domain — see src/lib/data/
-    ├── spree/                       # Spree integration (client, cookies, auth refresh, middleware, surface)
-    ├── wholesale.ts                 # Approval check + volume-pricing helpers
+    ├── companies/                   # What a company role allows, as pure functions
+    ├── quick-order/                 # Reading pasted lists and matching SKUs
+    ├── spree/                       # Spree integration (client, cookies, auth refresh, middleware)
     └── utils/                       # Client utilities
         ├── address.ts               # Address formatting
         ├── cookies.ts               # Cookie helpers
@@ -109,7 +108,7 @@ src/
         └── product-query.ts         # Product filter query builder
 ```
 
-The `(wholesale)` route group is an opt-in B2B portal, off unless a wholesale channel is configured. Its gating, surfaces, and pricing modes are covered in the [Wholesale Portal](/developer/storefront/nextjs/wholesale) guide.
+Business customers use the same pages as everyone else. See [Selling to Businesses](/developer/storefront/nextjs/b2b).
 
 The `sellers/` routes are opt-in marketplace seller pages, off unless `SPREE_MARKETPLACE_ENABLED=true`. See [Marketplace Seller Pages](/developer/storefront/nextjs/marketplace).
 

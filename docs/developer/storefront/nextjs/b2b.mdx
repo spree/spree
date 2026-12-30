@@ -1,0 +1,102 @@
+---
+title: Selling to Businesses
+description: How business customers register, see their own prices and order in the Next.js storefront
+---
+
+Business customers buy in the same storefront as everyone else. They use the same catalog pages, cart and checkout, and see the products, prices and order rules of their [company](/developer/core-concepts/companies). There is no separate B2B site to deploy and no environment variable to set: what a visitor sees follows the settings of your Spree store.
+
+| Where | What it does |
+|---|---|
+| `/account/register/business` | A guest creates their account and registers their company in one form |
+| `/account/company/register` | A signed-in customer registers a company |
+| `/account/confirm-email` | A customer confirms their email address from the link in the email |
+| `/account/company` | The company area: status, members, addresses and orders |
+| `/account/quick-order` | Company buyers order many items at once by SKU |
+| Product, cart and checkout pages | Prices or the reason they are hidden, minimum quantities, and the company the purchase is for |
+
+This page needs Spree 6.2. To set up companies, catalogs and order terms on the backend, follow [Build a B2B Store](/developer/how-to/build-a-b2b-store).
+
+## Letting businesses sign up
+
+Registration is off by default. Turn on **Settings → Storefront & checkout → Company registration** in the dashboard, or [`company_registration` in the API](/developer/core-concepts/companies#registering-a-company). The storefront then links to the business sign-up from the homepage, the footer, and the sign-in and registration pages. Search engines may index the sign-up page.
+
+While the setting is off, those links are hidden and the registration pages say that the store takes no company registrations. Companies your team creates, and invitations to them, work either way.
+
+The form asks for the [custom fields](/developer/core-concepts/custom-fields#fields-shoppers-fill-in) you define for customers and companies, such as a tax number or an industry.
+
+Spree creates the account first and the company second. If the company is refused, the customer is already signed in and only the company part of the form stays open. If your store [requires customers to confirm their email](/developer/core-concepts/customers#confirming-the-email-address) before they sign in, the storefront remembers the company details in that browser for two days, and fills them in once the customer has confirmed and signed in.
+
+## Status and email confirmation
+
+A registered company can't buy until two things have happened:
+
+1. **The customer who registered it has confirmed their email address.** The link in the email opens `/account/confirm-email`. The address is confirmed only when the customer presses the button there, because mail scanners open links too. The page can also send the link again.
+2. **Your team has approved it**, unless you [approve new companies automatically](/developer/core-concepts/companies#company-status-and-approval).
+
+The company's page shows its status: waiting for approval, suspended, not approved or closed. While a company waits, its members can already add addresses and invite colleagues, as far as their role allows. Inviting needs a confirmed email.
+
+<Warning>
+If your storefront [sends customer emails itself](/developer/storefront/nextjs/emails), it also sends the confirmation link. Check that this email arrives before you turn registration on. Without it, companies that customers register can never order.
+</Warning>
+
+## The company area
+
+Customers who belong to a company get a **Company** section in their account:
+
+- **Overview:** the company's status and the customer's role. Someone who can act for several companies or divisions switches between them here.
+- **Members:** invite colleagues, change their roles, remove them, and revoke invitations.
+- **Addresses:** the shared address book that members choose from at checkout, including the addresses inherited from companies above.
+- **Orders:** every order placed for the company, or only the customer's own, depending on their role.
+
+What someone sees and can do comes from the [permission keys](/developer/core-concepts/companies#roles-and-permissions) Spree returns for each company, never from the name of a role. If your store adds roles, the pages follow their permissions without a code change. The rules are functions in `src/lib/companies/`.
+
+## Prices only for some visitors
+
+The [storefront access](/developer/core-concepts/channels#storefront-access-gating) of your sales channel decides who sees prices. When Spree hides a price, it also sends the reason, and the storefront shows what the visitor can do about it:
+
+| The visitor | What they see instead of a price |
+|---|---|
+| A guest, where prices need sign-in | A link to sign in, and to the business sign-up if registration is on |
+| Someone without an active company, where prices are for companies | A link to register one, or to contact the store if registration is off |
+| A customer who still has to confirm their email | A link to confirm it, or to get a new email |
+| A member of a company that waits for approval | A link to the company's status |
+
+For a trade store, use **Company members only** (`company_required`) or **Prices hidden** (`prices_hidden`). Everyone can then browse your products, and only the buyers you mean see prices.
+
+<Warning>
+The storefront has no sign-in screen for **Login required** (`login_required`). Spree then refuses every product request from a guest, so guests see an empty store with an error message instead of a request to sign in. If your products themselves must stay private, add a sign-in screen to the storefront before you choose this setting.
+</Warning>
+
+Product data is cached separately for each signed-in customer, and all guests share one copy. A price for one customer never appears for another.
+
+## Minimum quantities
+
+If a [catalog or variant](/developer/how-to/build-a-b2b-store#set-how-much-a-buyer-must-order) sets a minimum quantity or an order multiple, the product page and the cart state the rule, and the quantity buttons move only between quantities Spree accepts. A typed quantity that isn't allowed is corrected, with a message. Items already in the cart count too.
+
+## Choosing the company
+
+A customer with one company always buys for it, and sees its name in the cart and at checkout. A customer with several chooses the company there. They can also choose to buy for themselves, unless your store sells only to companies.
+
+After a change, the cart shows the new company's prices and totals. Items that company can't order, or can't order in that quantity, are marked, and items it has no price for are removed and named. Checkout offers the company's addresses and asks for a [purchase order number](/developer/how-to/build-a-b2b-store#purchase-order-numbers).
+
+<Note>
+Product pages and listings don't follow this choice, because the Store API has no company option for them. A customer with several companies sees their general prices there, and the chosen company's prices in the cart and at checkout.
+</Note>
+
+## Quick order and ordering again
+
+Customers who can buy for an active company get a **Quick order** page. They type SKUs and quantities, or paste two columns from a spreadsheet, up to 100 rows. Everything goes to the normal cart at the customer's own prices. Rows that can't be added stay in the form with the reason, and the others are added.
+
+Every past order in the account has a button that puts its items in the cart again, at today's prices. This works for all customers, not only companies. Gift cards and personalized items are left out because they need details from the shopper, and the page names each item it couldn't add.
+
+## Running a separate trade storefront
+
+If trade buyers need their own site, with its own products or access rules, deploy the storefront a second time. Give that deployment a [publishable key bound to the trade channel](/developer/core-concepts/channels#resolution-at-request-time) as its `SPREE_PUBLISHABLE_KEY`. Each deployment sells on one channel and has its own cart.
+
+## Related
+
+- [Build a B2B Store](/developer/how-to/build-a-b2b-store): companies, catalogs, prices and order terms on the backend
+- [Companies](/developer/core-concepts/companies): the tree, roles, registration and approval
+- [Catalogs](/developer/core-concepts/catalogs): which products and prices a buyer gets
+- [Channels](/developer/core-concepts/channels#storefront-access-gating): who may see products and prices
+- [Environment Variables](/developer/storefront/nextjs/environment-variables): every variable the storefront reads

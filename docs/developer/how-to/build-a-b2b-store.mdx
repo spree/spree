@@ -26,7 +26,7 @@ You need a running Spree 6 project and admin credentials. B2B trading uses the s
 | Surface | Who uses it | Package |
 |---|---|---|
 | Admin dashboard | Your staff | [`@spree/dashboard`](/developer/dashboard/overview) |
-| Storefront | Trade buyers | [Next.js storefront](/developer/storefront/nextjs/wholesale) with the wholesale portal |
+| Storefront | Trade buyers | [Next.js storefront](/developer/storefront/nextjs/b2b) |
 | Store API | The storefront, a buyer portal or a mobile app | [`@spree/sdk`](/api-reference/store-api/introduction) |
 | Admin API | ERP, CRM and back-office integrations | [`@spree/admin-sdk`](/api-reference/admin-api/introduction) |
 
@@ -216,7 +216,7 @@ curl -X POST 'https://api.mystore.com/api/v3/admin/companies/comp_xxx/addresses'
 
 ## Segment individual buyers with customer groups
 
-For buyers who are not purchasing for a company, a customer group is the audience. The seeded **Wholesale** group is where approved trade accounts land, and the [wholesale portal](#run-the-wholesale-portal) treats membership of it as approval.
+For buyers who are not purchasing for a company, a customer group is the audience. A new store has a **Wholesale** group you can use for approved trade accounts.
 
 <CodeGroup>
 
@@ -502,7 +502,7 @@ Channels decide *where* a buyer is shopping. A wholesale channel is an ordinary 
 |---|:---:|:---:|---|
 | `public` | Yes | Yes | An open storefront, which is the default |
 | `prices_hidden` | Yes | No, prices come back `null` | A trade catalog you want found by search engines, with pricing only after sign-in |
-| `login_required` | No, reads return `401` | No | A closed wholesale portal |
+| `login_required` | No, reads return `401` | No | A closed trade store. The Next.js storefront has [no sign-in screen for it](/developer/storefront/nextjs/b2b#prices-only-for-some-visitors), so you add one |
 | `company_required` | Yes | No, and neither do signed-in customers without an active company | A trade store with a visible range, where only company members see prices and order. You can let customers [register a company](/developer/core-concepts/companies#registering-a-company) themselves, and [approve each one first](/developer/core-concepts/companies#company-status-and-approval) |
 
 The gate is enforced by the Store API, not by the storefront, so a storefront app cannot loosen it. Signed-in customers are gated only by `company_required`. A companion setting, guest checkout, decides whether an order can be placed without an account.
@@ -547,40 +547,17 @@ A request reaches the wholesale channel in one of two ways:
 
 **Read more:** [Storefront access gating](/developer/core-concepts/channels#storefront-access-gating), [Storefront access defaults](/developer/core-concepts/stores#storefront-access-defaults), [Sales Channels (operator guide)](/user/settings/sales-channels).
 
-## Run the wholesale portal
+## Open the storefront to businesses
 
-The Next.js storefront ships an optional wholesale portal at `/wholesale`: a gated trade surface running beside your public store, from the same deployment. It is off until you point it at a channel.
+The Next.js storefront serves business customers and retail shoppers from the same pages. Nothing has to be switched on in the storefront itself: it follows your store's settings.
 
-```bash storefront/.env.local
-# The enable switch: the code of a gated channel on your backend.
-# Unset means a retail-only storefront, and every /wholesale route returns 404.
-SPREE_WHOLESALE_CHANNEL=wholesale
+1. **Let businesses register.** Turn on **Company registration** under **Settings → Storefront & checkout**. The storefront then offers a sign-up that creates the account and the company together. See [Registering a company](/developer/core-concepts/companies#registering-a-company).
+2. **Approve them.** A new company waits for your team under **Customers → Companies**. Its registrant also has to [confirm their email](/developer/core-concepts/companies#confirming-the-email-address).
+3. **Decide who sees prices.** Set the storefront access of your online channel, as described [above](#gate-the-storefront). The storefront tells each visitor why a price is hidden and what to do about it.
 
-# Optional: a publishable key bound to that channel.
-# Falls back to SPREE_PUBLISHABLE_KEY, since the channel header alone selects the channel.
-SPREE_WHOLESALE_PUBLISHABLE_KEY=pk_xxx
-```
+Members of a company manage their colleagues, addresses and orders in their account. They choose the company they buy for in the cart, order by SKU on the quick order page, and order past items again.
 
-The portal sends `X-Spree-Channel` on every request, keeps a separate cart for the wholesale surface, and shares the customer's sign-in with the public store. It supports both gated modes:
-
-<Tabs>
-  <Tab title="login_required">
-    A guest sees a sign-in and apply wall instead of every wholesale page. The Store API refuses their reads, so nothing about the trade catalog or its prices leaks.
-  </Tab>
-  <Tab title="prices_hidden">
-    A guest browses the catalog and product pages read-only. Each price becomes a **sign in for pricing** prompt, and add to cart becomes **sign in to order**. Cart and quick order still require sign-in.
-  </Tab>
-</Tabs>
-
-Signing in is not the same as being approved. The portal treats membership of the **Wholesale** customer group as approval. A signed-in customer outside the group sees an application-pending state, and an approved buyer gets the trade catalog, quick order and the wholesale cart.
-
-<Note>
-The API gates guests. Which signed-in customers count as approved is the portal's decision, made from the `customer_groups` on the customer's profile. Pricing needs no extra guard: a customer outside every trade audience resolves no trade catalog and pays shop prices.
-</Note>
-
-The portal is a reference implementation, not a fixed feature. You can gate your main channel instead for a members-only store, drop the public catalog for a login-first B2B storefront, or run several gated channels.
-
-**Read more:** [Wholesale Portal](/developer/storefront/nextjs/wholesale).
+**Read more:** [Selling to Businesses](/developer/storefront/nextjs/b2b).
 
 ## Check out for a company
 
@@ -996,7 +973,7 @@ Payment terms and net invoicing, quotes, and a packaged buyer portal are on the 
 - [Freight](/developer/core-concepts/freight) — cartons, pallets and quoted freight
 - [Fees](/developer/core-concepts/fees) — surcharges and handling charges
 - [Payments](/developer/core-concepts/payments) — offline methods and partial payments
-- [Wholesale Portal](/developer/storefront/nextjs/wholesale) — the Next.js trade surface
+- [Selling to Businesses](/developer/storefront/nextjs/b2b) — what business customers see in the Next.js storefront
 - [Sell to Businesses (operator guide)](/user/how-to/selling-to-businesses) — the same setup from the dashboard
 - [Catalogs (operator guide)](/user/catalogs/catalogs) — the catalog wizard and order terms
 - [Price Lists (operator guide)](/user/pricing/price-lists) — quantity breaks and CSV import

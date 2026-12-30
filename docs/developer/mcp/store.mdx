@@ -367,9 +367,9 @@ The page `orderPath` names opens for whoever holds the link, and the assistant h
 
 | Option | Rule |
 | --- | --- |
-| `client` | A `@spree/sdk` client with `retry: false` and the publishable key the storefront uses for a guest on its default surface. It must be server-side |
+| `client` | A `@spree/sdk` client with `retry: false` and the publishable key the storefront uses for a guest. It must be server-side |
 | `getCallerAddress` | Returns the assistant's IP address, read the way the storefront reads a shopper's: only from a proxy you trust (the rightmost trusted hop), never from a header the assistant wrote. It is the assistant's rate limit key. A value that is not a single address is refused with `500` |
-| `channel` | Optional. The channel the storefront names in `X-Spree-Channel` for a guest on its default surface. Never the channel or the key of a gated surface, such as wholesale |
+| `channel` | Optional. The channel the storefront names in `X-Spree-Channel` for a guest. Never a channel that hides its products or prices from guests |
 | `maxBodyBytes` | Optional. The largest request body accepted, in bytes. Set it when your Store API takes less than its default of 100 KB; it cannot be higher |
 | `checkoutPath` | Optional. Returns the path of your page that hands an assistant's cart to the shopper, with the cart's id and token in it, such as ``({ id, token }) => `/cart/resume?${new URLSearchParams({ id, token })}` ``. Your storefront URL setting goes in front of it, never the address the request arrived on. The link must be `https`, or a loopback address in development, since it carries the cart's token. Without this option, assistants get no checkout link, and a checkout says the shopper cannot finish it |
 | `orderPath` | Optional. Returns the path of your page that shows an order, from the id and token of the cart it came from, such as ``({ id, token }) => `/orders/view?${new URLSearchParams({ id, token })}` ``. The page reads the order with `orders.get(id, {}, { spreeToken: token })`. It follows the same address rules as `checkoutPath`. Assistants get the link as the order's `permalink_url`, which UCP requires, so without this option an assistant that checks answers strictly may refuse the order |
