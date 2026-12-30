@@ -55,7 +55,8 @@ module Spree
       # {#handles?} is asked first, with a context that carries no quantity,
       # and a provider that declines it is not asked here. One that answers
       # only from some quantity up accepts a context without a quantity too,
-      # or its steps are not shown.
+      # or its steps are not shown. It names every quantity at which it takes
+      # over from Spree's own prices or hands back to them.
       #
       # @param context [Spree::Pricing::Context]
       # @return [Array<Integer>] in any order

@@ -36,7 +36,9 @@ module Spree
       end
 
       # The quantities at which the price may change, from whichever engine
-      # answers this context. A provider that fails has none to offer.
+      # answers this context. A provider that names some may still decline
+      # others, and Spree prices those, so its own quantities count there. A
+      # provider that fails has none to offer.
       #
       # @param context [Spree::Pricing::Context]
       # @return [Array<Integer>]
@@ -61,9 +63,12 @@ module Spree
 
       # @return [Array<Integer>]
       def break_quantities
-        return Spree::PricingProvider::Internal.new.break_quantities(context) unless external_provider?
+        return internal_break_quantities unless external_provider?
 
-        provider.break_quantities(context)
+        quantities = provider.break_quantities(context)
+        return [] if quantities.blank?
+
+        quantities + internal_break_quantities.reject { |quantity| provider.handles?(context.with_quantity(quantity)) }
       rescue StandardError => e
         report_failure(e)
         []
@@ -109,6 +114,10 @@ module Spree
       # "Spree's own catalog", where price_list_id already says which list.
       def internal_price
         Spree::PricingProvider::Internal.new.price_for(context)
+      end
+
+      def internal_break_quantities
+        Spree::PricingProvider::Internal.new.break_quantities(context)
       end
 
       # A cached price is rebuilt from attributes rather than stored as an

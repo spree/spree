@@ -193,12 +193,19 @@ RSpec.describe Spree::PriceBreak do
       expect(breaks).to eq([[24, 4]])
     end
 
-    it 'asks the provider without the quantity of the context it was given' do
-      provider_class.quantities = [24]
-      provider_class.define_method(:handles?) { |context| context.quantity.nil? || context.quantity >= 24 }
+    it "keeps Spree's steps below the quantity the provider answers from" do
+      provider_class.quantities = [48]
+      provider_class.define_method(:handles?) { |context| context.quantity.nil? || context.quantity >= 48 }
 
       steps = described_class.for_context(context.with_quantity(1))
-      expect(steps.map { |step| [step.min_quantity, step.amount] }).to eq([[24, 4]])
+      expect(steps.map { |step| [step.min_quantity, step.amount] }).to eq([[24, 18], [48, 4]])
+    end
+
+    it "is not asked for Spree's quantities when it answers every one" do
+      provider_class.quantities = [48]
+
+      expect(breaks).to eq([[48, 4]])
+      expect(provider_class.calls).to eq(2)
     end
 
     it 'never mixes its prices with the ones Spree falls back to' do
