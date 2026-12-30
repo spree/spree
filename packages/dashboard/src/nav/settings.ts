@@ -3,6 +3,7 @@ import {
   BotIcon,
   Building2Icon,
   ClipboardCheckIcon,
+  CodeXmlIcon,
   CreditCardIcon,
   GlobeIcon,
   GlobeLockIcon,
@@ -58,6 +59,13 @@ settingsNav.addGroup({
   key: 'developer',
   labelKey: 'admin.settings_nav.groups.developer',
   position: 600,
+  page: {
+    key: 'settings.developer',
+    labelKey: 'admin.settings_nav.items.developer',
+    descriptionKey: 'admin.settings_nav.descriptions.developer',
+    path: '/developer',
+    icon: CodeXmlIcon,
+  },
 })
 
 // --- Store ------------------------------------------------------------------
@@ -278,6 +286,22 @@ settingsNav.add({
   subject: Subject.Integration,
 })
 
+// The page spans import types and the API filters rows per type, but a
+// merchant with no write permission anywhere can't run any import — gate the
+// entry on products, the most common import subject.
+settingsNav.add({
+  key: 'settings.imports',
+  labelKey: 'admin.settings_nav.items.imports',
+  descriptionKey: 'admin.settings_nav.descriptions.imports',
+  keywords: ['csv', 'upload', 'bulk', 'migration'],
+  path: '/imports',
+  icon: UploadIcon,
+  group: 'store',
+  position: 600,
+  subject: Subject.Product,
+  action: 'update',
+})
+
 // --- Shipping & delivery ----------------------------------------------------
 
 settingsNav.add({
@@ -342,13 +366,9 @@ settingsNav.add({
   subject: Subject.ReturnReason,
 })
 
-// Named "Settings" in the sidebar because it already sits under a Marketplace
-// header there; the breadcrumb has no such header, so it names the page in
-// full.
 settingsNav.add({
   key: 'settings.marketplace',
   labelKey: 'admin.settings_nav.items.marketplace',
-  breadcrumbLabelKey: 'admin.settings_nav.breadcrumbs.marketplace',
   descriptionKey: 'admin.settings_nav.descriptions.marketplace',
   keywords: [
     'marketplace',
@@ -459,22 +479,6 @@ settingsNav.add({
   group: 'developer',
   position: 300,
   subject: Subject.AllowedOrigin,
-})
-
-// The page spans import types and the API filters rows per type, but a
-// merchant with no write permission anywhere can't run any import — gate the
-// entry on products, the most common import subject.
-settingsNav.add({
-  key: 'settings.imports',
-  labelKey: 'admin.settings_nav.items.imports',
-  descriptionKey: 'admin.settings_nav.descriptions.imports',
-  keywords: ['csv', 'upload', 'bulk', 'migration'],
-  path: '/imports',
-  icon: UploadIcon,
-  group: 'developer',
-  position: 400,
-  subject: Subject.Product,
-  action: 'update',
 })
 
 // Running a task can rewrite any data in the install, so the entry follows the

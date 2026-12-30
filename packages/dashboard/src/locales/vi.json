@@ -4309,9 +4309,9 @@
           "units": "Đơn vị đã bán",
           "customers": "Khách hàng"
         },
-        "subtitle": "Tổng quan về hiệu suất cửa hàng của bạn",
-        "title": "Trang tổng quan",
-        "top_products": "Sản phẩm hàng đầu",
+        "subtitle": "Việc cần làm và tình hình bán hàng của cửa hàng",
+        "title": "Trang chủ",
+        "top_products": "Bán chạy nhất",
         "top_products_description": "Sản phẩm bán chạy nhất trong cửa hàng của bạn.",
         "legend": {
           "current": "Thời kỳ này",
@@ -4321,52 +4321,46 @@
           "vs_previous": "so với kỳ trước"
         },
         "operations": {
-          "title": "Hoạt động",
+          "title": "Việc cần làm",
           "subtitle": "Điều bạn cần quan tâm lúc này.",
           "failed": "Không thể tải số lượng này.",
           "empty": "Không có gì ở đây hiển thị cho vai trò của bạn.",
           "counters": {
             "low_stock_items": {
-              "label": "Ít hàng",
               "description_zero": "Đã tắt. Đặt ngưỡng tồn kho thấp trong cài đặt cửa hàng để sử dụng điều này.",
               "description_one": "Còn lại 1 chiếc hoặc ít hơn để bán trên tất cả địa điểm.",
               "description_other": "Còn lại {{count}} chiếc hoặc ít hơn để bán trên tất cả địa điểm.",
               "hint_zero": "Tắt",
               "hint_one": "≤ {{count}}",
-              "hint_other": "≤ {{count}}"
+              "hint_other": "≤ {{count}}",
+              "todo_other": "{{count}} mặt hàng sắp hết"
             },
             "open_claims": {
-              "label": "Khiếu nại đang mở",
-              "description": "Khiếu nại vẫn mở hoặc được phê duyệt và chưa được giải quyết."
+              "description": "Khiếu nại vẫn mở hoặc được phê duyệt và chưa được giải quyết.",
+              "todo_other": "{{count}} khiếu nại đang mở"
             },
             "open_exchanges": {
-              "label": "Yêu cầu đổi hàng đang mở",
-              "description": "Các yêu cầu đổi hàng chưa được xử lý."
+              "description": "Các yêu cầu đổi hàng chưa được xử lý.",
+              "todo_other": "{{count}} yêu cầu đổi hàng đang mở"
             },
             "open_returns": {
-              "label": "Yêu cầu trả hàng đang mở",
-              "description": "Trả lại chưa được hoàn trả."
+              "description": "Trả lại chưa được hoàn trả.",
+              "todo_other": "{{count}} yêu cầu trả hàng đang mở"
             },
             "orders_to_fulfill": {
-              "label": "Đơn hàng cần xử lý",
-              "description": "Đặt hàng mà chưa thấy giao hàng."
+              "description": "Đặt hàng mà chưa thấy giao hàng.",
+              "todo_other": "{{count}} đơn hàng cần xử lý"
             },
             "out_of_stock_items": {
-              "label": "Hết hàng",
-              "description": "Không còn gì để bán tại bất kỳ địa điểm nào."
+              "description": "Không còn gì để bán tại bất kỳ địa điểm nào.",
+              "todo_other": "{{count}} mặt hàng đã hết"
             },
             "payments_to_collect": {
-              "label": "Khoản thanh toán cần thu",
-              "description": "Đặt hàng vẫn còn nợ tiền."
+              "description": "Đặt hàng vẫn còn nợ tiền.",
+              "todo_other": "{{count}} khoản thanh toán cần thu"
             }
           },
-          "all_clear": "Bạn đã xử lý hết.",
-          "groups": {
-            "orders": "Đơn hàng",
-            "post_sale": "Trả hàng và khiếu nại",
-            "inventory": "Tồn kho",
-            "other": "Khác"
-          }
+          "all_clear": "Bạn đã xử lý hết."
         },
         "rankings": {
           "title": "Xếp hạng",
@@ -6619,7 +6613,8 @@
         "ai_agents": "Tác nhân AI có quyền truy cập vào cửa hàng này",
         "oauth_clients": "Đăng ký và định cấu hình ứng dụng khách OAuth",
         "storefront": "URL cửa hàng, ai được xem, thanh toán và trường địa chỉ",
-        "system_info": "Phiên bản và cấu hình để đính kèm vào báo cáo lỗi"
+        "system_info": "Phiên bản và cấu hình để đính kèm vào báo cáo lỗi",
+        "developer": "Khóa API, webhook, bảo trì và thông tin hệ thống"
       },
       "groups": {
         "audit": "Kiểm toán",
@@ -6660,15 +6655,13 @@
         "webhooks": "Webhook",
         "package_types": "Các loại gói",
         "suppliers": "Nhà cung cấp",
-        "marketplace": "Cài đặt",
+        "marketplace": "Thanh toán và phê duyệt",
         "taxes": "Thuế",
         "ai_agents": "Tác nhân AI",
         "oauth_clients": "Ứng dụng khách OAuth",
         "storefront": "Cửa hàng & thanh toán",
-        "system_info": "Thông tin hệ thống"
-      },
-      "breadcrumbs": {
-        "marketplace": "Sàn thương mại điện tử"
+        "system_info": "Thông tin hệ thống",
+        "developer": "Công cụ cho nhà phát triển"
       }
     },
     "setup": {

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { canSeeSettingsEntry, type SettingsNavEntry } from './settings-nav-registry'
+import {
+  canSeeSettingsEntry,
+  listedSettingsEntries,
+  type SettingsNavEntry,
+} from './settings-nav-registry'
 
 const entry = (overrides: Partial<SettingsNavEntry>): SettingsNavEntry => ({
   key: 'settings.example',
@@ -30,5 +34,31 @@ describe('canSeeSettingsEntry', () => {
 
     expect(canSeeSettingsEntry(taxes, allowing('tax_exemption_reason'))).toBe(true)
     expect(canSeeSettingsEntry(taxes, allowing('product'))).toBe(false)
+  })
+})
+
+describe('listedSettingsEntries', () => {
+  const entries = [entry({ key: 'settings.webhooks', group: 'developer' })]
+  const page = { key: 'settings.developer', label: 'Developer tools', path: '/developer' }
+
+  it('lists the entries of a group without a page', () => {
+    expect(listedSettingsEntries({ key: 'developer', label: 'Developer' }, entries, '')).toBe(
+      entries,
+    )
+  })
+
+  it('lists the page of a group that has one', () => {
+    const listed = listedSettingsEntries(
+      { key: 'developer', label: 'Developer', page },
+      entries,
+      ' ',
+    )
+    expect(listed.map(({ key }) => key)).toEqual(['settings.developer'])
+  })
+
+  it('looks past the page while searching', () => {
+    expect(
+      listedSettingsEntries({ key: 'developer', label: 'Developer', page }, entries, 'hook'),
+    ).toBe(entries)
   })
 })

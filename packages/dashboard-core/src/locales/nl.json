@@ -403,7 +403,8 @@
       "page_header": {
         "copy_id": "ID kopiëren",
         "copy_number": "Nummer kopiëren",
-        "view_as_json": "Bekijken als JSON"
+        "view_as_json": "Bekijken als JSON",
+        "developer": "Ontwikkelaar"
       },
       "pagination": {
         "first_page": "Ga naar eerste pagina",

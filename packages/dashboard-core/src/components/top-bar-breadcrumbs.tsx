@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next'
 import { isPathWithin, type NavEntry, resolveNavLabel, useNavEntries } from '../lib/nav-registry'
 import {
   resolveSettingsBreadcrumbLabel,
-  type SettingsNavEntry,
+  type SettingsNavSnapshot,
   useSettingsNav,
 } from '../lib/settings-nav-registry'
 
@@ -162,7 +162,7 @@ function useCrumbs(tenantId?: string): {
   return useMemo(() => {
     if (!storeId) return null
 
-    const crumbs = buildCrumbs({ pathname, storeId, main, bottom, settings: settings.all, t })
+    const crumbs = buildCrumbs({ pathname, storeId, main, bottom, settings, t })
     // A lone crumb naming the page you are already on says nothing the
     // PageHeader doesn't. A lone crumb naming the *section* of a record page
     // does — it is the way back up — so that one stays.
@@ -170,7 +170,7 @@ function useCrumbs(tenantId?: string): {
     if (crumbs.length === 1 && crumbs[0].to === pathname) return null
 
     return { crumbs, pathname, inSettings: isPathWithin(pathname, `/${storeId}/settings`) }
-  }, [pathname, storeId, main, bottom, settings.all, t])
+  }, [pathname, storeId, main, bottom, settings, t])
 }
 
 function buildCrumbs({
@@ -185,14 +185,21 @@ function buildCrumbs({
   storeId: string
   main: NavEntry[]
   bottom: NavEntry[]
-  settings: SettingsNavEntry[]
+  settings: SettingsNavSnapshot
   t: (key: string) => string
 }): Crumb[] {
   const settingsRoot = `/${storeId}/settings`
 
   if (isPathWithin(pathname, settingsRoot)) {
     const crumbs: Crumb[] = [{ label: t('admin.settings_page.title'), to: settingsRoot }]
-    const entry = bestMatch(settings, (e) => `${settingsRoot}${e.path}`, pathname)
+    const entry = bestMatch(settings.all, (e) => `${settingsRoot}${e.path}`, pathname)
+    // A group with a page of its own is a step on the way to its entries.
+    const page = settings.groups.find(
+      ({ group }) =>
+        group.page &&
+        (group.key === entry?.group || isPathWithin(pathname, `${settingsRoot}${group.page.path}`)),
+    )?.group.page
+    if (page) crumbs.push({ label: resolveNavLabel(page, t), to: `${settingsRoot}${page.path}` })
     if (entry) {
       crumbs.push({
         label: resolveSettingsBreadcrumbLabel(entry, t),

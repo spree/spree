@@ -4348,9 +4348,9 @@
           "units": "Sprzedane sztuki",
           "customers": "Klienci"
         },
-        "subtitle": "Przegląd wyników Twojego sklepu",
-        "title": "Pulpit",
-        "top_products": "Najlepsze produkty",
+        "subtitle": "Co jest do zrobienia i jak sprzedaje Twój sklep",
+        "title": "Strona główna",
+        "top_products": "Bestsellery",
         "top_products_description": "Najlepiej sprzedające się produkty w Twoim sklepie.",
         "legend": {
           "current": "Bieżący okres",
@@ -4360,52 +4360,67 @@
           "vs_previous": "względem poprzedniego okresu"
         },
         "operations": {
-          "title": "Operacje",
+          "title": "Do zrobienia",
           "subtitle": "Co teraz wymaga Twojej uwagi.",
           "failed": "Nie udało się wczytać tych liczników.",
           "empty": "Twoja rola nie ma tu nic do wyświetlenia.",
           "counters": {
             "low_stock_items": {
-              "label": "Niski stan",
               "description_zero": "Wyłączone. Ustaw próg niskiego stanu w ustawieniach sklepu.",
               "description_one": "Najwyżej 1 sztuka na sprzedaż we wszystkich lokalizacjach razem.",
               "description_other": "Najwyżej {{count}} szt. na sprzedaż we wszystkich lokalizacjach razem.",
               "hint_zero": "Wyłączone",
               "hint_one": "≤ {{count}}",
-              "hint_other": "≤ {{count}}"
+              "hint_other": "≤ {{count}}",
+              "todo_one": "{{count}} pozycja z niskim stanem",
+              "todo_few": "{{count}} pozycje z niskim stanem",
+              "todo_many": "{{count}} pozycji z niskim stanem",
+              "todo_other": "{{count}} pozycji z niskim stanem"
             },
             "open_claims": {
-              "label": "Otwarte reklamacje",
-              "description": "Reklamacje, których jeszcze nie rozpatrzono."
+              "description": "Reklamacje, których jeszcze nie rozpatrzono.",
+              "todo_one": "{{count}} otwarta reklamacja",
+              "todo_few": "{{count}} otwarte reklamacje",
+              "todo_many": "{{count}} otwartych reklamacji",
+              "todo_other": "{{count}} otwartych reklamacji"
             },
             "open_exchanges": {
-              "label": "Otwarte wymiany",
-              "description": "Wymiany, których jeszcze nie zrealizowano."
+              "description": "Wymiany, których jeszcze nie zrealizowano.",
+              "todo_one": "{{count}} otwarta wymiana",
+              "todo_few": "{{count}} otwarte wymiany",
+              "todo_many": "{{count}} otwartych wymian",
+              "todo_other": "{{count}} otwartych wymian"
             },
             "open_returns": {
-              "label": "Otwarte zwroty",
-              "description": "Zwroty, za które nie zwrócono jeszcze pieniędzy."
+              "description": "Zwroty, za które nie zwrócono jeszcze pieniędzy.",
+              "todo_one": "{{count}} otwarty zwrot",
+              "todo_few": "{{count}} otwarte zwroty",
+              "todo_many": "{{count}} otwartych zwrotów",
+              "todo_other": "{{count}} otwartych zwrotów"
             },
             "orders_to_fulfill": {
-              "label": "Zamówienia do wysłania",
-              "description": "Złożone zamówienia, z których nic jeszcze nie wysłano."
+              "description": "Złożone zamówienia, z których nic jeszcze nie wysłano.",
+              "todo_one": "{{count}} zamówienie do wysłania",
+              "todo_few": "{{count}} zamówienia do wysłania",
+              "todo_many": "{{count}} zamówień do wysłania",
+              "todo_other": "{{count}} zamówień do wysłania"
             },
             "out_of_stock_items": {
-              "label": "Brak w magazynie",
-              "description": "W żadnej lokalizacji nie ma już nic na sprzedaż."
+              "description": "W żadnej lokalizacji nie ma już nic na sprzedaż.",
+              "todo_one": "{{count}} pozycja niedostępna",
+              "todo_few": "{{count}} pozycje niedostępne",
+              "todo_many": "{{count}} pozycji niedostępnych",
+              "todo_other": "{{count}} pozycji niedostępnych"
             },
             "payments_to_collect": {
-              "label": "Płatności do pobrania",
-              "description": "Złożone zamówienia, za które wciąż brakuje zapłaty."
+              "description": "Złożone zamówienia, za które wciąż brakuje zapłaty.",
+              "todo_one": "{{count}} płatność do pobrania",
+              "todo_few": "{{count}} płatności do pobrania",
+              "todo_many": "{{count}} płatności do pobrania",
+              "todo_other": "{{count}} płatności do pobrania"
             }
           },
-          "all_clear": "Wszystko załatwione.",
-          "groups": {
-            "orders": "Zamówienia",
-            "post_sale": "Zwroty i reklamacje",
-            "inventory": "Magazyn",
-            "other": "Inne"
-          }
+          "all_clear": "Wszystko załatwione."
         },
         "rankings": {
           "title": "Rankingi",
@@ -6696,7 +6711,8 @@
         "ai_agents": "Agenty AI z dostępem do tego sklepu",
         "oauth_clients": "Rejestrowanie i konfiguracja klientów OAuth",
         "storefront": "Adres sklepu, kto może przeglądać, kasa i pola adresu",
-        "system_info": "Wersje i konfiguracja do dołączenia do zgłoszenia błędu"
+        "system_info": "Wersje i konfiguracja do dołączenia do zgłoszenia błędu",
+        "developer": "Klucze API, webhooki, konserwacja i informacje o systemie"
       },
       "groups": {
         "audit": "Audyt",
@@ -6737,15 +6753,13 @@
         "webhooks": "Webhooki",
         "package_types": "Rodzaje opakowań",
         "suppliers": "Dostawcy",
-        "marketplace": "Ustawienia",
+        "marketplace": "Wypłaty i zatwierdzanie",
         "taxes": "Podatki",
         "ai_agents": "Agenci AI",
         "oauth_clients": "Klienci OAuth",
         "storefront": "Sklep i kasa",
-        "system_info": "Informacje o systemie"
-      },
-      "breadcrumbs": {
-        "marketplace": "Marketplace"
+        "system_info": "Informacje o systemie",
+        "developer": "Narzędzia deweloperskie"
       }
     },
     "setup": {

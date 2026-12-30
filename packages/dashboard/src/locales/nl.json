@@ -4309,9 +4309,9 @@
           "units": "Verkochte eenheden",
           "customers": "Klanten"
         },
-        "subtitle": "Overzicht van de prestaties van je winkel",
-        "title": "Dashboard",
-        "top_products": "Topproducten",
+        "subtitle": "Wat er te doen is en hoe je winkel verkoopt",
+        "title": "Start",
+        "top_products": "Bestsellers",
         "top_products_description": "Bestverkochte producten in je winkel.",
         "legend": {
           "current": "Deze periode",
@@ -4321,52 +4321,53 @@
           "vs_previous": "t.o.v. vorige periode"
         },
         "operations": {
-          "title": "Taken",
+          "title": "Te doen",
           "subtitle": "Wat nu je aandacht nodig heeft.",
           "failed": "Kan deze aantallen niet laden.",
           "empty": "Niets hiervan is zichtbaar voor je rol.",
           "counters": {
             "low_stock_items": {
-              "label": "Lage voorraad",
               "description_zero": "Uitgeschakeld. Stel in de winkelinstellingen een drempel voor lage voorraad in om dit te gebruiken.",
               "description_one": "1 eenheid of minder over om te verkopen, over alle locaties samen.",
               "description_other": "{{count}} eenheden of minder over om te verkopen, over alle locaties samen.",
               "hint_zero": "Uit",
               "hint_one": "≤ {{count}}",
-              "hint_other": "≤ {{count}}"
+              "hint_other": "≤ {{count}}",
+              "todo_one": "{{count}} artikel met lage voorraad",
+              "todo_other": "{{count}} artikelen met lage voorraad"
             },
             "open_claims": {
-              "label": "Open claims",
-              "description": "Claims die nog open staan of zijn goedgekeurd en nog niet zijn afgehandeld."
+              "description": "Claims die nog open staan of zijn goedgekeurd en nog niet zijn afgehandeld.",
+              "todo_one": "{{count}} open claim",
+              "todo_other": "{{count}} open claims"
             },
             "open_exchanges": {
-              "label": "Open ruilingen",
-              "description": "Ruilingen die nog niet zijn afgehandeld."
+              "description": "Ruilingen die nog niet zijn afgehandeld.",
+              "todo_one": "{{count}} open ruiling",
+              "todo_other": "{{count}} open ruilingen"
             },
             "open_returns": {
-              "label": "Open retouren",
-              "description": "Retouren die nog niet zijn terugbetaald."
+              "description": "Retouren die nog niet zijn terugbetaald.",
+              "todo_one": "{{count}} open retour",
+              "todo_other": "{{count}} open retouren"
             },
             "orders_to_fulfill": {
-              "label": "Af te handelen bestellingen",
-              "description": "Geplaatste bestellingen waarvan nog niets is verzonden."
+              "description": "Geplaatste bestellingen waarvan nog niets is verzonden.",
+              "todo_one": "{{count}} bestelling af te handelen",
+              "todo_other": "{{count}} bestellingen af te handelen"
             },
             "out_of_stock_items": {
-              "label": "Niet op voorraad",
-              "description": "Op geen enkele locatie nog iets te verkopen."
+              "description": "Op geen enkele locatie nog iets te verkopen.",
+              "todo_one": "{{count}} artikel niet op voorraad",
+              "todo_other": "{{count}} artikelen niet op voorraad"
             },
             "payments_to_collect": {
-              "label": "Te innen betalingen",
-              "description": "Geplaatste bestellingen waarvoor nog geld openstaat."
+              "description": "Geplaatste bestellingen waarvoor nog geld openstaat.",
+              "todo_one": "{{count}} betaling te innen",
+              "todo_other": "{{count}} betalingen te innen"
             }
           },
-          "all_clear": "Je bent helemaal bij.",
-          "groups": {
-            "orders": "Bestellingen",
-            "post_sale": "Retouren en claims",
-            "inventory": "Voorraad",
-            "other": "Overig"
-          }
+          "all_clear": "Je bent helemaal bij."
         },
         "rankings": {
           "title": "Ranglijsten",
@@ -6619,7 +6620,8 @@
         "ai_agents": "AI-agents met toegang tot deze winkel",
         "oauth_clients": "OAuth-clients registreren en configureren",
         "storefront": "Storefront-URL, wie mag rondkijken, afrekenen en adresvelden",
-        "system_info": "Versies en configuratie om bij een bugrapport te voegen"
+        "system_info": "Versies en configuratie om bij een bugrapport te voegen",
+        "developer": "API-sleutels, webhooks, onderhoud en systeeminfo"
       },
       "groups": {
         "audit": "Audit",
@@ -6660,15 +6662,13 @@
         "webhooks": "Webhooks",
         "package_types": "Verpakkingstypes",
         "suppliers": "Leveranciers",
-        "marketplace": "Instellingen",
+        "marketplace": "Uitbetalingen & goedkeuring",
         "taxes": "Belastingen",
         "ai_agents": "AI-agents",
         "oauth_clients": "OAuth-clients",
         "storefront": "Storefront en afrekenen",
-        "system_info": "Systeeminformatie"
-      },
-      "breadcrumbs": {
-        "marketplace": "Marktplaats"
+        "system_info": "Systeeminformatie",
+        "developer": "Ontwikkelaarstools"
       }
     },
     "setup": {

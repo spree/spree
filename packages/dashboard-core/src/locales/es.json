@@ -208,7 +208,8 @@
       "page_header": {
         "copy_id": "Copiar ID",
         "copy_number": "Copiar número",
-        "view_as_json": "Ver como JSON"
+        "view_as_json": "Ver como JSON",
+        "developer": "Desarrollador"
       },
       "pagination": {
         "first_page": "Ir a la primera página",

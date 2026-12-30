@@ -51,6 +51,15 @@ test.describe('settings index', () => {
     await expect(main.getByRole('link', { name: /^webhooks/i })).toBeVisible()
     await expect(main.getByRole('link', { name: /^taxes/i })).toHaveCount(0)
 
+    // Developer pages share one entry until a search names one of them.
+    await search.fill('')
+    await expect(main.getByRole('link', { name: /^webhooks/i })).toHaveCount(0)
+    await main.getByRole('link', { name: /^developer tools/i }).click()
+    await expect(page).toHaveURL(new RegExp(`${SETTINGS_PATH(creds.store_id)}/developer$`))
+    await main.getByRole('link', { name: /^webhooks/i }).click()
+    await expect(page).toHaveURL(new RegExp(`${SETTINGS_PATH(creds.store_id)}/webhooks`))
+    await page.goto(SETTINGS_PATH(creds.store_id))
+
     await search.fill('zzz-nothing-matches')
     await expect(main.getByText(/no settings match/i)).toBeVisible()
   })

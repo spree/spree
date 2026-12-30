@@ -9,6 +9,7 @@ import { resolveNavDescription, resolveNavLabel } from '../lib/nav-registry'
 import {
   filterSettingsByPermissions,
   filterSettingsByQuery,
+  listedSettingsEntries,
   type SettingsNavEntry,
   useSettingsNav,
 } from '../lib/settings-nav-registry'
@@ -76,23 +77,53 @@ export function SettingsIndexPage({ tenantId }: { tenantId: string }) {
       ) : (
         groups.map(({ group, entries }) => (
           <section key={group.key} className="flex flex-col gap-3">
-            <h2 className="font-semibold text-base">{resolveNavLabel(group, t)}</h2>
-            <Card className="gap-0 overflow-hidden">
-              <ul>
-                {entries.map((entry, index) => (
-                  <SettingsIndexRow
-                    key={entry.key}
-                    entry={entry}
-                    tenantId={tenantId}
-                    divided={index > 0}
-                  />
-                ))}
-              </ul>
-            </Card>
+            <h2 className="font-semibold text-lg">{resolveNavLabel(group, t)}</h2>
+            <SettingsRows
+              entries={listedSettingsEntries(group, entries, query)}
+              tenantId={tenantId}
+            />
           </section>
         ))
       )}
     </div>
+  )
+}
+
+/**
+ * The page of a settings group that has one (`SettingsNavGroup.page`): the
+ * group's entries the current member can reach, each with its description.
+ */
+export function SettingsGroupPage({ tenantId, group: key }: { tenantId: string; group: string }) {
+  const { t } = useTranslation()
+  const snapshot = useSettingsNav()
+  const { permissions, isLoading } = usePermissions()
+  const page = snapshot.groups.find(({ group }) => group.key === key)?.group.page
+  const allowed = useMemo(
+    () => filterSettingsByPermissions(snapshot, permissions),
+    [snapshot, permissions],
+  )
+  const entries = allowed.groups.find(({ group }) => group.key === key)?.entries ?? []
+
+  if (!page || isLoading) return null
+  if (entries.length === 0) return <Navigate to={`/${tenantId}/settings` as never} replace />
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader title={resolveNavLabel(page, t)} subtitle={resolveNavDescription(page, t)} />
+      <SettingsRows entries={entries} tenantId={tenantId} />
+    </div>
+  )
+}
+
+function SettingsRows({ entries, tenantId }: { entries: SettingsNavEntry[]; tenantId: string }) {
+  return (
+    <Card className="gap-0 overflow-hidden">
+      <ul>
+        {entries.map((entry, index) => (
+          <SettingsIndexRow key={entry.key} entry={entry} tenantId={tenantId} divided={index > 0} />
+        ))}
+      </ul>
+    </Card>
   )
 }
 
@@ -120,17 +151,17 @@ function SettingsIndexRow({
         to={`/${tenantId}/settings${entry.path}` as never}
         // The row draws no border of its own, so focus gets an inset ring in
         // place of the suppressed outline.
-        className="group flex items-center gap-3.5 ps-4 outline-none transition-colors hover:bg-accent focus-visible:shadow-[inset_0_0_0_2px_var(--ring)]"
+        className="group flex items-center gap-4 ps-4 outline-none transition-colors hover:bg-accent focus-visible:shadow-[inset_0_0_0_2px_var(--ring)]"
       >
         <Icon className="size-5 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />
         <span
           className={cn(
-            'flex min-w-0 flex-1 items-center gap-3 py-3.5 pe-4',
+            'flex min-w-0 flex-1 items-center gap-3 py-3 pe-4',
             divided && 'border-border-subtle border-t',
           )}
         >
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="flex items-center gap-1.5 text-base font-medium">
+            <span className="flex items-center gap-2 text-base font-medium">
               {label}
               {entry.badge && <entry.badge />}
             </span>

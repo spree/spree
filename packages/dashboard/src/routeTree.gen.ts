@@ -64,6 +64,7 @@ import { Route as SettingsBusinessEntitiesRouteImport } from './routes/_authenti
 import { Route as SettingsChannelsRouteImport } from './routes/_authenticated/$storeId/settings/channels'
 import { Route as SettingsCommissionRatesRouteImport } from './routes/_authenticated/$storeId/settings/commission-rates'
 import { Route as SettingsCustomFieldDefinitionsRouteImport } from './routes/_authenticated/$storeId/settings/custom-field-definitions'
+import { Route as SettingsDeveloperRouteImport } from './routes/_authenticated/$storeId/settings/developer'
 import { Route as SettingsMaintenanceTasksRouteImport } from './routes/_authenticated/$storeId/settings/maintenance-tasks'
 import { Route as SettingsMarketplaceRouteImport } from './routes/_authenticated/$storeId/settings/marketplace'
 import { Route as SettingsMarketsRouteImport } from './routes/_authenticated/$storeId/settings/markets'
@@ -405,6 +406,11 @@ const SettingsCustomFieldDefinitionsRoute =
     path: '/custom-field-definitions',
     getParentRoute: () => SettingsRoute,
   } as any)
+const SettingsDeveloperRoute = SettingsDeveloperRouteImport.update({
+  id: '/developer',
+  path: '/developer',
+  getParentRoute: () => SettingsRoute,
+} as any)
 const SettingsMaintenanceTasksRoute =
   SettingsMaintenanceTasksRouteImport.update({
     id: '/maintenance-tasks',
@@ -788,6 +794,7 @@ export interface FileRoutesByFullPath {
   '/$storeId/settings/channels': typeof SettingsChannelsRoute
   '/$storeId/settings/commission-rates': typeof SettingsCommissionRatesRoute
   '/$storeId/settings/custom-field-definitions': typeof SettingsCustomFieldDefinitionsRoute
+  '/$storeId/settings/developer': typeof SettingsDeveloperRoute
   '/$storeId/settings/maintenance-tasks': typeof SettingsMaintenanceTasksRoute
   '/$storeId/settings/marketplace': typeof SettingsMarketplaceRoute
   '/$storeId/settings/markets': typeof SettingsMarketsRoute
@@ -905,6 +912,7 @@ export interface FileRoutesByTo {
   '/$storeId/settings/channels': typeof SettingsChannelsRoute
   '/$storeId/settings/commission-rates': typeof SettingsCommissionRatesRoute
   '/$storeId/settings/custom-field-definitions': typeof SettingsCustomFieldDefinitionsRoute
+  '/$storeId/settings/developer': typeof SettingsDeveloperRoute
   '/$storeId/settings/maintenance-tasks': typeof SettingsMaintenanceTasksRoute
   '/$storeId/settings/marketplace': typeof SettingsMarketplaceRoute
   '/$storeId/settings/markets': typeof SettingsMarketsRoute
@@ -1025,6 +1033,7 @@ export interface FileRoutesById {
   '/_authenticated/$storeId/settings/channels': typeof SettingsChannelsRoute
   '/_authenticated/$storeId/settings/commission-rates': typeof SettingsCommissionRatesRoute
   '/_authenticated/$storeId/settings/custom-field-definitions': typeof SettingsCustomFieldDefinitionsRoute
+  '/_authenticated/$storeId/settings/developer': typeof SettingsDeveloperRoute
   '/_authenticated/$storeId/settings/maintenance-tasks': typeof SettingsMaintenanceTasksRoute
   '/_authenticated/$storeId/settings/marketplace': typeof SettingsMarketplaceRoute
   '/_authenticated/$storeId/settings/markets': typeof SettingsMarketsRoute
@@ -1146,6 +1155,7 @@ export interface FileRouteTypes {
     | '/$storeId/settings/channels'
     | '/$storeId/settings/commission-rates'
     | '/$storeId/settings/custom-field-definitions'
+    | '/$storeId/settings/developer'
     | '/$storeId/settings/maintenance-tasks'
     | '/$storeId/settings/marketplace'
     | '/$storeId/settings/markets'
@@ -1263,6 +1273,7 @@ export interface FileRouteTypes {
     | '/$storeId/settings/channels'
     | '/$storeId/settings/commission-rates'
     | '/$storeId/settings/custom-field-definitions'
+    | '/$storeId/settings/developer'
     | '/$storeId/settings/maintenance-tasks'
     | '/$storeId/settings/marketplace'
     | '/$storeId/settings/markets'
@@ -1382,6 +1393,7 @@ export interface FileRouteTypes {
     | '/_authenticated/$storeId/settings/channels'
     | '/_authenticated/$storeId/settings/commission-rates'
     | '/_authenticated/$storeId/settings/custom-field-definitions'
+    | '/_authenticated/$storeId/settings/developer'
     | '/_authenticated/$storeId/settings/maintenance-tasks'
     | '/_authenticated/$storeId/settings/marketplace'
     | '/_authenticated/$storeId/settings/markets'
@@ -1851,6 +1863,13 @@ declare module '@tanstack/react-router' {
       path: '/custom-field-definitions'
       fullPath: '/$storeId/settings/custom-field-definitions'
       preLoaderRoute: typeof SettingsCustomFieldDefinitionsRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/_authenticated/$storeId/settings/developer': {
+      id: '/_authenticated/$storeId/settings/developer'
+      path: '/developer'
+      fullPath: '/$storeId/settings/developer'
+      preLoaderRoute: typeof SettingsDeveloperRouteImport
       parentRoute: typeof SettingsRoute
     }
     '/_authenticated/$storeId/settings/maintenance-tasks': {
@@ -2323,6 +2342,7 @@ interface SettingsRouteChildren {
   SettingsChannelsRoute: typeof SettingsChannelsRoute
   SettingsCommissionRatesRoute: typeof SettingsCommissionRatesRoute
   SettingsCustomFieldDefinitionsRoute: typeof SettingsCustomFieldDefinitionsRoute
+  SettingsDeveloperRoute: typeof SettingsDeveloperRoute
   SettingsMaintenanceTasksRoute: typeof SettingsMaintenanceTasksRoute
   SettingsMarketplaceRoute: typeof SettingsMarketplaceRoute
   SettingsMarketsRoute: typeof SettingsMarketsRoute
@@ -2366,6 +2386,7 @@ const SettingsRouteChildren: SettingsRouteChildren = {
   SettingsChannelsRoute: SettingsChannelsRoute,
   SettingsCommissionRatesRoute: SettingsCommissionRatesRoute,
   SettingsCustomFieldDefinitionsRoute: SettingsCustomFieldDefinitionsRoute,
+  SettingsDeveloperRoute: SettingsDeveloperRoute,
   SettingsMaintenanceTasksRoute: SettingsMaintenanceTasksRoute,
   SettingsMarketplaceRoute: SettingsMarketplaceRoute,
   SettingsMarketsRoute: SettingsMarketsRoute,

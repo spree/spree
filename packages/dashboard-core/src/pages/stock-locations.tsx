@@ -172,7 +172,7 @@ export function StockLocationsPage({
         )}
         actions={
           <Can I="create" a={Subject.StockLocation}>
-            <Button size="sm" className="h-[2.125rem]" onClick={openCreate}>
+            <Button onClick={openCreate}>
               <PlusIcon className="size-4" />
               {t('admin.stock_locations.add_cta')}
             </Button>

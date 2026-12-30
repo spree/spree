@@ -403,7 +403,8 @@
       "page_header": {
         "copy_id": "复制 ID",
         "copy_number": "复制编号",
-        "view_as_json": "查看为 JSON"
+        "view_as_json": "查看为 JSON",
+        "developer": "开发者"
       },
       "pagination": {
         "first_page": "转到第一页",

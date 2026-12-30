@@ -403,7 +403,8 @@
       "page_header": {
         "copy_id": "Sao chép ID",
         "copy_number": "Sao chép số",
-        "view_as_json": "Xem dưới dạng JSON"
+        "view_as_json": "Xem dưới dạng JSON",
+        "developer": "Nhà phát triển"
       },
       "pagination": {
         "first_page": "Tới trang đầu tiên",

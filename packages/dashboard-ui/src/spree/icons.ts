@@ -46,6 +46,7 @@ export {
   CircleIcon,
   ClipboardCheckIcon,
   ClockIcon,
+  CodeXmlIcon,
   Columns3Icon,
   CommandIcon,
   CopyIcon,

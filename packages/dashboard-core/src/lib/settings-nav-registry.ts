@@ -91,6 +91,15 @@ export interface SettingsNavGroup {
   labelKey?: string
   /** Group ordering. Lower numbers render first. Defaults to 100. */
   position?: number
+  /**
+   * Gives the group a page of its own. The sidebar then shows one entry, for
+   * that page, and the page lists the group's entries. Search still finds each
+   * entry directly. For pages most merchants never open.
+   */
+  page?: Pick<
+    SettingsNavEntry,
+    'key' | 'label' | 'labelKey' | 'description' | 'descriptionKey' | 'path' | 'icon'
+  >
 }
 
 interface SettingsNavMutator {
@@ -150,6 +159,7 @@ export const settingsNav: SettingsNavMutator = {
     if (groups.some((g) => g.key === group.key)) {
       throw new Error(`Settings nav group "${group.key}" already registered.`)
     }
+    if (group.page) ensureLabelled(group.page, 'Settings nav group page')
     groups.push(group)
     notify()
   },
@@ -266,6 +276,19 @@ export function filterSettingsByQuery(
   t: (key: string) => string,
 ): SettingsNavSnapshot {
   return regroup(snapshot, (entry) => settingsEntryMatches(entry, query, t))
+}
+
+/**
+ * What a settings list shows under a group: the group's page when it has one,
+ * otherwise its entries. A search looks past the page, straight at the entries.
+ */
+export function listedSettingsEntries(
+  group: SettingsNavGroup,
+  entries: SettingsNavEntry[],
+  query: string,
+): SettingsNavEntry[] {
+  if (!group.page || query.trim()) return entries
+  return [{ ...group.page, group: group.key }]
 }
 
 /** Rebuild a snapshot from the entries passing `keep`, dropping emptied groups. */

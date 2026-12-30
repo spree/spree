@@ -8,7 +8,7 @@ test.describe('home dashboard', () => {
     const creds = await login(page)
     await page.goto(HOME_PATH(creds.store_id))
 
-    await expect(page.getByRole('heading', { name: /^dashboard$/i })).toBeVisible({
+    await expect(page.getByRole('heading', { name: /^home$/i })).toBeVisible({
       timeout: 15_000,
     })
 
@@ -54,8 +54,11 @@ test.describe('home dashboard', () => {
     await expect(page.getByText(/^not enough data yet to show a trend$/i)).toBeVisible({
       timeout: 15_000,
     })
+    // The figures stay, without a chart to read them from.
+    await expect(page.getByText(/total sales/i)).toBeVisible()
+    await expect(page.getByText(/^this period$/i)).toHaveCount(0)
     // With no previous period to compare against, no growth badge is shown.
-    await expect(page.getByRole('button', { name: /total sales/i })).not.toContainText(/^new$/i)
+    await expect(page.getByText(/^new$/i)).toHaveCount(0)
   })
 
   // A store selling in several currencies sums each one separately — the
@@ -75,28 +78,38 @@ test.describe('home dashboard', () => {
     await expect(totalSales).not.toContainText('$')
   })
 
-  test('renders the operations and rankings widgets', async ({ page }) => {
+  test('lists what needs doing, and the rankings', async ({ page }) => {
     const creds = await login(page)
-    // With every count at zero the card collapses to one "all caught up"
-    // line, so give it something to list.
+    // A counter at zero is not listed, so give the card something to show.
     await createPlacedOrder(page, creds.accessToken, { quantity: 1, ship: false })
     await page.goto(HOME_PATH(creds.store_id))
 
-    await expect(page.getByRole('heading', { name: /^dashboard$/i })).toBeVisible({
+    await expect(page.getByRole('heading', { name: /^home$/i })).toBeVisible({
       timeout: 15_000,
     })
 
-    // Operations rows
-    await expect(page.getByText(/orders to fulfill/i)).toBeVisible()
-    await expect(page.getByText(/payments to collect/i)).toBeVisible()
-    await expect(page.getByText(/open returns/i)).toBeVisible()
-    await expect(page.getByText(/^low stock$/i)).toBeVisible()
-    await expect(page.getByText(/^out of stock$/i)).toBeVisible()
+    await expect(page.getByText(/^[1-9]\d* orders? to fulfill$/i)).toBeVisible()
+    await expect(page.getByText(/^0 /)).toHaveCount(0)
 
     // Rankings card with customer/category tabs
     await expect(page.getByText('Rankings', { exact: true })).toBeVisible()
     await page.getByRole('tab', { name: /^categories$/i }).click()
     await page.getByRole('tab', { name: /^customers$/i }).click()
+  })
+
+  test('says when everything is done', async ({ page }) => {
+    const creds = await login(page)
+    await page.route('**/api/v3/admin/dashboard/**', async (route) => {
+      const response = await route.fetch()
+      const body = await response.json()
+      if (!Array.isArray(body.counters)) return route.fulfill({ response })
+      body.counters = body.counters.map((counter: object) => ({ ...counter, value: 0 }))
+      await route.fulfill({ response, json: body })
+    })
+    await page.goto(HOME_PATH(creds.store_id))
+
+    await expect(page.getByText(/all caught up/i)).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByText(/to fulfill/i)).toHaveCount(0)
   })
 
   test('scopes metrics by channel via the switcher', async ({ page }) => {
@@ -113,7 +126,7 @@ test.describe('home dashboard', () => {
     await expect(page.getByRole('combobox').filter({ hasText: /wholesale/i })).toBeVisible()
     await expect(page.getByRole('button', { name: /total sales/i })).toBeVisible()
     // The channel may have nothing to act on, which lists no rows.
-    await expect(page.getByText('Operations', { exact: true })).toBeVisible()
+    await expect(page.getByText('To do', { exact: true })).toBeVisible()
   })
 
   test('orders to fulfill links to the filtered orders list', async ({ page }) => {
@@ -122,7 +135,7 @@ test.describe('home dashboard', () => {
     await createPlacedOrder(page, creds.accessToken, { quantity: 1, ship: false })
     await page.goto(HOME_PATH(creds.store_id))
 
-    await page.getByRole('link', { name: /orders to fulfill/i }).click()
+    await page.getByRole('link', { name: /orders? to fulfill/i }).click()
 
     await expect(page).toHaveURL(/\/orders\?/, { timeout: 15_000 })
     await expect(page.getByText(/fulfillment/i).first()).toBeVisible()

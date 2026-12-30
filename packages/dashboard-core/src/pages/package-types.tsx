@@ -194,7 +194,7 @@ export function PackageTypesPage({
         actions={
           writable ? (
             <Can I="create" a={Subject.PackageType}>
-              <Button size="sm" className="h-[2.125rem]" onClick={openCreate}>
+              <Button onClick={openCreate}>
                 <PlusIcon className="size-4" />
                 {t('admin.package_types.add_cta')}
               </Button>

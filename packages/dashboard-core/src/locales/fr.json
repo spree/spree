@@ -403,7 +403,8 @@
       "page_header": {
         "copy_id": "Copier l'ID",
         "copy_number": "Copier le numéro",
-        "view_as_json": "Voir en JSON"
+        "view_as_json": "Voir en JSON",
+        "developer": "Développeur"
       },
       "pagination": {
         "first_page": "Aller à la première page",

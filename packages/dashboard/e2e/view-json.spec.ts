@@ -11,6 +11,7 @@ test.describe('view as JSON', () => {
     await page.goto(`/${creds.store_id}/settings/store`)
 
     await page.getByRole('button', { name: 'More actions' }).click()
+    await page.getByRole('menuitem', { name: 'Developer' }).click()
     await page.getByRole('menuitem', { name: 'View as JSON' }).click()
 
     const drawer = page.getByRole('dialog')

@@ -406,7 +406,8 @@
       "page_header": {
         "copy_id": "Kopiuj ID",
         "copy_number": "Kopiuj numer",
-        "view_as_json": "Pokaż jako JSON"
+        "view_as_json": "Pokaż jako JSON",
+        "developer": "Deweloper"
       },
       "pagination": {
         "first_page": "Przejdź do pierwszej strony",

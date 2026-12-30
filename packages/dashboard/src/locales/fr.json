@@ -4311,9 +4311,9 @@
           "units": "Unités vendues",
           "customers": "Clients"
         },
-        "subtitle": "Aperçu des performances de votre boutique",
-        "title": "Tableau de bord",
-        "top_products": "Meilleurs produits",
+        "subtitle": "Ce qu’il reste à faire et les ventes de votre boutique",
+        "title": "Accueil",
+        "top_products": "Meilleures ventes",
         "top_products_description": "Produits les plus vendus de votre boutique.",
         "legend": {
           "current": "Période actuelle",
@@ -4323,52 +4323,60 @@
           "vs_previous": "vs période précédente"
         },
         "operations": {
-          "title": "Opérations",
+          "title": "À faire",
           "subtitle": "Ce qui demande votre attention en ce moment.",
           "failed": "Impossible de charger ces compteurs.",
           "empty": "Rien ici n’est visible pour votre rôle.",
           "counters": {
             "low_stock_items": {
-              "label": "Stock faible",
               "description_zero": "Désactivé. Définissez un seuil de stock faible dans les paramètres.",
               "description_one": "1 unité ou moins encore vendable, tous emplacements confondus.",
               "description_other": "{{count}} unités ou moins encore vendables, tous emplacements confondus.",
               "hint_zero": "Désactivé",
               "hint_one": "≤ {{count}}",
-              "hint_other": "≤ {{count}}"
+              "hint_other": "≤ {{count}}",
+              "todo_one": "{{count}} article en stock faible",
+              "todo_many": "{{count}} articles en stock faible",
+              "todo_other": "{{count}} articles en stock faible"
             },
             "open_claims": {
-              "label": "Réclamations ouvertes",
-              "description": "Réclamations pas encore résolues."
+              "description": "Réclamations pas encore résolues.",
+              "todo_one": "{{count}} réclamation ouverte",
+              "todo_many": "{{count}} réclamations ouvertes",
+              "todo_other": "{{count}} réclamations ouvertes"
             },
             "open_exchanges": {
-              "label": "Échanges ouverts",
-              "description": "Échanges pas encore traités."
+              "description": "Échanges pas encore traités.",
+              "todo_one": "{{count}} échange ouvert",
+              "todo_many": "{{count}} échanges ouverts",
+              "todo_other": "{{count}} échanges ouverts"
             },
             "open_returns": {
-              "label": "Retours ouverts",
-              "description": "Retours pas encore remboursés."
+              "description": "Retours pas encore remboursés.",
+              "todo_one": "{{count}} retour ouvert",
+              "todo_many": "{{count}} retours ouverts",
+              "todo_other": "{{count}} retours ouverts"
             },
             "orders_to_fulfill": {
-              "label": "Commandes à expédier",
-              "description": "Commandes passées dont rien n’a encore été expédié."
+              "description": "Commandes passées dont rien n’a encore été expédié.",
+              "todo_one": "{{count}} commande à expédier",
+              "todo_many": "{{count}} commandes à expédier",
+              "todo_other": "{{count}} commandes à expédier"
             },
             "out_of_stock_items": {
-              "label": "En rupture de stock",
-              "description": "Plus rien à vendre, dans aucun emplacement."
+              "description": "Plus rien à vendre, dans aucun emplacement.",
+              "todo_one": "{{count}} article en rupture de stock",
+              "todo_many": "{{count}} articles en rupture de stock",
+              "todo_other": "{{count}} articles en rupture de stock"
             },
             "payments_to_collect": {
-              "label": "Paiements à encaisser",
-              "description": "Commandes passées dont le paiement reste dû."
+              "description": "Commandes passées dont le paiement reste dû.",
+              "todo_one": "{{count}} paiement à encaisser",
+              "todo_many": "{{count}} paiements à encaisser",
+              "todo_other": "{{count}} paiements à encaisser"
             }
           },
-          "all_clear": "Tout est à jour.",
-          "groups": {
-            "orders": "Commandes",
-            "post_sale": "Retours et réclamations",
-            "inventory": "Stock",
-            "other": "Autres"
-          }
+          "all_clear": "Tout est à jour."
         },
         "rankings": {
           "title": "Classements",
@@ -6622,7 +6630,8 @@
         "ai_agents": "Agents IA ayant accès à cette boutique",
         "oauth_clients": "Enregistrer et configurer des clients OAuth",
         "storefront": "URL de la boutique, qui peut la parcourir, paiement et champs d’adresse",
-        "system_info": "Versions et configuration à joindre à un rapport de bug"
+        "system_info": "Versions et configuration à joindre à un rapport de bug",
+        "developer": "Clés API, webhooks, maintenance et informations système"
       },
       "groups": {
         "audit": "Audit",
@@ -6663,15 +6672,13 @@
         "webhooks": "Webhooks",
         "package_types": "Types d'emballage",
         "suppliers": "Fournisseurs",
-        "marketplace": "Paramètres",
+        "marketplace": "Paiements et validation",
         "taxes": "Taxes",
         "ai_agents": "Agents IA",
         "oauth_clients": "Clients OAuth",
         "storefront": "Boutique et paiement",
-        "system_info": "Informations système"
-      },
-      "breadcrumbs": {
-        "marketplace": "Marketplace"
+        "system_info": "Informations système",
+        "developer": "Outils pour développeurs"
       }
     },
     "setup": {

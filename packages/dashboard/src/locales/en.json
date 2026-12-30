@@ -4309,9 +4309,9 @@
           "units": "Units sold",
           "customers": "Customers"
         },
-        "subtitle": "Overview of your store performance",
-        "title": "Dashboard",
-        "top_products": "Top Products",
+        "subtitle": "What needs doing, and how your store is selling",
+        "title": "Home",
+        "top_products": "Best sellers",
         "top_products_description": "Best-selling products in your store.",
         "legend": {
           "current": "This period",
@@ -4321,52 +4321,53 @@
           "vs_previous": "vs previous period"
         },
         "operations": {
-          "title": "Operations",
+          "title": "To do",
           "subtitle": "What needs your attention right now.",
           "failed": "Could not load these counts.",
           "empty": "Nothing here is visible to your role.",
           "counters": {
             "low_stock_items": {
-              "label": "Low stock",
               "description_zero": "Turned off. Set a low stock threshold in store settings to use this.",
               "description_one": "1 unit or fewer left to sell across all locations.",
               "description_other": "{{count}} units or fewer left to sell across all locations.",
               "hint_zero": "Off",
               "hint_one": "≤ {{count}}",
-              "hint_other": "≤ {{count}}"
+              "hint_other": "≤ {{count}}",
+              "todo_one": "{{count}} item low in stock",
+              "todo_other": "{{count}} items low in stock"
             },
             "open_claims": {
-              "label": "Open claims",
-              "description": "Claims still open or approved and not yet resolved."
+              "description": "Claims still open or approved and not yet resolved.",
+              "todo_one": "{{count}} open claim",
+              "todo_other": "{{count}} open claims"
             },
             "open_exchanges": {
-              "label": "Open exchanges",
-              "description": "Exchanges not yet fulfilled."
+              "description": "Exchanges not yet fulfilled.",
+              "todo_one": "{{count}} open exchange",
+              "todo_other": "{{count}} open exchanges"
             },
             "open_returns": {
-              "label": "Open returns",
-              "description": "Returns not yet refunded."
+              "description": "Returns not yet refunded.",
+              "todo_one": "{{count}} open return",
+              "todo_other": "{{count}} open returns"
             },
             "orders_to_fulfill": {
-              "label": "Orders to fulfill",
-              "description": "Placed orders with nothing shipped yet."
+              "description": "Placed orders with nothing shipped yet.",
+              "todo_one": "{{count}} order to fulfill",
+              "todo_other": "{{count}} orders to fulfill"
             },
             "out_of_stock_items": {
-              "label": "Out of stock",
-              "description": "Nothing left to sell at any location."
+              "description": "Nothing left to sell at any location.",
+              "todo_one": "{{count}} item out of stock",
+              "todo_other": "{{count}} items out of stock"
             },
             "payments_to_collect": {
-              "label": "Payments to collect",
-              "description": "Placed orders still owed money."
+              "description": "Placed orders still owed money.",
+              "todo_one": "{{count}} payment to collect",
+              "todo_other": "{{count}} payments to collect"
             }
           },
-          "all_clear": "You're all caught up.",
-          "groups": {
-            "orders": "Orders",
-            "post_sale": "Returns and claims",
-            "inventory": "Inventory",
-            "other": "Other"
-          }
+          "all_clear": "You're all caught up."
         },
         "rankings": {
           "title": "Rankings",
@@ -6619,7 +6620,8 @@
         "ai_agents": "AI agents with access to this store",
         "oauth_clients": "Register and configure OAuth clients",
         "storefront": "Storefront URL, who can browse, checkout and address fields",
-        "system_info": "Versions and setup to attach to a bug report"
+        "system_info": "Versions and setup to attach to a bug report",
+        "developer": "API keys, webhooks, maintenance and system info"
       },
       "groups": {
         "audit": "Audit",
@@ -6660,15 +6662,13 @@
         "webhooks": "Webhooks",
         "package_types": "Package types",
         "suppliers": "Suppliers",
-        "marketplace": "Settings",
+        "marketplace": "Payouts & approval",
         "taxes": "Taxes",
         "ai_agents": "AI agents",
         "oauth_clients": "OAuth clients",
         "storefront": "Storefront & checkout",
-        "system_info": "System info"
-      },
-      "breadcrumbs": {
-        "marketplace": "Marketplace"
+        "system_info": "System info",
+        "developer": "Developer tools"
       }
     },
     "setup": {

@@ -5,6 +5,9 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
   ExternalLink,
   useConfirm,
@@ -14,6 +17,7 @@ import {
 import {
   BracesIcon,
   CheckIcon,
+  CodeXmlIcon,
   CopyIcon,
   EllipsisVerticalIcon,
   TrashIcon,
@@ -400,23 +404,33 @@ function PageActionsDropdown({
         </div>
 
         <div data-menu-group>
-          {onOpenJson && (
-            <DropdownMenuItem onClick={onOpenJson}>
-              <BracesIcon className="size-4" />
-              {t('admin.components.page_header.view_as_json')}
-            </DropdownMenuItem>
-          )}
           {resource?.number && (
             <CopyToClipboardItem
               label={t('admin.components.page_header.copy_number')}
               value={resource.number}
             />
           )}
-          {resource && (
-            <CopyToClipboardItem
-              label={t('admin.components.page_header.copy_id')}
-              value={resource.id}
-            />
+          {(resource || onOpenJson) && (
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <CodeXmlIcon className="size-4" />
+                {t('admin.components.page_header.developer')}
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                {onOpenJson && (
+                  <DropdownMenuItem onClick={onOpenJson}>
+                    <BracesIcon className="size-4" />
+                    {t('admin.components.page_header.view_as_json')}
+                  </DropdownMenuItem>
+                )}
+                {resource && (
+                  <CopyToClipboardItem
+                    label={t('admin.components.page_header.copy_id')}
+                    value={resource.id}
+                  />
+                )}
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
           )}
         </div>
 

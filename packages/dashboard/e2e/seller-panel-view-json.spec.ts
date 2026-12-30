@@ -16,6 +16,7 @@ test.describe('seller panel — view as JSON', () => {
     const productId = page.url().match(/prod_[^/?]+/)?.[0]
 
     await page.getByRole('button', { name: 'More actions' }).click()
+    await page.getByRole('menuitem', { name: 'Developer' }).click()
     await page.getByRole('menuitem', { name: 'View as JSON' }).click()
 
     const drawer = page.getByRole('dialog')

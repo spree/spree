@@ -209,7 +209,7 @@ function MetricTile({
       <span className="flex min-w-0 items-center gap-2">
         <span
           className={cn(
-            'truncate font-bold leading-none tabular-nums',
+            'truncate font-semibold leading-none tabular-nums',
             size === 'lg' ? 'text-2xl' : 'text-lg',
           )}
         >
@@ -351,6 +351,14 @@ export function TimeSeriesChart({
   const columns = Math.min(metrics.length, 5)
   // One bar on an empty axis reads as a broken chart, not a new store.
   const sparse = chartData.filter((point) => point.current > 0).length <= 1
+  // With no figure on a second day, in either period, there is nothing to draw.
+  const hasTrend = metrics.some(({ name }) =>
+    (['value', 'previous'] as const).some(
+      (period) =>
+        result.rows.filter((row) => metricNumberForChart(row.metrics[name]?.[period]) > 0).length >
+        1,
+    ),
+  )
 
   return (
     <Card>
@@ -367,87 +375,107 @@ export function TimeSeriesChart({
           gridTemplateColumns: columns > 0 ? `repeat(${columns}, minmax(9rem, 1fr))` : undefined,
         }}
       >
-        {metrics.map((metric) => (
-          <button
-            key={metric.name}
-            type="button"
-            onClick={() => setActiveName(metric.name)}
-            className={cn(
-              // `min-w-0`: a grid item defaults to `min-width: auto`, which
-              // refuses to shrink below its content and defeats the truncation
-              // on the label and figure inside.
-              'relative flex min-w-0 flex-col justify-center gap-1 border-border-subtle border-l px-6 py-4 text-left first:border-l-0',
-              active.name === metric.name ? 'bg-muted/50' : 'hover:bg-muted/25',
-            )}
-          >
+        {metrics.map((metric) => {
+          // `min-w-0`: a grid item defaults to `min-width: auto`, which
+          // refuses to shrink below its content and defeats the truncation
+          // on the label and figure inside.
+          const tileClass =
+            'relative flex min-w-0 flex-col justify-center gap-1 border-border-subtle border-l px-4 py-4 text-left first:border-l-0'
+          const tile = (
             <MetricTile metric={metric} total={result.totals[metric.name]} compare={compare} />
-            {active.name === metric.name && (
-              <span className="absolute inset-x-0 bottom-0 h-0.5 bg-blue-500" />
-            )}
-          </button>
-        ))}
+          )
+          if (!hasTrend) {
+            return (
+              <div key={metric.name} className={tileClass}>
+                {tile}
+              </div>
+            )
+          }
+          return (
+            <button
+              key={metric.name}
+              type="button"
+              onClick={() => setActiveName(metric.name)}
+              className={cn(
+                tileClass,
+                active.name === metric.name ? 'bg-muted/50' : 'hover:bg-muted/25',
+              )}
+            >
+              {tile}
+              {active.name === metric.name && (
+                <span className="absolute inset-x-0 bottom-0 h-0.5 bg-blue-500" />
+              )}
+            </button>
+          )
+        })}
       </CardHeader>
-      <CardContent className="relative px-2 pt-4 sm:px-6 sm:pt-6">
-        {sparse && (
-          <p className="pointer-events-none absolute inset-x-0 top-1/3 z-10 mx-auto w-fit rounded-md border bg-card px-3 py-1.5 text-base text-muted-foreground shadow-xs">
-            {t('admin.pages.home.chart_sparse')}
-          </p>
-        )}
-        <ChartContainer config={chartConfig} className="aspect-auto h-[250px] w-full">
-          <ComposedChart data={chartData}>
-            <CartesianGrid vertical={false} />
-            <XAxis
-              dataKey="bucket"
-              tickLine={false}
-              axisLine={false}
-              tickMargin={8}
-              minTickGap={32}
-              tickFormatter={(value: string) => formatBucket(value, grain, locale)}
-            />
-            <ChartTooltip
-              cursor={{ fill: 'rgba(0, 0, 0, 0.04)' }}
-              content={
-                <ChartTooltipContent
-                  labelFormatter={(value: string) => formatBucket(value, grain, locale, true)}
+      {hasTrend ? (
+        <CardContent className="relative px-2 pt-4 sm:px-6 sm:pt-6">
+          {sparse && (
+            <p className="pointer-events-none absolute inset-x-0 top-1/3 z-10 mx-auto w-fit rounded-md border bg-card px-3 py-2 text-base text-muted-foreground shadow-xs">
+              {t('admin.pages.home.chart_sparse')}
+            </p>
+          )}
+          <ChartContainer config={chartConfig} className="aspect-auto h-[250px] w-full">
+            <ComposedChart data={chartData}>
+              <CartesianGrid vertical={false} />
+              <XAxis
+                dataKey="bucket"
+                tickLine={false}
+                axisLine={false}
+                tickMargin={8}
+                minTickGap={32}
+                tickFormatter={(value: string) => formatBucket(value, grain, locale)}
+              />
+              <ChartTooltip
+                cursor={{ fill: 'rgba(0, 0, 0, 0.04)' }}
+                content={
+                  <ChartTooltipContent
+                    labelFormatter={(value: string) => formatBucket(value, grain, locale, true)}
+                  />
+                }
+              />
+              <Bar
+                dataKey="current"
+                fill="var(--color-current)"
+                opacity={0.8}
+                activeBar={{ opacity: 1 }}
+                radius={[4, 4, 0, 0]}
+              />
+              {compare && (
+                <Line
+                  dataKey="previous"
+                  stroke="var(--color-previous)"
+                  strokeWidth={2}
+                  strokeDasharray="4 4"
+                  strokeOpacity={0.7}
+                  dot={false}
+                  type="monotone"
                 />
-              }
-            />
-            <Bar
-              dataKey="current"
-              fill="var(--color-current)"
-              opacity={0.8}
-              activeBar={{ opacity: 1 }}
-              radius={[4, 4, 0, 0]}
-            />
-            {compare && (
-              <Line
-                dataKey="previous"
-                stroke="var(--color-previous)"
-                strokeWidth={2}
-                strokeDasharray="4 4"
-                strokeOpacity={0.7}
-                dot={false}
-                type="monotone"
-              />
-            )}
-          </ComposedChart>
-        </ChartContainer>
-        {compare && (
-          <div className="flex items-center justify-center gap-6 pb-2 pt-3 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="size-2.5 rounded-[2px]" style={{ background: 'var(--chart-2)' }} />
-              {t('admin.pages.home.legend.current')}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span
-                className="h-0 w-4 border-t-2 border-dashed"
-                style={{ borderColor: 'var(--muted-foreground)' }}
-              />
-              {t('admin.pages.home.legend.previous')}
-            </span>
-          </div>
-        )}
-      </CardContent>
+              )}
+            </ComposedChart>
+          </ChartContainer>
+          {compare && (
+            <div className="flex items-center justify-center gap-6 pb-2 pt-3 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-2">
+                <span className="size-2.5 rounded-[2px]" style={{ background: 'var(--chart-2)' }} />
+                {t('admin.pages.home.legend.current')}
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <span
+                  className="h-0 w-4 border-t-2 border-dashed"
+                  style={{ borderColor: 'var(--muted-foreground)' }}
+                />
+                {t('admin.pages.home.legend.previous')}
+              </span>
+            </div>
+          )}
+        </CardContent>
+      ) : (
+        <CardContent className="py-4">
+          <p className="text-base text-muted-foreground">{t('admin.pages.home.chart_sparse')}</p>
+        </CardContent>
+      )}
     </Card>
   )
 }

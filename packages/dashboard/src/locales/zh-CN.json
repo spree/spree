@@ -4299,9 +4299,9 @@
           "units": "已售件数",
           "customers": "客户数"
         },
-        "subtitle": "您的店铺业绩概览",
-        "title": "仪表盘",
-        "top_products": "热销商品",
+        "subtitle": "待办事项与店铺销售情况",
+        "title": "首页",
+        "top_products": "畅销商品",
         "top_products_description": "您店铺中最畅销的商品。",
         "legend": {
           "current": "本期",
@@ -4311,52 +4311,46 @@
           "vs_previous": "对比上一期"
         },
         "operations": {
-          "title": "运营事项",
+          "title": "待办事项",
           "subtitle": "当前需要您处理的事项。",
           "failed": "无法加载这些统计。",
           "empty": "您的角色在此没有可查看的内容。",
           "counters": {
             "low_stock_items": {
-              "label": "低库存",
               "description_zero": "已关闭。请在店铺设置中设定低库存阈值。",
               "description_one": "所有地点合计仅剩 1 件或更少可售。",
               "description_other": "所有地点合计仅剩 {{count}} 件或更少可售。",
               "hint_zero": "已关闭",
               "hint_one": "≤ {{count}}",
-              "hint_other": "≤ {{count}}"
+              "hint_other": "≤ {{count}}",
+              "todo_other": "{{count}} 件商品库存不足"
             },
             "open_claims": {
-              "label": "未处理理赔",
-              "description": "尚未解决的理赔。"
+              "description": "尚未解决的理赔。",
+              "todo_other": "{{count}} 个未处理理赔"
             },
             "open_exchanges": {
-              "label": "未处理换货",
-              "description": "尚未完成的换货。"
+              "description": "尚未完成的换货。",
+              "todo_other": "{{count}} 个未处理换货"
             },
             "open_returns": {
-              "label": "未处理退货",
-              "description": "尚未退款的退货。"
+              "description": "尚未退款的退货。",
+              "todo_other": "{{count}} 个未处理退货"
             },
             "orders_to_fulfill": {
-              "label": "待发货订单",
-              "description": "已下单但尚未发出任何商品。"
+              "description": "已下单但尚未发出任何商品。",
+              "todo_other": "{{count}} 个待发货订单"
             },
             "out_of_stock_items": {
-              "label": "缺货",
-              "description": "所有地点均已无可售库存。"
+              "description": "所有地点均已无可售库存。",
+              "todo_other": "{{count}} 件商品缺货"
             },
             "payments_to_collect": {
-              "label": "待收款订单",
-              "description": "已下单但仍有款项未付。"
+              "description": "已下单但仍有款项未付。",
+              "todo_other": "{{count}} 个待收款订单"
             }
           },
-          "all_clear": "一切就绪。",
-          "groups": {
-            "orders": "订单",
-            "post_sale": "退货与索赔",
-            "inventory": "库存",
-            "other": "其他"
-          }
+          "all_clear": "一切就绪。"
         },
         "rankings": {
           "title": "排行榜",
@@ -6605,7 +6599,8 @@
         "ai_agents": "有权访问此店铺的 AI 代理",
         "oauth_clients": "注册并配置 OAuth 客户端",
         "storefront": "店面网址、谁可以浏览、结账和地址字段",
-        "system_info": "附加到错误报告中的版本和配置"
+        "system_info": "附加到错误报告中的版本和配置",
+        "developer": "API 密钥、Webhook、维护与系统信息"
       },
       "groups": {
         "audit": "审计",
@@ -6646,15 +6641,13 @@
         "webhooks": "Webhooks",
         "package_types": "包装类型",
         "suppliers": "供应商",
-        "marketplace": "设置",
+        "marketplace": "付款与审核",
         "taxes": "税费",
         "ai_agents": "AI 代理",
         "oauth_clients": "OAuth 客户端",
         "storefront": "店面与结账",
-        "system_info": "系统信息"
-      },
-      "breadcrumbs": {
-        "marketplace": "平台"
+        "system_info": "系统信息",
+        "developer": "开发者工具"
       }
     },
     "setup": {

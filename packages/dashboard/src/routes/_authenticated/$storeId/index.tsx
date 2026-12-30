@@ -11,7 +11,6 @@ import {
   useStore,
 } from '@spree/dashboard-core'
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -158,41 +157,7 @@ function DashboardPage() {
     ? resolveMetrics(CHART_METRICS, schema)
     : CHART_METRICS.map((name) => ({ name, label: name, format: 'decimal', derived: false }))
 
-  const { data: operations, error: operationsError } = useDashboardCounters(channelParam)
-
-  // A role without `read_reports` (or order data) gets a 403 here — say so
-  // rather than leaving the skeleton up forever. Any other failure is a plain
-  // error, not a permission problem.
-  if (overviewError) {
-    const forbidden = overviewError instanceof SpreeError && overviewError.status === 403
-    return (
-      <div className="flex flex-col gap-6">
-        <PageHeader
-          title={t('admin.pages.home.title')}
-          description={t('admin.pages.home.subtitle')}
-        />
-        <Card>
-          <CardContent>
-            <Empty>
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <ChartColumnIcon />
-                </EmptyMedia>
-                <EmptyTitle>
-                  {forbidden ? t('admin.pages.home.unavailable.title') : t('admin.errors.generic')}
-                </EmptyTitle>
-                <EmptyDescription>
-                  {forbidden
-                    ? t('admin.pages.home.unavailable.description')
-                    : overviewError.message}
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          </CardContent>
-        </Card>
-      </div>
-    )
-  }
+  const { data: counters, error: countersError } = useDashboardCounters(channelParam)
 
   // The toolbar stays mounted while a new range loads. Swapping the whole
   // page for a skeleton remounted the picker and reset its trigger to
@@ -207,11 +172,8 @@ function DashboardPage() {
         actions={
           <>
             {/* Scopes order-derived metrics to one channel; stock counts stay store-wide. */}
-            {/* `sm` is the toolbar size the date picker's trigger also uses, so
-              the three field-shaped controls on this row match. */}
             <ChannelSelect
               allOption
-              triggerSize="sm"
               triggerClassName="min-w-40"
               value={channelId}
               onChange={setChannelId}
@@ -221,7 +183,6 @@ function DashboardPage() {
             {currencies.length > 1 && (
               <CurrencySelect
                 id="home-currency"
-                triggerSize="sm"
                 value={currency}
                 onChange={setPickedCurrency}
                 searchPlaceholder={t('admin.pages.home.currency.search')}
@@ -231,7 +192,10 @@ function DashboardPage() {
           </>
         }
       />
-      {!overview ? (
+      <ToDoCard data={counters} failed={!!countersError} channelId={channelParam} />
+      {overviewError ? (
+        <FiguresUnavailable error={overviewError} />
+      ) : !overview ? (
         <DashboardWidgetsSkeleton />
       ) : (
         <>
@@ -242,15 +206,7 @@ function DashboardPage() {
             grain="day"
             compare
           />
-          <div className="grid gap-6 lg:grid-cols-5">
-            <OperationsCard
-              data={operations}
-              failed={!!operationsError}
-              channelId={channelParam}
-              className={rankingTabs.length > 0 ? 'lg:col-span-2' : 'lg:col-span-5'}
-            />
-            {rankingTabs.length > 0 && <RankingsCard scope={scope} tabs={rankingTabs} />}
-          </div>
+          {rankingTabs.length > 0 && <RankingsCard scope={scope} tabs={rankingTabs} />}
           <Can I="read" a={Subject.Product}>
             <TopProducts scope={scope} />
           </Can>
@@ -260,9 +216,37 @@ function DashboardPage() {
   )
 }
 
+/** A role without `read_reports` (or order data) gets a 403 for the figures:
+ *  say so rather than leaving the skeleton up forever. Any other failure is a
+ *  plain error, not a permission problem. */
+function FiguresUnavailable({ error }: { error: Error }) {
+  const { t } = useTranslation()
+  const forbidden = error instanceof SpreeError && error.status === 403
+
+  return (
+    <Card>
+      <CardContent>
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <ChartColumnIcon />
+            </EmptyMedia>
+            <EmptyTitle>
+              {forbidden ? t('admin.pages.home.unavailable.title') : t('admin.errors.generic')}
+            </EmptyTitle>
+            <EmptyDescription>
+              {forbidden ? t('admin.pages.home.unavailable.description') : error.message}
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      </CardContent>
+    </Card>
+  )
+}
+
 /** One line per counter, inset so the hover reads as a rounded row like the
  *  list tables. */
-const OPERATIONS_ROW_CLASS = 'flex-nowrap gap-3 px-2 py-1.5'
+const TO_DO_ROW_CLASS = 'flex-nowrap gap-3 px-2 py-2'
 
 /** `orders_to_fulfill` reads as "Orders to fulfill" when nobody has translated
  *  it — better than a raw key for an extension's own counter. */
@@ -292,30 +276,6 @@ const COUNTER_TONES: Record<string, 'destructive' | 'warning'> = {
 
 const TONE_ICON_CLASS = { destructive: 'text-danger', warning: 'text-warning' } as const
 
-type CounterGroup = 'orders' | 'post_sale' | 'inventory' | 'other'
-
-/** A counter's heading follows the list it opens, so an extension's counter
- *  lands under the right one without the dashboard knowing its key. */
-const RESOURCE_GROUPS: Record<string, CounterGroup> = {
-  orders: 'orders',
-  returns: 'post_sale',
-  exchanges: 'post_sale',
-  claims: 'post_sale',
-  products: 'inventory',
-  inventory: 'inventory',
-}
-
-const GROUP_ORDER: CounterGroup[] = ['orders', 'post_sale', 'inventory', 'other']
-
-function groupCounters(counters: DashboardCounter[]) {
-  return GROUP_ORDER.map((group) => ({
-    group,
-    counters: counters.filter(
-      (counter) => (RESOURCE_GROUPS[counter.link?.resource ?? ''] ?? 'other') === group,
-    ),
-  })).filter(({ counters }) => counters.length > 0)
-}
-
 /** Lists a server-declared link can land on. A resource this dashboard has
  *  no list for renders as a plain row rather than a dead link. */
 const COUNTER_ROUTES = {
@@ -327,9 +287,8 @@ const COUNTER_ROUTES = {
   inventory: '/$storeId/inventory',
 } as const
 
-/** The counters core registers, so the skeleton holds the card's height
- *  until the numbers arrive. */
-const COUNTER_SKELETON_ROWS = Object.keys(COUNTER_ICONS)
+/** Only counters with work show, so the skeleton stays short. */
+const TO_DO_SKELETON_ROWS = ['to-do-1', 'to-do-2']
 
 type CounterLink = {
   to: (typeof COUNTER_ROUTES)[keyof typeof COUNTER_ROUTES]
@@ -361,14 +320,13 @@ function counterLink(
   return { to, filters }
 }
 
-function OperationsCard({
+/** What needs doing now. A counter at zero is not listed. */
+function ToDoCard({
   data,
-  className,
   channelId,
   failed,
 }: {
   data: DashboardCounters | undefined
-  className: string
   /** The screen's channel, or undefined for all channels. */
   channelId: string | undefined
   /** The counts could not be loaded — say so rather than show a skeleton forever. */
@@ -377,55 +335,48 @@ function OperationsCard({
   const { t } = useTranslation()
   const { storeId } = Route.useParams()
   const counters = data?.counters
+  const waiting = counters?.filter((counter) => counter.value > 0) ?? []
 
   let body: ReactNode
   if (counters === undefined) {
     body = failed ? (
-      <p className="px-2 py-1.5 text-base text-muted-foreground">
+      <p className="px-2 py-2 text-base text-muted-foreground">
         {t('admin.pages.home.operations.failed')}
       </p>
     ) : (
-      COUNTER_SKELETON_ROWS.map((key) => (
-        <div key={key} className="flex items-center gap-3 px-2 py-1.5">
+      TO_DO_SKELETON_ROWS.map((key) => (
+        <div key={key} className="flex items-center gap-3 px-2 py-2">
           <Skeleton className="size-7 rounded-md" />
-          <Skeleton className="h-4 flex-1" />
-          <Skeleton className="h-4 w-8" />
+          <Skeleton className="h-4 w-48" />
         </div>
       ))
     )
   } else if (counters.length === 0) {
     body = (
-      <p className="px-2 py-1.5 text-base text-muted-foreground">
+      <p className="px-2 py-2 text-base text-muted-foreground">
         {t('admin.pages.home.operations.empty')}
       </p>
     )
-  } else if (counters.every((counter) => counter.value === 0)) {
+  } else if (waiting.length === 0) {
     body = (
-      <p className="flex items-center gap-2 px-2 py-1.5 text-base text-muted-foreground">
+      <p className="flex items-center gap-2 px-2 py-2 text-base text-muted-foreground">
         <CircleCheckIcon className="size-4 text-success" />
         {t('admin.pages.home.operations.all_clear')}
       </p>
     )
   } else {
-    body = groupCounters(counters).map(({ group, counters }) => (
-      <div key={group}>
-        <h3 className="px-2 pt-2 pb-1 text-xs font-medium text-muted-foreground">
-          {t(`admin.pages.home.operations.groups.${group}`)}
-        </h3>
-        {counters.map((counter) => (
-          <CounterRow
-            key={counter.key}
-            counter={counter}
-            link={counterLink(counter.link, channelId)}
-            storeId={storeId}
-          />
-        ))}
-      </div>
+    body = waiting.map((counter) => (
+      <CounterRow
+        key={counter.key}
+        counter={counter}
+        link={counterLink(counter.link, channelId)}
+        storeId={storeId}
+      />
     ))
   }
 
   return (
-    <Card className={className}>
+    <Card>
       <CardHeader>
         <CardTitle>{t('admin.pages.home.operations.title')}</CardTitle>
         <CardDescription>{t('admin.pages.home.operations.subtitle')}</CardDescription>
@@ -447,14 +398,17 @@ function CounterRow({
   const { t, i18n } = useTranslation()
   const { store } = useStore()
   const Icon = COUNTER_ICONS[counter.key] ?? CircleDotIcon
-  const idle = counter.value === 0
-  const tone = idle ? undefined : COUNTER_TONES[counter.key]
+  const tone = COUNTER_TONES[counter.key]
   // The server sends a key, never copy, so the interface language always wins.
   // A counter an extension registers without translations reads as its own
-  // humanized key rather than a raw slug.
-  const label = t(`admin.pages.home.operations.counters.${counter.key}.label`, {
-    defaultValue: humanizeKey(counter.key),
-  })
+  // humanized key and the count.
+  const todoKey = `admin.pages.home.operations.counters.${counter.key}.todo`
+  const count = counter.value
+  const todo = i18n.exists(todoKey, { count })
+    ? t(todoKey, { count })
+    : `${t(`admin.pages.home.operations.counters.${counter.key}.label`, {
+        defaultValue: humanizeKey(counter.key),
+      })}: ${count.toLocaleString(i18n.language)}`
   // The low stock copy names the store's threshold, which the shell already
   // holds — so the count stays a number on the wire and the words stay a
   // translation.
@@ -467,49 +421,29 @@ function CounterRow({
   // missing key.
   const hintKey = `admin.pages.home.operations.counters.${counter.key}.hint`
   const hint = i18n.exists(hintKey, { count: threshold }) ? t(hintKey, { count: threshold }) : ''
-  // An empty list is a dead end, so a counter at zero is not a link.
-  const target = idle ? undefined : link
 
   const row = (
     <Item
       render={
-        target ? (
-          <Link to={target.to} params={{ storeId }} search={{ filters: target.filters }} />
+        link ? (
+          <Link to={link.to} params={{ storeId }} search={{ filters: link.filters }} />
         ) : undefined
       }
-      className={OPERATIONS_ROW_CLASS}
+      className={TO_DO_ROW_CLASS}
     >
       <ItemMedia variant="icon" className="size-7 rounded-md border">
-        <Icon
-          className={cn(
-            'text-muted-foreground',
-            idle && 'opacity-60',
-            tone && TONE_ICON_CLASS[tone],
-          )}
-        />
+        <Icon className={tone ? TONE_ICON_CLASS[tone] : 'text-muted-foreground'} />
       </ItemMedia>
       <ItemContent className="min-w-0 flex-row items-baseline gap-2">
-        <ItemTitle className={cn('font-normal', idle && 'text-muted-foreground')}>
-          {label}
-        </ItemTitle>
+        <ItemTitle>{todo}</ItemTitle>
         {hint && <span className="shrink-0 text-xs text-muted-foreground">{hint}</span>}
         {description && <span className="sr-only">{description}</span>}
       </ItemContent>
-      <ItemActions className="gap-2">
-        {idle ? (
-          <span className="text-base tabular-nums text-muted-foreground">0</span>
-        ) : (
-          <Badge variant={tone ?? 'secondary'} className="tabular-nums">
-            {counter.value.toLocaleString()}
-          </Badge>
-        )}
-        {/* Holds the chevron's place on rows without one, so the counts line up. */}
-        {target ? (
+      {link && (
+        <ItemActions>
           <ChevronRightIcon className="size-4 text-muted-foreground" />
-        ) : (
-          <span aria-hidden className="size-4" />
-        )}
-      </ItemActions>
+        </ItemActions>
+      )}
     </Item>
   )
 
@@ -657,12 +591,12 @@ function RankingsCard({
   const maxAmount = rows?.length ? Math.max(...rows.map((row) => row.amount)) : 0
 
   return (
-    <Card className="lg:col-span-3">
+    <Card>
       {/* Stacked on a phone, side by side once there is width for both. Put
           beside a four-tab strip on a narrow screen the heading gets a column
           of its own barely wider than one word, and every line wraps. */}
       <CardHeader className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <CardTitle>{t('admin.pages.home.rankings.title')}</CardTitle>
           <CardDescription>{t('admin.pages.home.rankings.subtitle')}</CardDescription>
         </div>
@@ -885,37 +819,15 @@ function DashboardWidgetsSkeleton() {
   return (
     <>
       <ReportSkeleton />
-      <div className="grid gap-6 lg:grid-cols-5">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <Skeleton className="h-5 w-32" />
-            <Skeleton className="h-4 w-56" />
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="flex flex-col">
-              {['op-1', 'op-2', 'op-3', 'op-4', 'op-5'].map((key) => (
-                <div
-                  key={key}
-                  className="flex items-center gap-3 border-b border-border-subtle px-4 py-3 last:border-0"
-                >
-                  <Skeleton className="size-8 rounded-md" />
-                  <Skeleton className="h-4 w-32 flex-1" />
-                  <Skeleton className="h-4 w-8" />
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="lg:col-span-3">
-          <CardHeader>
-            <Skeleton className="h-5 w-32" />
-            <Skeleton className="h-4 w-56" />
-          </CardHeader>
-          <CardContent className="p-0">
-            <RankingRowsSkeleton />
-          </CardContent>
-        </Card>
-      </div>
+      <Card>
+        <CardHeader>
+          <Skeleton className="h-5 w-32" />
+          <Skeleton className="h-4 w-56" />
+        </CardHeader>
+        <CardContent className="p-0">
+          <RankingRowsSkeleton />
+        </CardContent>
+      </Card>
     </>
   )
 }

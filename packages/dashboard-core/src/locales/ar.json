@@ -405,7 +405,8 @@
       "page_header": {
         "copy_id": "نسخ ID",
         "copy_number": "نسخ الرقم",
-        "view_as_json": "عرض كـ JSON"
+        "view_as_json": "عرض كـ JSON",
+        "developer": "المطوّر"
       },
       "pagination": {
         "first_page": "الانتقال إلى الصفحة الأولى",

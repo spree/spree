@@ -403,7 +403,8 @@
       "page_header": {
         "copy_id": "ID をコピー",
         "copy_number": "番号をコピー",
-        "view_as_json": "JSON で見る"
+        "view_as_json": "JSON で見る",
+        "developer": "開発者"
       },
       "pagination": {
         "first_page": "最初のページへ",

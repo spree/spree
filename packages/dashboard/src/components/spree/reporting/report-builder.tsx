@@ -327,7 +327,7 @@ export function ReportBuilder({ draft, onChange, schema }: ReportBuilderProps) {
               <Item
                 key={filter.dimension}
                 variant="outline"
-                className="flex-col items-stretch gap-1.5"
+                className="flex-col items-stretch gap-2"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-base font-medium">
@@ -510,7 +510,7 @@ function CheckboxList({
   onChange: (values: string[]) => void
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-2">
       {options.map((option) => {
         const id = `${idPrefix}-${option.value}`
         return (

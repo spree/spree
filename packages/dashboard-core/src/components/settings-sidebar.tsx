@@ -23,6 +23,7 @@ import { isPathWithin, resolveNavLabel } from '../lib/nav-registry'
 import {
   filterSettingsByPermissions,
   filterSettingsByQuery,
+  listedSettingsEntries,
   type SettingsNavEntry,
   useSettingsNav,
 } from '../lib/settings-nav-registry'
@@ -259,7 +260,7 @@ function SettingsNavSearch({
       // The main nav's search bar, as a real field: its corner, edge, fill,
       // icon inset and text size, and no shadow, so the two rails' search
       // boxes read as one. Phones keep the larger touch size.
-      className="h-8 shadow-none [&>[data-align=inline-start]]:pl-2.5 [&>input]:pl-2! [&>input]:text-base in-data-[mobile=true]:h-11 in-data-[mobile=true]:[&>input]:text-base"
+      className="h-8 shadow-none [&>[data-align=inline-start]]:pl-3 [&>input]:pl-2! [&>input]:text-base in-data-[mobile=true]:h-11 in-data-[mobile=true]:[&>input]:text-base"
     />
   )
 }
@@ -334,11 +335,13 @@ function SettingsNavBody({
             {resolveNavLabel(group, t)}
           </SidebarGroupLabel>
           <SidebarMenu>
-            {entries.map((entry) => (
+            {listedSettingsEntries(group, entries, query).map((entry) => (
               <SettingsItem
                 key={entry.key}
                 entry={entry}
                 storeId={id}
+                // A group's page stays current while one of its entries is open.
+                covers={entries.includes(entry) ? undefined : entries}
                 // While the desktop panel is closed, keep items out of the tab
                 // order — `aria-hidden` does not, by itself, prevent focus.
                 tabIndex={tabIndex}
@@ -354,9 +357,12 @@ function SettingsNavBody({
 function SettingsItem({
   entry,
   storeId,
+  covers = [],
   tabIndex,
 }: {
   entry: SettingsNavEntry
+  /** Other entries whose pages also mark this one as current. */
+  covers?: SettingsNavEntry[]
   storeId: string
   tabIndex: number
 }) {
@@ -364,7 +370,9 @@ function SettingsItem({
   const routerState = useRouterState()
   const currentPath = routerState.location.pathname
   const url = `/${storeId}/settings${entry.path}`
-  const isActive = isPathWithin(currentPath, url)
+  const isActive = [entry, ...covers].some(({ path }) =>
+    isPathWithin(currentPath, `/${storeId}/settings${path}`),
+  )
   const Icon = entry.icon ?? PackageIcon
   const label = resolveNavLabel(entry, t)
 
