@@ -911,6 +911,21 @@ describe Spree::Cart, type: :model do
         expect(fulfillment.cost).to eq(15)
       end
 
+      # Stock on hand and a backorder ship as two parcels from one location.
+      it 'keeps each parcel its own pickup point' do
+        line_item = cart.line_items.first
+        line_item.variant.stock_levels.each { |level| level.update!(backorderable: true) && level.set_count_on_hand(1) }
+        line_item.update!(quantity: 2)
+        cart.rebuild_fulfillments!
+        points = %w[locker-1 locker-2].map { |id| { 'external_id' => id, 'name' => id } }
+        expect(cart.fulfillments.map(&:stock_location_id).uniq.size).to eq(1)
+        cart.fulfillments.zip(points) { |fulfillment, point| fulfillment.update_columns(pickup_point_data: point) }
+
+        cart.rebuild_fulfillments!
+
+        expect(cart.fulfillments.map(&:pickup_point_data)).to eq(points)
+      end
+
       it 'falls back to the default when the chosen method is no longer offered' do
         express
         cart.rebuild_fulfillments!

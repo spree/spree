@@ -30,6 +30,10 @@ module Spree
           @new_delivery_destination = new_delivery_destination?
 
           process_items
+          # Before the discount codes, which qualify on the new buyer's prices.
+          # Outside try_advance, which would keep the new company beside the
+          # previous one's totals when the recalculation fails.
+          recalculate_for_company_change if @company_changed
           process_discount_codes
           try_advance
           sync_stock_reservations(was_in_checkout: was_in_checkout)
@@ -432,7 +436,8 @@ module Spree
         return if cart.complete?
 
         if @company_changed
-          recalculate_for_company_change
+          # Already recalculated, unless discount codes were processed since.
+          cart.recalculate_totals! if params.key?(:discount_codes)
         elsif @address_invalidated || @destination_changed
           cart.recalculate_for_address_change!(keep_selection: !@new_delivery_destination)
         else
@@ -478,7 +483,13 @@ module Spree
       # A product sold only under the previous company's agreement has no price
       # for this buyer. Kept, the line would sell at the other company's price,
       # so it goes, as it does when the cart moves to a currency it has no price in.
+      # When the pricing provider is down nobody knows whether there is a price,
+      # so the change is refused rather than the line lost.
       def remove_lines_without_price(resolutions)
+        if resolutions.any? { |_line_item, price| price.price.nil? && price.provider_unavailable }
+          raise Spree::Pricing::PriceResolution::ProviderUnavailable, I18n.t('spree.cart_line_item.pricing_unavailable')
+        end
+
         priced_lines = resolutions.filter_map { |line_item, price| line_item unless price.price.nil? }
         unpriced_lines = cart.line_items.reject(&:manual_price?) - priced_lines
 

@@ -716,13 +716,18 @@ module Spree
     end
 
     # A pickup point the customer chose stays chosen while the re-quoted
-    # fulfillment from the same origin still selects the same method.
+    # fulfillment from the same origin still selects the same method. One
+    # origin can ship several parcels, so each takes at most one point.
     def restore_pickup_points(pickup_points)
+      candidates = fulfillments.to_a
       pickup_points.each do |stock_location_id, delivery_method_id, pickup_point_data|
-        fulfillment = fulfillments.detect do |candidate|
+        fulfillment = candidates.detect do |candidate|
           candidate.stock_location_id == stock_location_id && candidate.delivery_method&.id == delivery_method_id
         end
-        fulfillment&.update_columns(pickup_point_data: pickup_point_data)
+        next if fulfillment.nil?
+
+        candidates.delete(fulfillment)
+        fulfillment.update_columns(pickup_point_data: pickup_point_data)
       end
     end
 

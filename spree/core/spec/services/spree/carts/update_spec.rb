@@ -208,6 +208,29 @@ module Spree
           expect(cart.reload.discount_total).to eq(0)
         end
 
+        it 'judges a discount code sent with the company on the new prices' do
+          promotion = Spree::Promotion.create!(store: store, name: 'Over 25', code: 'over25', starts_at: 1.hour.ago)
+          Spree::Promotion::Rules::ItemTotal.create!(
+            promotion: promotion, preferred_operator_min: 'gte', preferred_operator_max: 'lte',
+            preferred_amount_min: 25, preferred_amount_max: 100
+          )
+          Spree::Promotion::Actions::CreateItemAdjustments.create!(
+            promotion: promotion, calculator: Spree::Calculator::FlatRate.new(preferred_amount: 1)
+          )
+
+          expect(switch_to(second_company, discount_codes: ['over25'])).to be_success
+
+          expect(cart.warnings).to be_empty
+          expect(cart.reload.discount_total).to eq(-2)
+        end
+
+        it 'keeps the company, prices and totals when the cart cannot be recalculated' do
+          allow_any_instance_of(Spree::PromotionHandler::Cart).to receive(:activate).and_raise(StandardError, 'refused')
+
+          expect { expect(switch_to(first_company)).to be_failure }.
+            not_to change { [cart.reload.company_id, line_prices, cart.total] }
+        end
+
         # Sold only under the previous company's agreement.
         it 'removes a line the new buyer has no price for, with a warning' do
           switch_to(first_company)
@@ -325,20 +348,34 @@ module Spree
           end
         end
 
-        it 'rolls the company change back when prices cannot be confirmed' do
-          provider = Class.new(Spree::PricingProvider::Base) do
-            def self.key = 'company_contract'
-            def price_for(_context) = raise(Timeout::Error)
+        context 'when the pricing provider is down' do
+          let(:provider) do
+            Class.new(Spree::PricingProvider::Base) do
+              def self.key = 'company_contract'
+              def price_for(_context) = raise(Timeout::Error)
+            end
           end
-          Spree.pricing_providers << provider
-          stub_store_preferences(store, pricing_provider: 'company_contract')
 
-          expect(switch_to(first_company)).to be_failure
-          expect(cart.company_id).to be_nil
-          expect(cart.reload.company_id).to be_nil
-          expect(line_prices).to eq([10, 10])
-        ensure
-          Spree.pricing_providers.delete(provider) if provider
+          before { Spree.pricing_providers << provider }
+          after { Spree.pricing_providers.delete(provider) }
+
+          it 'rolls the company change back when prices cannot be confirmed' do
+            stub_store_preferences(store, pricing_provider: 'company_contract')
+
+            expect(switch_to(first_company)).to be_failure
+            expect(cart.company_id).to be_nil
+            expect(cart.reload.company_id).to be_nil
+            expect(line_prices).to eq([10, 10])
+          end
+
+          it 'refuses the change rather than remove a line only the provider can price' do
+            stub_store_preferences(store, pricing_provider: 'company_contract', pricing_failure_policy: 'fallback')
+            Spree::Price.where(variant: variants.first).delete_all
+
+            expect(switch_to(first_company)).to be_failure
+            expect(cart.reload.company_id).to be_nil
+            expect(line_prices).to eq([10, 10])
+          end
         end
       end
 
