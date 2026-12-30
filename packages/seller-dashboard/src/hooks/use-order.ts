@@ -53,8 +53,10 @@ export function useOrderMutation<TParams, TResult = Order>(
   return useMutation({
     mutationFn,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: buildKey('seller-order', orderId) })
-      queryClient.invalidateQueries({ queryKey: buildKey('seller-orders') })
+      void queryClient.invalidateQueries({ queryKey: buildKey('seller-orders') })
+      // Awaited, so a note card closes onto the saved note: closed any sooner,
+      // a first note's card would vanish until the order was refetched.
+      return queryClient.invalidateQueries({ queryKey: buildKey('seller-order', orderId) })
     },
     onError: (error) => {
       toastManager.add({

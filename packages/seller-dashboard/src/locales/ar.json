@@ -79,8 +79,8 @@
           "upload_label_file": "ملف الملصق",
           "upload_label_title": "رفع ملصق"
         },
-        "section_customer_note": "Special Instructions",
-        "section_internal_note": "Internal Note"
+        "section_customer_note": "تعليمات خاصة",
+        "section_internal_note": "ملاحظة داخلية"
       },
       "fulfill": {
         "empty": "لا يحتوي هذا التنفيذ على عناصر قابلة للتنفيذ.",

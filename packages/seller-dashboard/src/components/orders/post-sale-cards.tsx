@@ -356,14 +356,18 @@ export function ClaimsCard({
                     }
                   })}
                 />
-                <CardFooter className="justify-between text-base">
-                  <span className="text-muted-foreground">
-                    {t('orders.post_sale.returns.refund_total')}
-                  </span>
-                  <span className="font-medium">
-                    <Money amount={claim.refund_total} currency={order.currency} />
-                  </span>
-                </CardFooter>
+                {/* Zero means no amount was set when the claim was opened, not
+                    that nothing was refunded. */}
+                {isPositiveMoney(claim.refund_total) && (
+                  <CardFooter className="justify-between text-base">
+                    <span className="text-muted-foreground">
+                      {t('orders.post_sale.returns.refund_total')}
+                    </span>
+                    <span className="font-medium">
+                      <Money amount={claim.refund_total} currency={order.currency} />
+                    </span>
+                  </CardFooter>
+                )}
               </Card>
             ))}
           </div>
