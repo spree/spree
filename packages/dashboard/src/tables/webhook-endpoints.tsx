@@ -42,7 +42,7 @@ defineTable<WebhookEndpoint>('webhook-endpoints', {
       sortable: true,
       default: true,
       render: (endpoint) => (
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-2">
           <span className="font-mono text-xs text-muted-foreground truncate max-w-md inline-block">
             {endpoint.url}
           </span>

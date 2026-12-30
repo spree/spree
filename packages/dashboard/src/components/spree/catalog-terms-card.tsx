@@ -55,7 +55,7 @@ function TermHelp({ text }: { text: string }) {
           className="cursor-help rounded-sm text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
           aria-label={text}
         >
-          <InfoIcon className="size-3.5" />
+          <InfoIcon className="size-4" />
         </button>
       </TooltipTrigger>
       <TooltipContent className="max-w-xs">{text}</TooltipContent>
@@ -94,7 +94,7 @@ export function CatalogTermsCard({
       <CardContent className="flex flex-col gap-6">
         <div className="grid grid-cols-2 gap-3">
           <Field>
-            <FieldLabel htmlFor="catalog-moq" className="flex items-center gap-1.5">
+            <FieldLabel htmlFor="catalog-moq" className="flex items-center gap-2">
               {t('admin.fields.minimum_order_quantity.label')}
               <TermHelp text={t('admin.catalogs.terms.help.minimum')} />
             </FieldLabel>
@@ -114,7 +114,7 @@ export function CatalogTermsCard({
           </Field>
 
           <Field>
-            <FieldLabel htmlFor="catalog-multiple" className="flex items-center gap-1.5">
+            <FieldLabel htmlFor="catalog-multiple" className="flex items-center gap-2">
               {t('admin.fields.order_multiple.label')}
               <TermHelp text={t('admin.catalogs.terms.help.multiple')} />
             </FieldLabel>
@@ -165,7 +165,7 @@ function OrderMinimums({
           button refuses to. */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="flex items-center gap-1.5 font-medium text-base">
+          <h3 className="flex items-center gap-2 font-medium text-base">
             {t('admin.catalogs.terms.minimums_title')}
             <TermHelp text={t('admin.catalogs.terms.help.order_minimum')} />
           </h3>
@@ -323,13 +323,13 @@ export function catalogTermColumns({
     headers: (
       <>
         <TableHead className="w-32">
-          <span className="flex items-center gap-1.5">
+          <span className="flex items-center gap-2">
             {headers.minimum}
             <TermHelp text={headers.minimumHelp} />
           </span>
         </TableHead>
         <TableHead className="w-32">
-          <span className="flex items-center gap-1.5">
+          <span className="flex items-center gap-2">
             {headers.multiple}
             <TermHelp text={headers.multipleHelp} />
           </span>

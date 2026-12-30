@@ -108,7 +108,7 @@ function PurchaseOrdersPage() {
             />
             <ExportButton type="purchase_orders" {...ctx} />
             <Can I="create" a={Subject.PurchaseOrder}>
-              <Button size="sm" className="h-[2.125rem]" onClick={openCreate}>
+              <Button onClick={openCreate}>
                 <PlusIcon className="size-4" />
                 {t('admin.purchase_orders.new_cta')}
               </Button>

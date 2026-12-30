@@ -24,7 +24,7 @@ function Input({
       data-slot="input"
       className={cn(
         FIELD_BOX,
-        'block w-full min-w-0 min-h-8 cursor-default focus:cursor-text py-1.5 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none px-2.5 text-base font-normal leading-normal text-foreground outline-none placeholder:text-muted-foreground not-disabled:not-read-only:not-focus:hover:bg-field-hover focus:border-blue-500 focus:shadow-field-focus disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground aria-invalid:border-destructive file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-base file:font-medium file:text-foreground',
+        'block w-full min-w-0 min-h-9 cursor-default focus:cursor-text py-1.5 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none px-2.5 text-base font-normal leading-normal text-foreground outline-none placeholder:text-muted-foreground not-disabled:not-read-only:not-focus:not-aria-invalid:hover:border-field-border-hover focus:border-blue-500 focus:shadow-field-focus disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground aria-invalid:border-destructive file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-base file:font-medium file:text-foreground',
         className,
       )}
       {...props}
@@ -120,11 +120,7 @@ function NumberInput({ className, bare, disabled, readOnly, ref, ...props }: Num
         direction === 1 ? STEP_RADIUS_UP : STEP_RADIUS_DOWN,
       )}
     >
-      {direction === 1 ? (
-        <ChevronUpIcon strokeWidth={2.5} />
-      ) : (
-        <ChevronDownIcon strokeWidth={2.5} />
-      )}
+      {direction === 1 ? <ChevronUpIcon /> : <ChevronDownIcon />}
     </button>
   )
 
@@ -136,7 +132,7 @@ function NumberInput({ className, bare, disabled, readOnly, ref, ...props }: Num
         !bare &&
           cn(
             FIELD_BOX,
-            'min-h-8 not-has-[input:disabled]:not-has-[input:read-only]:not-focus-within:hover:bg-field-hover focus-within:border-blue-500 focus-within:shadow-field-focus has-[input:disabled]:cursor-not-allowed has-[input:disabled]:bg-muted has-[input:disabled]:text-muted-foreground has-aria-invalid:border-destructive',
+            'min-h-9 not-has-[input:disabled]:not-has-[input:read-only]:not-focus-within:not-has-aria-invalid:hover:border-field-border-hover focus-within:border-blue-500 focus-within:shadow-field-focus has-[input:disabled]:cursor-not-allowed has-[input:disabled]:bg-muted has-[input:disabled]:text-muted-foreground has-aria-invalid:border-destructive',
           ),
         className,
       )}

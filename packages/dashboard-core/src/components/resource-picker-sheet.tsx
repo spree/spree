@@ -305,7 +305,7 @@ export function ResourcePickerSheet<T extends PickerOption>({
                       disabled={selectingAll}
                       onClick={selectAllMatching}
                     >
-                      {selectingAll && <Loader2Icon className="size-3.5 animate-spin" />}
+                      {selectingAll && <Loader2Icon className="size-4 animate-spin" />}
                       <span>
                         {t('admin.resource_picker.select_all_matching', { count: matchCount })}
                       </span>
@@ -324,7 +324,7 @@ export function ResourcePickerSheet<T extends PickerOption>({
                       <Item
                         render={<button type="button" disabled={inList} />}
                         onClick={() => toggle(option)}
-                        className="flex-nowrap gap-3 rounded-none px-4 py-2.5 text-left hover:bg-accent/50 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="flex-nowrap gap-3 rounded-none px-4 py-3 text-left hover:bg-accent/50 disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         <Checkbox
                           checked={checked}

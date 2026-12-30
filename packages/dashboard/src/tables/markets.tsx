@@ -55,7 +55,7 @@ function MarketRegions({ codes }: { codes: CountryCode[] }) {
         <Button variant="ghost" size="sm" className="-mx-2 gap-2 font-normal">
           <GlobeIcon className="size-4 text-muted-foreground" />
           {i18n.t('admin.markets.regions_count', { count: codes.length })}
-          <ChevronDownIcon className="size-3.5 text-muted-foreground" />
+          <ChevronDownIcon className="size-4 text-muted-foreground" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-64 cursor-default overflow-hidden p-0">
@@ -77,7 +77,7 @@ function MarketRegions({ codes }: { codes: CountryCode[] }) {
         )}
         <ul className="max-h-72 overflow-y-auto p-1">
           {shown.map((c) => (
-            <li key={c.code} className="flex items-center gap-3 rounded-md px-2 py-1.5 text-base">
+            <li key={c.code} className="flex items-center gap-3 rounded-md px-2 py-2 text-base">
               <CountryFlag iso={c.code} />
               {c.name}
             </li>

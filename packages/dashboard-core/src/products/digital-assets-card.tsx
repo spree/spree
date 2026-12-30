@@ -33,7 +33,6 @@ import {
 import {
   ChevronsUpDownIcon,
   DownloadIcon,
-  FileDownIcon,
   FileIcon,
   PlusIcon,
   UploadIcon,
@@ -245,10 +244,7 @@ export function DigitalAssetsCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          <FileDownIcon className="size-4" />
-          {t('admin.digital_assets.title')}
-        </CardTitle>
+        <CardTitle>{t('admin.digital_assets.title')}</CardTitle>
         {/* The header action only appears once files exist — an empty card
             invites the first upload through its dropzone, not a button. */}
         {canWrite && hasAssets && (

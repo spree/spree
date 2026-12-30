@@ -189,7 +189,7 @@ function SetupForm({
   return (
     <>
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold">{t('admin.setup.title')}</h1>
+        <h1 className="text-2xl font-semibold">{t('admin.setup.title')}</h1>
         <p className="text-base text-muted-foreground">{t('admin.setup.subtitle')}</p>
       </div>
       {/* Chrome ignores `autocomplete="off"` on a field it has decided is part
@@ -330,7 +330,7 @@ function SetupUnavailable({
 
   return (
     <div className="flex flex-col gap-2">
-      <h1 className="text-2xl font-bold">{title}</h1>
+      <h1 className="text-2xl font-semibold">{title}</h1>
       <p className="text-base text-muted-foreground">{message}</p>
       {onRetry && (
         <div>

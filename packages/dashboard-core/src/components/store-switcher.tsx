@@ -76,7 +76,7 @@ export function StoreSwitcher() {
             <button
               type="button"
               aria-label={t('admin.a11y.store_switcher')}
-              className="rounded-xl outline-hidden transition-colors duration-100 hover:bg-sidebar-accent data-[state=open]:bg-sidebar-accent gap-2 p-1.5"
+              className="rounded-xl outline-hidden transition-colors duration-100 hover:bg-sidebar-accent data-[state=open]:bg-sidebar-accent gap-2 p-2"
             >
               {header}
               {!isCollapsed && (

@@ -157,7 +157,7 @@ export function ReturnsCard({ order }: { order: Order }) {
                   badges: <ReturnLineBadges line={line} />,
                 }))}
               />
-              <CardContent className="flex flex-col gap-1.5">
+              <CardContent className="flex flex-col gap-2">
                 <RefundSummary returnRecord={returnRecord} currency={order.currency} />
               </CardContent>
             </Card>

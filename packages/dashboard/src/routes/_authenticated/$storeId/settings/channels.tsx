@@ -137,7 +137,7 @@ function ChannelsPage() {
         )}
         actions={
           <Can I="create" a={Subject.Channel}>
-            <Button size="sm" className="h-[2.125rem]" onClick={openCreate}>
+            <Button onClick={openCreate}>
               <PlusIcon className="size-4" />
               {t('admin.pages.channels.add_cta')}
             </Button>

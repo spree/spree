@@ -29,7 +29,7 @@ export function CustomerLastOrderCard({ order }: { order: Order }) {
       <CardContent className="p-0">
         <ul className="divide-y divide-border-subtle">
           <li>
-            <Item className="relative flex-nowrap gap-3 rounded-none border-0 px-3.5 py-3 has-[a:hover]:bg-transparent">
+            <Item className="relative flex-nowrap gap-3 rounded-none border-0 px-4 py-3 has-[a:hover]:bg-transparent">
               <ItemMedia className="flex size-10 shrink-0 items-center justify-center rounded-lg border bg-muted text-muted-foreground [&_svg]:size-4">
                 <InboxIcon />
               </ItemMedia>
@@ -59,7 +59,7 @@ export function CustomerLastOrderCard({ order }: { order: Order }) {
           </li>
           {order.items?.slice(0, 5).map((item) => (
             <li key={item.id}>
-              <Item className="flex-nowrap gap-3 rounded-none border-0 px-3.5 py-3">
+              <Item className="flex-nowrap gap-3 rounded-none border-0 px-4 py-3">
                 <ProductIdentity
                   name={item.name}
                   subtitle={item.options_text}

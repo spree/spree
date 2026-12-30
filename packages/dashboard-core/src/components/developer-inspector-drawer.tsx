@@ -170,7 +170,7 @@ function RequestsPanel({
               onClick={() => onSelect(entry.id)}
               aria-current={entry.id === selectedId || undefined}
               className={cn(
-                'grid w-full grid-cols-[3.5rem_3rem_minmax(0,1fr)_auto] items-center gap-2 rounded-md px-2 py-1.5 text-left font-mono text-xs transition-colors duration-100 hover:bg-accent',
+                'grid w-full grid-cols-[3.5rem_3rem_minmax(0,1fr)_auto] items-center gap-2 rounded-md px-2 py-2 text-left font-mono text-xs transition-colors duration-100 hover:bg-accent',
                 entry.id === selectedId && 'bg-accent',
               )}
             >
@@ -308,7 +308,7 @@ function BodySection({ title, value }: { title: string; value: unknown }) {
   const { t } = useTranslation()
   const resolveLink = useJsonLinkResolver()
   return (
-    <section className="flex flex-col gap-1.5">
+    <section className="flex flex-col gap-2">
       <h3 className="font-medium text-muted-foreground text-xs">{title}</h3>
       {value !== null && typeof value === 'object' ? (
         <JsonValueView value={value} collapsed={1} resolveLink={resolveLink} />

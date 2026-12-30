@@ -252,14 +252,14 @@ function StepRow({
 
   return (
     <li>
-      <Item className="relative flex-nowrap items-start gap-3 rounded-none border-0 px-3.5 py-3 has-[[data-step-toggle]:hover]:bg-muted/50">
+      <Item className="relative flex-nowrap items-start gap-3 rounded-none border-0 px-4 py-3 has-[[data-step-toggle]:hover]:bg-muted/50">
         {/* Each part takes the actions' height, so the row lines up whether or
             not its notes are open. */}
         <ItemMedia className="h-8 group-has-data-[slot=item-description]/item:translate-y-0">
           <span
             className={
               succeeded
-                ? 'flex size-5 items-center justify-center rounded-full bg-green-500/15 text-green-600'
+                ? 'flex size-5 items-center justify-center rounded-full bg-success-bg text-success'
                 : 'flex size-5 items-center justify-center rounded-full bg-muted text-muted-foreground text-xs tabular-nums'
             }
           >

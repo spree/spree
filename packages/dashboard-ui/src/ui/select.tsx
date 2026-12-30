@@ -57,14 +57,14 @@ function SelectTrigger({
       className={cn(
         'group/select-trigger',
         fieldTriggerClassName,
-        "data-[placeholder]:text-muted-foreground data-[size=sm]:[&_svg:not([class*='size-'])]:size-3.5 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5",
+        "data-[placeholder]:text-muted-foreground data-[size=sm]:[&_svg:not([class*='size-'])]:size-4 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5",
         className,
       )}
       {...props}
     >
       {children}
       <SelectPrimitive.Icon>
-        <ChevronsUpDownIcon className="pointer-events-none size-4 text-muted-foreground group-data-[size=sm]/select-trigger:size-3.5" />
+        <ChevronsUpDownIcon className="pointer-events-none size-4 text-muted-foreground group-data-[size=sm]/select-trigger:size-4" />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   )

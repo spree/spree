@@ -144,7 +144,7 @@ function AllowedOriginsPage() {
         )}
         actions={
           canChange && (
-            <Button size="sm" className="h-[2.125rem]" onClick={openCreate}>
+            <Button onClick={openCreate}>
               <PlusIcon className="size-4" />
               {t('admin.allowed_origins.add_cta')}
             </Button>

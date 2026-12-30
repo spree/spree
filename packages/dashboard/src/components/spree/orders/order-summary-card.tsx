@@ -53,7 +53,9 @@ export function SummaryRow({
   return (
     <div className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
       <span className="text-base">{label}</span>
-      <span className={cn('text-end text-base', bold && 'font-bold', danger && 'text-destructive')}>
+      <span
+        className={cn('text-end text-base', bold && 'font-semibold', danger && 'text-destructive')}
+      >
         {value}
       </span>
     </div>

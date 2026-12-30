@@ -36,9 +36,9 @@ export function EnterpriseUpsell({
     <Alert variant="info" className={className}>
       <SparklesIcon />
       <AlertTitle>{title}</AlertTitle>
-      <AlertDescription className="flex flex-col items-start gap-1.5">
+      <AlertDescription className="flex flex-col items-start gap-2">
         {description}
-        <span className="flex flex-wrap gap-x-4 gap-y-1.5">
+        <span className="flex flex-wrap gap-x-4 gap-y-2">
           {children}
           <ExternalLink href={enterpriseUrl(previewId)} className="link">
             {t('admin.enterprise.learn_more')}

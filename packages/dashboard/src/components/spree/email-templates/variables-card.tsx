@@ -35,12 +35,12 @@ export function EmailTemplateVariablesCard({
                         type="button"
                         aria-label={t('admin.email_templates.variables.insert', { variable: path })}
                         onClick={() => onInsert(insertionFor(variable, field))}
-                        className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs hover:bg-accent-strong focus-visible:outline-2 focus-visible:outline-ring"
+                        className="rounded bg-muted px-2 py-0.5 font-mono text-xs hover:bg-accent-strong focus-visible:outline-2 focus-visible:outline-ring"
                       >
                         {path}
                       </button>
                     ) : (
-                      <code key={field} className="rounded bg-muted px-1.5 py-0.5 text-xs">
+                      <code key={field} className="rounded bg-muted px-2 py-0.5 text-xs">
                         {path}
                       </code>
                     )

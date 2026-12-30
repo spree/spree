@@ -185,7 +185,7 @@ export function ExchangesCard({ order }: { order: Order }) {
                 }
               })}
             />
-            <CardContent className="flex flex-col gap-1.5">
+            <CardContent className="flex flex-col gap-2">
               <p className="text-muted-foreground text-base">
                 {t('orders.post_sale.exchanges.price_difference', {
                   amount: formatMoney(exchange.price_difference, order.currency, locale),

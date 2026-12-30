@@ -204,7 +204,7 @@ function WebhooksPage() {
         )}
         actions={
           <Can I="create" a={Subject.WebhookEndpoint}>
-            <Button size="sm" className="h-[2.125rem]" onClick={openCreate}>
+            <Button onClick={openCreate}>
               <PlusIcon className="size-4" />
               {t('admin.pages.settings.webhooks.new_cta')}
             </Button>

@@ -47,7 +47,7 @@ export function AddressBlock({
   const { t, i18n } = useTranslation()
   return (
     <div>
-      {title && <h6 className="font-semibold text-base mb-1.5">{title}</h6>}
+      {title && <h6 className="font-semibold text-base mb-2">{title}</h6>}
       {address ? (
         <div className="text-base flex flex-col gap-0.5">
           <div>{address.full_name}</div>

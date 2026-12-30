@@ -383,11 +383,7 @@ function ProductsPage() {
               onCreated={(imp) => wizard.open(imp.id)}
             />
             <ExportButton type="products" {...ctx} />
-            <Button
-              size="sm"
-              className="h-[2.125rem]"
-              onClick={() => navigate({ to: '/$storeId/products/new', params: { storeId } })}
-            >
+            <Button onClick={() => navigate({ to: '/$storeId/products/new', params: { storeId } })}>
               <PlusIcon className="size-4" />
               {t('admin.pages.products.add_cta')}
             </Button>

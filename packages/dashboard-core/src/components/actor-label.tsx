@@ -19,8 +19,8 @@ export function ActorLabel({ actor }: { actor?: Actor | null }) {
   if (actor.type !== 'api_key') return <>{label}</>
 
   return (
-    <span className="inline-flex items-center gap-1.5">
-      <KeyRoundIcon className="size-3.5 text-muted-foreground" aria-hidden />
+    <span className="inline-flex items-center gap-2">
+      <KeyRoundIcon className="size-4 text-muted-foreground" aria-hidden />
       {label}
       <span className="sr-only">{t('admin.components.actor_label.api_key')}</span>
     </span>
@@ -40,7 +40,7 @@ export function ActorAvatar({
       {actor?.avatar_url && <AvatarImage src={actor.avatar_url} alt="" className="rounded-md" />}
       <AvatarFallback className="rounded-md text-xs">
         {actor?.type === 'api_key' ? (
-          <KeyRoundIcon className="size-3.5" aria-hidden />
+          <KeyRoundIcon className="size-4" aria-hidden />
         ) : (
           getInitials(actor?.label, '?')
         )}

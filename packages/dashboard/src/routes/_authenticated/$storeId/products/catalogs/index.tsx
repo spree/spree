@@ -75,7 +75,7 @@ function CatalogsPage() {
         )}
         actions={
           <Can I="create" a={Subject.Catalog}>
-            <Button size="sm" className="h-[2.125rem]" onClick={() => setWizardOpen(true)}>
+            <Button onClick={() => setWizardOpen(true)}>
               <PlusIcon className="size-4" />
               {t('admin.catalogs.add_cta')}
             </Button>

@@ -47,7 +47,7 @@ export function BackButton({ fallback, className }: BackButtonProps) {
       onClick={handleClick}
       className={
         className ??
-        'inline-flex items-center justify-center rounded-lg p-1.5 text-muted-foreground bg-transparent hover:bg-accent hover:text-foreground transition-colors'
+        'inline-flex items-center justify-center rounded-lg p-2 text-muted-foreground bg-transparent hover:bg-accent hover:text-foreground transition-colors'
       }
       aria-label={t('admin.actions.back')}
     >

@@ -161,9 +161,9 @@ export function ImportButton({
   const button = (
     <Button
       type="button"
-      size={size ?? 'sm'}
+      size={size}
       variant={variant ?? 'outline'}
-      className="hidden h-[2.125rem] lg:inline-flex"
+      className="hidden lg:inline-flex"
       onClick={() => setOpen(true)}
       disabled={permissionsLoading || createImport.isPending}
     >

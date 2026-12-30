@@ -167,7 +167,7 @@ function OrderEditItemRow({
       <TableCell className="text-right">
         {pricesEditable ? (
           <div className="flex flex-col items-end gap-1">
-            <div className="flex items-center justify-end gap-1.5">
+            <div className="flex items-center justify-end gap-2">
               {negotiated && !row.revert_price && (
                 <Badge variant="secondary">{t('admin.orders.edit.badges.negotiated')}</Badge>
               )}

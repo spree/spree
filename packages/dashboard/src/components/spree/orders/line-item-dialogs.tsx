@@ -125,7 +125,7 @@ export function AddLineItemDialog({
                             setSelectedVariant(v)
                             setSearch('')
                           }}
-                          className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-base hover:bg-accent transition-colors border-b last:border-0"
+                          className="flex w-full items-center gap-3 px-3 py-3 text-left text-base hover:bg-accent transition-colors border-b last:border-0"
                         >
                           <ProductIdentity
                             name={v.product_name ?? v.sku}

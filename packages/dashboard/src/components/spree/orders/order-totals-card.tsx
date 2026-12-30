@@ -9,9 +9,9 @@ import { MoneyChange } from './money-change'
 
 function TotalRow({ label, value, bold }: { label: string; value: ReactNode; bold?: boolean }) {
   return (
-    <div className="flex items-center justify-between px-4 py-2.5">
+    <div className="flex items-center justify-between px-4 py-3">
       <span className="text-base">{label}</span>
-      <span className={cn('text-base', bold && 'font-bold')}>{value}</span>
+      <span className={cn('text-base', bold && 'font-semibold')}>{value}</span>
     </div>
   )
 }

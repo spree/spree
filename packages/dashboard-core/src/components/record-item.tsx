@@ -35,7 +35,7 @@ export function RecordItem({
 
   return (
     <li data-testid="record-item">
-      <Item className="flex-nowrap items-start gap-3 rounded-none border-0 px-3.5 py-3">
+      <Item className="flex-nowrap items-start gap-3 rounded-none border-0 px-4 py-3">
         {media && <ItemMedia className="mt-0.5">{media}</ItemMedia>}
         <ItemContent className="min-w-0">
           <ItemTitle className="line-clamp-none w-full flex-wrap gap-x-2 gap-y-1 wrap-anywhere">

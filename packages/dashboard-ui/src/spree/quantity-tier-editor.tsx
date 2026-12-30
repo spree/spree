@@ -81,7 +81,7 @@ export function QuantityTierEditor({
           <p className="text-xs text-muted-foreground">{labels.empty}</p>
         ) : null
       ) : (
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <span className="w-24">{labels.quantity}</span>
             <span className="flex-1">{labels.value}</span>

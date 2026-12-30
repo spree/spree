@@ -26,7 +26,7 @@ function DraftOrdersPage() {
       defaultParams={{ incomplete: 1, expand: ['channel'] }}
       title={t('admin.pages.orders.drafts_title')}
       actions={
-        <Button size="sm" className="h-[2.125rem]" asChild>
+        <Button asChild>
           <Link to="/$storeId/orders/new" params={{ storeId }}>
             <PlusIcon className="size-4" />
             {t('admin.pages.orders.new.title')}

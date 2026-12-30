@@ -308,7 +308,7 @@ export function PaymentMethodConditionsSummary({ rules }: { rules: PaymentMethod
   if (rules.length === 0) return null
 
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap gap-2">
       {rules.map((rule) => (
         <ConditionSummary
           key={rule.id}

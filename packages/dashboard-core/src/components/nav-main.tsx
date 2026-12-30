@@ -52,7 +52,7 @@ export function NavIcon({
   return (
     <span
       className={
-        'inline-flex shrink-0 items-center justify-center rounded-lg p-[0.2rem] transition-colors duration-100 ' +
+        'inline-flex shrink-0 items-center justify-center rounded-lg p-1 transition-colors duration-100 ' +
         (isActive
           ? 'text-foreground'
           : `group-hover/menu-button:text-foreground${muted ? ' text-muted-foreground' : ''}`)

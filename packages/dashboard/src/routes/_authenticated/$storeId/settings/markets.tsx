@@ -139,7 +139,7 @@ function MarketsPage() {
         )}
         actions={
           <Can I="create" a={Subject.Market}>
-            <Button size="sm" className="h-[2.125rem]" onClick={openCreate}>
+            <Button onClick={openCreate}>
               <PlusIcon className="size-4" />
               {t('admin.markets.add_cta')}
             </Button>

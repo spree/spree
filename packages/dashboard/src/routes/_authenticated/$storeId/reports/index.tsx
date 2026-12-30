@@ -34,11 +34,7 @@ function ReportsPage() {
       rowActions={(report) => <ReportRowActions report={report} storeId={storeId} />}
       actions={
         permissions.can('create', Subject.SavedReport) ? (
-          <Button
-            size="sm"
-            className="h-[2.125rem]"
-            onClick={() => navigate({ to: '/$storeId/reports/new', params: { storeId } })}
-          >
+          <Button onClick={() => navigate({ to: '/$storeId/reports/new', params: { storeId } })}>
             <PlusIcon className="size-4" />
             {t('admin.reports.new_cta')}
           </Button>

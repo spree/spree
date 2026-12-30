@@ -28,7 +28,7 @@ function OrdersPage() {
       actions={(ctx) => (
         <>
           <ExportButton type="orders" {...ctx} />
-          <Button size="sm" className="h-[2.125rem]" asChild>
+          <Button asChild>
             <Link to="/$storeId/orders/new" params={{ storeId }}>
               <PlusIcon className="size-4" />
               New Order

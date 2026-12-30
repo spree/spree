@@ -1,7 +1,6 @@
 import type { CommissionLine, Order } from '@spree/admin-sdk'
 import { Money, RecordItem, RecordItems } from '@spree/dashboard-core'
 import { Card, CardContent, CardHeader, CardTitle } from '@spree/dashboard-ui'
-import { PercentIcon } from '@spree/dashboard-ui/icons'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { useOrderCommissionLines } from '../../../hooks/use-order'
@@ -34,10 +33,7 @@ export function CommissionLinesCard({ order }: { order: Order }) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>
-            <PercentIcon className="size-4" />
-            {t('admin.orders.detail.commission_lines.title')}
-          </CardTitle>
+          <CardTitle>{t('admin.orders.detail.commission_lines.title')}</CardTitle>
         </CardHeader>
         <CardContent>
           <p className="text-base text-muted-foreground">{t('admin.errors.failed_to_load')}</p>
@@ -50,10 +46,7 @@ export function CommissionLinesCard({ order }: { order: Order }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          <PercentIcon className="size-4" />
-          {t('admin.orders.detail.commission_lines.title')}
-        </CardTitle>
+        <CardTitle>{t('admin.orders.detail.commission_lines.title')}</CardTitle>
       </CardHeader>
 
       <RecordItems>

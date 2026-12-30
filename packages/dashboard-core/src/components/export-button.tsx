@@ -126,9 +126,8 @@ export function ExportButton({
           pushed the toolbar onto a third row on a phone. */}
       <Button
         type="button"
-        size="sm"
         variant="outline"
-        className="hidden h-[2.125rem] lg:inline-flex"
+        className="hidden lg:inline-flex"
         onClick={() => setOpen(true)}
         disabled={exportMutation.isPending}
       >

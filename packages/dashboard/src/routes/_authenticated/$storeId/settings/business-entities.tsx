@@ -136,7 +136,7 @@ function BusinessEntitiesPage() {
         )}
         actions={
           <Can I="create" a={Subject.BusinessEntity}>
-            <Button size="sm" className="h-[2.125rem]" onClick={openCreate}>
+            <Button onClick={openCreate}>
               <PlusIcon className="size-4" />
               {t('admin.business_entities.add_cta')}
             </Button>
@@ -442,7 +442,7 @@ function BusinessEntityFormFields({
         <FieldError errors={[errors.registration_number]} />
       </Field>
 
-      <section aria-labelledby="business-entity-address" className="flex flex-col gap-1.5">
+      <section aria-labelledby="business-entity-address" className="flex flex-col gap-2">
         <div className="flex min-h-7 items-center justify-between gap-2">
           <h3 id="business-entity-address" className="font-medium text-base">
             {t('admin.fields.business_entity.address.label')}

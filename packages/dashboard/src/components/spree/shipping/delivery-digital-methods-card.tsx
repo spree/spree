@@ -14,10 +14,7 @@ export function DeliveryDigitalMethodsCard({ methods }: { methods: DeliveryMetho
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <ZapIcon className="size-4 text-muted-foreground" />
-          {t('admin.delivery_profiles.detail.digital_title')}
-        </CardTitle>
+        <CardTitle>{t('admin.delivery_profiles.detail.digital_title')}</CardTitle>
         <span className="text-muted-foreground text-xs">
           {t('admin.delivery_profiles.detail.digital_hint')}
         </span>

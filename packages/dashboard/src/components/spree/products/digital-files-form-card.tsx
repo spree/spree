@@ -17,7 +17,7 @@ import {
   toastManager,
   useConfirm,
 } from '@spree/dashboard-ui'
-import { FileDownIcon, FileIcon, Loader2Icon, UploadIcon, XIcon } from '@spree/dashboard-ui/icons'
+import { FileIcon, Loader2Icon, UploadIcon, XIcon } from '@spree/dashboard-ui/icons'
 import { useCallback, useRef, useState } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -118,10 +118,7 @@ export function DigitalFilesFormCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          <FileDownIcon className="size-4" />
-          {t('admin.digital_assets.title')}
-        </CardTitle>
+        <CardTitle>{t('admin.digital_assets.title')}</CardTitle>
         {!empty && (
           <CardAction>
             <Button

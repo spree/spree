@@ -138,8 +138,8 @@ function TierBadge({ price, namespace }: { price: CatalogPrice; namespace: strin
       {/* TooltipContent is an inline-flex row capped at 200px, which lays a
           heading beside a table and wraps both. A ladder is a block: stack it
           and let it size to its figures. */}
-      <TooltipContent className="max-w-none flex-col items-stretch gap-0 px-2.5 py-2 text-left">
-        <p className="mb-1.5 whitespace-nowrap font-medium">{text(namespace, 'tier_preview')}</p>
+      <TooltipContent className="max-w-none flex-col items-stretch gap-0 px-3 py-2 text-left">
+        <p className="mb-2 whitespace-nowrap font-medium">{text(namespace, 'tier_preview')}</p>
         <table className="text-xs tabular-nums">
           <tbody>
             {/* The variant's own price is the ladder's first rung, so the
@@ -169,7 +169,7 @@ function TierBadge({ price, namespace }: { price: CatalogPrice; namespace: strin
             never applied on top of an explicit row, and this is where a
             merchant who set both would otherwise expect to see it
             (docs/plans/6.0-volume-pricing.md). */}
-        <p className="mt-1.5 max-w-56 text-muted-foreground text-xs">
+        <p className="mt-2 max-w-56 text-muted-foreground text-xs">
           {text(namespace, 'tier_fixed_note')}
         </p>
       </TooltipContent>
@@ -234,7 +234,7 @@ export function catalogVariantRows<Row extends { id: string }>({
           </span>
         </TableCell>
         <TableCell className="text-right tabular-nums">
-          <span className="inline-flex items-center justify-end gap-1.5">
+          <span className="inline-flex items-center justify-end gap-2">
             <Money amount={price.amount} currency={price.currency} />
             {price.break_count > 0 && <TierBadge price={price} namespace={namespace} />}
           </span>

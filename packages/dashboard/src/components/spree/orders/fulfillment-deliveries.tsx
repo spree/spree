@@ -60,7 +60,7 @@ export function FulfillmentDeliveries({
       <ul className="mx-4 divide-y divide-border-subtle border-border-subtle border-b">
         {deliveries.map((delivery) => (
           <li key={delivery.id}>
-            <Item className="flex-nowrap gap-2 rounded-none border-0 px-0 py-3.5">
+            <Item className="flex-nowrap gap-2 rounded-none border-0 px-0 py-3">
               <ItemContent className="min-w-0">
                 <ItemTitle className="w-full flex-wrap overflow-visible font-normal">
                   <span className="text-muted-foreground">

@@ -386,7 +386,7 @@ function PaymentItem({
 
   return (
     <li data-testid="payment-item">
-      <Item className="relative flex-nowrap items-start gap-3 rounded-none border-0 px-3.5 py-3 has-[[data-payment-open]:hover]:bg-muted/50">
+      <Item className="relative flex-nowrap items-start gap-3 rounded-none border-0 px-4 py-3 has-[[data-payment-open]:hover]:bg-muted/50">
         <ItemMedia className="mt-0.5">
           <PaymentSourceIcon payment={payment} />
         </ItemMedia>
@@ -413,8 +413,8 @@ function PaymentItem({
             <RelativeTime iso={payment.created_at} />
           </ItemDescription>
           {refusal && (
-            <p className="flex items-start gap-1.5 text-danger text-base">
-              <CircleAlertIcon className="mt-1 size-3.5 shrink-0" />
+            <p className="flex items-start gap-2 text-danger text-base">
+              <CircleAlertIcon className="mt-1 size-4 shrink-0" />
               <span data-testid="payment-row-failure" className="line-clamp-2">
                 {refusal}
               </span>

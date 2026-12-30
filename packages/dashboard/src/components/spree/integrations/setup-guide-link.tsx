@@ -18,7 +18,7 @@ export function SetupGuideLink({ url }: { url: string | null | undefined }) {
       className="link inline-flex w-fit items-center gap-1 text-base"
     >
       {t('admin.integrations.setup_guide')}
-      <ExternalLinkIcon className="size-3.5" />
+      <ExternalLinkIcon className="size-4" />
     </a>
   )
 }

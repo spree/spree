@@ -141,7 +141,7 @@ export function AddressBookTableRow({
         <AddressBlock address={address} />
       </TableCell>
       <TableCell>
-        <span className="flex flex-wrap gap-1.5">
+        <span className="flex flex-wrap gap-2">
           {inherited && (
             <Badge variant="secondary">
               {t('admin.address_book.inherited_from', { name: inheritedFrom })}

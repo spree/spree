@@ -1103,7 +1103,7 @@ function PendingInvitations({ company, canEdit }: { company: Company; canEdit: b
 
   return (
     <div className="border-border-subtle border-t">
-      <p className="px-3.5 pt-3 pb-1 font-medium text-muted-foreground text-xs">
+      <p className="px-4 pt-3 pb-1 font-medium text-muted-foreground text-xs">
         {t('admin.company_invitations.pending_title')}
       </p>
       <Table>

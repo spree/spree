@@ -255,7 +255,7 @@ function StockLevelRow({ item }: { item: StockLevel }) {
             serverErrors.clear('count_on_hand')
           }}
           aria-invalid={!!countError || undefined}
-          className={`ml-auto w-20 text-right ${isLowStock ? 'border-amber-500' : ''}`}
+          className={`ml-auto w-20 text-right ${isLowStock ? 'border-warning' : ''}`}
           aria-label={`On hand for ${variantLabel}`}
         />
         <FieldError className="text-right">{countError}</FieldError>

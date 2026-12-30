@@ -337,7 +337,7 @@ function CountryListRow({
           {states.map((state) => {
             const stateClaimed = claimedStates.has(state.abbr)
             return (
-              <div key={state.abbr} className="flex items-center gap-2 px-3 py-1.5">
+              <div key={state.abbr} className="flex items-center gap-2 px-3 py-2">
                 <Checkbox
                   checked={selectedWholeCountry || selectedStates.has(state.abbr)}
                   disabled={stateClaimed}

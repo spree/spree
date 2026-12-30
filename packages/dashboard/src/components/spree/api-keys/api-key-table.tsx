@@ -254,8 +254,8 @@ function ApiKeyRow({
         </div>
       </TableCell>
       <TableCell>
-        <div className="flex items-center gap-1.5">
-          <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{visibleToken}…</code>
+        <div className="flex items-center gap-2">
+          <code className="rounded bg-muted px-2 py-0.5 font-mono text-xs">{visibleToken}…</code>
           {apiKey.plaintext_token && (
             <Button
               size="icon-xs"

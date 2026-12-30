@@ -12,7 +12,6 @@ import {
   TableHeader,
   TableRow,
 } from '@spree/dashboard-ui'
-import { BanknoteIcon } from '@spree/dashboard-ui/icons'
 import type { Order } from '@spree/seller-sdk'
 import { Link, useParams } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
@@ -40,10 +39,7 @@ export function OrderEarningsCard({ order }: { order: Order }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          <BanknoteIcon className="size-4" />
-          {t('orders.earnings.title')}
-        </CardTitle>
+        <CardTitle>{t('orders.earnings.title')}</CardTitle>
       </CardHeader>
 
       <CardContent className="p-0">

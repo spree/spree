@@ -94,7 +94,7 @@ export function SellerSwitcher() {
             <button
               type="button"
               aria-label={t('seller_switcher.label')}
-              className="gap-2 rounded-xl p-1.5 outline-hidden transition-colors duration-100 hover:bg-sidebar-accent data-[state=open]:bg-sidebar-accent"
+              className="gap-2 rounded-xl p-2 outline-hidden transition-colors duration-100 hover:bg-sidebar-accent data-[state=open]:bg-sidebar-accent"
             >
               {header}
               {!isCollapsed && (

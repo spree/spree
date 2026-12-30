@@ -164,8 +164,7 @@
      The standard border at 80%, so it follows --border in both themes.
 
      No form control uses this. Fields, selects and comboboxes take `--border`
-     with `--shadow-control`; checkboxes and radios, too small to carry that
-     lift, keep `--shadow-xs` like the outline button.
+     with `--shadow-control`.
 
      A tinted fill on fields was tried and reverted. Disabled fields are
      `--muted`, so any resting tint either collides with that meaning or (as
@@ -180,10 +179,11 @@
   /* Solid rather than a black veil, so the edge keeps one weight over the
      neutral-100 hover instead of darkening. */
   --field-border: oklch(87% 0 0); /* neutral-300 */
-  /* A field under the pointer: the outline button's hover, so every control
-     answers the pointer the same way. A disabled field is never tinted on
-     hover, so the two never meet. */
+  /* A field under the pointer darkens its edge (`--field-border-hover`) and
+     keeps its fill, because a tinted field reads as a disabled one.
+     `--field-hover` is no longer used here; it stays for plugins. */
   --field-hover: var(--accent);
+  --field-border-hover: oklch(70.8% 0 0); /* neutral-400 */
   /* A switch's track when off: a grey dark enough for the white knob to
      stand clear of it. */
   --switch-off: oklch(87% 0 0); /* neutral-300 */
@@ -371,6 +371,7 @@
      field border is a step stronger than a card's (16% white against 10%). */
   --field-border: oklch(1 0 0 / 16%);
   --field-hover: var(--accent);
+  --field-border-hover: oklch(1 0 0 / 30%);
   --switch-off: oklch(1 0 0 / 24%);
   --stepper: oklch(26.9% 0 0); /* neutral-800 */
   --stepper-hover: oklch(37.1% 0 0); /* neutral-700 */
@@ -487,8 +488,8 @@
   --font-weight-normal: 450;
   --font-weight-medium: 550;
   --font-weight-semibold: 650;
-  /* Bold keeps a visible step above semibold, now that semibold is 650. */
-  --font-weight-bold: 750;
+  /* Three weights only: bold is semibold, for plugin markup that asks for it. */
+  --font-weight-bold: 650;
 
   /* Typography scale — matches Spree admin (smaller than Tailwind defaults).
      Each size carries its own line height on a 4px grid; left to Tailwind's,
@@ -513,27 +514,27 @@
   --text-4xl: 2rem;
   --text-4xl--line-height: 2.5rem;
 
-  /* The resting lift on a control that sits ON a surface — a field, a button,
+  /* Three levels: a control, a card and a floating surface, plus the focus
+     ring. The other names point at one of them.
+
+     The resting lift on a control that sits ON a surface — a field, a button,
      a card. Measured off a reference: the ground under a field's bottom edge
      recovers over about 2px and nothing spreads above it or to the sides, so
      this is purely directional, with no ambient layer. */
-  --shadow-xs: 0 0px 1px 0 rgb(0 0 0 / 0.05);
-  /* A form field's resting lift. Heavier than --shadow-xs and weighted to the
-     bottom edge only, so the field reads as a slightly raised well without a
-     tinted fill — the fill stays on the card colour (see --border-control). */
   --shadow-control: var(--field-shadow);
+  --shadow-xs: var(--shadow-control);
+  --shadow-sm: var(--shadow-control);
   /* Not `--shadow-card`: `--color-card` makes `shadow-card` a shadow colour. */
   --shadow-card-lift: var(--card-shadow);
   --shadow-field-focus: var(--field-focus-shadow);
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
   --shadow-nav: rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.04) 0px 0px 0px 1px, rgba(0, 0, 0, 0.04) 0px 1px 2px -1px, rgba(0, 0, 0, 0.02) 0px 2px 4px 0px;
 
   /* Floating surfaces — menus, popovers, dialogs, sheets. Wide and faint
      rather than tight and dark: the job is to say "this is above the page",
      which a large soft spread does without drawing an edge of its own. A
      hairline ring carries the actual boundary. */
-  --shadow-md: 0 4px 16px -4px rgb(0 0 0 / 0.08), 0 1px 4px -2px rgb(0 0 0 / 0.05);
   --shadow-lg: 0 8px 32px -8px rgb(0 0 0 / 0.10), 0 2px 8px -4px rgb(0 0 0 / 0.06);
+  --shadow-md: var(--shadow-lg);
 
   /* Radius scale, remapped one step rounder than Tailwind's defaults.
      Corner radius is most of what reads as "soft", and remapping the scale
@@ -541,10 +542,10 @@
      — including the `calc(var(--radius-card) - 1px)` a card header derives its
      own corner from, which would drift out of alignment if the components
      were each edited by hand instead. */
-  --radius-sm: 0.4rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.625rem;
-  --radius-xl: 0.75rem;
+  --radius-sm: 0.25rem; /* 4px: checkboxes and other marks */
+  --radius-md: 0.5rem; /* 8px: small buttons, badges, menu rows */
+  --radius-lg: 0.5rem; /* the same step, so older markup lands on it too */
+  --radius-xl: 0.75rem; /* 12px: fields and buttons */
   --radius-2xl: 1.25rem; /* 20px: the shell sheet, dialogs, sheets and toasts */
   --radius-card: 1rem; /* 16px: cards; what a card's inside edge derives from */
 
@@ -590,6 +591,7 @@
   --color-border-control: var(--border-control);
   --color-field-border: var(--field-border);
   --color-field-hover: var(--field-hover);
+  --color-field-border-hover: var(--field-border-hover);
   --color-switch-off: var(--switch-off);
   --color-stepper: var(--stepper);
   --color-stepper-hover: var(--stepper-hover);

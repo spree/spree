@@ -356,7 +356,7 @@ function ReturnLabel({
   if (!canBuy) return null
 
   return (
-    <CardContent className="mx-4 px-0 flex items-center justify-between border-b border-border-subtle py-3.5 text-base">
+    <CardContent className="mx-4 px-0 flex items-center justify-between border-b border-border-subtle py-3 text-base">
       <span className="text-muted-foreground">
         {t('admin.pages.orders.detail.returns.no_label')}
       </span>

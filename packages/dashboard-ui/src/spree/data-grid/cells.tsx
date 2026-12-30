@@ -243,7 +243,7 @@ export function NumberCell({
         isSelected && 'bg-blue-500/10',
         isFocused && !isEditing && 'ring-2 ring-blue-500',
         isEditing && 'cursor-text bg-card ring-2 ring-blue-500',
-        intent === 'warning' && !isSelected && !isFocused && 'text-amber-700',
+        intent === 'warning' && !isSelected && !isFocused && 'text-warning',
       )}
     />
   )

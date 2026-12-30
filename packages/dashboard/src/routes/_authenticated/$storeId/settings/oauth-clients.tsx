@@ -62,7 +62,7 @@ function OauthClientsSettingsPage() {
         description={t('admin.pages.settings.oauth_clients.subtitle')}
         actions={
           permissions.can('update', Subject.OauthApplication) ? (
-            <Button size="sm" onClick={() => openForm()}>
+            <Button onClick={() => openForm()}>
               {t('admin.pages.settings.oauth_clients.register')}
             </Button>
           ) : undefined

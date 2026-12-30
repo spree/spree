@@ -177,9 +177,9 @@ function RoleRow({
     <TableRow className="cursor-pointer" onClick={onEdit}>
       <TableCell>
         <div className="flex flex-col">
-          <span className="flex items-center gap-1.5 font-medium capitalize">
+          <span className="flex items-center gap-2 font-medium capitalize">
             {role.name}
-            {!role.mutable && <LockIcon className="size-3.5 text-muted-foreground" />}
+            {!role.mutable && <LockIcon className="size-4 text-muted-foreground" />}
           </span>
           {role.description && (
             <span className="text-xs text-muted-foreground">{role.description}</span>

@@ -201,7 +201,7 @@ function ProductTypesPage() {
         )}
         actions={
           <Can I="create" a={Subject.ProductType}>
-            <Button size="sm" className="h-[2.125rem]" onClick={openCreate}>
+            <Button onClick={openCreate}>
               <PlusIcon className="size-4" />
               {t('admin.product_types.add_cta')}
             </Button>
@@ -674,7 +674,7 @@ function SortableCustomFieldRow({
       ref={setNodeRef}
       style={style}
       className={cn(
-        'flex items-center gap-2 rounded-md px-1 py-1.5 text-base',
+        'flex items-center gap-2 rounded-md px-1 py-2 text-base',
         isDragging && 'relative z-10 bg-card opacity-80 shadow-lg',
       )}
     >
@@ -690,7 +690,7 @@ function SortableCustomFieldRow({
         render={({ field }) => (
           <label
             htmlFor={`cfdef-required-${sortableId}`}
-            className="flex items-center gap-1.5 text-muted-foreground text-xs"
+            className="flex items-center gap-2 text-muted-foreground text-xs"
           >
             <Checkbox
               id={`cfdef-required-${sortableId}`}

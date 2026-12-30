@@ -949,7 +949,7 @@ function RuleRow({
       <button
         type="button"
         onClick={onEdit}
-        className="min-w-0 flex-1 rounded-s-card px-3.5 py-3 text-left outline-none focus-visible:shadow-field-focus"
+        className="min-w-0 flex-1 rounded-s-card px-4 py-3 text-left outline-none focus-visible:shadow-field-focus"
       >
         <div className="text-base font-medium">
           {typeLabel('promotion_rule', draft.type, definition?.label)}
@@ -1390,7 +1390,7 @@ function ActionRow({
       <button
         type="button"
         onClick={onEdit}
-        className="min-w-0 flex-1 rounded-s-card px-3.5 py-3 text-left outline-none focus-visible:shadow-field-focus"
+        className="min-w-0 flex-1 rounded-s-card px-4 py-3 text-left outline-none focus-visible:shadow-field-focus"
       >
         <div className="text-base font-medium">{title}</div>
         {detail && <div className="truncate text-xs text-muted-foreground">{detail}</div>}

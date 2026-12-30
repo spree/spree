@@ -12,7 +12,7 @@ import { Input, TableCell, TableHead } from '@spree/dashboard-ui'
  *
  * The digits stay `tabular-nums` so counts line up down the column.
  */
-const FIELD_INSET = 'pr-2.5'
+const FIELD_INSET = 'pr-3'
 
 export function QuantityHead({ children }: { children: React.ReactNode }) {
   return (

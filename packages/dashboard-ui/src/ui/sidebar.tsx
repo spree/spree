@@ -712,7 +712,7 @@ function SidebarMenuBadge({ className, ...props }: React.ComponentProps<'div'>) 
       data-slot="sidebar-menu-badge"
       data-sidebar="menu-badge"
       className={cn(
-        'pointer-events-none flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md border border-sidebar-border bg-sidebar px-1.5 text-[11px] font-medium text-sidebar-foreground/70 tabular-nums select-none',
+        'pointer-events-none flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md border border-sidebar-border bg-sidebar px-1.5 text-xs font-medium text-sidebar-foreground/70 tabular-nums select-none',
         'transition-colors duration-100 ease-out group-data-[collapsible=icon]:hidden',
         // Follows its own row: brighter under the pointer, full strength when
         // the item is the active one.

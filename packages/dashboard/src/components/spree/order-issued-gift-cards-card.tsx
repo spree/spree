@@ -1,7 +1,6 @@
 import type { GiftCard, Order } from '@spree/admin-sdk'
 import { Money, RecordItem, RecordItems, useStore } from '@spree/dashboard-core'
 import { Card, CardHeader, CardTitle, StatusBadge } from '@spree/dashboard-ui'
-import { GiftIcon } from '@spree/dashboard-ui/icons'
 import { Link } from '@tanstack/react-router'
 import { format, parseISO } from 'date-fns'
 import { useTranslation } from 'react-i18next'
@@ -33,10 +32,7 @@ export function OrderIssuedGiftCardsCard({ order }: { order: Order }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          <GiftIcon className="size-4" />
-          {t('admin.orders.detail.issued_gift_cards.title')}
-        </CardTitle>
+        <CardTitle>{t('admin.orders.detail.issued_gift_cards.title')}</CardTitle>
       </CardHeader>
       <RecordItems>
         {rows.map(({ giftCard, recipient }) => (

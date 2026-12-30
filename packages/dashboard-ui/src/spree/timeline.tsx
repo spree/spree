@@ -72,7 +72,7 @@ function TimelineItem({
             {icon}
           </span>
         )}
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5 pt-0.5">{children}</div>
+        <div className="flex min-w-0 flex-1 flex-col gap-2 pt-0.5">{children}</div>
       </div>
       {time && <span className="pt-0.5 text-muted-foreground text-sm tabular-nums">{time}</span>}
     </li>

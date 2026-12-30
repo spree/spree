@@ -59,7 +59,7 @@ function CountTrigger({
     <button
       type="button"
       aria-label={label}
-      className="-mr-1.5 flex w-full cursor-pointer items-center justify-end gap-1 rounded-sm px-1.5 py-1 tabular-nums hover:bg-accent-strong/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[popup-open]:bg-accent-strong"
+      className="-mr-2 flex w-full cursor-pointer items-center justify-end gap-1 rounded-sm px-2 py-1 tabular-nums hover:bg-accent-strong/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[popup-open]:bg-accent-strong"
       {...props}
     >
       {value}

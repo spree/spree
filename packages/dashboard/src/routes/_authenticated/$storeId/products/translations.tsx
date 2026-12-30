@@ -359,7 +359,7 @@ function CoverageCell({ translated, total }: { translated: number; total: number
   if (translated >= total) {
     return (
       <CheckIcon
-        className="mx-auto size-4 text-green-600"
+        className="mx-auto size-4 text-success"
         aria-label={t('admin.pages.translations.complete')}
       />
     )

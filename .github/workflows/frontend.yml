@@ -55,6 +55,10 @@ jobs:
       - name: Typecheck and test the repository scripts
         run: pnpm check:scripts
 
+      # Spacing, type and corners stay on the design system's steps.
+      - name: Check the dashboards stay on the design scale
+        run: pnpm check:design
+
       # Changesets copies a changeset's text into every package it names.
       - name: Check each changeset names one package
         run: pnpm changeset:check

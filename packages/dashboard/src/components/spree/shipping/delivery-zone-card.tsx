@@ -11,7 +11,7 @@ import {
   TooltipTrigger,
   useConfirm,
 } from '@spree/dashboard-ui'
-import { GlobeIcon, MapIcon, PlusIcon } from '@spree/dashboard-ui/icons'
+import { PlusIcon } from '@spree/dashboard-ui/icons'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDeleteDeliveryZone } from '../../../hooks/use-delivery-zones'
@@ -51,10 +51,7 @@ export function DeliveryZoneCard({
     <Card>
       <CardHeader className="flex flex-row items-start justify-between gap-2">
         <div className="flex flex-col gap-1">
-          <CardTitle className="flex items-center gap-2">
-            <MapIcon className="size-4 text-muted-foreground" />
-            {zone.name}
-          </CardTitle>
+          <CardTitle>{zone.name}</CardTitle>
           <ZoneMembersSummary zone={zone} />
         </div>
         <div className="flex items-center gap-2">
@@ -107,10 +104,7 @@ export function UnrestrictedMethodsCard({
     <Card>
       <CardHeader className="flex flex-row items-start justify-between gap-2">
         <div className="flex flex-col gap-1">
-          <CardTitle className="flex items-center gap-2">
-            <GlobeIcon className="size-4 text-muted-foreground" />
-            {t('admin.delivery_profiles.detail.no_zone_title')}
-          </CardTitle>
+          <CardTitle>{t('admin.delivery_profiles.detail.no_zone_title')}</CardTitle>
           <span className="text-muted-foreground text-xs">
             {t('admin.delivery_profiles.detail.no_zone_hint')}
           </span>

@@ -130,7 +130,7 @@ function SavedRow({
   const { t } = useTranslation()
   return (
     <li data-testid="customer-payment-method-row">
-      <Item className="flex-nowrap gap-3 rounded-none border-0 px-3.5 py-3">
+      <Item className="flex-nowrap gap-3 rounded-none border-0 px-4 py-3">
         <ItemMedia>{icon}</ItemMedia>
         <ItemContent className="min-w-0">
           <ItemTitle className="flex-wrap">{title}</ItemTitle>
@@ -196,7 +196,7 @@ function SavedCard({ card, onRemove }: { card: CreditCard; onRemove?: (name: str
     >
       {card.name && <span>{card.name}</span>}
       {card.wallet_type && (
-        <span className="flex items-center gap-1.5">
+        <span className="flex items-center gap-2">
           <PaymentIcon name={card.wallet_type} className="h-4" />
           {walletLabel(card.wallet_type)}
         </span>

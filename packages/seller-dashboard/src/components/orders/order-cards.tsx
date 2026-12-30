@@ -48,7 +48,11 @@ function SummaryRow({
     <div className="flex items-center justify-between py-3 first:pt-0 last:pb-0">
       <span className="text-base">{label}</span>
       <span
-        className={cn('text-base tabular-nums', bold && 'font-bold', danger && 'text-destructive')}
+        className={cn(
+          'text-base tabular-nums',
+          bold && 'font-semibold',
+          danger && 'text-destructive',
+        )}
       >
         {value}
       </span>

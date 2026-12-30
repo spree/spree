@@ -83,7 +83,7 @@ function StockTransfersPage() {
       )}
       actions={
         <Can I="create" a={Subject.StockTransfer}>
-          <Button size="sm" className="h-[2.125rem]" onClick={openCreate}>
+          <Button onClick={openCreate}>
             <PlusIcon className="size-4" />
             {t('admin.stock_transfers.new_cta')}
           </Button>

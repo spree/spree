@@ -112,7 +112,7 @@ function CompaniesPage() {
         )}
         actions={
           <Can I="create" a={Subject.Company}>
-            <Button size="sm" className="h-[2.125rem]" onClick={openCreate}>
+            <Button onClick={openCreate}>
               <PlusIcon className="size-4" />
               {t('admin.companies.add_cta')}
             </Button>

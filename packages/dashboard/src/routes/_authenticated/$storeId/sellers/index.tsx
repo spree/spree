@@ -113,7 +113,7 @@ function SellersPage() {
         )}
         actions={
           <Can I="create" a={Subject.Seller}>
-            <Button size="sm" className="h-[2.125rem]" onClick={openCreate}>
+            <Button onClick={openCreate}>
               <PlusIcon className="size-4" />
               {t('admin.sellers.add_cta')}
             </Button>

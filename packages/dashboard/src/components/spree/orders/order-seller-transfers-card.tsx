@@ -7,7 +7,6 @@ import {
   useStore,
 } from '@spree/dashboard-core'
 import { Card, CardHeader, CardTitle, StatusBadge } from '@spree/dashboard-ui'
-import { BanknoteIcon } from '@spree/dashboard-ui/icons'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { useSellerTransfers } from '../../../hooks/use-seller-ledger'
@@ -31,10 +30,7 @@ export function SellerTransfersCard({ order }: { order: Order }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          <BanknoteIcon className="size-4" />
-          {t('admin.payouts.order_card.title')}
-        </CardTitle>
+        <CardTitle>{t('admin.payouts.order_card.title')}</CardTitle>
       </CardHeader>
 
       <RecordItems>

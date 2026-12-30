@@ -14,7 +14,6 @@ import {
   TableHeader,
   TableRow,
 } from '@spree/dashboard-ui'
-import { CreditCardIcon } from '@spree/dashboard-ui/icons'
 import type { Order } from '@spree/seller-sdk'
 import { useTranslation } from 'react-i18next'
 
@@ -39,10 +38,7 @@ export function OrderPaymentCard({ order }: { order: Order }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          <CreditCardIcon className="size-4" />
-          {t('orders.payment.title')}
-        </CardTitle>
+        <CardTitle>{t('orders.payment.title')}</CardTitle>
         {order.payment_status && (
           <CardAction>
             <StatusBadge

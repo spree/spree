@@ -128,7 +128,7 @@ export function PoliciesPage({ search }: { search: ResourceSearch }) {
         description={t('policies.description')}
         sticky={false}
         actions={
-          <Button size="sm" onClick={() => setCreatingName('')}>
+          <Button onClick={() => setCreatingName('')}>
             <PlusIcon className="size-4" />
             {t('policies.add')}
           </Button>
@@ -144,7 +144,7 @@ export function PoliciesPage({ search }: { search: ResourceSearch }) {
           <ul className="divide-y divide-border-subtle">
             {outstanding.map((name) => (
               <li key={name}>
-                <Item className="rounded-none border-0 px-3.5 py-3">
+                <Item className="rounded-none border-0 px-4 py-3">
                   <ItemContent>
                     <ItemTitle>{name}</ItemTitle>
                   </ItemContent>

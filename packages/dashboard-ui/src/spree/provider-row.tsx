@@ -14,7 +14,7 @@ export function IntegrationLogo({ name, logoUrl }: { name: string; logoUrl: stri
     <Avatar
       className={cn(
         'aspect-video h-10 w-auto shrink-0 rounded-lg after:rounded-lg after:border-border-subtle',
-        logoUrl ? 'overflow-hidden bg-white' : 'bg-background p-1.5',
+        logoUrl ? 'overflow-hidden bg-white' : 'bg-background p-2',
       )}
     >
       {logoUrl && <AvatarImage src={logoUrl} className="aspect-auto rounded-lg object-contain" />}
@@ -54,14 +54,14 @@ export function ProviderRow({
 } & Omit<ComponentProps<'li'>, 'children'>) {
   return (
     <li {...props}>
-      <Item className="flex-nowrap gap-3 rounded-none border-0 px-3.5 py-3">
+      <Item className="flex-nowrap gap-3 rounded-none border-0 px-4 py-3">
         <ItemMedia>
           <IntegrationLogo name={name} logoUrl={logoUrl} />
         </ItemMedia>
         <ItemContent className="min-w-0">
           <ItemTitle className="flex-wrap">
             {name}
-            <span className="flex items-center gap-1.5 font-normal text-muted-foreground text-xs">
+            <span className="flex items-center gap-2 font-normal text-muted-foreground text-xs">
               <span
                 aria-hidden
                 className={cn(

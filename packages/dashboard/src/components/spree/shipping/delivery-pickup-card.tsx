@@ -17,10 +17,7 @@ export function DeliveryPickupCard({ methods }: { methods: DeliveryMethod[] }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <StoreIcon className="size-4 text-muted-foreground" />
-          {t('admin.delivery_profiles.detail.pickup_title')}
-        </CardTitle>
+        <CardTitle>{t('admin.delivery_profiles.detail.pickup_title')}</CardTitle>
         <span className="text-muted-foreground text-xs">
           {t('admin.delivery_profiles.detail.pickup_hint')}
         </span>

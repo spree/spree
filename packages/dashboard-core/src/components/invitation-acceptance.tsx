@@ -355,7 +355,7 @@ function SignedInAsAnotherAccount({ invitation }: { invitation: InvitationSummar
   return (
     <>
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold">
+        <h1 className="text-2xl font-semibold">
           {t('admin.invitation.join_store', { store: invitation.target.name })}
         </h1>
         <p className="text-base text-muted-foreground">
@@ -390,7 +390,7 @@ function InvitationIntro({
 
   return (
     <div className="flex flex-col gap-2">
-      <h1 className="text-2xl font-bold">
+      <h1 className="text-2xl font-semibold">
         {t('admin.invitation.join_store', { store: invitation.target.name })}
       </h1>
       <p className="text-base text-muted-foreground">{`${invitedPart}${rolePart}${action}`}</p>
@@ -408,7 +408,7 @@ function Loading() {
 function ErrorCard({ title, message }: { title: string; message: string }) {
   return (
     <div className="flex flex-col gap-2">
-      <h1 className="text-2xl font-bold">{title}</h1>
+      <h1 className="text-2xl font-semibold">{title}</h1>
       <p className="text-base text-muted-foreground">{message}</p>
     </div>
   )

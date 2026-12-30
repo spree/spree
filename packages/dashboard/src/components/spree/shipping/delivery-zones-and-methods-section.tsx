@@ -74,7 +74,7 @@ export function DeliveryZonesAndMethodsSection({
   return (
     <>
       <div className="flex items-center justify-between">
-        <h2 className="font-medium text-base">{t('admin.delivery_profiles.detail.zones_title')}</h2>
+        <h2 className="font-semibold text-lg">{t('admin.delivery_profiles.detail.zones_title')}</h2>
         <div className="flex items-center gap-2">
           <Can I="update" a={Subject.DeliveryProfile}>
             <Button type="button" variant="ghost" size="sm" onClick={() => setSplitting(true)}>

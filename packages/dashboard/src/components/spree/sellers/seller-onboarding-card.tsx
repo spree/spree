@@ -79,7 +79,7 @@ export function SellerOnboardingCard({ seller, canEdit }: { seller: Seller; canE
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+        <CardTitle>
           {t('admin.sellers.onboarding.title')}
           {seller.onboarding_complete ? (
             <SharedStatusBadge status="complete" label={t('admin.sellers.onboarding.all_done')} />
@@ -202,7 +202,7 @@ function RequirementRow({
 
   return (
     <li>
-      <Item className="flex-nowrap items-start gap-2 rounded-none border-0 px-3.5 py-3">
+      <Item className="flex-nowrap items-start gap-2 rounded-none border-0 px-4 py-3">
         {/* The icon lines itself up with the title, with or without notes below. */}
         <ItemMedia className="group-has-data-[slot=item-description]/item:translate-y-0">
           <StatusIcon status={requirement.status} waived={submission?.status === 'waived'} />
@@ -385,7 +385,7 @@ function DescriptionHint({ text }: { text: string }) {
           className="cursor-help rounded-sm text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
           aria-label={text}
         >
-          <InfoIcon className="size-3.5" />
+          <InfoIcon className="size-4" />
         </button>
       </TooltipTrigger>
       <TooltipContent className="max-w-xs">{text}</TooltipContent>

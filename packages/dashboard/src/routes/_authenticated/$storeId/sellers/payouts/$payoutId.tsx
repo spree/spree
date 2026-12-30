@@ -26,7 +26,6 @@ import {
   TableHeader,
   TableRow,
 } from '@spree/dashboard-ui'
-import { HandCoinsIcon } from '@spree/dashboard-ui/icons'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -112,7 +111,6 @@ function PayoutDetailPage() {
             <Card>
               <CardHeader>
                 <CardTitle>
-                  <HandCoinsIcon className="size-4" />
                   {/* The settlement's own count, not the rows this page
                     happened to load — the list is paged. */}
                   {t('admin.payouts.detail.covers', { count: payout.transfers_count })}

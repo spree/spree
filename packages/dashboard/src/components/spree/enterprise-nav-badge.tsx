@@ -20,7 +20,7 @@ export function EnterpriseNavBadge() {
       <TooltipTrigger asChild>
         <Badge
           variant="outline"
-          className={`${ENTERPRISE_BADGE_CLASS} h-4 px-1.5 text-[10px] tracking-wide uppercase`}
+          className={`${ENTERPRISE_BADGE_CLASS} h-4 px-2 text-xs tracking-wide uppercase`}
         >
           {t('admin.enterprise.badge')}
         </Badge>

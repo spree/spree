@@ -276,7 +276,7 @@ function FileRow({ file, run }: { file: DataFeedFile; run: DataFeedRun | null })
           </span>
         </div>
         {file.storefront_url && (
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <Tooltip>
               <TooltipTrigger asChild>
                 <button

@@ -65,14 +65,13 @@ export function DateRangePicker({ value, onChange, timezone }: DateRangePickerPr
         {/* Field-shaped like the select and combobox triggers it sits beside. */}
         <button
           type="button"
-          data-size="sm"
           className={cn(fieldTriggerClassName, 'w-auto shrink-0 whitespace-nowrap')}
         >
           <span className="flex items-center gap-2">
-            <CalendarIcon className="size-3.5" />
+            <CalendarIcon className="size-4" />
             {triggerLabel}
           </span>
-          <ChevronsUpDownIcon className="size-3.5 text-muted-foreground" />
+          <ChevronsUpDownIcon className="size-4 text-muted-foreground" />
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-auto max-w-[calc(100vw-1rem)] p-0">

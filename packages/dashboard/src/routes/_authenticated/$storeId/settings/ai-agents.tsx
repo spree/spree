@@ -24,9 +24,7 @@ function AiAgentsSettingsPage() {
         title={t('admin.pages.settings.ai_agents.title')}
         description={t('admin.pages.settings.ai_agents.subtitle')}
         actions={
-          <Button size="sm" onClick={() => setConnectOpen(true)}>
-            {t('admin.mcp_connect.open_cta')}
-          </Button>
+          <Button onClick={() => setConnectOpen(true)}>{t('admin.mcp_connect.open_cta')}</Button>
         }
       />
 

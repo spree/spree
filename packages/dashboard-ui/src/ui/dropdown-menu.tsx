@@ -173,7 +173,7 @@ function DropdownMenuCheckboxItem({
       <span
         aria-hidden
         data-slot="dropdown-menu-checkbox-item-indicator"
-        className="pointer-events-none flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-border bg-card text-white shadow-xs transition-colors duration-100 group-data-[checked]/checkbox-item:border-blue-500 group-data-[checked]/checkbox-item:bg-blue-500"
+        className="pointer-events-none flex size-4 shrink-0 items-center justify-center rounded-sm border border-border bg-card text-white shadow-xs transition-colors duration-100 group-data-[checked]/checkbox-item:border-blue-500 group-data-[checked]/checkbox-item:bg-blue-500"
       >
         <MenuPrimitive.CheckboxItemIndicator keepMounted={false}>
           <CheckIcon className="size-3.5" />

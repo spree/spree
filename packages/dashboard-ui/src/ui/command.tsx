@@ -363,13 +363,13 @@ function CommandFooter({ className, children, ...props }: React.ComponentProps<'
           <div className="flex items-center gap-4">
             <CommandHint
               keys={[
-                <MoveUpIcon key="up" className="size-3.5" />,
-                <MoveDownIcon key="down" className="size-3.5" />,
+                <MoveUpIcon key="up" className="size-4" />,
+                <MoveDownIcon key="down" className="size-4" />,
               ]}
               label={i18n.t('admin.components.command_palette.hints.navigate')}
             />
             <CommandHint
-              keys={[<CornerDownLeftIcon key="enter" className="size-3.5" />]}
+              keys={[<CornerDownLeftIcon key="enter" className="size-4" />]}
               label={i18n.t('admin.components.command_palette.hints.select')}
             />
           </div>

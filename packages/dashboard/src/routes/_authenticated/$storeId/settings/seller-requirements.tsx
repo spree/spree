@@ -131,7 +131,7 @@ function SellerRequirementsPage() {
         )}
         actions={
           <Can I="create" a={Subject.Seller}>
-            <Button size="sm" className="h-[2.125rem]" onClick={openCreate}>
+            <Button onClick={openCreate}>
               <PlusIcon className="size-4" />
               {t('admin.seller_requirements.add_cta')}
             </Button>

@@ -298,7 +298,7 @@ function OpenInvoiceRequest({ orderId }: { orderId: string }) {
   return (
     <Item
       role="status"
-      className="flex-nowrap items-start gap-3 rounded-none border-0 border-b border-border-subtle px-3.5 py-3"
+      className="flex-nowrap items-start gap-3 rounded-none border-0 border-b border-border-subtle px-4 py-3"
     >
       <ItemMedia className="mt-0.5">
         <InboxIcon className="size-4" />
@@ -876,7 +876,7 @@ export function InvoiceUploadSheet({
               )}
 
               <Collapsible open={detailsExpanded} onOpenChange={setDetailsOpen}>
-                <CollapsibleTrigger className="flex items-center gap-1.5 font-medium text-base">
+                <CollapsibleTrigger className="flex items-center gap-2 font-medium text-base">
                   <ChevronRightIcon
                     className={cn(
                       'size-4 text-muted-foreground transition-transform duration-200 ease-out motion-reduce:transition-none',

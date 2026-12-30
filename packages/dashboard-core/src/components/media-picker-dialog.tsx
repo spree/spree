@@ -172,7 +172,7 @@ export function MediaViewMenu({
           type="button"
           variant="outline"
           size="sm"
-          className="h-11 lg:h-[2.125rem]"
+          className="h-11 lg:h-9"
           aria-label={t('admin.media_picker.view')}
         >
           {view === 'grid' ? (
@@ -180,7 +180,7 @@ export function MediaViewMenu({
           ) : (
             <ListIcon className="size-4" />
           )}
-          <ChevronsUpDownIcon className="size-3.5 text-muted-foreground" />
+          <ChevronsUpDownIcon className="size-4 text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-40">
@@ -425,7 +425,7 @@ export function MediaPickerDialog<T extends MediaPickerOption>({
                 placeholder={t('admin.media_picker.search_placeholder')}
                 aria-label={t('admin.media_picker.search_placeholder')}
                 clearLabel={t('admin.common.clear')}
-                className="h-11 max-w-xl flex-1 lg:h-[2.125rem]"
+                className="h-11 max-w-xl flex-1 lg:h-9"
               />
               <div className="ms-auto flex items-center gap-2">
                 {browseControls && (
@@ -636,7 +636,7 @@ export function MediaTileBody({
         />
         {checkbox}
         {badge && (
-          <span className="absolute bottom-2 left-2 rounded-md bg-black/70 px-1.5 py-0.5 font-medium text-white text-xs">
+          <span className="absolute bottom-2 left-2 rounded-md bg-black/70 px-2 py-0.5 font-medium text-white text-xs">
             {badge}
           </span>
         )}
@@ -656,7 +656,7 @@ export function MediaTileBody({
  */
 export function mediaRowClassName(selected = false) {
   return cn(
-    'flex w-full items-center gap-3 rounded-[10px] px-3 py-2 text-left outline-none transition-colors hover:bg-muted focus-visible:shadow-field-focus data-popup-open:bg-accent-strong/40',
+    'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left outline-none transition-colors hover:bg-muted focus-visible:shadow-field-focus data-popup-open:bg-accent-strong/40',
     selected && 'bg-accent-strong/75 hover:bg-accent-strong-hover',
   )
 }
@@ -688,7 +688,7 @@ export function MediaListHeader({
   return (
     <div
       aria-hidden
-      className="flex h-10 items-center gap-3 rounded-[10px] bg-muted px-3 font-medium text-muted-foreground text-xs"
+      className="flex h-10 items-center gap-3 rounded-lg bg-muted px-3 font-medium text-muted-foreground text-xs"
     >
       {withCheckbox && <span className="w-4 shrink-0" />}
       <span className="w-10 shrink-0" />
@@ -730,7 +730,7 @@ export function MediaRowBody({
         <span className="flex items-center gap-2 text-base">
           <span className="truncate">{media.alt || media.filename}</span>
           {badge && (
-            <span className="shrink-0 rounded-md bg-accent px-1.5 py-0.5 font-medium text-xs">
+            <span className="shrink-0 rounded-md bg-accent px-2 py-0.5 font-medium text-xs">
               {badge}
             </span>
           )}
@@ -841,15 +841,10 @@ export function MediaFilterChip({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="h-11 font-normal lg:h-[2.125rem]"
-        >
+        <Button type="button" variant="outline" size="sm" className="h-11 font-normal lg:h-9">
           <span className="text-muted-foreground">{label}</span>
           <span className="font-medium">{current?.label}</span>
-          <ChevronsUpDownIcon className="size-3.5 text-muted-foreground" />
+          <ChevronsUpDownIcon className="size-4 text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">

@@ -220,7 +220,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
       }
     >
       {fulfillment.delivery_method_name && (
-        <CardContent className="mx-4 px-0 flex items-center justify-between border-border-subtle border-b py-3.5 text-base">
+        <CardContent className="mx-4 px-0 flex items-center justify-between border-border-subtle border-b py-3 text-base">
           <span className="text-muted-foreground">{fulfillment.delivery_method_name}</span>
         </CardContent>
       )}
@@ -262,7 +262,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
           />
 
           {shippable && (
-            <CardFooter className="justify-end gap-2 py-3.5">
+            <CardFooter className="justify-end gap-2 py-3">
               <Button type="button" size="sm" onClick={() => setFulfilling(true)}>
                 <TruckIcon data-icon="inline-start" />
                 {t('orders.fulfill')}
@@ -271,7 +271,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
           )}
 
           {!shippable && deliveries.length === 0 && (
-            <CardFooter className="justify-end gap-2 py-3.5">
+            <CardFooter className="justify-end gap-2 py-3">
               <Button
                 type="button"
                 size="sm"

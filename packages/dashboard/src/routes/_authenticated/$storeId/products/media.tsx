@@ -282,7 +282,7 @@ function MediaLibraryPage() {
               }}
               placeholder={t('admin.media_library.search_placeholder')}
               clearLabel={t('admin.common.clear')}
-              className="h-11 max-w-xl flex-1 lg:h-[2.125rem]"
+              className="h-11 max-w-xl flex-1 lg:h-9"
             />
             <div className="ms-auto flex items-center gap-2">
               <SortMenu
@@ -656,14 +656,14 @@ function MediaDetailSheet({
             </span>
           </div>
 
-          <div className="flex flex-col gap-1.5 text-base">
+          <div className="flex flex-col gap-2 text-base">
             <span className="font-medium">{t('admin.media_library.usage.title')}</span>
             {usage.isLoading ? (
               <Loader2Icon className="size-4 animate-spin text-muted-foreground" />
             ) : references.length === 0 ? (
               <span className="text-muted-foreground">{t('admin.media_library.usage.empty')}</span>
             ) : (
-              <ul className="space-y-1.5">
+              <ul className="space-y-2">
                 {references.map((reference) => {
                   const target = usageLink(reference)
 

@@ -73,8 +73,6 @@ function CollectionsPage() {
       actions={
         <Can I="create" a={Subject.Collection}>
           <Button
-            size="sm"
-            className="h-[2.125rem]"
             onClick={() =>
               navigate({ to: '/$storeId/products/collections/new', params: { storeId } })
             }

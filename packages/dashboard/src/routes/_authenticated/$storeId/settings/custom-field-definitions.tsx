@@ -129,7 +129,7 @@ function CustomFieldDefinitionsPage() {
         )}
         actions={
           <Can I="create" a={Subject.CustomFieldDefinition}>
-            <Button size="sm" className="h-[2.125rem]" onClick={openCreate}>
+            <Button onClick={openCreate}>
               <PlusIcon className="size-4" />
               {t('admin.custom_field_definitions.add_cta')}
             </Button>

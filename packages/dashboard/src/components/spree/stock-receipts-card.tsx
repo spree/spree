@@ -96,7 +96,7 @@ function StockReceiptPanel({ receipt }: { receipt: StockReceipt }) {
           />
           <span className="text-muted-foreground tabular-nums">{receipt.number}</span>
           {receipt.reference && (
-            <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground text-xs">
+            <span className="flex min-w-0 items-center gap-2 text-muted-foreground text-xs">
               <FileTextIcon className="size-3 shrink-0" />
               <span className="truncate">{receipt.reference}</span>
             </span>
@@ -107,7 +107,7 @@ function StockReceiptPanel({ receipt }: { receipt: StockReceipt }) {
         </CardAction>
       </CardHeader>
 
-      <CardContent className="flex items-center justify-between border-b border-border-subtle py-3.5 text-base">
+      <CardContent className="flex items-center justify-between border-b border-border-subtle py-3 text-base">
         <span className="text-muted-foreground">
           {t('admin.stock_receipts.summary', {
             accepted: receipt.quantity_accepted_total,

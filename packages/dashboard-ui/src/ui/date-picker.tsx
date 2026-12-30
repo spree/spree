@@ -193,7 +193,7 @@ function DatePicker({
             if (e.key === 'Enter' || e.key === ' ') handleClear(e)
           }}
         >
-          <XIcon className="size-3.5" />
+          <XIcon className="size-4" />
         </span>
       )}
     </>

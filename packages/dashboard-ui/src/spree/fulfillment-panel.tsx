@@ -36,7 +36,7 @@ export function FulfillmentPanel({
         <CardTitle className="min-w-0 font-normal text-base">
           <StatusBadge status={status} label={statusLabel} />
           {location && (
-            <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground text-xs">
+            <div className="flex min-w-0 items-center gap-2 text-muted-foreground text-xs">
               <MapPinIcon className="size-3 shrink-0" />
               {/* The card clips its overflow, so a long warehouse name has to
                   truncate here or it is simply cut off. */}

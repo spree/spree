@@ -296,7 +296,7 @@ export function TableToolbar({
                 clearLabel={t('admin.common.clear')}
                 // Widens while in use (focused, or holding a term) so a longer
                 // query stays readable, and settles back once it is let go.
-                className="hidden h-[2.125rem] w-[240px] bg-card text-base [&_input]:text-ellipsis transition-[color,background-color,border-color,box-shadow,width] duration-200 ease-out focus-within:w-[320px] has-[input:not(:placeholder-shown)]:w-[320px] motion-reduce:transition-none lg:flex"
+                className="hidden h-9 w-[240px] bg-card text-base [&_input]:text-ellipsis transition-[color,background-color,border-color,box-shadow,width] duration-200 ease-out focus-within:w-[320px] has-[input:not(:placeholder-shown)]:w-[320px] motion-reduce:transition-none lg:flex"
               />
             )}
 
@@ -321,7 +321,7 @@ export function TableToolbar({
                       <Button
                         variant="outline"
                         size="sm"
-                        className="h-11 lg:h-[2.125rem]"
+                        className="h-11 lg:h-9"
                         aria-label={t('admin.components.table_toolbar.add_filter')}
                       >
                         <ListFilter className="size-4" />
@@ -378,7 +378,7 @@ export function TableToolbar({
             {/* The search term as a chip, mobile only — the field it came from is
               hidden there, so this is the only way to see or clear it. */}
             {search && (
-              <span className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-md border border-border bg-card py-1 pr-1 pl-2.5 text-base shadow-xs lg:hidden">
+              <span className="inline-flex h-11 shrink-0 items-center gap-2 rounded-md border border-border bg-card py-1 pr-1 pl-3 text-base shadow-xs lg:hidden">
                 <span className="text-muted-foreground">
                   {t('admin.components.table_toolbar.search_placeholder')}
                 </span>
@@ -390,7 +390,7 @@ export function TableToolbar({
                   aria-label={t('admin.common.clear')}
                   onClick={() => onSearchChange('')}
                 >
-                  <XIcon className="size-3.5" />
+                  <XIcon className="size-4" />
                 </Button>
               </span>
             )}
@@ -422,7 +422,7 @@ export function TableToolbar({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-11 text-muted-foreground hover:text-foreground lg:h-[2.125rem]"
+                className="h-11 text-muted-foreground hover:text-foreground lg:h-9"
                 onClick={() => onFiltersChange([])}
               >
                 {t('admin.components.table_toolbar.clear_all')}
@@ -556,18 +556,18 @@ function FilterChip({
     // `rounded-md` — rather than a `bg-muted` of its own. A filled chip beside
     // outlined controls reads as a different kind of object, when the only
     // real difference is that this one is set, which its value already says.
-    <span className="inline-flex h-11 shrink-0 items-center gap-0.5 rounded-md border border-border bg-card pr-1 text-base shadow-xs lg:h-[2.125rem]">
+    <span className="inline-flex h-11 shrink-0 items-center gap-0.5 rounded-md border border-border bg-card pr-1 text-base shadow-xs lg:h-9">
       {onEdit ? (
         <button
           type="button"
-          className="inline-flex h-full items-center gap-1.5 rounded-l-md pl-2.5 pr-1 transition-colors hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="inline-flex h-full items-center gap-2 rounded-l-md pl-3 pr-1 transition-colors hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           onClick={onEdit}
         >
           <span className="text-muted-foreground">{label}</span>
           {body}
         </button>
       ) : (
-        <span className="inline-flex items-center gap-1.5 pl-2.5 pr-1">
+        <span className="inline-flex items-center gap-2 pl-3 pr-1">
           <span className="text-muted-foreground">{label}</span>
           {body}
         </span>
@@ -671,7 +671,7 @@ export function SortMenu({
             <Button
               variant="outline"
               size="sm"
-              className="h-11 lg:h-[2.125rem]"
+              className="h-11 lg:h-9"
               aria-label={t('admin.components.table_toolbar.sort_tooltip')}
             >
               <ArrowUpDownIcon className="size-4" />
@@ -729,13 +729,13 @@ export function SortMenu({
  * from its value — "All" against the chosen name or a count — not its border.
  */
 function quickFilterTriggerClass() {
-  return 'h-11 gap-1.5 lg:h-[2.125rem]'
+  return 'h-11 gap-2 lg:h-9'
 }
 
 /** "6/7" on a quick filter that narrows the list. */
 function SelectedCount({ selected, total }: { selected: number; total: number }) {
   return (
-    <span className="rounded-full bg-muted px-1.5 py-px text-xs font-medium tabular-nums">
+    <span className="rounded-full bg-muted px-2 py-px text-xs font-medium tabular-nums">
       {selected}/{total}
     </span>
   )
@@ -906,7 +906,7 @@ function QuickEnumFilter({
           ) : (
             <SelectedCount selected={selected.length} total={options.length} />
           )}
-          <ChevronsUpDownIcon className="size-3.5 text-muted-foreground" />
+          <ChevronsUpDownIcon className="size-4 text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-56">
@@ -996,7 +996,7 @@ function QuickResourceFilter({
         <Button variant="outline" size="sm" className={quickFilterTriggerClass()}>
           <span className="text-muted-foreground">{column.label}</span>
           {summary}
-          <ChevronsUpDownIcon className="size-3.5 text-muted-foreground" />
+          <ChevronsUpDownIcon className="size-4 text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-56">
@@ -1040,7 +1040,7 @@ function QuickDateFilter({
               ? formatDateBounds(from?.value ?? null, to?.value ?? null, i18n.language)
               : t(`admin.components.table_toolbar.date_presets.${active}`)}
           </span>
-          <ChevronsUpDownIcon className="size-3.5 text-muted-foreground" />
+          <ChevronsUpDownIcon className="size-4 text-muted-foreground" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto max-w-[calc(100vw-1rem)] p-0">
@@ -1164,7 +1164,7 @@ function ColumnSelector({
             <Button
               variant="outline"
               size="sm"
-              className="h-11 lg:h-[2.125rem]"
+              className="h-11 lg:h-9"
               aria-label={t('admin.components.table_toolbar.columns_tooltip')}
             >
               <Columns3Icon className="size-4" />
@@ -1226,7 +1226,7 @@ function ColumnSelector({
 // 10px in from a 6px list inset puts row text 16px from the panel's edge,
 // in line with the header's label.
 const panelRowClass =
-  'group/row flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50'
+  'group/row flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50'
 
 /** One value in a multi-select list of the filter panel. */
 function CheckRow({
@@ -1669,14 +1669,14 @@ function FilterPanel({
           // The field name is the way back to the field list.
           <button
             type="button"
-            className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-none border-r px-4 py-2.5 font-medium transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
+            className="flex shrink-0 cursor-pointer items-center gap-2 rounded-none border-r px-4 py-3 font-medium transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
             onClick={clearField}
           >
             <ChevronLeftIcon className="size-4 shrink-0 text-muted-foreground" />
             {column?.label ?? field}
           </button>
         ) : (
-          <span className="flex shrink-0 items-center border-r px-4 py-2.5 font-medium">
+          <span className="flex shrink-0 items-center border-r px-4 py-3 font-medium">
             {t('admin.components.table_toolbar.filter_by')}
           </span>
         )}
@@ -1723,7 +1723,7 @@ function FilterPanel({
           'text-base',
           // The calendar sizes itself; the lists scroll inside a capped body.
           !(field && dated) &&
-            'max-h-[320px] overflow-y-auto overscroll-contain p-1.5 themed-scrollbar',
+            'max-h-[320px] overflow-y-auto overscroll-contain p-2 themed-scrollbar',
         )}
       >
         {/* Stage one: pick a subject. */}
@@ -1737,7 +1737,7 @@ function FilterPanel({
               onClick={() => chooseField(col.key)}
             >
               {col.label}
-              <ChevronRightIcon className="size-3.5 shrink-0 text-muted-foreground" />
+              <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
             </button>
           ))}
 
@@ -1779,7 +1779,7 @@ function FilterPanel({
               key={option.value}
               type="button"
               data-slot="filter-panel-item"
-              className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
               onClick={() => commit(option.value, 'eq')}
             >
               {/* Booleans get one too: their values carry the same

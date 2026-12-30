@@ -81,7 +81,7 @@ export function DateRangePanel<K extends string>({
               )}
             >
               {preset.label}
-              {active && <CheckIcon className="size-3.5 shrink-0" />}
+              {active && <CheckIcon className="size-4 shrink-0" />}
             </button>
           )
         })}

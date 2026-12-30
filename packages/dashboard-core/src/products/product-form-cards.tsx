@@ -63,24 +63,16 @@ import {
   useConfirm,
 } from '@spree/dashboard-ui'
 import {
-  BanknoteIcon,
   DownloadIcon,
   EyeIcon,
   FilmIcon,
-  FolderTreeIcon,
-  GiftIcon,
-  GlobeIcon,
-  ImageIcon,
   ImagePlusIcon,
   InfoIcon,
   LibraryIcon,
   Loader2Icon,
   PencilIcon,
   PlayIcon,
-  ReceiptTextIcon,
-  SearchIcon,
   TrashIcon,
-  WarehouseIcon,
 } from '@spree/dashboard-ui/icons'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -268,10 +260,7 @@ export function PricesCard({
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
-        <CardTitle>
-          <BanknoteIcon className="size-4" />
-          {t('admin.common.prices')}
-        </CardTitle>
+        <CardTitle>{t('admin.common.prices')}</CardTitle>
         {currencies.length > 1 && (
           <Select
             value={currency}
@@ -645,9 +634,9 @@ export function MediaCard({
                   type="button"
                   variant="destructive-ghost"
                   size="sm"
-                  // A 28px button in a row sized for the title would push the
-                  // header taller than its resting height.
-                  className="-my-[3.5px]"
+                  // A 28px button beside a 24px title line would push the header
+                  // taller than its resting height.
+                  className="-my-0.5"
                   onClick={handleBulkDelete}
                 >
                   <TrashIcon className="size-4" />
@@ -656,10 +645,7 @@ export function MediaCard({
               </CardAction>
             </>
           ) : (
-            <CardTitle>
-              <ImageIcon className="size-4" />
-              {t('admin.pages.products.section_media')}
-            </CardTitle>
+            <CardTitle>{t('admin.pages.products.section_media')}</CardTitle>
           )}
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
@@ -995,10 +981,7 @@ export function InventoryCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          <WarehouseIcon className="size-4" />
-          {t('admin.pages.products.section_inventory')}
-        </CardTitle>
+        <CardTitle>{t('admin.pages.products.section_inventory')}</CardTitle>
         {actions && <CardAction>{actions}</CardAction>}
       </CardHeader>
       <CardContent>
@@ -1033,10 +1016,7 @@ export function SEOCard({ form, product }: FormCardProps & { product?: Product }
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          <SearchIcon className="size-4" />
-          {t('admin.pages.products.section_seo')}
-        </CardTitle>
+        <CardTitle>{t('admin.pages.products.section_seo')}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <Item variant="outline" className="flex-col items-stretch gap-1">
@@ -1230,10 +1210,7 @@ export function CategorizationCard({ form }: FormCardProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          <FolderTreeIcon className="size-4" />
-          {t('admin.pages.products.section_categorization')}
-        </CardTitle>
+        <CardTitle>{t('admin.pages.products.section_categorization')}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {client.productTypes && (
@@ -1467,10 +1444,7 @@ export function MarketAvailabilityCard({ form }: FormCardProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          <GlobeIcon className="size-4" />
-          {t('admin.pages.products.market_availability.title')}
-        </CardTitle>
+        <CardTitle>{t('admin.pages.products.market_availability.title')}</CardTitle>
       </CardHeader>
       <CardContent>
         <MarketAvailabilityFields form={form} />
@@ -1496,10 +1470,7 @@ export function GiftCardCard({ form, locked = false }: FormCardProps & { locked?
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          <GiftIcon className="size-4" />
-          {t('admin.fields.product.gift_card.label')}
-        </CardTitle>
+        <CardTitle>{t('admin.fields.product.gift_card.label')}</CardTitle>
       </CardHeader>
       <CardContent>
         <Field>
@@ -1570,10 +1541,7 @@ export function TaxCard({ form }: FormCardProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          <ReceiptTextIcon className="size-4" />
-          {t('admin.fields.tax.label')}
-        </CardTitle>
+        <CardTitle>{t('admin.fields.tax.label')}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <Field>

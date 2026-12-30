@@ -416,7 +416,7 @@ function PaymentMethodFormSkeleton() {
   )
   const toggle = (labelWidth: string, key: string) => (
     <div key={key} className="flex items-center justify-between gap-4">
-      <div className="flex flex-1 flex-col gap-1.5">
+      <div className="flex flex-1 flex-col gap-2">
         <Skeleton className={`h-4 ${labelWidth}`} />
         <Skeleton className="h-3 w-3/5" />
       </div>

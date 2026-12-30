@@ -115,7 +115,7 @@ function PaymentsPage() {
         description={t('admin.pages.settings.payments.description')}
         actions={
           canReorder && methods.length > 1 ? (
-            <Button variant="outline" size="sm" onClick={() => updateSearch({ order: true })}>
+            <Button variant="outline" onClick={() => updateSearch({ order: true })}>
               <ListOrderedIcon className="size-4" />
               {t('admin.pages.settings.payments.checkout_order.cta')}
             </Button>

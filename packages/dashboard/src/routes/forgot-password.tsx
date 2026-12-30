@@ -69,7 +69,7 @@ function ForgotPasswordPage() {
   return (
     <AuthShell>
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold">{t('admin.auth.forgot_password.title')}</h1>
+        <h1 className="text-2xl font-semibold">{t('admin.auth.forgot_password.title')}</h1>
         <p className="text-base text-muted-foreground">
           {t('admin.auth.forgot_password.subtitle')}
         </p>

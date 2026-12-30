@@ -33,8 +33,8 @@ function SectionTitle({ className, ...props }: React.ComponentProps<'h2'>) {
     <h2
       data-slot="section-title"
       className={cn(
-        'flex min-w-0 flex-1 items-center gap-2 font-semibold text-base',
-        '[&>svg:first-child]:box-content [&>svg:first-child]:size-4 [&>svg:first-child]:shrink-0 [&>svg:first-child]:rounded-lg [&>svg:first-child]:bg-accent-strong [&>svg:first-child]:p-1.5',
+        'flex min-w-0 flex-1 items-center gap-2 font-semibold text-lg',
+        '[&>svg:first-child]:box-content [&>svg:first-child]:size-4 [&>svg:first-child]:shrink-0 [&>svg:first-child]:rounded-lg [&>svg:first-child]:bg-accent-strong [&>svg:first-child]:p-1',
         className,
       )}
       {...props}

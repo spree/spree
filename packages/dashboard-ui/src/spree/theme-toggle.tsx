@@ -20,7 +20,7 @@ export function ThemeMenuItems() {
   const { t } = useTranslation()
 
   return (
-    <div className="flex items-center justify-between gap-2 px-2.5 py-1.5">
+    <div className="flex items-center justify-between gap-2 px-3 py-2">
       <span className="text-base text-foreground">{t('admin.components.theme_toggle.label')}</span>
       <div className="flex items-center gap-0.5 rounded-lg border border-border bg-muted/40 p-0.5">
         {OPTIONS.map(({ value, icon: Icon, labelKey }) => {

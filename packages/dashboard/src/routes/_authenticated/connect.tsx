@@ -46,7 +46,7 @@ function ConnectPage() {
   return (
     <AuthShell>
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold">{t('admin.pages.oauth.connect.title')}</h1>
+        <h1 className="text-2xl font-semibold">{t('admin.pages.oauth.connect.title')}</h1>
         <p className="text-base text-muted-foreground">{t('admin.pages.oauth.connect.subtitle')}</p>
       </div>
       <div className="flex max-h-96 flex-col gap-2 overflow-y-auto">

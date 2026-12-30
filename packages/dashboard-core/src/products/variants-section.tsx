@@ -42,7 +42,6 @@ import {
   ImageIcon,
   ImagePlusIcon,
   PencilIcon,
-  SwatchBookIcon,
   TriangleAlertIcon,
   XIcon,
 } from '@spree/dashboard-ui/icons'
@@ -398,10 +397,7 @@ export function VariantsSection({
       {/* A disabled fieldset disables every control inside it at once. */}
       <fieldset disabled={readOnly} className="contents">
         <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
-          <CardTitle>
-            <SwatchBookIcon className="size-4" />
-            {t('admin.products.variants.title')}
-          </CardTitle>
+          <CardTitle>{t('admin.products.variants.title')}</CardTitle>
           {fields.length > 0 && (
             <Button type="button" variant="outline" size="sm" onClick={() => setBulkOpen(true)}>
               {t('admin.products.variants.bulk_edit.trigger')}
@@ -686,7 +682,7 @@ function VariantImageButton({
         <ImagePlusIcon className="size-4" />
       )}
       {assigned.length > 1 && (
-        <span className="absolute right-0.5 bottom-0.5 rounded bg-black/60 px-1 text-[10px] text-white tabular-nums leading-4">
+        <span className="absolute right-0.5 bottom-0.5 rounded bg-black/60 px-1 text-xs text-white tabular-nums leading-4">
           +{assigned.length - 1}
         </span>
       )}

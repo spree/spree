@@ -168,12 +168,12 @@ export function ResourceCombobox<T extends ComboboxOption>({
           <>
             {/* The selected record stays listed, so the empty text never shows. */}
             {minSearchHintInFooter && (
-              <p className="border-t border-border px-2.5 py-2 text-muted-foreground text-xs">
+              <p className="border-t border-border px-3 py-2 text-muted-foreground text-xs">
                 {minSearchLabel}
               </p>
             )}
             {hiddenCount > 0 && (
-              <p className="border-t border-border px-2.5 py-2 text-muted-foreground text-xs">
+              <p className="border-t border-border px-3 py-2 text-muted-foreground text-xs">
                 {t('admin.common.combobox_more_results', { count: hiddenCount })}
               </p>
             )}
@@ -182,7 +182,7 @@ export function ResourceCombobox<T extends ComboboxOption>({
               // the dropdown unmounts, so a click never lands.
               <button
                 type="button"
-                className="flex w-full cursor-pointer items-center gap-2 border-t border-border px-2.5 py-2 text-left text-base hover:bg-accent"
+                className="flex w-full cursor-pointer items-center gap-2 border-t border-border px-3 py-2 text-left text-base hover:bg-accent"
                 onMouseDown={(event) => {
                   event.preventDefault()
                   action.onSelect()

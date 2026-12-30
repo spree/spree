@@ -84,7 +84,7 @@ function KindSummary({ activity, subject: order }: ActivityProps<Order>) {
     (order.payments?.some((payment) => payment.id === paymentId) ||
       order.payment_splits?.some((split) => split.payment_id === paymentId))
   const source = last4 ? (
-    <span className="inline-flex items-center gap-1.5 align-bottom">
+    <span className="inline-flex items-center gap-2 align-bottom">
       <PaymentIcon name={brand} fallback={<CreditCardIcon />} className="h-4" />
       •••• {last4}
     </span>
@@ -367,7 +367,7 @@ function CustomerKindSummary({ activity }: ActivityProps) {
           <Link
             to={'/$storeId/orders/$orderId' as string}
             params={{ orderId }}
-            className="rounded-md bg-muted px-1.5 py-0.5 font-medium text-foreground no-underline hover:bg-muted/70"
+            className="rounded-md bg-muted px-2 py-0.5 font-medium text-foreground no-underline hover:bg-muted/70"
           >
             #{detail(activity, 'number')}
           </Link>

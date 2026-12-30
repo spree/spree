@@ -606,7 +606,7 @@ function FulfillmentRow({
       {(fulfillment.delivery_method ||
         fulfillment.unpriced ||
         isPositiveMoney(fulfillment.cost)) && (
-        <CardContent className="mx-4 px-0 flex items-center justify-between border-b border-border-subtle py-3.5 text-base">
+        <CardContent className="mx-4 px-0 flex items-center justify-between border-b border-border-subtle py-3 text-base">
           <span className="text-muted-foreground">
             {/* The selected rate names the carrier service that actually
                 carries this parcel ("USPS GroundAdvantage"); the method is
@@ -668,7 +668,7 @@ function FulfillmentRow({
           />
 
           {shippable && (
-            <CardFooter className="justify-end gap-2 py-3.5">
+            <CardFooter className="justify-end gap-2 py-3">
               {canBuyLabel && (
                 <Button
                   type="button"
@@ -729,7 +729,7 @@ function FulfillmentRow({
           )}
 
           {deliverable && (
-            <CardFooter className="justify-end gap-2 py-3.5">
+            <CardFooter className="justify-end gap-2 py-3">
               <Button
                 type="button"
                 size="sm"

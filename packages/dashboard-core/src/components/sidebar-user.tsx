@@ -90,7 +90,7 @@ export function SidebarUser({
         className={
           inBar
             ? 'inline-flex size-11 shrink-0 items-center justify-center rounded-lg outline-hidden transition-colors duration-100 hover:bg-accent data-[state=open]:bg-accent'
-            : 'flex w-full items-center gap-2 rounded-xl p-1.5 outline-hidden transition-colors duration-100 hover:bg-sidebar-accent data-[state=open]:bg-sidebar-accent'
+            : 'flex w-full items-center gap-2 rounded-xl p-2 outline-hidden transition-colors duration-100 hover:bg-sidebar-accent data-[state=open]:bg-sidebar-accent'
         }
       >
         <Avatar className="size-7 shrink-0 rounded-lg">
@@ -123,7 +123,7 @@ export function SidebarUser({
         align="end"
         sideOffset={8}
       >
-        <div className="flex items-center gap-2 p-1.5">
+        <div className="flex items-center gap-2 p-2">
           <Avatar className="size-8 rounded-lg">
             {user.avatar_url && <AvatarImage src={user.avatar_url} alt="" />}
             <AvatarFallback className="rounded-lg bg-primary text-xs text-primary-foreground dark:bg-accent dark:text-foreground">

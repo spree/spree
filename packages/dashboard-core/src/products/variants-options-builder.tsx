@@ -417,7 +417,7 @@ function OptionPicker({
               type="button"
               onClick={() => toggle(v.name)}
               aria-pressed={isPicked}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-colors ${
+              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs transition-colors ${
                 isPicked
                   ? 'border-primary bg-primary text-primary-foreground'
                   : 'border-border bg-background hover:bg-accent'
@@ -432,7 +432,7 @@ function OptionPicker({
           <button
             type="button"
             onClick={() => setCreatingValue(true)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-border bg-background px-3 py-1 text-xs hover:bg-accent"
+            className="inline-flex items-center gap-2 rounded-full border border-dashed border-border bg-background px-3 py-1 text-xs hover:bg-accent"
           >
             <PlusIcon className="size-3" />
             {t('admin.products.variants.create_value')}

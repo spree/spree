@@ -108,7 +108,7 @@ function ColumnLabel({
     <SortIcon
       aria-hidden
       className={cn(
-        'ms-1 inline size-3.5 align-[-0.125em]',
+        'ms-1 inline size-4 align-[-0.125em]',
         !sort?.direction && 'opacity-50 group-hover/th:opacity-100',
       )}
     />
@@ -141,7 +141,7 @@ function ColumnLabel({
             className="relative z-10 cursor-help rounded-sm text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
             aria-label={column.labelHint}
           >
-            <InfoIcon className="size-3.5" />
+            <InfoIcon className="size-4" />
           </button>
         </TooltipTrigger>
         <TooltipContent className="max-w-xs font-normal normal-case">

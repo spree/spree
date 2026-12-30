@@ -53,7 +53,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<'div'>) {
       data-slot="card-title"
       // Same size and weight as SheetTitle and DialogTitle: a card, a sheet
       // and a dialog heading are the same rank of thing.
-      className={cn('text-base font-semibold flex items-center gap-2', className)}
+      className={cn('text-lg font-semibold flex items-center gap-2', className)}
       {...props}
     />
   )

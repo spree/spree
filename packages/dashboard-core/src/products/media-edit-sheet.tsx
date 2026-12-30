@@ -285,7 +285,7 @@ export function MediaEditSheet({
                 type="button"
                 variant="ghost"
                 size="xs"
-                className="-me-1.5"
+                className="-me-2"
                 onClick={clearFocalPoint}
               >
                 {t('admin.products.media.focal_point_reset')}
@@ -368,7 +368,7 @@ export function MediaEditSheet({
                   type="button"
                   onClick={() => toggleVariant(id)}
                   aria-pressed={selected}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                  className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                     selected
                       ? 'border-primary bg-primary text-primary-foreground'
                       : 'border-border bg-background text-muted-foreground hover:border-muted-foreground hover:text-foreground'

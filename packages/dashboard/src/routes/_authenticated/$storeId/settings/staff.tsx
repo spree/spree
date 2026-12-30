@@ -389,7 +389,7 @@ function SessionRow({ session }: { session: Session }) {
         <ItemTitle className="truncate" title={session.user_agent ?? undefined}>
           {device?.label ?? t('admin.pages.staff.sessions.unknown_device')}
         </ItemTitle>
-        <ItemDescription className="flex items-center gap-1.5 text-xs">
+        <ItemDescription className="flex items-center gap-2 text-xs">
           <span className="font-mono">{session.ip_address ?? '—'}</span>
           <span aria-hidden>·</span>
           <RelativeTime iso={session.last_active_at} />
@@ -515,7 +515,7 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
       <TableCell className="text-base text-muted-foreground">
         {invitation.expires_at ? (
           <span className="inline-flex items-center gap-1">
-            <ClockIcon className="size-3.5" />
+            <ClockIcon className="size-4" />
             <RelativeTime iso={invitation.expires_at} />
           </span>
         ) : (
@@ -868,7 +868,7 @@ function RoleCheckboxGroup({
   }
 
   return (
-    <Item variant="outline" className="flex-col items-stretch gap-1.5">
+    <Item variant="outline" className="flex-col items-stretch gap-2">
       {roles.map((role) => {
         const checked = value.includes(role.id)
         const id = `role-${role.id}`

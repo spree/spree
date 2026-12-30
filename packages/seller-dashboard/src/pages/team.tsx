@@ -97,7 +97,7 @@ export function TeamPage() {
                 `<Can>` the operator's dashboard uses, reading the CanCanCan rules
                 the seller `/me` serializes. */}
             <Can I="update" a="seller_team">
-              <Button size="sm" onClick={() => setInviteOpen(true)}>
+              <Button onClick={() => setInviteOpen(true)}>
                 <PlusIcon className="size-4" />
                 {t('team.invite_cta')}
               </Button>
@@ -367,7 +367,7 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
       <TableCell className="text-muted-foreground text-base">
         {invitation.expires_at ? (
           <span className="inline-flex items-center gap-1">
-            <ClockIcon className="size-3.5" />
+            <ClockIcon className="size-4" />
             <RelativeTime iso={invitation.expires_at} />
           </span>
         ) : (

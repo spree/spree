@@ -193,7 +193,7 @@ function CustomersPage() {
               onCreated={(imp) => wizard.open(imp.id)}
             />
             <ExportButton type="customers" {...ctx} />
-            <Button size="sm" className="h-[2.125rem]" onClick={openCreate}>
+            <Button onClick={openCreate}>
               <PlusIcon className="size-4" />
               {t('admin.pages.customers.new_cta')}
             </Button>

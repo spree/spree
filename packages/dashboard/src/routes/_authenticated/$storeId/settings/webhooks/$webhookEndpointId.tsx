@@ -432,7 +432,7 @@ function DeliveriesCard({
 function CopyableUrl({ url }: { url: string }) {
   const { t } = useTranslation()
   return (
-    <span className="inline-flex max-w-full items-center gap-1.5">
+    <span className="inline-flex max-w-full items-center gap-2">
       <span className="truncate font-mono">{url}</span>
       <CopyToClipboardButton
         value={url}
@@ -458,7 +458,7 @@ function DetailsCard({ endpoint }: { endpoint: WebhookEndpoint }) {
               endpoint.subscriptions && endpoint.subscriptions.length > 0 ? (
                 <div className="flex max-w-[16rem] flex-wrap justify-end gap-1">
                   {endpoint.subscriptions.map((s) => (
-                    <Badge key={s} variant="secondary" className="font-mono text-[10px]">
+                    <Badge key={s} variant="secondary" className="font-mono text-xs">
                       {s}
                     </Badge>
                   ))}

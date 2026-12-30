@@ -389,11 +389,11 @@ export function PaymentSheet({
                 ) : null}
               </div>
             </div>
-            <div className="flex flex-col items-end gap-1.5">
+            <div className="flex flex-col items-end gap-2">
               <span className="font-semibold text-lg tabular-nums">
                 <Money amount={payment.amount} currency={currency} />
               </span>
-              <div className="flex flex-wrap justify-end gap-1.5">
+              <div className="flex flex-wrap justify-end gap-2">
                 <PaymentStatusBadge payment={payment} />
                 <RiskyCardChecksBadge payment={payment} />
               </div>
@@ -677,7 +677,7 @@ function CheckRow({
         <span className="text-muted-foreground text-sm">
           {children}
           {(code || message) && (
-            <span className="ml-1.5 text-muted-foreground/70 text-xs">
+            <span className="ml-2 text-muted-foreground/70 text-xs">
               (
               {code && (
                 <span className="whitespace-nowrap">
@@ -711,7 +711,7 @@ function AddressCheckDetail({ payment }: { payment: Payment }) {
     <>
       {(['street', 'postal_code'] as const).map((part, index) => (
         <Fragment key={part}>
-          {index > 0 && <span className="mx-1.5">·</span>}
+          {index > 0 && <span className="mx-2">·</span>}
           <span className={detail.parts[part] === 'no_match' ? 'text-destructive' : undefined}>
             {t(`admin.orders.detail.payment_details.address_parts.${part}.${detail.parts[part]}`)}
           </span>

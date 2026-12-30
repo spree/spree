@@ -210,14 +210,14 @@ function EventPicker({ value, onChange }: { value: string[]; onChange: (next: st
             <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
               {t('admin.pages.settings.webhooks.event_groups.custom')}
             </span>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {customEvents.map((event) => (
                 <Badge key={event} variant="secondary" className="font-mono">
                   {event}
                   <button
                     type="button"
                     onClick={() => toggle(event)}
-                    className="ml-1.5 text-muted-foreground hover:text-destructive"
+                    className="ml-2 text-muted-foreground hover:text-destructive"
                     aria-label={t('admin.pages.settings.webhooks.events_remove_aria', { event })}
                   >
                     ×

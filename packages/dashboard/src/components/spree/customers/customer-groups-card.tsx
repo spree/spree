@@ -56,9 +56,9 @@ export function CustomerGroupsCard({ customer }: { customer: Customer }) {
               {t('admin.customers.detail.groups.empty')}
             </p>
           ) : (
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {groups.map((group) => (
-                <Badge key={group.id} variant="secondary" className="gap-1.5">
+                <Badge key={group.id} variant="secondary" className="gap-2">
                   <UsersIcon className="size-3 text-muted-foreground" />
                   {group.name}
                 </Badge>

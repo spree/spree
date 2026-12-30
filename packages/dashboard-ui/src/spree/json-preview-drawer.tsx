@@ -173,7 +173,7 @@ export function JsonPreviewDrawer({
               onClick={() => formatted && copyJson(formatted)}
               disabled={!data}
             >
-              {copiedJson ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
+              {copiedJson ? <CheckIcon className="size-4" /> : <CopyIcon className="size-4" />}
               {copiedJson
                 ? t('admin.components.json_preview_drawer.copied')
                 : t('admin.components.json_preview_drawer.copy_json')}
@@ -181,9 +181,9 @@ export function JsonPreviewDrawer({
             {curl && (
               <ToolbarButton size="xs" onClick={() => copyCurl(curl)}>
                 {copiedCurl ? (
-                  <CheckIcon className="size-3.5" />
+                  <CheckIcon className="size-4" />
                 ) : (
-                  <TerminalIcon className="size-3.5" />
+                  <TerminalIcon className="size-4" />
                 )}
                 {copiedCurl
                   ? t('admin.components.json_preview_drawer.copied')
@@ -198,9 +198,9 @@ export function JsonPreviewDrawer({
               disabled={isFetching}
             >
               {isFetching ? (
-                <Loader2Icon className="size-3.5 animate-spin" />
+                <Loader2Icon className="size-4 animate-spin" />
               ) : (
-                <RotateCcwIcon className="size-3.5" />
+                <RotateCcwIcon className="size-4" />
               )}
             </ToolbarButton>
             {endpoint && (
@@ -211,7 +211,7 @@ export function JsonPreviewDrawer({
                 className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 transition-colors"
                 title={t('admin.components.json_preview_drawer.open_raw')}
               >
-                <ExternalLinkIcon className="size-3.5" />
+                <ExternalLinkIcon className="size-4" />
                 {t('admin.components.json_preview_drawer.raw')}
               </a>
             )}
@@ -266,7 +266,7 @@ function DepthControl({
         else if (v === 'open') onChange(false)
         else onChange(Number(v))
       }}
-      className="ml-1 bg-zinc-900 border border-zinc-700 rounded px-1.5 py-1 text-xs text-zinc-300 hover:bg-zinc-800 focus:outline-none focus:ring-1 focus:ring-zinc-600"
+      className="ml-1 bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-xs text-zinc-300 hover:bg-zinc-800 focus:outline-none focus:ring-1 focus:ring-zinc-600"
       title={t('admin.components.json_preview_drawer.collapse_depth')}
     >
       <option value="open">{t('admin.a11y.expand_all')}</option>

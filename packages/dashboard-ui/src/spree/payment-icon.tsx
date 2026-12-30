@@ -41,7 +41,7 @@ export function PaymentIcon({
       data-slot="payment-icon"
       className={cn(
         // Every mark is drawn 5 by 3 on a ground of its own, the same in both themes.
-        'inline-flex aspect-[5/3] h-6 shrink-0 overflow-hidden rounded-[4px] border border-border',
+        'inline-flex aspect-[5/3] h-6 shrink-0 overflow-hidden rounded-sm border border-border',
         className,
       )}
     >

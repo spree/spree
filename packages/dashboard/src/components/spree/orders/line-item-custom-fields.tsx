@@ -63,7 +63,7 @@ export function OrderLineItemCustomFields({
           onClick={() => setOpen(true)}
           aria-label={t('admin.orders.detail.line_item_fields.edit', { name: lineItem.name })}
         >
-          <PencilIcon className="size-3.5" />
+          <PencilIcon className="size-4" />
         </Button>
       )}
       {open && (

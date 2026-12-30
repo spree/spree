@@ -36,7 +36,7 @@ export function CurrencySymbol({ code, className }: { code: CurrencyCode; classN
       aria-hidden
       data-slot="currency-symbol"
       className={cn(
-        'inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md bg-accent-strong-hover px-1 font-medium text-[11px] text-foreground leading-none',
+        'inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md bg-accent-strong-hover px-1 font-medium text-xs text-foreground leading-none',
         className,
       )}
     >

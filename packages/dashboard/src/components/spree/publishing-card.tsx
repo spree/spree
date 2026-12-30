@@ -23,7 +23,7 @@ import {
   SheetTitle,
   Skeleton,
 } from '@spree/dashboard-ui'
-import { PencilIcon, RadioTowerIcon, SettingsIcon } from '@spree/dashboard-ui/icons'
+import { PencilIcon, SettingsIcon } from '@spree/dashboard-ui/icons'
 import { parseISO } from 'date-fns'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -170,10 +170,7 @@ export function PublishingCard<T extends FieldValues>({
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-2">
-        <CardTitle>
-          <RadioTowerIcon className="size-4" />
-          {t('admin.pages.products.publishing.title')}
-        </CardTitle>
+        <CardTitle>{t('admin.pages.products.publishing.title')}</CardTitle>
         <Button
           type="button"
           variant="outline"
@@ -243,11 +240,7 @@ export function PublishingCard<T extends FieldValues>({
 
 function StatusDot({ status }: { status: ScheduleStatus }) {
   const cls =
-    status === 'live'
-      ? 'bg-emerald-500'
-      : status === 'scheduled'
-        ? 'bg-amber-500'
-        : 'bg-muted-foreground'
+    status === 'live' ? 'bg-success' : status === 'scheduled' ? 'bg-warning' : 'bg-muted-foreground'
   return <span className={`inline-block size-2 rounded-full ${cls}`} aria-hidden />
 }
 
@@ -300,7 +293,7 @@ function PublicationRow<T extends FieldValues>({
   })()
 
   return (
-    <Item className="relative flex-nowrap items-start gap-3 rounded-none border-0 px-3.5 py-3 has-[[data-publication-edit]:hover]:bg-muted/50">
+    <Item className="relative flex-nowrap items-start gap-3 rounded-none border-0 px-4 py-3 has-[[data-publication-edit]:hover]:bg-muted/50">
       <ItemContent className="min-w-0 gap-0.5">
         <ItemTitle className="w-full">
           {/* Stretched over the row, so the whole of it opens the editor. */}
@@ -329,7 +322,7 @@ function PublicationRow<T extends FieldValues>({
         )}
       </ItemContent>
       <ItemActions>
-        <PencilIcon className="mt-0.5 size-3.5 text-muted-foreground opacity-0 transition-opacity group-has-[[data-publication-edit]:hover]/item:opacity-100 group-has-[[data-publication-edit]:focus-visible]/item:opacity-100" />
+        <PencilIcon className="mt-0.5 size-4 text-muted-foreground opacity-0 transition-opacity group-has-[[data-publication-edit]:hover]/item:opacity-100 group-has-[[data-publication-edit]:focus-visible]/item:opacity-100" />
       </ItemActions>
     </Item>
   )
@@ -351,10 +344,7 @@ function PublicationEditor<T extends FieldValues>({
   const unpublishedAtPath = `${path}.unpublished_at` as Path<T>
 
   return (
-    <Item
-      variant="muted"
-      className="flex-col items-stretch gap-3 rounded-none border-0 px-3.5 py-3"
-    >
+    <Item variant="muted" className="flex-col items-stretch gap-3 rounded-none border-0 px-4 py-3">
       <div className="flex items-center justify-between">
         <span className="text-base font-medium">{channelName}</span>
         <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={onDone}>
