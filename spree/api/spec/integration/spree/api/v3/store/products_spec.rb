@@ -64,7 +64,7 @@ RSpec.describe 'Products API', type: :request, swagger_doc: 'api-reference/store
       }
       parameter name: :expand, in: :query, type: :string, required: false,
                 description: 'Comma-separated associations to expand (variants, media, categories, ' \
-                             'option_types, seller, seller.policies)'
+                             'option_types, seller, seller.policies, variants.price_breaks)'
       parameter name: :fields, in: :query, type: :string, required: false,
                 description: 'Comma-separated list of fields to include (e.g., name,slug,price). id is always included.'
 
@@ -115,7 +115,9 @@ RSpec.describe 'Products API', type: :request, swagger_doc: 'api-reference/store
                 description: 'Comma-separated associations to expand (variants, media, categories, ' \
                              'option_types, prior_price, seller, seller.policies). On a marketplace, ' \
                              '`seller` embeds the seller public profile and `seller.policies` adds ' \
-                             'their published legal documents; `seller_id` is present without either.'
+                             'their published legal documents; `seller_id` is present without either. ' \
+                             '`variants.price_breaks` and `default_variant.price_breaks` add what a signed-in company ' \
+                             'buyer pays for larger quantities, and are `null` for everyone else.'
       parameter name: :fields, in: :query, type: :string, required: false,
                 description: 'Comma-separated list of fields to include (e.g., name,slug,price). id is always included.'
 

@@ -46,6 +46,17 @@ module Spree
         nil
       end
 
+      # The line quantities at which this buyer's price for the variant may
+      # change. Each one is then priced through {#price_for}, so a provider
+      # that calls a remote system leaves this empty until it can answer
+      # several quantities cheaply. Quantities that turn out to change nothing
+      # are dropped by the caller.
+      #
+      # @param context [Spree::Pricing::Context]
+      # @return [Array<Integer>] in any order
+      def break_quantities(_context)
+        []
+      end
     end
   end
 end

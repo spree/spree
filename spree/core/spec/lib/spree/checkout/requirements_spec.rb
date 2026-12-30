@@ -629,7 +629,10 @@ RSpec.describe Spree::Checkout::Requirements do
         end
       end
       preloaded = []
-      allow_any_instance_of(Spree::Catalogs::ResolveQuantityRules).to receive(:preload) { |_resolver, ids| preloaded << ids.uniq }
+      allow_any_instance_of(Spree::Catalogs::ResolveQuantityRules).to receive(:preload).and_wrap_original do |original, ids|
+        preloaded << ids.uniq
+        original.call(ids)
+      end
       listed = Spree::Cart.where(id: carts.flatten.map(&:id)).preload_associations_lazily.to_a
 
       Spree::Current.set(store: store) { listed.each { |entry| described_class.new(entry).call } }

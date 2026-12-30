@@ -243,6 +243,28 @@ module Spree
       rules_applicable?(context, price_rules.select(&:contextual?))
     end
 
+    # Whether some quantity could make this list apply to the context, whose
+    # own quantity is ignored.
+    #
+    # @param context [Spree::Pricing::Context]
+    # @return [Boolean]
+    def applicable_at_any_quantity?(context)
+      return false unless active_or_scheduled? && within_date_range?(context.date || Time.current)
+
+      contextual, audience = price_rules.partition(&:contextual?)
+      return true if match_policy == 'any' && contextual.any?
+
+      rules_applicable?(context, audience)
+    end
+
+    # The quantities at which this list's own terms change: its percentage
+    # bands and its rules. Breaks on a single variant are price rows.
+    #
+    # @return [Array<Integer>]
+    def break_quantities
+      price_adjustment_tiers.map(&:min_quantity) + price_rules.flat_map(&:break_quantities)
+    end
+
     # Whether this list derives prices from base prices rather than pricing
     # only what it holds explicit rows for.
     # @return [Boolean]
