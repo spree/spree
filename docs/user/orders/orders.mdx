@@ -94,43 +94,39 @@ An export gives you your orders as a CSV file, for your accountant, a report or 
 
 ![An order that has been paid and sent, showing its fulfillment, payments and summary](/docs/images/user/orders/orders/2-order-page.png)
 
-Clicking an order's number opens it. The heading carries the order number and its payment and fulfillment badges, the left of the page follows the life of the order card by card, and the right holds the customer, the addresses, and your team's own notes and tags.
+Clicking an order's number opens it. The heading carries the order number, its payment and fulfillment badges and when it was placed. When a payment is waiting to be captured, the button to capture it is there too. The left of the page follows the life of the order section by section, and the right holds the customer, your team's own notes and tags, and the order's details.
+
+A section appears once the order has something to show in it, so an order with no discounts, fees or returns stays short. Until then, you start each one from a button.
 
 Some cards are a record of what has happened and look after themselves. The rest are yours to change, and how to change each one is covered in [<u>Processing Orders</u>](/user/orders/processing-orders).
 
 | Card | What it holds | |
 |---|---|---|
 | **Fulfillments** | One box per parcel, with its status, the stock location it ships from, the delivery method, and each item and quantity. | Editable |
-| **Payments** | Every payment on the order, with its number, method, state and amount. | Editable |
-| **Returns**, **Exchanges**, **Claims** | Anything coming back, or gone wrong, after the sale. Each card starts and tracks its own process. | Editable |
+| **Payments** | Every payment on the order, followed by what the order comes to, what has been paid and what is still owed. See [Order Totals](#order-totals) below. | Editable |
 | **Taxes** | What tax was charged, worked out from the order's address and the rates that matched it. | Read-only |
-| **Discounts** and **Fees** | What was taken off or added to the price, and why. | Editable |
-| **Summary** | The order's own record, and its money row by row. See [The Order Summary](#the-order-summary) below. | Read-only |
-| **Customer**, **Shipping address**, **Billing address** | Who the order is for and where it is going. | Editable |
+| **Discounts** and **Fees** | What was taken off or added to the price, and why. **Add discount** and **Add fee** under the totals add the first one. | Editable |
+| **Invoices and documents** | The order's invoices, receipts, credit notes and other paperwork. See [<u>Invoices & Documents</u>](/user/orders/invoices). | Editable |
+| **Returns**, **Exchanges**, **Claims** | Anything coming back, or gone wrong, after the sale. **New return**, **New exchange** and **New claim** start the first one. | Editable |
+| **Customer** | Who the order is for, the company they buy for, the buyer's purchase order, and the shipping and billing addresses. | Editable |
 | **Shopping agent** | The shopping agent that started the order's cart. **Verified** means the agent signed that call and the signature checked out; **Not verified** means its name is what it says about itself. The agent's full profile address is shown under its name: a signature proves that address, so check it before you trust a name you know. A note shows when the buyer took the cart over from the agent's checkout link. Only shown on orders an agent started. | Read-only |
-| **Discounts & Credit** | The discount code the customer used, which is a record, and any gift card on the order, which can be applied afterwards. | Editable |
-| **Purchase order** | The buyer's own reference, which they use to match your order to their paperwork. | Editable |
+| **Discounts & Credit** | The discount code and gift card on a draft order. On a placed order it is a record, shown only when a gift card paid for some of the order or a code was used that took nothing off. | Editable on a draft |
 | **Special instructions** | What the customer asked for at checkout, such as where to leave a parcel. | Editable |
 | **Internal note** | What your team should know about this order. Staff only. | Editable |
 | **Tags** | Short labels for finding a group of orders again with the **Tags** filter. | Editable |
+| **Add to this order** | Adds whichever of these the order does not have yet: special instructions, an internal note, tags or a purchase order. | Editable |
+| **Order details** | Who created the order and when, and where it was placed. See [Order Details](#order-details) below. | Read-only |
 | **Custom fields** | The extra order fields your store has defined. See [<u>Custom Fields</u>](/user/settings/custom-fields). | Editable |
 | **Metadata** | Structured data that apps and integrations write to the order. | Read-only |
 
 A marketplace order carries two more, **Commission** and **Seller transfers**, both records of what each seller is owed.
 
-## The Order Summary
+## Order Totals
 
-The **Summary** card is where an order's money is added up, alongside the record of where the order came from. Nothing in it is edited directly: every figure follows from the order itself.
+Under the payments, in the same card, is where an order's money is added up. Nothing in it is edited directly: every figure follows from the order itself.
 
 | Row | What it means |
 |---|---|
-| **Created by** | Who placed the order: the customer, or the staff member who built it as a draft. |
-| **Created at** | When the order was started. |
-| **Completed at** | When it was placed. A draft has no completed date until you complete it. |
-| **Sales channel** | Which channel the order is attributed to. |
-| **Market** | The market the customer bought in, which decides the currency and the tax treatment. |
-| **Locale** | The language the order was placed in, and the language its emails are sent in. |
-| **Currency** | The currency the order is priced and paid in. |
 | **Subtotal** | The products alone, before delivery, tax or anything else. |
 | **Shipping** | What the customer pays for delivery. |
 | **Promotions** | What a promotion or coupon took off. |
@@ -140,13 +136,30 @@ The **Summary** card is where an order's money is added up, alongside the record
 | **Payment total** | How much has actually been captured. |
 | **Outstanding balance** | What is still owed. |
 
-Rows appear only when they apply, so an order with free delivery, no promotion and no tax shows a shorter Summary than one with all three.
+Rows appear only when they apply, so an order with free delivery and no promotion shows fewer than one with both.
 
 <Note>**Adjustments** is a running total of the same money the rows above it break down, so on an order with tax and no discount or fee it shows the same figure as **Tax (additional)**. Nothing is charged twice, and the **Total** is right.</Note>
 
 <Note>**Payment total** and **Outstanding balance** count only money that has been captured, so a card that is authorized but not yet captured still reads as owed. See [<u>Processing Orders</u>](/user/orders/processing-orders).</Note>
 
-A canceled order gains **Canceled at** and the staff member who canceled it, with the reason and note if they were given. A marketplace order gains **Marketplace fee** and **Total marketplace fee**, which are what the marketplace keeps rather than what the seller is paid.
+A seller's order gains **Marketplace fee** and **Total marketplace fee**, which are what the marketplace keeps rather than what the seller is paid.
+
+## Order Details
+
+The **Order details** card on the right is the record of where the order came from.
+
+| Row | What it means |
+|---|---|
+| **Created by** | Who placed the order: the customer, or the staff member who built it as a draft. |
+| **Created at** | When the order was started. |
+| **Completed at** | When it was placed. A draft has no completed date until you complete it. |
+| **Seller** | On a marketplace, who sold the order. |
+| **Sales channel** | Which channel the order is attributed to. |
+| **Market** | The market the customer bought in, which decides the currency and the tax treatment. |
+| **Locale** | The language the order was placed in, and the language its emails are sent in. |
+| **Currency** | The currency the order is priced and paid in. |
+
+A canceled order also shows **Canceled at** and the staff member who canceled it, with the reason and note if they were given.
 
 ## Further Reading
 
