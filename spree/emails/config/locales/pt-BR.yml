@@ -18,8 +18,8 @@ pt-BR:
       email_confirmation_email:
         action: Confirmar endereço de e-mail
         expiry_notice: Este link expira em %{date}.
-        ignore_notice: Se você não registrou uma empresa, ignore este e-mail e não clique no botão.
-        instructions: Você registrou uma empresa em nossa loja. Confirme que este é o seu endereço de e-mail para que sua empresa possa fazer pedidos.
+        ignore_notice: Se você não se cadastrou, ignore este e-mail e não clique no botão.
+        instructions: Agradecemos seu cadastro em nossa loja. Confirme que este é o seu endereço de e-mail para concluir seu cadastro.
         subject: Confirme seu endereço de e-mail
       password_reset_email:
         action: Redefinir senha

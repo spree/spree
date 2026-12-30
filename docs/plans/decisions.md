@@ -1,3 +1,17 @@
+## 2026-12-30: One setting requires a confirmed email, for signing in and for companies
+
+**Context:** The store setting `require_company_email_confirmation` covered only companies registered on the storefront. A consumer store that wants only customers with a working address had nothing, and a second setting for them would have overlapped with the first.
+
+**Decision:** `require_customer_email_confirmation`, off by default, replaces it before release. When on, a sign-up emails the link and returns no session, a password sign-in is refused with `email_confirmation_required`, and a registered company waits as before. It applies to accounts and companies created since it was turned on, which the store records.
+
+**Why:** Owning a mailbox is a fact about the person, so one rule about the person covers both. Counting from the moment it was turned on means it never locks out customers who already sign in, nor stops a company that already trades.
+
+**Rejected:** Two settings. Asking every existing customer to confirm, which would refuse nearly all of them on the day it is turned on. Asking customers who sign in through another identity provider, whose strategy already decides whom it lets in.
+
+**Consequences:** By default a registered company no longer waits for a confirmed email, only for staff. A storefront has to handle a sign-up without a session before the merchant turns the setting on.
+
+**Plans amended:** `6.2-b2b-company-self-registration.md`.
+
 ## 2026-12-29: A registered company trades only once its registrant has confirmed their email
 
 **Context:** Anyone can sign up with an address they don't own and is signed in at once. That suits consumer stores. For a registered company it means staff review an application without knowing whether the applicant owns the address, and a store with automatic approval shows them prices immediately.

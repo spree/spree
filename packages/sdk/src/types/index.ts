@@ -138,6 +138,15 @@ export interface AuthTokens {
 }
 
 /**
+ * A customer who has just registered. They are signed in, unless the store
+ * requires a confirmed email address: then both tokens are `null`, and Spree
+ * emailed them a link. Check `token` before starting a session.
+ */
+export type CustomerRegistration =
+  | AuthTokens
+  | (Omit<AuthTokens, 'token' | 'refresh_token'> & { token: null; refresh_token: null })
+
+/**
  * The membership an accepted company invitation became. A person who registered
  * by accepting is signed in, so `token`, `refresh_token` and `user` are there
  * too; a customer who was already signed in keeps the session they have.

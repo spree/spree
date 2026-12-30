@@ -18,8 +18,8 @@ fr:
       email_confirmation_email:
         action: Confirmer l'adresse e-mail
         expiry_notice: Ce lien expire le %{date}.
-        ignore_notice: Si vous n'avez pas enregistré d'entreprise, ignorez cet e-mail et ne cliquez pas sur le bouton.
-        instructions: Vous avez enregistré une entreprise dans notre boutique. Confirmez qu'il s'agit bien de votre adresse e-mail pour que votre entreprise puisse passer commande.
+        ignore_notice: Si vous ne vous êtes pas inscrit, ignorez cet e-mail et ne cliquez pas sur le bouton.
+        instructions: Merci de votre inscription dans notre boutique. Confirmez qu'il s'agit bien de votre adresse e-mail pour terminer votre inscription.
         subject: Confirmez votre adresse e-mail
       password_reset_email:
         action: Réinitialiser le mot de passe

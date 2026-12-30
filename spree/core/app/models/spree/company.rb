@@ -219,16 +219,31 @@ module Spree
     end
 
     # Whether the company can't trade yet because the customer who registered
-    # it hasn't confirmed their email address. A registrant who has left the
+    # it hasn't confirmed their email address, in a store that requires it. A registrant who has left the
     # company no longer holds it back: whoever is in it now was added by staff
     # or invited by someone who had confirmed.
     #
     # @return [Boolean]
     def awaiting_email_confirmation?
-      return false if registered_by_id.nil? || !store.preferred_require_company_email_confirmation
+      return false if registered_by_id.nil? || !store.requires_email_confirmation_for?(self)
 
       registrant = registrant_membership&.customer
       registrant.present? && !registrant.email_confirmed?
+    end
+
+    # Whether this customer is the one whose unconfirmed email address holds
+    # the company back, through a company above it included: the tree rule of
+    # {Spree::Companies::ActivationPolicy}. Not once any of them was denied,
+    # suspended or closed: confirming would not bring the company back.
+    #
+    # @param customer [Object, nil]
+    # @return [Boolean]
+    def awaiting_email_confirmation_from?(customer)
+      return false if customer.nil? || customer.email_confirmed?
+
+      nodes = self_and_ancestors
+      nodes.all? { |node| node.active? || node.pending? } &&
+        nodes.any? { |node| node.registered_by_id == customer.id && node.awaiting_email_confirmation? }
     end
 
     # @return [ActiveRecord::Relation] this node and everything below it

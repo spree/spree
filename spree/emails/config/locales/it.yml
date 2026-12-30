@@ -18,8 +18,8 @@ it:
       email_confirmation_email:
         action: Conferma indirizzo email
         expiry_notice: Questo link scade il %{date}.
-        ignore_notice: Se non hai registrato un'azienda, ignora questa email e non premere il pulsante.
-        instructions: Hai registrato un'azienda nel nostro negozio. Conferma che questo è il tuo indirizzo email, così la tua azienda potrà effettuare ordini.
+        ignore_notice: Se non ti sei registrato, ignora questa email e non premere il pulsante.
+        instructions: Grazie per esserti registrato nel nostro negozio. Conferma che questo è il tuo indirizzo email per completare la registrazione.
         subject: Conferma il tuo indirizzo email
       password_reset_email:
         action: Reimposta password

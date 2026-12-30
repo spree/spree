@@ -18,8 +18,8 @@ hu:
       email_confirmation_email:
         action: E-mail-cím megerősítése
         expiry_notice: 'A link lejárata: %{date}.'
-        ignore_notice: Ha nem regisztrált céget, hagyja figyelmen kívül ezt az e-mailt, és ne kattintson a gombra.
-        instructions: Céget regisztrált az üzletünkben. Erősítse meg, hogy ez az Ön e-mail-címe, hogy cége rendelhessen.
+        ignore_notice: Ha nem regisztrált, hagyja figyelmen kívül ezt az e-mailt, és ne kattintson a gombra.
+        instructions: Köszönjük, hogy regisztrált az üzletünkben. Erősítse meg, hogy ez az Ön e-mail-címe, hogy befejezze a regisztrációt.
         subject: Erősítse meg az e-mail-címét
       password_reset_email:
         action: Jelszó visszaállítása

@@ -18,8 +18,8 @@ es:
       email_confirmation_email:
         action: Confirmar dirección de correo electrónico
         expiry_notice: Este enlace caduca el %{date}.
-        ignore_notice: Si no has registrado una empresa, ignora este correo y no pulses el botón.
-        instructions: Has registrado una empresa en nuestra tienda. Confirma que esta es tu dirección de correo electrónico para que tu empresa pueda hacer pedidos.
+        ignore_notice: Si no te has registrado, ignora este correo y no pulses el botón.
+        instructions: Gracias por registrarte en nuestra tienda. Confirma que esta es tu dirección de correo electrónico para completar tu registro.
         subject: Confirma tu dirección de correo electrónico
       password_reset_email:
         action: Restablecer contraseña

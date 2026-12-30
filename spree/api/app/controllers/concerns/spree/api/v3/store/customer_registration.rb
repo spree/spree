@@ -30,17 +30,21 @@ module Spree
           end
 
           # Only ever for an account this request created: it asks for no proof
-          # that the caller owns the account.
+          # that the caller owns the account. The tokens are nil while the store
+          # waits for the customer to confirm their email address.
           #
           # @param customer [Spree.customer_class]
           # @return [Hash]
           def new_customer_session(customer)
-            refresh_token = Spree::RefreshToken.create_for(customer, audience: JwtAuthentication::JWT_AUDIENCE_STORE,
-                                                                     request_env: request_env_for_token)
+            signed_in = !customer.email_confirmation_required?
+            refresh_token = if signed_in
+                              Spree::RefreshToken.create_for(customer, audience: JwtAuthentication::JWT_AUDIENCE_STORE,
+                                                                       request_env: request_env_for_token)
+                            end
 
             {
-              token: generate_jwt(customer),
-              refresh_token: refresh_token.token,
+              token: (generate_jwt(customer) if signed_in),
+              refresh_token: refresh_token&.token,
               user: Spree.api.customer_serializer.new(customer, params: serializer_params).to_h
             }
           end

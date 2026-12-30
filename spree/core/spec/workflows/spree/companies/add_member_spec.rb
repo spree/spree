@@ -81,6 +81,7 @@ describe Spree::Companies::AddMember do
 
     # A store must not send mail to strangers for an unconfirmed sign-up.
     it 'refuses an inviter who registered the company and has not confirmed their email' do
+      stub_store_preferences(require_customer_email_confirmation: true)
       inviter = create_customer(email: 'founder@example.com')
       company.update!(registered_by: inviter)
       Spree::CompanyMembership.create!(company: company, customer: inviter, role: company.admin_role)

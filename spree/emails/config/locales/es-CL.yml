@@ -18,8 +18,8 @@ es-CL:
       email_confirmation_email:
         action: Confirmar correo electrónico
         expiry_notice: Este enlace vence el %{date}.
-        ignore_notice: Si no registraste una empresa, ignora este correo y no presiones el botón.
-        instructions: Registraste una empresa en nuestra tienda. Confirma que este es tu correo electrónico para que tu empresa pueda hacer pedidos.
+        ignore_notice: Si no te registraste, ignora este correo y no presiones el botón.
+        instructions: Gracias por registrarte en nuestra tienda. Confirma que este es tu correo electrónico para completar tu registro.
         subject: Confirma tu correo electrónico
       password_reset_email:
         expiry_notice: Este enlace para restablecer la contraseña vencerá pronto. Si no solicitaste esto, no necesitas hacer nada.

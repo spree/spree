@@ -531,7 +531,7 @@ curl -X POST 'https://api.mystore.com/api/v3/store/companies' \
 
 </CodeGroup>
 
-A business that is new to your store needs a customer account first. You can still show one form: create the account with [`client.customers.create`](/developer/core-concepts/customers#registration), then register the company with the `token` it returns. If the company is refused, the customer is already signed in, so keep the form open and send only the company again.
+A business that is new to your store needs a customer account first. You can still show one form: create the account with [`client.customers.create`](/developer/core-concepts/customers#registration), then register the company with the `token` it returns. If the company is refused, the customer is already signed in, so keep the form open and send only the company again. If your store [requires customers to confirm their email](/developer/core-concepts/customers#confirming-the-email-address), `token` is `null`: the customer has to confirm their address and sign in before they can register the company, so ask for the company then.
 
 `registration` holds the answers from your own registration form. They are stored in the company's metadata for staff to review. You can send up to 50 answers with names of up to 100 characters. Each value is text of up to 1,000 characters, a number, `true`, `false` or `null`.
 
@@ -554,28 +554,22 @@ To refuse some registrations, such as those from a blocked email domain, use the
 
 ## Confirming the email address
 
-Anyone can sign up with an address they don't own. So a company registered on the storefront can't see prices or order until the customer who registered it has confirmed their email address, even when its status is `active`. Nothing changes for customers who don't register a company: they sign in and shop without confirming anything.
+Anyone can sign up with an address they don't own. If your store [requires customers to confirm their email](/developer/core-concepts/customers#confirming-the-email-address), that covers companies too: a company can't see prices or order until the customer who registered it has confirmed their address, even when its status is `active`. The setting is off by default.
 
-1. When a customer registers a company, Spree emails them a link to `/account/confirm-email?token=…` on your storefront. The link works once, for 24 hours, and stops working if they change their email.
-2. Your page confirms the address when they press a button. Don't confirm on page load: mail scanners open links.
-3. If your team has to approve the company, the email about it goes to your team now, not before.
+New customers confirm before their first sign-in, so most never notice this step. It matters for customers who signed up before you turned the setting on, and for those who change their email later:
 
-```typescript Store SDK
-await client.emailConfirmations.confirm(token)
+1. When a customer who hasn't confirmed registers a company, Spree emails them [the link](/developer/core-concepts/customers#confirming-the-email-address).
+2. If your team has to approve the company, the email about it goes to your team once the address is confirmed, not before.
 
-// Send the email again
-await client.emailConfirmations.create({ email: 'buyer@example.com' })
-```
+While they wait, the customer sees `pricing_access: 'email_confirmation_required'`, and checkout names the same code. It comes before `approval_pending`, because it is the step they can take themselves. Their colleagues see `approval_pending`.
 
-`confirm` signs nobody in. It fails with `email_confirmation_token_invalid` when the link was used, has expired or belongs to an earlier address. `create` gives the same answer for every address, so it never tells who has an account, and sends at most five emails an hour to one address.
+`pricing_access` and checkout only name this code on [`company_required`](/developer/core-concepts/channels#storefront-access-gating) channels. On every channel, the company itself carries `awaiting_email_confirmation`: true for the customer who has to confirm, and false for their colleagues. The divisions below it carry the same value. It is false for a company that was denied, suspended or closed, because confirming wouldn't bring it back. Use it on the company page, because an `active` company can still be waiting.
 
-While they wait, the customer sees `pricing_access: 'email_confirmation_required'`, and checkout names the same code. It comes before `approval_pending`, because it is the step they can take themselves. Their colleagues see `approval_pending`. They also can't invite members: that request fails with `email_confirmation_required`. `email_confirmed` on the customer says whether the address is confirmed.
+Until they confirm, they also can't invite members: that request fails with `email_confirmation_required`.
 
-An address is also confirmed when the customer accepts a [company invitation](#adding-people) sent to it, or resets their password with the emailed link. Changing the email clears it: the company stops trading until the new address is confirmed. Spree doesn't email a new address by itself, so offer to send the link after a change.
+Changing the email clears the confirmation, so the company stops trading until the new address is confirmed. Spree doesn't email a new address by itself, so offer to send the link after a change.
 
-Your team can approve a company before the address is confirmed. The Admin API returns `awaiting_email_confirmation` on the company, and the dashboard says so on its page. Only the customer who registered the company has to confirm, and only while they are a member of it. Companies staff created never wait.
-
-To let companies in without a confirmed address, turn off `require_company_email_confirmation` on the store, or **Settings → Storefront & checkout → Require a confirmed email for registered companies** in the dashboard. That releases the companies that are waiting.
+Your team can approve a company before the address is confirmed. In the Admin API `awaiting_email_confirmation` is about the registered company itself, not its divisions, and is true whoever asks; the dashboard says so on its page. Only the customer who registered the company has to confirm, and only while they are a member of it. Companies staff created never wait, and neither do companies registered before you turned the setting on. Turning it off releases the companies that are waiting.
 
 ## Company status and approval
 
@@ -637,7 +631,7 @@ A status never affects two things:
 Pair approval with the [`company_required` storefront access](/developer/core-concepts/channels#storefront-access-gating) for a trade store: anyone browses the range, and only buyers for an active company see prices and check out. Hidden prices come with a `pricing_access` code. It is `email_confirmation_required` when the customer registered the company and still has to confirm their email address, `approval_pending` while a company they buy for is waiting for someone else, and `company_required` when they have no company, or theirs was denied, suspended or closed. Offer to register one only when the store's `company_registration` is on. Read the company's `status` to tell those apart.
 
 <Warning>
-  If you turn on both `company_registration` and `auto_approve_companies`, any customer with a confirmed email can [register a company](#registering-a-company) and then see prices on a `company_required` channel. Leave automatic approval off to show prices only to businesses you have approved.
+  If you turn on both `company_registration` and `auto_approve_companies`, any customer can [register a company](#registering-a-company) and then see prices on a `company_required` channel. Leave automatic approval off to show prices only to businesses you have approved.
 </Warning>
 
 ### Using your own rules

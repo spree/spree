@@ -65,6 +65,10 @@ paths:
         which provider authenticated the request. See
         [Custom API Authentication](https://spreecommerce.org/docs/developer/how-to/custom-api-authentication)
         for the list of configured providers and their required fields.
+
+        Email and password sign-in is refused with 403 `email_confirmation_required` while the
+        customer has to confirm their email address (`require_customer_email_confirmation` on the
+        store). Offer to send the link again.
       x-codeSamples:
       - lang: javascript
         label: Spree SDK
@@ -122,6 +126,16 @@ paths:
                 error:
                   code: invalid_token
                   message: Valid API key required
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '403':
+          description: email address not confirmed
+          content:
+            application/json:
+              example:
+                error:
+                  code: email_confirmation_required
+                  message: Confirm your email address to continue
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
       requestBody:
@@ -291,10 +305,10 @@ paths:
       security:
       - api_key: []
       description: |
-        Sends the confirmation email again to a customer whose registered company waits for
-        them to confirm their email address (`pricing_access` is `email_confirmation_required`).
-        The first email is sent when they register the company. Always returns 202 Accepted with
-        the same answer, whether or not an email was sent, to prevent email enumeration.
+        Sends the confirmation email again to a customer the store requires to confirm their
+        email address: signing in, or `pricing_access`, answers `email_confirmation_required`.
+        The first email is sent when they sign up, or when they register a company. Always returns
+        202 Accepted with the same answer, whether or not an email was sent, to prevent email enumeration.
         Limited per visitor and per email address.
       x-codeSamples:
       - lang: javascript
@@ -355,8 +369,8 @@ paths:
       security:
       - api_key: []
       description: |
-        Confirms the customer's email address with the token from the email. A company they
-        registered may then trade once it is active. Signs nobody in. A token works once,
+        Confirms the customer's email address with the token from the email. They can then sign
+        in, and a company they registered may trade once it is active. Signs nobody in. A token works once,
         expires after a day by default, and stops working when the customer changes their email.
         Send this when the person presses a button, never on page load: mail scanners open links.
       x-codeSamples:
@@ -6279,6 +6293,7 @@ paths:
                     - read_company_orders
                     - read_company_members
                     - write_company_members
+                    awaiting_email_confirmation: false
               schema:
                 type: object
                 properties:
@@ -6401,6 +6416,7 @@ paths:
                   - read_company_addresses
                   - read_company_carts
                   - write_company_carts
+                  awaiting_email_confirmation: false
                 - id: comp_gbHJdmfrXB
                   name: Berlin
                   kind: division
@@ -6416,6 +6432,7 @@ paths:
                   - read_company_addresses
                   - read_company_carts
                   - write_company_carts
+                  awaiting_email_confirmation: false
                 meta:
                   page: 1
                   limit: 25
@@ -6460,11 +6477,11 @@ paths:
         `custom_fields`, and any other answers from your registration form in
         `registration`; both are stored on the company. The new
         company is `pending` until staff approve it, or `active` and may order right away
-        when the store turned `auto_approve_companies` on. Either way the customer first has
-        to confirm their email address, unless the store turned
-        `require_company_email_confirmation` off: Spree emails them a link, and until they
-        use it the company has no prices or orders and can't invite members. A customer can
-        register one company per store. Rate-limited like customer registration.
+        when the store turned `auto_approve_companies` on. Where the store turned
+        `require_customer_email_confirmation` on, a customer who hasn't confirmed their email
+        address has to do that first: Spree emails them a link, and until they use it the
+        company has no prices or orders and can't invite members. A customer can register one
+        company per store. Rate-limited like customer registration.
 
         Refused with `company_registration_disabled` unless the store turned on its
         `company_registration` setting, which `GET /store` returns.
@@ -6524,6 +6541,7 @@ paths:
                 - read_company_orders
                 - read_company_members
                 - write_company_members
+                awaiting_email_confirmation: false
               schema:
                 "$ref": "#/components/schemas/Company"
         '403':
@@ -6627,6 +6645,7 @@ paths:
                 - read_company_orders
                 - read_company_members
                 - write_company_members
+                awaiting_email_confirmation: false
               schema:
                 "$ref": "#/components/schemas/Company"
         '404':
@@ -6683,6 +6702,7 @@ paths:
                 - read_company_orders
                 - read_company_members
                 - write_company_members
+                awaiting_email_confirmation: false
               schema:
                 "$ref": "#/components/schemas/Company"
       requestBody:
@@ -8732,6 +8752,7 @@ paths:
                   parent_id:
                   ancestors: []
                   permissions: []
+                  awaiting_email_confirmation: false
                 company_name: Acme Industrial
                 store_name: Spree Test Store
               schema:
@@ -10592,7 +10613,12 @@ paths:
       - Customers
       security:
       - api_key: []
-      description: Creates a new customer account and returns a JWT token
+      description: |
+        Creates a new customer account and signs the customer in.
+
+        When the store turned `require_customer_email_confirmation` on, nobody is signed in:
+        `token` and `refresh_token` are `null`, and Spree emails the customer a link to confirm
+        their address. Until they use it, signing in is refused with `email_confirmation_required`.
       x-codeSamples:
       - lang: javascript
         label: Spree SDK
@@ -10660,7 +10686,7 @@ paths:
                     customer_id:
                   customer_groups: []
               schema:
-                "$ref": "#/components/schemas/AuthResponse"
+                "$ref": "#/components/schemas/CustomerRegistration"
         '422':
           description: email already taken or malformed
           content:
@@ -20598,6 +20624,12 @@ components:
           type: array
           items:
             type: string
+        awaiting_email_confirmation:
+          type: boolean
+          description: Whether the company cannot trade, even when active, until the
+            signed-in customer, who registered it or a company above it, confirms
+            their email. False for other members, and for a company that was denied,
+            suspended or closed
         custom_fields:
           type: array
           items:
@@ -30536,6 +30568,25 @@ components:
       - is_default
       - is_private
       x-typelizer: true
+    CustomerRegistration:
+      description: A new customer, signed in. Both tokens are null while the store
+        waits for them to confirm their email address.
+      type: object
+      properties:
+        token:
+          type: string
+          nullable: true
+          description: JWT access token
+        refresh_token:
+          type: string
+          nullable: true
+          description: Refresh token for obtaining new access tokens
+        user:
+          "$ref": "#/components/schemas/Customer"
+      required:
+      - token
+      - refresh_token
+      - user
     AcceptedCompanyInvitation:
       description: The membership an accepted invitation became, with a session when
         accepting registered the customer

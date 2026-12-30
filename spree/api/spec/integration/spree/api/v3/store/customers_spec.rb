@@ -13,7 +13,13 @@ RSpec.describe 'Customers API', type: :request, swagger_doc: 'api-reference/stor
       consumes 'application/json'
       produces 'application/json'
       security [api_key: []]
-      description 'Creates a new customer account and returns a JWT token'
+      description <<~DESC
+        Creates a new customer account and signs the customer in.
+
+        When the store turned `require_customer_email_confirmation` on, nobody is signed in:
+        `token` and `refresh_token` are `null`, and Spree emails the customer a link to confirm
+        their address. Until they use it, signing in is refused with `email_confirmation_required`.
+      DESC
 
       sdk_example 'customers/create'
 
@@ -34,7 +40,7 @@ RSpec.describe 'Customers API', type: :request, swagger_doc: 'api-reference/stor
           }
         end
 
-        schema '$ref' => '#/components/schemas/AuthResponse'
+        schema '$ref' => '#/components/schemas/CustomerRegistration'
 
         run_test! do |response|
           data = JSON.parse(response.body)

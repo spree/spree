@@ -44,7 +44,7 @@ function storeToFormValues(store: Store): StorefrontSettingsFormValues {
       (store.storefront_access as (typeof STOREFRONT_ACCESSES)[number]) ?? 'public',
     company_registration: store.company_registration ?? false,
     auto_approve_companies: store.auto_approve_companies ?? false,
-    require_company_email_confirmation: store.require_company_email_confirmation ?? true,
+    require_customer_email_confirmation: store.require_customer_email_confirmation ?? false,
     guest_checkout: store.guest_checkout ?? true,
     always_include_confirm_step: store.always_include_confirm_step ?? false,
     company_field_enabled: store.company_field_enabled ?? false,
@@ -176,6 +176,13 @@ function StorefrontSettingsForm({ store }: { store: Store }) {
                       help={t('admin.fields.store.storefront_access.help')}
                     />
                     <SettingsSwitchField
+                      id="store-require-customer-email-confirmation"
+                      label={t('admin.fields.store.require_customer_email_confirmation.label')}
+                      help={t('admin.fields.store.require_customer_email_confirmation.help')}
+                      name="require_customer_email_confirmation"
+                      control={form.control}
+                    />
+                    <SettingsSwitchField
                       id="store-company-registration"
                       label={t('admin.fields.store.company_registration.label')}
                       help={t('admin.fields.store.company_registration.help')}
@@ -191,14 +198,6 @@ function StorefrontSettingsForm({ store }: { store: Store }) {
                         control={form.control}
                       />
                     )}
-                    {/* Always shown: it also holds companies registered before registration was turned off. */}
-                    <SettingsSwitchField
-                      id="store-require-company-email-confirmation"
-                      label={t('admin.fields.store.require_company_email_confirmation.label')}
-                      help={t('admin.fields.store.require_company_email_confirmation.help')}
-                      name="require_company_email_confirmation"
-                      control={form.control}
-                    />
                   </SettingsFieldGroup>
                 </CardContent>
                 <StorefrontSyncCard className="border-border-subtle border-t" />

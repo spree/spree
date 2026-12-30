@@ -53,7 +53,7 @@ if (event.name === 'customer.password_reset_requested') {
 A reset token lets whoever holds it take over the account. `customer.password_reset_requested` is therefore sent only to endpoints that name it — never to an endpoint subscribed to `*` or `customer.*` — and subscribing to it needs the permission to manage customers. The staff and seller equivalents are never sent to webhooks at all: Spree sends those emails itself.
 </Warning>
 
-`customer.email_confirmation_requested` is sent when a customer registers a company and still has to [confirm their email address](/developer/core-concepts/companies#confirming-the-email-address), and when they ask for the email again. Like the password reset request, it reaches only endpoints that name it:
+`customer.email_confirmation_requested` is sent when a customer signs up or registers a company and has to [confirm their email address](/developer/core-concepts/customers#confirming-the-email-address), and when they ask for the email again. Like the password reset request, it reaches only endpoints that name it:
 
 ```json
 {

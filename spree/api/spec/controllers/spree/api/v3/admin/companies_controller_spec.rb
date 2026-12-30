@@ -50,6 +50,7 @@ RSpec.describe Spree::Api::V3::Admin::CompaniesController, type: :controller do
     end
 
     it 'says which companies wait for their registrant to confirm an email' do
+      stub_store_preferences(require_customer_email_confirmation: true)
       companies = %w[waiting confirmed].map do |name|
         registrant = create_customer(email: "#{name}@example.com", email_confirmed_at: (Time.current if name == 'confirmed'))
         Spree::Company.create!(name: name, store: store, registered_by: registrant).tap do |company|

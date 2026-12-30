@@ -14,10 +14,10 @@ RSpec.describe 'Email Confirmations API', type: :request, swagger_doc: 'api-refe
       produces 'application/json'
       security [api_key: []]
       description <<~DESC
-        Sends the confirmation email again to a customer whose registered company waits for
-        them to confirm their email address (`pricing_access` is `email_confirmation_required`).
-        The first email is sent when they register the company. Always returns 202 Accepted with
-        the same answer, whether or not an email was sent, to prevent email enumeration.
+        Sends the confirmation email again to a customer the store requires to confirm their
+        email address: signing in, or `pricing_access`, answers `email_confirmation_required`.
+        The first email is sent when they sign up, or when they register a company. Always returns
+        202 Accepted with the same answer, whether or not an email was sent, to prevent email enumeration.
         Limited per visitor and per email address.
       DESC
 
@@ -57,8 +57,8 @@ RSpec.describe 'Email Confirmations API', type: :request, swagger_doc: 'api-refe
       produces 'application/json'
       security [api_key: []]
       description <<~DESC
-        Confirms the customer's email address with the token from the email. A company they
-        registered may then trade once it is active. Signs nobody in. A token works once,
+        Confirms the customer's email address with the token from the email. They can then sign
+        in, and a company they registered may trade once it is active. Signs nobody in. A token works once,
         expires after a day by default, and stops working when the customer changes their email.
         Send this when the person presses a button, never on page load: mail scanners open links.
       DESC

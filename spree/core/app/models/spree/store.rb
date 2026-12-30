@@ -156,9 +156,12 @@ module Spree
     # Whether a company a customer registers on the storefront may trade right
     # away. When off it waits as +pending+ until staff approve it.
     preference :auto_approve_companies, :boolean, default: false
-    # Whether a company registered on the storefront may trade only once the
-    # customer who registered it has confirmed their email address.
-    preference :require_company_email_confirmation, :boolean, default: true
+    # Whether customers have to confirm their email address before they can
+    # sign in, and before a company they register may trade. Applies to the
+    # accounts and companies created since it was turned on.
+    preference :require_customer_email_confirmation, :boolean, default: false
+    # When it was turned on. Written by the store itself, never by the API.
+    preference :customer_email_confirmation_required_since, :string
     # Canonical storefront origin used in customer-facing emails and links,
     # e.g. "https://myshop.com" — see #storefront_url for the fallback chain.
     preference :storefront_url, :string, format: :url
@@ -240,7 +243,7 @@ module Spree
 
     # The settings the API reads and writes under their plain names.
     exposes_preferences :admin_locale, :timezone, :storefront_url, :weight_unit, :unit_system, :storefront_access, :guest_checkout,
-                        :company_registration, :auto_approve_companies, :require_company_email_confirmation,
+                        :company_registration, :auto_approve_companies, :require_customer_email_confirmation,
                         :always_include_confirm_step, :company_field_enabled, :address_requires_company,
                         :address_requires_phone, :capture_method, :track_inventory_levels, :stock_reservations_enabled,
                         :low_stock_threshold, :tax_using_ship_address, :track_price_history,
@@ -525,6 +528,7 @@ module Spree
     before_validation :normalize_preferred_storefront_url
     before_save :ensure_default_exists_and_is_unique
     before_save :set_install_id
+    before_save :set_customer_email_confirmation_start
     after_create :create_default_policies
     after_create :create_default_delivery_profile
 
@@ -548,6 +552,19 @@ module Spree
 
     def self.available_locales
       Spree::Store.default&.supported_locales_list || []
+    end
+
+    # Whether the store asks for a confirmed email address before this account
+    # or company may be used. Those older than the setting are left alone, so
+    # turning it on locks nobody out.
+    #
+    # @param record [Spree.customer_class, Spree::Company]
+    # @return [Boolean]
+    def requires_email_confirmation_for?(record)
+      return false unless preferred_require_customer_email_confirmation
+
+      since = preferred_customer_email_confirmation_required_since
+      since.blank? || record.created_at.nil? || record.created_at >= Time.iso8601(since)
     end
 
     # Resolves the store's default channel via the +default+ boolean column
@@ -938,6 +955,11 @@ module Spree
 
     def set_install_id
       self.preferred_install_id = SecureRandom.uuid if preferred_install_id.blank?
+    end
+
+    def set_customer_email_confirmation_start
+      since = preferred_customer_email_confirmation_required_since.presence || Time.current.iso8601(6)
+      self.preferred_customer_email_confirmation_required_since = preferred_require_customer_email_confirmation ? since : nil
     end
 
     def ensure_default_exists_and_is_unique

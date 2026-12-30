@@ -18,6 +18,7 @@ Where your storefront lives and who can see it before signing in. This is the di
   - **Prices hidden** - Visitors must sign in to see prices. Guests must sign in to check out.
   - **Login required** - Visitors must sign in to browse at all.
   - **Company members only** - Anyone can browse, but only members of an active [<u>company</u>](/user/customers/companies) see prices and check out.
+- **Require customers to confirm their email** - Whether new customers have to confirm their email address before they can sign in with a password. It is off by default.
 - **Company registration** - Whether signed-in customers can register a company on your storefront. It is off by default: turn it on if you sell to businesses. You can always [<u>add companies yourself</u>](/user/customers/companies), and people can always join a company by invitation.
 - **Approve new companies automatically** - Shown once company registration is on. Whether a company a customer registers can order right away. It is off by default, so you [<u>approve each one yourself</u>](/user/customers/companies#approving-a-company).
 
@@ -43,9 +44,11 @@ The restricted options do different things, and the difference matters:
 
 - **Prices hidden** is how most wholesale and trade stores work. A visitor can browse the range and see what you sell, but not what it costs, until you have approved their account.
 - **Login required** goes further and closes the catalogue as well. A visitor sees nothing at all until they sign in, so choose it only when the range itself is confidential.
-- **Company members only** keeps the range visible, but signing in is not enough to see prices or order: the customer has to belong to an active company. If you turn on **Company registration**, customers can register a company themselves from your storefront, and it waits for your approval. If you also turn on **Approve new companies automatically**, anyone who registers a company and confirms their email address gets in.
+- **Company members only** keeps the range visible, but signing in is not enough to see prices or order: the customer has to belong to an active company. If you turn on **Company registration**, customers can register a company themselves from your storefront, and it waits for your approval. If you also turn on **Approve new companies automatically**, anyone who registers a company gets in.
 
-**Require a confirmed email for registered companies** is on unless you turn it off. A company a customer registers then sees prices and orders only once that customer has opened the link Spree emails them and confirmed their address. Turning it off lets in the companies that are waiting for this. Turning it on again also applies to companies registered in the meantime, so any whose founder never confirmed their address stop seeing prices until they do.
+**Require customers to confirm their email** is off unless you turn it on. New customers then have to open the link Spree emails them and confirm their address before they can sign in with a password, and a company they register can't see prices or order until they do. Customers and companies you already have are not affected. Turning it off lets in everyone who is waiting.
+
+<Warning>Before you turn this on, check that your storefront supports it: it has to tell new customers to check their email, and have the page the link opens. Customer emails also have to reach them. If you turned off **Send transactional emails to customers** in [<u>Email settings</u>](/user/settings/emails), your storefront has to send this email itself. Otherwise new customers can't sign in.</Warning>
 
 ## Checkout
 

@@ -18,8 +18,8 @@ tr:
       email_confirmation_email:
         action: E-posta adresini onayla
         expiry_notice: Bu bağlantının süresi %{date} tarihinde dolar.
-        ignore_notice: Bir şirket kaydetmediyseniz bu e-postayı yok sayın ve düğmeye basmayın.
-        instructions: Mağazamızda bir şirket kaydettiniz. Şirketinizin sipariş verebilmesi için bunun sizin e-posta adresiniz olduğunu onaylayın.
+        ignore_notice: Kaydolmadıysanız bu e-postayı yok sayın ve düğmeye basmayın.
+        instructions: Mağazamıza kaydolduğunuz için teşekkür ederiz. Kaydınızı tamamlamak için bunun sizin e-posta adresiniz olduğunu onaylayın.
         subject: E-posta adresinizi onaylayın
       password_reset_email:
         action: Parolayı Sıfırla

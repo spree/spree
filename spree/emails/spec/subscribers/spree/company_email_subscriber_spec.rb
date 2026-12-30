@@ -75,6 +75,7 @@ describe Spree::CompanyEmailSubscriber do
       let(:founder) { create_customer(email: 'founder@example.com') }
 
       before do
+        stub_store_preferences(require_customer_email_confirmation: true)
         company.update!(registered_by: founder)
         Spree::CompanyMembership.create!(company: company, customer: founder)
       end
@@ -97,8 +98,8 @@ describe Spree::CompanyEmailSubscriber do
         expect { call('customer.email_confirmed', founder) }.to have_enqueued_mail(Spree::CompanyMailer, :store_owner_notification_email).once
       end
 
-      it 'does not wait when the store turned confirmation off' do
-        allow_any_instance_of(Spree::Store).to receive(:preferred_require_company_email_confirmation).and_return(false)
+      it 'does not wait when the store does not require it' do
+        stub_store_preferences(require_customer_email_confirmation: false)
 
         expect { call('company.registered', company) }.to have_enqueued_mail(Spree::CompanyMailer, :store_owner_notification_email).once
       end

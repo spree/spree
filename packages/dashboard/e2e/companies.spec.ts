@@ -1,6 +1,7 @@
 import { resolve } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 import {
+  adminRequest,
   FIXTURE_PROMO_CUSTOMER_EMAIL,
   FIXTURE_PROMO_CUSTOMER_FULL_NAME,
   fillAddressForm,
@@ -415,9 +416,20 @@ test.describe('companies', () => {
   test('approves a company a customer registered, and denies another', async ({ page }) => {
     test.setTimeout(120_000)
     const stamp = Date.now()
-    const { approved, denied } = JSON.parse(
-      runRailsBootstrap(
-        `
+    const creds = await login(page)
+    const original = await adminRequest<{ require_customer_email_confirmation: boolean }>(
+      page,
+      creds,
+      'get',
+      '/store',
+    )
+    try {
+      await adminRequest(page, creds, 'patch', '/store', {
+        require_customer_email_confirmation: true,
+      })
+      const { approved, denied } = JSON.parse(
+        runRailsBootstrap(
+          `
         store = Spree::Store.default
         # Set in memory: other files share this store.
         store.preferred_company_registration = true
@@ -430,38 +442,41 @@ test.describe('companies', () => {
           denied: register.call('E2E Unwanted ${stamp}', 'unwanted-${stamp}@example.com')
         }.to_json)
       `,
-        {
-          ...process.env,
-          RAILS_ENV: 'test',
-          DATABASE_URL: `sqlite3:${resolve(API_GEM_DIR, 'spec/dummy/db/spree_test_e2e.sqlite3')}`,
-        },
-      ),
-    )
-    const creds = await login(page)
+          {
+            ...process.env,
+            RAILS_ENV: 'test',
+            DATABASE_URL: `sqlite3:${resolve(API_GEM_DIR, 'spec/dummy/db/spree_test_e2e.sqlite3')}`,
+          },
+        ),
+      )
+      await page.goto(`${COMPANIES_PATH(creds.store_id)}/${approved}`)
+      await expect(page.getByText(/^pending$/i)).toBeVisible({ timeout: 15_000 })
+      // Nobody has opened the confirmation link; staff can approve all the same.
+      const unconfirmed = page.getByText(/hasn.t confirmed their email address/i)
+      await expect(unconfirmed).toBeVisible()
+      await page.getByRole('button', { name: /^approve$/i }).click()
+      await expect(page.getByText(/^active$/i)).toBeVisible({ timeout: 15_000 })
+      await expect(page.getByRole('button', { name: /^approve$/i })).toHaveCount(0)
+      await expect(unconfirmed).toBeVisible()
+      await expect(page.getByText(/you can still approve it/i)).toHaveCount(0)
 
-    await page.goto(`${COMPANIES_PATH(creds.store_id)}/${approved}`)
-    await expect(page.getByText(/^pending$/i)).toBeVisible({ timeout: 15_000 })
-    // Nobody has opened the confirmation link; staff can approve all the same.
-    const unconfirmed = page.getByText(/hasn.t confirmed their email address/i)
-    await expect(unconfirmed).toBeVisible()
-    await page.getByRole('button', { name: /^approve$/i }).click()
-    await expect(page.getByText(/^active$/i)).toBeVisible({ timeout: 15_000 })
-    await expect(page.getByRole('button', { name: /^approve$/i })).toHaveCount(0)
-    await expect(unconfirmed).toBeVisible()
-    await expect(page.getByText(/you can still approve it/i)).toHaveCount(0)
+      // An account that hasn't confirmed its address is invited, not added.
+      const members = section(page, /^members/i)
+      await members.getByRole('button', { name: /add member/i }).click()
+      await page.locator('#member-email').fill(`unwanted-${stamp}@example.com`)
+      await page.getByRole('dialog').getByRole('button', { name: /^add$/i }).click()
+      await expect(members.getByText(/pending invitations/i)).toBeVisible({ timeout: 15_000 })
+      await expect(members.getByText(`unwanted-${stamp}@example.com`)).toBeVisible()
 
-    // An account that hasn't confirmed its address is invited, not added.
-    const members = section(page, /^members/i)
-    await members.getByRole('button', { name: /add member/i }).click()
-    await page.locator('#member-email').fill(`unwanted-${stamp}@example.com`)
-    await page.getByRole('dialog').getByRole('button', { name: /^add$/i }).click()
-    await expect(members.getByText(/pending invitations/i)).toBeVisible({ timeout: 15_000 })
-    await expect(members.getByText(`unwanted-${stamp}@example.com`)).toBeVisible()
-
-    await page.goto(`${COMPANIES_PATH(creds.store_id)}/${denied}`)
-    await expect(page.getByText(/^pending$/i)).toBeVisible({ timeout: 15_000 })
-    await chooseStatusAction(page, /^deny$/i)
-    await expect(page.getByText(/^denied$/i)).toBeVisible({ timeout: 15_000 })
+      await page.goto(`${COMPANIES_PATH(creds.store_id)}/${denied}`)
+      await expect(page.getByText(/^pending$/i)).toBeVisible({ timeout: 15_000 })
+      await chooseStatusAction(page, /^deny$/i)
+      await expect(page.getByText(/^denied$/i)).toBeVisible({ timeout: 15_000 })
+    } finally {
+      await adminRequest(page, creds, 'patch', '/store', {
+        require_customer_email_confirmation: original.require_customer_email_confirmation,
+      })
+    }
   })
 
   test('suspends, reactivates and closes a company', async ({ page }) => {

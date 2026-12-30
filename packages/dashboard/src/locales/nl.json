@@ -2863,9 +2863,9 @@
           "label": "Nieuwe bedrijven automatisch goedkeuren",
           "help": "Als dit aan staat, is een bedrijf dat een klant in je winkel registreert direct actief. Als dit uit staat, wacht het op je goedkeuring."
         },
-        "require_company_email_confirmation": {
-          "label": "Bevestigd e-mailadres vereisen voor geregistreerde bedrijven",
-          "help": "Als dit aanstaat, kan een bedrijf dat een klant registreert pas prijzen zien en bestellen als die klant zijn e-mailadres heeft bevestigd. Spree stuurt de link per e-mail."
+        "require_customer_email_confirmation": {
+          "label": "Klanten hun e-mailadres laten bevestigen",
+          "help": "Als dit aanstaat, kunnen nieuwe klanten pas met een wachtwoord inloggen nadat ze hun e-mailadres hebben bevestigd, en kan een bedrijf dat ze registreren tot dan niet bestellen. Spree stuurt de link per e-mail. Bestaande accounts en bedrijven merken hier niets van. Je webwinkel heeft een pagina nodig om het e-mailadres te bevestigen, en e-mails aan klanten moeten aanstaan."
         }
       },
       "store_credit": {

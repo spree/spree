@@ -53,6 +53,7 @@ import type {
   CreditCard,
   Currency,
   Customer,
+  CustomerRegistration,
   CustomFieldDefinition,
   CustomFieldDefinitionFilters,
   CustomFieldDefinitionSort,
@@ -1782,8 +1783,8 @@ export class StoreClient {
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/store-api/customers/register-a-new-customer | API reference}
      */
-    create: (params: RegisterParams, options?: RequestOptions): Promise<AuthTokens> =>
-      this.request<AuthTokens>('POST', '/customers', { ...options, body: params }),
+    create: (params: RegisterParams, options?: RequestOptions): Promise<CustomerRegistration> =>
+      this.request<CustomerRegistration>('POST', '/customers', { ...options, body: params }),
   }
 
   // ============================================
@@ -2592,8 +2593,9 @@ export class StoreClient {
 
   readonly emailConfirmations = {
     /**
-     * Send the confirmation email again to a customer whose registered company
-     * waits for it (`pricing_access: 'email_confirmation_required'`).
+     * Send the confirmation email again to a customer who has to confirm their
+     * address: signing in fails with `email_confirmation_required`, or
+     * `pricing_access` says so for a company they registered.
      * Always succeeds (202), whether or not an email was sent, so it never
      * tells which addresses have an account.
      *

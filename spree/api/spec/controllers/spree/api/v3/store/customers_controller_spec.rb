@@ -28,6 +28,19 @@ RSpec.describe Spree::Api::V3::Store::CustomersController, type: :controller do
       expect(response).to have_http_status(:created)
     end
 
+    it 'emails a link instead of signing in when the store requires a confirmed email' do
+      stub_store_preferences(require_customer_email_confirmation: true)
+      expect_any_instance_of(Spree.customer_class).to receive(:publish_event).
+        with('customer.email_confirmation_requested', hash_including('confirmation_token'))
+      allow_any_instance_of(Spree.customer_class).to receive(:publish_event)
+
+      expect { post :create, params: valid_params }.not_to change(Spree::RefreshToken, :count)
+
+      expect(response).to have_http_status(:created)
+      expect(json_response).to include('token' => nil, 'refresh_token' => nil)
+      expect(json_response['user']).to include('email' => 'newuser@example.com', 'email_confirmed' => false)
+    end
+
     context 'with custom fields' do
       let!(:gender) do
         create_custom_field_definition(

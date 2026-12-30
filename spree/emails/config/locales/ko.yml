@@ -18,8 +18,8 @@ ko:
       email_confirmation_email:
         action: 이메일 주소 확인
         expiry_notice: 이 링크는 %{date}에 만료됩니다.
-        ignore_notice: 회사를 등록하지 않으셨다면 이 이메일을 무시하고 버튼을 누르지 마세요.
-        instructions: 저희 스토어에 회사를 등록하셨습니다. 회사가 주문할 수 있도록 이 주소가 본인의 이메일 주소인지 확인해 주세요.
+        ignore_notice: 가입하지 않으셨다면 이 이메일을 무시하고 버튼을 누르지 마세요.
+        instructions: 저희 스토어에 가입해 주셔서 감사합니다. 가입을 완료할 수 있도록 이 주소가 본인의 이메일 주소인지 확인해 주세요.
         subject: 이메일 주소를 확인해 주세요
       password_reset_email:
         action: 비밀번호 재설정
