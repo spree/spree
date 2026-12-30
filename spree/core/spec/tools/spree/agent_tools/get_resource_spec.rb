@@ -92,4 +92,38 @@ RSpec.describe Spree::AgentTools::GetResource do
 
     expect(expansions(%w[market])).to eq([%w[market], []])
   end
+
+  describe 'reading what came back' do
+    def absent(attributes, requested)
+      tool.send(:absent_expansions, attributes, requested)
+    end
+
+    it 'names a requested path the record does not hold' do
+      record = { 'items' => [{ 'variant' => { 'id' => 'variant_1' } }] }
+
+      expect(absent(record, %w[items.variant products items.option_values])).
+        to eq(['products (not on this record)', 'items.option_values (not on this record)'])
+    end
+
+    it 'counts an empty list or a nil along the path as present' do
+      expect(absent({ 'items' => [], 'customer' => nil }, %w[items.variant customer.addresses])).to eq([])
+    end
+
+    it 'reads keys written as symbols' do
+      expect(absent({ items: [{ variant: {} }] }, %w[items.variant])).to eq([])
+    end
+  end
+
+  describe 'the note on a partial fetch' do
+    it 'adds nothing when every name was expanded' do
+      expect(tool.send(:not_expanded_note, entry, [])).to eq({})
+    end
+
+    it 'names what was left out and what can be expanded' do
+      note = tool.send(:not_expanded_note, entry, ['line_items'])
+
+      expect(note[:not_expanded]).to start_with('orders cannot expand line_items.')
+      expect(note[:expandable]).to eq(%w[items payments])
+    end
+  end
 end
