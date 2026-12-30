@@ -3763,6 +3763,7 @@
             "update_discount_label": "Rabatt in „{{label}}“ umbenannt",
             "update_discount_amount": "Rabatt auf {{amount}} geändert",
             "remove_discount": "Rabatt „{{label}}“ entfernt",
+            "remove_discount_amount": "Rabatt „{{label}}“ ({{amount}}) entfernt",
             "add_fee": "Gebühr „{{label}}“ ({{amount}}) hinzugefügt",
             "update_fee": "Gebühr in „{{label}}“, {{amount}} geändert",
             "update_fee_label": "Gebühr in „{{label}}“ umbenannt",

@@ -3765,6 +3765,7 @@
             "update_discount_label": "Remise renommée en « {{label}} »",
             "update_discount_amount": "Remise modifiée à {{amount}}",
             "remove_discount": "Remise « {{label}} » retirée",
+            "remove_discount_amount": "Remise « {{label}} » ({{amount}}) retirée",
             "add_fee": "Frais « {{label}} » ({{amount}}) ajoutés",
             "update_fee": "Frais modifiés en « {{label}} », {{amount}}",
             "update_fee_label": "Frais renommés en « {{label}} »",

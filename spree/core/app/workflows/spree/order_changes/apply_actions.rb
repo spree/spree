@@ -101,11 +101,32 @@ module Spree
         end
         failure(order_change, :order_change_line_item_gone) if gone
 
+        apply_row_actions(actions, :discount_id, :order_change_line_item_gone) { |action| apply_discount_action(action) }
+      end
+
+      # In the order they were added. A row this change has already removed
+      # cannot be changed or removed again.
+      def apply_row_actions(actions, row_key, gone)
+        removed_ids = []
         actions.sort_by(&:position).each do |action|
-          result = apply_discount_action(action)
+          failure(order_change, gone) if removed_ids.include?(action[row_key])
+
+          if action.kind.start_with?('remove_')
+            keep_removed_row(action, action.fee || action.discount)
+            removed_ids << action[row_key]
+          end
+
+          result = yield action
           return result if result.failure?
         end
         nil
+      end
+
+      # An earlier action of this change may have edited the row since the
+      # removal was added, and the record has to say what was removed.
+      def keep_removed_row(action, row)
+        row.reload
+        action.update!(label: row.label, amount: row.amount, fee_kind: (row.kind if row.is_a?(Spree::Fee)))
       end
 
       def apply_discount_action(action)
@@ -117,8 +138,7 @@ module Spree
           Spree.order_discount_create_service.call(order: order, label: action.label, value: action.value,
                                                    value_type: action.value_type, line_item: line_item)
         when 'update_discount'
-          Spree.order_discount_update_service.call(order: order, discount: action.discount,
-                                                   attributes: { label: action.label, amount: action.amount }.compact)
+          Spree.order_discount_update_service.call(order: order, discount: action.discount, attributes: row_attributes(action))
         when 'remove_discount'
           Spree.order_discount_destroy_service.call(order: order, discount: action.discount)
         end
@@ -135,17 +155,7 @@ module Spree
         # takes its fees with it.
         failure(order_change, :order_change_fee_gone) if fee_records_gone?(actions)
 
-        removed_fee_ids = []
-        actions.sort_by(&:position).each do |action|
-          # A fee this change has already removed cannot be changed or removed again.
-          failure(order_change, :order_change_fee_gone) if removed_fee_ids.include?(action.fee_id)
-
-          result = apply_fee_action(action)
-          return result if result.failure?
-
-          removed_fee_ids << action.fee_id if action.kind == 'remove_fee'
-        end
-        nil
+        apply_row_actions(actions, :fee_id, :order_change_fee_gone) { |action| apply_fee_action(action) }
       end
 
       def fee_records_gone?(actions)
@@ -159,20 +169,20 @@ module Spree
         when 'add_fee'
           result = Spree.order_fee_create_service.call(
             order: order,
-            attributes: { **fee_attributes(action), line_item: action.line_item, fulfillment: action.fulfillment }.compact
+            attributes: row_attributes(action, kind: action.fee_kind, line_item: action.line_item, fulfillment: action.fulfillment)
           )
           # So the set says which fee it created.
           action.update!(fee: result.value) if result.success?
           result
         when 'update_fee'
-          Spree.order_fee_update_service.call(order: order, fee: action.fee, attributes: fee_attributes(action))
+          Spree.order_fee_update_service.call(order: order, fee: action.fee, attributes: row_attributes(action, kind: action.fee_kind))
         when 'remove_fee'
           Spree.order_fee_destroy_service.call(order: order, fee: action.fee)
         end
       end
 
-      def fee_attributes(action)
-        action.fee_attributes.to_h.symbolize_keys.merge({ label: action.label, amount: action.amount, kind: action.fee_kind }.compact)
+      def row_attributes(action, **own)
+        action.extension_attributes.to_h.symbolize_keys.merge({ label: action.label, amount: action.amount, **own }.compact)
       end
 
       # Puts resellable goods back on the shelf at the location the return or

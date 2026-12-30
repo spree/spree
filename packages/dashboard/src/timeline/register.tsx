@@ -321,13 +321,15 @@ function describeAction(
 
 /** A discount or fee edit can rename it, re-amount it, or both, and a fee's can change its kind. */
 function actionSentences({ kind, label, amount, fee_kind }: OrderChangeAction): string[] {
+  // Discounts removed before 6.2 kept no amount.
+  if (kind === 'remove_discount' && amount) return ['remove_discount_amount']
   if (kind !== 'update_discount' && kind !== 'update_fee') return [kind]
 
   const sentences: string[] = []
   if (label && amount) sentences.push(kind)
   else if (label) sentences.push(`${kind}_label`)
   else if (amount) sentences.push(`${kind}_amount`)
-  if (fee_kind) sentences.push('update_fee_kind')
+  if (kind === 'update_fee' && fee_kind) sentences.push('update_fee_kind')
   return sentences
 }
 

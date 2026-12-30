@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
-import { createPlacedOrder, login } from './helpers'
+import { adminRequest, createPlacedOrder, login } from './helpers'
 
-test.describe('order fees on the timeline', () => {
+test.describe('order fees and discounts on the timeline', () => {
   test('shows a fee added to and removed from a placed order', async ({ page }) => {
     const creds = await login(page)
     const order = await createPlacedOrder(page, creds.accessToken, { quantity: 1, ship: false })
@@ -35,5 +35,23 @@ test.describe('order fees on the timeline', () => {
     await expect(changes).toHaveCount(2, { timeout: 15_000 })
     await changes.first().getByRole('button', { name: 'Show details' }).click()
     await expect(changes.getByText(`Removed the fee “${label}” ($3.50)`)).toBeVisible()
+  })
+
+  test('shows what a removed discount took off', async ({ page }) => {
+    const creds = await login(page)
+    const order = await createPlacedOrder(page, creds.accessToken, { quantity: 1, ship: false })
+    const { data } = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      creds,
+      'post',
+      `/orders/${order.id}/discounts`,
+      { label: 'Goodwill', value: '1.00' },
+    )
+    await adminRequest(page, creds, 'delete', `/orders/${order.id}/discounts/${data[0].id}`)
+    await page.goto(`/${creds.store_id}/orders/${order.id}`)
+
+    const removal = page.locator('[data-kind="order_change.confirmed"]').first()
+    await removal.getByRole('button', { name: 'Show details' }).click({ timeout: 15_000 })
+    await expect(removal.getByText('Removed the discount “Goodwill” (-$1.00)')).toBeVisible()
   })
 })

@@ -3762,6 +3762,7 @@
             "update_discount_label": "割引の名前を「{{label}}」に変更",
             "update_discount_amount": "割引を {{amount}} に変更",
             "remove_discount": "割引「{{label}}」を削除",
+            "remove_discount_amount": "割引「{{label}}」({{amount}})を削除",
             "add_fee": "手数料「{{label}}」({{amount}})を追加",
             "update_fee": "手数料を「{{label}}」、{{amount}} に変更",
             "update_fee_label": "手数料の名前を「{{label}}」に変更",

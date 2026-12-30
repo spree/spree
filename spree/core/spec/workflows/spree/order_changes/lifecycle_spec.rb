@@ -376,7 +376,34 @@ RSpec.describe 'Spree::OrderChanges workflows' do
 
       removed = apply({ kind: 'remove_discount', discount: discount })
       expect(order.reload.discounts.manual).to be_empty
-      expect(removed.value.actions.sole.label).to eq('Smaller')
+      expect(removed.value.actions.sole).to have_attributes(label: 'Smaller', amount: -0.5)
+    end
+
+    it 'keeps what the removed discount said, not what the caller sent' do
+      removed = apply({ kind: 'remove_discount', discount: manual_discount, label: 'Other', amount: -9 })
+
+      expect(removed.value.actions.sole).to have_attributes(label: 'Goodwill', amount: -1)
+    end
+
+    it 'records a removed discount as an earlier action of the change left it' do
+      discount = manual_discount
+
+      result = apply({ kind: 'update_discount', discount: discount, label: 'Smaller', amount: -0.5 },
+                     { kind: 'remove_discount', discount: discount })
+
+      expect(result.value.actions.find_by(kind: 'remove_discount')).to have_attributes(label: 'Smaller', amount: -0.5)
+    end
+
+    it 'refuses to change or remove a discount the same change has already removed' do
+      discount = manual_discount
+
+      %w[update_discount remove_discount].each do |kind|
+        result = apply({ kind: 'remove_discount', discount: discount }, { kind: kind, discount: discount, amount: -0.5 })
+
+        expect(result.error.value).to eq(:order_change_line_item_gone)
+        expect(order.reload.discounts.manual.sole.amount).to eq(-1)
+        discount.reload
+      end
     end
 
     it 'refuses a promotion discount, which recalculation owns' do
@@ -465,7 +492,7 @@ RSpec.describe 'Spree::OrderChanges workflows' do
 
     # An extension may require its own attribute, so it has to be there when the fee is saved.
     it 'saves the fee with the attributes an extension adds' do
-      apply({ kind: 'add_fee', label: 'Crate', amount: 1, fee_attributes: { 'metadata' => { 'cost_center' => 'A1' } } })
+      apply({ kind: 'add_fee', label: 'Crate', amount: 1, extension_attributes: { 'metadata' => { 'cost_center' => 'A1' } } })
 
       expect(order.reload.fees.sole.metadata).to eq({ 'cost_center' => 'A1' })
     end
@@ -493,6 +520,12 @@ RSpec.describe 'Spree::OrderChanges workflows' do
         expect(order.reload.fees.sole.amount).to eq(5)
         fee.reload
       end
+    end
+
+    it 'records a removed fee as an earlier action of the change left it' do
+      result = apply({ kind: 'update_fee', fee: fee, label: 'Rush', amount: 8 }, { kind: 'remove_fee', fee: fee })
+
+      expect(result.value.actions.find_by(kind: 'remove_fee')).to have_attributes(label: 'Rush', amount: 8, fee_kind: fee.kind)
     end
 
     it 'removes a fee whose kind is no longer registered' do

@@ -261,6 +261,8 @@ Adding, changing or removing a fee on a placed order through the Admin API (`/ap
 - It sends the `order_change.requested` and `order_change.confirmed` events. On a store that issues invoices automatically, a fee that moves an invoiced order's total credits the invoice and issues a new one.
 - Handlers on the `order_changes` hooks run for fees too, with the kinds `add_fee`, `update_fee` and `remove_fee`.
 
+Manual discounts were order changes already. Two things are new for them: a `remove_discount` action keeps the `amount` of the discount it removed, and updating a discount without changing its label or amount no longer makes an order change.
+
 Fees on draft orders are written as before. Fees added to placed orders before the upgrade are not on the timeline.
 
 ### Delivery prices are never below zero

@@ -37,9 +37,10 @@ module Spree
     belongs_to :fee, class_name: 'Spree::Fee', optional: true
     belongs_to :delivery_method, class_name: 'Spree::DeliveryMethod', optional: true
 
-    # What an extension adds to a fee, written with it. Not a column, so only a
-    # change confirmed in the same call carries it, as the fees endpoints do.
-    attr_accessor :fee_attributes
+    # What an extension adds to a discount or fee, written with it. Not a column,
+    # so only a change confirmed in the same call carries it, as the discounts
+    # and fees endpoints do.
+    attr_accessor :extension_attributes
 
     validates :kind, inclusion: { in: KINDS }
     validates :quantity, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true

@@ -3787,6 +3787,7 @@
             "update_discount_label": "أُعيدت تسمية خصم إلى «{{label}}»",
             "update_discount_amount": "تغيّر خصم إلى {{amount}}",
             "remove_discount": "أُزيل الخصم «{{label}}»",
+            "remove_discount_amount": "أُزيل الخصم «{{label}}» ({{amount}})",
             "add_fee": "أُضيفت الرسوم «{{label}}» ({{amount}})",
             "update_fee": "تغيّرت رسوم إلى «{{label}}»، {{amount}}",
             "update_fee_label": "أُعيدت تسمية رسوم إلى «{{label}}»",

@@ -84635,8 +84635,8 @@ components:
           type: string
           nullable: true
           description: The new amount `update_discount` or `update_fee` gives the
-            row, the amount `add_fee` charges, or the amount of the fee `remove_fee`
-            took off.
+            row, the amount `add_fee` charges, or the amount of the row `remove_discount`
+            or `remove_fee` took off. Null on a discount removed before 6.2.
         line_item_id:
           type: string
           nullable: true

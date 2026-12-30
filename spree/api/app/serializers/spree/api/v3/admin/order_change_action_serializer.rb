@@ -15,7 +15,9 @@ module Spree
                    value: [:string, nullable: true, comment: 'What `add_discount` takes off: an amount for `flat`, a percentage for `percent`.'],
                    value_type: [:string, nullable: true],
                    amount: [:string, nullable: true, comment: 'The new amount `update_discount` or `update_fee` gives the row, ' \
-                                                              'the amount `add_fee` charges, or the amount of the fee `remove_fee` took off.'],
+                                                              'the amount `add_fee` charges, or the amount of the row ' \
+                                                              '`remove_discount` or `remove_fee` took off. ' \
+                                                              'Null on a discount removed before 6.2.'],
                    fee_id: [:string, nullable: true, comment: 'The fee, for fee kinds. Null on `add_fee` until the change is confirmed.'],
                    fee_kind: [:string, nullable: true, enum: Spree::Fee::KINDS, enum_type_name: 'FeeKind',
                                        comment: 'What sort of charge the fee is, for fee kinds.'],

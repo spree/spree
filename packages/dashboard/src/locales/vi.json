@@ -3763,6 +3763,7 @@
             "update_discount_label": "Đã đổi tên giảm giá thành “{{label}}”",
             "update_discount_amount": "Đã đổi giảm giá thành {{amount}}",
             "remove_discount": "Đã xóa giảm giá “{{label}}”",
+            "remove_discount_amount": "Đã xóa giảm giá “{{label}}” ({{amount}})",
             "add_fee": "Đã thêm phí “{{label}}” ({{amount}})",
             "update_fee": "Đã đổi phí thành “{{label}}”, {{amount}}",
             "update_fee_label": "Đã đổi tên phí thành “{{label}}”",

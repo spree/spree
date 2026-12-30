@@ -3763,6 +3763,7 @@
             "update_discount_label": "Renamed a discount to “{{label}}”",
             "update_discount_amount": "Changed a discount to {{amount}}",
             "remove_discount": "Removed the discount “{{label}}”",
+            "remove_discount_amount": "Removed the discount “{{label}}” ({{amount}})",
             "add_fee": "Added the fee “{{label}}” ({{amount}})",
             "update_fee": "Changed a fee to “{{label}}”, {{amount}}",
             "update_fee_label": "Renamed a fee to “{{label}}”",

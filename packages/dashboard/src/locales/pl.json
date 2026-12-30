@@ -3794,6 +3794,7 @@
             "update_discount_label": "Zmieniono nazwę rabatu na „{{label}}”",
             "update_discount_amount": "Zmieniono rabat na {{amount}}",
             "remove_discount": "Usunięto rabat „{{label}}”",
+            "remove_discount_amount": "Usunięto rabat „{{label}}” ({{amount}})",
             "add_fee": "Dodano opłatę „{{label}}” ({{amount}})",
             "update_fee": "Zmieniono opłatę na „{{label}}”, {{amount}}",
             "update_fee_label": "Zmieniono nazwę opłaty na „{{label}}”",

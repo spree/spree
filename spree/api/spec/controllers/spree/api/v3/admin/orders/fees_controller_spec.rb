@@ -162,6 +162,12 @@ RSpec.describe Spree::Api::V3::Admin::Orders::FeesController, type: :controller 
         patch :update, params: { order_id: order.prefixed_id, id: fee.prefixed_id, metadata: { cost_center: 'C3' } }, as: :json
         expect(fee.reload.metadata).to eq({ 'cost_center' => 'C3' })
         expect(order.reload.total).to eq(total)
+
+        # Nothing to record, but refused like any other write.
+        Spree::OrderChanges::Begin.call(order: order)
+        patch :update, params: { order_id: order.prefixed_id, id: fee.prefixed_id, metadata: { note: 'no' } }, as: :json
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['message']).to match(/another change/i)
       end
     end
 

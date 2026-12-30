@@ -10,10 +10,11 @@ module Spree
           # so it is recorded and waits for no other open change; a draft's
           # rows are written directly.
           class FeesController < BaseController
+            include Spree::Api::V3::Admin::PlacedOrderAdjustments
+
             scoped_resource :orders
 
-            CHANGE_ATTRIBUTES = %w[label amount kind].freeze
-            private_constant :CHANGE_ATTRIBUTES
+            CHANGE_ATTRIBUTES = { 'label' => :label, 'amount' => :amount, 'kind' => :fee_kind }.freeze
 
             request_params :fee do |body|
               body.attribute :label, :string, required: true, on: :create, example: 'Gift wrap'
@@ -54,7 +55,7 @@ module Spree
             # PATCH /api/v3/admin/orders/:order_id/fees/:id
             def update
               with_order_lock do
-                next update_placed_order_fee if @parent.completed?
+                next update_placed_order_row(:fee, permitted_params, Spree.order_fee_update_service) if @parent.completed?
 
                 result = Spree.order_fee_update_service.call(order: @parent, fee: @resource, attributes: permitted_params)
 
@@ -69,11 +70,7 @@ module Spree
             # DELETE /api/v3/admin/orders/:order_id/fees/:id
             def destroy
               with_order_lock do
-                if @parent.completed?
-                  # Read again under the lock, so the change keeps what the fee last said.
-                  result = apply_change(kind: 'remove_fee', fee: @resource.reload)
-                  next result.success? ? head(:no_content) : render_change_error(result)
-                end
+                next remove_placed_order_row(:fee) if @parent.completed?
 
                 Spree.order_fee_destroy_service.call(order: @parent, fee: @resource)
                 head :no_content
@@ -111,47 +108,10 @@ module Spree
               return render_validation_error(fee.errors) if fee.invalid?
 
               result = apply_change(kind: 'add_fee', label: fee.label, amount: fee.amount, fee_kind: fee.kind,
-                                    line_item: fee.line_item, fulfillment: fee.fulfillment, fee_attributes: extension_attributes)
+                                    line_item: fee.line_item, fulfillment: fee.fulfillment, extension_attributes: extension_attributes)
               return render_change_error(result) if result.failure?
 
               render json: serialize_resource(result.value.actions.sole.fee), status: :created
-            end
-
-            # Records only what the request changes; one that changes nothing
-            # answers the fee as it stands. Compared with the fee as it is under
-            # the lock, not as it was before waiting for another request.
-            def update_placed_order_fee
-              @resource.reload.assign_attributes(permitted_params)
-              return render_validation_error(@resource.errors) if @resource.invalid?
-
-              changes = @resource.slice(@resource.changed & CHANGE_ATTRIBUTES).symbolize_keys
-              changes[:fee_kind] = changes.delete(:kind) if changes.key?(:kind)
-              # Not restore_attributes, which keeps the records a nested extension
-              # attribute built; the write below would then save them twice.
-              @resource.reload
-
-              if changes.any?
-                result = apply_change(kind: 'update_fee', fee: @resource, fee_attributes: extension_attributes, **changes)
-                return render_change_error(result) if result.failure?
-              elsif extension_attributes.any?
-                result = Spree.order_fee_update_service.call(order: @parent, fee: @resource, attributes: extension_attributes)
-                return render_validation_error(@resource.errors) if result.failure?
-              end
-
-              render json: serialize_resource(@resource.reload)
-            end
-
-            # What an extension permits on a fee, which an order change does not record.
-            def extension_attributes
-              permitted_params.except(*CHANGE_ATTRIBUTES).to_h
-            end
-
-            def apply_change(**action)
-              Spree.order_change_apply_service.call(order: @parent, actions: [action], requested_by: current_actor)
-            end
-
-            def render_change_error(result)
-              render_result_error(result, code: ERROR_CODES[:validation_error])
             end
 
             def target_attributes
