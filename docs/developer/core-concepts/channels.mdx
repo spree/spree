@@ -48,8 +48,9 @@ erDiagram
 
 Every incoming Store API or storefront request resolves to a channel:
 
-1. If the `X-Spree-Channel` header is present, the value is matched against the channel's prefixed ID (`ch_…`), then against `channels.code`, scoped to the current store. Codes may contain underscores (`eu_wholesale`).
-2. Otherwise, the store's default channel is used.
+1. If the request's publishable API key is bound to a channel, that channel is used. An `X-Spree-Channel` header naming another channel is refused with `422`.
+2. Otherwise, if the `X-Spree-Channel` header is present, the value is matched against the channel's prefixed ID (`ch_…`), then against `channels.code`, scoped to the current store. Codes may contain underscores (`eu_wholesale`).
+3. Otherwise, the store's default channel is used.
 
 The resolved channel is then available to controllers, models, and serializers throughout the request.
 
@@ -119,7 +120,7 @@ A channel's `storefront_access` decides what a visitor may see. Under `prices_hi
 |---|---|---|---|
 | `public` | Yes | Yes | The default. An open storefront — anyone can browse; guests can also check out when `guest_checkout` is enabled. |
 | `prices_hidden` | Yes | No — prices come back `null` | A catalog you want discoverable, with pricing revealed only after sign-in (e.g. a trade catalog for lead generation). |
-| `login_required` | No — reads rejected with `401` | No | A fully gated surface — a guest can't read the catalog at all (e.g. a members-only or B2B wholesale portal). |
+| `login_required` | No — reads rejected with `401` | No | A fully gated surface — a guest can't read the catalog at all (e.g. a members-only store). |
 | `company_required` | Yes | No — for guests **and** customers without an active [company](/developer/core-concepts/companies) | A trade store with a visible range: anyone browses, but prices and checkout need a company account. |
 
 The gate is enforced by the **Store API**, not the storefront, so a storefront app can't loosen it:
@@ -160,7 +161,7 @@ curl -X PATCH 'https://api.mystore.com/api/v3/admin/channels/ch_wholesale' \
 
 </CodeGroup>
 
-Switching a channel between modes takes effect immediately — the posture is resolved per request, so no cache warm-up or redeploy is needed. The Next.js storefront's [wholesale portal](/developer/storefront/nextjs/wholesale) is a worked example of a `login_required` / `prices_hidden` channel driving the UI.
+Switching a channel between modes takes effect immediately — the posture is resolved per request, so no cache warm-up or redeploy is needed. The Next.js storefront follows it too: see [Prices only for some visitors](/developer/storefront/nextjs/b2b#prices-only-for-some-visitors).
 
 ## Publishing Products on Channels
 
@@ -249,4 +250,4 @@ The write contract is **full-set**: the array represents the complete desired st
 - [Order Routing](/developer/how-to/custom-order-routing) — Channels can override the store's routing strategy
 - [Store SDK: Products](/developer/sdk/store/products) — Channel-scoped product listing and filtering
 - [Admin SDK: Resources](/developer/sdk/admin/resources) — How `adminClient.channels.addProducts` and other resource methods are structured
-- [Wholesale Portal](/developer/storefront/nextjs/wholesale) — A gated channel driving the Next.js storefront's B2B surface
+- [Selling to Businesses](/developer/storefront/nextjs/b2b) — How the Next.js storefront shows hidden prices and company accounts

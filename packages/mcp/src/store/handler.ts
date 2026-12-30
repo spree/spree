@@ -40,8 +40,8 @@ export interface StoreMcpHandlerOptions<Context = undefined> {
     request: Request,
   ) => string | null | undefined | Promise<string | null | undefined>
   /**
-   * The channel the storefront uses for a guest on its default surface, when
-   * it names one. Never a gated surface's, such as wholesale.
+   * The channel the storefront names for a guest, if it names one. Never a
+   * channel that hides its products or prices from guests.
    */
   channel?: string
   /**
