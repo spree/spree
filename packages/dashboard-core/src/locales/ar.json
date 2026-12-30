@@ -573,11 +573,11 @@
       },
       "order_totals": {
         "adjustments": "التعديلات",
-        "promotions": "الترقيات",
+        "promotions": "العروض الترويجية",
         "tax_included": "الضريبة (متضمنة)",
         "tax_additional": "الضريبة (الإضافية)",
         "payment_total": "إجمالي الدفع",
-        "outstanding_balance": "رصيد متميز",
+        "outstanding_balance": "الرصيد المستحق",
         "commission_fee": "رسوم المنصة",
         "commission_tax": "ضريبة رسوم المنصة",
         "commission_total": "إجمالي رسوم المنصة"

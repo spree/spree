@@ -29,7 +29,9 @@ export function OrderPostSale({ order }: { order: Order }) {
 
   const dialog = (kind: PostSaleKind) => ({
     creating: creating === kind,
-    onCreatingChange: (open: boolean) => setCreating(open ? kind : null),
+    // A dialog that closes late, once its record is saved, must not close another.
+    onCreatingChange: (open: boolean) =>
+      setCreating((current) => (open ? kind : current === kind ? null : current)),
   })
 
   return (
