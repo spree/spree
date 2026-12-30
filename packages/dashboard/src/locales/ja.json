@@ -742,7 +742,7 @@
           "failed_to_load": "カスタムフィールドを読み込めませんでした。ページを再読み込みしてお試しください。"
         },
         "manage_in_settings": "設定で管理",
-        "new_definition_description": "{{resource}}に型付きの構造化情報を保存するカスタムフィールドを定義します。",
+        "new_definition_description": "{{resource}}に独自のフィールドを追加します。",
         "new_definition_title": "新しいカスタムフィールド",
         "required_hint": "この商品タイプで推奨",
         "section_title": "カスタムフィールド",
@@ -771,23 +771,23 @@
         "title": "カスタムフィールドを削除しますか？"
       },
       "edit_description": "ラベル・キー・ストアでの表示を更新します。値が入った後は、持ち主を変更できません。",
-      "empty": "カスタムフィールドの定義はまだありません",
+      "empty": "カスタムフィールドはまだありません",
       "errors": {
-        "failed_to_create": "カスタムフィールドの定義を作成できませんでした",
-        "failed_to_delete": "カスタムフィールドの定義を削除できませんでした",
-        "failed_to_update": "カスタムフィールドの定義を更新できませんでした"
+        "failed_to_create": "カスタムフィールドを作成できませんでした",
+        "failed_to_delete": "カスタムフィールドを削除できませんでした",
+        "failed_to_update": "カスタムフィールドを更新できませんでした"
       },
       "messages": {
-        "created": "カスタムフィールドの定義を作成しました",
-        "deleted": "カスタムフィールドの定義を削除しました",
-        "updated": "カスタムフィールドの定義を更新しました"
+        "created": "カスタムフィールドを作成しました",
+        "deleted": "カスタムフィールドを削除しました",
+        "updated": "カスタムフィールドを更新しました"
       },
-      "search_placeholder": "ラベル・名前空間・キーで検索…",
+      "search_placeholder": "カスタムフィールドを検索…",
       "storefront_visible": {
         "admin_only": "管理画面のみ",
         "visible": "表示"
       },
-      "table_title": "カスタムフィールドの定義"
+      "table_title": "カスタムフィールド"
     },
     "customer_groups": {
       "autocomplete": {
@@ -1572,13 +1572,13 @@
       },
       "channel": {
         "active": {
-          "help": "無効の販売チャネルは注文を受け付けず、X-Spree-Channel ヘッダーでも一致しません。",
+          "help": "無効の販売チャネルは注文を受け付けません。",
           "label": "有効"
         },
         "code": {
-          "help": "API クライアントが X-Spree-Channel ヘッダーで使い、注文の出どころの記録にも使う固定の識別子です。空欄なら名前から自動で作ります。小文字の英字・数字・ハイフン・アンダースコアが使えます。",
+          "help": "注文と連携でこのチャネルを見分けるためのコードです。空欄なら名前から作ります。小文字の英字・数字・ハイフン・アンダースコアが使えます。",
           "label": "コード",
-          "placeholder": "名前から自動で作成"
+          "placeholder": "名前から作成"
         },
         "create_publishable_api_key": {
           "help": "このチャネルに紐づくキーです。このチャネルだけで販売するストアフロントやアプリ向けです。API キーで確認できます。",
@@ -1738,7 +1738,7 @@
         "field_type": {
           "label": "型",
           "options": {
-            "boolean": "真偽値",
+            "boolean": "はい・いいえ",
             "json": "JSON",
             "long_text": "長いテキスト",
             "number": "数値",
@@ -1795,14 +1795,14 @@
             "supplier": "仕入れ先"
           },
           "read_only_help": "このフィールドに値が入った後は、持ち主を変更できません。",
-          "api_only_group": "API からのみ"
+          "api_only_group": "連携からのみ入力"
         },
         "searchable": {
-          "help": "ストアの商品テキスト検索に値を含めます。Meilisearch で有効にした後は、既存の商品を更新するために rake spree:search:reindex を実行してください。",
+          "help": "ストアの商品検索に値を含めます。オンにした後、既存の商品には検索の更新が必要です。開発者に依頼してください。",
           "label": "検索対象"
         },
         "sortable": {
-          "help": "ストアの商品一覧をこのフィールドで並べ替えられるようにします。Meilisearch で有効にした後は、既存の商品を更新するために rake spree:search:reindex を実行してください。",
+          "help": "ストアの商品一覧をこのフィールドで並べ替えられるようにします。オンにした後、既存の商品には検索の更新が必要です。開発者に依頼してください。",
           "label": "並べ替え可能"
         },
         "storefront_visible": {
@@ -1853,7 +1853,9 @@
             "label": "複数選択を許可",
             "help": "値はリストになります。複数選択の項目は並べ替えに使えません。"
           }
-        }
+        },
+        "developer_section": "開発者向けの情報",
+        "developer_section_help": "連携やストアがこのフィールドを参照するときの名前です。キーはラベルから作られます。"
       },
       "customer": {
         "accepts_email_marketing": {
@@ -2092,7 +2094,7 @@
           "placeholder": "例: シャツのサイズ"
         },
         "name": {
-          "help": "小文字の識別子です。ストア内で重複できません。",
+          "help": "小文字の短い名前です。ほかのオプションと同じにはできません。",
           "label": "社内用の名前",
           "placeholder": "例: shirt-size"
         }
@@ -2903,7 +2905,7 @@
       },
       "tax_identifier": {
         "kind": {
-          "help": "どの登録かを示します。登録されている検証ロジックと一致する必要があるので、つづりに注意してください。",
+          "help": "どの登録かを示します。番号はこの種類に沿って確認されるので、つづりに注意してください。",
           "label": "種類",
           "required": "登録の種類を選ぶか入力"
         },
@@ -3156,8 +3158,8 @@
       },
       "edit_description": "認証情報か有効・無効を更新します。秘密の値は隠しています。保存済みの値を残すなら変更しないでください。",
       "empty": {
-        "description": "連携はプロバイダーの拡張機能に含まれています。プロバイダーの gem を入れると、その連携がここに表示されます。",
-        "title": "連携が入っていません"
+        "description": "開発者が追加できます。",
+        "title": "連携はまだありません"
       },
       "groups": {
         "other": "その他",
@@ -4008,10 +4010,10 @@
         "saved_not_reloaded": "保存しましたが、注文を再読み込みできませんでした。最新の合計を表示するにはページを更新してください。",
         "subtitle": "注文 {{number}}",
         "title": "注文を編集",
-        "totals_hint": "保存すると、サーバーが合計を再計算します。",
-        "totals_preview_confirm_hint": "保存すると、サーバーが確定します。",
+        "totals_hint": "保存すると合計が再計算されます。",
+        "totals_preview_confirm_hint": "保存すると確定します。",
         "totals_preview_failed": "この変更は適用できません: {{message}}",
-        "totals_preview_hint": "保存すると、サーバーが送料・税・プロモーションを再計算します。",
+        "totals_preview_hint": "保存すると送料・税・プロモーションが再計算されます。",
         "totals_preview_loading": "合計を更新しています…",
         "totals_preview_server_hint": "配送料、税金、プロモーションを含めてストアが計算します。保存をクリックするまで何も保存されません。",
         "totals_title": "合計",
@@ -4741,11 +4743,11 @@
           },
           "remove_selected": "選んだものを外す",
           "rule_click_to_configure": "クリックして設定",
-          "rule_default_description": "ルールのパラメーターを調整します。",
+          "rule_default_description": "このルールを設定します。",
           "rule_name_overflow": "{{names}} ほか {{count}} 件",
-          "rule_no_options": "このルールには設定項目がありません — 追加するだけで条件が適用されます。",
+          "rule_no_options": "設定する項目はありません。追加するとすぐに適用されます。",
           "rule_types_all_used": "使えるルールの種類はすべてこのリストに追加済みです。",
-          "rule_types_empty": "登録されたルールの種類はありません。",
+          "rule_types_empty": "利用できるルールはありません。",
           "rules_empty": "ルールはありません — このリストはすべての買い手に適用されます。",
           "rules_help": "このリストを適用する条件です。「all」はすべてのルールを満たすとき、「any」は最初に合ったときに適用します。",
           "rules_section": "ルール",
@@ -5252,7 +5254,7 @@
           "providers_title": "決済プロバイダー",
           "providers_empty": {
             "title": "利用できる決済プロバイダーがありません",
-            "description": "カードやウォレットを受け付けるには、決済プロバイダーの拡張機能をインストールしてください。"
+            "description": "カードやウォレットを受け付けるには、開発者に決済プロバイダーの追加を依頼してください。"
           },
           "manual_title": "手動の決済方法",
           "add_another_account": "{{provider}}のアカウントをもう1つ追加",

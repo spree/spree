@@ -742,7 +742,7 @@
           "failed_to_load": "Impossible de charger les champs personnalisés. Rechargez la page pour réessayer."
         },
         "manage_in_settings": "Gérer dans les paramètres",
-        "new_definition_description": "Définissez un champ personnalisé pour stocker des informations typées et structurées sur vos {{resource}}.",
+        "new_definition_description": "Ajoutez votre propre champ à vos {{resource}}.",
         "new_definition_title": "Nouveau champ personnalisé",
         "required_hint": "Recommandé par ce type de produit",
         "section_title": "Champs personnalisés",
@@ -771,7 +771,7 @@
         "title": "Supprimer le champ personnalisé ?"
       },
       "edit_description": "Modifiez le libellé, la clé ou la visibilité dans la vitrine. Le propriétaire ne peut plus être modifié une fois que des valeurs existent.",
-      "empty": "Aucune définition de champ personnalisé pour le moment",
+      "empty": "Aucun champ personnalisé pour le moment",
       "errors": {
         "failed_to_create": "Impossible de créer le champ personnalisé",
         "failed_to_delete": "Impossible de supprimer le champ personnalisé",
@@ -782,12 +782,12 @@
         "deleted": "Champ personnalisé supprimé",
         "updated": "Champ personnalisé mis à jour"
       },
-      "search_placeholder": "Rechercher par libellé, espace de noms ou clé…",
+      "search_placeholder": "Rechercher des champs personnalisés…",
       "storefront_visible": {
         "admin_only": "Admin uniquement",
         "visible": "Visible"
       },
-      "table_title": "Définitions de champs personnalisés"
+      "table_title": "Champs personnalisés"
     },
     "customer_groups": {
       "autocomplete": {
@@ -1028,7 +1028,7 @@
       },
       "collection_locations": {
         "all": "Tous les emplacements proposant le retrait",
-        "none_enabled": "Aucun emplacement n’accepte le retrait — activez-en un sur le profil de livraison.",
+        "none_enabled": "Aucun emplacement n’accepte le retrait — activez-en un sur le profil d’expédition.",
         "specific": "Emplacements spécifiques",
         "title": "Emplacements de retrait"
       },
@@ -1087,7 +1087,7 @@
     },
     "delivery_profiles": {
       "add_cta": "Ajouter un profil",
-      "add_dialog_title": "Nouveau profil de livraison",
+      "add_dialog_title": "Nouveau profil d’expédition",
       "all_locations": "Tous les emplacements",
       "capabilities": {
         "digital": "Numérique",
@@ -1129,7 +1129,7 @@
         "pickup_title": "Retrait",
         "zones_title": "Zones et méthodes de livraison"
       },
-      "empty": "Aucun profil de livraison pour le moment.",
+      "empty": "Aucun profil d’expédition pour le moment.",
       "is_default_hint": "Les produits sans profil propre sont expédiés avec celui-ci.",
       "kind_immutable_hint": "Le type est fixé à la création du profil.",
       "kinds": {
@@ -1143,7 +1143,7 @@
         "deleted": "Profil d’expédition supprimé",
         "updated": "Profil d’expédition mis à jour"
       },
-      "search_placeholder": "Rechercher des profils de livraison…",
+      "search_placeholder": "Rechercher des profils d’expédition…",
       "selected_locations": "Emplacements sélectionnés"
     },
     "delivery_zones": {
@@ -1572,13 +1572,13 @@
       },
       "channel": {
         "active": {
-          "help": "Les canaux de vente inactifs cessent d'accepter les commandes et ne correspondent pas à l'en-tête X-Spree-Channel.",
+          "help": "Les canaux de vente inactifs n'acceptent plus de commandes.",
           "label": "Actif"
         },
         "code": {
-          "help": "Identifiant stable utilisé par les clients de l'API via l'en-tête X-Spree-Channel et pour l'attribution des commandes. Laissez vide pour le dériver automatiquement du nom. Lettres minuscules, chiffres, traits d'union, tirets bas.",
+          "help": "Identifie ce canal sur les commandes et dans les intégrations. Laissez vide pour le créer à partir du nom. Utilisez des lettres minuscules, des chiffres, des traits d'union et des tirets bas.",
           "label": "Code",
-          "placeholder": "Dérivé automatiquement du nom"
+          "placeholder": "Créé à partir du nom"
         },
         "create_publishable_api_key": {
           "help": "Une clé liée à ce canal, pour une boutique ou une app qui ne vend qu’ici. Elle se trouve dans Clés API.",
@@ -1738,7 +1738,7 @@
         "field_type": {
           "label": "Type",
           "options": {
-            "boolean": "Booléen",
+            "boolean": "Oui ou non",
             "json": "JSON",
             "long_text": "Texte long",
             "number": "Nombre",
@@ -1795,14 +1795,14 @@
             "supplier": "Fournisseurs"
           },
           "read_only_help": "Le propriétaire ne peut pas être modifié une fois que des valeurs existent pour ce champ.",
-          "api_only_group": "Uniquement via l'API"
+          "api_only_group": "Remplis uniquement par des intégrations"
         },
         "searchable": {
-          "help": "Inclure les valeurs dans la recherche de produits de la boutique. Après activation avec Meilisearch, exécutez rake spree:search:reindex pour mettre à jour les produits existants.",
+          "help": "Inclure les valeurs dans la recherche de produits de la boutique. Après l'activation, la recherche doit être mise à jour pour les produits existants. Demandez à votre développeur de s'en charger.",
           "label": "Recherchable"
         },
         "sortable": {
-          "help": "Autoriser le tri des listes de produits de la boutique par ce champ. Après activation avec Meilisearch, exécutez rake spree:search:reindex pour mettre à jour les produits existants.",
+          "help": "Permettre aux clients de trier les listes de produits de la boutique par ce champ. Après l'activation, la recherche doit être mise à jour pour les produits existants. Demandez à votre développeur de s'en charger.",
           "label": "Triable"
         },
         "storefront_visible": {
@@ -1853,7 +1853,9 @@
             "label": "Autoriser plusieurs choix",
             "help": "La valeur devient une liste. Un champ à plusieurs choix ne peut pas être triable."
           }
-        }
+        },
+        "developer_section": "Informations pour développeurs",
+        "developer_section_help": "C'est ainsi que les intégrations et votre boutique désignent ce champ. La clé est créée à partir du libellé."
       },
       "customer": {
         "accepts_email_marketing": {
@@ -2092,7 +2094,7 @@
           "placeholder": "ex. Taille de chemise"
         },
         "name": {
-          "help": "Identifiant en minuscules. Doit être unique dans la boutique.",
+          "help": "Un nom court en minuscules. Deux options ne peuvent pas avoir le même.",
           "label": "Nom interne",
           "placeholder": "ex. taille-chemise"
         }
@@ -2903,7 +2905,7 @@
       },
       "tax_identifier": {
         "kind": {
-          "help": "De quel numéro il s'agit. Il doit correspondre à la vérification configurée, l'orthographe compte donc.",
+          "help": "De quel numéro il s'agit. La vérification en dépend, l'orthographe compte donc.",
           "label": "Type",
           "required": "Choisissez ou saisissez un type d'enregistrement"
         },
@@ -3157,8 +3159,8 @@
       },
       "edit_description": "Modifiez les identifiants ou l'activation. Les valeurs secrètes sont masquées ; laissez-les inchangées pour conserver le secret stocké.",
       "empty": {
-        "description": "Les intégrations sont fournies par les extensions. Installez une gem fournisseur et ses intégrations apparaîtront ici.",
-        "title": "Aucune intégration installée"
+        "description": "Votre développeur peut en ajouter.",
+        "title": "Aucune intégration pour le moment"
       },
       "groups": {
         "other": "Autres",
@@ -4011,10 +4013,10 @@
         "saved_not_reloaded": "Enregistré, mais la commande n'a pas pu être rechargée. Actualisez la page pour voir les derniers totaux.",
         "subtitle": "Commande {{number}}",
         "title": "Modifier la commande",
-        "totals_hint": "Les totaux sont recalculés par le serveur après l'enregistrement.",
-        "totals_preview_confirm_hint": "Confirmé par le serveur lors de l'enregistrement.",
+        "totals_hint": "Les totaux sont recalculés après l'enregistrement.",
+        "totals_preview_confirm_hint": "Confirmé lors de l'enregistrement.",
         "totals_preview_failed": "Ces modifications ne peuvent pas être appliquées : {{message}}",
-        "totals_preview_hint": "Les frais de port, les taxes et les promotions sont recalculés par le serveur après l'enregistrement.",
+        "totals_preview_hint": "Les frais de port, les taxes et les promotions sont recalculés après l'enregistrement.",
         "totals_preview_loading": "Mise à jour des totaux…",
         "totals_preview_server_hint": "Calculé par la boutique, livraison, taxes et promotions comprises. Rien n'est enregistré avant que vous cliquiez sur Enregistrer.",
         "totals_title": "Totaux",
@@ -4745,11 +4747,11 @@
           },
           "remove_selected": "Retirer la sélection",
           "rule_click_to_configure": "Cliquez pour configurer",
-          "rule_default_description": "Ajustez les paramètres de la règle.",
+          "rule_default_description": "Configurez cette règle.",
           "rule_name_overflow": "{{names}} +{{count}} de plus",
-          "rule_no_options": "Cette règle n'a aucune option configurable — sa seule présence applique la contrainte.",
+          "rule_no_options": "Rien à configurer. La règle s'applique dès que vous l'ajoutez.",
           "rule_types_all_used": "Tous les types de règles disponibles sont déjà sur cette liste.",
-          "rule_types_empty": "Aucun type de règle enregistré.",
+          "rule_types_empty": "Aucune règle disponible.",
           "rules_empty": "Aucune règle — cette liste s'applique à tous les acheteurs.",
           "rules_help": "Conditions qui déterminent quand cette liste s'applique. Utilisez « toutes » pour exiger chaque règle, « n'importe laquelle » pour prendre la première correspondance.",
           "rules_section": "Règles",
@@ -5256,7 +5258,7 @@
           "providers_title": "Prestataires de paiement",
           "providers_empty": {
             "title": "Aucun prestataire de paiement disponible",
-            "description": "Installez une extension de prestataire de paiement pour accepter les cartes et portefeuilles."
+            "description": "Pour accepter les cartes et portefeuilles, demandez à votre développeur d'ajouter un prestataire de paiement."
           },
           "manual_title": "Méthodes de paiement manuelles",
           "add_another_account": "Ajouter un autre compte {{provider}}",
@@ -6639,7 +6641,7 @@
         "channels": "Canaux de vente",
         "commission_rates": "Taux de commission",
         "custom_field_definitions": "Champs personnalisés",
-        "delivery_profiles": "Profils de livraison",
+        "delivery_profiles": "Profils d’expédition",
         "emails": "E-mails",
         "imports": "Imports",
         "integrations": "Intégrations",

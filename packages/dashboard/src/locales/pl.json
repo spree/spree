@@ -752,7 +752,7 @@
           "failed_to_load": "Nie udało się wczytać pól niestandardowych. Odśwież stronę, aby spróbować ponownie."
         },
         "manage_in_settings": "Zarządzaj w ustawieniach",
-        "new_definition_description": "Zdefiniuj pole niestandardowe, aby przechowywać typowane, ustrukturyzowane informacje dla: {{resource}}.",
+        "new_definition_description": "Dodaj własne pole dla: {{resource}}.",
         "new_definition_title": "Nowe pole niestandardowe",
         "required_hint": "Zalecane przez ten typ produktu",
         "section_title": "Pola niestandardowe",
@@ -781,23 +781,23 @@
         "title": "Usunąć pole niestandardowe?"
       },
       "edit_description": "Zaktualizuj etykietę, klucz lub widoczność w sklepie. Właściciela nie można zmienić po zapisaniu wartości.",
-      "empty": "Brak definicji pól niestandardowych",
+      "empty": "Brak pól niestandardowych",
       "errors": {
-        "failed_to_create": "Nie udało się utworzyć definicji pola niestandardowego",
-        "failed_to_delete": "Nie udało się usunąć definicji pola niestandardowego",
-        "failed_to_update": "Nie udało się zaktualizować definicji pola niestandardowego"
+        "failed_to_create": "Nie udało się utworzyć pola niestandardowego",
+        "failed_to_delete": "Nie udało się usunąć pola niestandardowego",
+        "failed_to_update": "Nie udało się zaktualizować pola niestandardowego"
       },
       "messages": {
-        "created": "Definicja pola niestandardowego utworzona",
-        "deleted": "Definicja pola niestandardowego usunięta",
-        "updated": "Definicja pola niestandardowego zaktualizowana"
+        "created": "Utworzono pole niestandardowe",
+        "deleted": "Usunięto pole niestandardowe",
+        "updated": "Zaktualizowano pole niestandardowe"
       },
-      "search_placeholder": "Szukaj według etykiety, przestrzeni nazw lub klucza…",
+      "search_placeholder": "Szukaj pól niestandardowych…",
       "storefront_visible": {
         "admin_only": "Tylko administrator",
         "visible": "Widoczne"
       },
-      "table_title": "Definicje pól niestandardowych"
+      "table_title": "Pola niestandardowe"
     },
     "customer_groups": {
       "autocomplete": {
@@ -1040,7 +1040,7 @@
       },
       "collection_locations": {
         "all": "Wszystkie lokalizacje z odbiorem",
-        "none_enabled": "Żadna lokalizacja nie obsługuje odbioru — włącz jedną w profilu dostawy.",
+        "none_enabled": "Żadna lokalizacja nie obsługuje odbioru — włącz jedną w profilu wysyłki.",
         "specific": "Wybrane lokalizacje",
         "title": "Lokalizacje odbioru"
       },
@@ -1099,7 +1099,7 @@
     },
     "delivery_profiles": {
       "add_cta": "Dodaj profil",
-      "add_dialog_title": "Nowy profil dostawy",
+      "add_dialog_title": "Nowy profil wysyłki",
       "all_locations": "Wszystkie lokalizacje",
       "capabilities": {
         "digital": "Cyfrowa",
@@ -1141,7 +1141,7 @@
         "pickup_title": "Odbiór osobisty",
         "zones_title": "Strefy i metody dostawy"
       },
-      "empty": "Brak profili dostawy.",
+      "empty": "Brak profili wysyłki.",
       "is_default_hint": "Produkty bez własnego profilu są wysyłane według tego profilu.",
       "kind_immutable_hint": "Rodzaj jest ustalany przy tworzeniu profilu.",
       "kinds": {
@@ -1155,7 +1155,7 @@
         "deleted": "Usunięto profil wysyłki",
         "updated": "Zaktualizowano profil wysyłki"
       },
-      "search_placeholder": "Szukaj profili dostawy…",
+      "search_placeholder": "Szukaj profili wysyłki…",
       "selected_locations": "Wybrane lokalizacje"
     },
     "delivery_zones": {
@@ -1590,13 +1590,13 @@
       },
       "channel": {
         "active": {
-          "help": "Nieaktywne kanały sprzedaży przestają przyjmować zamówienia i nie są dopasowywane przez nagłówek X-Spree-Channel.",
+          "help": "Nieaktywne kanały sprzedaży przestają przyjmować zamówienia.",
           "label": "Aktywny"
         },
         "code": {
-          "help": "Stabilny identyfikator używany przez klientów API za pośrednictwem nagłówka X-Spree-Channel oraz do przypisywania zamówień. Pozostaw puste, aby wyprowadzić automatycznie z nazwy. Małe litery, cyfry, myślniki, podkreślenia.",
+          "help": "Oznacza ten kanał w zamówieniach i integracjach. Pozostaw puste, aby utworzyć go z nazwy. Używaj małych liter, cyfr, myślników i podkreśleń.",
           "label": "Kod",
-          "placeholder": "Wyprowadzany automatycznie z nazwy"
+          "placeholder": "Tworzony z nazwy"
         },
         "create_publishable_api_key": {
           "help": "Klucz powiązany z tym kanałem, dla sklepu lub aplikacji, która sprzedaje tylko tutaj. Znajdziesz go w kluczach API.",
@@ -1756,7 +1756,7 @@
         "field_type": {
           "label": "Typ",
           "options": {
-            "boolean": "Wartość logiczna",
+            "boolean": "Tak lub nie",
             "json": "JSON",
             "long_text": "Długi tekst",
             "number": "Liczba",
@@ -1813,14 +1813,14 @@
             "supplier": "Dostawcy"
           },
           "read_only_help": "Właściciela nie można zmienić, gdy istnieją już wartości dla tego pola.",
-          "api_only_group": "Tylko przez API"
+          "api_only_group": "Wypełniane tylko przez integracje"
         },
         "searchable": {
-          "help": "Uwzględnij wartości w wyszukiwaniu produktów storefront. Po włączeniu z Meilisearch uruchom rake spree:search:reindex, aby zaktualizować istniejące produkty.",
+          "help": "Uwzględnij wartości w wyszukiwaniu produktów w sklepie. Po włączeniu trzeba zaktualizować wyszukiwanie dla istniejących produktów. Poproś o to dewelopera.",
           "label": "Przeszukiwalne"
         },
         "sortable": {
-          "help": "Pozwól sortować listy produktów storefront według tego pola. Po włączeniu z Meilisearch uruchom rake spree:search:reindex, aby zaktualizować istniejące produkty.",
+          "help": "Pozwól klientom sortować listy produktów w sklepie według tego pola. Po włączeniu trzeba zaktualizować wyszukiwanie dla istniejących produktów. Poproś o to dewelopera.",
           "label": "Sortowalne"
         },
         "storefront_visible": {
@@ -1871,7 +1871,9 @@
             "label": "Pozwól wybrać kilka opcji",
             "help": "Wartość staje się listą. Pole z kilkoma opcjami nie może być sortowalne."
           }
-        }
+        },
+        "developer_section": "Dane dla deweloperów",
+        "developer_section_help": "Tak integracje i Twój sklep odwołują się do tego pola. Klucz powstaje z etykiety."
       },
       "customer": {
         "accepts_email_marketing": {
@@ -2110,7 +2112,7 @@
           "placeholder": "np. Rozmiar koszuli"
         },
         "name": {
-          "help": "Identyfikator zapisany małymi literami. Musi być unikalny w obrębie sklepu.",
+          "help": "Krótka nazwa zapisana małymi literami. Nie może się powtarzać.",
           "label": "Nazwa wewnętrzna",
           "placeholder": "np. rozmiar-koszuli"
         }
@@ -2921,7 +2923,7 @@
       },
       "tax_identifier": {
         "kind": {
-          "help": "Jaki to numer. Musi odpowiadać skonfigurowanej weryfikacji, więc pisownia ma znaczenie.",
+          "help": "Jaki to numer. Od tego zależy jego weryfikacja, więc pisownia ma znaczenie.",
           "label": "Rodzaj",
           "required": "Wybierz lub wpisz rodzaj rejestracji"
         },
@@ -3175,8 +3177,8 @@
       },
       "edit_description": "Zmień dane dostępowe lub aktywację. Wartości tajne są maskowane; pozostaw je bez zmian, aby zachować zapisany sekret.",
       "empty": {
-        "description": "Integracje pochodzą z rozszerzeń dostawców. Zainstaluj gem dostawcy, a jego integracje pojawią się tutaj.",
-        "title": "Brak zainstalowanych integracji"
+        "description": "Może je dodać Twój deweloper.",
+        "title": "Brak integracji"
       },
       "groups": {
         "other": "Inne",
@@ -4044,10 +4046,10 @@
         "saved_not_reloaded": "Zapisano, ale nie udało się ponownie wczytać zamówienia. Odśwież stronę, aby zobaczyć aktualne sumy.",
         "subtitle": "Zamówienie {{number}}",
         "title": "Edytuj zamówienie",
-        "totals_hint": "Sumy są przeliczane przez serwer po zapisaniu zmian.",
-        "totals_preview_confirm_hint": "Potwierdzane przez serwer po zapisaniu.",
+        "totals_hint": "Sumy są przeliczane po zapisaniu zmian.",
+        "totals_preview_confirm_hint": "Potwierdzane po zapisaniu.",
         "totals_preview_failed": "Tych zmian nie można zastosować: {{message}}",
-        "totals_preview_hint": "Wysyłka, podatki i promocje zostaną przeliczone przez serwer po zapisaniu.",
+        "totals_preview_hint": "Wysyłka, podatki i promocje zostaną przeliczone po zapisaniu.",
         "totals_preview_loading": "Aktualizowanie sum…",
         "totals_preview_server_hint": "Wyliczone przez sklep, z wysyłką, podatkami i promocjami. Nic nie zostanie zapisane, dopóki nie klikniesz Zapisz.",
         "totals_title": "Sumy",
@@ -4795,11 +4797,11 @@
           },
           "remove_selected": "Usuń zaznaczone",
           "rule_click_to_configure": "Kliknij, aby skonfigurować",
-          "rule_default_description": "Dostosuj parametry reguły.",
+          "rule_default_description": "Skonfiguruj tę regułę.",
           "rule_name_overflow": "{{names}} +{{count}} więcej",
-          "rule_no_options": "Ta reguła nie ma konfigurowalnych opcji — jej obecność sama w sobie nakłada ograniczenie.",
+          "rule_no_options": "Nie trzeba nic ustawiać. Reguła działa od razu po dodaniu.",
           "rule_types_all_used": "Każdy dostępny typ reguły jest już na tym cenniku.",
-          "rule_types_empty": "Brak zarejestrowanych typów reguł.",
+          "rule_types_empty": "Brak dostępnych reguł.",
           "rules_empty": "Brak reguł — ten cennik dotyczy każdego kupującego.",
           "rules_help": "Warunki decydujące o tym, kiedy ten cennik ma zastosowanie. Użyj „wszystkie”, aby wymagać każdej reguły, lub „dowolna”, aby zastosować pierwsze dopasowanie.",
           "rules_section": "Reguły",
@@ -5312,7 +5314,7 @@
           "providers_title": "Dostawcy płatności",
           "providers_empty": {
             "title": "Brak dostępnych dostawców płatności",
-            "description": "Zainstaluj rozszerzenie dostawcy płatności, aby przyjmować karty i portfele."
+            "description": "Aby przyjmować karty i portfele, poproś dewelopera o dodanie dostawcy płatności."
           },
           "manual_title": "Ręczne metody płatności",
           "add_another_account": "Dodaj kolejne konto {{provider}}",
@@ -6713,7 +6715,7 @@
         "channels": "Kanały sprzedaży",
         "commission_rates": "Stawki prowizji",
         "custom_field_definitions": "Pola niestandardowe",
-        "delivery_profiles": "Profile dostawy",
+        "delivery_profiles": "Profile wysyłki",
         "emails": "Wiadomości e-mail",
         "imports": "Importy",
         "integrations": "Integracje",

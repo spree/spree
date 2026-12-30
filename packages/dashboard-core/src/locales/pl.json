@@ -445,7 +445,7 @@
       "secret_input": {
         "new_value_placeholder": "Nowa wartość",
         "replace": "Zastąp",
-        "stored_help": "Przechowywane na serwerze. Kliknij Zastąp, aby zmienić."
+        "stored_help": "Zapisane i ukryte. Wybierz Zastąp, aby wpisać nową wartość."
       },
       "state_combobox": {
         "empty": "Nie znaleziono województw",
@@ -583,14 +583,14 @@
     },
     "custom_field_definitions": {
       "errors": {
-        "failed_to_create": "Nie udało się utworzyć definicji pola niestandardowego",
-        "failed_to_delete": "Nie udało się usunąć definicji pola niestandardowego",
-        "failed_to_update": "Nie udało się zaktualizować definicji pola niestandardowego"
+        "failed_to_create": "Nie udało się utworzyć pola niestandardowego",
+        "failed_to_delete": "Nie udało się usunąć pola niestandardowego",
+        "failed_to_update": "Nie udało się zaktualizować pola niestandardowego"
       },
       "messages": {
-        "created": "Definicja pola niestandardowego utworzona",
-        "deleted": "Definicja pola niestandardowego usunięta",
-        "updated": "Definicja pola niestandardowego zaktualizowana"
+        "created": "Utworzono pole niestandardowe",
+        "deleted": "Usunięto pole niestandardowe",
+        "updated": "Zaktualizowano pole niestandardowe"
       }
     },
     "errors": {
@@ -1521,11 +1521,11 @@
           },
           "remove_selected": "Usuń zaznaczone",
           "rule_click_to_configure": "Kliknij, aby skonfigurować",
-          "rule_default_description": "Dostosuj parametry reguły.",
+          "rule_default_description": "Skonfiguruj tę regułę.",
           "rule_name_overflow": "{{names}} +{{count}} więcej",
-          "rule_no_options": "Ta reguła nie ma konfigurowalnych opcji — jej obecność sama w sobie nakłada ograniczenie.",
+          "rule_no_options": "Nie trzeba nic ustawiać. Reguła działa od razu po dodaniu.",
           "rule_types_all_used": "Każdy dostępny typ reguły jest już na tym cenniku.",
-          "rule_types_empty": "Brak zarejestrowanych typów reguł.",
+          "rule_types_empty": "Brak dostępnych reguł.",
           "rules_empty": "Brak reguł — ten cennik dotyczy każdego kupującego.",
           "rules_help": "Warunki decydujące o tym, kiedy ten cennik ma zastosowanie. Użyj „wszystkie”, aby wymagać każdej reguły, lub „dowolna”, aby zastosować pierwsze dopasowanie.",
           "rules_section": "Reguły",

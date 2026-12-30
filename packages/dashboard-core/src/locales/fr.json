@@ -442,7 +442,7 @@
       "secret_input": {
         "new_value_placeholder": "Nouvelle valeur",
         "replace": "Remplacer",
-        "stored_help": "Stocké sur le serveur. Cliquez sur Remplacer pour le faire pivoter."
+        "stored_help": "Enregistré et masqué. Choisissez Remplacer pour en saisir un nouveau."
       },
       "state_combobox": {
         "empty": "Aucune région trouvée",
@@ -1504,11 +1504,11 @@
           },
           "remove_selected": "Retirer la sélection",
           "rule_click_to_configure": "Cliquez pour configurer",
-          "rule_default_description": "Ajustez les paramètres de la règle.",
+          "rule_default_description": "Configurez cette règle.",
           "rule_name_overflow": "{{names}} +{{count}} de plus",
-          "rule_no_options": "Cette règle n'a aucune option configurable — sa seule présence applique la contrainte.",
+          "rule_no_options": "Rien à configurer. La règle s'applique dès que vous l'ajoutez.",
           "rule_types_all_used": "Tous les types de règles disponibles sont déjà sur cette liste.",
-          "rule_types_empty": "Aucun type de règle enregistré.",
+          "rule_types_empty": "Aucune règle disponible.",
           "rules_empty": "Aucune règle — cette liste s'applique à tous les acheteurs.",
           "rules_help": "Conditions qui déterminent quand cette liste s'applique. Utilisez « toutes » pour exiger chaque règle, « n'importe laquelle » pour prendre la première correspondance.",
           "rules_section": "Règles",

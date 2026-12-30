@@ -36,7 +36,7 @@
     "fields": {
       "tax_identifier": {
         "kind": {
-          "help": "Đây là đăng ký nào. Nó phải khớp với trình xác thực đã đăng ký cho nó, vì vậy chính tả rất quan trọng.",
+          "help": "Đây là loại đăng ký nào. Số được kiểm tra theo loại này, vì vậy chính tả rất quan trọng.",
           "label": "Loại",
           "required": "Chọn hoặc nhập loại đăng ký"
         },

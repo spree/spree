@@ -22,7 +22,7 @@ function fieldSelect(scope: Locator | Page, label: string): Locator {
 
 async function createProfile(page: Page, name: string, kind?: RegExp) {
   await page.getByRole('button', { name: PROFILE_CTA }).click()
-  await expect(page.getByRole('heading', { name: /new delivery profile/i })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /new shipping profile/i })).toBeVisible()
   await page.locator('#name').fill(name)
   if (kind) {
     await fieldSelect(page.getByRole('dialog'), 'Kind').click()
@@ -62,7 +62,7 @@ test.describe('delivery profiles', () => {
 
     // ---- profile -----------------------------------------------------------
     await page.getByRole('button', { name: PROFILE_CTA }).click()
-    await expect(page.getByRole('heading', { name: /new delivery profile/i })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /new shipping profile/i })).toBeVisible()
 
     await page.locator('#name').fill(profileName)
     await page.getByRole('button', { name: /create profile/i }).click()
@@ -133,7 +133,7 @@ test.describe('delivery profiles', () => {
     const methodName = `E2E Flat ${stamp}`
 
     await page.getByRole('button', { name: PROFILE_CTA }).click()
-    await expect(page.getByRole('heading', { name: /new delivery profile/i })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /new shipping profile/i })).toBeVisible()
     await page.locator('#name').fill(profileName)
     await page.getByRole('button', { name: /create profile/i }).click()
     await expect(page.getByRole('heading', { name: profileName })).toBeVisible({ timeout: 15_000 })
@@ -369,7 +369,7 @@ test.describe('delivery profiles', () => {
     const profileName = `E2E Deeplink Profile ${Date.now()}`
 
     await page.getByRole('button', { name: PROFILE_CTA }).click()
-    await expect(page.getByRole('heading', { name: /new delivery profile/i })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /new shipping profile/i })).toBeVisible()
 
     await page.locator('#name').fill(profileName)
     await page.getByRole('button', { name: /create profile/i }).click()
@@ -411,7 +411,7 @@ test.describe('delivery profiles', () => {
     const profileName = `E2E Pickup Profile ${Date.now()}`
 
     await page.getByRole('button', { name: PROFILE_CTA }).click()
-    await expect(page.getByRole('heading', { name: /new delivery profile/i })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /new shipping profile/i })).toBeVisible()
 
     await page.locator('#name').fill(profileName)
     await page.getByRole('button', { name: /create profile/i }).click()
@@ -445,7 +445,7 @@ test.describe('delivery profiles', () => {
     const methodName = `E2E Zoneless Method ${Date.now()}`
 
     await page.getByRole('button', { name: PROFILE_CTA }).click()
-    await expect(page.getByRole('heading', { name: /new delivery profile/i })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /new shipping profile/i })).toBeVisible()
 
     await page.locator('#name').fill(profileName)
     await page.getByRole('button', { name: /create profile/i }).click()
@@ -485,7 +485,7 @@ test.describe('delivery profiles', () => {
     const groupName = 'EU warehouse'
 
     await page.getByRole('button', { name: PROFILE_CTA }).click()
-    await expect(page.getByRole('heading', { name: /new delivery profile/i })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /new shipping profile/i })).toBeVisible()
 
     await page.locator('#name').fill(profileName)
     await page.getByRole('button', { name: /create profile/i }).click()

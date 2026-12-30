@@ -36,7 +36,7 @@
     "fields": {
       "tax_identifier": {
         "kind": {
-          "help": "Om welke registratie het gaat. Dit moet overeenkomen met de validator die ervoor is geregistreerd, dus let op de spelling.",
+          "help": "Om welke registratie het gaat. Het nummer wordt op basis hiervan gecontroleerd, dus de spelling is belangrijk.",
           "label": "Soort",
           "required": "Kies of typ een registratietype"
         },

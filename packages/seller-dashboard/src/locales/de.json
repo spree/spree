@@ -36,7 +36,7 @@
     "fields": {
       "tax_identifier": {
         "kind": {
-          "help": "Um welche Registrierung es sich handelt. Sie muss zum dafür hinterlegten Prüfdienst passen, daher kommt es auf die Schreibweise an.",
+          "help": "Um welche Nummer es sich handelt. Danach richtet sich die Prüfung, die Schreibweise ist also wichtig.",
           "label": "Art",
           "required": "Wählen Sie eine Registrierungsart oder geben Sie eine ein"
         },

@@ -743,7 +743,7 @@
           "failed_to_load": "Aangepaste velden konden niet worden geladen. Laad de pagina opnieuw om het nog eens te proberen."
         },
         "manage_in_settings": "Beheren in instellingen",
-        "new_definition_description": "Definieer een aangepast veld om getypeerde, gestructureerde informatie op te slaan bij je {{resource}}.",
+        "new_definition_description": "Voeg een eigen veld toe aan je {{resource}}.",
         "new_definition_title": "Nieuw aangepast veld",
         "required_hint": "Aanbevolen door dit producttype",
         "section_title": "Aangepaste velden",
@@ -772,23 +772,23 @@
         "title": "Aangepast veld verwijderen?"
       },
       "edit_description": "Werk het label, de sleutel of de zichtbaarheid in de storefront bij. De eigenaar kan niet meer worden gewijzigd zodra er waarden bestaan.",
-      "empty": "Nog geen definities van aangepaste velden",
+      "empty": "Nog geen aangepaste velden",
       "errors": {
-        "failed_to_create": "Definitie van aangepast veld aanmaken mislukt",
-        "failed_to_delete": "Definitie van aangepast veld verwijderen mislukt",
-        "failed_to_update": "Definitie van aangepast veld bijwerken mislukt"
+        "failed_to_create": "Aangepast veld aanmaken mislukt",
+        "failed_to_delete": "Aangepast veld verwijderen mislukt",
+        "failed_to_update": "Aangepast veld bijwerken mislukt"
       },
       "messages": {
-        "created": "Definitie van aangepast veld aangemaakt",
-        "deleted": "Definitie van aangepast veld verwijderd",
-        "updated": "Definitie van aangepast veld bijgewerkt"
+        "created": "Aangepast veld aangemaakt",
+        "deleted": "Aangepast veld verwijderd",
+        "updated": "Aangepast veld bijgewerkt"
       },
-      "search_placeholder": "Zoeken op label, namespace of sleutel…",
+      "search_placeholder": "Aangepaste velden zoeken…",
       "storefront_visible": {
         "admin_only": "Alleen admin",
         "visible": "Zichtbaar"
       },
-      "table_title": "Definities van aangepaste velden"
+      "table_title": "Aangepaste velden"
     },
     "customer_groups": {
       "autocomplete": {
@@ -1572,13 +1572,13 @@
       },
       "channel": {
         "active": {
-          "help": "Inactieve verkoopkanalen accepteren geen bestellingen meer en worden niet herkend via de X-Spree-Channel-header.",
+          "help": "Inactieve verkoopkanalen accepteren geen bestellingen meer.",
           "label": "Actief"
         },
         "code": {
-          "help": "Stabiele identificatie die API-clients gebruiken via de X-Spree-Channel-header en voor de toewijzing van bestellingen. Laat leeg om automatisch af te leiden van de naam. Kleine letters, cijfers, koppeltekens, underscores.",
+          "help": "Herkent dit kanaal op bestellingen en in integraties. Laat leeg om er een van de naam te maken. Gebruik kleine letters, cijfers, koppeltekens en underscores.",
           "label": "Code",
-          "placeholder": "Automatisch afgeleid van de naam"
+          "placeholder": "Wordt van de naam gemaakt"
         },
         "create_publishable_api_key": {
           "help": "Een sleutel die aan dit kanaal is gekoppeld, voor een storefront of app die alleen hier verkoopt. Je vindt hem onder API-sleutels.",
@@ -1738,7 +1738,7 @@
         "field_type": {
           "label": "Type",
           "options": {
-            "boolean": "Booleaans",
+            "boolean": "Ja of nee",
             "json": "JSON",
             "long_text": "Lange tekst",
             "number": "Getal",
@@ -1795,14 +1795,14 @@
             "supplier": "Leveranciers"
           },
           "read_only_help": "De eigenaar kan niet worden gewijzigd zodra er waarden voor dit veld bestaan.",
-          "api_only_group": "Alleen via de API"
+          "api_only_group": "Alleen ingevuld door integraties"
         },
         "searchable": {
-          "help": "Neem waarden op in de tekstzoekfunctie voor producten in de storefront. Voer na inschakelen met Meilisearch rake spree:search:reindex uit zodat bestaande producten worden bijgewerkt.",
+          "help": "Neem waarden op in het zoeken naar producten in de storefront. Nadat je dit aanzet, moet het zoeken voor bestaande producten worden bijgewerkt. Vraag je ontwikkelaar dit te doen.",
           "label": "Doorzoekbaar"
         },
         "sortable": {
-          "help": "Sta toe dat productoverzichten in de storefront op dit veld sorteren. Voer na inschakelen met Meilisearch rake spree:search:reindex uit zodat bestaande producten worden bijgewerkt.",
+          "help": "Laat klanten productoverzichten in de storefront op dit veld sorteren. Nadat je dit aanzet, moet het zoeken voor bestaande producten worden bijgewerkt. Vraag je ontwikkelaar dit te doen.",
           "label": "Sorteerbaar"
         },
         "storefront_visible": {
@@ -1853,7 +1853,9 @@
             "label": "Meerdere keuzes toestaan",
             "help": "De waarde wordt een lijst. Een veld met meerdere keuzes kan niet sorteerbaar zijn."
           }
-        }
+        },
+        "developer_section": "Gegevens voor ontwikkelaars",
+        "developer_section_help": "Zo verwijzen integraties en je storefront naar dit veld. De sleutel wordt van het label gemaakt."
       },
       "customer": {
         "accepts_email_marketing": {
@@ -2092,7 +2094,7 @@
           "placeholder": "bijv. Shirtmaat"
         },
         "name": {
-          "help": "Identificatie in kleine letters. Moet uniek zijn binnen de winkel.",
+          "help": "Een korte naam in kleine letters. Elke optie heeft een eigen naam.",
           "label": "Interne naam",
           "placeholder": "bijv. shirt-size"
         }
@@ -2903,7 +2905,7 @@
       },
       "tax_identifier": {
         "kind": {
-          "help": "Om welke registratie het gaat. Dit moet overeenkomen met de validator die ervoor is geregistreerd, dus de spelling is belangrijk.",
+          "help": "Om welke registratie het gaat. Het nummer wordt op basis hiervan gecontroleerd, dus de spelling is belangrijk.",
           "label": "Soort",
           "required": "Kies of typ een registratietype"
         },
@@ -3156,8 +3158,8 @@
       },
       "edit_description": "Werk inloggegevens of activering bij. Geheime waarden zijn gemaskeerd; laat ze ongewijzigd om het opgeslagen geheim te behouden.",
       "empty": {
-        "description": "Integraties worden meegeleverd met aanbiederextensies. Installeer een aanbieder-gem en de bijbehorende integraties verschijnen hier.",
-        "title": "Geen integraties geïnstalleerd"
+        "description": "Je ontwikkelaar kan ze toevoegen.",
+        "title": "Nog geen integraties"
       },
       "groups": {
         "other": "Overig",
@@ -4009,10 +4011,10 @@
         "saved_not_reloaded": "Opgeslagen, maar de bestelling kon niet opnieuw worden geladen. Vernieuw de pagina om de meest recente totalen te zien.",
         "subtitle": "Bestelling {{number}}",
         "title": "Bestelling bewerken",
-        "totals_hint": "Totalen worden na het opslaan door de server opnieuw berekend.",
-        "totals_preview_confirm_hint": "Wordt door de server bevestigd wanneer je opslaat.",
+        "totals_hint": "Totalen worden na het opslaan opnieuw berekend.",
+        "totals_preview_confirm_hint": "Wordt bevestigd wanneer je opslaat.",
         "totals_preview_failed": "Deze wijzigingen kunnen niet worden toegepast: {{message}}",
-        "totals_preview_hint": "Verzending, belasting en promoties worden na het opslaan door de server opnieuw berekend.",
+        "totals_preview_hint": "Verzending, belasting en promoties worden na het opslaan opnieuw berekend.",
         "totals_preview_loading": "Totalen bijwerken…",
         "totals_preview_server_hint": "Berekend door de winkel, inclusief verzending, belasting en promoties. Er wordt niets opgeslagen totdat je op Opslaan klikt.",
         "totals_title": "Totalen",
@@ -4742,11 +4744,11 @@
           },
           "remove_selected": "Selectie verwijderen",
           "rule_click_to_configure": "Klik om te configureren",
-          "rule_default_description": "Stem de parameters van de regel af.",
+          "rule_default_description": "Stel deze regel in.",
           "rule_name_overflow": "{{names}} +{{count}} meer",
-          "rule_no_options": "Deze regel heeft geen configureerbare opties — de aanwezigheid ervan past de beperking al toe.",
+          "rule_no_options": "Er valt niets in te stellen. De regel geldt zodra je hem toevoegt.",
           "rule_types_all_used": "Elk beschikbaar regeltype staat al op deze lijst.",
-          "rule_types_empty": "Geen regeltypen geregistreerd.",
+          "rule_types_empty": "Geen regels beschikbaar.",
           "rules_empty": "Geen regels — deze lijst geldt voor elke klant.",
           "rules_help": "Voorwaarden die bepalen wanneer deze lijst geldt. Gebruik \"alle\" om elke regel te vereisen, of \"een willekeurige\" om de eerste overeenkomst te nemen.",
           "rules_section": "Regels",
@@ -5253,7 +5255,7 @@
           "providers_title": "Betaalproviders",
           "providers_empty": {
             "title": "Geen betaalproviders beschikbaar",
-            "description": "Installeer een extensie voor een betaalprovider om kaarten en wallets te accepteren."
+            "description": "Vraag je ontwikkelaar een betaalprovider toe te voegen om kaarten en wallets te accepteren."
           },
           "manual_title": "Handmatige betaalmethoden",
           "add_another_account": "Nog een {{provider}}-account toevoegen",

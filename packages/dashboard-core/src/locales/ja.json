@@ -442,7 +442,7 @@
       "secret_input": {
         "new_value_placeholder": "新しい値",
         "replace": "置き換え",
-        "stored_help": "サーバーに保存されています。変えるには「置き換え」をクリックしてください。"
+        "stored_help": "保存済みで、表示されません。新しい値を入れるには「置き換え」を選んでください。"
       },
       "state_combobox": {
         "empty": "州・都道府県が見つかりません",
@@ -578,14 +578,14 @@
     },
     "custom_field_definitions": {
       "errors": {
-        "failed_to_create": "カスタムフィールドの定義を作成できませんでした",
-        "failed_to_delete": "カスタムフィールドの定義を削除できませんでした",
-        "failed_to_update": "カスタムフィールドの定義を更新できませんでした"
+        "failed_to_create": "カスタムフィールドを作成できませんでした",
+        "failed_to_delete": "カスタムフィールドを削除できませんでした",
+        "failed_to_update": "カスタムフィールドを更新できませんでした"
       },
       "messages": {
-        "created": "カスタムフィールドの定義を作成しました",
-        "deleted": "カスタムフィールドの定義を削除しました",
-        "updated": "カスタムフィールドの定義を更新しました"
+        "created": "カスタムフィールドを作成しました",
+        "deleted": "カスタムフィールドを削除しました",
+        "updated": "カスタムフィールドを更新しました"
       }
     },
     "errors": {
@@ -1503,11 +1503,11 @@
           },
           "remove_selected": "選んだものを削除",
           "rule_click_to_configure": "クリックして設定",
-          "rule_default_description": "ルールのパラメーターを調整します。",
+          "rule_default_description": "このルールを設定します。",
           "rule_name_overflow": "{{names}} ほか {{count}} 件",
-          "rule_no_options": "このルールには設定できる項目がありません。ルールがあるだけで条件が適用されます。",
+          "rule_no_options": "設定する項目はありません。追加するとすぐに適用されます。",
           "rule_types_all_used": "使えるルールの種類は、すべてこのリストに入っています。",
-          "rule_types_empty": "ルールの種類が登録されていません。",
+          "rule_types_empty": "利用できるルールはありません。",
           "rules_empty": "ルールはありません。このリストはすべての買い物客に適用されます。",
           "rules_help": "このリストを適用する条件です。「すべて」ならすべてのルールを満たす必要があり、「いずれか」なら最初に一致したもので決まります。",
           "rules_section": "ルール",

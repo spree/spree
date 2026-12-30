@@ -36,7 +36,7 @@
     "fields": {
       "tax_identifier": {
         "kind": {
-          "help": "Which registration this is. It has to match the validator registered for it, so spelling matters.",
+          "help": "Which registration this is. The number is checked by its type, so the spelling matters.",
           "label": "Kind",
           "required": "Choose or type a registration type"
         },
@@ -79,8 +79,8 @@
           "upload_label_file": "Label file",
           "upload_label_title": "Upload label"
         },
-        "section_customer_note": "Special Instructions",
-        "section_internal_note": "Internal Note"
+        "section_customer_note": "Special instructions",
+        "section_internal_note": "Internal note"
       },
       "fulfill": {
         "include_item": "Ship {{name}}",
@@ -403,8 +403,8 @@
   },
   "orders": {
     "address_edit": {
-      "billing_title": "Edit Billing Address",
-      "shipping_title": "Edit Shipping Address"
+      "billing_title": "Edit billing address",
+      "shipping_title": "Edit shipping address"
     },
     "billing_address": "Billing address",
     "checkout_details": {

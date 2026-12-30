@@ -742,7 +742,7 @@
           "failed_to_load": "Custom fields could not be loaded. Reload the page to try again."
         },
         "manage_in_settings": "Manage in settings",
-        "new_definition_description": "Define a custom field to store typed, structured information on your {{resource}}.",
+        "new_definition_description": "Add a field of your own to your {{resource}}.",
         "new_definition_title": "New custom field",
         "required_hint": "Recommended by this product type",
         "section_title": "Custom fields",
@@ -771,23 +771,23 @@
         "title": "Delete custom field?"
       },
       "edit_description": "Update the label, key, or storefront visibility. The owner can't change once values exist.",
-      "empty": "No custom field definitions yet",
+      "empty": "No custom fields yet",
       "errors": {
-        "failed_to_create": "Failed to create custom field definition",
-        "failed_to_delete": "Failed to delete custom field definition",
-        "failed_to_update": "Failed to update custom field definition"
+        "failed_to_create": "Failed to create custom field",
+        "failed_to_delete": "Failed to delete custom field",
+        "failed_to_update": "Failed to update custom field"
       },
       "messages": {
-        "created": "Custom field definition created",
-        "deleted": "Custom field definition deleted",
-        "updated": "Custom field definition updated"
+        "created": "Custom field created",
+        "deleted": "Custom field deleted",
+        "updated": "Custom field updated"
       },
-      "search_placeholder": "Search by label, namespace, or key…",
+      "search_placeholder": "Search custom fields…",
       "storefront_visible": {
         "admin_only": "Admin only",
         "visible": "Visible"
       },
-      "table_title": "Custom field definitions"
+      "table_title": "Custom fields"
     },
     "customer_groups": {
       "autocomplete": {
@@ -901,7 +901,7 @@
         "table": {
           "empty": "No customer groups yet",
           "search_placeholder": "Search by name…",
-          "title": "Customer Groups"
+          "title": "Customer groups"
         },
         "view_members": "View members",
         "detail": {
@@ -1028,7 +1028,7 @@
       },
       "collection_locations": {
         "all": "All pickup-enabled locations",
-        "none_enabled": "No location accepts pickup yet — enable one on the delivery profile.",
+        "none_enabled": "No location accepts pickup yet — enable one on the shipping profile.",
         "specific": "Specific locations",
         "title": "Collection locations"
       },
@@ -1087,7 +1087,7 @@
     },
     "delivery_profiles": {
       "add_cta": "Add profile",
-      "add_dialog_title": "New delivery profile",
+      "add_dialog_title": "New shipping profile",
       "all_locations": "All locations",
       "capabilities": {
         "digital": "Digital",
@@ -1129,7 +1129,7 @@
         "pickup_title": "Pickup",
         "zones_title": "Zones and delivery methods"
       },
-      "empty": "No delivery profiles yet.",
+      "empty": "No shipping profiles yet.",
       "is_default_hint": "Products without a profile of their own ship on this one.",
       "kind_immutable_hint": "The kind is fixed when the profile is created.",
       "kinds": {
@@ -1143,7 +1143,7 @@
         "deleted": "Shipping profile deleted",
         "updated": "Shipping profile updated"
       },
-      "search_placeholder": "Search delivery profiles…",
+      "search_placeholder": "Search shipping profiles…",
       "selected_locations": "Selected locations"
     },
     "delivery_zones": {
@@ -1572,13 +1572,13 @@
       },
       "channel": {
         "active": {
-          "help": "Inactive sales channels stop accepting orders and aren't matched by the X-Spree-Channel header.",
+          "help": "Inactive sales channels stop accepting orders.",
           "label": "Active"
         },
         "code": {
-          "help": "Stable identifier used by API clients via the X-Spree-Channel header and for order attribution. Leave blank to auto-derive from the name. Lowercase letters, numbers, hyphens, underscores.",
+          "help": "Identifies this channel on orders and in integrations. Leave blank to create one from the name. Use lowercase letters, numbers, hyphens and underscores.",
           "label": "Code",
-          "placeholder": "Auto-derived from name"
+          "placeholder": "Created from the name"
         },
         "create_publishable_api_key": {
           "help": "A key bound to this channel, for a storefront or app that sells only here. Find it under API keys.",
@@ -1738,7 +1738,7 @@
         "field_type": {
           "label": "Type",
           "options": {
-            "boolean": "Boolean",
+            "boolean": "Yes or no",
             "json": "JSON",
             "long_text": "Long text",
             "number": "Number",
@@ -1795,14 +1795,14 @@
             "supplier": "Suppliers"
           },
           "read_only_help": "The owner can't be changed once values exist for this field.",
-          "api_only_group": "Through the API only"
+          "api_only_group": "Filled in by integrations only"
         },
         "searchable": {
-          "help": "Include values in storefront product text search. After enabling with Meilisearch, run rake spree:search:reindex so existing products are updated.",
+          "help": "Include values in storefront product search. Existing products need a search update after you turn this on. Ask your developer to run it.",
           "label": "Searchable"
         },
         "sortable": {
-          "help": "Allow storefront product listings to sort by this field. After enabling with Meilisearch, run rake spree:search:reindex so existing products are updated.",
+          "help": "Let shoppers sort storefront product lists by this field. Existing products need a search update after you turn this on. Ask your developer to run it.",
           "label": "Sortable"
         },
         "storefront_visible": {
@@ -1853,7 +1853,9 @@
             "label": "Allow several choices",
             "help": "The value becomes a list. A field with several choices cannot be sortable."
           }
-        }
+        },
+        "developer_section": "Developer details",
+        "developer_section_help": "How integrations and your storefront refer to this field. The key is created from the label."
       },
       "customer": {
         "accepts_email_marketing": {
@@ -2092,7 +2094,7 @@
           "placeholder": "e.g. Shirt size"
         },
         "name": {
-          "help": "Lowercase identifier. Must be unique across the store.",
+          "help": "A short name in lowercase. No two options can share it.",
           "label": "Internal name",
           "placeholder": "e.g. shirt-size"
         }
@@ -2903,7 +2905,7 @@
       },
       "tax_identifier": {
         "kind": {
-          "help": "Which registration this is. It has to match the validator registered for it, so spelling matters.",
+          "help": "Which registration this is. The number is checked by its type, so the spelling matters.",
           "label": "Kind",
           "required": "Choose or type a registration type"
         },
@@ -3156,8 +3158,8 @@
       },
       "edit_description": "Update credentials or activation. Secret values are masked; leave them unchanged to keep the stored secret.",
       "empty": {
-        "description": "Integrations ship with provider extensions. Install a provider gem and its integrations appear here.",
-        "title": "No integrations installed"
+        "description": "Your developer can add them.",
+        "title": "No integrations yet"
       },
       "groups": {
         "other": "Other",
@@ -3405,15 +3407,15 @@
       "companies": "Companies",
       "customer_groups": "Groups",
       "customers": "Customers",
-      "draft_orders": "Draft Orders",
+      "draft_orders": "Draft orders",
       "exchanges": "Exchanges",
-      "getting_started": "Getting Started",
-      "gift_cards": "Gift Cards",
+      "getting_started": "Getting started",
+      "gift_cards": "Gift cards",
       "home": "Home",
       "media": "Media",
       "options": "Options",
       "orders": "Orders",
-      "price_lists": "Price Lists",
+      "price_lists": "Price lists",
       "products": "Products",
       "promotions": "Promotions",
       "reports": "Reports",
@@ -3428,7 +3430,7 @@
       "inventory": "Inventory",
       "suppliers": "Suppliers",
       "loyalty": "Loyalty",
-      "store_credits": "Store Credits",
+      "store_credits": "Store credits",
       "commission_rates": "Commission rates",
       "invoices": "Invoices",
       "carts": "Carts"
@@ -3481,11 +3483,11 @@
       },
       "detail": {
         "add_line_item": {
-          "title": "Add Line Item"
+          "title": "Add line item"
         },
         "address_edit": {
-          "billing_title": "Edit Billing Address",
-          "shipping_title": "Edit Shipping Address",
+          "billing_title": "Edit billing address",
+          "shipping_title": "Edit shipping address",
           "billing_same_as_shipping": "Same as shipping address"
         },
         "adjustment_lines": {
@@ -3584,7 +3586,7 @@
         },
         "discount_section": {
           "apply_dialog_description": "Enter a code or pick one of the coupon promotions.",
-          "apply_dialog_title": "Apply Discount Code",
+          "apply_dialog_title": "Apply discount code",
           "code_placeholder": "SUMMER10",
           "label": "Discount code",
           "pending_hint": "applies once the order qualifies",
@@ -3592,11 +3594,11 @@
           "remove_confirm_message": "Remove the discount code {{code}} from this order?"
         },
         "dropdown": {
-          "cancel_shipment": "Cancel Shipment",
-          "complete_order": "Complete Order",
-          "edit_quantity": "Edit Quantity",
-          "resend_confirmation": "Resend Confirmation",
-          "void_payment": "Void Payment"
+          "cancel_shipment": "Cancel shipment",
+          "complete_order": "Complete order",
+          "edit_quantity": "Edit quantity",
+          "resend_confirmation": "Resend confirmation",
+          "void_payment": "Void payment"
         },
         "errors": {
           "approve_failed": "Failed to approve order",
@@ -3704,13 +3706,13 @@
           "applied_suffix": "applied",
           "apply_balance": "Apply customer's available balance",
           "apply_dialog_description": "Enter a gift card code to apply to this order.",
-          "apply_dialog_title": "Apply Gift Card",
+          "apply_dialog_title": "Apply gift card",
           "code_placeholder": "GIFT-XXXX-YYYY",
           "gift_card_label": "Gift card",
           "none_applied": "None applied",
           "requires_customer": "Requires a customer",
           "store_credit_label": "Store credit",
-          "title": "Discounts & Credit"
+          "title": "Discounts & credit"
         },
         "load_failed_message": "We couldn't load order {{orderId}}.",
         "messages": {
@@ -3769,7 +3771,7 @@
           "source_label": "Source",
           "source_placeholder": "Choose a saved card…",
           "source_requires_customer": "This payment method requires a saved source. Assign a customer to the order first.",
-          "title": "Add Payment"
+          "title": "Add payment"
         },
         "payments_table": {
           "method": "Method",
@@ -3795,8 +3797,8 @@
           "save_failed": "Could not save the purchase order",
           "title": "Purchase order"
         },
-        "section_customer_note": "Special Instructions",
-        "section_internal_note": "Internal Note",
+        "section_customer_note": "Special instructions",
+        "section_internal_note": "Internal note",
         "summary": {
           "adjustments": "Adjustments",
           "approved_by": "Approved by",
@@ -4009,10 +4011,10 @@
         "saved_not_reloaded": "Saved, but the order couldn't be reloaded. Refresh the page to see the latest totals.",
         "subtitle": "Order {{number}}",
         "title": "Edit order",
-        "totals_hint": "Totals are recalculated by the server after you save.",
-        "totals_preview_confirm_hint": "Confirmed by the server when you save.",
+        "totals_hint": "Totals are recalculated after you save.",
+        "totals_preview_confirm_hint": "Confirmed when you save.",
         "totals_preview_failed": "These changes cannot be applied: {{message}}",
-        "totals_preview_hint": "Shipping, tax and promotions are recalculated by the server after you save.",
+        "totals_preview_hint": "Shipping, tax and promotions are recalculated after you save.",
         "totals_preview_loading": "Updating totals…",
         "totals_preview_server_hint": "Calculated by the store, including shipping, tax and promotions. Nothing is saved until you click Save.",
         "totals_title": "Totals",
@@ -4215,7 +4217,7 @@
           "title": "Customer groups"
         },
         "groups_cta": "Customer groups",
-        "new_cta": "New Customer"
+        "new_cta": "New customer"
       },
       "getting_started": {
         "completed": {
@@ -4284,7 +4286,7 @@
             "title": "Set up taxes collection"
           }
         },
-        "title": "Getting Started"
+        "title": "Getting started"
       },
       "home": {
         "columns": {
@@ -4301,10 +4303,10 @@
           "customers": "Customers"
         },
         "metrics": {
-          "avg_order_value": "Avg Order Value",
-          "orders": "Total Orders",
-          "sales": "Total Sales",
-          "units": "Units Sold",
+          "avg_order_value": "Avg order value",
+          "orders": "Total orders",
+          "sales": "Total sales",
+          "units": "Units sold",
           "customers": "Customers"
         },
         "subtitle": "Overview of your store performance",
@@ -4525,7 +4527,7 @@
             "market": "Market"
           }
         },
-        "drafts_title": "Draft Orders",
+        "drafts_title": "Draft orders",
         "new": {
           "add_line_item": "Add line item",
           "address_help": "Leave an address unpicked to enter it on the order once it exists. A company order may use that company’s sites and the ones it inherits.",
@@ -4553,7 +4555,7 @@
           "select_company": "Company (optional)",
           "select_customer": "Select customer",
           "select_shipping_address": "Shipping address",
-          "title": "New Order"
+          "title": "New order"
         }
       },
       "products": {
@@ -4742,11 +4744,11 @@
           },
           "remove_selected": "Remove selected",
           "rule_click_to_configure": "Click to configure",
-          "rule_default_description": "Tune the rule's parameters.",
+          "rule_default_description": "Set up this rule.",
           "rule_name_overflow": "{{names}} +{{count}} more",
-          "rule_no_options": "This rule has no configurable options — its presence alone applies the constraint.",
+          "rule_no_options": "Nothing to set up. This rule applies as soon as you add it.",
           "rule_types_all_used": "Every available rule type is already on this list.",
-          "rule_types_empty": "No rule types registered.",
+          "rule_types_empty": "No rules available.",
           "rules_empty": "No rules — this list applies to every shopper.",
           "rules_help": "Conditions that decide when this list applies. Use \"all\" to require every rule, \"any\" to take the first match.",
           "rules_section": "Rules",
@@ -4765,7 +4767,7 @@
             "quantity": "From quantity",
             "remove_short": "Remove this quantity break"
           },
-          "title": "Price Lists",
+          "title": "Price lists",
           "unschedule": "Unschedule",
           "unschedule_confirm": {
             "message": "\"{{name}}\" is unscheduled immediately, not when you save, and will no longer activate on its scheduled date. Unsaved edits on this page stay unsaved. You can re-schedule or activate it manually later.",
@@ -4823,7 +4825,7 @@
       },
       "profile": {
         "load_failed_title": "Couldn't load your profile",
-        "personal_details": "Personal Details",
+        "personal_details": "Personal details",
         "subtitle": "Manage your personal details and admin language.",
         "title": "Profile"
       },
@@ -5205,7 +5207,7 @@
           "commission_tax_title": "Commission tax"
         },
         "ai_agents": {
-          "title": "AI Agents",
+          "title": "AI agents",
           "subtitle": "AI agents connected to your store. Connect Claude, ChatGPT and others to manage your store",
           "empty": "No agents have been connected yet.",
           "revoke": "Revoke access",
@@ -5253,7 +5255,7 @@
           "providers_title": "Payment providers",
           "providers_empty": {
             "title": "No payment providers available",
-            "description": "Install a payment provider extension to accept cards and wallets."
+            "description": "To accept cards and wallets, ask your developer to add a payment provider."
           },
           "manual_title": "Manual payment methods",
           "add_another_account": "Add another {{provider}} account",
@@ -5595,7 +5597,7 @@
       }
     },
     "preferences": {
-      "additional_item": "Additional Item Cost",
+      "additional_item": "Additional item cost",
       "amount": "Amount",
       "restricted_key": "Restricted key",
       "api_key": "API key",
@@ -5605,8 +5607,8 @@
       "live_url_prefix": "Live URL prefix",
       "held_methods_auto_captured": "Adyen captures Klarna, Riverty and Affirm automatically",
       "held_methods_auto_captured_description": "Turn on only if your Adyen merchant account captures these methods automatically. When payments are taken at checkout, Spree then records them as paid when the customer pays, instead of asking Adyen to take the money.",
-      "base_amount": "Base Amount",
-      "base_percent": "Base Percent",
+      "base_amount": "Base amount",
+      "base_percent": "Base percent",
       "company_orders_only": "Only for company orders",
       "company_orders_only_description": "On, this method is offered only to orders placed for a company. Off, only to orders that are not. Remove the rule to offer it to both.",
       "currency": "Currency",
@@ -5623,9 +5625,9 @@
       },
       "customs_signer": "Customs signer",
       "customs_signer_description": "The person at your company who takes legal responsibility for what an international parcel declares.",
-      "discount_amount": "Discount Amount",
-      "first_item": "First Item Cost",
-      "flat_percent": "Flat Percent",
+      "discount_amount": "Discount amount",
+      "first_item": "First item cost",
+      "flat_percent": "Flat percent",
       "incoterm": "Duties and taxes (Incoterm)",
       "incoterm_description": "Who pays duties on arrival. DAP bills the recipient; DDP bills you, so only pick it if you collect duties at checkout.",
       "incoterm_options": {
@@ -5641,15 +5643,15 @@
         "FCA": "FCA",
         "FOB": "FOB"
       },
-      "max_items": "Max Items",
+      "max_items": "Max items",
       "max_quantity": "Maximum quantity",
       "maximum_item_total": "Maximum item total",
       "maximum_weight": "Maximum weight",
       "min_quantity": "Minimum quantity",
-      "minimal_amount": "Minimal Amount",
+      "minimal_amount": "Minimal amount",
       "minimum_item_total": "Minimum item total",
       "minimum_weight": "Minimum weight",
-      "normal_amount": "Normal Amount",
+      "normal_amount": "Normal amount",
       "percent": "Percent",
       "preferred_amount": "Amount",
       "preferred_percent": "Percent",
@@ -5738,7 +5740,7 @@
       "category_search_placeholder": "Search categories…",
       "collection_search_placeholder": "Search collections…",
       "columns": {
-        "in_stock": "In Stock",
+        "in_stock": "In stock",
         "price": "Price",
         "sku": "SKU"
       },
@@ -6636,7 +6638,7 @@
         "channels": "Sales channels",
         "commission_rates": "Commission rates",
         "custom_field_definitions": "Custom fields",
-        "delivery_profiles": "Delivery profiles",
+        "delivery_profiles": "Shipping profiles",
         "emails": "Emails",
         "imports": "Imports",
         "integrations": "Integrations",
@@ -6660,7 +6662,7 @@
         "suppliers": "Suppliers",
         "marketplace": "Settings",
         "taxes": "Taxes",
-        "ai_agents": "AI Agents",
+        "ai_agents": "AI agents",
         "oauth_clients": "OAuth clients",
         "storefront": "Storefront & checkout",
         "system_info": "System info"
@@ -6902,7 +6904,7 @@
         "empty": "No stock transfers yet",
         "search_placeholder": "Search by number or reference…"
       },
-      "title": "Stock Transfers",
+      "title": "Stock transfers",
       "new_cta": "New transfer",
       "new_title": "New stock transfer",
       "details_title": "Details",
@@ -7396,7 +7398,7 @@
       "description": "Every change to this stock, newest first, and what caused it."
     },
     "purchase_orders": {
-      "title": "Purchase Orders",
+      "title": "Purchase orders",
       "new_cta": "New purchase order",
       "new_title": "New purchase order",
       "details_title": "Details",

@@ -968,7 +968,7 @@
           "providers_title": "Proveedores de pago",
           "providers_empty": {
             "title": "No hay proveedores de pago disponibles",
-            "description": "Instala una extensión de proveedor de pago para aceptar tarjetas y billeteras."
+            "description": "Para aceptar tarjetas y billeteras, pedile a tu desarrollador que agregue un proveedor de pago."
           },
           "manual_title": "Métodos de pago manuales",
           "add_another_account": "Añadir otra cuenta de {{provider}}",
@@ -1280,11 +1280,11 @@
           },
           "remove_selected": "Quitar seleccionados",
           "rule_click_to_configure": "Hacé clic para configurar",
-          "rule_default_description": "Ajustá los parámetros de la regla.",
+          "rule_default_description": "Configurá esta regla.",
           "rule_name_overflow": "{{names}} +{{count}} más",
-          "rule_no_options": "Esta regla no tiene opciones configurables: su sola presencia aplica la condición.",
+          "rule_no_options": "No hay nada que configurar. La regla se aplica en cuanto la agregás.",
           "rule_types_all_used": "Todos los tipos de regla disponibles ya están en esta lista.",
-          "rule_types_empty": "No hay tipos de regla registrados.",
+          "rule_types_empty": "No hay reglas disponibles.",
           "rules_empty": "Sin reglas: esta lista aplica a todos los compradores.",
           "rules_help": "Condiciones que deciden cuándo aplica esta lista. Usá «todas» para requerir todas las reglas o «cualquiera» para tomar la primera coincidencia.",
           "rules_section": "Reglas",
@@ -1525,13 +1525,13 @@
       },
       "channel": {
         "active": {
-          "help": "Los canales de venta inactivos dejan de aceptar pedidos y no coinciden con el header X-Spree-Channel.",
+          "help": "Los canales de venta inactivos dejan de aceptar pedidos.",
           "label": "Activo"
         },
         "code": {
-          "help": "Identificador estable usado por los clientes de la API mediante el header X-Spree-Channel y para la atribución de pedidos. Dejalo en blanco para derivarlo automáticamente del nombre. Letras minúsculas, números, guiones y guiones bajos.",
+          "help": "Identifica este canal en los pedidos y las integraciones. Dejalo en blanco para crearlo a partir del nombre. Usá letras minúsculas, números, guiones y guiones bajos.",
           "label": "Código",
-          "placeholder": "Derivado automáticamente del nombre"
+          "placeholder": "Se crea a partir del nombre"
         },
         "create_publishable_api_key": {
           "help": "Una clave vinculada a este canal, para una tienda o app que solo vende aquí. La encontrarás en Claves de API.",
@@ -1691,7 +1691,7 @@
         "field_type": {
           "label": "Tipo",
           "options": {
-            "boolean": "Booleano",
+            "boolean": "Sí o no",
             "json": "JSON",
             "long_text": "Texto largo",
             "number": "Número",
@@ -1748,14 +1748,14 @@
             "supplier": "Proveedores"
           },
           "read_only_help": "El propietario no se puede cambiar una vez que existen valores para este campo.",
-          "api_only_group": "Solo a través de la API"
+          "api_only_group": "Solo se completan desde integraciones"
         },
         "searchable": {
-          "help": "Incluir los valores en la búsqueda de texto de productos del storefront. Después de activarlo con Meilisearch, ejecutá rake spree:search:reindex para actualizar los productos existentes.",
+          "help": "Incluir los valores en la búsqueda de productos del storefront. Después de activarlo, los productos existentes necesitan una actualización de la búsqueda. Pedile a tu desarrollador que la haga.",
           "label": "Buscar en"
         },
         "sortable": {
-          "help": "Permitir que los listados de productos del storefront ordenen por este campo. Después de activarlo con Meilisearch, ejecutá rake spree:search:reindex para actualizar los productos existentes.",
+          "help": "Permitir que los clientes ordenen los listados de productos del storefront por este campo. Después de activarlo, los productos existentes necesitan una actualización de la búsqueda. Pedile a tu desarrollador que la haga.",
           "label": "Ordenable"
         },
         "storefront_visible": {
@@ -1806,7 +1806,9 @@
             "label": "Permitir varias opciones",
             "help": "El valor pasa a ser una lista. Un campo con varias opciones no puede ser ordenable."
           }
-        }
+        },
+        "developer_section": "Datos para desarrolladores",
+        "developer_section_help": "Así se refieren a este campo las integraciones y tu storefront. La clave se crea a partir de la etiqueta."
       },
       "customer": {
         "accepts_email_marketing": {
@@ -2045,7 +2047,7 @@
           "placeholder": "p. ej., Talle de remera"
         },
         "name": {
-          "help": "Identificador en minúsculas. Debe ser único en toda la tienda.",
+          "help": "Un nombre corto en minúsculas. No puede repetirse en otra opción.",
           "label": "Nombre interno",
           "placeholder": "p. ej., talle-remera"
         }
@@ -2856,7 +2858,7 @@
       },
       "tax_identifier": {
         "kind": {
-          "help": "Qué registro es este. Debe coincidir con el validador registrado para él, así que la ortografía importa.",
+          "help": "Qué registro es este. El número se verifica según el tipo, así que la ortografía importa.",
           "label": "Tipo",
           "required": "Elegí o escribí un tipo de registro"
         },
@@ -3604,10 +3606,10 @@
         "saved_not_reloaded": "Guardado, pero no se pudo volver a cargar el pedido. Actualiza la página para ver los totales más recientes.",
         "subtitle": "Pedido {{number}}",
         "title": "Editar pedido",
-        "totals_hint": "El servidor recalcula los totales después de guardar.",
-        "totals_preview_confirm_hint": "Confirmado por el servidor al guardar.",
+        "totals_hint": "Los totales se recalculan después de guardar.",
+        "totals_preview_confirm_hint": "Se confirma al guardar.",
         "totals_preview_failed": "Estos cambios no se pueden aplicar: {{message}}",
-        "totals_preview_hint": "El servidor recalcula el envío, los impuestos y las promociones después de guardar.",
+        "totals_preview_hint": "El envío, los impuestos y las promociones se recalculan después de guardar.",
         "totals_preview_loading": "Actualizando totales…",
         "totals_preview_server_hint": "Calculado por la tienda, incluidos envío, impuestos y promociones. No se guarda nada hasta que hagas clic en Guardar.",
         "totals_title": "Totales",
@@ -6302,8 +6304,8 @@
       },
       "edit_description": "Actualizá las credenciales o la activación. Los valores secretos están enmascarados: dejalos sin cambios para conservar el secreto guardado.",
       "empty": {
-        "description": "Las integraciones vienen con las extensiones de proveedores. Instalá un gem de proveedor y sus integraciones aparecen acá.",
-        "title": "No hay integraciones instaladas"
+        "description": "Tu desarrollador puede agregarlas.",
+        "title": "Todavía no hay integraciones"
       },
       "groups": {
         "other": "Otro",
@@ -6753,7 +6755,7 @@
           "failed_to_load": "No se pudieron cargar los campos personalizados. Recarga la página para intentarlo de nuevo."
         },
         "manage_in_settings": "Gestionar en configuración",
-        "new_definition_description": "Definí un campo personalizado para guardar información tipada y estructurada en tus {{resource}}.",
+        "new_definition_description": "Agregá un campo propio a tus {{resource}}.",
         "new_definition_title": "Nuevo campo personalizado",
         "required_hint": "Recomendado por este tipo de producto",
         "section_title": "Campos personalizados",
@@ -6949,23 +6951,23 @@
         "title": "¿Eliminar campo personalizado?"
       },
       "edit_description": "Actualizá la etiqueta, la clave o la visibilidad en el storefront. El propietario no se puede cambiar una vez que existen valores.",
-      "empty": "Todavía no hay definiciones de campos personalizados",
+      "empty": "Todavía no hay campos personalizados",
       "errors": {
-        "failed_to_create": "No se pudo crear la definición del campo personalizado",
-        "failed_to_delete": "No se pudo eliminar la definición del campo personalizado",
-        "failed_to_update": "No se pudo actualizar la definición del campo personalizado"
+        "failed_to_create": "No se pudo crear el campo personalizado",
+        "failed_to_delete": "No se pudo eliminar el campo personalizado",
+        "failed_to_update": "No se pudo actualizar el campo personalizado"
       },
       "messages": {
-        "created": "Definición de campo personalizado creada",
-        "deleted": "Definición de campo personalizado eliminada",
-        "updated": "Definición de campo personalizado actualizada"
+        "created": "Campo personalizado creado",
+        "deleted": "Campo personalizado eliminado",
+        "updated": "Campo personalizado actualizado"
       },
-      "search_placeholder": "Buscar por etiqueta, espacio de nombres o clave…",
+      "search_placeholder": "Buscar campos personalizados…",
       "storefront_visible": {
         "admin_only": "Solo admin",
         "visible": "Visible"
       },
-      "table_title": "Definiciones de campos personalizados"
+      "table_title": "Campos personalizados"
     },
     "markets": {
       "add_cta": "Agregar mercado",

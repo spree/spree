@@ -442,7 +442,7 @@
       "secret_input": {
         "new_value_placeholder": "新值",
         "replace": "替换",
-        "stored_help": "已存储在服务器上。点击“替换”以轮换。"
+        "stored_help": "已保存并隐藏。选择“替换”以输入新值。"
       },
       "state_combobox": {
         "empty": "未找到州/省",
@@ -578,14 +578,14 @@
     },
     "custom_field_definitions": {
       "errors": {
-        "failed_to_create": "创建自定义字段定义失败",
-        "failed_to_delete": "删除自定义字段定义失败",
-        "failed_to_update": "更新自定义字段定义失败"
+        "failed_to_create": "创建自定义字段失败",
+        "failed_to_delete": "删除自定义字段失败",
+        "failed_to_update": "更新自定义字段失败"
       },
       "messages": {
-        "created": "自定义字段定义已创建",
-        "deleted": "自定义字段定义已删除",
-        "updated": "自定义字段定义已更新"
+        "created": "自定义字段已创建",
+        "deleted": "自定义字段已删除",
+        "updated": "自定义字段已更新"
       }
     },
     "errors": {
@@ -920,7 +920,7 @@
         },
         "delivery_profile_id": {
           "help": "决定哪些区域和配送方式适用于该商品。",
-          "label": "配送配置方案"
+          "label": "配送方案"
         },
         "description": {
           "label": "描述",
@@ -1503,11 +1503,11 @@
           },
           "remove_selected": "移除所选",
           "rule_click_to_configure": "点击进行配置",
-          "rule_default_description": "调整该规则的参数。",
+          "rule_default_description": "设置此规则。",
           "rule_name_overflow": "{{names}} 等 {{count}} 项",
-          "rule_no_options": "此规则没有可配置选项——只要存在即应用该约束。",
+          "rule_no_options": "无需设置。添加后此规则即生效。",
           "rule_types_all_used": "所有可用的规则类型均已添加到此价格表。",
-          "rule_types_empty": "未注册任何规则类型。",
+          "rule_types_empty": "没有可用的规则。",
           "rules_empty": "暂无规则——此价格表适用于所有购物者。",
           "rules_help": "决定此价格表何时生效的条件。使用“全部”要求满足每条规则，使用“任意”取第一个匹配项。",
           "rules_section": "规则",

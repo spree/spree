@@ -442,7 +442,7 @@
       "secret_input": {
         "new_value_placeholder": "Neuer Wert",
         "replace": "Ersetzen",
-        "stored_help": "Auf dem Server gespeichert. Klicken Sie auf Ersetzen, um zu rotieren."
+        "stored_help": "Gespeichert und ausgeblendet. Wählen Sie Ersetzen, um einen neuen Wert einzugeben."
       },
       "state_combobox": {
         "empty": "Keine Bundesländer gefunden",
@@ -1503,11 +1503,11 @@
           },
           "remove_selected": "Auswahl entfernen",
           "rule_click_to_configure": "Zum Konfigurieren klicken",
-          "rule_default_description": "Passen Sie die Parameter der Regel an.",
+          "rule_default_description": "Richten Sie diese Regel ein.",
           "rule_name_overflow": "{{names}} +{{count}} weitere",
-          "rule_no_options": "Diese Regel hat keine konfigurierbaren Optionen — ihre bloße Existenz wendet die Einschränkung an.",
+          "rule_no_options": "Hier gibt es nichts einzustellen. Die Regel gilt, sobald Sie sie hinzufügen.",
           "rule_types_all_used": "Jeder verfügbare Regeltyp befindet sich bereits auf dieser Liste.",
-          "rule_types_empty": "Keine Regeltypen registriert.",
+          "rule_types_empty": "Keine Regeln verfügbar.",
           "rules_empty": "Keine Regeln — diese Liste gilt für jeden Käufer.",
           "rules_help": "Bedingungen, die festlegen, wann diese Liste angewendet wird. Verwenden Sie \"alle\", um jede Regel zu erfordern, \"beliebige\", um die erste Übereinstimmung zu nehmen.",
           "rules_section": "Regeln",

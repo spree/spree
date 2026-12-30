@@ -442,7 +442,7 @@
       "secret_input": {
         "new_value_placeholder": "Nieuwe waarde",
         "replace": "Vervangen",
-        "stored_help": "Opgeslagen op de server. Klik op Vervangen om te roteren."
+        "stored_help": "Opgeslagen en verborgen. Kies Vervangen om een nieuwe in te voeren."
       },
       "state_combobox": {
         "empty": "Geen provincies gevonden",
@@ -578,14 +578,14 @@
     },
     "custom_field_definitions": {
       "errors": {
-        "failed_to_create": "Definitie van aangepast veld aanmaken mislukt",
-        "failed_to_delete": "Definitie van aangepast veld verwijderen mislukt",
-        "failed_to_update": "Definitie van aangepast veld bijwerken mislukt"
+        "failed_to_create": "Aangepast veld aanmaken mislukt",
+        "failed_to_delete": "Aangepast veld verwijderen mislukt",
+        "failed_to_update": "Aangepast veld bijwerken mislukt"
       },
       "messages": {
-        "created": "Definitie van aangepast veld aangemaakt",
-        "deleted": "Definitie van aangepast veld verwijderd",
-        "updated": "Definitie van aangepast veld bijgewerkt"
+        "created": "Aangepast veld aangemaakt",
+        "deleted": "Aangepast veld verwijderd",
+        "updated": "Aangepast veld bijgewerkt"
       }
     },
     "errors": {
@@ -1503,11 +1503,11 @@
           },
           "remove_selected": "Selectie verwijderen",
           "rule_click_to_configure": "Klik om te configureren",
-          "rule_default_description": "Stel de parameters van de regel in.",
+          "rule_default_description": "Stel deze regel in.",
           "rule_name_overflow": "{{names}} +{{count}} meer",
-          "rule_no_options": "Deze regel heeft geen instelbare opties — alleen al de aanwezigheid ervan past de voorwaarde toe.",
+          "rule_no_options": "Er valt niets in te stellen. De regel geldt zodra je hem toevoegt.",
           "rule_types_all_used": "Elk beschikbaar type regel staat al op deze lijst.",
-          "rule_types_empty": "Geen typen regels geregistreerd.",
+          "rule_types_empty": "Geen regels beschikbaar.",
           "rules_empty": "Geen regels — deze lijst geldt voor elke klant.",
           "rules_help": "Voorwaarden die bepalen wanneer deze lijst geldt. Gebruik \"all\" om aan elke regel te moeten voldoen, \"any\" om de eerste overeenkomst te gebruiken.",
           "rules_section": "Regels",

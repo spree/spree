@@ -740,7 +740,7 @@
           "failed_to_load": "无法加载自定义字段。请刷新页面重试。"
         },
         "manage_in_settings": "在设置中管理",
-        "new_definition_description": "定义自定义字段，以在您的{{resource}}上存储有类型的结构化信息。",
+        "new_definition_description": "为您的{{resource}}添加自己的字段。",
         "new_definition_title": "新建自定义字段",
         "required_hint": "此商品类型建议填写",
         "section_title": "自定义字段",
@@ -769,23 +769,23 @@
         "title": "删除自定义字段？"
       },
       "edit_description": "更新标签、键或店面可见性。一旦存在值，所有者将无法更改。",
-      "empty": "暂无自定义字段定义",
+      "empty": "暂无自定义字段",
       "errors": {
-        "failed_to_create": "创建自定义字段定义失败",
-        "failed_to_delete": "删除自定义字段定义失败",
-        "failed_to_update": "更新自定义字段定义失败"
+        "failed_to_create": "创建自定义字段失败",
+        "failed_to_delete": "删除自定义字段失败",
+        "failed_to_update": "更新自定义字段失败"
       },
       "messages": {
-        "created": "自定义字段定义已创建",
-        "deleted": "自定义字段定义已删除",
-        "updated": "自定义字段定义已更新"
+        "created": "自定义字段已创建",
+        "deleted": "自定义字段已删除",
+        "updated": "自定义字段已更新"
       },
-      "search_placeholder": "按标签、命名空间或键搜索…",
+      "search_placeholder": "搜索自定义字段…",
       "storefront_visible": {
         "admin_only": "仅管理员",
         "visible": "可见"
       },
-      "table_title": "自定义字段定义"
+      "table_title": "自定义字段"
     },
     "customer_groups": {
       "autocomplete": {
@@ -1101,7 +1101,7 @@
       },
       "delete_confirm": {
         "message": "确定删除“{{name}}”吗？其区域和配送方式将一并删除。",
-        "title": "删除配送配置方案"
+        "title": "删除配送方案"
       },
       "detail": {
         "add_digital_method": "添加数字交付方式",
@@ -1114,7 +1114,7 @@
         "digital_title": "数字交付",
         "general_title": "基本信息",
         "hidden_badge": "已隐藏",
-        "load_failed_title": "无法加载此配送配置方案",
+        "load_failed_title": "无法加载此配送方案",
         "no_methods": "此处暂无配送方式。",
         "no_stock_locations": "尚无地点，请在“设置 → 地点”中添加。",
         "no_zone_hint": "这些配送方式在此配置方案覆盖的所有地区均可用。",
@@ -1137,9 +1137,9 @@
       "locations_count": "{{count}} 个地点",
       "make_default": "设为默认",
       "messages": {
-        "created": "配送配置方案已创建",
-        "deleted": "配送配置方案已删除",
-        "updated": "配送配置方案已更新"
+        "created": "配送方案已创建",
+        "deleted": "配送方案已删除",
+        "updated": "配送方案已更新"
       },
       "search_placeholder": "搜索配送方案…",
       "selected_locations": "选定地点"
@@ -1567,13 +1567,13 @@
       },
       "channel": {
         "active": {
-          "help": "已停用的销售渠道将停止接受订单，且不会被 X-Spree-Channel header 匹配。",
+          "help": "已停用的销售渠道将停止接受订单。",
           "label": "启用"
         },
         "code": {
-          "help": "API 客户端通过 X-Spree-Channel header 使用的稳定标识符，也用于订单归因。留空则自动从名称派生。仅限小写字母、数字、连字符、下划线。",
+          "help": "用于在订单和集成中识别此渠道。留空则根据名称生成。仅限小写字母、数字、连字符和下划线。",
           "label": "代码",
-          "placeholder": "自动从名称派生"
+          "placeholder": "根据名称生成"
         },
         "create_publishable_api_key": {
           "help": "绑定到此渠道的密钥，供只在此渠道销售的店面或应用使用。可在 API 密钥中找到。",
@@ -1733,7 +1733,7 @@
         "field_type": {
           "label": "类型",
           "options": {
-            "boolean": "布尔值",
+            "boolean": "是或否",
             "json": "JSON",
             "long_text": "长文本",
             "number": "数字",
@@ -1790,14 +1790,14 @@
             "supplier": "供应商"
           },
           "read_only_help": "一旦此字段存在值，所属对象便无法更改。",
-          "api_only_group": "仅通过 API"
+          "api_only_group": "仅由集成填写"
         },
         "searchable": {
-          "help": "将值纳入店面商品全文搜索。启用 Meilisearch 后请运行 rake spree:search:reindex，以便更新现有商品。",
+          "help": "将值纳入店面商品搜索。开启后，现有商品需要更新搜索数据。请让您的开发人员执行。",
           "label": "可搜索"
         },
         "sortable": {
-          "help": "允许店面商品列表按此字段排序。启用 Meilisearch 后请运行 rake spree:search:reindex，以便更新现有商品。",
+          "help": "允许顾客按此字段对店面商品列表排序。开启后，现有商品需要更新搜索数据。请让您的开发人员执行。",
           "label": "可排序"
         },
         "storefront_visible": {
@@ -1848,7 +1848,9 @@
             "label": "允许多选",
             "help": "值将变为列表。多选字段不能用于排序。"
           }
-        }
+        },
+        "developer_section": "开发者信息",
+        "developer_section_help": "集成和店面通过此信息引用该字段。键根据标签生成。"
       },
       "customer": {
         "accepts_email_marketing": {
@@ -2087,7 +2089,7 @@
           "placeholder": "例如 衬衫尺码"
         },
         "name": {
-          "help": "小写标识符。在整个店铺中必须唯一。",
+          "help": "小写的简短名称。不能与其他选项重复。",
           "label": "内部名称",
           "placeholder": "例如 shirt-size"
         }
@@ -2295,7 +2297,7 @@
         },
         "delivery_profile_id": {
           "help": "决定哪些区域和配送方式适用于该商品。",
-          "label": "配送配置方案"
+          "label": "配送方案"
         },
         "description": {
           "label": "描述",
@@ -2346,7 +2348,7 @@
         },
         "delivery_profile_id": {
           "help": "应用于以此类型创建的商品。修改它不会影响已有商品。",
-          "label": "配送配置方案模板"
+          "label": "配送方案模板"
         },
         "name": {
           "placeholder": "例如:T恤"
@@ -2898,7 +2900,7 @@
       },
       "tax_identifier": {
         "kind": {
-          "help": "该号码的类型。必须与配置的校验方式一致，因此拼写很重要。",
+          "help": "该号码的类型。系统会按此类型校验号码，因此拼写很重要。",
           "label": "类型",
           "required": "请选择或输入登记类型"
         },
@@ -3151,8 +3153,8 @@
       },
       "edit_description": "更新凭据或启用状态。机密值已被遮盖;保持不变即可保留已存储的机密。",
       "empty": {
-        "description": "集成随提供方扩展一起提供。安装提供方 gem 后,其集成将显示在此处。",
-        "title": "未安装任何集成"
+        "description": "您的开发人员可以添加。",
+        "title": "暂无集成"
       },
       "groups": {
         "other": "其他",
@@ -3999,10 +4001,10 @@
         "saved_not_reloaded": "已保存，但无法重新加载订单。请刷新页面以查看最新合计。",
         "subtitle": "订单 {{number}}",
         "title": "编辑订单",
-        "totals_hint": "保存后，服务器会重新计算金额。",
-        "totals_preview_confirm_hint": "保存时由服务器确认。",
+        "totals_hint": "保存后会重新计算金额。",
+        "totals_preview_confirm_hint": "保存时确认。",
         "totals_preview_failed": "无法应用这些更改：{{message}}",
-        "totals_preview_hint": "运费、税费和促销将在保存后由服务器重新计算。",
+        "totals_preview_hint": "保存后会重新计算运费、税费和促销。",
         "totals_preview_loading": "正在更新合计…",
         "totals_preview_server_hint": "由商店计算，包括运费、税费和促销。点击保存之前不会保存任何内容。",
         "totals_title": "金额",
@@ -4729,11 +4731,11 @@
           },
           "remove_selected": "移除所选",
           "rule_click_to_configure": "点击进行配置",
-          "rule_default_description": "调整该规则的参数。",
+          "rule_default_description": "设置此规则。",
           "rule_name_overflow": "{{names}} 等 {{count}} 项",
-          "rule_no_options": "此规则没有可配置选项——只要存在即应用该约束。",
+          "rule_no_options": "无需设置。添加后此规则即生效。",
           "rule_types_all_used": "所有可用的规则类型均已添加到此价格表。",
-          "rule_types_empty": "未注册任何规则类型。",
+          "rule_types_empty": "没有可用的规则。",
           "rules_empty": "暂无规则——此价格表适用于所有购物者。",
           "rules_help": "决定此价格表何时生效的条件。使用“全部”要求满足每条规则，使用“任意”取第一个匹配项。",
           "rules_section": "规则",
@@ -5240,7 +5242,7 @@
           "providers_title": "支付服务商",
           "providers_empty": {
             "title": "没有可用的支付服务商",
-            "description": "安装支付服务商扩展以接受银行卡和电子钱包。"
+            "description": "要接受银行卡和电子钱包，请让您的开发人员添加支付服务商。"
           },
           "manual_title": "手动付款方式",
           "add_another_account": "再添加一个 {{provider}} 账户",

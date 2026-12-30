@@ -442,7 +442,7 @@
       "secret_input": {
         "new_value_placeholder": "Giá trị mới",
         "replace": "Thay thế",
-        "stored_help": "Được lưu trữ trên máy chủ. Bấm vào Thay thế để xoay."
+        "stored_help": "Đã lưu và được ẩn. Chọn Thay thế để nhập giá trị mới."
       },
       "state_combobox": {
         "empty": "Không tìm thấy tiểu bang nào",
@@ -578,14 +578,14 @@
     },
     "custom_field_definitions": {
       "errors": {
-        "failed_to_create": "Không tạo được định nghĩa trường tùy chỉnh",
-        "failed_to_delete": "Không thể xóa định nghĩa trường tùy chỉnh",
-        "failed_to_update": "Không thể cập nhật định nghĩa trường tùy chỉnh"
+        "failed_to_create": "Không tạo được trường tùy chỉnh",
+        "failed_to_delete": "Không xóa được trường tùy chỉnh",
+        "failed_to_update": "Không cập nhật được trường tùy chỉnh"
       },
       "messages": {
-        "created": "Đã tạo định nghĩa trường tùy chỉnh",
-        "deleted": "Đã xóa định nghĩa trường tùy chỉnh",
-        "updated": "Đã cập nhật định nghĩa trường tùy chỉnh"
+        "created": "Đã tạo trường tùy chỉnh",
+        "deleted": "Đã xóa trường tùy chỉnh",
+        "updated": "Đã cập nhật trường tùy chỉnh"
       }
     },
     "errors": {
@@ -1504,11 +1504,11 @@
           },
           "remove_selected": "Xóa đã chọn",
           "rule_click_to_configure": "Bấm để cấu hình",
-          "rule_default_description": "Điều chỉnh các tham số của quy tắc.",
+          "rule_default_description": "Thiết lập quy tắc này.",
           "rule_name_overflow": "{{names}} +{{count}} thêm",
-          "rule_no_options": "Quy tắc này không có tùy chọn có thể định cấu hình - chỉ sự hiện diện của nó cũng áp dụng ràng buộc.",
+          "rule_no_options": "Không cần thiết lập gì. Quy tắc áp dụng ngay khi bạn thêm.",
           "rule_types_all_used": "Mọi loại quy tắc có sẵn đều đã có trong danh sách này.",
-          "rule_types_empty": "Không có loại quy tắc nào được đăng ký.",
+          "rule_types_empty": "Không có quy tắc nào.",
           "rules_empty": "Không có quy tắc - danh sách này áp dụng cho mọi người mua hàng.",
           "rules_help": "Các điều kiện quyết định thời điểm áp dụng danh sách này. Sử dụng \"tất cả\" để yêu cầu mọi quy tắc, \"bất kỳ\" để lấy trận đầu tiên.",
           "rules_section": "Quy tắc",

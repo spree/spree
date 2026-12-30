@@ -109,7 +109,7 @@ test.describe('list filters', () => {
       })
     }
 
-    const search = /search by label, namespace, or key/i
+    const search = /search custom fields/i
     await openList(page, `/${session.store_id}/settings/custom-field-definitions`, search)
     await searchList(page, search, id)
     await expect(row(page, text)).toBeVisible({ timeout: 15_000 })
@@ -141,7 +141,7 @@ test.describe('list filters', () => {
       })
     }
 
-    const search = /search by label, namespace, or key/i
+    const search = /search custom fields/i
     await openList(page, `/${session.store_id}/settings/custom-field-definitions`, search)
     await searchList(page, search, id)
     await expect(row(page, flag)).toBeVisible({ timeout: 15_000 })

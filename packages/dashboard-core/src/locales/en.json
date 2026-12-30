@@ -38,7 +38,7 @@
     "account": {
       "community": "Community",
       "documentation": "Documentation",
-      "edit_profile": "Edit Profile",
+      "edit_profile": "Edit profile",
       "language": {
         "label": "Language",
         "update_failed": "Could not save your language preference. Please try again."
@@ -204,7 +204,7 @@
       },
       "address_form_dialog": {
         "description": "Update the address details.",
-        "edit_title": "Edit Address"
+        "edit_title": "Edit address"
       },
       "bulk_action_bar": {
         "default_error": "Bulk operation failed",
@@ -442,7 +442,7 @@
       "secret_input": {
         "new_value_placeholder": "New value",
         "replace": "Replace",
-        "stored_help": "Stored on the server. Click Replace to rotate."
+        "stored_help": "Saved and hidden. Choose Replace to enter a new one."
       },
       "state_combobox": {
         "empty": "No states found",
@@ -562,7 +562,7 @@
         "copy_response": "Copy response",
         "copy_request_id": "Copy request ID",
         "copied": "Copied",
-        "menu_open": "Developer Tools"
+        "menu_open": "Developer tools"
       },
       "server_error": {
         "title": "Something went wrong on the server",
@@ -578,14 +578,14 @@
     },
     "custom_field_definitions": {
       "errors": {
-        "failed_to_create": "Failed to create custom field definition",
-        "failed_to_delete": "Failed to delete custom field definition",
-        "failed_to_update": "Failed to update custom field definition"
+        "failed_to_create": "Failed to create custom field",
+        "failed_to_delete": "Failed to delete custom field",
+        "failed_to_update": "Failed to update custom field"
       },
       "messages": {
-        "created": "Custom field definition created",
-        "deleted": "Custom field definition deleted",
-        "updated": "Custom field definition updated"
+        "created": "Custom field created",
+        "deleted": "Custom field deleted",
+        "updated": "Custom field updated"
       }
     },
     "errors": {
@@ -1503,11 +1503,11 @@
           },
           "remove_selected": "Remove selected",
           "rule_click_to_configure": "Click to configure",
-          "rule_default_description": "Tune the rule's parameters.",
+          "rule_default_description": "Set up this rule.",
           "rule_name_overflow": "{{names}} +{{count}} more",
-          "rule_no_options": "This rule has no configurable options — its presence alone applies the constraint.",
+          "rule_no_options": "Nothing to set up. This rule applies as soon as you add it.",
           "rule_types_all_used": "Every available rule type is already on this list.",
-          "rule_types_empty": "No rule types registered.",
+          "rule_types_empty": "No rules available.",
           "rules_empty": "No rules — this list applies to every shopper.",
           "rules_help": "Conditions that decide when this list applies. Use \"all\" to require every rule, \"any\" to take the first match.",
           "rules_section": "Rules",
@@ -1520,7 +1520,7 @@
           "sheet_title_create": "Create price list",
           "sheet_title_edit": "Edit price list",
           "subtitle": "Targeted pricing for customer groups, regions, or volume tiers.",
-          "title": "Price Lists",
+          "title": "Price lists",
           "unschedule": "Unschedule",
           "unschedule_confirm": {
             "message": "\"{{name}}\" will no longer activate on its scheduled date. You can re-schedule or activate it manually later.",
@@ -1723,7 +1723,7 @@
       "category_search_placeholder": "Search categories…",
       "collection_search_placeholder": "Search collections…",
       "columns": {
-        "in_stock": "In Stock",
+        "in_stock": "In stock",
         "price": "Price",
         "sku": "SKU"
       },
@@ -1943,17 +1943,17 @@
       "search_placeholder": "Search product types"
     },
     "calculators": {
-      "default_refund_amount": "Default Refund Amount",
-      "default_tax": "Default Tax",
-      "digital_delivery": "Digital Delivery",
-      "flat_percent_item_total": "Flat Percent",
-      "flat_rate": "Flat Rate",
-      "flexi_rate": "Flexi Rate",
-      "per_item": "Per Item",
-      "percent_on_line_item": "Percent Per Line Item",
-      "price_sack": "Price Sack",
-      "tiered_flat_rate": "Tiered Flat Rate",
-      "tiered_percent": "Tiered Percent"
+      "default_refund_amount": "Default refund amount",
+      "default_tax": "Default tax",
+      "digital_delivery": "Digital delivery",
+      "flat_percent_item_total": "Flat percent",
+      "flat_rate": "Flat rate",
+      "flexi_rate": "Flexi rate",
+      "per_item": "Per item",
+      "percent_on_line_item": "Percent per line item",
+      "price_sack": "Price sack",
+      "tiered_flat_rate": "Tiered flat rate",
+      "tiered_percent": "Tiered percent"
     },
     "stock_levels": {
       "messages": {
@@ -2016,47 +2016,47 @@
     "types": {
       "calculator": {
         "default_refund_amount": {
-          "name": "Default Refund Amount",
+          "name": "Default refund amount",
           "description": "Refunds the amount originally paid for the returned items"
         },
         "default_tax": {
-          "name": "Default Tax",
+          "name": "Default tax",
           "description": "Applies the tax rate to the taxable amount"
         },
         "digital_delivery": {
-          "name": "Digital Delivery",
+          "name": "Digital delivery",
           "description": "No shipping cost — the order is delivered digitally"
         },
         "flat_percent_item_total": {
-          "name": "Flat Percent",
+          "name": "Flat percent",
           "description": "A percentage of the order item total"
         },
         "flat_rate": {
-          "name": "Flat Rate",
+          "name": "Flat rate",
           "description": "One fixed amount, whatever the order contains"
         },
         "flexi_rate": {
-          "name": "Flexi Rate",
+          "name": "Flexi rate",
           "description": "A base amount plus a per-item amount"
         },
         "per_item": {
-          "name": "Per Item",
+          "name": "Per item",
           "description": "A fixed amount for each item in the order"
         },
         "percent_on_line_item": {
-          "name": "Percent Per Line Item",
+          "name": "Percent per line item",
           "description": "A percentage of each line item"
         },
         "price_sack": {
-          "name": "Price Sack",
+          "name": "Price sack",
           "description": "One amount below a threshold, another at or above it"
         },
         "tiered_flat_rate": {
-          "name": "Tiered Flat Rate",
+          "name": "Tiered flat rate",
           "description": "A fixed amount that changes with the order total"
         },
         "tiered_percent": {
-          "name": "Tiered Percent",
+          "name": "Tiered percent",
           "description": "A percentage that changes with the order total"
         }
       },

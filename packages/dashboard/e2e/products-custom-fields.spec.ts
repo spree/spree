@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { gotoIndex, login } from './helpers'
+import { fillCustomFieldKey, gotoIndex, login } from './helpers'
 import { customFieldsCard, PRODUCTS_PATH } from './products-helpers'
 
 const DEFINITIONS_PATH = (storeId: string) => `/${storeId}/settings/custom-field-definitions`
@@ -13,7 +13,7 @@ async function seedProductDefinition(
   await page.getByRole('button', { name: /add custom field/i }).click()
   await expect(page.getByRole('heading', { name: /add custom field/i })).toBeVisible()
   await page.getByLabel(/^label$/i).fill(attrs.label)
-  await page.getByLabel(/^key$/i).fill(attrs.key)
+  await fillCustomFieldKey(page, attrs.key)
   // Defaults: Applies to "Products", Type "Short text". No need to override.
   await page.getByRole('button', { name: /create custom field/i }).click()
   await expect(page.getByRole('heading', { name: /add custom field/i })).toBeHidden({

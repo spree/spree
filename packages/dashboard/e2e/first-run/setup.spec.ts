@@ -85,7 +85,7 @@ test.describe
         timeout: 20_000,
       })
       await expect(page).toHaveURL(/\/getting-started/)
-      await expect(page.getByRole('heading', { name: 'Getting Started' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Getting started' })).toBeVisible()
       await expect(page.getByText(merchant.storeName).first()).toBeVisible()
 
       await page.getByRole('button', { name: 'User menu' }).click()

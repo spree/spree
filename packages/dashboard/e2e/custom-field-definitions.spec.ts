@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test'
 import {
   type E2ELoginSession,
   expandCustomFieldsCard,
+  fillCustomFieldKey,
   gotoIndex,
   login,
   openRowMenu,
@@ -13,7 +14,7 @@ const CTA = /add custom field/i
 
 async function createDefinition(
   page: Page,
-  attrs: { label: string; key: string; namespace?: string; appliesTo?: RegExp },
+  attrs: { label: string; key?: string; namespace?: string; appliesTo?: RegExp },
 ) {
   await page.getByRole('button', { name: CTA }).click()
   await expect(page.getByRole('heading', { name: /add custom field/i })).toBeVisible()
@@ -23,10 +24,10 @@ async function createDefinition(
     await page.getByRole('option', { name: attrs.appliesTo }).click()
   }
   await page.getByLabel(/^label$/i).fill(attrs.label)
+  if (attrs.key) await fillCustomFieldKey(page, attrs.key)
   if (attrs.namespace) {
     await page.getByLabel(/^namespace$/i).fill(attrs.namespace)
   }
-  await page.getByLabel(/^key$/i).fill(attrs.key)
   await page.getByRole('button', { name: /create custom field/i }).click()
 }
 
@@ -56,16 +57,16 @@ test.describe('custom field definitions', () => {
     await gotoIndex(page, PATH(creds.store_id), CTA)
   })
 
-  test('creates a new definition', async ({ page }) => {
+  test('creates a field from its label alone, and makes the key from it', async ({ page }) => {
     const creds = await login(page)
     await gotoIndex(page, PATH(creds.store_id), CTA)
 
     const suffix = Date.now()
     const label = `E2E Field ${suffix}`
-    const key = `e2e_${suffix}`
 
-    await createDefinition(page, { label, key })
+    await createDefinition(page, { label })
     await expect(rowButton(page, label)).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByText(`custom.e2e_field_${suffix}`)).toBeVisible()
   })
 
   test('edits a definition', async ({ page }) => {
@@ -124,7 +125,7 @@ test.describe('custom field definitions', () => {
     await writable.click()
 
     await page.getByLabel(/^label$/i).fill(label)
-    await page.getByLabel(/^key$/i).fill(`checkout_${suffix}`)
+    await fillCustomFieldKey(page, `checkout_${suffix}`)
     await page.getByRole('button', { name: /create custom field/i }).click()
     await expect(rowButton(page, label)).toBeVisible({ timeout: 15_000 })
 
@@ -148,7 +149,7 @@ test.describe('custom field definitions', () => {
     await page.getByRole('switch', { name: /visible on storefront/i }).click()
     await page.getByRole('switch', { name: /customers fill this in/i }).click()
     await page.getByLabel(/^label$/i).fill(label)
-    await page.getByLabel(/^key$/i).fill(`company_${suffix}`)
+    await fillCustomFieldKey(page, `company_${suffix}`)
     await page.getByRole('button', { name: /create custom field/i }).click()
     await expect(rowButton(page, label)).toBeVisible({ timeout: 15_000 })
   })
@@ -224,7 +225,7 @@ test.describe('custom field definitions', () => {
     await page.locator('#cfd-resource-type').click()
     await page.getByRole('option', { name: /^categories$/i }).click()
     await page.getByLabel(/^label$/i).fill(label)
-    await page.getByLabel(/^key$/i).fill(`required_aisle_${suffix}`)
+    await fillCustomFieldKey(page, `required_aisle_${suffix}`)
     await page.getByRole('switch', { name: /^required$/i }).click()
 
     // A required category field left behind blocks every later category save,
@@ -317,7 +318,7 @@ test.describe('custom field definitions', () => {
     await page.getByRole('switch', { name: /visible on storefront/i }).click()
     await page.getByRole('switch', { name: /customers fill this in/i }).click()
     await page.getByLabel(/^label$/i).fill(customerLabel)
-    await page.getByLabel(/^key$/i).fill(`birthday_${suffix}`)
+    await fillCustomFieldKey(page, `birthday_${suffix}`)
     await page.getByRole('button', { name: /create custom field/i }).click()
     await expect(rowButton(page, customerLabel)).toBeVisible({ timeout: 15_000 })
 
@@ -361,7 +362,7 @@ test.describe('custom field definitions', () => {
     await page.locator('#cfd-resource-type').click()
     await page.getByRole('option', { name: /^customers$/i }).click()
     await page.getByLabel(/^label$/i).fill(tier)
-    await page.getByLabel(/^key$/i).fill(`tier_choice_${suffix}`)
+    await fillCustomFieldKey(page, `tier_choice_${suffix}`)
     await page.locator('#cfd-field-type').click()
     await page.getByRole('option', { name: /^choice$/i }).click()
     await page.getByRole('button', { name: /create custom field/i }).click()
@@ -377,7 +378,7 @@ test.describe('custom field definitions', () => {
     await page.locator('#cfd-resource-type').click()
     await page.getByRole('option', { name: /^customers$/i }).click()
     await page.getByLabel(/^label$/i).fill(code)
-    await page.getByLabel(/^key$/i).fill(`code_${suffix}`)
+    await fillCustomFieldKey(page, `code_${suffix}`)
     await page.getByLabel(/^maximum characters$/i).fill('3')
     await page.getByRole('button', { name: /create custom field/i }).click()
     await expect(rowButton(page, code)).toBeVisible({ timeout: 15_000 })
@@ -425,7 +426,7 @@ test.describe('custom field definitions', () => {
     await page.locator('#cfd-resource-type').click()
     await page.getByRole('option', { name: /^customers$/i }).click()
     await page.getByLabel(/^label$/i).fill(code)
-    await page.getByLabel(/^key$/i).fill(`pattern_${suffix}`)
+    await fillCustomFieldKey(page, `pattern_${suffix}`)
     const pattern = page.getByLabel(/^pattern$/i)
     await pattern.fill('(a)\\1')
     await page.getByRole('button', { name: /create custom field/i }).click()

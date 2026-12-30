@@ -36,7 +36,7 @@
     "fields": {
       "tax_identifier": {
         "kind": {
-          "help": "De quelle immatriculation il s’agit. Elle doit correspondre au validateur enregistré, l’orthographe compte donc.",
+          "help": "De quel numéro il s'agit. La vérification en dépend, l'orthographe compte donc.",
           "label": "Type",
           "required": "Choisissez ou saisissez un type d’immatriculation"
         },

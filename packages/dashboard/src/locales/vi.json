@@ -742,7 +742,7 @@
           "failed_to_load": "Không thể tải các trường tùy chỉnh. Tải lại trang để thử lại."
         },
         "manage_in_settings": "Quản lý trong cài đặt",
-        "new_definition_description": "Xác định trường tùy chỉnh để lưu trữ thông tin có cấu trúc, đã nhập trên {{resource}} của bạn.",
+        "new_definition_description": "Thêm trường của riêng bạn vào {{resource}}.",
         "new_definition_title": "Trường tùy chỉnh mới",
         "required_hint": "Được đề xuất bởi loại sản phẩm này",
         "section_title": "Trường tùy chỉnh",
@@ -771,23 +771,23 @@
         "title": "Xóa trường tùy chỉnh?"
       },
       "edit_description": "Cập nhật nhãn, khóa hoặc khả năng hiển thị cửa hàng trực tuyến. Chủ sở hữu không thể thay đổi khi giá trị tồn tại.",
-      "empty": "Chưa có định nghĩa trường tùy chỉnh",
+      "empty": "Chưa có trường tùy chỉnh",
       "errors": {
-        "failed_to_create": "Không tạo được định nghĩa trường tùy chỉnh",
-        "failed_to_delete": "Không thể xóa định nghĩa trường tùy chỉnh",
-        "failed_to_update": "Không thể cập nhật định nghĩa trường tùy chỉnh"
+        "failed_to_create": "Không tạo được trường tùy chỉnh",
+        "failed_to_delete": "Không xóa được trường tùy chỉnh",
+        "failed_to_update": "Không cập nhật được trường tùy chỉnh"
       },
       "messages": {
-        "created": "Đã tạo định nghĩa trường tùy chỉnh",
-        "deleted": "Đã xóa định nghĩa trường tùy chỉnh",
-        "updated": "Đã cập nhật định nghĩa trường tùy chỉnh"
+        "created": "Đã tạo trường tùy chỉnh",
+        "deleted": "Đã xóa trường tùy chỉnh",
+        "updated": "Đã cập nhật trường tùy chỉnh"
       },
-      "search_placeholder": "Tìm kiếm theo nhãn, không gian tên hoặc khóa…",
+      "search_placeholder": "Tìm trường tùy chỉnh…",
       "storefront_visible": {
         "admin_only": "Chỉ quản trị viên",
         "visible": "Hiển thị"
       },
-      "table_title": "Định nghĩa trường tùy chỉnh"
+      "table_title": "Trường tùy chỉnh"
     },
     "customer_groups": {
       "autocomplete": {
@@ -1028,7 +1028,7 @@
       },
       "collection_locations": {
         "all": "Tất cả các địa điểm cho phép nhận hàng",
-        "none_enabled": "Chưa có địa điểm nào chấp nhận nhận hàng - hãy bật một địa điểm trên hồ sơ giao hàng.",
+        "none_enabled": "Chưa có địa điểm nào chấp nhận nhận hàng - hãy bật một địa điểm trên hồ sơ vận chuyển.",
         "specific": "Địa điểm cụ thể",
         "title": "Địa điểm thu thập"
       },
@@ -1087,7 +1087,7 @@
     },
     "delivery_profiles": {
       "add_cta": "Thêm hồ sơ",
-      "add_dialog_title": "Hồ sơ giao hàng mới",
+      "add_dialog_title": "Hồ sơ vận chuyển mới",
       "all_locations": "Tất cả địa điểm",
       "capabilities": {
         "digital": "Kỹ thuật số",
@@ -1129,7 +1129,7 @@
         "pickup_title": "Nhận hàng",
         "zones_title": "Khu vực và phương thức giao hàng"
       },
-      "empty": "Chưa có hồ sơ giao hàng.",
+      "empty": "Chưa có hồ sơ vận chuyển.",
       "is_default_hint": "Sản phẩm không có hồ sơ riêng sẽ được vận chuyển theo hồ sơ này.",
       "kind_immutable_hint": "Loại được cố định khi hồ sơ được tạo.",
       "kinds": {
@@ -1143,7 +1143,7 @@
         "deleted": "Hồ sơ vận chuyển đã bị xóa",
         "updated": "Đã cập nhật hồ sơ vận chuyển"
       },
-      "search_placeholder": "Tìm kiếm hồ sơ giao hàng…",
+      "search_placeholder": "Tìm kiếm hồ sơ vận chuyển…",
       "selected_locations": "Địa điểm đã chọn"
     },
     "delivery_zones": {
@@ -1572,13 +1572,13 @@
       },
       "channel": {
         "active": {
-          "help": "Các kênh bán hàng không hoạt động sẽ ngừng nhận đơn đặt hàng và không khớp với tiêu đề X-Spree-Channel.",
+          "help": "Các kênh bán hàng không hoạt động sẽ ngừng nhận đơn hàng.",
           "label": "Đang hoạt động"
         },
         "code": {
-          "help": "Mã định danh ổn định được khách hàng API sử dụng thông qua tiêu đề X-Spree-Channel và để phân bổ đơn đặt hàng. Để trống để tự động lấy tên. Chữ thường, số, dấu gạch nối, dấu gạch dưới.",
+          "help": "Dùng để nhận biết kênh này trên đơn hàng và trong các tích hợp. Để trống để tạo từ tên. Dùng chữ thường, số, dấu gạch nối và dấu gạch dưới.",
           "label": "Mã",
-          "placeholder": "Tự động bắt nguồn từ tên"
+          "placeholder": "Tạo từ tên"
         },
         "create_publishable_api_key": {
           "help": "Khóa gắn với kênh này, dành cho cửa hàng hoặc ứng dụng chỉ bán tại đây. Bạn có thể tìm thấy nó trong Khóa API.",
@@ -1738,7 +1738,7 @@
         "field_type": {
           "label": "Loại",
           "options": {
-            "boolean": "Boolean",
+            "boolean": "Có hoặc không",
             "json": "JSON",
             "long_text": "Văn bản dài",
             "number": "Số",
@@ -1795,14 +1795,14 @@
             "supplier": "Nhà cung cấp"
           },
           "read_only_help": "Không thể thay đổi chủ sở hữu khi đã có giá trị cho trường này.",
-          "api_only_group": "Chỉ thông qua API"
+          "api_only_group": "Chỉ được điền bởi các tích hợp"
         },
         "searchable": {
-          "help": "Bao gồm các giá trị trong tìm kiếm văn bản sản phẩm trên cửa hàng trực tuyến. Sau khi kích hoạt Meilisearch, hãy chạy rake spree:search:reindex để các sản phẩm hiện có được cập nhật.",
+          "help": "Bao gồm các giá trị trong tìm kiếm sản phẩm trên cửa hàng trực tuyến. Sau khi bật, các sản phẩm hiện có cần được cập nhật tìm kiếm. Hãy nhờ nhà phát triển của bạn thực hiện.",
           "label": "Có thể tìm kiếm"
         },
         "sortable": {
-          "help": "Cho phép danh sách sản phẩm trên cửa hàng trực tuyến sắp xếp theo trường này. Sau khi kích hoạt Meilisearch, hãy chạy rake spree:search:reindex để các sản phẩm hiện có được cập nhật.",
+          "help": "Cho phép khách hàng sắp xếp danh sách sản phẩm trên cửa hàng trực tuyến theo trường này. Sau khi bật, các sản phẩm hiện có cần được cập nhật tìm kiếm. Hãy nhờ nhà phát triển của bạn thực hiện.",
           "label": "Có thể sắp xếp"
         },
         "storefront_visible": {
@@ -1853,7 +1853,9 @@
             "label": "Cho phép chọn nhiều",
             "help": "Giá trị trở thành danh sách. Trường chọn nhiều không thể sắp xếp."
           }
-        }
+        },
+        "developer_section": "Thông tin cho nhà phát triển",
+        "developer_section_help": "Cách các tích hợp và cửa hàng trực tuyến gọi trường này. Khóa được tạo từ nhãn."
       },
       "customer": {
         "accepts_email_marketing": {
@@ -2092,7 +2094,7 @@
           "placeholder": "ví dụ. Cỡ áo"
         },
         "name": {
-          "help": "Mã định danh chữ thường. Phải là duy nhất trong toàn bộ cửa hàng.",
+          "help": "Tên ngắn bằng chữ thường. Không được trùng với tùy chọn khác.",
           "label": "Tên nội bộ",
           "placeholder": "ví dụ: shirt-size"
         }
@@ -2903,7 +2905,7 @@
       },
       "tax_identifier": {
         "kind": {
-          "help": "Đây là đăng ký nào. Nó phải khớp với trình xác thực đã đăng ký cho nó, vì vậy chính tả rất quan trọng.",
+          "help": "Đây là loại đăng ký nào. Số được kiểm tra theo loại này, vì vậy chính tả rất quan trọng.",
           "label": "Loại",
           "required": "Chọn hoặc nhập loại đăng ký"
         },
@@ -3157,8 +3159,8 @@
       },
       "edit_description": "Cập nhật thông tin đăng nhập hoặc kích hoạt. Những giá trị bí mật bị che giấu; để chúng không thay đổi để giữ bí mật được lưu trữ.",
       "empty": {
-        "description": "Các tích hợp đi kèm với tiện ích mở rộng của nhà cung cấp. Hãy cài đặt gem của nhà cung cấp và các tích hợp của gem đó sẽ xuất hiện ở đây.",
-        "title": "Không có tích hợp nào được cài đặt"
+        "description": "Nhà phát triển của bạn có thể thêm chúng.",
+        "title": "Chưa có tích hợp nào"
       },
       "groups": {
         "other": "Khác",
@@ -4009,10 +4011,10 @@
         "saved_not_reloaded": "Đã lưu, nhưng không thể tải lại đơn hàng. Hãy làm mới trang để xem tổng mới nhất.",
         "subtitle": "Đơn hàng {{number}}",
         "title": "Chỉnh sửa đơn hàng",
-        "totals_hint": "Tổng số được máy chủ tính toán lại sau khi bạn lưu.",
-        "totals_preview_confirm_hint": "Được máy chủ xác nhận khi bạn lưu.",
+        "totals_hint": "Tổng số được tính lại sau khi bạn lưu.",
+        "totals_preview_confirm_hint": "Được xác nhận khi bạn lưu.",
         "totals_preview_failed": "Không thể áp dụng các thay đổi này: {{message}}",
-        "totals_preview_hint": "Vận chuyển, thuế và khuyến mãi được máy chủ tính toán lại sau khi bạn lưu.",
+        "totals_preview_hint": "Vận chuyển, thuế và khuyến mãi được tính lại sau khi bạn lưu.",
         "totals_preview_loading": "Đang cập nhật tổng tiền…",
         "totals_preview_server_hint": "Do cửa hàng tính, bao gồm phí giao hàng, thuế và khuyến mãi. Không có gì được lưu cho đến khi bạn nhấn Lưu.",
         "totals_title": "Tổng số",
@@ -4742,11 +4744,11 @@
           },
           "remove_selected": "Xóa đã chọn",
           "rule_click_to_configure": "Bấm để cấu hình",
-          "rule_default_description": "Điều chỉnh các tham số của quy tắc.",
+          "rule_default_description": "Thiết lập quy tắc này.",
           "rule_name_overflow": "{{names}} +{{count}} thêm",
-          "rule_no_options": "Quy tắc này không có tùy chọn có thể định cấu hình - chỉ sự hiện diện của nó cũng áp dụng ràng buộc.",
+          "rule_no_options": "Không cần thiết lập gì. Quy tắc áp dụng ngay khi bạn thêm.",
           "rule_types_all_used": "Mọi loại quy tắc có sẵn đều đã có trong danh sách này.",
-          "rule_types_empty": "Không có loại quy tắc nào được đăng ký.",
+          "rule_types_empty": "Không có quy tắc nào.",
           "rules_empty": "Không có quy tắc - danh sách này áp dụng cho mọi người mua hàng.",
           "rules_help": "Các điều kiện quyết định thời điểm áp dụng danh sách này. Sử dụng \"tất cả\" để yêu cầu mọi quy tắc, \"bất kỳ\" để lấy trận đầu tiên.",
           "rules_section": "Quy tắc",
@@ -5253,7 +5255,7 @@
           "providers_title": "Nhà cung cấp thanh toán",
           "providers_empty": {
             "title": "Không có nhà cung cấp thanh toán",
-            "description": "Cài đặt tiện ích nhà cung cấp thanh toán để nhận thẻ và ví điện tử."
+            "description": "Để nhận thẻ và ví điện tử, hãy nhờ nhà phát triển của bạn thêm nhà cung cấp thanh toán."
           },
           "manual_title": "Phương thức thanh toán thủ công",
           "add_another_account": "Thêm tài khoản {{provider}} khác",
@@ -6636,7 +6638,7 @@
         "channels": "Kênh bán hàng",
         "commission_rates": "Tỷ lệ hoa hồng",
         "custom_field_definitions": "Trường tùy chỉnh",
-        "delivery_profiles": "Hồ sơ giao hàng",
+        "delivery_profiles": "Hồ sơ vận chuyển",
         "emails": "Email",
         "imports": "Nhập dữ liệu",
         "integrations": "Tích hợp",

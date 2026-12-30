@@ -742,7 +742,7 @@
           "failed_to_load": "Benutzerdefinierte Felder konnten nicht geladen werden. Lade die Seite neu, um es erneut zu versuchen."
         },
         "manage_in_settings": "In den Einstellungen verwalten",
-        "new_definition_description": "Definieren Sie ein benutzerdefiniertes Feld, um typisierte, strukturierte Informationen zu Ihren {{resource}} zu speichern.",
+        "new_definition_description": "Fügen Sie Ihren {{resource}} ein eigenes Feld hinzu.",
         "new_definition_title": "Neues benutzerdefiniertes Feld",
         "required_hint": "Von diesem Produkttyp empfohlen",
         "section_title": "Benutzerdefinierte Felder",
@@ -771,7 +771,7 @@
         "title": "Benutzerdefiniertes Feld löschen?"
       },
       "edit_description": "Aktualisieren Sie die Bezeichnung, den Schlüssel oder die Storefront-Sichtbarkeit. Der Eigentümer kann nicht mehr geändert werden, sobald Werte vorhanden sind.",
-      "empty": "Noch keine Definitionen benutzerdefinierter Felder",
+      "empty": "Noch keine benutzerdefinierten Felder",
       "errors": {
         "failed_to_create": "Benutzerdefiniertes Feld konnte nicht erstellt werden",
         "failed_to_delete": "Benutzerdefiniertes Feld konnte nicht gelöscht werden",
@@ -782,12 +782,12 @@
         "deleted": "Benutzerdefiniertes Feld gelöscht",
         "updated": "Benutzerdefiniertes Feld aktualisiert"
       },
-      "search_placeholder": "Nach Bezeichnung, Namespace oder Schlüssel suchen…",
+      "search_placeholder": "Benutzerdefinierte Felder suchen…",
       "storefront_visible": {
         "admin_only": "Nur Administration",
         "visible": "Sichtbar"
       },
-      "table_title": "Definitionen benutzerdefinierter Felder"
+      "table_title": "Benutzerdefinierte Felder"
     },
     "customer_groups": {
       "autocomplete": {
@@ -1028,7 +1028,7 @@
       },
       "collection_locations": {
         "all": "Alle Standorte mit Abholung",
-        "none_enabled": "Noch kein Standort erlaubt Abholung — aktivieren Sie einen im Lieferprofil.",
+        "none_enabled": "Noch kein Standort erlaubt Abholung — aktivieren Sie einen im Versandprofil.",
         "specific": "Bestimmte Standorte",
         "title": "Abholstandorte"
       },
@@ -1087,7 +1087,7 @@
     },
     "delivery_profiles": {
       "add_cta": "Profil hinzufügen",
-      "add_dialog_title": "Neues Lieferprofil",
+      "add_dialog_title": "Neues Versandprofil",
       "all_locations": "Alle Lagerorte",
       "capabilities": {
         "digital": "Digital",
@@ -1129,7 +1129,7 @@
         "pickup_title": "Abholung",
         "zones_title": "Zonen und Versandarten"
       },
-      "empty": "Noch keine Lieferprofile.",
+      "empty": "Noch keine Versandprofile.",
       "is_default_hint": "Produkte ohne eigenes Profil werden über dieses Profil versendet.",
       "kind_immutable_hint": "Die Art wird beim Erstellen des Profils festgelegt.",
       "kinds": {
@@ -1143,7 +1143,7 @@
         "deleted": "Versandprofil gelöscht",
         "updated": "Versandprofil aktualisiert"
       },
-      "search_placeholder": "Lieferprofile suchen…",
+      "search_placeholder": "Versandprofile suchen…",
       "selected_locations": "Ausgewählte Lagerorte"
     },
     "delivery_zones": {
@@ -1572,13 +1572,13 @@
       },
       "channel": {
         "active": {
-          "help": "Inaktive Verkaufskanäle nehmen keine Bestellungen mehr an und werden vom X-Spree-Channel-Header nicht erkannt.",
+          "help": "Inaktive Verkaufskanäle nehmen keine Bestellungen mehr an.",
           "label": "Aktiv"
         },
         "code": {
-          "help": "Stabiler Bezeichner, der von API-Clients über den X-Spree-Channel-Header und zur Bestellzuordnung verwendet wird. Leer lassen, um automatisch aus dem Namen abzuleiten. Kleinbuchstaben, Zahlen, Bindestriche, Unterstriche.",
+          "help": "Kennzeichnet diesen Kanal in Bestellungen und Integrationen. Leer lassen, um ihn aus dem Namen zu bilden. Erlaubt sind Kleinbuchstaben, Zahlen, Bindestriche und Unterstriche.",
           "label": "Code",
-          "placeholder": "Automatisch aus dem Namen abgeleitet"
+          "placeholder": "Wird aus dem Namen gebildet"
         },
         "create_publishable_api_key": {
           "help": "Ein an diesen Kanal gebundener Schlüssel für einen Storefront oder eine App, die nur hier verkauft. Du findest ihn unter API-Schlüssel.",
@@ -1738,7 +1738,7 @@
         "field_type": {
           "label": "Typ",
           "options": {
-            "boolean": "Boolescher Wert",
+            "boolean": "Ja oder Nein",
             "json": "JSON",
             "long_text": "Langer Text",
             "number": "Zahl",
@@ -1795,14 +1795,14 @@
             "supplier": "Lieferanten"
           },
           "read_only_help": "Der Eigentümer kann nicht mehr geändert werden, sobald Werte für dieses Feld vorhanden sind.",
-          "api_only_group": "Nur über die API"
+          "api_only_group": "Nur durch Integrationen ausgefüllt"
         },
         "searchable": {
-          "help": "Werte in die Storefront-Produktsuche aufnehmen. Nach dem Aktivieren mit Meilisearch rake spree:search:reindex ausführen, damit bestehende Produkte aktualisiert werden.",
+          "help": "Werte in die Storefront-Produktsuche aufnehmen. Nach dem Einschalten muss die Suche für bestehende Produkte aktualisiert werden. Bitten Sie Ihre Entwickler darum.",
           "label": "Durchsuchbar"
         },
         "sortable": {
-          "help": "Storefront-Produktlisten nach diesem Feld sortieren lassen. Nach dem Aktivieren mit Meilisearch rake spree:search:reindex ausführen, damit bestehende Produkte aktualisiert werden.",
+          "help": "Kunden können Storefront-Produktlisten nach diesem Feld sortieren. Nach dem Einschalten muss die Suche für bestehende Produkte aktualisiert werden. Bitten Sie Ihre Entwickler darum.",
           "label": "Sortierbar"
         },
         "storefront_visible": {
@@ -1853,7 +1853,9 @@
             "label": "Mehrere Optionen erlauben",
             "help": "Der Wert wird zu einer Liste. Ein Feld mit mehreren Optionen kann nicht sortierbar sein."
           }
-        }
+        },
+        "developer_section": "Angaben für Entwickler",
+        "developer_section_help": "So sprechen Integrationen und Ihre Storefront dieses Feld an. Der Schlüssel wird aus der Bezeichnung gebildet."
       },
       "customer": {
         "accepts_email_marketing": {
@@ -2092,7 +2094,7 @@
           "placeholder": "z. B. Hemdgröße"
         },
         "name": {
-          "help": "Bezeichner in Kleinbuchstaben. Muss im gesamten Store eindeutig sein.",
+          "help": "Ein kurzer Name in Kleinbuchstaben. Er darf nur einmal vorkommen.",
           "label": "Interner Name",
           "placeholder": "z. B. shirt-size"
         }
@@ -2903,7 +2905,7 @@
       },
       "tax_identifier": {
         "kind": {
-          "help": "Um welche Nummer es sich handelt. Sie muss zur eingerichteten Prüfung passen, die Schreibweise ist also wichtig.",
+          "help": "Um welche Nummer es sich handelt. Danach richtet sich die Prüfung, die Schreibweise ist also wichtig.",
           "label": "Art",
           "required": "Registrierungsart wählen oder eingeben"
         },
@@ -3156,8 +3158,8 @@
       },
       "edit_description": "Zugangsdaten oder Aktivierung ändern. Geheime Werte sind maskiert; unverändert lassen, um das gespeicherte Geheimnis zu behalten.",
       "empty": {
-        "description": "Integrationen werden mit Anbieter-Erweiterungen ausgeliefert. Installieren Sie ein Anbieter-Gem, und die Integrationen erscheinen hier.",
-        "title": "Keine Integrationen installiert"
+        "description": "Ihre Entwickler können sie hinzufügen.",
+        "title": "Noch keine Integrationen"
       },
       "groups": {
         "other": "Sonstige",
@@ -4009,10 +4011,10 @@
         "saved_not_reloaded": "Gespeichert, aber die Bestellung konnte nicht neu geladen werden. Aktualisiere die Seite, um die aktuellen Summen zu sehen.",
         "subtitle": "Bestellung {{number}}",
         "title": "Bestellung bearbeiten",
-        "totals_hint": "Die Summen werden nach dem Speichern vom Server neu berechnet.",
-        "totals_preview_confirm_hint": "Wird beim Speichern vom Server bestätigt.",
+        "totals_hint": "Die Summen werden nach dem Speichern neu berechnet.",
+        "totals_preview_confirm_hint": "Wird beim Speichern bestätigt.",
         "totals_preview_failed": "Diese Änderungen können nicht übernommen werden: {{message}}",
-        "totals_preview_hint": "Versand, Steuern und Aktionen werden nach dem Speichern vom Server neu berechnet.",
+        "totals_preview_hint": "Versand, Steuern und Aktionen werden nach dem Speichern neu berechnet.",
         "totals_preview_loading": "Summen werden aktualisiert…",
         "totals_preview_server_hint": "Vom Shop berechnet, inklusive Versand, Steuern und Aktionen. Erst beim Speichern wird etwas übernommen.",
         "totals_title": "Summen",
@@ -4742,11 +4744,11 @@
           },
           "remove_selected": "Auswahl entfernen",
           "rule_click_to_configure": "Zum Konfigurieren klicken",
-          "rule_default_description": "Passen Sie die Parameter der Regel an.",
+          "rule_default_description": "Richten Sie diese Regel ein.",
           "rule_name_overflow": "{{names}} +{{count}} weitere",
-          "rule_no_options": "Diese Regel hat keine konfigurierbaren Optionen — ihre bloße Existenz wendet die Einschränkung an.",
+          "rule_no_options": "Hier gibt es nichts einzustellen. Die Regel gilt, sobald Sie sie hinzufügen.",
           "rule_types_all_used": "Jeder verfügbare Regeltyp befindet sich bereits auf dieser Liste.",
-          "rule_types_empty": "Keine Regeltypen registriert.",
+          "rule_types_empty": "Keine Regeln verfügbar.",
           "rules_empty": "Keine Regeln — diese Liste gilt für jeden Käufer.",
           "rules_help": "Bedingungen, die festlegen, wann diese Liste angewendet wird. Verwenden Sie \"alle\", um jede Regel zu erfordern, \"beliebige\", um die erste Übereinstimmung zu nehmen.",
           "rules_section": "Regeln",
@@ -5253,7 +5255,7 @@
           "providers_title": "Zahlungsanbieter",
           "providers_empty": {
             "title": "Keine Zahlungsanbieter verfügbar",
-            "description": "Installieren Sie eine Erweiterung für einen Zahlungsanbieter, um Karten und Wallets zu akzeptieren."
+            "description": "Um Karten und Wallets zu akzeptieren, lassen Sie Ihre Entwickler einen Zahlungsanbieter hinzufügen."
           },
           "manual_title": "Manuelle Zahlungsmethoden",
           "add_another_account": "Weiteres {{provider}}-Konto hinzufügen",
@@ -6636,7 +6638,7 @@
         "channels": "Verkaufskanäle",
         "commission_rates": "Provisionssätze",
         "custom_field_definitions": "Benutzerdefinierte Felder",
-        "delivery_profiles": "Lieferprofile",
+        "delivery_profiles": "Versandprofile",
         "emails": "E-Mails",
         "imports": "Importe",
         "integrations": "Integrationen",

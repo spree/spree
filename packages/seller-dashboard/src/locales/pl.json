@@ -36,7 +36,7 @@
     "fields": {
       "tax_identifier": {
         "kind": {
-          "help": "Rodzaj rejestracji. Musi odpowiadać przypisanemu do niej sposobowi weryfikacji, więc pisownia ma znaczenie.",
+          "help": "Jaki to numer. Od tego zależy jego weryfikacja, więc pisownia ma znaczenie.",
           "label": "Rodzaj",
           "required": "Wybierz lub wpisz rodzaj rejestracji"
         },

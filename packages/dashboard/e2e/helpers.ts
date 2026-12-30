@@ -1071,3 +1071,9 @@ export async function withSellerOptionAdditions(
     })
   }
 }
+
+/** Writes a custom field's key, which sits in the form's closed developer section. */
+export async function fillCustomFieldKey(page: Page, key: string) {
+  await page.getByRole('button', { name: 'Developer details' }).click()
+  await page.getByLabel(/^key$/i).fill(key)
+}

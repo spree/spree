@@ -247,7 +247,7 @@
       "secret_input": {
         "new_value_placeholder": "Nuevo valor",
         "replace": "Reemplazar",
-        "stored_help": "Se guarda en el servidor. Hacé clic en Reemplazar para rotarlo."
+        "stored_help": "Guardado y oculto. Elegí Reemplazar para ingresar uno nuevo."
       },
       "state_combobox": {
         "empty": "No se encontraron estados",
@@ -561,11 +561,11 @@
           },
           "remove_selected": "Quitar seleccionados",
           "rule_click_to_configure": "Hacé clic para configurar",
-          "rule_default_description": "Ajustá los parámetros de la regla.",
+          "rule_default_description": "Configurá esta regla.",
           "rule_name_overflow": "{{names}} +{{count}} más",
-          "rule_no_options": "Esta regla no tiene opciones configurables: su sola presencia aplica la condición.",
+          "rule_no_options": "No hay nada que configurar. La regla se aplica en cuanto la agregás.",
           "rule_types_all_used": "Todos los tipos de regla disponibles ya están en esta lista.",
-          "rule_types_empty": "No hay tipos de regla registrados.",
+          "rule_types_empty": "No hay reglas disponibles.",
           "rules_empty": "Sin reglas: esta lista aplica a todos los compradores.",
           "rules_help": "Condiciones que deciden cuándo aplica esta lista. Usá «todas» para requerir todas las reglas o «cualquiera» para tomar la primera coincidencia.",
           "rules_section": "Reglas",
@@ -2273,14 +2273,14 @@
     },
     "custom_field_definitions": {
       "errors": {
-        "failed_to_create": "No se pudo crear la definición de campo personalizado",
-        "failed_to_delete": "No se pudo eliminar la definición de campo personalizado",
-        "failed_to_update": "No se pudo actualizar la definición de campo personalizado"
+        "failed_to_create": "No se pudo crear el campo personalizado",
+        "failed_to_delete": "No se pudo eliminar el campo personalizado",
+        "failed_to_update": "No se pudo actualizar el campo personalizado"
       },
       "messages": {
-        "created": "Definición de campo personalizado creada",
-        "deleted": "Definición de campo personalizado eliminada",
-        "updated": "Definición de campo personalizado actualizada"
+        "created": "Campo personalizado creado",
+        "deleted": "Campo personalizado eliminado",
+        "updated": "Campo personalizado actualizado"
       }
     },
     "image_upload": {

@@ -1,6 +1,10 @@
 import { fieldTypeBoundKind, StoreDatePicker } from '@spree/dashboard-core'
 import {
   Button,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+  cn,
   Field,
   FieldDescription,
   FieldError,
@@ -16,7 +20,8 @@ import {
   SelectValue,
   Switch,
 } from '@spree/dashboard-ui'
-import { PlusIcon, Trash2Icon } from '@spree/dashboard-ui/icons'
+import { ChevronRightIcon, PlusIcon, Trash2Icon } from '@spree/dashboard-ui/icons'
+import { useState } from 'react'
 import {
   Controller,
   type FieldError as FieldErrorType,
@@ -25,6 +30,7 @@ import {
 } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { useCustomFieldResourceTypes } from '../../../hooks/use-custom-field-resource-types'
+import { slugify } from '../../../lib/slugify'
 import {
   type CustomFieldDefinitionFormValues,
   DEFAULT_RESOURCE_TYPES,
@@ -81,7 +87,7 @@ export function DefinitionFormFields({
   fieldTypeReadOnly = false,
 }: DefinitionFormFieldsProps) {
   const { t } = useTranslation()
-  const { errors } = form.formState
+  const { errors, dirtyFields } = form.formState
   const fieldType = form.watch('field_type')
   const resourceType = form.watch('resource_type')
   const storefrontVisible = form.watch('storefront_visible')
@@ -147,37 +153,19 @@ export function DefinitionFormFields({
           autoFocus
           placeholder={t('admin.fields.custom_field_definition.label.placeholder')}
           aria-invalid={!!errors.label || undefined}
-          {...form.register('label')}
+          {...form.register('label', {
+            onChange: (event) => {
+              // The key follows the label until someone writes their own. An
+              // existing field keeps its key: integrations already use it.
+              if (fieldTypeReadOnly || dirtyFields.key) return
+              form.setValue('key', slugify(event.target.value).replace(/-/g, '_'), {
+                shouldValidate: form.formState.isSubmitted,
+              })
+            },
+          })}
         />
         <FieldError errors={[errors.label]} />
       </Field>
-
-      <div className="grid grid-cols-3 gap-3">
-        <Field className="col-span-1">
-          <FieldLabel htmlFor="cfd-namespace">
-            {t('admin.fields.custom_field_definition.namespace.label')}
-          </FieldLabel>
-          <Input
-            id="cfd-namespace"
-            placeholder={t('admin.fields.custom_field_definition.namespace.placeholder')}
-            aria-invalid={!!errors.namespace || undefined}
-            {...form.register('namespace')}
-          />
-          <FieldError errors={[errors.namespace]} />
-        </Field>
-        <Field className="col-span-2">
-          <FieldLabel htmlFor="cfd-key">
-            {t('admin.fields.custom_field_definition.key.label')}
-          </FieldLabel>
-          <Input
-            id="cfd-key"
-            placeholder={t('admin.fields.custom_field_definition.key.placeholder')}
-            aria-invalid={!!errors.key || undefined}
-            {...form.register('key')}
-          />
-          <FieldError errors={[errors.key]} />
-        </Field>
-      </div>
 
       {showResourceType && (
         <Field>
@@ -358,7 +346,66 @@ export function DefinitionFormFields({
       />
 
       <ValidationRulesFields form={form} />
+      <DeveloperFields form={form} />
     </div>
+  )
+}
+
+/**
+ * The namespace and key, closed by default: only integrations use them. An
+ * error on either opens the section, so a refused save never hides its reason.
+ */
+function DeveloperFields({ form }: { form: UseFormReturn<CustomFieldDefinitionFormValues> }) {
+  const { t } = useTranslation()
+  const { errors } = form.formState
+  const [expanded, setExpanded] = useState(false)
+  const open = expanded || !!errors.namespace || !!errors.key
+  const prefix = 'admin.fields.custom_field_definition'
+
+  return (
+    <Collapsible
+      open={open}
+      onOpenChange={setExpanded}
+      className="border-border-subtle border-t pt-4"
+    >
+      <CollapsibleTrigger className="flex items-center gap-1 font-medium text-base">
+        <ChevronRightIcon
+          className={cn(
+            'size-4 text-muted-foreground transition-transform duration-200 ease-out motion-reduce:transition-none',
+            open && 'rotate-90',
+          )}
+        />
+        {t(`${prefix}.developer_section`)}
+      </CollapsibleTrigger>
+      {/* Mounted while closed, so a refused save can focus the field at fault. */}
+      <CollapsibleContent keepMounted>
+        <div className="flex flex-col gap-3 pt-3">
+          <FieldDescription>{t(`${prefix}.developer_section_help`)}</FieldDescription>
+          <div className="grid grid-cols-3 gap-3">
+            <Field className="col-span-1">
+              <FieldLabel htmlFor="cfd-namespace">{t(`${prefix}.namespace.label`)}</FieldLabel>
+              <Input
+                id="cfd-namespace"
+                placeholder={t(`${prefix}.namespace.placeholder`)}
+                aria-invalid={!!errors.namespace || undefined}
+                {...form.register('namespace')}
+              />
+              <FieldError errors={[errors.namespace]} />
+            </Field>
+            <Field className="col-span-2">
+              <FieldLabel htmlFor="cfd-key">{t(`${prefix}.key.label`)}</FieldLabel>
+              <Input
+                id="cfd-key"
+                placeholder={t(`${prefix}.key.placeholder`)}
+                aria-invalid={!!errors.key || undefined}
+                {...form.register('key')}
+              />
+              <FieldError errors={[errors.key]} />
+            </Field>
+          </div>
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
   )
 }
 
