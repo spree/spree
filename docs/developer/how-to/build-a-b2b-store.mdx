@@ -512,7 +512,7 @@ The gate is enforced by the Store API, not by the storefront, so a storefront ap
 ```typescript Admin SDK
 // Gate the wholesale channel, and give its shoppers a default agreement
 await adminClient.channels.update('ch_xxx', {
-  storefront_access: 'login_required',
+  storefront_access: 'company_required',
   guest_checkout: false,
   default_catalog_id: 'cat_xxx',
 })
@@ -528,7 +528,7 @@ curl -X PATCH 'https://api.mystore.com/api/v3/admin/channels/ch_xxx' \
   -H 'X-Spree-API-Key: sk_xxx' \
   -H 'Content-Type: application/json' \
   -d '{
-        "storefront_access": "login_required",
+        "storefront_access": "company_required",
         "guest_checkout": false,
         "default_catalog_id": "cat_xxx"
       }'

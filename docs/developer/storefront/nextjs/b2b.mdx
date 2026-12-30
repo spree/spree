@@ -36,7 +36,7 @@ A registered company can't buy until two things have happened:
 The company's page shows its status: waiting for approval, suspended, not approved or closed. While a company waits, its members can already add addresses and invite colleagues, as far as their role allows. Inviting needs a confirmed email.
 
 <Warning>
-If your storefront [sends customer emails itself](/developer/storefront/nextjs/emails), it also sends the confirmation link. Check that this email arrives before you turn registration on. Without it, companies that customers register can never order.
+If your storefront [sends customer emails itself](/developer/storefront/nextjs/emails), it also sends the confirmation link. Subscribe its webhook endpoint to `customer.email_confirmation_requested`, and check that this email arrives before you turn registration on. Without it, companies that customers register can never order.
 </Warning>
 
 ## The company area
@@ -57,14 +57,14 @@ The [storefront access](/developer/core-concepts/channels#storefront-access-gati
 | The visitor | What they see instead of a price |
 |---|---|
 | A guest, where prices need sign-in | A link to sign in, and to the business sign-up if registration is on |
-| Someone without an active company, where prices are for companies | A link to register one, or to contact the store if registration is off |
-| A customer who still has to confirm their email | A link to confirm it, or to get a new email |
+| Someone without an active company, where prices are for companies | A link to register one. If registration is off, a note to contact the store, with a link on the product page and in the cart if you set a support email |
+| A customer who still has to confirm their email | A note to open the link in the email, and a way to get a new one |
 | A member of a company that waits for approval | A link to the company's status |
 
-For a trade store, use **Company members only** (`company_required`) or **Prices hidden** (`prices_hidden`). Everyone can then browse your products, and only the buyers you mean see prices.
+For a trade store, use **Company members only** (`company_required`). Everyone can browse your products, and only people who buy for an active company see prices. **Prices hidden** (`prices_hidden`) hides them from guests only: anyone who creates an account and signs in sees them.
 
 <Warning>
-The storefront has no sign-in screen for **Login required** (`login_required`). Spree then refuses every product request from a guest, so guests see an empty store with an error message instead of a request to sign in. If your products themselves must stay private, add a sign-in screen to the storefront before you choose this setting.
+The storefront has no sign-in screen for **Login required** (`login_required`). Spree then refuses every product request from a guest, so guests see errors in place of products, and product links open as not found, instead of a request to sign in. If your products themselves must stay private, add a sign-in screen to the storefront before you choose this setting.
 </Warning>
 
 Product data is cached separately for each signed-in customer, and all guests share one copy. A price for one customer never appears for another.
@@ -73,14 +73,16 @@ Product data is cached separately for each signed-in customer, and all guests sh
 
 If a [catalog or variant](/developer/how-to/build-a-b2b-store#set-how-much-a-buyer-must-order) sets a minimum quantity or an order multiple, the product page and the cart state the rule, and the quantity buttons move only between quantities Spree accepts. A typed quantity that isn't allowed is corrected, with a message. Items already in the cart count too.
 
+For a customer who can [choose between companies](#choosing-the-company), the cart may not be able to show the rule in advance. Spree still checks every change, and the cart explains a quantity it refuses.
+
 ## Choosing the company
 
-A customer with one company always buys for it, and sees its name in the cart and at checkout. A customer with several chooses the company there. They can also choose to buy for themselves, unless your store sells only to companies.
+A customer with one company always buys for it, and sees its name in the cart and at checkout. A customer with several chooses the company there. Members of several companies can also buy for themselves, unless your store sells only to companies. A member of one company with divisions chooses between the company and its divisions.
 
 After a change, the cart shows the new company's prices and totals. Items that company can't order, or can't order in that quantity, are marked, and items it has no price for are removed and named. Checkout offers the company's addresses and asks for a [purchase order number](/developer/how-to/build-a-b2b-store#purchase-order-numbers).
 
 <Note>
-Product pages and listings don't follow this choice, because the Store API has no company option for them. A customer with several companies sees their general prices there, and the chosen company's prices in the cart and at checkout.
+Product pages, listings and the SKU search in quick order don't follow this choice, because the Store API has no company option for them. A member of several companies sees the general products and prices there, and the chosen company's prices in the cart and at checkout. A member of one company sees that company's products and prices everywhere, also when the cart is for one of its divisions.
 </Note>
 
 ## Quick order and ordering again
@@ -92,6 +94,8 @@ Every past order in the account has a button that puts its items in the cart aga
 ## Running a separate trade storefront
 
 If trade buyers need their own site, with its own products or access rules, deploy the storefront a second time. Give that deployment a [publishable key bound to the trade channel](/developer/core-concepts/channels#resolution-at-request-time) as its `SPREE_PUBLISHABLE_KEY`. Each deployment sells on one channel and has its own cart.
+
+The **Wholesale** channel every store starts with is set to **Login required**. Change it to **Company members only** or **Prices hidden** first, or [add a sign-in screen](#prices-only-for-some-visitors).
 
 ## Related
 

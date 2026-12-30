@@ -48,8 +48,9 @@ erDiagram
 
 Every incoming Store API or storefront request resolves to a channel:
 
-1. If the `X-Spree-Channel` header is present, the value is matched against the channel's prefixed ID (`ch_…`), then against `channels.code`, scoped to the current store. Codes may contain underscores (`eu_wholesale`).
-2. Otherwise, the store's default channel is used.
+1. If the request's publishable API key is bound to a channel, that channel is used. An `X-Spree-Channel` header naming another channel is refused with `422`.
+2. Otherwise, if the `X-Spree-Channel` header is present, the value is matched against the channel's prefixed ID (`ch_…`), then against `channels.code`, scoped to the current store. Codes may contain underscores (`eu_wholesale`).
+3. Otherwise, the store's default channel is used.
 
 The resolved channel is then available to controllers, models, and serializers throughout the request.
 
