@@ -88,11 +88,8 @@ import {
   toastManager,
 } from '@spree/dashboard-ui'
 import { optionValueLabel } from '../../../hooks/use-option-types'
-import {
-  usePromotionActionTypes,
-  usePromotionCouponCodes,
-  usePromotionRuleTypes,
-} from '../../../hooks/use-promotions'
+import { usePromotionCouponCodes, usePromotionRuleTypes } from '../../../hooks/use-promotions'
+import { normalizeCalculatorType } from '../../../lib/promotion-calculator-type'
 import { actionForOffer, missingFromOffer, offerOf, offerValue } from '../../../lib/promotion-offer'
 import {
   PROMOTION_DEFAULTS,
@@ -103,7 +100,12 @@ import {
 } from '../../../schemas/promotion'
 import { ChoiceCardPicker } from '../choice-card-picker'
 import { DraftCustomFieldsCard, useCustomFieldsDraft } from '../custom-fields/custom-fields-inline'
-import { DiscountPicker, DiscountSettings, useHasOwnEditor } from './discount-fields'
+import {
+  DiscountPicker,
+  DiscountSettings,
+  useHasOwnEditor,
+  useOfferCatalog,
+} from './discount-fields'
 import { DiscountSheet } from './discount-sheet'
 import {
   actionDraftFromAction,
@@ -1296,14 +1298,17 @@ function ActionsCard({
           )}
           {single &&
             (hasOwnEditor ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setEditorState({ mode: 'edit', index: 0 })}
-              >
-                {t('admin.promotions.offer_card.set_up')}
-              </Button>
+              <div className="flex flex-col items-start gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setEditorState({ mode: 'edit', index: 0 })}
+                >
+                  {t('admin.promotions.offer_card.set_up')}
+                </Button>
+                <FieldError errors={[form.formState.errors.actions?.[0]?.calculator]} />
+              </div>
             ) : (
               <DiscountSettings
                 action={single}
@@ -1404,7 +1409,7 @@ function ActionRow({
 function useDiscountText() {
   const { t } = useTranslation()
   const { defaultCurrency } = useStore()
-  const { data: actionTypes } = usePromotionActionTypes()
+  const catalog = useOfferCatalog()
 
   return (action: PromotionActionFormDraft): { title: string; detail?: string } => {
     const { kind, scope } = offerOf(action)
@@ -1419,14 +1424,18 @@ function useDiscountText() {
             ) || value
       return { title: t(`admin.promotions.summary_card.off_${scope}`, { value: shown }) }
     }
-    if (kind.startsWith('calculator:')) {
+    if (kind.startsWith('calculator:') && scope) {
+      const type = kind.slice('calculator:'.length)
+      const label = catalog.calculators[scope].find(
+        (calculator) => normalizeCalculatorType(calculator.type) === type,
+      )?.label
       return {
-        title: typeLabel('calculator', kind.slice('calculator:'.length), action.calculator?.label),
-        detail: scope && t(`admin.promotions.offer_scopes.${scope}.label`),
+        title: typeLabel('calculator', type, label),
+        detail: t(`admin.promotions.offer_scopes.${scope}.label`),
       }
     }
     if (kind.startsWith('action:')) {
-      const label = actionTypes?.data.find((type) => type.type === action.type)?.label
+      const label = catalog.actions.find((type) => type.type === action.type)?.label
       return { title: typeLabel('promotion_action', action.type, label) }
     }
 

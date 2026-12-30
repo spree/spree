@@ -51,7 +51,8 @@ export function DiscountSheet({
               <DiscountPicker action={action} onChange={setAction} />
             </div>
             <Slot
-              key={action._localId}
+              // Another calculator is a new draft to the editor, though the row stays the same.
+              key={`${action._localId}-${action.calculator?.type}`}
               name={actionFormSlot(action.type)}
               context={{ draft: action, onSave, onClose }}
             />

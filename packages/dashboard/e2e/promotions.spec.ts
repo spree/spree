@@ -833,7 +833,14 @@ test.describe('promotions', () => {
     const name = `E2E Percent Promo ${Date.now()}`
     await startNewPromotion(page, creds.store_id, name)
 
-    await page.locator('#offer-preference-flat_percent').fill('7.5')
+    // A cleared percentage is asked for again rather than saved as it was.
+    const percent = page.locator('#offer-preference-flat_percent')
+    await percent.fill('10')
+    await percent.fill('')
+    await page.getByRole('button', { name: /^create promotion$/i }).click()
+    await expect(page.getByText('Enter how much to take off.')).toBeVisible()
+
+    await percent.fill('7.5')
 
     await submitCreate(page, name)
     await page.reload()

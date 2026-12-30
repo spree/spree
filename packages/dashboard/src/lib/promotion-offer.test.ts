@@ -54,6 +54,21 @@ describe('promotion offers', () => {
     expect(scopesOf('calculator:per_pound', catalog)).toEqual(['order'])
   })
 
+  it('needs the value again once it is cleared', () => {
+    const action = make({ kind: 'percent', scope: 'order' })
+    action.calculator = { ...action.calculator!, preferences: { flat_percent: null } }
+    expect(missingFromOffer(action)).toBe('value')
+  })
+
+  it('drops the full-priced setting when the discount moves to the whole order', () => {
+    const item = make({ kind: 'amount', scope: 'item' })
+    const preferences = { amount: '5', currency: 'USD', apply_only_on_full_priced_items: true }
+    item.calculator = { ...item.calculator!, preferences }
+
+    const order = make({ kind: 'amount', scope: 'order' }, item)
+    expect(order.calculator?.preferences).toEqual({ amount: '5', currency: 'USD' })
+  })
+
   it('needs an item for a free item', () => {
     expect(missingFromOffer(make({ kind: 'free_item' }))).toBe('items')
   })

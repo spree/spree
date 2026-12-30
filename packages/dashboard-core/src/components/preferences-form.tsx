@@ -156,6 +156,11 @@ interface PreferencesFormProps {
   /** Messages shown under a field, keyed by preference key. */
   errors?: Record<string, string | undefined>
   /**
+   * Numbers passed on as null once cleared, though the setting may not be
+   * unset. For a form that checks for the blank itself before it saves.
+   */
+  reportBlank?: readonly string[]
+  /**
    * Currencies a currency-typed preference may be set to. Defaults to the
    * store's when a `StoreProvider` is mounted. Panels without one (the
    * marketplace seller panel) pass their own list — an unconstrained picker
@@ -191,6 +196,7 @@ export function PreferencesForm({
   labelOverrides,
   idPrefix,
   errors,
+  reportBlank,
   currencyOptions,
   inlineDatePickers,
 }: PreferencesFormProps) {
@@ -210,12 +216,13 @@ export function PreferencesForm({
           field={field}
           // A cleared amount stays blank instead of jumping back to its default.
           value={
-            field.type === 'money' && field.key in values
+            (field.type === 'money' || reportBlank?.includes(field.key)) && field.key in values
               ? values[field.key]
               : (values[field.key] ?? field.default)
           }
           id={`${idPrefix ?? ''}preference-${field.key}`}
           error={errors?.[field.key]}
+          reportBlank={reportBlank?.includes(field.key)}
           label={labelOverrides?.[field.key]}
           onChange={(v) => setValue(field.key, v)}
           redactPasswords={redactPasswords}
@@ -235,6 +242,8 @@ interface PreferenceFieldProps {
   id?: string
   /** Shown under an amount, percentage or whole number. */
   error?: string
+  /** Passes a cleared number on as null, even where the setting may not be unset. */
+  reportBlank?: boolean
   onChange: (value: unknown) => void
   redactPasswords?: boolean
   currencyOptions?: readonly CurrencyCode[]
@@ -249,6 +258,7 @@ export function PreferenceField({
   label,
   id = `preference-${field.key}`,
   error,
+  reportBlank = false,
   onChange,
   redactPasswords,
   currencyOptions,
@@ -402,7 +412,7 @@ export function PreferenceField({
           <NumberPreferenceInput
             id={id}
             integer={field.type === 'integer'}
-            nullable={!!field.nullable}
+            nullable={field.nullable || reportBlank}
             // An empty optional field means "no limit" — surface that
             // rather than leaving it looking like a required blank.
             placeholder={

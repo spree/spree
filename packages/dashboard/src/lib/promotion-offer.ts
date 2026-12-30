@@ -53,6 +53,14 @@ export function isBuiltInCalculator(type: string): boolean {
   return DISCOUNTS.some((row) => row.calculator === normalizeCalculatorType(type))
 }
 
+/** Whether an item is on sale is asked of one item, so the whole order cannot be limited by it. */
+const ITEM_ONLY_SETTING = 'apply_only_on_full_priced_items'
+
+/** Whether a setting of a calculator makes sense for what the discount is taken off. */
+export function settingFitsScope(key: string, calculator: string, scope: OfferScope): boolean {
+  return scope === 'item' || key !== ITEM_ONLY_SETTING || !isBuiltInCalculator(calculator)
+}
+
 function scopeOf(action: PromotionActionFormDraft): OfferScope | undefined {
   return OFFER_SCOPES.find((scope) => SCOPE_ACTION_TYPES[scope] === action.type)
 }
@@ -99,7 +107,10 @@ export function missingFromOffer(action: PromotionActionFormDraft): 'value' | 'i
 
 /** The settings each calculator and action takes, from the API's catalogs. */
 export interface OfferCatalog {
-  calculators: Record<OfferScope, readonly { type: string; schema: PreferenceSchema }[]>
+  calculators: Record<
+    OfferScope,
+    readonly { type: string; label?: string; schema: PreferenceSchema }[]
+  >
   actions: readonly { type: string; schema: PreferenceSchema }[]
 }
 
@@ -158,7 +169,7 @@ export function actionForOffer(
     // What was entered for the same kind survives a change of what it applies to.
     const kept = current && offerOf(current).kind === offer.kind ? current : undefined
     if (kept && normalizeCalculatorType(kept.calculator?.type ?? '') === type) {
-      return kept.calculator?.preferences ?? {}
+      return forScope(kept.calculator?.preferences ?? {})
     }
     if (discount?.value) {
       return {
@@ -169,6 +180,12 @@ export function actionForOffer(
     const schema = catalog?.calculators[scope].find(
       (entry) => normalizeCalculatorType(entry.type) === type,
     )?.schema
-    return defaultPreferences(schema, { currency })
+    return forScope(defaultPreferences(schema, { currency }))
+  }
+
+  function forScope(preferences: Record<string, unknown>): Record<string, unknown> {
+    return Object.fromEntries(
+      Object.entries(preferences).filter(([key]) => settingFitsScope(key, type, scope)),
+    )
   }
 }

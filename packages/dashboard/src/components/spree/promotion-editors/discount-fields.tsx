@@ -1,4 +1,5 @@
 import {
+  filterPreferenceSchema,
   PreferencesForm,
   typeDescription,
   typeLabel,
@@ -26,6 +27,7 @@ import {
   offerValueKey,
   SCOPE_ACTION_TYPES,
   scopesOf,
+  settingFitsScope,
 } from '../../../lib/promotion-offer'
 import { type ChoiceCardOption, ChoiceCardPicker } from '../choice-card-picker'
 import { FreeItemFields } from './free-item-fields'
@@ -37,7 +39,8 @@ const BUILT_IN_ACTIONS = [
   'create_line_items',
 ]
 
-function useOfferCatalog() {
+/** The calculators and actions the API offers, an extension's included. */
+export function useOfferCatalog() {
   const order = usePromotionActionCalculators(SCOPE_ACTION_TYPES.order).data?.data ?? []
   const item = usePromotionActionCalculators(SCOPE_ACTION_TYPES.item).data?.data ?? []
   const actions = usePromotionActionTypes().data?.data ?? []
@@ -150,7 +153,8 @@ export function DiscountSettings({
   }
 
   const calculator = action.calculator
-  if (!offer.scope || !calculator) {
+  const { scope } = offer
+  if (!scope || !calculator) {
     const schema = catalog.actions.find((type) => type.type === action.type)?.schema
     if (!Object.keys(schema?.properties ?? {}).length) return null
     return (
@@ -165,15 +169,24 @@ export function DiscountSettings({
   }
 
   const type = normalizeCalculatorType(calculator.type ?? '')
-  const schema = catalog.calculators[offer.scope].find(
+  const preferences = calculator.preferences ?? {}
+  const fullSchema = catalog.calculators[scope].find(
     (entry) => normalizeCalculatorType(entry.type) === type,
   )?.schema
+  // A setting that does not fit stays only where it is saved as on, to be turned off.
+  const schema =
+    fullSchema &&
+    filterPreferenceSchema(
+      fullSchema,
+      (key) => settingFitsScope(key, type, scope) || preferences[key] === true,
+    )
+  const valueKey = offerValueKey(action)
   const scopes = scopesOf(offer.kind, catalog)
 
-  function changeScope(scope: Offer['scope']) {
+  function changeScope(next: Offer['scope']) {
     onChange(
       actionForOffer(
-        { kind: offer.kind, scope },
+        { kind: offer.kind, scope: next },
         { current: action, currency: defaultCurrency, localId: newLocalId(), catalog },
       ),
     )
@@ -192,10 +205,11 @@ export function DiscountSettings({
           additional_item: t('admin.promotions.offer_card.additional_item'),
           max_items: t('admin.promotions.offer_card.max_items'),
         }}
-        values={calculator.preferences ?? {}}
-        errors={{ [offerValueKey(action) ?? '']: error?.message }}
-        onChange={(preferences) =>
-          onChange({ ...action, calculator: { ...calculator, preferences } })
+        values={preferences}
+        errors={valueKey ? { [valueKey]: error?.message } : undefined}
+        reportBlank={valueKey ? [valueKey] : undefined}
+        onChange={(next) =>
+          onChange({ ...action, calculator: { ...calculator, preferences: next } })
         }
       />
       {scopes.length > 1 && (
@@ -207,7 +221,7 @@ export function DiscountSettings({
             label: t(`admin.promotions.offer_scopes.${value}.label`),
             description: t(`admin.promotions.offer_scopes.${value}.description`),
           }))}
-          value={offer.scope}
+          value={scope}
           onChange={changeScope}
         />
       )}
