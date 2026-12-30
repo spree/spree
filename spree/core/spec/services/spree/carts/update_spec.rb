@@ -369,7 +369,7 @@ module Spree
           end
 
           it 'refuses the change rather than remove a line only the provider can price' do
-            stub_store_preferences(store, pricing_provider: 'company_contract', pricing_failure_policy: 'fallback')
+            stub_store_preferences(store, pricing_provider: 'company_contract', pricing_provider_failure_policy: 'fallback')
             Spree::Price.where(variant: variants.first).delete_all
 
             expect(switch_to(first_company)).to be_failure

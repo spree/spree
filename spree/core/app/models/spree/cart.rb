@@ -461,7 +461,7 @@ module Spree
       return if completed?
 
       previous_selections = keep_selection ? fulfillments.selected_rates_by_stock_location : {}
-      pickup_points = keep_selection ? chosen_pickup_points : []
+      pickup_points = keep_selection ? chosen_pickup_points : {}
 
       discounts.for_fulfillments.delete_all
       tax_lines.for_fulfillments.delete_all
@@ -708,27 +708,30 @@ module Spree
       Spree::Payments::CancelUnusedSessionsJob.perform_later(cart_id: id)
     end
 
-    # @return [Array<Array>] the origin, delivery method and data of each pickup point the customer chose
+    # @return [Hash{Array => Array<Hash, nil>}] each parcel's pickup point, nil
+    #   for a parcel without one, by origin and delivery method
     def chosen_pickup_points
-      fulfillments.where.not(pickup_point_data: nil).includes(selected_delivery_rate: :delivery_method).map do |fulfillment|
-        [fulfillment.stock_location_id, fulfillment.delivery_method&.id, fulfillment.pickup_point_data]
-      end
+      parcels_by_delivery(fulfillments.includes(selected_delivery_rate: :delivery_method).order(:id)).
+        transform_values { |parcels| parcels.map(&:pickup_point_data) }.
+        select { |_delivery, points| points.any? }
     end
 
     # A pickup point the customer chose stays chosen while the re-quoted
     # fulfillment from the same origin still selects the same method. One
-    # origin can ship several parcels, so each takes at most one point.
+    # origin can ship several parcels: each keeps its own point, and when their
+    # number changed the chosen points go to the first ones.
     def restore_pickup_points(pickup_points)
-      candidates = fulfillments.to_a
-      pickup_points.each do |stock_location_id, delivery_method_id, pickup_point_data|
-        fulfillment = candidates.detect do |candidate|
-          candidate.stock_location_id == stock_location_id && candidate.delivery_method&.id == delivery_method_id
-        end
-        next if fulfillment.nil?
+      return if pickup_points.empty?
 
-        candidates.delete(fulfillment)
-        fulfillment.update_columns(pickup_point_data: pickup_point_data)
+      parcels_by_delivery(fulfillments.sort_by(&:id)).each do |delivery, parcels|
+        points = pickup_points.fetch(delivery, [])
+        points = points.compact if points.size != parcels.size
+        parcels.zip(points) { |parcel, point| parcel.update_columns(pickup_point_data: point) if point }
       end
+    end
+
+    def parcels_by_delivery(parcels)
+      parcels.group_by { |parcel| [parcel.stock_location_id, parcel.delivery_method&.id] }
     end
 
     # A missing required order field is a checkout requirement, so the

@@ -969,6 +969,19 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         expect(json_response['error']['code']).to eq('tax_provider_unavailable')
       end
 
+      it 'answers a pricing outage with 503 so the client retries' do
+        provider = Class.new(Spree::PricingProvider::Base) do
+          def self.key = 'company_contract'
+          def price_for(_context) = raise(Timeout::Error)
+        end
+        allow_any_instance_of(Spree::Store).to receive(:pricing_provider_instance).and_return(provider.new)
+
+        expect { choose_company }.not_to change { [order.reload.company_id, order.total, order.line_items.pluck(:price)] }
+
+        expect(response).to have_http_status(:service_unavailable)
+        expect(json_response['error']['code']).to eq('provider_unavailable')
+      end
+
       it 'keeps the company and prices when stock cannot be reserved' do
         order.update!(email: user.email)
         allow_any_instance_of(Spree::StockReservations::Reserve).to receive(:build_targets).
