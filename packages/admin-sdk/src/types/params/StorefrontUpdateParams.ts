@@ -25,9 +25,9 @@ export type StorefrontUpdateParams = {
    */
   auto_approve_companies?: boolean
   /**
-   * Whether customers have to confirm their email address before they can sign in with a password,
-   * and before a company they register can see prices and order. Off by default. Accounts and
-   * companies created before it was turned on are not asked.
+   * Whether customers have to confirm their email address before they can sign in with a password.
+   * Off by default. Accounts created before it was turned on are not asked. A company a customer
+   * registers has no prices or orders until they confirm their address, whatever this says.
    */
   require_customer_email_confirmation?: boolean
   /** Always show a confirmation step in checkout, even when no payment method requires one. */
