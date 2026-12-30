@@ -63,8 +63,12 @@ The [storefront access](/developer/core-concepts/channels#storefront-access-gati
 
 For a trade store, use **Company members only** (`company_required`). Everyone can browse your products, and only people who buy for an active company see prices. **Prices hidden** (`prices_hidden`) hides them from guests only: anyone who creates an account and signs in sees them.
 
+**Login required** (`login_required`) closes the products as well. Guests get the sign-in page whatever link they follow, and go on to that link once they have signed in. They can still create an account, register a company, accept an invitation and reset a password. The menus, the sitemap and search show guests nothing from the catalog. Anyone who creates an account can browse, so use **Company members only** if you want to approve buyers first.
+
+The storefront reads the setting from Spree, so there is nothing to configure. A change shows up within a minute or two.
+
 <Warning>
-The storefront has no sign-in screen for **Login required** (`login_required`). Spree then refuses every product request from a guest, so guests see errors in place of products, and product links open as not found, instead of a request to sign in. If your products themselves must stay private, add a sign-in screen to the storefront before you choose this setting.
+On a **Login required** channel, Spree also refuses guests the store policies and the definitions of custom customer fields. Visitors can't read the terms linked from the sign-up form before they sign in, and nobody can sign up if your store has a required custom customer field.
 </Warning>
 
 Product data is cached separately for each signed-in customer, and all guests share one copy. A price for one customer never appears for another.
@@ -95,7 +99,7 @@ Every past order in the account has a button that puts its items in the cart aga
 
 If trade buyers need their own site, with its own products or access rules, deploy the storefront a second time. Give that deployment a [publishable key bound to the trade channel](/developer/core-concepts/channels#resolution-at-request-time) as its `SPREE_PUBLISHABLE_KEY`. Each deployment sells on one channel and has its own cart.
 
-The **Wholesale** channel every store starts with is set to **Login required**. Change it to **Company members only** or **Prices hidden** first, or [add a sign-in screen](#prices-only-for-some-visitors).
+The **Wholesale** channel every store starts with is set to **Login required**, so guests have to sign in before they see any products. To show your products to everyone and keep only the prices back, change it to **Company members only** or **Prices hidden**. See [what each setting does](#prices-only-for-some-visitors).
 
 ## Related
 
