@@ -115,7 +115,6 @@ RSpec.describe Spree::Api::V3::Store::Companies::MembersController, type: :contr
     end
 
     it 'asks a member who registered the company to confirm their email first' do
-      stub_store_preferences(require_customer_email_confirmation: true)
       company.update!(registered_by: user)
 
       expect {

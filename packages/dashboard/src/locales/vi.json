@@ -2857,7 +2857,7 @@
         },
         "company_registration": {
           "label": "Đăng ký công ty",
-          "help": "Cho phép khách hàng đã đăng nhập đăng ký công ty trên cửa hàng của bạn. Bạn vẫn có thể tự thêm công ty, và các công ty vẫn có thể mời người khác."
+          "help": "Cho phép khách hàng đã đăng nhập đăng ký công ty trên cửa hàng của bạn. Bạn vẫn có thể tự thêm công ty, và các công ty vẫn có thể mời người khác. Công ty họ đăng ký chỉ có thể đặt hàng sau khi họ xác nhận địa chỉ email, vì vậy cửa hàng trực tuyến của bạn cần có trang xác nhận email, và email gửi cho khách hàng phải được bật."
         },
         "auto_approve_companies": {
           "label": "Tự động phê duyệt công ty mới",
@@ -2865,7 +2865,7 @@
         },
         "require_customer_email_confirmation": {
           "label": "Yêu cầu khách hàng xác nhận email",
-          "help": "Khi bật, khách hàng mới chỉ có thể đăng nhập bằng mật khẩu sau khi xác nhận địa chỉ email, và công ty họ đăng ký chưa thể đặt hàng cho đến lúc đó. Spree gửi liên kết cho họ qua email. Các tài khoản và công ty hiện có không bị ảnh hưởng. Cửa hàng trực tuyến của bạn cần có trang xác nhận email, và email gửi cho khách hàng phải được bật."
+          "help": "Khi bật, khách hàng mới chỉ có thể đăng nhập bằng mật khẩu sau khi xác nhận địa chỉ email. Spree gửi liên kết cho họ qua email. Các tài khoản hiện có không bị ảnh hưởng. Cửa hàng trực tuyến của bạn cần có trang xác nhận email, và email gửi cho khách hàng phải được bật."
         }
       },
       "store_credit": {

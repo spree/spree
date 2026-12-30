@@ -2857,7 +2857,7 @@
         },
         "company_registration": {
           "label": "Company registration",
-          "help": "Lets signed-in customers register a company on your storefront. You can still add companies yourself, and companies can still invite people."
+          "help": "Lets signed-in customers register a company on your storefront. You can still add companies yourself, and companies can still invite people. A company they register can order only once they confirm their email address, so your storefront needs an email confirmation page and customer emails have to be on."
         },
         "auto_approve_companies": {
           "label": "Approve new companies automatically",
@@ -2865,7 +2865,7 @@
         },
         "require_customer_email_confirmation": {
           "label": "Require customers to confirm their email",
-          "help": "When on, new customers can sign in with a password only after they confirm their email address, and a company they register can’t order until then. Spree emails them the link. Existing accounts and companies aren’t affected. Your storefront needs an email confirmation page, and customer emails have to be on."
+          "help": "When on, new customers can sign in with a password only after they confirm their email address. Spree emails them the link. Existing accounts aren’t affected. Your storefront needs an email confirmation page, and customer emails have to be on."
         }
       },
       "store_credit": {

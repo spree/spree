@@ -121,7 +121,6 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
     end
 
     it 'asks the customer who registered the company to confirm their email, whatever the page size' do
-      stub_store_preferences(require_customer_email_confirmation: true)
       company = Spree::Company.create!(name: 'Acme Corp 25', store: store, registered_by: user)
       Spree::CompanyMembership.create!(company: company, customer: user)
       request.headers['Authorization'] = "Bearer #{jwt_token}"

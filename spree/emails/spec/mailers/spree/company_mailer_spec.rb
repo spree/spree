@@ -114,11 +114,21 @@ describe Spree::CompanyMailer, type: :mailer do
       expect(message).to have_body_text(store.storefront_url)
     end
 
-    it 'sends nothing while the registrant has not confirmed their email' do
-      stub_store_preferences(require_customer_email_confirmation: true)
-      founder.update!(email_confirmed_at: nil)
+    it 'waits when the registrant changed their email before the job ran' do
+      founder.update!(email: 'new@example.com')
 
       expect { described_class.approved_email(company).deliver_now }.not_to change { ActionMailer::Base.deliveries.count }
+      expect(company.reload.approval_email_postponed_at).to be_present
+    end
+
+    it 'goes out when they confirm just as it was about to wait' do
+      founder.update!(email: 'new@example.com')
+      allow(company).to receive(:awaiting_email_confirmation?).and_wrap_original do |original|
+        original.call.tap { Spree.customer_class.find(founder.id).update!(email_confirmed_at: Time.current) }
+      end
+
+      expect { described_class.approved_email(company).deliver_now }.to change { ActionMailer::Base.deliveries.count }.by(1)
+      expect(company.reload.approval_email_postponed_at).to be_nil
     end
 
     it 'sends nothing when the company was suspended before the job ran' do

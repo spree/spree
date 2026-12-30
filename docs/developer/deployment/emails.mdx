@@ -53,7 +53,7 @@ Spree Backend → Webhook POST → Storefront → render email → send via Rese
 | `order.canceled` | Cancellation notice |
 | `order.fulfilled` | Shipping notification with tracking link |
 | `customer.password_reset_requested` | Password reset link |
-| `customer.email_confirmation_requested` | Link that confirms a customer's email address, in a store that [requires it](/developer/core-concepts/customers#confirming-the-email-address). Without this email new customers can't sign in there. Build it from `confirmation_token` |
+| `customer.email_confirmation_requested` | Link that confirms a customer's email address. Without this email a [company they registered](/developer/core-concepts/companies#confirming-the-email-address) can't order, and new customers can't sign in to a store that [requires it](/developer/core-concepts/customers#confirming-the-email-address). Build it from `confirmation_token` |
 | `data_request.confirmation_requested` | Link that confirms a customer's data request |
 
 <Note>
@@ -79,7 +79,7 @@ System emails are internal notifications sent to **store staff**, not customers.
 | Staff invitation | Admin invites a new team member |
 | Invitation accepted | Invited user accepts |
 | New order | A customer places an order, sent to the store's new order notifications address |
-| Company to review | A customer registers a company that waits for approval, sent to the same address. If the store requires a confirmed email address, it is sent once they have confirmed theirs |
+| Company to review | A customer registers a company that waits for approval, sent to the same address once the customer has confirmed their email |
 | Report ready | Background report generation completes |
 | Export complete | Data export finishes |
 | Webhook endpoint disabled | Endpoint auto-disabled after repeated failures |

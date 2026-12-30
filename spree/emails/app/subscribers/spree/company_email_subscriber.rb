@@ -35,6 +35,7 @@ module Spree
       return unless customer
 
       customer.registered_companies.pending.find_each { |company| notify_store_owner(company) }
+      customer.registered_companies.active.where.not(approval_email_postponed_at: nil).find_each { |company| send_postponed_approval(company) }
     end
 
     # Nothing to review when the store approves companies automatically.
@@ -46,7 +47,7 @@ module Spree
       return if Spree::Company.where(id: company.id, review_notified_at: nil).update_all(review_notified_at: Time.current).zero?
 
       begin
-        CompanyMailer.store_owner_notification_email(company.id).deliver_later
+        enqueue!(CompanyMailer.store_owner_notification_email(company.id))
       rescue StandardError
         # Nothing was queued, so the retry of this job has to find it unsent.
         Spree::Company.where(id: company.id).update_all(review_notified_at: nil)
@@ -54,12 +55,45 @@ module Spree
       end
     end
 
+    # Nobody is told that a company may order while it still can't: the email
+    # waits until its registrant has confirmed their address.
     def send_approved_email(event)
       company = find_company(event)
       return unless company&.registered_by
+
+      company.update_columns(approval_email_postponed_at: company.awaiting_email_confirmation? ? Time.current : nil)
+      return deliver_approved_email(company) if company.approval_email_postponed_at.nil?
+
+      # They may have confirmed while this ran, and that event found nothing to send.
+      send_postponed_approval(Spree::Company.find(company.id))
+    end
+
+    # Whoever clears the time sends the one email.
+    def send_postponed_approval(company)
+      # Also when they changed their address again before this ran.
+      return if company.awaiting_email_confirmation?
+
+      postponed_at = company.approval_email_postponed_at
+      return if Spree::Company.where(id: company.id).where.not(approval_email_postponed_at: nil).update_all(approval_email_postponed_at: nil).zero?
+
+      begin
+        deliver_approved_email(company)
+      rescue StandardError
+        # Nothing was queued, so the retry of this job has to find it unsent.
+        Spree::Company.where(id: company.id).update_all(approval_email_postponed_at: postponed_at)
+        raise
+      end
+    end
+
+    def deliver_approved_email(company)
       return unless company.store.sends_customer_email?('spree/company_mailer/approved_email')
 
-      CompanyMailer.approved_email(company.id).deliver_later
+      enqueue!(CompanyMailer.approved_email(company.id))
+    end
+
+    # Rails answers false, and raises nothing, when the queue refuses a job.
+    def enqueue!(message)
+      message.deliver_later || raise(ActiveJob::EnqueueError, 'The email was not queued')
     end
 
     def find_company(event)

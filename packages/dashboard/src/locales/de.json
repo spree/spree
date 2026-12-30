@@ -2857,7 +2857,7 @@
         },
         "company_registration": {
           "label": "Unternehmensregistrierung",
-          "help": "Angemeldete Kunden können in Ihrem Shop ein Unternehmen registrieren. Sie können Unternehmen weiterhin selbst anlegen, und Unternehmen können weiterhin Personen einladen."
+          "help": "Angemeldete Kunden können in Ihrem Shop ein Unternehmen registrieren. Sie können Unternehmen weiterhin selbst anlegen, und Unternehmen können weiterhin Personen einladen. Ein von ihnen registriertes Unternehmen kann erst bestellen, wenn sie ihre E-Mail-Adresse bestätigt haben. Ihr Storefront braucht daher eine Seite zur Bestätigung der E-Mail-Adresse, und Kunden-E-Mails müssen aktiviert sein."
         },
         "auto_approve_companies": {
           "label": "Neue Unternehmen automatisch freigeben",
@@ -2865,7 +2865,7 @@
         },
         "require_customer_email_confirmation": {
           "label": "Bestätigte E-Mail-Adresse von Kunden verlangen",
-          "help": "Wenn aktiviert, können sich neue Kunden erst mit Passwort anmelden, wenn sie ihre E-Mail-Adresse bestätigt haben, und ein von ihnen registriertes Unternehmen kann erst dann bestellen. Spree sendet ihnen den Link. Bestehende Konten und Unternehmen sind nicht betroffen. Ihr Storefront braucht eine Seite zur Bestätigung der E-Mail-Adresse, und Kunden-E-Mails müssen aktiviert sein."
+          "help": "Wenn aktiviert, können sich neue Kunden erst mit Passwort anmelden, wenn sie ihre E-Mail-Adresse bestätigt haben. Spree sendet ihnen den Link. Bestehende Konten sind nicht betroffen. Ihr Storefront braucht eine Seite zur Bestätigung der E-Mail-Adresse, und Kunden-E-Mails müssen aktiviert sein."
         }
       },
       "store_credit": {
