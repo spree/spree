@@ -6,6 +6,8 @@ module Spree
           class PaymentsController < Store::BaseController
             include Spree::Api::V3::CartResolvable
 
+            accepts_customer_grant 'dev.ucp.shopping.checkout:manage', only: :create
+
             before_action :find_cart!
 
             request_params 'CreatePaymentParams', action: :create do |body|

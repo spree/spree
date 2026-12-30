@@ -102,7 +102,8 @@ RSpec.configure do |config|
             type: :http,
             scheme: :bearer,
             bearerFormat: 'JWT',
-            description: 'JWT token for authenticated customers'
+            description: 'JWT token for authenticated customers, or the OAuth access token of an application a customer connected. ' \
+                         'An application reaches only the endpoints its scopes open'
           },
           order_token: {
             type: :apiKey,

@@ -53,6 +53,12 @@ module Spree
 
     before_validation :set_defaults_from_order, on: :create
 
+    # Whether what this session answers may unlock the payment methods its
+    # customer saved with the provider. An application acting for the customer
+    # reaches only sessions opened without that, so one a gateway did not
+    # record stays closed to it.
+    attr_readonly :customer_profile_attached
+
     delegate :store, to: :owner
 
     def amount_in_cents

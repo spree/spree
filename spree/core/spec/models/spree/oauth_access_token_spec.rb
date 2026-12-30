@@ -43,6 +43,19 @@ RSpec.describe Spree::OauthAccessToken do
     end
   end
 
+  describe '.by_token' do
+    # There is no replica here, so a lookup sent to one raises.
+    it 'reads the primary, so that a token just revoked is refused at once' do
+      token = replaced.plaintext_token
+      replaced.revoke
+
+      found = ActiveRecord::Base.connected_to(role: :reading) { described_class.by_token(token) }
+
+      expect(found).to eq(replaced)
+      expect(found).not_to be_accessible
+    end
+  end
+
   describe 'a refresh' do
     it 'issues a token while the one it replaces is live' do
       expect(refresh).to be_persisted

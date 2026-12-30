@@ -8,6 +8,8 @@ module Spree
           class InvoiceRequestsController < Store::ResourceController
             include Spree::Api::V3::Store::CustomerOrderParent
 
+            accepts_customer_grant 'dev.ucp.shopping.order:manage', only: :create
+
             request_params 'CreateInvoiceRequestParams', action: :create do |body|
               body.attribute :company_name, :string, nullable: true, example: 'Acme GmbH'
               body.attribute :tax_id, :string,

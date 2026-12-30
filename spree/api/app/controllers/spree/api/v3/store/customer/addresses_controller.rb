@@ -4,6 +4,8 @@ module Spree
       module Store
         module Customer
           class AddressesController < ResourceController
+            accepts_customer_grant 'dev.ucp.shopping.checkout:manage', only: %i[index show]
+
             prepend_before_action :require_authentication!
             before_action :set_resource, only: [:show, :update, :destroy]
 

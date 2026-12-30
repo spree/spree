@@ -7,6 +7,8 @@ module Spree
             include Spree::Api::V3::CartResolvable
             include Spree::Api::V3::OrderLock
 
+            accepts_customer_grant 'dev.ucp.shopping.cart:manage', only: %i[create destroy]
+
             # Codes can be short or merchant-chosen, so guessing them is capped per key.
             rate_limit_per_server_key 'discount_code', only: :create
             before_action :find_cart!

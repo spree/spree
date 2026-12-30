@@ -6,6 +6,8 @@ module Spree
           include Spree::Api::V3::PurchaseSerialization
           include Spree::Api::V3::Store::PurchaseLookup
 
+          accepts_customer_grant 'dev.ucp.shopping.order:read', only: :show
+
           # GET /api/v3/store/orders/:id
           # Single order lookup — accessible via order token (guests) or JWT (authenticated users)
           before_action :find_order!

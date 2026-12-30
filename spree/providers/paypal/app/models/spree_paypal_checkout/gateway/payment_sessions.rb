@@ -16,6 +16,11 @@ module SpreePaypalCheckout
       # before looking, or could not be reached at all.
       RETRYABLE_STATUS_CODES = [401, 408, 429].freeze
 
+      # Buyers sign in to PayPal itself to pay, so no session reaches a profile.
+      def payment_sessions_without_customer_profile_supported?
+        true
+      end
+
       # Opens a new session on every call, then cancels the cart's open PayPal
       # sessions so only one order can ever be paid. They are canceled only
       # once PayPal has created the new order, so a request it refuses leaves
@@ -25,7 +30,7 @@ module SpreePaypalCheckout
       # @return [Spree::PaymentSessions::PaypalCheckout]
       # @raise [Spree::Core::GatewayError] for a zero amount, an amount PayPal
       #   cannot take, or a cart this method has already been paid for
-      def create_payment_session(order:, amount: nil, external_data: {})
+      def create_payment_session(order:, amount: nil, external_data: {}, attach_customer_profile: true)
         total = amount.present? ? BigDecimal(amount.to_s) : order.total_minus_store_credits
         raise Spree::Core::GatewayError, I18n.t('spree.paypal_checkout.payment_session_errors.zero_amount') unless total.positive?
 
@@ -48,6 +53,7 @@ module SpreePaypalCheckout
           status: 'pending',
           external_id: paypal_order['id'],
           customer: order.customer,
+          customer_profile_attached: attach_customer_profile,
           # The JS SDK must load with the client id that created the order and
           # the order's own intent, or PayPal's buttons refuse it.
           external_data: client_external_data(external_data).merge(

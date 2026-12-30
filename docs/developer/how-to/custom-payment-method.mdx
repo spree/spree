@@ -592,6 +592,33 @@ end
 
 The Store API lists the offered handlers on each payment method as `agent_payment_handlers`. `GET /api/v3/store/agent_payment_methods` lists the payment methods that offer any, without a cart. The Admin API adds `agent_payments_supported` and `agent_payments_enabled`, returns `agent_payment_requirements` under `expand=agent_payment_requirements`, and runs the test payment with `POST /api/v3/admin/payment_methods/:id/test_agent_payment`.
 
+## Step 9: Let Connected Applications Open Payment Sessions (Optional)
+
+A customer can [connect an application](/api-reference/store-api/authentication#oauth-token-connected-application), such as a shopping agent, to their account. It may check out for them, but must never reach the payment methods they saved with your provider. So Spree asks for a payment session that is not attached to the customer's profile there, and refuses the application any other.
+
+```ruby server/app/models/my_gateway.rb
+class MyGateway < Spree::PaymentMethod
+  def payment_sessions_without_customer_profile_supported?
+    true
+  end
+
+  def create_payment_session(order:, amount: nil, external_data: {}, attach_customer_profile: true)
+    provider_session = MyProvider::Client.new(preferred_api_key).create_session(
+      amount: amount || order.total_minus_store_credits,
+      currency: order.currency,
+      customer: attach_customer_profile ? provider_customer_id(order.customer) : nil
+    )
+
+    payment_session_class.create!(
+      # ... the attributes from Step 3 ...
+      customer_profile_attached: attach_customer_profile
+    )
+  end
+end
+```
+
+The default is `false`, and applications are then refused this payment method. Answering `true` promises that such a session never shows, charges or saves a payment method on the customer's profile, also when it is updated or completed later. Check `payment_session.customer_profile_attached?` there. Spree passes the keyword only to methods that answer `true`.
+
 ## Gateway Options Reference
 
 For every gateway action (authorize, purchase, capture, void, credit), Spree passes a hash of gateway options:

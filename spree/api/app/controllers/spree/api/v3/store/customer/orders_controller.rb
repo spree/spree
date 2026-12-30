@@ -4,6 +4,8 @@ module Spree
       module Store
         module Customer
           class OrdersController < ResourceController
+            accepts_customer_grant 'dev.ucp.shopping.order:read', only: %i[index show]
+
             prepend_before_action :require_authentication!
 
             # Order history is a receipt surface.

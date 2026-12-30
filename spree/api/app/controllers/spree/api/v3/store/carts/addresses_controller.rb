@@ -22,6 +22,8 @@ module Spree
           class AddressesController < Store::ResourceController
             include Spree::Api::V3::CartResolvable
 
+            accepts_customer_grant 'dev.ucp.shopping.checkout:manage', only: :index
+
             prepend_before_action :require_authentication!
 
             protected

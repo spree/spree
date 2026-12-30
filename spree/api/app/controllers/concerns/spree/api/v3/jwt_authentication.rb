@@ -42,6 +42,8 @@ module Spree
           authenticate_user
 
           return true if current_user
+          # A credential that was refused has its answer already.
+          return false if performed?
 
           render_error(code: ErrorHandler::ERROR_CODES[:authentication_required], message: authentication_required_message,
                        status: :unauthorized)

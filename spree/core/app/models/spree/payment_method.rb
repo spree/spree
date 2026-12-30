@@ -171,6 +171,22 @@ module Spree
       false
     end
 
+    # Whether this method can open a payment session apart from the customer's
+    # profile at the provider. An application acting for a customer, such as a
+    # shopping agent, only gets such sessions, and none from a method that
+    # answers false. A gateway that answers true promises that:
+    #
+    # - #create_payment_session accepts +attach_customer_profile: false+ and
+    #   records it as the session's +customer_profile_attached+;
+    # - such a session neither shows nor charges what the customer saved with
+    #   the provider, and saves nothing to their profile, however it is updated
+    #   and completed later.
+    #
+    # @return [Boolean]
+    def payment_sessions_without_customer_profile_supported?
+      false
+    end
+
     # Whether shoppers' AI agents can pay with this method at all. Only a
     # method that answers true can have agent payments turned on, and the
     # Admin API reports it so the dashboard offers the switch only there. A
@@ -269,6 +285,9 @@ module Spree
     # with will be charged again with no buyer present. The gateway then saves
     # the source, without letting the buyer opt out, under the provider's
     # model for such charges. Other gateways never receive the keyword.
+    #
+    # Likewise +attach_customer_profile: false+ only reaches a method that
+    # answers {#payment_sessions_without_customer_profile_supported?}.
     def create_payment_session(order:, amount: nil, external_data: {}, save_for_unattended_payments: false)
       raise ::NotImplementedError, 'You must implement create_payment_session method for this gateway.'
     end

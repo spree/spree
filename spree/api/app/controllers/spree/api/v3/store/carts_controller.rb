@@ -8,6 +8,10 @@ module Spree
           # The cart accepts a `po_document_signed_id`.
           include ActiveStorage::SetCurrent
 
+          CHECKOUT_SCOPE = 'dev.ucp.shopping.checkout:manage'.freeze
+          accepts_customer_grant 'dev.ucp.shopping.cart:manage', only: %i[index show create update destroy associate]
+          accepts_customer_grant CHECKOUT_SCOPE, only: :complete
+
           skip_before_action :set_resource
           prepend_before_action :require_authentication!, only: [:index, :associate]
           # A full list of discount codes is guessing too: it shares the code
@@ -142,7 +146,8 @@ module Spree
                 channel: current_channel,
                 currency: current_currency,
                 locale: current_locale,
-                agent: agent_attributes
+                agent: agent_attributes,
+                **default_address_options
               )
             )
 
@@ -166,7 +171,7 @@ module Spree
             with_order_lock do
               result = Spree.carts_update_service.call(
                 cart: @cart,
-                params: permitted_params
+                params: permitted_params.merge(default_address_options)
               )
 
               if result.success?
@@ -206,7 +211,7 @@ module Spree
             authorize_storefront_write!(@cart, token: cart_token)
             require_cart_token!
 
-            result = Spree.cart_associate_service.call(guest_cart: @cart, customer: current_user, guest_only: true)
+            result = Spree.cart_associate_service.call(guest_cart: @cart, customer: current_user, guest_only: true, **default_address_options)
 
             if result.success?
               # Signing in hands back a cart built earlier, possibly long ago.
@@ -242,6 +247,9 @@ module Spree
               render_service_error('Could not complete checkout', code: ERROR_CODES[:cart_cannot_complete])
             end
           rescue ActiveRecord::RecordNotFound
+            # An application that may check out but not read orders names its cart.
+            raise unless customer_grant_allows?('dev.ucp.shopping.order:read')
+
             # Gateway-race retry with the id the client got back: the webhook
             # completed the cart and the client re-posts. Foreign prefixes never
             # decode against carts, so this only fires for an order or group id
@@ -254,6 +262,14 @@ module Spree
           end
 
           protected
+
+          # Delivery choices and saved addresses belong to checkout, so an
+          # application that sends them with a cart needs that scope as well.
+          def required_customer_scopes
+            scopes = super
+            scopes |= [CHECKOUT_SCOPE] if action_name.in?(%w[create update]) && checkout_params_sent?
+            scopes
+          end
 
           # A paid cart that no retry can complete gets its money back now,
           # while the buyer is here to pay again, rather than when the
@@ -358,6 +374,22 @@ module Spree
             return unless ADDRESS_BOOK_PARAMS.any? { |key| params.key?(key) }
 
             authorize_storefront_write!(@cart, token: nil)
+          end
+
+          # A cart is filled with the customer's default addresses, and its
+          # answer shows them, so only an application that may read the
+          # customer's addresses gets that.
+          def default_address_options
+            customer_grant_allows?(CHECKOUT_SCOPE) ? {} : { assign_default_addresses: false }
+          end
+
+          def checkout_params_sent?
+            return true if %i[fulfillments preferred_stock_location_id shipping_address_id billing_address_id].any? { |key| params.key?(key) }
+
+            %i[shipping_address billing_address].any? do |key|
+              address = params[key]
+              address.respond_to?(:key?) && address.key?(:id)
+            end
           end
 
           def find_cart_for_association

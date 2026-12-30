@@ -7,6 +7,8 @@ module Spree
             include Spree::Api::V3::CartResolvable
             include Spree::Api::V3::OrderLock
 
+            accepts_customer_grant 'dev.ucp.shopping.checkout:manage', only: %i[create show update complete]
+
             before_action :find_cart!
             before_action :set_payment_session, only: [:show, :update, :complete]
 
@@ -37,13 +39,16 @@ module Spree
                 # Rules apply here too, so a method they exclude cannot be
                 # reached by naming its id.
                 return render_payment_method_unavailable unless payment_method.eligible_for_order?(@cart)
+                return render_payment_method_unavailable unless reachable_by_caller?(payment_method)
+
                 refusal_code = company_refusal_code
                 return render_company_refused(refusal_code) if refusal_code
 
                 @payment_session = payment_method.create_payment_session(
                   order: @cart,
                   amount: permitted_params[:amount],
-                  external_data: permitted_params[:external_data] || {}
+                  external_data: permitted_params[:external_data] || {},
+                  **({ attach_customer_profile: false } if customer_grant.present?).to_h
                 )
 
                 if @payment_session.persisted?
@@ -139,6 +144,24 @@ module Spree
             def set_payment_session
               @payment_session = @cart.payment_sessions.find_by_prefix_id(params[:id]) ||
                                  @cart.payment_sessions.find_by!(external_id: params[:id])
+              return unless customer_profile_off_limits?
+              return if reachable_by_caller?(@payment_session.payment_method) && !@payment_session.customer_profile_attached?
+
+              raise ActiveRecord::RecordNotFound.new(nil, Spree::PaymentSession.name)
+            end
+
+            # What a session answers can unlock the payment methods the
+            # customer saved with the provider. An application pays with its
+            # own, so it opens sessions apart from the customer's profile there
+            # and, on a customer's cart, reaches no others.
+            def customer_profile_off_limits?
+              customer_grant.present? && @cart.customer_id.present?
+            end
+
+            # Asked on a guest's cart too: the customer may adopt it after the
+            # session opened, and the application still has to reach it then.
+            def reachable_by_caller?(payment_method)
+              customer_grant.nil? || payment_method.payment_sessions_without_customer_profile_supported?
             end
 
             def serialize_resource(resource)

@@ -13,13 +13,15 @@ module SpreeAdyen
     # @param amount [BigDecimal, nil] the session's amount; nil for a setup session
     # @param customer [Spree::Customer, nil] the customer a setup session saves a card for
     # @param channel [String, nil] Web, iOS or Android
-    def initialize(payment_method:, return_url:, owner: nil, amount: nil, customer: nil, channel: nil)
+    # @param saved_cards [Boolean] whether a checkout session offers the customer's saved cards and saves new ones
+    def initialize(payment_method:, return_url:, owner: nil, amount: nil, customer: nil, channel: nil, saved_cards: true)
       @payment_method = payment_method
       @return_url = return_url
       @owner = owner
       @amount = amount
       @customer = customer || owner&.customer
       @channel = CHANNELS.include?(channel) ? channel : 'Web'
+      @offer_saved_cards = saved_cards && @customer.present?
     end
 
     # @return [Hash]
@@ -62,7 +64,7 @@ module SpreeAdyen
         shopperEmail: owner.email.presence || customer&.email,
         payable: false
       ).compact
-      body.merge!(saved_cards(mode: 'askForConsent')) if customer.present?
+      body.merge!(saved_cards(mode: 'askForConsent')) if @offer_saved_cards
       if manual_capture?
         body[:additionalData] = { manualCapture: 'true' }
       else

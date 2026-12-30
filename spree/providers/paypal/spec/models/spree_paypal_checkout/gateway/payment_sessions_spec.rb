@@ -51,6 +51,12 @@ RSpec.describe SpreePaypalCheckout::Gateway::PaymentSessions do
       allow(gateway).to receive(:create_paypal_order).and_return({ 'id' => paypal_order_id, 'status' => 'CREATED' })
     end
 
+    it "records a session opened apart from the customer's profile" do
+      session = gateway.create_payment_session(order: cart, attach_customer_profile: false)
+
+      expect(session).not_to be_customer_profile_attached
+    end
+
     it 'creates the PayPal order and stores its id, the client id and the intent' do
       expect(payment_session).to be_persisted
       expect(payment_session.external_id).to eq(paypal_order_id)

@@ -89,6 +89,18 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
       expect(session.customer_external_id).to eq('cus_test_123')
     end
 
+    it "leaves the Stripe customer out when the customer's profile is not to be attached" do
+      expect(gateway).to receive(:create_payment_intent).with(
+        anything, order, hash_including(customer_profile_id: nil)
+      ).and_return(pi_response)
+      expect(gateway).not_to receive(:create_ephemeral_key)
+
+      session = gateway.create_payment_session(order: order, attach_customer_profile: false)
+
+      expect(session.external_data).to eq('client_secret' => 'pi_secret_abc')
+      expect([session.customer_external_id, session.customer_profile_attached?]).to eq([nil, false])
+    end
+
     it 'raises a GatewayError when amount is zero' do
       allow(order).to receive(:total_minus_store_credits).and_return(0)
       expect { subject }.to raise_error(Spree::Core::GatewayError, I18n.t('spree.stripe.payment_session_errors.zero_amount'))
@@ -394,6 +406,18 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
         'pi_existing_123', 3000, payment_session.currency, order, nil
       )
       gateway.update_payment_session(payment_session: payment_session, amount: 30.0)
+    end
+
+    it 'names no Stripe customer on a session opened without one' do
+      allow(gateway).to receive(:update_payment_intent).and_call_original
+      allow(Stripe::PaymentIntent).to receive(:update).and_return(Stripe::PaymentIntent.construct_from(id: 'pi_1'))
+
+      gateway.update_payment_session(payment_session: payment_session, amount: BigDecimal('30'))
+      expect(Stripe::PaymentIntent).to have_received(:update).with(anything, hash_including(customer: 'cus_test_123'), anything)
+
+      detached = session_for(order, customer_profile_attached: false)
+      gateway.update_payment_session(payment_session: detached, amount: BigDecimal('30'))
+      expect(Stripe::PaymentIntent).to have_received(:update).with(detached.external_id, hash_excluding(:customer), anything)
     end
 
     it 'updates the session amount' do
