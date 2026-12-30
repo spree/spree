@@ -1,7 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe SpreePaypalCheckout::RegisterWebhookJob do
-  let(:gateway) { create(:paypal_checkout_gateway) }
+  let(:gateway) do
+    SpreePaypalCheckout::Gateway.create!(
+      name: 'PayPal 1',
+      preferences: { client_id: ENV.fetch('PAYPAL_CLIENT_ID', 'paypal_client_id_test'),
+                     client_secret: ENV.fetch('PAYPAL_CLIENT_SECRET', 'paypal_client_secret_test'), test_mode: true }
+    )
+  end
 
   it 'registers the webhook of the payment method' do
     registered = []
@@ -17,7 +23,7 @@ RSpec.describe SpreePaypalCheckout::RegisterWebhookJob do
   end
 
   it 'skips a payment method of another kind' do
-    other = create(:check_payment_method)
+    other = Spree::PaymentMethod::Check.create!(name: 'Check 1')
 
     expect { described_class.perform_now(other.id) }.not_to raise_error
   end

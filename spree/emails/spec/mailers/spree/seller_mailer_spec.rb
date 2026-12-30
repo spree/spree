@@ -3,8 +3,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::SellerMailer do
-  let(:store) { create(:store, name: 'Sparks Marketplace') }
-  let(:seller) { create(:seller, store: store, name: 'Sparks Audio', contact_email: 'seller@example.com') }
+  let(:store) { create_store(code: 'other-1', url: 'other1.example.com', name: 'Sparks Marketplace') }
+  let(:seller) { Spree::Seller.create!(store: store, name: 'Sparks Audio', contact_email: 'seller@example.com') }
 
   describe '#approved_email' do
     subject(:message) { described_class.approved_email(seller.id) }
@@ -15,8 +15,21 @@ RSpec.describe Spree::SellerMailer do
       expect(email_body(message)).to include('Sparks Audio')
     end
 
-    it 'points them at the dashboard they sign in to' do
-      expect(email_body(message)).to include(Spree::Stores::DashboardUrl.call(store: store))
+    it 'falls back to the dashboard when no seller panel is configured' do
+      allow(Spree::Config).to receive(:[]).and_call_original
+      allow(Spree::Config).to receive(:[]).with(:seller_panel_url).and_return(nil)
+      allow(Spree::Sellers::PanelUrl).to receive(:mounted_panel_url).and_return(nil)
+
+      expect(email_body(message)).to include(%(href="#{Spree::Stores::DashboardUrl.call(store: store)}"))
+    end
+
+    context 'when a seller panel URL is configured' do
+      before { Spree::Config[:seller_panel_url] = 'https://sellers.example.com' }
+      after { Spree::Config[:seller_panel_url] = nil }
+
+      it 'links the dashboard button to the seller panel, not the staff dashboard' do
+        expect(email_body(message)).to include('href="https://sellers.example.com"')
+      end
     end
   end
 
@@ -61,7 +74,7 @@ RSpec.describe Spree::SellerMailer do
         :de,
         spree: { seller_mailer: { approved_email: { subject: 'DE-SUBJECT', heading: 'DE-HEADING' } } }
       )
-      store.update!(default_locale: 'de', supported_locales: 'en,de')
+      store.default_market.update!(default_locale: 'de', supported_locales: 'en,de')
     end
 
     it 'renders the subject in the store locale, not the job locale' do
@@ -73,7 +86,12 @@ RSpec.describe Spree::SellerMailer do
 
   describe 'recipients' do
     it 'reaches the whole team plus the contact address' do
-      member = create(:admin_user, email: 'owner@example.com')
+      member = Spree.admin_user_class.create!(
+        password: 'secret123',
+        first_name: 'Ada',
+        last_name: 'Admin',
+        email: 'owner@example.com'
+      ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
       seller.add_user(member)
 
       expect(described_class.approved_email(seller.id).to).

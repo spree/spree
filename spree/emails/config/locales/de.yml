@@ -1,7 +1,26 @@
 ---
 de:
   spree:
+    company_mailer:
+      approved_email:
+        action: Jetzt einkaufen
+        heading: Ihr Unternehmen ist freigegeben
+        instructions: "%{company} kann jetzt bei %{store} bestellen. Melden Sie sich an, um Ihre Preise zu sehen und zu bestellen."
+        subject: "%{company} ist bei %{store} freigegeben"
+      store_owner_notification_email:
+        action: Unternehmen prüfen
+        answers: Angaben zur Registrierung
+        heading: Neues Unternehmen zur Prüfung
+        instructions: "%{company} hat sich bei %{store} registriert und wartet auf Ihre Freigabe."
+        registered_by: Registriert von
+        subject: 'Neues Unternehmen zur Prüfung: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: E-Mail-Adresse bestätigen
+        expiry_notice: Dieser Link läuft am %{date} ab.
+        ignore_notice: Falls Sie sich nicht registriert haben, ignorieren Sie diese E-Mail und klicken Sie nicht auf die Schaltfläche.
+        instructions: Vielen Dank für Ihre Registrierung in unserem Shop. Bestätigen Sie, dass dies Ihre E-Mail-Adresse ist, um Ihre Registrierung abzuschließen.
+        subject: Bestätigen Sie Ihre E-Mail-Adresse
       password_reset_email:
         action: Passwort zurücksetzen
         expiry_notice: Dieser Link zum Zurücksetzen des Passworts läuft in Kürze ab. Falls Sie dies nicht angefordert haben, ist keine Aktion erforderlich.
@@ -9,6 +28,22 @@ de:
         ignore_notice: Falls Sie kein Zurücksetzen des Passworts angefordert haben, können Sie diese E-Mail bedenkenlos ignorieren. Ihr Passwort wird nicht geändert.
         instructions: Wir haben eine Anfrage zum Zurücksetzen Ihres Passworts erhalten. Klicken Sie auf die Schaltfläche unten, um ein neues Passwort zu wählen.
         subject: Anweisungen zum Zurücksetzen des Passworts
+    fulfillment_mailer:
+      delivered_email:
+        dear_customer: Hallo %{name},
+        instructions: Ein Paket aus Ihrer Bestellung %{number} wurde zugestellt.
+        items_heading: Artikel in dieser Lieferung
+        let_us_know: Geben Sie uns Bescheid
+        not_received: Sie haben Ihr Paket noch nicht erhalten?
+        subject: Ihr Paket wurde zugestellt
+        track_information: 'Sendungsverfolgung: %{tracking}'
+      fulfilled_email:
+        dear_customer: Hallo %{name},
+        delivery_method: 'Versandart: %{delivery_method}'
+        fulfillment_summary: Sendungsübersicht für Bestellung
+        instructions: Ihre Bestellung %{number} wurde versandt
+        subject: Versandbestätigung
+        track_information: 'Sendungsverfolgung: %{tracking}'
     newsletter_mailer:
       email_confirmation:
         dear_customer: Hallo,

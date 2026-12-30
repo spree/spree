@@ -207,6 +207,10 @@ be:
           attributes:
             origin:
               must_be_origin_only: павінен быць крыніцай (схема і хост) без шляху, запыту або фрагмента
+        spree/cart:
+          attributes:
+            company:
+              not_active: яшчэ не актывавана для пакупак
         spree/classification:
           attributes:
             taxon_id:
@@ -467,8 +471,26 @@ be:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (уключана ў цану)"
     adjustments_deleted: Карэкціроўкі выдалены
+    agent_payments:
+      amount_exceeds_owed: Сума плацяжу большая за тую, што засталося аплаціць за гэты кошык.
+      purchase_not_payable: ІІ-агенты не могуць аплаціць гэты кошык. Пакупнік можа аплаціць на старонцы афармлення замовы ў краме.
     all: усе
     amount: Сума
+    api_key_mailer:
+      secret_key_created:
+        action: Праверыць ключы API
+        created_at_label: Створаны
+        created_by_label: Стварыў
+        greeting: Вітаем, %{name},
+        heading: Новы ключ Admin API у %{store_name}
+        ip_address_label: IP-адрас
+        key_label: Ключ
+        message: '%{creator_name} стварыў новы ключ Admin API з назвай "%{key_name}" у %{store_name}.'
+        message_without_creator: У %{store_name} створаны новы ключ Admin API з назвай "%{key_name}".
+        name_label: Назва
+        scopes_label: Дазволы
+        subject: У %{store_name} створаны новы ключ Admin API
+        warning: Калі вы не пазнаеце гэты ключ, адклікайце яго зараз і звяжыцеся з чалавекам, які яго стварыў. Яго ўліковы запіс мог быць узламаны.
     api_key_no_current_key: Ні адзін API-ключ не аўтэнтыфікаваў гэты запыт
     api_key_scopes_immutable: немагчыма змяніць пасля стварэння ключа; стварыце новы ключ з патрэбнымі вобласцямі і адкліч гэты
     approver: Пацвердзіў(ла)
@@ -495,6 +517,11 @@ be:
     channels: Каналы продажаў
     checkout: Афармленне заказу
     checkout_requirements:
+      company_activation_required: Каб афармляць заказы ў гэтай краме, патрэбны актыўны ўліковы запіс кампаніі
+      company_selection_required: Выберыце, для якой кампаніі гэты заказ
+      custom_field_invalid: Поле «%{label}» запоўнена няправільна
+      custom_field_required: Поле «%{label}» абавязковае
+      email_confirmation_required: Пацвердзіце свой адрас электроннай пошты, каб працягнуць
       email_required: Неабходны адрас электроннай пошты
       line_items_required: Дадайце хаця б адзін тавар у кошык
       payment_required: Дадайце спосаб аплаты
@@ -502,6 +529,24 @@ be:
     city: Горад
     color_code: Код колеру
     company: Кампанія
+    company_invitation_accepted: Гэта запрашэнне ўжо прынята. Каб працягнуць, увайдзіце ў свой уліковы запіс.
+    company_invitation_account_exists: ужо мае ўліковы запіс. Каб прыняць гэта запрашэнне, увайдзіце ў яго або скіньце пароль
+    company_invitation_expired: Тэрмін дзеяння гэтага запрашэння скончыўся. Папрасіце новае.
+    company_invitation_revoked: Гэта запрашэнне адклікана.
+    company_member_already_member: ужо з'яўляецца ўдзельнікам гэтай кампаніі
+    company_member_last_manager: Гэты ўдзельнік — апошні, хто можа кіраваць удзельнікамі кампаніі. Спачатку дайце гэту ролю камусьці іншаму.
+    company_member_not_permitted: Вы больш не можаце змяняць гэтага ўдзельніка.
+    company_member_tree_changed: Кампанію перамясцілі падчас захавання гэтай змены. Паспрабуйце яшчэ раз.
+    company_registration:
+      already_registered: Вы ўжо зарэгістравалі кампанію ў гэтай краме
+      disabled: Гэтая крама не прымае рэгістрацыю кампаній
+      invalid_registration: 'Адказы пры рэгістрацыі могуць змяшчаць не больш за %{count} палёў: тэкст да %{length} сімвалаў, лікі або значэнні так/не'
+    company_role_cannot_be_deleted: Гэту ролю ўсё яшчэ маюць удзельнікі або запрашэнні, таму яе нельга выдаліць
+    company_role_name_cannot_be_changed: нельга змяніць для роляў «Адміністратар» і «Пакупнік», якія мае кожная кампанія
+    company_role_not_grantable: Нельга даць ролю з дазволамі, якіх у вас няма
+    company_role_not_in_company: павінна быць адной з роляў гэтай кампаніі
+    company_role_permissions_invalid: 'не з''яўляюцца дазволамі кампаніі: %{keys}'
+    company_tree_changed: Іншая змена перамясціла гэтыя кампаніі падчас захавання гэтай. Паспрабуйце яшчэ раз.
     compare_at_amount: Сума для параўнання
     compare_at_price: Цана для параўнання
     complete: Завершана
@@ -529,6 +574,8 @@ be:
     default_stock_location_name: Месцазнаходжанне крамы
     default_wishlist_name: Спіс жаданняў
     delivery: Дастаўка
+    delivery_option_changed: Спосаб дастаўкі, яго цана або агульная сума змяніліся. Праверце новую суму перад аплатай
+    delivery_rate_unavailable: Гэты варыянт дастаўкі больш не прапануецца. Прачытайце кошык яшчэ раз і выберыце адзін з яго тарыфаў дастаўкі
     depth: Глыбіня
     description: Апісанне
     destination: Прызначэнне
@@ -543,7 +590,6 @@ be:
     draft: Чарнавік
     eligibility_errors:
       messages:
-        has_excluded_product: У кошыку ёсць тавар, які не дазваляе прымяніць код купона.
         item_total_less_than: Гэты код купона нельга прымяніць да заказах на суму да %{amount}.
         item_total_less_than_or_equal: Гэты купон нельга прымяніць да заказаў на суму да %{amount}.
         item_total_more_than: Гэты код купона нельга прымяніць да заказаў на суму больш %{amount}.
@@ -555,11 +601,13 @@ be:
         no_matching_channel: Гэты прамакод не дзейнічае для дадзенага канала продажаў.
         no_matching_market: Гэты прамакод не дзейнічае на вашым рынку.
         no_matching_taxons: Дадайце тавар з акцыйнай катэгорыі, каб прымяніць гэты код купона.
-        no_user_or_email_specified: Увайдзiце або увядзіце e-mail, каб прымяніць гэты код купона.
+        no_user_or_email_specified: Увайдзіце або увядзіце e-mail, каб прымяніць гэты код купона.
         no_user_specified: Каб прымяніць гэты купон.
         not_first_order: Гэты код купона можна ўжыць толькі да вашай першай замовы.
+        only_excluded_products: Гэты код купона не распаўсюджваецца на тавары ў вашым кошыку.
         wrong_country: Гэты купонны код не дзейнічае ў вашай краіне
     email: Электронная пошта
+    email_confirmation_required: Пацвердзіце свой адрас электроннай пошты, каб працягнуць
     error: памылка
     error_user_destroy_with_orders: Немагчыма выдаліць карыстальніка, звязанага з заказамі
     error_user_does_not_have_any_store_credits: У карыстальніка няма даступных крэдытаў крамы
@@ -571,6 +619,8 @@ be:
         invalid_order_routing_strategy: не з'яўляецца зарэгістраванай стратэгіяй маршрутызацыі заказаў
         store_association_can_not_be_changed: Прывязку да крамы немагчыма змяніць
         store_is_already_set: Крама ўжо ўсталявана
+        text_filter_on_non_text: "%{filter}: %{predicate} шукае па тэксце, а %{attribute} не тэкст. Выкарыстоўвайце eq, not_eq, gt, gteq, lt, lteq або in."
+        unknown_row_attribute: не прымаецца тыпам %{type}
     expired: Тэрмін дзеяння скончыўся
     export_mailer:
       export_done:
@@ -607,6 +657,7 @@ be:
     insufficient_stock_lines_present: Некаторыя пазіцыі гэтай замовы маюць недастатковае колькасць.
     internal_note: Унутраная нататка
     inventory: Таварная наменклатура
+    invitation_email_mismatch: Гэта запрашэнне адпраўлена на іншы адрас электроннай пошты.
     invitation_mailer:
       greeting: Прывітанне, %{user_name}!
       invitation_accepted:
@@ -616,6 +667,9 @@ be:
         body: "%{inviter_name} запрасіў вас далучыцца да %{resource_name}"
         link_description: 'Каб прыняць гэта запрашэнне, націсніце на спасылку ніжэй:'
         subject: Запрашэнне далучыцца да %{resource_name}
+    invitation_not_pending: Гэта запрашэнне больш не чакае адказу.
+    invitation_role_not_grantable: Чалавек, які адправіў гэта запрашэнне, больш не можа даць указаную ў ім ролю.
+    invitation_tree_changed: Кампанію перамясцілі падчас прыняцця гэтага запрашэння. Паспрабуйце яшчэ раз.
     iso: ISO Alpha-2
     item: Найменне
     items_cannot_be_shipped: К сожалению мы не можем доставить ваш товар на указанный адрес. Пожалуйста введите другой адрес.
@@ -812,7 +866,7 @@ be:
       unable_to_credit: 'Немагчыма залічыць код: %{auth_code}'
       unable_to_find: Не ўдалося знайсці крэдыт крамы
       unable_to_find_for_action: 'Не ўдалося знайсці крэдыт крамы для кода аўтарызацыі: %{auth_code} для дзеяння: %{action}'
-      unable_to_void: 'Немагчыма анулiраваць код: %{auth_code}'
+      unable_to_void: 'Немагчыма ануліраваць код: %{auth_code}'
     success: Поспех
     tags: Тэгі
     tax: Падатак

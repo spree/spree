@@ -26,19 +26,19 @@ Declare a routes directory in your plugin's marker and put TanStack route files 
 src/
 ├── pages/                     # page components
 └── routes/
-    ├── brands.index.tsx       # → /$storeId/brands
-    └── brands.$brandId.tsx    # → /$storeId/brands/br_123
+    ├── size-guides.index.tsx         # → /$storeId/size-guides
+    └── size-guides.$sizeGuideId.tsx  # → /$storeId/size-guides/sg_UkLWZg9DAJ
 ```
 
 ```tsx
-// src/routes/brands.index.tsx
+// src/routes/size-guides.index.tsx
 import { resourceSearchSchema } from '@spree/dashboard'
 import { createFileRoute } from '@tanstack/react-router'
-import { BrandsListPage } from '../pages/brands-list'
+import { SizeGuidesListPage } from '../pages/size-guides-list'
 
-export const Route = createFileRoute('/_authenticated/$storeId/brands/')({
+export const Route = createFileRoute('/_authenticated/$storeId/size-guides/')({
   validateSearch: resourceSearchSchema,
-  component: () => <BrandsListPage searchParams={Route.useSearch()} />,
+  component: () => <SizeGuidesListPage searchParams={Route.useSearch()} />,
 })
 ```
 
@@ -51,7 +51,7 @@ Rules that make this work:
 Links to file routes are fully typed — no casts:
 
 ```tsx
-<Link to="/$storeId/brands/$brandId" params={{ brandId: brand.id }}>view</Link>
+<Link to="/$storeId/size-guides/$sizeGuideId" params={{ sizeGuideId: sizeGuide.id }}>view</Link>
 ```
 
 ### Route collisions
@@ -60,9 +60,9 @@ Two packages can't own the same route path. If a plugin declares a path that ano
 
 ```
 Dashboard route collision.
-Route "/$storeId/brands" is declared by more than one package:
-  - @acme/brands: "/_authenticated/$storeId/brands/" (…/node_modules/@acme/brands/src/routes/brands.index.tsx)
-  - @other/brands: "/_authenticated/$storeId/brands/" (…/node_modules/@other/brands/src/routes/brands.index.tsx)
+Route "/$storeId/size-guides" is declared by more than one package:
+  - @acme/size-guides: "/_authenticated/$storeId/size-guides/" (…/node_modules/@acme/size-guides/src/routes/size-guides.index.tsx)
+  - @other/size-guides: "/_authenticated/$storeId/size-guides/" (…/node_modules/@other/size-guides/src/routes/size-guides.index.tsx)
 ```
 
 Rename one of the routes, or drop the plugin that shouldn't own it. (Duplicate paths *within* a single package are reported by the TanStack generator instead — that's an authoring bug in one package.)

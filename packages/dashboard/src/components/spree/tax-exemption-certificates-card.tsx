@@ -241,9 +241,9 @@ export function TaxExemptionCertificatesCard({
                     {certificate.document_filename ? (
                       <Button
                         type="button"
-                        variant="link"
+                        variant="ghost"
                         size="sm"
-                        className="h-auto max-w-56 justify-start p-0 text-xs"
+                        className="-ml-2 max-w-56 justify-start text-xs"
                         onClick={() => handleDownload(certificate)}
                       >
                         <PaperclipIcon className="size-3" />
@@ -340,7 +340,7 @@ function CertificateSheet({
   }, [open, form])
 
   const countryCode = form.watch('country_code')
-  const { states } = useCountryStates(countryCode)
+  const { states } = useCountryStates(countryCode || null)
 
   async function handleSubmit(values: TaxExemptionCertificateFormValues) {
     try {

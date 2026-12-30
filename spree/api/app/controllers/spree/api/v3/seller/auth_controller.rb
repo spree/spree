@@ -11,6 +11,9 @@ module Spree
         class AuthController < Seller::BaseController
           include Spree::Api::V3::Seller::AuthCookies
           include Spree::Api::V3::AuthenticationStrategies
+          include Spree::Api::V3::TrustedOrigin
+
+          verify_request_origin_on :create, :refresh, :logout
 
           skip_scope_check!
 
@@ -123,7 +126,17 @@ module Spree
               )
             end
 
-            set_refresh_cookie(refresh_token.rotate!(request_env: request_env_for_token))
+            new_refresh_token = refresh_token.rotate!(request_env: request_env_for_token)
+            if new_refresh_token.nil?
+              clear_refresh_cookie
+              return render_error(
+                code: ErrorHandler::ERROR_CODES[:invalid_refresh_token],
+                message: 'Invalid or expired refresh token',
+                status: :unauthorized
+              )
+            end
+
+            set_refresh_cookie(new_refresh_token)
             render json: auth_response(user)
           end
 

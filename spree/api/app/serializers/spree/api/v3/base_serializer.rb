@@ -31,11 +31,24 @@ module Spree
           define_method(:price_history_serializer) { Spree.api.public_send(:"#{surface}_price_history_serializer") }
         end
 
-        # Drops the inherited display_* money attributes, keeping labels.
-        # Emails use it alone: their templates format amounts with the `money`
-        # Liquid filter.
+        # Drops the inherited display_* money attributes, keeping labels, and
+        # the storefront-only +pricing_access+ code. Emails use it alone:
+        # their templates format amounts with the `money` Liquid filter.
         def self.without_display_money
-          _attributes.delete_if { |key, _| display_money?(key) }
+          _attributes.delete_if { |key, _| display_money?(key) || key == :pricing_access }
+        end
+
+        # Declares the +pricing_access+ reason code on a payload that nulls
+        # prices — +login_required+ | +company_required+ | a code the
+        # registered activation policy supplies — so a storefront renders
+        # the right prompt from the code instead of interpreting bare nulls. Null when prices are visible.
+        #
+        # Store API only: event payloads render these serializers without
+        # the request's gating params, and back-office surfaces drop it.
+        def self.pricing_access_attribute
+          typelize pricing_access: [:string, nullable: true, enum: Spree::Companies::ActivationPolicy::PRICING_ACCESS_CODES,
+                                             enum_type_name: 'PricingAccess']
+          attribute(:pricing_access, if: proc { params.key?(:pricing_access) }) { |_object| params[:pricing_access] }
         end
 
         # Declares money attributes, written as decimal strings with exactly
@@ -82,7 +95,7 @@ module Spree
           amount = name.to_s.delete_prefix('display_')
           [:string, nullable: nullable,
                     comment: "`#{amount}` formatted with its currency symbol in the request's language.",
-                    deprecated: "Format `#{amount}` with its currency instead. Removed in 6.1."]
+                    deprecated: "Format `#{amount}` with its currency instead. Removed in 6.5."]
         end
 
         # Declares rates and percentages, written as decimal strings without
@@ -147,6 +160,7 @@ module Spree
           email_font: 'EmailFont',
           inventory_provider_failure_policy: 'ProviderFailurePolicy',
           pricing_provider_failure_policy: 'ProviderFailurePolicy',
+          seller_option_additions: 'SellerOptionAdditions',
           storefront_access: 'StorefrontAccess',
           unit_system: 'UnitSystem'
         }.freeze
@@ -179,6 +193,20 @@ module Spree
         end
         private_class_method :preference_type_hint
 
+        # Declares `<slot>_filename`, `<slot>_byte_size` and
+        # `<slot>_content_type` for a private attachment, nil when nothing is
+        # attached. The file itself is served by the record's download action.
+        def self.private_file_attributes(slot)
+          { filename: ->(blob) { blob.filename.to_s }, byte_size: :byte_size.to_proc, content_type: :content_type.to_proc }.each do |field, read|
+            attribute(:"#{slot}_#{field}") do |record|
+              attachment = record.public_send(slot)
+              read.call(attachment.blob) if attachment.attached?
+            end
+          end
+          typelize "#{slot}_filename": [:string, nullable: true], "#{slot}_byte_size": ['number | null'],
+                   "#{slot}_content_type": [:string, nullable: true]
+        end
+
         # Declares the wire form of an `acted_by` association: the actor's
         # prefixed id, the kind of actor it is, and the expansion. Both
         # halves read off the columns, so naming an actor costs no query and
@@ -195,6 +223,8 @@ module Spree
               Spree::Base.polymorphic_api_type(object.acted_by_type(name))
             end
 
+            # Expanded, it is null when no one acted.
+            typelize name => ['Actor', optional: true, nullable: true]
             one name,
                 resource: proc { Spree.api.admin_actor_serializer },
                 if: proc { expand?(name.to_s) }
@@ -206,14 +236,15 @@ module Spree
         # pass `admin: true` to send every value.
         #
         # @param admin [Boolean] whether to send every value rather than only storefront visible ones
+        # @param association [Symbol] the storefront values to send, for an audience that sees fewer
         # @return [void]
-        def self.expandable_custom_fields(admin: false)
+        def self.expandable_custom_fields(admin: false, association: :storefront_custom_fields)
           if admin
             many :custom_fields,
                  resource: proc { Spree.api.admin_custom_field_serializer },
                  if: proc { expand?('custom_fields') }
           else
-            many :storefront_custom_fields,
+            many association,
                  key: :custom_fields,
                  resource: proc { Spree.api.custom_field_serializer },
                  if: proc { expand?('custom_fields') }
@@ -368,14 +399,26 @@ module Spree
           @price_in_cache[variant.id] = variant.price_in(current_currency)
         end
 
-        def image_url_for(image)
+        # Public URL for an image, or nil without a file. With `variant` (a key of
+        # Spree::Config.product_image_variant_sizes) a Spree::Media row is served
+        # resized — a video row as its poster. The original file is served
+        # otherwise: no variant asked for, an SVG, an attachment without named
+        # variants (a category image), or a size the store no longer configures.
+        def image_url_for(image, variant: nil)
           return nil if image.nil?
+
+          url_helpers = Rails.application.routes.url_helpers
+          if variant && image.is_a?(Spree::Media) && Spree::Config.product_image_variant_sizes.key?(variant)
+            still = image.still_image
+            return url_helpers.cdn_image_url(still.variant(variant)) if still&.variable?
+          end
+
           return nil unless image.respond_to?(:attached?) && image.attached?
 
           # Handle Spree::Media rows, which keep the file in `attachment`
           # vs direct ActiveStorage attachments (like taxon.image)
           attachment = image.is_a?(Spree::Media) ? image.attachment : image
-          Rails.application.routes.url_helpers.cdn_image_url(attachment)
+          url_helpers.cdn_image_url(attachment)
         end
       end
     end

@@ -3,9 +3,11 @@
 require 'swagger_helper'
 
 RSpec.describe 'Order Lookups API', type: :request, swagger_doc: 'api-reference/store.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Store'
 
-  let!(:order) { create(:shipped_order, store: store).tap { |order| order.update_columns(email: 'guest@example.com') } }
+  let!(:order) { spree_orders(:shipped).tap { |order| order.update_columns(email: 'guest@example.com') } }
 
   path '/api/v3/store/order_lookups' do
     post 'Find an order' do

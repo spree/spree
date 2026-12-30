@@ -27,7 +27,16 @@ RSpec.describe Spree::Api::V3::Admin::EmailTemplates::DraftsController, type: :c
     end
 
     it 'refuses a save from a stale copy with 409, naming who saved last' do
-      create(:email_template_draft, store: store, key: editable_key, body: 'Theirs', updated_by: create(:admin_user, first_name: 'Maria', last_name: 'Lopez'))
+      Spree::EmailTemplateDraft.create!(
+        locale: 'any',
+        subject: 'Reset {{ store.name }}',
+        base_subject: 'Reset {{ store.name }}',
+        base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
+        store: store,
+        key: editable_key,
+        body: 'Theirs',
+        updated_by: Spree.admin_user_class.create!(email: 'maria@example.com', password: 'secret123', first_name: 'Maria')
+      )
       store.email_template_drafts.first.update!(body: 'Theirs again')
 
       put :update, params: { email_template_id: id, body: 'Mine', lock_version: 0 }, as: :json
@@ -48,7 +57,15 @@ RSpec.describe Spree::Api::V3::Admin::EmailTemplates::DraftsController, type: :c
 
   describe 'DELETE #destroy' do
     it 'discards the draft' do
-      create(:email_template_draft, store: store, key: editable_key)
+      Spree::EmailTemplateDraft.create!(
+        locale: 'any',
+        subject: 'Reset {{ store.name }}',
+        body: '<mj-section><mj-column><mj-text>Draft</mj-text></mj-column></mj-section>',
+        base_subject: 'Reset {{ store.name }}',
+        base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
+        store: store,
+        key: editable_key
+      )
 
       delete :destroy, params: { email_template_id: id }, as: :json
 
@@ -58,7 +75,15 @@ RSpec.describe Spree::Api::V3::Admin::EmailTemplates::DraftsController, type: :c
     end
 
     it 'keeps with 409 a draft saved after the one the admin saw' do
-      create(:email_template_draft, store: store, key: editable_key).update!(body: 'Newer')
+      Spree::EmailTemplateDraft.create!(
+        locale: 'any',
+        subject: 'Reset {{ store.name }}',
+        body: '<mj-section><mj-column><mj-text>Draft</mj-text></mj-column></mj-section>',
+        base_subject: 'Reset {{ store.name }}',
+        base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
+        store: store,
+        key: editable_key
+      ).update!(body: 'Newer')
 
       delete :destroy, params: { email_template_id: id, lock_version: 0 }, as: :json
 

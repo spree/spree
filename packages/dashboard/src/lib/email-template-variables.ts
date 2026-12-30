@@ -67,6 +67,7 @@ const ORDER_FIELDS = [
   'shipping_address',
   'billing_address',
   'payments',
+  'custom_fields',
 ] as const satisfies FieldsOf<EmailOrder>
 
 const order = variable('order', ORDER_FIELDS, EmailOrderSchema, [
@@ -83,7 +84,7 @@ const returnRequest = variable(
   'return',
   [
     'number',
-    'items',
+    'returned_items',
     'memo',
     'reason_name',
     'stock_location',
@@ -146,6 +147,7 @@ export const EMAIL_TEMPLATE_VARIABLES: Record<string, EmailTemplateVariable[]> =
         'shipping_address',
         'billing_address',
         'payments',
+        'custom_fields',
       ] as const satisfies FieldsOf<EmailOrderGroup>,
       EmailOrderGroupSchema,
       ['item_total', 'delivery_total', 'tax_total', 'total'] satisfies FieldsOf<EmailOrderGroup>,
@@ -153,6 +155,21 @@ export const EMAIL_TEMPLATE_VARIABLES: Record<string, EmailTemplateVariable[]> =
     resend,
   ],
   'spree.fulfillment_mailer.fulfilled_email': [
+    order,
+    variable(
+      'fulfillment',
+      [
+        'number',
+        'tracking',
+        'tracking_url',
+        'delivery_method_name',
+        'items',
+      ] as const satisfies FieldsOf<EmailFulfillment>,
+      EmailFulfillmentSchema,
+    ),
+    resend,
+  ],
+  'spree.fulfillment_mailer.delivered_email': [
     order,
     variable(
       'fulfillment',
@@ -190,6 +207,10 @@ export const EMAIL_TEMPLATE_VARIABLES: Record<string, EmailTemplateVariable[]> =
     ),
     variable('reset_url'),
   ],
+  'spree.customer_mailer.email_confirmation_email': [
+    variable('confirmation_url'),
+    variable('expires_at'),
+  ],
   'spree.customer_mailer.data_export_email': [variable('download_url'), variable('expires_at')],
   'spree.customer_mailer.data_request_confirmation_email': [
     variable('kind'),
@@ -200,6 +221,9 @@ export const EMAIL_TEMPLATE_VARIABLES: Record<string, EmailTemplateVariable[]> =
   'spree.company_mailer.invitation_email': [
     variable('company', ['name'] as const satisfies FieldsOf<Company>),
     variable('accept_url'),
+  ],
+  'spree.company_mailer.approved_email': [
+    variable('company', ['name'] as const satisfies FieldsOf<Company>),
   ],
 }
 

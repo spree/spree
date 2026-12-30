@@ -1,7 +1,7 @@
 /**
  * Shape of a Brand record as returned by the (hypothetical) Brands Admin API.
  * A real plugin would generate this from its serializer via the Typelizer
- * pipeline (see CLAUDE.md → Type Generation Pipeline); we hand-write it here
+ * pipeline (see the type pipeline in spree/AGENTS.md); we hand-write it here
  * to keep the example self-contained.
  */
 export interface Brand {

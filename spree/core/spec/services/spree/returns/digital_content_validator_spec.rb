@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Returns::DigitalContentValidator do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:order) { create(:shipped_order, store: store) }
+  let(:order) { spree_orders(:shipped) }
   let(:unit) { order.fulfillment_items.first }
 
   def open_return(created_by: nil)
@@ -25,7 +27,12 @@ RSpec.describe Spree::Returns::DigitalContentValidator do
 
   context 'when the unit was delivered digitally' do
     before do
-      digital = create(:digital_delivery_method)
+      digital = create_delivery_method(
+        name: 'Download',
+        delivery_profile: Spree::DeliveryProfiles::Digital.find_or_create_by!(store: store) { |profile| profile.name = 'Digital' },
+        fulfillment_provider: 'Spree::FulfillmentProvider::Digital',
+        calculator: Spree::Calculator::Shipping::DigitalDelivery.new(preferred_amount: 0)
+      )
       unit.fulfillment.delivery_rates.update_all(delivery_method_id: digital.id)
     end
 
@@ -37,7 +44,7 @@ RSpec.describe Spree::Returns::DigitalContentValidator do
     end
 
     it 'lets staff open one anyway' do
-      expect(open_return(created_by: create(:admin_user))).to be_success
+      expect(open_return(created_by: spree_admin_users(:admin))).to be_success
     end
   end
 end

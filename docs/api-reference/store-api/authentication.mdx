@@ -116,6 +116,8 @@ curl -X POST 'http://localhost:3000/api/v3/store/customers' \
 
 </CodeGroup>
 
+If the store requires customers to [confirm their email address](/developer/core-concepts/customers#confirming-the-email-address), signing up returns `token: null` and signs nobody in. Spree emails the customer a confirmation link instead.
+
 ### Token Refresh
 
 JWT tokens expire after 1 hour by default. Use the refresh endpoint to get a new token:

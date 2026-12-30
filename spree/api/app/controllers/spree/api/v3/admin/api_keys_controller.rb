@@ -26,6 +26,14 @@ module Spree
             body.attribute :channel_id, :id,
               only: :create,
               description: 'Binds a publishable key to one channel of the store (`ch_...`), so it rejects requests for other channels. Fixed once created; omit it for a store-wide key.'
+            body.attribute :server_side, :boolean,
+                           description: 'Ignored on secret keys. Marks a key kept on a server, such as a server-rendered storefront, ' \
+                                        'which may then send each shopper\'s IP address in the `X-Spree-Buyer-IP` header so rate ' \
+                                        'limits count shoppers separately. Defaults to `true` for a new publishable key. Set it to ' \
+                                        '`false` for a key shipped to a browser or app: anyone holding a server-side key can choose ' \
+                                        'the address they are counted under. Only a signed-in staff member can turn it on: a request ' \
+                                        'made with an API key gets a 403 for it, and the publishable keys it creates default to ' \
+                                        '`false`. Turning it on emails every store admin.'
           end
 
           # POST /api/v3/admin/api_keys
@@ -35,6 +43,8 @@ module Spree
           # keys (admin-role holders are unbounded). Scopes and role permissions
           # share the catalog vocabulary, so both compare as expanded key sets.
           def create
+            return render_server_side_denied if server_side_requested_by_api_key?
+
             if scope_limited_principal?
               excess = requested_scopes.reject { |s| current_api_key.has_scope?(s) }
             else
@@ -50,6 +60,13 @@ module Spree
               )
             end
 
+            super
+          end
+
+          def update
+            return render_server_side_denied if server_side_requested_by_api_key?
+
+            @resource.changed_by = current_actor
             super
           end
 
@@ -83,7 +100,11 @@ module Spree
               )
             end
 
-            render json: serialize_resource(current_api_key)
+            key = serialize_resource(current_api_key)
+            # Any key may describe itself, but where its creator was is api_keys data.
+            # Blanked rather than dropped, since the ApiKey schema requires the field.
+            key = key.merge('created_by_ip_address' => nil) unless current_api_key.has_scope?('read_api_keys')
+            render json: key
           end
 
           protected
@@ -105,16 +126,37 @@ module Spree
           def build_resource
             scope.new(permitted_params).tap do |key|
               key.created_by = current_actor
+              key.created_by_ip_address = request.remote_ip
             end
           end
 
           # No extension union: an API key's scopes and type are the authorization
           # surface itself, not extensible resource data.
           def permitted_params
-            params.permit(*declared_permitted_attributes)
+            permitted = params.permit(*declared_permitted_attributes)
+            return permitted unless scope_limited_principal? && action_name == 'create'
+
+            permitted.with_defaults(server_side: false)
           end
 
           private
+
+          # An API key can mint publishable keys without limit, and each
+          # server-side one gets its own key-wide sign-in cap, so only a
+          # signed-in staff member may turn it on.
+          def server_side_requested_by_api_key?
+            return false unless scope_limited_principal? && ActiveModel::Type::Boolean.new.cast(params[:server_side])
+
+            @resource ? @resource.publishable? && !@resource.server_side? : params[:key_type].to_s == 'publishable'
+          end
+
+          def render_server_side_denied
+            render_error(
+              code: ERROR_CODES[:access_denied],
+              message: I18n.t('spree.api.api_key_server_side_staff_only'),
+              status: :forbidden
+            )
+          end
 
           def requested_scopes
             Array(params[:scopes]).map(&:to_s).reject(&:blank?)

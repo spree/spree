@@ -17,7 +17,9 @@ module Spree
 
     validates :url, presence: true
     validates_store_uniqueness :url
-    validates :url, format: { with: URI::DEFAULT_PARSER.make_regexp(%w[http https]), message: :invalid_url }
+    # Only when it changes: an endpoint saved under the looser check that came
+    # before must still be disabled and re-enabled.
+    validates :url, url: { message: :invalid_url }, if: :will_save_change_to_url?
     validates :active, inclusion: { in: [true, false] }
     validate :url_must_not_resolve_to_private_ip, if: -> { !Rails.env.development? && url.present? && url_changed? }
     validate :subscriptions_must_be_event_patterns, if: :will_save_change_to_subscriptions?
@@ -126,6 +128,48 @@ module Spree
       Spree::Events.catalog.credential_events(subscriptions.to_a)
     end
 
+    # The catalog keys a caller needs to point an endpoint at +subscriptions+.
+    #
+    # An endpoint receives the full record each event is about, so routing
+    # events to a URL is no wider than reading those records: each subscribed
+    # subject needs its read permission (the one the delivery log asks before
+    # showing a payload), and a credential event the permission it names. A
+    # pattern on one subject needs that subject's key. A pattern whose subject
+    # is a wildcard can match any subject, including events nobody declared,
+    # so it needs every subject's key and customer access, the fallback for an
+    # unknown payload.
+    #
+    # @param subscriptions [Array<String>, nil] as given; normalized like the column
+    # @return [Array<String>]
+    def self.permissions_to_receive(subscriptions)
+      entries = normalize_value_for(:subscriptions, subscriptions)
+      entries = ['*'] if entries.empty?
+
+      keys = Spree::Events.catalog.credential_events(entries).map(&:credential_permission)
+      entries.each do |entry|
+        names = [entry]
+        subject = entry.split('.').first
+        if subject.include?('*')
+          names = Spree::Events.catalog.webhook_events.reject(&:credential?).map(&:name) << 'customer'
+        elsif entry.include?('*')
+          names = [subject]
+        end
+        keys.concat(names.map { |name| Spree::WebhookDelivery.payload_permission_key_for(name) })
+      end
+      keys.compact.uniq
+    end
+
+    # The catalog keys needed to change this endpoint's URL. A delivery goes
+    # to the URL the endpoint has when it runs, so repointing the endpoint
+    # also sends whatever is still queued or being retried, a password reset
+    # included.
+    #
+    # @return [Array<String>]
+    def permissions_to_repoint
+      names = webhook_deliveries.outstanding.distinct.pluck(:event_name)
+      names.empty? ? [] : self.class.permissions_to_receive(names)
+    end
+
     # Returns all events this endpoint is subscribed to
     #
     # @return [Array<String>]
@@ -162,7 +206,7 @@ module Spree
     # @param notify [Boolean] whether to send an email notification (default: true)
     def disable!(reason: 'Automatically disabled after repeated delivery failures', notify: true)
       update!(active: false, disabled_reason: reason, disabled_at: Time.current)
-      Spree::WebhookMailer.endpoint_disabled(self).deliver_later if notify
+      notify_disabled if notify
     end
 
     # Re-enable a previously disabled endpoint.
@@ -200,6 +244,23 @@ module Spree
     end
 
     private
+
+    # Queued after the disable is committed, so the notice reads the state it
+    # announces. A notice that cannot be queued is reported rather than raised:
+    # the endpoint is disabled either way, and the caller (a webhook delivery)
+    # has nothing to retry.
+    def notify_disabled
+      # An adapter that refuses the job returns false instead of raising.
+      return if Spree::WebhookMailer.endpoint_disabled(self).deliver_later
+
+      report_notice_failure(RuntimeError.new('The endpoint disabled notice was not queued'))
+    rescue StandardError => e
+      report_notice_failure(e)
+    end
+
+    def report_notice_failure(error)
+      Rails.error.report(error, context: { webhook_endpoint_id: id }, source: 'spree.webhooks')
+    end
 
     def generate_secret_key
       self.secret_key ||= SecureRandom.hex(32)

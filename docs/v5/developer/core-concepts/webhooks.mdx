@@ -1,10 +1,14 @@
 ---
 title: Webhooks
 description: Send real-time HTTP notifications to external services when events occur in your store.
-canonical: "https://spreecommerce.org/docs/developer/core-concepts/webhooks"
+noindex: true
 ---
 
 import { Since } from '/snippets/since.mdx';
+
+<Warning>
+  This page documents **Spree 5**. Spree 6 is the current version: unless your project runs Spree 5, read [the Spree 6 page for this topic](/developer/core-concepts/webhooks).
+</Warning>
 
 <Since version="5.3" />
 
@@ -446,6 +450,6 @@ spree api get /webhook_endpoints/whe_xxx/deliveries -q success_eq=false
 ## Related Documentation
 
 - [Events](/v5/developer/core-concepts/events) - Understanding Spree's event system
-- [Admin SDK](/v5/developer/sdk/admin/quickstart) - Setting up the `@spree/admin-sdk` client used in the management examples above
+- [Admin SDK](/developer/sdk/admin/quickstart) - Setting up the `@spree/admin-sdk` client used in the management examples above
 - [Customization Quickstart](/v5/developer/customization/quickstart) - Overview of all customization options
 - [Dependencies](/v5/developer/customization/dependencies) - Customizing Spree services

@@ -36,7 +36,7 @@ Every new store is seeded with the basics of a wholesale setup:
 - a **Wholesale** customer group
 - a publishable API key bound to the wholesale channel
 
-To try the whole flow quickly, load the sample data. It adds a demo trade buyer, a wholesale price list with quantity breaks, and a two-level company (*Acme Industrial* with an *Acme EMEA* division) that the buyer belongs to:
+To try the whole flow quickly, load the sample data. It adds a demo trade buyer, a wholesale price list (with quantity breaks when the store sells in USD), and a two-level company (*Acme Industrial* with an *Acme EMEA* division) that the buyer belongs to:
 
 <CodeGroup>
 
@@ -50,7 +50,15 @@ bin/rails spree:load_sample_data
 
 </CodeGroup>
 
-The demo buyer signs in as `wholesale@example.com` / `spree123`. The sample data also creates a *Wholesale Assortment* catalog assigned to Acme Industrial. It is created switched off, so activate it when you want to see a restricted range.
+In development the demo buyer signs in as `wholesale@example.com` / `spree123`. Anywhere else, including a project that still runs the prebuilt image, the buyer gets a random password, because sample data can also be loaded into a live store. To sign in there, choose **Forgot password** on the storefront's sign-in page and open the reset email. Where the email goes depends on the setup:
+
+- **A project created with `create-spree-app`, running locally.** Spree sends the email and Mailpit captures it. Read it at `http://localhost:8025`, or on the `MAILPIT_UI_PORT` from the project's `.env` when that is a different port.
+- **A local storefront that [sends customer emails itself](/developer/deployment/emails#sending-from-the-storefront-instead).** The storefront saves the email under `.next/emails/` and prints the file path in its terminal.
+- **A deployed store.** Nobody can read mail for `wholesale@example.com`. In the admin dashboard, open the buyer under **Customers** and change the email to your own, then request the reset. The store needs [email delivery](/developer/deployment/emails) set up to send it.
+
+A store that loaded the sample data with Spree 6.0 or earlier may still have this buyer with the password `spree123`, and so may a store whose database was copied from a development setup. On a store other people can reach, reset the password as described above, or open the buyer in the admin dashboard and choose **Erase personal data**, which removes the sign-in.
+
+The sample data also creates a *Wholesale Assortment* catalog assigned to Acme Industrial. It is created switched off, so activate it when you want to see a restricted range.
 
 ## Decide who your buyers are
 
@@ -135,7 +143,7 @@ A delivery site is an address, not a node. Ten warehouses do not mean ten compan
 
 ### Add the buyers
 
-People join a company by email. When staff add someone through the Admin API, an existing customer becomes a member immediately, and an unknown email receives an invitation. The ID prefix tells you which happened: `cmem_` for a membership, `cinv_` for an invitation.
+People join a company by email. When staff add someone through the Admin API, an existing customer who has confirmed that email becomes a member immediately, and any other email receives an invitation. The ID prefix tells you which happened: `cmem_` for a membership, `cinv_` for an invitation.
 
 When a member adds a colleague from the storefront, the colleague always receives an invitation, even if they already have an account. Anyone can type an email address, so joining requires accepting the emailed invitation, which proves the person owns that address. An invitation is valid for 30 days. Accepting it creates the account and the membership in one step, or links an existing signed-in customer whose email matches.
 
@@ -164,6 +172,8 @@ curl -X POST 'https://api.mystore.com/api/v3/admin/companies/comp_xxx/membership
 </CodeGroup>
 
 **A membership covers the subtree.** A buyer added to *Acme Europe* can act for Sales and Operations beneath it, and a buyer added at the root covers the whole group. Add people at the level they buy for.
+
+**Every member has a role.** Without `role_id`, people join as **Buyers**: they buy for the company and see their own orders. Make at least one person per company an **Admin**, who can edit the company, manage its members and see everyone's orders. See [Roles and permissions](/developer/core-concepts/companies#roles-and-permissions).
 
 ### Fill the address book
 
@@ -399,7 +409,7 @@ A few rules keep the maths honest:
 
 Volume pricing for everyone, not just one audience, uses a standalone [price list](/developer/core-concepts/pricing#price-lists) with a **Volume** rule. Regional pricing across [markets](/developer/core-concepts/markets) uses a **Market** rule. See [Price Rules](/developer/core-concepts/pricing#price-rules).
 
-To load a large price sheet, import it from a CSV on the price list. See [Importing and exporting prices](/user/pricing/price-lists#importing-and-exporting-prices).
+To load a large price sheet, import it from a CSV on the price list. See [Importing and exporting prices](/user/pricing/price-lists#how-to-update-prices-from-a-spreadsheet).
 
 <Note>
 The **Customer Group** and **User** price rules still work on price lists that already use them, but they are no longer offered for new ones. To target who gets a price, assign a catalog to them.
@@ -484,15 +494,16 @@ Stored quantities are always units. If a product is sold by the carton, set `pur
 
 ## Gate the storefront
 
-Channels decide *where* a buyer is shopping. A wholesale channel is an ordinary [sales channel](/developer/core-concepts/channels) with a stricter posture towards visitors who have not signed in.
+Channels decide *where* a buyer is shopping. A wholesale channel is an ordinary [sales channel](/developer/core-concepts/channels) with a stricter posture towards visitors.
 
 | Storefront access | Guest sees the catalog | Guest sees prices | Use it for |
 |---|:---:|:---:|---|
 | `public` | Yes | Yes | An open storefront, which is the default |
 | `prices_hidden` | Yes | No, prices come back `null` | A trade catalog you want found by search engines, with pricing only after sign-in |
 | `login_required` | No, reads return `401` | No | A closed wholesale portal |
+| `company_required` | Yes | No, and neither do signed-in customers without an active company | A trade store with a visible range, where only company members see prices and order. You can let customers [register a company](/developer/core-concepts/companies#registering-a-company) themselves, and [approve each one first](/developer/core-concepts/companies#company-status-and-approval) |
 
-The gate is enforced by the Store API, not by the storefront, so a storefront app cannot loosen it. Signed-in customers are never gated. A companion setting, guest checkout, decides whether an order can be placed without an account.
+The gate is enforced by the Store API, not by the storefront, so a storefront app cannot loosen it. Signed-in customers are gated only by `company_required`. A companion setting, guest checkout, decides whether an order can be placed without an account.
 
 <CodeGroup>
 
@@ -660,7 +671,7 @@ curl 'https://api.mystore.com/api/v3/store/companies/comp_xxx/orders' \
 
 </CodeGroup>
 
-This rollup is what a finance team asks for: one place that shows what the whole organization spent. Through the same Store API, members can also manage their colleagues, pending invitations and the address book.
+This rollup is what a finance team asks for: one place that shows what the whole organization spent. It needs the Admin role; a Buyer gets only their own orders from the same call. Each order names its `buyer`, and `client.companies.orders.get` opens one, with its [invoices and shared documents](/developer/core-concepts/companies#buying-for-a-company). Through the same Store API, Admins also manage their colleagues, pending invitations and the address book. Show those pages from each company's `permissions`.
 
 ## Take orders on account
 
@@ -807,7 +818,7 @@ When a sale is for a company, the company's registration takes precedence over t
 
 ### Exemption reasons
 
-Every certificate points at one of the store's active tax exemption reasons, the way a product points at a tax category. A reason has a `name` in your own wording and a `code` your tax service reads. A new store has six neutral ones (`RESALE`, `GOVERNMENT`, `CHARITABLE`, `EDUCATIONAL`, `MANUFACTURING`, `AGRICULTURAL`). Avalara decides an exemption by its entity use code, so on Avalara change each reason's code to Avalara's, such as `G` for resale. `taxProviders.list()` returns the codes each tax service understands as `exemption_reason_codes`. Codes are stored in upper case.
+Every certificate points at one of the store's active tax exemption reasons, the way a product points at a tax category. A reason has a `name` in your own wording and a `code` your tax service reads. A new store has six neutral ones (`RESALE`, `GOVERNMENT`, `CHARITABLE`, `EDUCATIONAL`, `MANUFACTURING`, `AGRICULTURAL`). Avalara decides an exemption by its entity use code, and adding the Avalara integration adds a reason for each one, such as `G` for resale; the neutral ones keep their codes, which Avalara sends as `L` (other) apart from `RESALE`. `taxProviders.list()` returns the codes each tax service understands as `exemption_reason_codes`. Codes are stored in upper case.
 
 <CodeGroup>
 
@@ -965,10 +976,10 @@ The B2B building blocks are ordinary Spree resources, so the usual customization
 
 ## What Spree Enterprise adds
 
-Open-source Spree trusts every member of a company equally. Each member can buy, see the subtree's orders, and manage addresses and colleagues. That is the right default for a company of five people, but not for one of five hundred.
+Open-source Spree gives every company two roles, Admin and Buyer. That is the right default for a company of five people, but not for one of five hundred.
 
 <Card title="Company governance requires a Spree Enterprise licence" icon="lock" href="https://spreecommerce.org/enterprise/">
-  Company roles built from capabilities (place orders, approve orders, view purchases, manage members and addresses), order approvals with an `approval_required` checkout response, spending limits per member or per node, and governance audit history. They work through the same endpoints and data, so a storefront built against open source keeps working when governance is switched on.
+  Custom company roles that a company's own Admins create from the same permission keys, order approvals with an `approval_required` checkout response, spending limits per member or per node, and governance audit history. They work through the same endpoints and data, so a storefront built against open source keeps working when governance is switched on.
 </Card>
 
 Payment terms and net invoicing, quotes, and a packaged buyer portal are on the Enterprise roadmap. See [Company governance](/developer/core-concepts/companies#company-governance).

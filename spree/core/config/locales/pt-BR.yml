@@ -150,6 +150,10 @@ pt-BR:
           attributes:
             origin:
               must_be_origin_only: deve ser uma origem (esquema e host) sem caminho, consulta ou fragmento
+        spree/cart:
+          attributes:
+            company:
+              not_active: ainda não foi ativada para compras
         spree/classification:
           attributes:
             taxon_id:
@@ -303,8 +307,26 @@ pt-BR:
         ignore_notice: Se você não solicitou a redefinição de senha, pode ignorar este e-mail com segurança. Sua senha não será alterada.
         instructions: Recebemos uma solicitação para redefinir a senha da sua conta de administrador da %{store_name}. Clique no botão abaixo para escolher uma nova senha.
         subject: Instruções para redefinição de senha
+    agent_payments:
+      amount_exceeds_owed: O pagamento é maior que o valor ainda devido deste carrinho.
+      purchase_not_payable: Agentes de IA não podem pagar este carrinho. O comprador pode pagar no checkout da loja.
     all: Todos
     amount: Quantidade
+    api_key_mailer:
+      secret_key_created:
+        action: Revisar chaves de API
+        created_at_label: Criada em
+        created_by_label: Criada por
+        greeting: Olá %{name},
+        heading: Nova chave Admin API em %{store_name}
+        ip_address_label: Endereço IP
+        key_label: Chave
+        message: '%{creator_name} criou uma nova chave Admin API chamada "%{key_name}" em %{store_name}.'
+        message_without_creator: Uma nova chave Admin API chamada "%{key_name}" foi criada em %{store_name}.
+        name_label: Nome
+        scopes_label: Permissões
+        subject: Nova chave Admin API criada em %{store_name}
+        warning: Se você não reconhece esta chave, revogue-a agora e verifique com a pessoa que a criou. A conta dela pode ter sido comprometida.
     api_key_no_current_key: Nenhuma chave de API autenticou esta requisição
     api_key_scopes_immutable: não pode ser alterado após a criação da chave; crie uma nova chave com os escopos necessários e revogue esta
     approver: Aprovador
@@ -321,11 +343,34 @@ pt-BR:
       out_of_stock: "%{li_name} foi removido porque foi esgotado"
     checkout: Finalizar Compra
     checkout_requirements:
+      company_activation_required: É necessária uma conta de empresa ativa para fazer pedidos nesta loja
+      company_selection_required: Escolha para qual empresa é este pedido
+      custom_field_invalid: O campo %{label} é inválido
+      custom_field_required: O campo %{label} é obrigatório
+      email_confirmation_required: Confirme seu endereço de e-mail para continuar
       line_items_required: Adicione pelo menos um item ao seu carrinho
       payment_required: Adicione uma forma de pagamento
       ship_address_required: O endereço de entrega é obrigatório
     color_code: Código da cor
     company: Empresa
+    company_invitation_accepted: Este convite já foi aceito. Entre na sua conta para continuar.
+    company_invitation_account_exists: já tem uma conta. Entre nessa conta, ou redefina a senha, para aceitar este convite
+    company_invitation_expired: Este convite expirou. Peça um novo.
+    company_invitation_revoked: Este convite foi retirado.
+    company_member_already_member: já é membro desta empresa
+    company_member_last_manager: Este membro é o último que pode gerenciar os membros da empresa. Atribua essa função a outra pessoa primeiro.
+    company_member_not_permitted: Você não pode mais alterar este membro.
+    company_member_tree_changed: A empresa foi movida enquanto esta alteração era salva. Tente novamente.
+    company_registration:
+      already_registered: Você já registrou uma empresa nesta loja
+      disabled: Esta loja não aceita cadastros de empresas
+      invalid_registration: As respostas do cadastro devem ter no máximo %{count} campos com texto de até %{length} caracteres, números ou valores sim/não
+    company_role_cannot_be_deleted: Esta função ainda está atribuída a membros ou convites e não pode ser excluída
+    company_role_name_cannot_be_changed: não pode ser alterado nas funções Administrador e Comprador que toda empresa tem
+    company_role_not_grantable: Você não pode atribuir uma função com permissões que não possui
+    company_role_not_in_company: deve ser uma das funções desta empresa
+    company_role_permissions_invalid: 'não são permissões de empresa: %{keys}'
+    company_tree_changed: Outra alteração moveu estas empresas enquanto esta era salva. Tente novamente.
     compare_at_amount: Valor comparativo
     complete: Completo
     cost_price: Preço de Custo
@@ -344,6 +389,8 @@ pt-BR:
     currency: Moeda
     currency_not_supported_by_store: não é compatível com esta loja
     default_stock_location_name: Local da loja
+    delivery_option_changed: A opção de entrega, o preço dela ou o total mudou. Confira o novo total antes de pagar
+    delivery_rate_unavailable: Esta opção de entrega não está mais disponível. Leia o carrinho novamente e escolha uma das tarifas de entrega dele
     depth: Profundidade
     destination: Destino
     destroy: Apagar
@@ -353,7 +400,6 @@ pt-BR:
     discontinued_variants_present: Alguns itens deste pedido não estão mais disponíveis.
     eligibility_errors:
       messages:
-        has_excluded_product: O carrinho possui um produto que não deixa o cupom ser aplicado.
         item_total_less_than: Este código de cupom não pode ser aplicado em perdidos menores que %{amount}.
         item_total_less_than_or_equal: Este código de cupom não pode ser aplicado em pedidos menores ou igual a %{amount}.
         item_total_more_than: Este código de cupom não pode ser aplicado em pedidos maiores que %{amount}.
@@ -368,7 +414,9 @@ pt-BR:
         no_user_or_email_specified: É necessário fazer login ou fornecer seu email antes de aplicar este código de cupom.
         no_user_specified: É necessário fazer login antes de aplicar este código de cupom.
         not_first_order: Este cupom só pode ser aplicado na primeira compra.
+        only_excluded_products: Este código de cupom não se aplica aos produtos do seu carrinho.
         wrong_country: Este código de cupom não é válido no seu país
+    email_confirmation_required: Confirme seu endereço de e-mail para continuar
     error: Erro
     error_user_destroy_with_orders: Um usuário que já realizou pedidos não pode ser apagado
     error_user_does_not_have_any_store_credits: O usuário não possui créditos da loja disponíveis
@@ -378,6 +426,8 @@ pt-BR:
         invalid_order_routing_rule: não é uma regra de roteamento de pedidos registrada
         invalid_order_routing_strategy: não é uma estratégia de roteamento de pedidos registrada
         store_association_can_not_be_changed: A associação da loja não pode ser alterada
+        text_filter_on_non_text: "%{filter}: %{predicate} compara texto, e %{attribute} não é texto. Use eq, not_eq, gt, gteq, lt, lteq ou in."
+        unknown_row_attribute: não é aceito pelo tipo %{type}
     export_mailer:
       export_done:
         message: Bom trabalho, sua exportação está pronta! Use o link abaixo para baixá-la.
@@ -403,6 +453,7 @@ pt-BR:
     inactive: Inativo
     incomplete: Incompleto
     insufficient_stock_lines_present: Algum item neste pedido não possui quantidade suficinte.
+    invitation_email_mismatch: Este convite foi enviado para outro endereço de e-mail.
     invitation_mailer:
       invitation_accepted:
         body: "%{invitee_name} aceitou seu convite para participar de %{resource_name}"
@@ -411,6 +462,9 @@ pt-BR:
         body: "%{inviter_name} convidou você para participar de %{resource_name}"
         link_description: 'Para aceitar este convite, clique no link abaixo:'
         subject: Convite para participar de %{resource_name}
+    invitation_not_pending: Este convite não está mais pendente.
+    invitation_role_not_grantable: A pessoa que enviou este convite não pode mais atribuir a função dele.
+    invitation_tree_changed: A empresa foi movida enquanto este convite era aceito. Tente novamente.
     item: Item
     items_cannot_be_shipped: Estamos impossibilitados de enviar os itens selecionados para seu endereço de entrega. Por favor, escolha outro endereço.
     label: Rótulo

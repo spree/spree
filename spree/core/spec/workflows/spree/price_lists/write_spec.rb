@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe 'Spree::PriceLists write workflows' do
+  use_record_fixtures :catalog
+
   let(:store) { @default_store }
-  let(:product) { create(:product, store: store) }
+  let(:product) { spree_products(:shirt) }
   let(:variant) { product.default_variant }
 
   describe Spree::PriceLists::Create do
@@ -22,7 +24,7 @@ RSpec.describe 'Spree::PriceLists write workflows' do
   end
 
   describe Spree::PriceLists::Update do
-    let(:price_list) { create(:price_list, store: store) }
+    let(:price_list) { Spree::PriceList.create!(name: 'Price List 1', store: store) }
 
     it 'updates plain attributes' do
       result = described_class.call(price_list: price_list, attributes: { name: 'Renamed' })

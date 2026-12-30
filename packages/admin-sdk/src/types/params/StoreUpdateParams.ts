@@ -13,16 +13,25 @@ export type StoreUpdateParams = {
   seo_title?: string | null
   /** The storefront's default meta description, in the store's default language. */
   meta_description?: string | null
+  /** The storefront's default meta keywords, comma-separated, in the default language. */
+  meta_keywords?: string | null
+  /** The Facebook page: a handle or a full URL. */
+  facebook?: string | null
+  /** The X (Twitter) account: a handle or a full URL. */
+  twitter?: string | null
+  /** The Instagram account: a handle or a full URL. */
+  instagram?: string | null
   /** The language the dashboard opens in for every staff member; null lets each use their own. */
   admin_locale?: LocaleCode | null
   timezone?: TimeZone
   weight_unit?: WeightUnit
   unit_system?: 'metric' | 'imperial'
   /**
-   * The store-wide default for what anonymous visitors can see. Channels fall back to it when they
+   * The store-wide default for what visitors can see. Under company_required, signed-in buyers
+   * without an active company also get no prices or checkout. Channels fall back to it when they
    * don't set their own.
    */
-  storefront_access?: 'public' | 'prices_hidden' | 'login_required'
+  storefront_access?: 'public' | 'prices_hidden' | 'login_required' | 'company_required'
   /**
    * The storefront's public URL, the base for links in customer emails. Saving it also completes
    * the storefront setup task.
@@ -30,6 +39,22 @@ export type StoreUpdateParams = {
   storefront_url?: string | null
   /** The store-wide default for guest checkout. Channels fall back to it. */
   guest_checkout?: boolean
+  /**
+   * Whether customers can register a company on the storefront. Off by default. Companies staff
+   * create and company invitations work either way.
+   */
+  company_registration?: boolean
+  /**
+   * Whether a company a customer registers is active right away. When false, the default, it stays
+   * `pending`, with no prices or orders of its own, until staff approve it.
+   */
+  auto_approve_companies?: boolean
+  /**
+   * Whether customers have to confirm their email address before they can sign in with a password.
+   * Off by default. Accounts created before it was turned on are not asked. A company a customer
+   * registers has no prices or orders until they confirm their address, whatever this says.
+   */
+  require_customer_email_confirmation?: boolean
   /** Always show a confirmation step in checkout, even when no payment method requires one. */
   always_include_confirm_step?: boolean
   /** Shows a company field on address forms. */
@@ -97,6 +122,12 @@ export type StoreUpdateParams = {
    * on it.
    */
   review_seller_digital_asset_changes?: boolean
+  /**
+   * What approved sellers may add to the marketplace's option types: `none` (the default), `values`
+   * of existing types, or `types_and_values`. Sellers only add, never change. A type a seller adds
+   * stays out of the storefront filters until staff turn them on.
+   */
+  seller_option_additions?: 'none' | 'values' | 'types_and_values'
   /** When false, transactional seller emails (approval, payouts and so on) are not sent. */
   send_seller_transactional_emails?: boolean
   /**
@@ -123,6 +154,11 @@ export type StoreUpdateParams = {
   limit_digital_download_days?: boolean
   /** How many days a download link stays valid, unless the file sets its own. */
   digital_asset_authorized_days?: number
+  /**
+   * How many days a gift card bought on the storefront stays spendable. Null means it never
+   * expires.
+   */
+  gift_card_default_validity_days?: number | null
   /** Sender address of every transactional email. */
   mail_from_address?: string
   /** Customer-facing reply-to address shown in the storefront and email footers. */
@@ -131,6 +167,18 @@ export type StoreUpdateParams = {
   new_order_notifications_email?: string | null
   /** When false, transactional customer emails (order confirmation and so on) are not sent. */
   send_consumer_transactional_emails?: boolean
+  /**
+   * Emails the buyer an invoice's PDF when it is added. Off when the store's own invoicing system
+   * sends invoices.
+   */
+  send_invoice_email?: boolean
+  /**
+   * Issues a receipt or an invoice when an order is paid, the invoice a buyer asks for, and a
+   * credit note when a refund completes.
+   */
+  auto_issue_invoices?: boolean
+  /** How many days after paying a buyer may request an invoice; 0 turns requests off. */
+  invoice_request_window_days?: number
   /**
    * Customer email buttons and links, as `#RRGGBB`. Blank keeps the outlined buttons emails ship
    * with.

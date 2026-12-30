@@ -10,6 +10,7 @@ module Spree
     # the schema rather than letting it guess field names.
     class DescribeImportMapping < Spree::AgentTools::ImportTool
       tool_name 'describe_import_mapping'
+      title 'Describe an import mapping'
       description "List an import's unmapped file columns and the Spree fields they can " \
                   'map onto, so you can propose a mapping. Call this before ' \
                   'propose_import_mapping.'

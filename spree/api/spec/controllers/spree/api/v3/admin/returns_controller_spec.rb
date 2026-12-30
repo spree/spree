@@ -1,13 +1,27 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::ReturnsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:order) { create(:shipped_order, store: store) }
-  let!(:pending_return) { create(:return, store: store, order: order) }
-  let!(:received) { create(:received_return, store: store) }
+  let!(:pending_return) { create_return(:shipped) }
+  let!(:received) do
+    create_return(:other_shipped, received_quantity: 1, status: 'received', approved_at: 1.day.ago, received_at: Time.current)
+  end
+
+  def create_return(name, store: self.store, received_quantity: 0, **attributes)
+    Spree::Return.create!(
+      order: spree_orders(name), store: store, stock_location: spree_stock_locations(:warehouse),
+      return_line_items_attributes: [{
+        fulfillment_item: spree_fulfillment_items(name), line_item: spree_line_items(name),
+        quantity: 1, received_quantity: received_quantity
+      }],
+      **attributes
+    )
+  end
 
   before { request.headers.merge!(headers) }
 
@@ -28,7 +42,8 @@ RSpec.describe Spree::Api::V3::Admin::ReturnsController, type: :controller do
     end
 
     it 'does not leak another store' do
-      other = create(:return, store: create(:store))
+      spree_orders(:ready_to_ship).update_columns(store_id: spree_stores(:other).id)
+      other = create_return(:ready_to_ship, store: spree_stores(:other))
 
       get :index, as: :json
 

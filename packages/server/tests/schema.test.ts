@@ -1,0 +1,260 @@
+import { ID_PREFIXES } from '@spree/core'
+import { type Column, getTableName, is, type Relation, type SQL, Table } from 'drizzle-orm'
+import { getTableConfig, PgDialect } from 'drizzle-orm/pg-core'
+import { describe, expect, it } from 'vitest'
+import { polymorphicPrefixes } from '../src/db/columns'
+import { relations } from '../src/db/relations'
+import * as schema from '../src/db/schema'
+import { leftOut } from './left-out'
+import {
+  camelize,
+  columnsOf,
+  keyOf,
+  type RailsAssociation,
+  type RailsColumn,
+  railsIdPrefixes,
+  railsTables,
+  relationNames,
+  type TableKey,
+  tableKeys,
+  tableOf,
+} from './rails'
+
+// Compares the models with what Rails knows about the same tables. When this
+// fails after a migration, update the model in src/db, or list the column in
+// left-out.ts with the reason.
+
+const SQL_TYPES: Record<string, string> = {
+  bigint: 'integer',
+  varchar: 'string',
+  numeric: 'decimal',
+  timestamp: 'datetime',
+  jsonb: 'json',
+}
+
+/** The condition of an index as the facts write it: `deleted_at is null`. */
+const plainCondition = (condition: SQL) =>
+  new PgDialect()
+    .sqlToQuery(condition.inlineParams())
+    .sql.replace(/"\w+"\.|[()"]/g, '')
+    .replace(/'[^']*'|[^']+/g, (part) => (part.startsWith("'") ? part : part.toLowerCase()))
+
+/** What a foreign key does on a delete or an update; Rails has no name for the default. */
+const railsAction = (action = 'no action') =>
+  action === 'no action' ? undefined : action === 'set null' ? 'nullify' : action
+
+function describeColumn(column: Column): RailsColumn {
+  const sqlType = column.getSQLType().replace(/\(.*/, '')
+  const facts: RailsColumn = {
+    name: column.name,
+    type: SQL_TYPES[sqlType] ?? sqlType,
+    null: !column.notNull,
+  }
+  if (column.enumValues) facts.values = [...column.enumValues]
+  if (sqlType === 'bigint') {
+    const [encoded, prefix] = String(column.mapFromDriverValue(1)).split('_').reverse()
+    expect(encoded).toHaveLength(10)
+    const prefixes = polymorphicPrefixes(column)
+    if (prefixes) facts.polymorphic = prefixes
+    else if (column.name !== 'id') facts.references = prefix
+  }
+  if (column.columnType === 'PgCustomColumn' && sqlType === 'varchar') {
+    facts.stores_class_name = true
+  }
+  return facts
+}
+
+/** A relation in the words of the Rails facts. */
+function describeRelation(key: TableKey, name: string) {
+  const relation = (relations[key].relations as Record<string, Relation>)[name]
+  if (!relation) return undefined
+
+  const columnName = (side: Relation['sourceColumns']) =>
+    side.map(({ _: { tableName, key: field } }) => {
+      const target = tableName as TableKey
+      return `${getTableName(tableOf(target))}.${columnsOf(target)[field]?.name}`
+    })
+
+  return {
+    many: relation.relationType === 'many',
+    target: getTableName(tableOf(relation.targetTableName as TableKey)),
+    from: columnName(relation.sourceColumns),
+    to: columnName(relation.targetColumns),
+    through: relation.through && [
+      columnName(relation.through.source),
+      columnName(relation.through.target),
+    ],
+    where: typeof relation.where === 'object' ? relation.where : {},
+    onSource: relation.isFilterReversed ?? false,
+  }
+}
+
+function expectedRelation(tableName: string, association: RailsAssociation) {
+  const { target = '', foreign_key, through, kind } = association
+  const base = { many: kind === 'has_many', target, onSource: false }
+  const where = Object.fromEntries(
+    (association.conditions ?? []).map((condition) => {
+      if (typeof condition === 'string') return [condition, 'has no relation filter']
+      const value =
+        condition.not === null
+          ? { isNotNull: true }
+          : condition.equals === null
+            ? { isNull: true }
+            : condition.equals
+      return [camelize(condition.column), value]
+    }),
+  )
+
+  if (through) {
+    const associations = railsTables[tableName]?.associations ?? []
+    const join = associations.find(({ name }) => name === through)
+    const reverse = railsTables[join?.target ?? '']?.associations.find(
+      (other) => other.kind === 'belongs_to' && other.target === target,
+    )
+    return {
+      ...base,
+      where,
+      from: [`${tableName}.id`],
+      to: [`${target}.id`],
+      through: [
+        [`${join?.target}.${join?.foreign_key}`],
+        [`${join?.target}.${reverse?.foreign_key}`],
+      ],
+    }
+  }
+
+  return {
+    ...base,
+    where,
+    through: undefined,
+    from: [kind === 'belongs_to' ? `${tableName}.${foreign_key}` : `${tableName}.id`],
+    to: [kind === 'belongs_to' ? `${target}.id` : `${target}.${foreign_key}`],
+  }
+}
+
+it('covers the tables Rails lists', () => {
+  expect(tableKeys.map((key) => getTableName(tableOf(key))).sort()).toEqual(
+    Object.keys(railsTables).sort(),
+  )
+})
+
+it('keeps the storage tables out of what it exports', () => {
+  const tables = Object.values(schema).filter((entry) => is(entry, Table))
+  expect(tables.map(getTableName).filter((name) => !name.startsWith('spree_'))).toEqual([])
+})
+
+it('has the id prefix Rails gives each model, and no others', () => {
+  expect(ID_PREFIXES).toEqual(railsIdPrefixes)
+})
+
+describe.each(Object.entries(railsTables))('%s', (tableName, facts) => {
+  const key = keyOf(tableName)
+  const table = tableOf(key)
+  const columnsLeftOut = leftOut[tableName] ?? {}
+
+  it('has every column, with its type, nullability, id prefix and values', () => {
+    const columns = Object.values(columnsOf(key))
+
+    expect(columns.map(describeColumn).sort((a, b) => a.name.localeCompare(b.name))).toEqual(
+      facts.columns
+        .filter(({ name }) => !(name in columnsLeftOut))
+        .map(({ class_names, ...column }) => column)
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    )
+  })
+
+  it('turns each short type name back into the class Rails stores', () => {
+    for (const { name, class_names } of facts.columns) {
+      if (!class_names || name in columnsLeftOut) continue
+      const column = Object.values(columnsOf(key)).find((candidate) => candidate.name === name)
+      const names = Object.keys(class_names)
+      expect(names.map((short) => column?.mapToDriverValue(short))).toEqual(
+        Object.values(class_names),
+      )
+    }
+  })
+
+  it.runIf(facts.id_prefix)('reads its id with the prefix the API uses', () => {
+    const { id } = columnsOf(key)
+    expect(id?.mapFromDriverValue(1)).toMatch(new RegExp(`^${facts.id_prefix}_`))
+  })
+
+  it('has the indexes on the columns it covers', () => {
+    const inModel = getTableConfig(table).indexes.map(({ config }) => ({
+      columns: config.columns.map((column) => (column as Column).name),
+      unique: config.unique ?? false,
+      where: config.where && plainCondition(config.where),
+    }))
+    const inRails = facts.indexes.filter(({ columns }) =>
+      columns.every((column) => !(column in columnsLeftOut)),
+    )
+    const byColumns = (a: { columns: string[] }, b: { columns: string[] }) =>
+      a.columns.join().localeCompare(b.columns.join())
+
+    expect(inModel.sort(byColumns)).toEqual(inRails.sort(byColumns))
+  })
+
+  it('has the foreign keys the database enforces, and no others', () => {
+    const inModel = getTableConfig(table).foreignKeys.map((foreignKey) => {
+      const { columns, foreignTable, foreignColumns } = foreignKey.reference()
+      return {
+        columns: columns.map(({ name }) => name),
+        references: {
+          table: getTableName(foreignTable),
+          columns: foreignColumns.map(({ name }) => name),
+        },
+        on_delete: railsAction(foreignKey.onDelete),
+        on_update: railsAction(foreignKey.onUpdate),
+      }
+    })
+    const byColumns = (a: { columns: string[] }, b: { columns: string[] }) =>
+      a.columns.join().localeCompare(b.columns.join())
+
+    expect(inModel.sort(byColumns)).toEqual([...facts.foreign_keys].sort(byColumns))
+  })
+
+  it('has the relations Rails declares, and no others', () => {
+    const expected: Record<string, unknown> = {}
+    for (const association of facts.associations) {
+      const names = relationNames(tableName, association)
+      if (names.length === 0) continue
+
+      for (const [index, target] of (association.targets ?? []).entries()) {
+        expected[names[index] as string] = {
+          many: false,
+          target,
+          from: [`${tableName}.${association.name}_id`],
+          to: [`${target}.id`],
+          through: undefined,
+          where: { [camelize(`${association.name}_type`)]: railsTables[target]?.model },
+          onSource: true,
+        }
+      }
+      if (association.polymorphic) continue
+
+      expected[names[0] as string] = expectedRelation(tableName, association)
+    }
+
+    const names = Object.keys(relations[key].relations).filter((name) => name !== 'files')
+    expect(Object.fromEntries(names.map((name) => [name, describeRelation(key, name)]))).toEqual(
+      expected,
+    )
+  })
+
+  it('has the files Rails attaches', () => {
+    const slots: Record<string, string> =
+      (schema.FILE_SLOTS as Record<string, Record<string, string>>)[facts.model] ?? {}
+    const files = Object.entries(facts.files ?? {})
+
+    expect(Object.keys(slots).sort()).toEqual(files.map(([slot]) => slot))
+    expect('files' in relations[key].relations).toBe(files.length > 0)
+    for (const [slot, { private_document }] of files) {
+      if (private_document) expect(slots[slot]).toBe('private')
+    }
+  })
+
+  it('leaves out only what exists', () => {
+    const columns = facts.columns.map(({ name }) => name)
+    expect(columns).toEqual(expect.arrayContaining(Object.keys(columnsLeftOut)))
+  })
+})

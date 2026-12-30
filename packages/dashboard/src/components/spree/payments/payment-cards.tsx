@@ -1,14 +1,13 @@
 import type { PaymentMethod, PaymentMethodType } from '@spree/admin-sdk'
 import { Subject, usePermissions } from '@spree/dashboard-core'
 import { Badge } from '@spree/dashboard-ui'
-import type { ReactNode } from 'react'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { useUpdatePaymentMethod } from '../../../hooks/use-payment-methods'
-import { isTestGateway } from '../../../schemas/payment-method'
 import { IntegrationCard } from '../integrations/integration-card'
 import { paymentProviderLabel } from '../payment-method-editors/payment-method-sheets'
 
-function paymentStatusLabels(t: (key: string) => string) {
+function paymentStatusLabels(t: TFunction) {
   return {
     active: t('admin.integrations.status.active'),
     inactive: t('admin.payment_methods.status.disabled'),
@@ -19,12 +18,9 @@ function paymentStatusLabels(t: (key: string) => string) {
 /** A payment provider this store has set up, with a switch to turn it on or off. */
 export function PaymentMethodCard({
   paymentMethod,
-  groupTag,
   onConfigure,
 }: {
   paymentMethod: PaymentMethod
-  /** Leading tag naming the group, for galleries that mix kinds of integration. */
-  groupTag?: ReactNode
   onConfigure: () => void
 }) {
   const { t } = useTranslation()
@@ -48,11 +44,7 @@ export function PaymentMethodCard({
       }
       tags={
         <>
-          {groupTag}
           {provider !== paymentMethod.name && <Badge variant="outline">{provider}</Badge>}
-          {isTestGateway(paymentMethod.type) && (
-            <Badge variant="warning">{t('admin.pages.settings.payments.test_gateway')}</Badge>
-          )}
           {testMode && <Badge variant="warning">{t('admin.integrations.test_mode')}</Badge>}
           {!paymentMethod.storefront_visible && (
             <Badge variant="outline">{t('admin.payment_methods.storefront.admin_only')}</Badge>
@@ -75,11 +67,9 @@ export function PaymentMethodCard({
 /** A payment provider this store can add but has not set up yet. */
 export function PaymentProviderCard({
   type,
-  groupTag,
   onSetUp,
 }: {
   type: PaymentMethodType
-  groupTag?: ReactNode
   onSetUp: () => void
 }) {
   const { t } = useTranslation()
@@ -92,14 +82,6 @@ export function PaymentProviderCard({
       status="not_connected"
       statusLabels={paymentStatusLabels(t)}
       description={type.description ?? undefined}
-      tags={
-        <>
-          {groupTag}
-          {isTestGateway(type.type) && (
-            <Badge variant="warning">{t('admin.pages.settings.payments.test_gateway')}</Badge>
-          )}
-        </>
-      }
       // Nothing to activate until the provider is set up; the add sheet it
       // opens starts with the method active.
       toggle={{

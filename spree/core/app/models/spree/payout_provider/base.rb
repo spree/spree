@@ -63,6 +63,7 @@ module Spree
           name: display_name,
           available: available_for_store?(store),
           requires_payout_account: requires_payout_account?,
+          sends_payouts: sends_payouts?,
           default: name == Spree.default_payout_provider.to_s
         }
       end
@@ -88,6 +89,16 @@ module Spree
       #
       # @return [Boolean]
       def self.requires_payout_account?
+        false
+      end
+
+      # Whether {#pay!} sends the money to the seller itself. False for a
+      # provider that only records what is owed, so the operator pays by bank
+      # and marks the payout paid; the dashboard words its settle prompt on
+      # this.
+      #
+      # @return [Boolean]
+      def self.sends_payouts?
         false
       end
 

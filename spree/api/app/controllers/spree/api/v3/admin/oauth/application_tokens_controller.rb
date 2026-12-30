@@ -43,10 +43,10 @@ module Spree
               [:resource_owner]
             end
 
-            # Nested under its application, so tenancy comes from the parent
-            # rather than from the token's own store column.
+            # A client read from its metadata document serves every store, so
+            # its live tokens are narrowed to this one.
             def application
-              @application ||= current_store.oauth_applications.find_by_prefix_id!(params[:application_id])
+              @application ||= Spree::OauthApplication.for_store(current_store).find_by_prefix_id!(params[:application_id])
             end
           end
         end

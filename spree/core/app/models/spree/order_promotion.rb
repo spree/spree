@@ -37,7 +37,14 @@ module Spree
     def amount
       return BigDecimal(0) if promotion.nil?
 
-      owner.discounts.promotion.where(promotion_action_id: promotion.actions.ids).sum(:amount)
+      action_ids = promotion.actions.map(&:id)
+      # A purchase read for rendering loads its discounts once for all its
+      # promotions; anywhere else the rows may have changed since they loaded.
+      if owner.try(:lazy_preload_context)
+        owner.discounts.select { |discount| discount.promotion? && action_ids.include?(discount.promotion_action_id) }.sum(BigDecimal(0), &:amount)
+      else
+        owner.discounts.promotion.where(promotion_action_id: action_ids).sum(:amount)
+      end
     end
 
     private

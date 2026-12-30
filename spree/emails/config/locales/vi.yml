@@ -1,13 +1,48 @@
 ---
 vi:
   spree:
+    company_mailer:
+      approved_email:
+        action: Bắt đầu mua sắm
+        heading: Công ty của bạn đã được phê duyệt
+        instructions: "%{company} hiện có thể đặt hàng tại %{store}. Hãy đăng nhập để xem giá của bạn và đặt hàng."
+        subject: "%{company} đã được phê duyệt tại %{store}"
+      store_owner_notification_email:
+        action: Xem xét công ty
+        answers: Câu trả lời khi đăng ký
+        heading: Công ty mới cần xem xét
+        instructions: "%{company} đã đăng ký tại %{store} và đang chờ bạn phê duyệt."
+        registered_by: Người đăng ký
+        subject: 'Công ty mới cần xem xét: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Xác nhận địa chỉ email
+        expiry_notice: Liên kết này hết hạn vào %{date}.
+        ignore_notice: Nếu bạn không đăng ký, hãy bỏ qua email này và đừng nhấn nút.
+        instructions: Cảm ơn bạn đã đăng ký tại cửa hàng của chúng tôi. Hãy xác nhận đây là địa chỉ email của bạn để hoàn tất đăng ký.
+        subject: Xác nhận địa chỉ email của bạn
       password_reset_email:
         action: Đặt lại mật khẩu
         expiry_notice: Liên kết đặt lại mật khẩu này sẽ sớm hết hạn. Nếu bạn không yêu cầu điều này, bạn không cần làm gì.
         greeting: Chào %{name},
         ignore_notice: Nếu bạn không yêu cầu đặt lại mật khẩu, bạn có thể yên tâm bỏ qua email này. Mật khẩu của bạn sẽ không bị thay đổi.
         instructions: Chúng tôi đã nhận được yêu cầu đặt lại mật khẩu của bạn. Nhấp vào nút bên dưới để chọn mật khẩu mới.
+    fulfillment_mailer:
+      delivered_email:
+        dear_customer: Xin chào %{name},
+        instructions: Một kiện hàng từ đơn hàng %{number} của bạn đã được giao.
+        items_heading: Sản phẩm trong lần giao này
+        let_us_know: Hãy cho chúng tôi biết
+        not_received: Bạn chưa nhận được kiện hàng?
+        subject: Kiện hàng của bạn đã được giao
+        track_information: 'Thông tin theo dõi: %{tracking}'
+      fulfilled_email:
+        dear_customer: Xin chào %{name},
+        delivery_method: 'Phương thức giao hàng: %{delivery_method}'
+        fulfillment_summary: Tóm tắt lô hàng của đơn hàng
+        instructions: Đơn hàng %{number} của bạn đã được gửi đi
+        subject: Thông báo giao hàng
+        track_information: 'Thông tin theo dõi: %{tracking}'
     newsletter_mailer:
       email_confirmation:
         dear_customer: Xin chào,

@@ -8,6 +8,7 @@ module Spree
     # nothing in the store is overwritten.
     class CreateExport < Spree::AgentTool
       tool_name 'create_export'
+      title 'Export records'
       description 'Export records to a CSV file. Say which kind of records and, ' \
                   'optionally, the same filters search_resources accepts. The merchant ' \
                   'approves before the file is generated.'
@@ -50,29 +51,24 @@ module Spree
                           'the dashboard instead.' }
         end
 
-        export = export_class.new(
-          store: context.store,
-          # For a signed-in admin the export builds an ability from this user,
-          # so the file holds exactly the records that admin could see,
-          # record-level rules included. For an API key there is no user and
-          # no ability: the scope check above is the whole filter, which is
-          # how the Admin API treats key requests everywhere else.
-          user: context.user,
-          format: 'csv',
-          search_params: filters.presence
+        # Created through the Admin API, so what it checks of an export is
+        # checked for an agent too: the records a filter reaches, the members
+        # a report reads. The export belongs to the asking admin; a key has no
+        # user, and its scopes are the whole filter.
+        path = ResourceMap.find('exports')&.api_path(:index)
+        return { error: 'Exports are not available here.' } if path.blank?
+
+        response = ApiDispatch.new(context).call(
+          method: :post, path: path,
+          body: { type: export_class.api_type, search_params: filters.presence }.compact
         )
+        return { error: response.error_message } unless response.success?
 
-        refusal = unauthorized(:create, export)
-        return refusal if refusal
-
-        # Saving publishes `export.created`, which is what actually enqueues
-        # generation. (`generate_async` hands a raw id to a job that expects a
-        # prefixed one — the subscriber is the working path.)
-        return { error: export.errors.full_messages.to_sentence } unless export.save
+        id = response.data['id']
 
         {
           ok: true,
-          id: export.prefixed_id,
+          id: id,
           resource: resource.to_s,
           # Generation is a background job, so there is no file yet. Naming
           # the tool that finishes the job keeps the model from sending the
@@ -80,10 +76,10 @@ module Spree
           # Naming the MCP resource matters: a client that can read one will
           # otherwise never learn the file is there, and the model reports a
           # download path to a merchant instead of reading the rows itself.
-          resource_uri: "spree+export://#{export.prefixed_id}",
+          resource_uri: "spree+export://#{id}",
           message: 'The export is being prepared. Once it is ready you can read its contents ' \
-                   "from the MCP resource spree+export://#{export.prefixed_id}, or call " \
-                   "get_resource (resource: \"exports\", id: \"#{export.prefixed_id}\") for its " \
+                   "from the MCP resource spree+export://#{id}, or call " \
+                   "get_resource (resource: \"exports\", id: \"#{id}\") for its " \
                    'status and a download_url to hand the merchant.'
         }
       end

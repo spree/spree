@@ -1,0 +1,30 @@
+#!/bin/sh
+# Builds /src/server: spree-starter running the checkout's gems, with a seeded development
+# database. Needs the network and a running PostgreSQL, so it only runs while the image is built.
+set -e
+cd /src
+git clone --quiet --depth 1 https://github.com/spree/spree-starter.git server
+rm -rf server/.git server/.gitignore
+cd server
+
+# The starter pins an exact Ruby patch release; the image has the newest one of the same minor.
+ruby -e 'print RUBY_VERSION' > .ruby-version
+
+cat > .env <<ENV
+SPREE_PATH=/src
+SECRET_KEY_BASE=$(openssl rand -hex 64)
+ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY=$(openssl rand -hex 16)
+ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY=$(openssl rand -hex 16)
+ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT=$(openssl rand -hex 16)
+DATABASE_NAME=spree_development
+DATABASE_NAME_TEST=spree_test
+RAILS_HOST=localhost:3000
+RAILS_PROTOCOL=http
+ENV
+
+bundle install
+ADMIN_EMAIL=spree@example.com ADMIN_PASSWORD=spree123 \
+  bin/rails db:create spree:install:migrations db:migrate db:seed
+bin/rails spree:load_sample_data
+bin/rails spree:sellers:sample_data
+bin/rails log:clear tmp:clear

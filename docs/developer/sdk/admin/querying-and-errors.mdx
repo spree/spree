@@ -13,7 +13,7 @@ const { data: orders } = await client.orders.list({
   status_eq: 'placed',          // exact match
   total_gteq: 100,                // greater than or equal
   email_cont: '@example.com',     // substring match
-  customer_id_eq: 'cus_xxx',      // prefixed IDs work directly
+  customer_id_eq: 'cust_xxx',     // prefixed IDs work directly
   sort: '-completed_at',
   page: 2,
   limit: 50,
@@ -23,7 +23,7 @@ const { data: orders } = await client.orders.list({
 Common predicates: `_eq`, `_not_eq`, `_cont` (contains), `_start`, `_end`, `_gteq` / `_lteq`, `_gt` / `_lt`, `_in` (array), `_null`. The filterable attributes per resource are listed in the [Admin API reference](/api-reference/admin-api/introduction); each model declares an explicit allowlist, so unknown filter keys are ignored rather than executed.
 
 <Note>
-  Foreign-key predicates accept **prefixed IDs** (`customer_id_eq: 'cus_xxx'`, `variant_id_in: ['variant_a', 'variant_b']`) — the API translates them; you never handle raw database IDs.
+  Foreign-key predicates accept **prefixed IDs** (`customer_id_eq: 'cust_xxx'`, `variant_id_in: ['variant_a', 'variant_b']`) — the API translates them; you never handle raw database IDs.
 </Note>
 
 ## Sorting
@@ -63,7 +63,7 @@ while (page) {
 Pass `expand` to embed related records in the response, instead of making follow-up requests. Dot notation reaches nested associations (up to 4 levels):
 
 ```typescript
-const order = await client.orders.get('order_xxx', {
+const order = await client.orders.get('or_xxx', {
   expand: ['items', 'customer', 'fulfillments.items'],
 })
 
@@ -101,14 +101,14 @@ If a proxy or server returns an empty body, non-JSON content, or JSON without a 
 
 ### Validation errors
 
-On `422` responses, `details` maps attribute names to arrays of messages — ready to project onto form fields:
+On `422` responses, `details` maps attribute names to arrays of `{ code, message }` objects — ready to project onto form fields:
 
 ```typescript
 try {
   await client.products.create({ name: '' })
 } catch (err) {
   if (err instanceof SpreeError && err.status === 422) {
-    err.details // { name: ["can't be blank"] }
+    err.details // { name: [{ code: 'blank', message: "can't be blank", specific: false }] }
   }
 }
 ```

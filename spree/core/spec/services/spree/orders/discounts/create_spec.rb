@@ -2,8 +2,10 @@ require 'spec_helper'
 
 module Spree
   RSpec.describe Orders::Discounts::Create do
+    use_record_fixtures
+
     let(:store) { @default_store }
-    let(:order) { create(:completed_order_with_totals, store: store, line_items_count: 2, line_items_price: 10) }
+    let(:order) { spree_orders(:placed_pair) }
     let(:line_item) { order.line_items.first }
 
     describe '#call' do
@@ -20,6 +22,15 @@ module Spree
           end.to change { order.reload.total }.by(-3).and change { order.adjustment_total }.by(-3)
         end
 
+        it 'refuses a gift card line, whose cards are issued at face value' do
+          line_item.variant.product.update_column(:gift_card, true)
+
+          result = described_class.call(order: order, label: 'Appeasement', value: 3, line_item: line_item.reload)
+
+          expect(result).to be_failure
+          expect(line_item.discounts.reload).to be_empty
+        end
+
         it 'computes a percent discount from the line item amount' do
           result = described_class.call(order: order, label: 'Ten off', value: 10, value_type: 'percent', line_item: line_item)
 
@@ -27,7 +38,7 @@ module Spree
         end
 
         it 'clamps the amount so the line item never goes below zero' do
-          create(:discount, order: order, line_item: line_item, amount: -8, kind: 'manual')
+          Spree::Discount.create!(label: 'Discount', order: order, line_item: line_item, amount: -8, kind: 'manual')
 
           result = described_class.call(order: order, label: 'Big', value: 50, line_item: line_item)
 
@@ -35,7 +46,7 @@ module Spree
         end
 
         it 'fails without creating a row when the line item is already fully discounted' do
-          create(:discount, order: order, line_item: line_item, amount: -10, kind: 'manual')
+          Spree::Discount.create!(label: 'Discount', order: order, line_item: line_item, amount: -10, kind: 'manual')
 
           expect do
             result = described_class.call(order: order, label: 'Nothing left', value: 5, line_item: line_item)
@@ -57,6 +68,15 @@ module Spree
           end.to change { order.reload.total }.by(-10)
         end
 
+        it 'gives a gift card line no share' do
+          line_item.variant.product.update_column(:gift_card, true)
+
+          result = described_class.call(order: order, label: 'Order-wide', value: 10)
+
+          expect(result.value.map(&:line_item)).to eq([order.line_items.second])
+          expect(result.value.sum(&:amount)).to eq(-10)
+        end
+
         it 'caps the distributed amount at the sum of the discountable bases' do
           result = described_class.call(order: order, label: 'Everything', value: 999)
 
@@ -65,7 +85,7 @@ module Spree
         end
 
         it 'skips line items with no remaining discountable base' do
-          create(:discount, order: order, line_item: line_item, amount: -10, kind: 'manual')
+          Spree::Discount.create!(label: 'Discount', order: order, line_item: line_item, amount: -10, kind: 'manual')
 
           result = described_class.call(order: order, label: 'Rest', value: 4)
 
@@ -91,7 +111,7 @@ module Spree
 
       context 'when the order has been paid in full' do
         before do
-          create(:payment, amount: order.total, order: order, status: 'completed')
+          create_payment(response_code: 'BGS-1', amount: order.total, order: order, status: 'completed')
           order.update_statuses!
         end
 

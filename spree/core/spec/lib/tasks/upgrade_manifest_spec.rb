@@ -21,6 +21,14 @@ RSpec.describe 'the upgrade manifest' do
       expect(described_class.find_step('migrate_capture_methods')).to be_present
     end
 
+    # A step is run, and told apart from a completed release's steps, by its id
+    # alone, so a repeated one could not be run from the dashboard.
+    it 'names every step with an id of its own' do
+      ids = described_class.steps.pluck('id')
+
+      expect(ids.tally.select { |_, count| count > 1 }).to be_empty
+    end
+
     it 'returns nothing for an unknown id' do
       expect(described_class.find_step('no_such_step')).to be_nil
     end
@@ -76,13 +84,24 @@ RSpec.describe 'the upgrade manifest' do
       expect(ids.index('migrate_rich_text_to_columns')).
         to be > ids.index('migrate_taxons_to_categories_and_collections')
     end
+
+    it 'backfills settlement statuses as a required step right after the PayPal steps' do
+      ids = manifest['steps'].pluck('id')
+      step = manifest['steps'].find { |entry| entry['id'] == 'backfill_settlement_statuses' }
+
+      expect(step['optional']).to be_falsey
+      expect(step['task_class']).to eq('Spree::MaintenanceTasks::Upgrade::BackfillSettlementStatuses')
+      expect(ids.index('backfill_settlement_statuses')).to eq(ids.index('register_paypal_webhooks') + 1)
+    end
   end
 
-  describe 'released manifests' do
+  describe 'manifests released before steps could be task classes' do
     # These names have shipped, so an operator may have scripted them; the
     # walker keeps running rake-backed steps for exactly that reason.
     it 'still name rake tasks' do
-      released = Spree::Upgrade.manifests.reject { |manifest| manifest['to'] == '6.0' }
+      released = Spree::Upgrade.manifests.select do |manifest|
+        Spree::Upgrade.compare(manifest['to'], Spree::Upgrade::FIRST_TRACKED_RELEASE).negative?
+      end
 
       expect(released).to be_present
       released.each do |manifest|
@@ -131,7 +150,7 @@ RSpec.describe 'the upgrade manifest' do
 
   describe Spree::MaintenanceTasks::Upgrade::CaptureMethods do
     let!(:payment_method) do
-      create(:payment_method, store: store).tap do |method|
+      Spree::PaymentMethod.create!(name: 'Test 1', store: store).tap do |method|
         method.update_columns(capture_method: nil, auto_capture: true)
       end
     end
@@ -160,7 +179,7 @@ RSpec.describe 'the upgrade manifest' do
     # The old column could not say whether dispatch or staff was meant to take
     # the money, so those rows keep inheriting the store's setting.
     it 'leaves methods that did not capture at authorization inheriting' do
-      other = create(:payment_method, store: store)
+      other = Spree::PaymentMethod.create!(name: 'Test 2', store: store)
       other.update_columns(capture_method: nil, auto_capture: false)
 
       run = run_task
@@ -258,9 +277,22 @@ RSpec.describe 'the upgrade manifest' do
       original = ENV.fetch('CONFIRM_NO_PEPPER', nil)
       ENV['CONFIRM_NO_PEPPER'] = 'true'
 
-      expect(runner.send(:step_arguments, step)).to eq('confirm_no_pepper' => 'true')
+      expect(runner.send(:step_arguments, step)).to eq('confirm_no_pepper' => true)
     ensure
       ENV['CONFIRM_NO_PEPPER'] = original
+    end
+
+    # The rake bodies continue only on the exact string `true`, so the walk
+    # must not cast another word to true.
+    it 'reads an exported yes-or-no variable as true only when it is the string true' do
+      step = Spree::Upgrade.find_step('migrate_incomplete_orders_to_carts')
+      runner = Spree::Upgrade::Runner.new(target_version: '6.0')
+      original = ENV.fetch('SKIP_FAILED_ROWS', nil)
+      ENV['SKIP_FAILED_ROWS'] = 'no'
+
+      expect(runner.send(:step_arguments, step)).to include('skip_failed_rows' => false)
+    ensure
+      original.nil? ? ENV.delete('SKIP_FAILED_ROWS') : ENV['SKIP_FAILED_ROWS'] = original
     end
 
     it 'records a run for a rake-backed step of a released manifest' do

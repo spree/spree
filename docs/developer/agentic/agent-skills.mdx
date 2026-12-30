@@ -1,7 +1,7 @@
 ---
 title: "Agent Skills"
 sidebarTitle: Agent Skills
-description: "Teach your AI coding agent Spree's conventions — 38 installable skills, a Spree expert subagent, slash commands, and safety hooks."
+description: "Teach your AI coding agent Spree's conventions — 39 installable skills, a Spree expert subagent, slash commands, and safety hooks."
 ---
 
 [spree/agent-skills](https://github.com/spree/agent-skills) is a collection of agent skills for Spree Commerce. Skills are markdown instructions your coding agent loads on demand — they encode Spree's conventions, customization decision trees, API patterns, and upgrade flows, so the agent does things the Spree way instead of improvising from training data.
@@ -21,10 +21,10 @@ Projects created with [create-spree-app](/developer/create-spree-app/quickstart)
 npx spree add ai
 ```
 
-This also connects your agent to the [docs MCP server](/developer/agentic/docs-mcp); pass `--no-mcp` to install only the skills. In any other project, use the skills CLI directly:
+This installs the skills release written for your Spree version (the repository tags one release per Spree version the skills changed for, such as `v6.0.7`), records it in `skills-lock.json`, and `spree upgrade` moves it along with the server. It also connects your agent to the [docs MCP server](/developer/agentic/docs-mcp); pass `--no-mcp` to install only the skills. In any other project, use the skills CLI directly, pinned to the release for your Spree version: the newest [tag](https://github.com/spree/agent-skills/tags) on the project's Spree minor version (`v6.0.x` for Spree 6.0) that is not newer than the version it runs. For Spree 6.0.7 that is:
 
 ```bash
-npx skills add spree/agent-skills
+npx skills add spree/agent-skills#v6.0.7
 ```
 
 The [skills CLI](https://github.com/vercel-labs/skills) auto-detects which agent tools you have configured and copies the skill files into each tool's native location.
@@ -37,16 +37,20 @@ npx skills add spree/agent-skills --skill spree-api-v3   # install a subset
 npx skills update                                        # update installed skills later
 ```
 
+`npx skills update` stays on the release you pinned. After you upgrade Spree, run the `add` command again with the tag for the new version.
+
 ## What's inside
+
+This is the content of `v6.0.5` and later. `v6.0.0` and `v6.0.1` have 38 skills and no Admin MCP skill.
 
 | | |
 |---|---|
-| **38 skills** | Project conventions, the customization decision tree (workflow hook vs event subscriber vs provider vs dependency swap vs decorator), workflows and hooks, the v3 Store, Admin and Seller APIs, the `spree:model` / `spree:api_resource` generators, TypeScript SDKs, staff permissions, the admin dashboard and plugins, upgrades (including 5.6 → 6.0), and domain deep-dives: catalog, pricing, inventory, checkout, order totals, taxes, payments, promotions, fulfillment, returns, marketplace, B2B, multi-tenant, reporting, i18n, testing, security, performance, deployment. |
+| **39 skills** | Project conventions, the customization decision tree (workflow hook vs event subscriber vs provider vs dependency swap vs decorator), workflows and hooks, the v3 Store, Admin and Seller APIs, the `spree:model` / `spree:api_resource` generators, TypeScript SDKs, the Admin MCP server, the `spree api` command, staff permissions, the admin dashboard and plugins, upgrades (including 5.6 → 6.0), and domain deep-dives: catalog, pricing, inventory, checkout, order totals, taxes, payments, promotions, fulfillment, returns, marketplace, B2B, multi-tenant, reporting, i18n, testing, security, performance, deployment. |
 | **`spree-expert` subagent** | A Claude Code agent for multi-step investigations (upgrade audits, checkout-flow debugging, API surface planning). It researches in its own context window and returns a focused report, keeping your main session lean. |
 | **2 slash commands** | `/spree:doctor` diagnoses the local dev stack (containers, env, migrations, job queues) and prescribes fixes. `/spree:audit-upgrade [version]` runs a read-only upgrade-readiness audit against your codebase. |
 | **2 safety hooks** | Block destructive database commands (`db:drop`, `DROP TABLE spree_*`, mass deletes, force-pushes to main) and warn when an edit introduces a hardcoded secret (Stripe live keys, AWS keys, API tokens). Disable with `SPREE_HOOKS_DISABLE=1`. |
 
-Skills activate automatically based on what you're working on — asking your agent to "add a Brand model with an API" pulls in the resource-generator skill; "why is this promotion not applying" pulls in the promotions skill. There's nothing to invoke manually.
+Skills activate automatically based on what you're working on — asking your agent to "add a size guide model with an API" pulls in the resource-generator skill; "why is this promotion not applying" pulls in the promotions skill. There's nothing to invoke manually.
 
 ## Claude Code plugin (adds commands + hooks)
 
@@ -63,7 +67,7 @@ The plugin delivers everything the skills CLI does **plus** `/spree:doctor`, `/s
 
 The skills detect your project flavor before running commands:
 
-- **create-spree-app projects** (Docker, Rails app in `server/`) — commands route through the [Spree CLI](/developer/cli/quickstart) (`spree migrate`, `spree console`, …).
+- **create-spree-app projects** (Docker, Rails app in `server/`) — commands route through the [Spree CLI](/developer/cli/installation) (`spree migrate`, `spree console`, …).
 - **Classic Rails apps** (Spree gems in a plain Rails app, no Docker — typical for apps created before Spree 5.4) — the skills fall back to native commands (`bin/rails`, `bundle exec rake`) from the app root.
 
 ## Updating

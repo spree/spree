@@ -30,7 +30,8 @@ import {
   TrashIcon,
 } from '@spree/dashboard-ui/icons'
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import type { TFunction } from 'i18next'
+import { useEffect, useRef, useState } from 'react'
 import {
   Controller,
   FormProvider,
@@ -39,7 +40,6 @@ import {
   useForm,
 } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { spreeJsonLinkResolver } from '../../../lib/json-link-resolver'
 import { BulkPriceEditorDialog } from '../bulk-price-editor/bulk-price-editor-dialog'
 import { catalogPriceColumns, catalogVariantRows } from '../catalog-price-columns'
 import { DeferredProductMembershipCard } from '../deferred-product-membership-card'
@@ -171,14 +171,22 @@ export function PriceListForm({
   // endpoints on Save. Create mode has no products card — the list has to
   // exist before it can price anything.
   const queryClient = useQueryClient()
-  const productsKey = useResourceKey('price-lists', priceList?.id ?? 'noop', 'products')
+  // The whole list, not just its products: adding products creates their
+  // placeholder prices, and the list's price count has to pick them up.
+  const productsKey = useResourceKey('price-lists', priceList?.id ?? 'noop')
   const addProducts = useAddPriceListProducts(priceList?.id ?? '')
   const removeProducts = useRemovePriceListProducts(priceList?.id ?? '')
 
+  const hydratedId = useRef<string | null>(null)
   // biome-ignore lint/correctness/useExhaustiveDependencies: form is stable
   useEffect(() => {
     if (mode !== 'edit') return
     if (!priceList || !initialRules) return
+    // Activating, deactivating or unscheduling refetches the list mid-edit;
+    // an unguarded reset would drop what is being typed. A different list
+    // (the route reuses this form across ids) always resets.
+    if (form.formState.isDirty && hydratedId.current === priceList.id) return
+    hydratedId.current = priceList.id
     form.reset({
       name: priceList.name,
       description: priceList.description ?? '',
@@ -260,7 +268,6 @@ export function PriceListForm({
                         title: `Price list ${priceList.name}`,
                         fetch: () => adminClient.priceLists.get(priceList.id),
                         endpoint: `/api/v3/admin/price_lists/${priceList.id}`,
-                        resolveLink: spreeJsonLinkResolver(storeId),
                       }
                     : undefined
                 }
@@ -848,12 +855,10 @@ function RuleSummary({
  * when the embed is missing/empty — caller falls back to the preferences
  * dump.
  */
-type Translator = (key: string, options?: Record<string, unknown>) => string
-
 function nameList<T>(
   items: T[] | undefined,
   getLabel: (item: T) => string,
-  t: Translator,
+  t: TFunction,
 ): string | null {
   if (!items?.length) return null
   const labels = items.map(getLabel).filter(Boolean)
@@ -865,7 +870,7 @@ function nameList<T>(
   })
 }
 
-function formatPreferenceValue(value: unknown, t: Translator): string {
+function formatPreferenceValue(value: unknown, t: TFunction): string {
   if (Array.isArray(value)) return value.join(', ')
   if (typeof value === 'boolean') return t(value ? 'admin.common.yes' : 'admin.common.no')
   return String(value)

@@ -2,12 +2,13 @@ require 'spec_helper'
 require 'email_spec'
 
 describe Spree::ExchangeMailer, type: :mailer do
+  use_record_fixtures
+
   include EmailSpec::Helpers
   include EmailSpec::Matchers
 
-  let(:store) { @default_store }
-  let(:order) { create(:shipped_order, store: store, customer: nil, email: 'guest@example.com') }
-  let(:exchange) { create(:exchange, order: order, store: store) }
+  let(:order) { spree_orders(:shipped).tap { |order| order.update!(customer: nil, email: 'guest@example.com') } }
+  let(:exchange) { create_exchange(order: order) }
 
   it 'acknowledges the request, naming what goes back and what comes out' do
     message = described_class.requested_email(exchange)

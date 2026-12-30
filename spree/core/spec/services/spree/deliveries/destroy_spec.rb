@@ -1,10 +1,12 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Deliveries::Destroy do
+  use_record_fixtures
+
   subject(:service) { described_class.new }
 
   let(:store) { @default_store }
-  let(:fulfillment) { create(:order_ready_to_ship, store: store).fulfillments.first }
+  let(:fulfillment) { spree_orders(:ready_to_ship).fulfillments.first }
 
   it 'removes a hand-entered delivery' do
     delivery = fulfillment.deliveries.first
@@ -14,7 +16,19 @@ RSpec.describe Spree::Deliveries::Destroy do
   end
 
   it 'refuses a delivery minted by a label' do
-    label = create(:shipping_label, :with_delivery, owner: fulfillment)
+    label = Spree::ShippingLabel.create!(
+      owner: fulfillment,
+      source: 'purchased',
+      status: 'purchased',
+      carrier: 'ups',
+      service: 'Ground',
+      tracking_number: '1Z879E930346800',
+      external_id: 'shp_100',
+      cost: 7.25,
+      currency: 'USD',
+      format: 'pdf'
+    )
+    Spree::Delivery.create!(owner: fulfillment, store: store, shipping_label: label, tracking_number: label.tracking_number, carrier: 'ups')
 
     result = service.call(delivery: label.delivery)
 

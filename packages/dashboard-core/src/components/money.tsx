@@ -1,3 +1,4 @@
+import type { CurrencyCode } from '@spree/core'
 import { useMoneyLocale } from '../hooks/use-money-locale'
 import { formatAmount } from '../lib/formatters'
 import { useOptionalStore } from '../providers/store-provider'
@@ -14,7 +15,7 @@ export function Money({
   fallback,
 }: {
   amount: string | null | undefined
-  currency?: string | null
+  currency?: CurrencyCode | null
   fallback?: string
 }) {
   const locale = useMoneyLocale()

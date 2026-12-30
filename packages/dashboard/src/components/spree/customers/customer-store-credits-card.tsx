@@ -1,5 +1,11 @@
 import type { Customer, StoreCredit } from '@spree/admin-sdk'
-import { Money, useMetadataSheet, ViewMetadataMenuItem } from '@spree/dashboard-core'
+import {
+  formatAmount,
+  Money,
+  useMetadataSheet,
+  useMoneyLocale,
+  ViewMetadataMenuItem,
+} from '@spree/dashboard-core'
 import {
   Badge,
   Button,
@@ -44,6 +50,7 @@ export function CustomerStoreCreditsCard({ customer }: { customer: Customer }) {
   const [editing, setEditing] = useState<StoreCredit | null>(null)
   const metadataSheet = useMetadataSheet()
   const confirm = useConfirm()
+  const moneyLocale = useMoneyLocale()
   const credits = customer.store_credits ?? []
 
   const deleteMutation = useDeleteCustomerStoreCredit()
@@ -127,6 +134,9 @@ export function CustomerStoreCreditsCard({ customer }: { customer: Customer }) {
                                   await confirm({
                                     message: t(
                                       'admin.customers.detail.store_credit.delete_confirm_message',
+                                      {
+                                        amount: formatAmount(sc.amount, sc.currency, moneyLocale),
+                                      },
                                     ),
                                     variant: 'destructive',
                                     confirmLabel: t('admin.actions.delete'),

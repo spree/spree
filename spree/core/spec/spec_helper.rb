@@ -55,13 +55,15 @@ Dir['./spec/support/**/*.rb'].sort.each { |f| require f }
 require 'spree/testing_support/action_text'
 require 'spree/testing_support/emails'
 require 'spree/testing_support/editable_email_templates'
-require 'spree/testing_support/factories'
+require 'spree/testing_support/country_pool'
+require 'spree/testing_support/record_fixtures'
 require 'spree/testing_support/jobs'
 require 'spree/testing_support/store'
 require 'spree/testing_support/metadata'
 require 'spree/testing_support/purchase_order'
 require 'spree/testing_support/lifecycle_events'
 require 'spree/testing_support/preferences'
+require 'spree/testing_support/company_activation_policy'
 require 'spree/testing_support/tax_identifier_validators'
 require 'spree/testing_support/url_helpers'
 require 'spree/testing_support/kernel'
@@ -100,8 +102,21 @@ RSpec.configure do |config|
     Spree::Current.reset
   end
 
-  config.include FactoryBot::Syntax::Methods
+  # The locale and the request context are per-thread globals, and a
+  # group's before(:all) runs after the previous example's hooks but before
+  # its own before(:each). Reset them on the way out too, so no group set up
+  # in before(:all) inherits what an earlier example left behind: a leaked
+  # German locale made the sample-data seed fail to validate the store's
+  # English name. A store's translation fallbacks stay set the same way, and
+  # made an untranslated Polish permalink read as the English one.
+  config.after(:each) do
+    I18n.locale = I18n.default_locale
+    Mobility.store_based_fallbacks = nil
+    Spree::Current.reset
+  end
+
   config.include Spree::TestingSupport::Preferences
+  config.include Spree::TestingSupport::CompanyActivationPolicy
   config.include Spree::TestingSupport::Kernel
   config.include Spree::TestingSupport::Imports
   config.include ActiveSupport::Testing::TimeHelpers

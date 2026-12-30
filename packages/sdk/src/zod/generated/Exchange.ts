@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CustomFieldSchema } from './CustomField';
 import { ExchangeLineItemSchema } from './ExchangeLineItem';
 import { OrderSchema } from './Order';
 import { ReturnReasonSchema } from './ReturnReason';
@@ -20,6 +21,7 @@ export const ExchangeSchema = z.object({
   reason: ReturnReasonSchema.optional(),
   order: OrderSchema.optional(),
   exchange_line_items: z.array(ExchangeLineItemSchema).optional(),
+  custom_fields: z.array(CustomFieldSchema).optional(),
 });
 
 export type Exchange = z.infer<typeof ExchangeSchema>;

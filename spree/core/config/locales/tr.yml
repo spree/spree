@@ -200,6 +200,10 @@ tr:
           attributes:
             origin:
               must_be_origin_only: yalnızca bir kaynak (şema ve ana bilgisayar) olmalıdır; yol, sorgu veya parça içermemelidir
+        spree/cart:
+          attributes:
+            company:
+              not_active: henüz satın alma için etkinleştirilmedi
         spree/credit_card:
           attributes:
             base:
@@ -424,8 +428,26 @@ tr:
         ignore_notice: Parola sıfırlama talebinde bulunmadıysanız bu e-postayı güvenle yok sayabilirsiniz. Parolanız değiştirilmeyecektir.
         instructions: "%{store_name} yönetici hesabınızın parolasını sıfırlamak için bir talep aldık. Yeni bir parola seçmek için aşağıdaki düğmeye tıklayın."
         subject: Parola Sıfırlama Talimatları
+    agent_payments:
+      amount_exceeds_owed: Ödeme, bu sepet için kalan borçtan fazla.
+      purchase_not_payable: Yapay zeka aracıları bu sepetin ödemesini yapamaz. Alıcı, mağazanın ödeme sayfasında ödeme yapabilir.
     all: Tümü
     amount: Miktar
+    api_key_mailer:
+      secret_key_created:
+        action: API anahtarlarını incele
+        created_at_label: Oluşturulma
+        created_by_label: Oluşturan
+        greeting: Merhaba %{name},
+        heading: "%{store_name} mağazasında yeni Admin API anahtarı"
+        ip_address_label: IP adresi
+        key_label: Anahtar
+        message: '%{creator_name}, %{store_name} mağazasında "%{key_name}" adlı yeni bir Admin API anahtarı oluşturdu.'
+        message_without_creator: '%{store_name} mağazasında "%{key_name}" adlı yeni bir Admin API anahtarı oluşturuldu.'
+        name_label: Ad
+        scopes_label: İzinler
+        subject: "%{store_name} mağazasında yeni Admin API anahtarı oluşturuldu"
+        warning: Bu anahtarı tanımıyorsanız hemen iptal edin ve oluşturan kişiyle görüşün. Hesabı ele geçirilmiş olabilir.
     api_key_no_current_key: Bu isteğin kimliğini doğrulayan bir API anahtarı yok
     api_key_scopes_immutable: anahtar oluşturulduktan sonra değiştirilemez; ihtiyacınız olan kapsamlarla yeni bir anahtar oluşturun ve bunu iptal edin
     availability: uygunluk
@@ -448,6 +470,11 @@ tr:
     channels: Satış kanalları
     checkout: Ödeme
     checkout_requirements:
+      company_activation_required: Bu mağazada sipariş vermek için etkin bir şirket hesabı gerekir
+      company_selection_required: Bu siparişin hangi şirket için olduğunu seçin
+      custom_field_invalid: "%{label} geçersiz"
+      custom_field_required: "%{label} gereklidir"
+      email_confirmation_required: Devam etmek için e-posta adresinizi onaylayın
       email_required: E-posta adresi gereklidir
       line_items_required: Sepetinize en az bir ürün ekleyin
       payment_required: Bir ödeme yöntemi ekleyin
@@ -455,6 +482,24 @@ tr:
     city: Şehir
     color_code: Renk Kodu
     company: Şirket
+    company_invitation_accepted: Bu davet zaten kabul edildi. Devam etmek için hesabınıza giriş yapın.
+    company_invitation_account_exists: adresinin zaten bir hesabı var. Bu daveti kabul etmek için hesaba giriş yapın veya parolasını sıfırlayın
+    company_invitation_expired: Bu davetin süresi doldu. Yeni bir davet isteyin.
+    company_invitation_revoked: Bu davet geri çekildi.
+    company_member_already_member: zaten bu şirketin üyesi
+    company_member_last_manager: Bu üye, şirketin üyelerini yönetebilen son kişidir. Önce bu rolü başka birine verin.
+    company_member_not_permitted: Bu üyeyi artık değiştiremezsiniz.
+    company_member_tree_changed: Bu değişiklik kaydedilirken şirket taşındı. Tekrar deneyin.
+    company_registration:
+      already_registered: Bu mağazada zaten bir şirket kaydettiniz
+      disabled: Bu mağaza şirket kaydı kabul etmiyor
+      invalid_registration: Kayıt yanıtları en fazla %{count} alan içerebilir; her biri en fazla %{length} karakterlik metin, sayı veya evet/hayır değeri olmalıdır
+    company_role_cannot_be_deleted: Bu rol hâlâ üyelerde veya davetlerde kullanılıyor ve silinemez
+    company_role_name_cannot_be_changed: her şirkette bulunan Yönetici ve Alıcı rollerinde değiştirilemez
+    company_role_not_grantable: Sahip olmadığınız izinleri içeren bir rol veremezsiniz
+    company_role_not_in_company: bu şirketin rollerinden biri olmalıdır
+    company_role_permissions_invalid: 'şirket izinleri değil: %{keys}'
+    company_tree_changed: Bu değişiklik kaydedilirken başka bir değişiklik bu şirketleri taşıdı. Tekrar deneyin.
     compare_at_amount: Karşılaştırma tutarı
     compare_at_price: Karşılaştırma fiyatı
     complete: tamamı
@@ -481,6 +526,8 @@ tr:
     default_stock_location_name: Mağaza konumu
     default_wishlist_name: İstek Listesi
     delivery: Teslimat
+    delivery_option_changed: Teslimat seçeneği, ücreti veya toplam değişti. Ödemeden önce yeni toplamı kontrol edin
+    delivery_rate_unavailable: Bu teslimat seçeneği artık sunulmuyor. Sepeti yeniden okuyun ve teslimat ücretlerinden birini seçin
     depth: Derinlik
     description: Açıklama
     destination: Gideceği Yer
@@ -503,6 +550,7 @@ tr:
         not_first_order: İlk sipariş değil
         wrong_country: Bu kupon kodu ülkenizde geçerli değil
     email: E-posta
+    email_confirmation_required: Devam etmek için e-posta adresinizi onaylayın
     error: hata
     error_user_destroy_with_orders: Siparişlerle ilişkili kullanıcı silinemez
     error_user_does_not_have_any_store_credits: Kullanıcının kullanılabilir Mağaza Kredisi yok
@@ -514,6 +562,8 @@ tr:
         invalid_order_routing_strategy: kayıtlı bir sipariş yönlendirme stratejisi değil
         store_association_can_not_be_changed: Mağaza ilişkilendirmesi değiştirilemez
         store_is_already_set: Mağaza zaten ayarlanmış
+        text_filter_on_non_text: "%{filter}: %{predicate} metin karşılaştırır, ancak %{attribute} metin değil. eq, not_eq, gt, gteq, lt, lteq veya in kullanın."
+        unknown_row_attribute: "%{type} türü tarafından kabul edilmiyor"
     expired: Süresi doldu
     export_mailer:
       export_done:
@@ -549,6 +599,7 @@ tr:
     incomplete: Tamamlanmamış
     internal_note: Dahili Not
     inventory: Stok
+    invitation_email_mismatch: Bu davet başka bir e-posta adresine gönderildi.
     invitation_mailer:
       greeting: Merhaba %{user_name},
       invitation_accepted:
@@ -558,6 +609,9 @@ tr:
         body: "%{inviter_name} sizi %{resource_name} hesabına katılmaya davet etti"
         link_description: 'Bu daveti kabul etmek için lütfen aşağıdaki bağlantıya tıklayın:'
         subject: "%{resource_name} hesabına katılma daveti"
+    invitation_not_pending: Bu davet artık beklemede değil.
+    invitation_role_not_grantable: Bu daveti gönderen kişi artık davetin rolünü veremez.
+    invitation_tree_changed: Bu davet kabul edilirken şirket taşındı. Tekrar deneyin.
     iso: ISO Alpha-2
     item: Ürün
     items_cannot_be_shipped: Seçtiğiniz ülkeye gönderim yapılamamaktadır

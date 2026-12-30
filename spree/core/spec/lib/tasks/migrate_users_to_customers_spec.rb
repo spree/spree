@@ -2,6 +2,8 @@ require 'spec_helper'
 require 'rake'
 
 describe 'spree:upgrade:migrate_users_to_customers' do
+  use_record_fixtures
+
   include_context 'with legacy Action Text'
 
   subject { Rake::Task[task_name] }
@@ -62,7 +64,7 @@ describe 'spree:upgrade:migrate_users_to_customers' do
   let(:legacy_users) { Class.new(Spree.base_class) { self.table_name = 'spree_legacy_source_users' } }
 
   describe 'copying customers' do
-    # High, out-of-range ids so copied rows never collide with factory-created
+    # High, out-of-range ids so copied rows never collide with the tests' other
     # customers (which start their own low id sequence).
     before do
       legacy_users.create!(id: 900_001, email: 'alice@example.com', encrypted_password: 'alice_digest',
@@ -94,14 +96,14 @@ describe 'spree:upgrade:migrate_users_to_customers' do
       end
 
       it 'aborts when a source email is already owned by a different customer' do
-        create(:user, email: 'alice@example.com')
+        create_customer(email: 'alice@example.com')
 
         expect { subject.invoke }.to raise_error(SystemExit)
       end
 
       it 'treats email conflicts case-insensitively' do
         legacy_users.create!(id: 900_011, email: 'Carol@Example.com', encrypted_password: 'x')
-        create(:user, email: 'carol@example.com')
+        create_customer(email: 'carol@example.com')
 
         expect { subject.invoke }.to raise_error(SystemExit)
       end
@@ -135,12 +137,39 @@ describe 'spree:upgrade:migrate_users_to_customers' do
   end
 
   describe 're-pointing polymorphic user_type' do
-    let!(:token) { create(:refresh_token).tap { |r| r.update_columns(user_type: 'Spree::User') } }
-    let!(:identity) { create(:user_identity).tap { |i| i.update_columns(user_type: 'Spree::User') } }
-    let!(:role_user) { create(:role_user).tap { |ru| ru.update_columns(user_type: 'Spree::User') } }
-    let!(:api_key) { create(:api_key, :secret).tap { |k| k.update_columns(created_by_type: 'Spree::User', created_by_id: 1) } }
+    let!(:token) do
+      Spree::RefreshToken.create!(
+        user: spree_customers(:jane),
+        audience: 'store_api',
+        expires_at: Spree::RefreshToken.default_expiry.from_now
+      ).tap { |r| r.update_columns(user_type: 'Spree::User') }
+    end
+    let!(:identity) do
+      Spree::UserIdentity.create!(
+        user: spree_customers(:sam),
+        provider: 'email',
+        uid: 'user_1'
+      ).tap { |i| i.update_columns(user_type: 'Spree::User') }
+    end
+    let!(:role_user) do
+      Spree::RoleUser.create!(
+        role: Spree::Role.create!(name: 'Role 1', resource: @default_store),
+        user: spree_customers(:ana)
+      ).tap { |ru| ru.update_columns(user_type: 'Spree::User') }
+    end
+    let!(:api_key) do
+      create_api_key(
+        name: 'API key 1',
+        scopes: ['write_all']
+      ).tap { |k| k.update_columns(created_by_type: 'Spree::User', created_by_id: 1) }
+    end
     # Customer-group membership stores the type in the renamed customer_type column.
-    let!(:group_membership) { create(:customer_group_user).tap { |m| m.update_columns(customer_type: 'Spree::User') } }
+    let!(:group_membership) do
+      Spree::CustomerGroupUser.create!(
+        customer_group: Spree::CustomerGroup.create!(name: 'Customer Group 1'),
+        customer: spree_customers(:lee)
+      ).tap { |m| m.update_columns(customer_type: 'Spree::User') }
+    end
 
     it 'flips Spree::User references to Spree::Customer' do
       subject.invoke
@@ -170,7 +199,11 @@ describe 'spree:upgrade:migrate_users_to_customers' do
     end
 
     it 'leaves admin references untouched' do
-      admin_token = create(:refresh_token, :for_admin)
+      admin_token = Spree::RefreshToken.create!(
+        user: spree_admin_users(:admin),
+        audience: 'admin_api',
+        expires_at: 1.day.from_now
+      )
 
       subject.invoke
 
@@ -179,7 +212,7 @@ describe 'spree:upgrade:migrate_users_to_customers' do
   end
 
   describe 'backfilling admin password_digest' do
-    let!(:admin) { create(:admin_user) }
+    let!(:admin) { spree_admin_users(:admin) }
 
     before { admin.update_columns(encrypted_password: 'legacy_admin_digest', password_digest: nil) }
 
@@ -209,14 +242,16 @@ describe 'spree:upgrade:migrate_users_to_customers' do
       end
 
       it 'aborts when there are admin digests to backfill' do
-        create(:admin_user).update_columns(encrypted_password: 'legacy_admin_digest', password_digest: nil)
+        spree_admin_users(:admin).update_columns(encrypted_password: 'legacy_admin_digest', password_digest: nil)
 
         expect { subject.invoke }.to raise_error(SystemExit)
       end
 
       it 'succeeds without copying anything when there is nothing to copy' do
+        customers = Spree.customer_class.count
+
         expect { subject.invoke }.not_to raise_error
-        expect(Spree.customer_class.count).to eq(0)
+        expect(Spree.customer_class.count).to eq(customers)
       end
     end
 

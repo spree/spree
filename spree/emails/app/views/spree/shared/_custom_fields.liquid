@@ -1,0 +1,16 @@
+{%- comment -%}
+  A purchase's custom fields, one line each: the label, then the value as the
+  customer reads it, with dates in the store's time zone and line breaks kept.
+  Arguments: fields.
+{%- endcomment -%}
+{%- for field in fields -%}
+  {%- case field.field_type -%}
+    {%- when 'date' -%}
+      {%- assign shown = field.value | date: 'long' -%}
+    {%- when 'date_time' -%}
+      {%- capture shown -%}{{ field.value | date: 'long' }} {{ field.value | date: '%H:%M' }}{%- endcapture -%}
+    {%- else -%}
+      {%- assign shown = field.display_value | escape | newline_to_br | raw -%}
+  {%- endcase -%}
+  <mj-text mj-class="body" padding="0 0 16px">{{ field.label }}: {{ shown }}</mj-text>
+{%- endfor -%}

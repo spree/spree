@@ -1,13 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::Orders::ExchangesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let(:order) { create(:shipped_order, customer: user, store: store) }
+  let(:order) { spree_orders(:shipped).tap { |order| order.update!(customer: user) } }
   let(:unit) { order.fulfillment_items.first }
-  let(:replacement) { create(:variant, product: unit.variant.product) }
+  let(:replacement) { create_variant(product: unit.variant.product) }
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
@@ -47,7 +49,7 @@ RSpec.describe Spree::Api::V3::Store::Orders::ExchangesController, type: :contro
   end
 
   it 'refuses a replacement sold by another seller' do
-    replacement.update_columns(seller_id: create(:seller, store: store).id)
+    replacement.update_columns(seller_id: spree_sellers(:northwind).id)
 
     open_exchange
 
@@ -67,12 +69,12 @@ RSpec.describe Spree::Api::V3::Store::Orders::ExchangesController, type: :contro
     subject { get :index, params: { order_id: order.prefixed_id }, as: :json }
 
     it_behaves_like 'a list without N+1 queries' do
-      let!(:records) { create_list(:exchange, 2, order: order) }
+      let!(:records) { Array.new(2) { create_exchange(order: order) } }
     end
   end
 
   it "does not reach another customer's order" do
-    other = create(:shipped_order, store: store)
+    other = spree_orders(:other_shipped)
 
     get :index, params: { order_id: other.prefixed_id }, as: :json
 
@@ -80,7 +82,7 @@ RSpec.describe Spree::Api::V3::Store::Orders::ExchangesController, type: :contro
   end
 
   it 'lets a guest in with the order token' do
-    guest_order = create(:shipped_order, store: store, customer: nil)
+    guest_order = spree_orders(:other_shipped).tap { |order| order.update!(customer: nil) }
     request.headers['Authorization'] = nil
     request.headers['X-Spree-Token'] = guest_order.token
 

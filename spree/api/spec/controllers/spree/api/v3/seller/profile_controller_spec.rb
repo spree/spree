@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Seller::ProfileController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller'
@@ -8,7 +10,7 @@ RSpec.describe Spree::Api::V3::Seller::ProfileController, type: :controller do
   # The seeded role, not the shared context's narrow one — this is what a
   # seller actually holds on their own seller.
   let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
+    Spree.admin_user_class.create!(email: 'seller-staff@example.com', password: 'secret123').tap { |user| seller.add_user(user) }
   end
   let(:token) do
     Spree::Api::V3::TestingSupport.generate_jwt(
@@ -24,13 +26,13 @@ RSpec.describe Spree::Api::V3::Seller::ProfileController, type: :controller do
   describe 'GET #show' do
   # A seller keeps no clock of their own, so the panel reads timestamps in the
   # marketplace's zone rather than in whichever one the browser sits in.
-  it "carries the store's timezone" do
-    store.update!(preferred_timezone: 'Europe/Warsaw')
+    it "carries the store's timezone" do
+      store.update!(preferred_timezone: 'Europe/Warsaw')
 
-    get :show, as: :json
+      get :show, as: :json
 
-    expect(json_response['timezone']).to eq('Europe/Warsaw')
-  end
+      expect(json_response['timezone']).to eq('Europe/Warsaw')
+    end
 
     it 'returns the seller their own record' do
       get :show, as: :json
@@ -51,7 +53,7 @@ RSpec.describe Spree::Api::V3::Seller::ProfileController, type: :controller do
     # There is no id in the request to tamper with — the seller comes from the
     # token's membership. This is the whole point of a singular resource here.
     it 'ignores any seller named in the params' do
-      other = create(:seller, :approved, store: store)
+      other = spree_sellers(:northwind)
 
       get :show, params: { id: other.prefixed_id }, as: :json
 
@@ -154,6 +156,37 @@ RSpec.describe Spree::Api::V3::Seller::ProfileController, type: :controller do
       expect(seller.reload.slug).to eq(original)
     end
 
+    # The panel's profile form saves fields a plugin adds through its slots,
+    # so an attribute an extension opened to sellers is writable here too.
+    it 'writes an attribute an extension opened to sellers' do
+      allow(Spree::Seller).to receive(:additional_seller_permitted_attributes).and_return([:slug])
+
+      patch :update, params: { slug: 'opened-by-extension' }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(seller.reload.slug).to eq('opened-by-extension')
+    end
+
+    it 'puts the seller on holiday until a date' do
+      until_at = 2.weeks.from_now.change(usec: 0)
+
+      patch :update, params: { holiday_mode_until: until_at.iso8601 }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(seller.reload.holiday_mode_until).to eq(until_at)
+      expect(json_response['on_holiday']).to be(true)
+    end
+
+    it 'ends holiday mode when sent null' do
+      seller.update!(holiday_mode_until: 2.weeks.from_now)
+
+      patch :update, params: { holiday_mode_until: nil }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(seller.reload.holiday_mode_until).to be_nil
+      expect(json_response['on_holiday']).to be(false)
+    end
+
     it 'reports validation errors' do
       patch :update, params: { name: '' }, as: :json
 
@@ -163,7 +196,7 @@ RSpec.describe Spree::Api::V3::Seller::ProfileController, type: :controller do
 
   describe 'another seller' do
     it 'cannot act as a seller they do not belong to' do
-      other = create(:seller, :approved, store: store)
+      other = spree_sellers(:northwind)
 
       request.headers['X-Spree-Seller-Id'] = other.prefixed_id
       get :show, as: :json
@@ -175,15 +208,23 @@ RSpec.describe Spree::Api::V3::Seller::ProfileController, type: :controller do
   # theirs alone. A seller fills in what onboarding asked them for.
   describe 'PATCH #update custom fields' do
     let(:asked_for) do
-      create(:custom_field_definition, resource_type: 'Spree::Seller', namespace: 'seller',
-                                       key: 'vat_number', label: 'VAT number')
+      create_custom_field_definition(
+        resource_type: 'Spree::Seller',
+        namespace: 'seller',
+        key: 'vat_number',
+        label: 'VAT number'
+      )
     end
     let(:operator_only) do
-      create(:custom_field_definition, resource_type: 'Spree::Seller', namespace: 'seller',
-                                       key: 'risk_note', label: 'Risk note')
+      create_custom_field_definition(
+        resource_type: 'Spree::Seller',
+        namespace: 'seller',
+        key: 'risk_note',
+        label: 'Risk note'
+      )
     end
     let!(:requirement) do
-      create(:required_custom_fields_requirement, store: store).tap do |req|
+      Spree::SellerRequirements::RequiredCustomFields.create!(store: store).tap do |req|
         req.custom_field_definitions << asked_for
       end
     end
@@ -237,7 +278,6 @@ RSpec.describe Spree::Api::V3::Seller::ProfileController, type: :controller do
       expect(seller.reload.legal_name).to eq('Sparks Trading Ltd')
       expect(seller.registration_number).to eq('01234567')
     end
-
   end
 
   # The profile inherits its policies association from the store serializer,
@@ -255,5 +295,4 @@ RSpec.describe Spree::Api::V3::Seller::ProfileController, type: :controller do
       expect(policy['updated_at']).to be_present
     end
   end
-
 end

@@ -26,6 +26,7 @@ module Spree
     # skip these callbacks and recompute explicitly.
     after_create :recalculate_category_products_count
     after_destroy :recalculate_category_products_count
+    after_commit -> { product&.auto_match_collections(changed: [:categories]) }, on: %i[create destroy]
 
     self.whitelisted_ransackable_attributes = ['category_id', 'product_id']
 
@@ -51,14 +52,14 @@ module Spree
       end
     }
 
-    # @deprecated Use #category / #category=; removed in 6.1.
+    # @deprecated Use #category / #category=; removed in 6.3.
     def taxon
-      Spree::Deprecation.warn('Spree::ProductCategory#taxon is deprecated and will be removed in Spree 6.1. Use #category instead.')
+      Spree::Deprecation.warn('Spree::ProductCategory#taxon is deprecated and will be removed in Spree 6.3. Use #category instead.')
       category
     end
 
     def taxon=(value)
-      Spree::Deprecation.warn('Spree::ProductCategory#taxon= is deprecated and will be removed in Spree 6.1. Use #category= instead.')
+      Spree::Deprecation.warn('Spree::ProductCategory#taxon= is deprecated and will be removed in Spree 6.3. Use #category= instead.')
       self.category = value
     end
 

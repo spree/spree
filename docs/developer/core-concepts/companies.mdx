@@ -35,6 +35,8 @@ Trees are capped at five levels, and the root must always be a `company`.
 erDiagram
     Company ||--o{ Company : "parent of"
     Company ||--o{ CompanyMembership : "members"
+    Company ||--o{ CompanyRole : "roles"
+    CompanyRole ||--o{ CompanyMembership : "held by"
     Company ||--o{ Address : "address book"
     Company ||--o{ CompanyInvitation : "pending invites"
     Company ||--o{ TaxIdentifier : "legal entities only"
@@ -47,7 +49,12 @@ erDiagram
     }
     CompanyMembership {
         string customer_id
+        string role_id
         string email
+    }
+    CompanyRole {
+        string name
+        string[] permissions
     }
 ```
 
@@ -79,11 +86,7 @@ curl 'https://api.mystore.com/api/v3/store/account/companies' \
 
 </CodeGroup>
 
-<Note>
-**In open source, every member can do everything within their standing** — buy, see the subtree's orders, and manage addresses and members. There are no company roles; the `role` label on a membership is cosmetic.
-
-To restrict what individual people may do, see [company governance](#company-governance) below.
-</Note>
+What a member may do there depends on their role — see [Roles and permissions](#roles-and-permissions) below.
 
 ## Adding people
 
@@ -107,41 +110,149 @@ curl -X POST 'https://api.mystore.com/api/v3/store/companies/comp_xxx/members' \
 
 </CodeGroup>
 
-What comes back depends on whether that email is already a customer:
+When staff add someone by email, what comes back depends on whether a customer has confirmed that address:
 
-- **An existing customer** becomes a member straight away.
-- **An unknown email** produces an invitation, valid for 30 days, and an email with a link.
+- **An existing customer who has confirmed that email** becomes a member straight away.
+- **Any other email** produces an invitation, even when it has an account, because whoever created the account may not own the address. The invitation is valid for 30 days and arrives as an email with a link.
 
 You can tell which by the ID prefix — `cmem_` for a membership, `cinv_` for an invitation.
 
-Accepting an invitation either signs an existing customer in, or registers a new account with the invited email. Either way it ends as a membership:
+Staff can also send a `customer_id`, or pick a customer in the dashboard. That customer joins straight away, confirmed or not, so do it only for an account you trust.
+
+The storefront always sends an invitation, even to an existing customer: a member typing an address can't vouch that it belongs to the person they mean, so the invitee confirms by accepting it. Someone who already has an account has to sign in first: accepting with registration details then fails with an error on `email`.
+
+Every member and invitation has a [role](#roles-and-permissions). Pass `role_id` to choose one; without it the person joins as a Buyer. Nobody can be invited to a company they already belong to — change their role instead.
+
+There are two ways to accept an invitation, and either way it ends as a membership:
+
+- **Someone new** registers while accepting. Send everything [registration](/developer/core-concepts/customers#registration) takes except the email, which is always the invited one: a password, the store's required custom fields and their consents. The account and the membership are created together or not at all, and the response also carries `token`, `refresh_token` and `user`, so the person is signed in.
+- **Someone with an account** accepts while signed in with the invited email. They keep the session they have, so the response is the membership alone.
 
 <CodeGroup>
 
 ```typescript Store SDK
 // The token comes from the invitation email — no sign-in needed to read it
-const invitation = await client.companyInvitations.lookup(token)
-invitation.company_name
+const invitation = await client.companyInvitations.lookup(token, { expand: ['company'] })
+invitation.company?.name
 
-await client.companyInvitations.accept(token, {
+const accepted = await client.companyInvitations.accept(token, {
   first_name: 'Dana',
   last_name: 'Reid',
   password: 'a-strong-password',
+  terms_of_service: true,
+  custom_fields: [{ key: 'profile.job_title', value: 'Buyer' }],
 })
+accepted.company_id // the company they joined
+accepted.token // their session, as `customers.create` returns it
 ```
 
 ```bash cURL
 # Reading an invitation needs no sign-in — just the emailed token
-curl 'https://api.mystore.com/api/v3/store/company_invitations/TOKEN' \
+curl 'https://api.mystore.com/api/v3/store/company_invitations/TOKEN?expand=company' \
   -H 'X-Spree-API-Key: pk_xxx'
 
 curl -X POST 'https://api.mystore.com/api/v3/store/company_invitations/TOKEN/accept' \
-  -H 'X-Spree-API-Key: pk_xxx'
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "first_name": "Dana",
+    "last_name": "Reid",
+    "password": "a-strong-password",
+    "terms_of_service": true,
+    "custom_fields": [{ "key": "profile.job_title", "value": "Buyer" }]
+  }'
 ```
 
 </CodeGroup>
 
+A link that no longer works answers `404`, on both requests, with a code that says why:
+
+| Code | What happened | What to tell the person |
+|---|---|---|
+| `company_invitation_accepted` | The invitation was already accepted | Sign in |
+| `company_invitation_expired` | It ran out after 30 days | Ask for a new one |
+| `company_invitation_revoked` | The company or the store withdrew it | It is no longer valid |
+| `record_not_found` | The token was never issued | The link is wrong or incomplete |
+
+Nothing else about such an invitation is returned, neither the company nor the email, because an old link may have been forwarded or withdrawn on purpose.
+
 Memberships are always active and always backed by a real customer. Anything still waiting lives on the invitation, so there's no such thing as a half-active member.
+
+## Roles and permissions
+
+Every company is created with two roles:
+
+| Role | Can |
+|---|---|
+| **Admin** | Everything below: edit the company and its address book, invite and remove members, change their roles, and see every order placed for the company |
+| **Buyer** | See the company and its address book, and buy for it — their own orders only |
+
+Each role is a list of **permission keys**, stored on the role. The Admin and Buyer roles can't be renamed. A permission added later, by an upgrade or an extension, reaches new companies' Admins; existing Admin roles gain it only when the upgrade or the extension adds it to them. A role reaches the company it's held on and every company below it, and someone with memberships at several levels gets everything their roles hold between them. So an Admin of "Acme Group" is an Admin of every division too, even if they're also a Buyer in one of them.
+
+| Key | Lets a member |
+|---|---|
+| `read_company_profile` / `write_company_profile` | See / edit the company's name and custom fields |
+| `read_company_addresses` / `write_company_addresses` | See / manage the address book |
+| `write_company_carts` | Buy for the company, with its addresses, prices and catalogs |
+| `read_company_orders` | See every order placed for the company, not only their own, with its invoices and the documents your staff shared |
+| `read_company_members` / `write_company_members` | See / manage members and invitations |
+
+### Gating a storefront on permissions
+
+Each company the API returns carries `permissions`: the signed-in customer's keys on it. Show or hide pages from these keys, never from a role's name — a store can add roles of its own.
+
+<CodeGroup>
+
+```typescript Store SDK
+// Every company this customer may act for, divisions included
+const { data: companies } = await client.companies.list()
+
+const company = companies[0]
+company.permissions?.includes('write_company_members') // show "Manage members"
+company.permissions?.includes('read_company_orders')   // show everyone's orders
+```
+
+```bash cURL
+curl 'https://api.mystore.com/api/v3/store/companies' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'Authorization: Bearer $CUSTOMER_JWT'
+```
+
+</CodeGroup>
+
+The list names every company the customer belongs to, whatever their role, so they can pick one. A company's custom fields are left out where they lack `read_company_profile`.
+
+### Changing roles
+
+Members with `write_company_members` change roles from the storefront. The roles they may give come from their company's role list:
+
+<CodeGroup>
+
+```typescript Store SDK
+const { data: roles } = await client.companies.roles.list('comp_xxx')
+const admin = roles.find((role) => role.name === 'admin')
+
+await client.companies.members.update('comp_xxx', 'cmem_xxx', { role_id: admin.id })
+```
+
+```bash cURL
+curl -X PATCH 'https://api.mystore.com/api/v3/store/companies/comp_xxx/members/cmem_xxx' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'Authorization: Bearer $CUSTOMER_JWT' \
+  -H 'Content-Type: application/json' \
+  -d '{ "role_id": "crole_xxx" }'
+```
+
+</CodeGroup>
+
+Two rules keep a company in control of itself:
+
+- **Nobody hands out more than they hold.** A member can give a role only if they hold every key in it, and can change or remove a member only if they hold every key that member's role holds.
+- **The last member manager stays.** Removing, demoting or letting go of the last person who can manage members is refused. Any member can always leave otherwise.
+
+Your staff aren't bound by either rule: they assign roles from the company's **Members** card in the dashboard, or through the Admin API.
+
+To add a permission of your own, register a company scope — see [Permissions](/developer/customization/permissions#company-permissions). New companies' Admins get it automatically; existing Admin roles need it added.
 
 ## Buying for a company
 
@@ -163,7 +274,7 @@ curl -X PATCH 'https://api.mystore.com/api/v3/store/carts/cart_xxx' \
 
 </CodeGroup>
 
-A buyer with exactly one membership doesn't need to choose; it resolves on its own. A buyer who belongs to several names the node — and it must be one they have standing on.
+Buying needs `write_company_carts`, which both roles hold. A buyer who may buy for exactly one company doesn't need to choose; it resolves on its own. A buyer who may buy for several names the node.
 
 The company is **frozen onto the order** at completion, like the addresses and prices. Reorganize the tree next year and last year's order still explains itself.
 
@@ -182,7 +293,38 @@ curl 'https://api.mystore.com/api/v3/store/companies/comp_xxx/orders' \
 
 </CodeGroup>
 
-That subtree rollup is the feature a finance team actually asks for: one place showing what the whole organization spent, without chasing individual accounts.
+That subtree rollup is the feature a finance team actually asks for: one place showing what the whole organization spent, without chasing individual accounts. It needs `read_company_orders`; without it, the same call lists only the buyer's own orders, so one orders page serves every role.
+
+Each order names who placed it in `buyer`, with their `id` and `full_name`. Compare the id with the signed-in customer's to mark their own orders; an email can change.
+
+Open one of them through the company, with its paperwork:
+
+<CodeGroup>
+
+```typescript Store SDK
+const order = await client.companies.orders.get('comp_xxx', 'or_xxx')
+
+const { data: invoices } = await client.companies.orders.invoices.list('comp_xxx', 'or_xxx')
+const { data: documents } = await client.companies.orders.documents.list('comp_xxx', 'or_xxx')
+```
+
+```bash cURL
+curl 'https://api.mystore.com/api/v3/store/companies/comp_xxx/orders/or_xxx' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'Authorization: Bearer $CUSTOMER_JWT'
+
+curl 'https://api.mystore.com/api/v3/store/companies/comp_xxx/orders/or_xxx/invoices' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'Authorization: Bearer $CUSTOMER_JWT'
+```
+
+</CodeGroup>
+
+The same rule applies: a colleague's order is found only with `read_company_orders`. What a colleague sees stops short of what the buyer sees:
+
+- Gift card codes are masked and download links are left out.
+- Documents your staff share are listed. Files the buyer uploaded themselves are not, because they may be private.
+- Nothing can be changed. Returns, claims, uploads and invoice requests stay with the customer who placed the order.
 
 ## The shared address book
 
@@ -291,34 +433,23 @@ See [Taxes](/developer/core-concepts/taxes) for how these reach the tax calculat
 
 ## Company governance
 
-Open source deliberately trusts every member equally. That's the right default for a company of five people, and the wrong one for a company of five hundred — where a junior buyer should not be able to place a £40,000 order, remove their manager, or see what another division spent.
+Admin and Buyer are the right default for a company of five people. A company of five hundred wants more — a junior buyer who can't place a £40,000 order without sign-off, an approver who sees colleagues' baskets, a budget per division.
 
-Company governance adds that control. It works through the same endpoints and the same data, so nothing about your storefront integration changes when it's switched on — the calls you already make simply start enforcing.
+Company governance adds that control. It works through the same endpoints, the same roles and the same permission keys, so nothing about your storefront integration changes when it's switched on.
 
 <Card title="Requires a Spree Enterprise licence" icon="lock" href="https://spreecommerce.org/enterprise/">
-  Company roles, order approvals, spending limits and governance audit history are part of Spree Enterprise. See what's included, or talk to the team about your use case.
+  Custom company roles, order approvals, spending limits and governance audit history are part of Spree Enterprise. See what's included, or talk to the team about your use case.
 </Card>
 
-### Company roles
+### Custom company roles
 
-Where open source has a cosmetic label, Enterprise has real roles built from a fixed set of capabilities:
+Beyond Admin and Buyer, **a company's own Admins create and edit roles** from the same permission keys — an approver, a member manager, a read-only finance role. The buying organization manages its own structure, which is the point of self-service, and the rules above still stop anyone handing out more than they hold.
 
-| Capability | Allows |
-|---|---|
-| `place_orders` | Completing a purchase |
-| `approve_orders` | Approving what others submit |
-| `view_node_purchases` | Seeing this node's orders |
-| `view_company_purchases` | Seeing the whole subtree's orders |
-| `manage_company_members` | Adding and removing people |
-| `manage_company_addresses` | Editing the address book |
-
-Roles are **data, edited by the company's own administrator** rather than by your staff — the buying organization manages its own structure, which is the point of self-service. Guards prevent someone granting themselves more than they hold.
-
-These are entirely separate from [staff roles](/developer/core-concepts/staff-roles). A company role never reaches anything belonging to the store.
+Company roles are entirely separate from [staff roles](/developer/core-concepts/staff-roles). A company role never reaches anything belonging to the store.
 
 ### Order approvals
 
-A member without `place_orders` submits their basket instead of completing it. Someone with `approve_orders` reviews and releases it.
+A member whose role needs approval submits their basket instead of completing it. Someone allowed to approve reviews and releases it.
 
 ```mermaid
 flowchart LR
@@ -333,15 +464,199 @@ Checkout returns a well-known `approval_required` response rather than a generic
 
 Limits are set per member or per node, with a reset period — £5,000 a month for a buyer, £50,000 for a division. They're enforced at completion, alongside approvals, so an over-limit basket is caught before payment rather than after.
 
-### Restricted self-service
-
-The same storefront endpoints — the company directory, address book, member management, order history — become capability-gated. A member without `view_company_purchases` sees their own node's orders and not the group's; a member without `manage_company_members` can read the team but not change it.
-
 <Info>
-**Nothing about the data model changes.** Governance enforces through a policy layer and the checkout validation hooks, over the same companies, memberships and endpoints described on this page. You can build a B2B storefront against open source today and have it work unchanged when governance is enabled.
+**Nothing about the data model changes.** Governance adds roles and checkout rules over the same companies, memberships and endpoints described on this page. A storefront that gates on `permissions` works unchanged when it's enabled.
 </Info>
 
 Payment terms and net invoicing, quotes, and a packaged buyer portal are on the Enterprise roadmap — [talk to the team](https://spreecommerce.org/enterprise/) if those matter to your timeline.
+
+## Registering a company
+
+Staff don't have to create every company. Customers can register one from the storefront too, once you allow it. Registration is off by default, because most stores sell to consumers. Turn on `company_registration` on the store, or **Settings → Storefront & checkout → Company registration** in the dashboard:
+
+<CodeGroup>
+
+```typescript Admin SDK
+await adminClient.store.update({ company_registration: true })
+```
+
+```bash cURL
+curl -X PATCH 'https://api.mystore.com/api/v3/admin/store' \
+  -H 'X-Spree-API-Key: sk_xxx' \
+  -H 'Content-Type: application/json' \
+  -d '{"company_registration": true}'
+```
+
+</CodeGroup>
+
+The Store API returns the setting, so a storefront offers registration only in stores that take it:
+
+<CodeGroup>
+
+```typescript Store SDK
+const store = await client.store.get()
+
+if (store.company_registration) {
+  // Show "Register your company"
+}
+```
+
+```bash cURL
+curl 'https://api.mystore.com/api/v3/store/store' \
+  -H 'X-Spree-API-Key: pk_xxx'
+```
+
+</CodeGroup>
+
+While it is off, registering is refused with `403` and the code `company_registration_disabled`. Companies your team creates and [invitations](#adding-people) to an existing company work either way.
+
+A signed-in customer who registers a company becomes its first member with the Admin role. The company waits for [your team's approval](#company-status-and-approval), unless you let companies in automatically:
+
+<CodeGroup>
+
+```typescript Store SDK
+const company = await client.companies.create({
+  name: 'Nowak Tools sp. z o.o.',
+  registration: { vat_number: 'PL1234567890', employees: '50' },
+})
+```
+
+```bash cURL
+curl -X POST 'https://api.mystore.com/api/v3/store/companies' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'Authorization: Bearer <customer-jwt>' \
+  -H 'Content-Type: application/json' \
+  -d '{"name": "Nowak Tools sp. z o.o.", "registration": {"vat_number": "PL1234567890", "employees": "50"}}'
+```
+
+</CodeGroup>
+
+A business that is new to your store needs a customer account first. You can still show one form: create the account with [`client.customers.create`](/developer/core-concepts/customers#registration), then register the company with the `token` it returns. If the company is refused, the customer is already signed in, so keep the form open and send only the company again. If your store [requires customers to confirm their email](/developer/core-concepts/customers#confirming-the-email-address), `token` is `null`: the customer has to confirm their address and sign in before they can register the company, so ask for the company then.
+
+`registration` holds the answers from your own registration form. They are stored in the company's metadata for staff to review. You can send up to 50 answers with names of up to 100 characters. Each value is text of up to 1,000 characters, a number, `true`, `false` or `null`.
+
+For answers your team should see as labelled fields, define [custom fields](/developer/core-concepts/custom-fields#fields-shoppers-fill-in) on companies that customers fill in, and send their values in `custom_fields`:
+
+```typescript Store SDK
+const company = await client.companies.create({
+  name: 'Nowak Tools sp. z o.o.',
+  custom_fields: [{ key: 'profile.industry', value: 'Construction' }],
+})
+```
+
+Each value is checked against its field's rules, and leaving out a required field refuses the registration. Members whose role has `write_company_profile`, such as Admins, can change the values later with `client.companies.update`, but can't blank a required one.
+
+A customer can register one company per store, and only if they aren't already a member of one. Being a member of a division alone doesn't stop them. Staff can create more.
+
+Registering publishes a `company.registered` event, with the customer's ID (`customer_id`) and the answers (`registration`) in its metadata. The event's `data` carries the company's storefront-visible custom fields. While the company waits for approval, Spree also emails the store's new order notifications address, with who registered it, their answers and a link to review it. The company also records who registered it: the Admin API returns their ID as `registered_by_id`, which is `null` for a company staff created.
+
+To refuse some registrations, such as those from a blocked email domain, use the `companies.register.validate` [workflow](/developer/customization/workflows) hook. It doesn't run when someone joins a company through an invitation.
+
+## Confirming the email address
+
+Anyone can sign up with an address they don't own. So a company can't see prices or order until the customer who registered it has confirmed their address, even when its status is `active`. This applies to every store that lets customers register companies, and can't be turned off:
+
+1. When a customer who hasn't confirmed registers a company, Spree emails them [the link](/developer/core-concepts/customers#confirming-the-email-address).
+2. If your team has to approve the company, the email about it goes to your team once the address is confirmed, not before.
+
+A customer who has already confirmed skips this. That is every new customer of a store that also [requires it to sign in](/developer/core-concepts/customers#confirming-the-email-address).
+
+<Warning>
+  Before you turn `company_registration` on, make sure your storefront has the [confirmation page](/developer/core-concepts/customers#confirming-the-email-address) and the email is sent. If you turned off `send_consumer_transactional_emails`, or send customer emails [from your storefront](/developer/deployment/emails), handle the `customer.email_confirmation_requested` webhook event and send the link yourself. Otherwise registered companies can never order.
+</Warning>
+
+While they wait, the customer sees `pricing_access: 'email_confirmation_required'`, and checkout names the same code. It comes before `approval_pending`, because it is the step they can take themselves. Their colleagues see `approval_pending`.
+
+`pricing_access` and checkout only name this code on [`company_required`](/developer/core-concepts/channels#storefront-access-gating) channels. On every channel, the company itself carries `awaiting_email_confirmation`: true for the customer who has to confirm, and false for their colleagues. The divisions below it carry the same value. It is false for a company that was denied, suspended or closed, because confirming wouldn't bring it back. Use it on the company page, because an `active` company can still be waiting.
+
+Until they confirm, they also can't invite members: that request fails with `email_confirmation_required`.
+
+Changing the email clears the confirmation, so the company stops trading until the new address is confirmed. Spree doesn't email a new address by itself, so offer to send the link after a change.
+
+Your team can approve a company before the address is confirmed. In the Admin API `awaiting_email_confirmation` is about the registered company itself, not its divisions, and is true whoever asks; the dashboard says so on its page. Only the customer who registered the company has to confirm, and only while they are a member of it. Companies staff created never wait.
+
+## Company status and approval
+
+Every company has a `status`. Only an `active` company, with every company above it active too and no [email confirmation](#confirming-the-email-address) outstanding, can see its catalogs and prices, be named on a cart and use its tax exemptions.
+
+| Status | Meaning | Change it with |
+|---|---|---|
+| `pending` | Registered on the storefront and waiting for your team | `approve`, `deny` |
+| `active` | Can see prices and order. Companies staff create start here | `suspend`, `close` |
+| `suspended` | Stopped for now | `approve`, `close` |
+| `denied` | Turned down before it ever traded | `approve` |
+| `closed` | You no longer do business with it | `approve` |
+
+By default a registered company starts as `pending`, and your team approves or denies it:
+
+<CodeGroup>
+
+```typescript Admin SDK
+const { data: waiting } = await adminClient.companies.list({ status_eq: 'pending' })
+
+await adminClient.companies.approve('comp_xxx')
+```
+
+```bash cURL
+curl -X PATCH 'https://api.mystore.com/api/v3/admin/companies/comp_xxx/approve' \
+  -H 'X-Spree-API-Key: sk_xxx'
+```
+
+</CodeGroup>
+
+To make registered companies `active` right away instead, turn on `auto_approve_companies` on the store, or **Settings → Storefront & checkout → Approve new companies automatically** in the dashboard. Turning it on doesn't approve companies that are already waiting:
+
+<CodeGroup>
+
+```typescript Admin SDK
+await adminClient.store.update({ auto_approve_companies: true })
+```
+
+```bash cURL
+curl -X PATCH 'https://api.mystore.com/api/v3/admin/store' \
+  -H 'X-Spree-API-Key: sk_xxx' \
+  -H 'Content-Type: application/json' \
+  -d '{"auto_approve_companies": true}'
+```
+
+</CodeGroup>
+
+`status` can't be set through an update. Each change is its own request and publishes an event: `company.approved`, `company.denied`, `company.suspended` or `company.closed`.
+
+Approving a company emails the customer who registered it, also when it was denied, suspended or closed before. Nobody is emailed about a company staff created, when that customer is no longer a member of it, or while a company above it isn't active. If that customer still has to confirm their email address, the email waits until they have. Spree sends no email when a company is denied, suspended or closed, so subscribe to those events to tell the customer. To change the approval email or send your own, see [Emails](/developer/customization/emails).
+
+A status never affects two things:
+
+- **Company pages.** Members of a company that isn't active keep its pages, address book, members and invitations, so they can finish setting it up while they wait.
+- **Placed orders.** Their company, tax registration and exemptions stay as they were.
+
+### Showing the right message
+
+Pair approval with the [`company_required` storefront access](/developer/core-concepts/channels#storefront-access-gating) for a trade store: anyone browses the range, and only buyers for an active company see prices and check out. Hidden prices come with a `pricing_access` code. It is `email_confirmation_required` when the customer registered the company and still has to confirm their email address, `approval_pending` while a company they buy for is waiting for someone else, and `company_required` when they have no company, or theirs was denied, suspended or closed. Offer to register one only when the store's `company_registration` is on. Read the company's `status` to tell those apart.
+
+<Warning>
+  If you turn on both `company_registration` and `auto_approve_companies`, any customer with a confirmed email address can [register a company](#registering-a-company) and then see prices on a `company_required` channel. Leave automatic approval off to show prices only to businesses you have approved.
+</Warning>
+
+### Using your own rules
+
+One class decides whether a company may act. Replace it to add rules of your own, such as a credit check:
+
+```ruby server/config/initializers/spree.rb
+Spree::Dependencies.company_activation_policy_class = 'CreditCheckedActivationPolicy'
+```
+
+```ruby server/app/models/credit_checked_activation_policy.rb
+class CreditCheckedActivationPolicy < Spree::Companies::ActivationPolicy
+  def active?(company)
+    super && company.root.metadata['credit_hold'].blank?
+  end
+end
+```
+
+<Card title="Business verification requires a Spree Enterprise licence" icon="lock" href="https://spreecommerce.org/enterprise/">
+  Verification requirements per country or region, a review queue and requests for more information are part of Spree Enterprise.
+</Card>
 
 ## Managing companies as staff
 

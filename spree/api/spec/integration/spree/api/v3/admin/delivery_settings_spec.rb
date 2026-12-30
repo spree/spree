@@ -10,7 +10,7 @@ RSpec.describe 'Admin Delivery Settings API', type: :request, swagger_doc: 'api-
 
   path '/api/v3/admin/delivery_methods' do
     get 'List delivery methods' do
-      tags 'Delivery'
+      tags 'Delivery Settings'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
       description 'Returns all delivery methods with calculator and zone configuration.'
@@ -23,7 +23,7 @@ RSpec.describe 'Admin Delivery Settings API', type: :request, swagger_doc: 'api-
       filter_parameters_for
 
       response '200', 'delivery methods found' do
-        before { create(:delivery_method, name: 'UPS Ground') }
+        before { create_delivery_method(name: 'UPS Ground') }
 
         run_test! do |response|
           data = JSON.parse(response.body)
@@ -33,7 +33,7 @@ RSpec.describe 'Admin Delivery Settings API', type: :request, swagger_doc: 'api-
     end
 
     post 'Create delivery method' do
-      tags 'Delivery'
+      tags 'Delivery Settings'
       consumes 'application/json'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
@@ -65,11 +65,11 @@ RSpec.describe 'Admin Delivery Settings API', type: :request, swagger_doc: 'api-
   end
 
   path '/api/v3/admin/delivery_methods/{id}' do
-    let(:delivery_method) { create(:delivery_method, name: 'UPS Ground') }
+    let(:delivery_method) { create_delivery_method(name: 'UPS Ground') }
     let(:id) { delivery_method.prefixed_id }
 
     patch 'Update delivery method' do
-      tags 'Delivery'
+      tags 'Delivery Settings'
       consumes 'application/json'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
@@ -95,7 +95,7 @@ RSpec.describe 'Admin Delivery Settings API', type: :request, swagger_doc: 'api-
 
   path '/api/v3/admin/delivery_methods/calculators' do
     get 'List delivery calculators' do
-      tags 'Delivery'
+      tags 'Delivery Settings'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
       description 'Registered delivery calculator classes with preference schemas for building configuration forms.'
@@ -107,6 +107,8 @@ RSpec.describe 'Admin Delivery Settings API', type: :request, swagger_doc: 'api-
       parameter name: :Authorization, in: :header, type: :string, required: true
 
       response '200', 'calculators found' do
+        schema SwaggerSchemaHelpers.list(SwaggerSchemaHelpers.ref('CalculatorType'))
+
         run_test! do |response|
           data = JSON.parse(response.body)
           expect(data['data'].map { |row| row['type'] }).to include('flat_rate')
@@ -117,7 +119,7 @@ RSpec.describe 'Admin Delivery Settings API', type: :request, swagger_doc: 'api-
 
   path '/api/v3/admin/delivery_zones' do
     get 'List delivery zones' do
-      tags 'Delivery'
+      tags 'Delivery Settings'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
       description 'Returns the areas delivery methods ship to, each made of countries, states or postal code ranges.'
@@ -130,7 +132,7 @@ RSpec.describe 'Admin Delivery Settings API', type: :request, swagger_doc: 'api-
       filter_parameters_for
 
       response '200', 'delivery zones found' do
-        let!(:delivery_zone) { create(:delivery_zone, store: store, name: 'US North-East') }
+        let!(:delivery_zone) { Spree::DeliveryZone.create!(store: store, name: 'US North-East') }
 
         schema SwaggerSchemaHelpers.paginated('DeliveryZone')
 
@@ -142,7 +144,7 @@ RSpec.describe 'Admin Delivery Settings API', type: :request, swagger_doc: 'api-
     end
 
     post 'Create delivery zone' do
-      tags 'Delivery'
+      tags 'Delivery Settings'
       consumes 'application/json'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
@@ -180,11 +182,11 @@ RSpec.describe 'Admin Delivery Settings API', type: :request, swagger_doc: 'api-
   end
 
   path '/api/v3/admin/delivery_zones/{id}' do
-    let(:delivery_zone) { create(:delivery_zone, store: store, name: 'US North-East') }
+    let(:delivery_zone) { Spree::DeliveryZone.create!(store: store, name: 'US North-East') }
     let(:id) { delivery_zone.prefixed_id }
 
     patch 'Update delivery zone' do
-      tags 'Delivery'
+      tags 'Delivery Settings'
       consumes 'application/json'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
@@ -221,11 +223,11 @@ RSpec.describe 'Admin Delivery Settings API', type: :request, swagger_doc: 'api-
   end
 
   path '/api/v3/admin/delivery_methods/{delivery_method_id}/rules' do
-    let(:delivery_method) { create(:delivery_method) }
+    let(:delivery_method) { create_delivery_method(name: "UPS Ground #{SecureRandom.hex(3)}") }
     let(:delivery_method_id) { delivery_method.prefixed_id }
 
     get 'List delivery method rules' do
-      tags 'Delivery'
+      tags 'Delivery Settings'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
       description 'Returns the conditions a delivery method must meet to be offered at checkout, such as an order total or weight range.'
@@ -253,7 +255,7 @@ RSpec.describe 'Admin Delivery Settings API', type: :request, swagger_doc: 'api-
     end
 
     post 'Create a delivery method rule' do
-      tags 'Delivery'
+      tags 'Delivery Settings'
       consumes 'application/json'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
@@ -294,7 +296,7 @@ RSpec.describe 'Admin Delivery Settings API', type: :request, swagger_doc: 'api-
   end
 
   path '/api/v3/admin/delivery_methods/{delivery_method_id}/rules/{id}' do
-    let(:delivery_method) { create(:delivery_method) }
+    let(:delivery_method) { create_delivery_method(name: "UPS Ground #{SecureRandom.hex(3)}") }
     let(:delivery_method_id) { delivery_method.prefixed_id }
     let(:rule) do
       Spree::DeliveryMethodRules::ItemTotalRule.create!(delivery_method: delivery_method, preferred_minimum_amount: '25')
@@ -302,7 +304,7 @@ RSpec.describe 'Admin Delivery Settings API', type: :request, swagger_doc: 'api-
     let(:id) { rule.prefixed_id }
 
     patch 'Update a delivery method rule' do
-      tags 'Delivery'
+      tags 'Delivery Settings'
       consumes 'application/json'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]

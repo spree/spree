@@ -41,7 +41,9 @@ module Spree
           end
 
           def permitted_params
-            params.permit(*permitted_attributes)
+            params.permit(*permitted_attributes).tap do |attrs|
+              attrs[:tax_category_id] = current_store.tax_categories.find_by_param!(attrs[:tax_category_id]).id if attrs[:tax_category_id].present?
+            end
           end
         end
       end

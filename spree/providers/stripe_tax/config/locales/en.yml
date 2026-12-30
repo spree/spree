@@ -1,0 +1,24 @@
+---
+en:
+  spree:
+    integrations:
+      stripe_tax:
+        description: Quote tax with Stripe Tax. Registrations are set in the Stripe Dashboard. Sales are not recorded, so you file and pay the tax yourself. Use a restricted key with Tax Calculations and Transactions and read access to Tax Registrations — that key could record a sale, and this integration never does.
+        errors:
+          address_refused: Check the %{address}. %{message}
+          addresses:
+            billing_address: billing address
+            shipping_address: shipping address
+          shipping_unpriced: Tax could not be calculated for the shipping on this order.
+          tax_code_refused: Tax could not be calculated for this item.
+          too_many_items: Tax could not be calculated for more than %{count} products shipped from one location. Split the order and try again.
+          units_mismatch: Tax could not be calculated because this order's shipments do not match its items.
+        setup_issues:
+          origin_address_incomplete:
+            description: Add the street, city, postal code, country and state or region in Settings → Stock locations. Stripe Tax needs an origin to quote from.
+            label:
+              one: "%{locations} has no full address, so Stripe Tax cannot quote orders shipped from it"
+              other: "%{locations} have no full address, so Stripe Tax cannot quote orders shipped from them"
+          origin_missing:
+            description: Add a stock location with its street, city, postal code, country and state or region in Settings → Stock locations.
+            label: The store has no stock location of its own, so Stripe Tax has no origin to quote from

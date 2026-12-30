@@ -5,11 +5,11 @@ require 'swagger_helper'
 RSpec.describe 'Seller Delivery Zones API', type: :request, swagger_doc: 'api-reference/seller.yaml' do
   include_context 'API v3 Seller'
 
-  let(:seller_role) { create(:role, name: 'Seller', resource: seller, permissions: %w[read_delivery_methods]) }
+  let(:seller_role) { Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[read_delivery_methods]) }
 
-  let!(:delivery_profile) { create(:delivery_profile, store: store, name: 'Parcel') }
+  let!(:delivery_profile) { Spree::DeliveryProfiles::Shipping.create!(store: store, name: 'Parcel') }
   let!(:delivery_zone) do
-    create(:delivery_zone, store: store, delivery_profile: delivery_profile, name: 'Domestic')
+    Spree::DeliveryZone.create!(store: store, delivery_profile: delivery_profile, name: 'Domestic')
   end
 
   path '/api/v3/seller/delivery_zones' do

@@ -1,12 +1,32 @@
 require 'spec_helper'
 
 RSpec.describe Spree::OrderGroups::AllocatePayments do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:seller) { create(:seller, :approved, store: store) }
-  let(:group) { create(:order_group, store: store) }
+  let(:seller) { spree_sellers(:northwind) }
+  let(:group) do
+    Spree::OrderGroup.create!(
+      customer: spree_customers(:jane),
+      currency: 'USD',
+      email: 'buyer@example.com',
+      store: store
+    )
+  end
+
+  def child_order(total, **attributes)
+    Spree::Order.create!(store: store, order_group: group, customer: group.customer, total: total, **attributes)
+  end
 
   def payment_for(amount, status: 'completed')
-    create(:payment, order: nil, cart: nil, order_group: group, amount: amount, status: status)
+    create_payment(
+      response_code: "BGS-#{SecureRandom.hex(3)}",
+      order: nil,
+      cart: nil,
+      order_group: group,
+      amount: amount,
+      status: status
+    )
   end
 
   def shares_by_order
@@ -20,7 +40,7 @@ RSpec.describe Spree::OrderGroups::AllocatePayments do
   describe 'several payments against totals that do not divide evenly' do
     let!(:orders) do
       [BigDecimal('33.33'), BigDecimal('33.33'), BigDecimal('33.34')].map do |total|
-        create(:order, store: store, order_group: group, seller: seller, total: total)
+        child_order(total, seller: seller)
       end
     end
 
@@ -39,10 +59,31 @@ RSpec.describe Spree::OrderGroups::AllocatePayments do
     end
   end
 
+  # A card declined before the retry that paid is kept as a failed payment.
+  # It took nothing, so it must not use up the children's balances.
+  describe 'a declined attempt before the payment that went through' do
+    let!(:orders) do
+      [BigDecimal('90'), BigDecimal('10')].map do |total|
+        child_order(total, seller: seller)
+      end
+    end
+
+    before do
+      payment_for(100, status: 'failed')
+      payment_for(100)
+      described_class.call(group: group)
+    end
+
+    it 'shares out only the payment that took the money' do
+      expect(shares_by_order).to eq([BigDecimal('90'), BigDecimal('10')])
+      expect(Spree::PaymentSplit.joins(:payment).where(Spree::Payment.table_name => { status: 'failed' })).to be_empty
+    end
+  end
+
   describe 'a yen checkout' do
     let!(:orders) do
       [BigDecimal('333'), BigDecimal('333'), BigDecimal('334')].map do |total|
-        create(:order, store: store, order_group: group, seller: seller, total: total).tap do |order|
+        child_order(total, seller: seller).tap do |order|
           order.update_columns(currency: 'JPY')
         end
       end
@@ -64,7 +105,7 @@ RSpec.describe Spree::OrderGroups::AllocatePayments do
   describe 'one payment' do
     let!(:orders) do
       [BigDecimal('40'), BigDecimal('60')].map do |total|
-        create(:order, store: store, order_group: group, total: total)
+        child_order(total)
       end
     end
 
@@ -82,8 +123,43 @@ RSpec.describe Spree::OrderGroups::AllocatePayments do
     end
   end
 
+  # A child that is owed nothing must not weigh its sibling's share up past
+  # what the payment holds.
+  describe 'a child whose total is below zero' do
+    let!(:orders) { [child_order(BigDecimal('-98')), child_order(BigDecimal('100'))] }
+
+    before do
+      payment_for(2)
+      described_class.call(group: group)
+    end
+
+    it 'shares out no more than was paid' do
+      expect(shares_by_order).to eq([BigDecimal('0'), BigDecimal('2')])
+    end
+  end
+
+  # A second charge for the same basket, recorded to be returned.
+  describe 'a payment Spree is returning' do
+    let!(:orders) do
+      [BigDecimal('40'), BigDecimal('60')].map do |total|
+        child_order(total)
+      end
+    end
+    let!(:returned) { payment_for(100).tap(&:mark_unapplied!) }
+
+    before do
+      payment_for(100)
+      described_class.call(group: group)
+    end
+
+    it 'gives it no share, so the payment kept covers each child' do
+      expect(returned.payment_splits).to be_empty
+      expect(shares_by_order).to eq([BigDecimal('40'), BigDecimal('60')])
+    end
+  end
+
   describe 'a pending payment' do
-    let!(:order) { create(:order, store: store, order_group: group, total: 25) }
+    let!(:order) { child_order(25) }
 
     before do
       payment_for(25, status: 'pending')
@@ -99,7 +175,7 @@ RSpec.describe Spree::OrderGroups::AllocatePayments do
   end
 
   describe 'replaying' do
-    let!(:order) { create(:order, store: store, order_group: group, total: 25) }
+    let!(:order) { child_order(25) }
 
     it 'writes each share once' do
       payment_for(25)

@@ -5,7 +5,14 @@ RSpec.describe Spree::Api::V3::Admin::PasswordResetsController, type: :controlle
 
   include_context 'API v3 Admin'
 
-  let!(:admin_user) { create(:admin_user, email: 'admin@example.com') }
+  let!(:admin_user) do
+    Spree.admin_user_class.create!(
+      password: 'secret123',
+      first_name: 'Ada',
+      last_name: 'Admin',
+      email: 'admin@example.com'
+    ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
+  end
 
   describe 'POST #create' do
     before do
@@ -60,7 +67,7 @@ RSpec.describe Spree::Api::V3::Admin::PasswordResetsController, type: :controlle
       end
 
       it 'ignores a redirect_url on an allowed storefront origin' do
-        create(:allowed_origin, store: store, origin: 'https://attacker.example.com')
+        Spree::AllowedOrigin.create!(store: store, origin: 'https://attacker.example.com')
 
         post :create, params: { email: 'admin@example.com', redirect_url: 'https://attacker.example.com/reset' }
 
@@ -70,7 +77,7 @@ RSpec.describe Spree::Api::V3::Admin::PasswordResetsController, type: :controlle
       end
 
       it 'ignores a redirect_url for an account that is not staff of the store' do
-        create(:admin_user, :without_admin_role, email: 'outsider@example.com')
+        Spree.admin_user_class.create!(email: 'outsider@example.com', password: 'secret123')
 
         post :create, params: { email: 'outsider@example.com', redirect_url: 'https://admin.example.com/reset-password' }
 
@@ -91,6 +98,27 @@ RSpec.describe Spree::Api::V3::Admin::PasswordResetsController, type: :controlle
       expect(json_response['token']).to be_present
       expect(json_response['user']['id']).to eq(admin_user.prefixed_id)
       expect(admin_user.reload.valid_password?('new-secret-123')).to be(true)
+    end
+
+    it 'refuses a page on an origin the store does not allow' do
+      request.headers['Origin'] = 'https://attacker.example'
+      request.headers['Sec-Fetch-Site'] = 'cross-site'
+      token = admin_user.generate_token_for(:password_reset)
+
+      patch :update, params: { id: token, password: 'new-secret-123', password_confirmation: 'new-secret-123' }
+
+      expect(response).to have_http_status(:forbidden)
+      expect(admin_user.reload.valid_password?('new-secret-123')).to be(false)
+    end
+
+    it 'accepts a browser without Fetch Metadata on an allowed origin' do
+      Spree::AllowedOrigin.create!(store: store, origin: 'https://admin.example.com')
+      request.headers['Origin'] = 'https://admin.example.com'
+      token = admin_user.generate_token_for(:password_reset)
+
+      patch :update, params: { id: token, password: 'new-secret-123', password_confirmation: 'new-secret-123' }
+
+      expect(response).to have_http_status(:ok)
     end
 
     it 'revokes every pre-existing session, keeping only the fresh one' do
@@ -121,6 +149,40 @@ RSpec.describe Spree::Api::V3::Admin::PasswordResetsController, type: :controlle
       patch :update, params: { id: 'bogus', password: 'new-secret-123', password_confirmation: 'new-secret-123' }
 
       expect(response).to have_http_status(:unprocessable_content)
+    end
+
+    it 'rejects a reset without a password, leaving the old one in place' do
+      token = admin_user.generate_token_for(:password_reset)
+
+      expect {
+        patch :update, params: { id: token }
+      }.not_to change { admin_user.reload.password_digest }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['code']).to eq('validation_error')
+    end
+
+    it 'rejects a confirmation sent as an array, leaving the old password in place' do
+      token = admin_user.generate_token_for(:password_reset)
+
+      expect {
+        patch :update, params: { id: token, password: 'new-secret-123', password_confirmation: ['different'] }
+      }.not_to change { admin_user.reload.password_digest }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['code']).to eq('validation_error')
+    end
+
+    # `password[k]=x` arrives as a Hash, not a password.
+    it 'rejects a password sent as a hash' do
+      token = admin_user.generate_token_for(:password_reset)
+
+      expect {
+        patch :update, params: { id: token, password: { a: 'x' }, password_confirmation: { a: 'x' } }
+      }.not_to change { admin_user.reload.password_digest }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['code']).to eq('validation_error')
     end
   end
 end

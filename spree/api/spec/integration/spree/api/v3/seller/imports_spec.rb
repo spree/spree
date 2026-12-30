@@ -5,7 +5,21 @@ require 'swagger_helper'
 RSpec.describe 'Seller Imports API', type: :request, swagger_doc: 'api-reference/seller.yaml' do
   include_context 'API v3 Seller'
 
-  let!(:product_import) { create(:product_import, store: store, seller: seller, user: seller_user) }
+  let(:other_seller) { Spree::Seller.create!(store: store, name: 'Northwind Traders', status: 'approved', terms_accepted_at: Time.current) }
+  let!(:product_import) { create_product_import(seller: seller) }
+
+  def create_product_import(**attributes)
+    Spree::Imports::Products.create!(
+      store: store,
+      user: seller_user,
+      attachment: {
+        io: Spree::Core::Engine.root.join('spec', 'fixtures', 'files', 'products_import.csv').open,
+        filename: 'products_import.csv',
+        content_type: 'text/csv'
+      },
+      **attributes
+    )
+  end
 
   def csv_blob(content)
     ActiveStorage::Blob.create_and_upload!(
@@ -33,7 +47,7 @@ RSpec.describe 'Seller Imports API', type: :request, swagger_doc: 'api-reference
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
 
-        before { create(:product_import, :for_seller, store: store) }
+        before { create_product_import(seller: other_seller) }
 
         schema SwaggerSchemaHelpers.paginated('Import')
 
@@ -115,7 +129,7 @@ RSpec.describe 'Seller Imports API', type: :request, swagger_doc: 'api-reference
       response '404', "another seller's import" do
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
-        let(:id) { create(:product_import, :for_seller, store: store).prefixed_id }
+        let(:id) { create_product_import(seller: other_seller).prefixed_id }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
 
@@ -163,7 +177,9 @@ RSpec.describe 'Seller Imports API', type: :request, swagger_doc: 'api-reference
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
         let(:import_id) { product_import.prefixed_id }
-        let!(:import_row) { create(:import_row, import: product_import) }
+        let!(:import_row) do
+          product_import.rows.create!(row_number: 1, data: { 'slug' => 'denim-shirt', 'name' => 'Denim Shirt', 'price' => '10.00' }.to_json)
+        end
 
         schema SwaggerSchemaHelpers.paginated('ImportRow')
 
@@ -235,7 +251,8 @@ RSpec.describe 'Seller Imports API', type: :request, swagger_doc: 'api-reference
         let(:id) do
           product_import.tap do |import|
             import.update_columns(status: 'completed')
-            create(:import_row, import: import, row_number: 1, status: 'failed', validation_errors: 'Price is missing')
+            import.rows.create!(row_number: 1, status: 'failed', validation_errors: 'Price is missing',
+                                data: { 'slug' => 'denim-shirt', 'name' => 'Denim Shirt', 'price' => '' }.to_json)
           end.prefixed_id
         end
 

@@ -16,7 +16,7 @@ const PAGE_SIZE = 100
  * Fetches every page of a list and joins them, so a store with more records
  * than one page holds still gets all of them.
  */
-async function listEveryPage<T>(
+export async function listEveryPage<T extends { id: string }>(
   fetchPage: (page: number) => Promise<PaginatedResponse<T>>,
 ): Promise<PaginatedResponse<T>> {
   const first = await fetchPage(1)
@@ -25,7 +25,12 @@ async function listEveryPage<T>(
   const rest = await Promise.all(
     Array.from({ length: first.meta.pages - 1 }, (_, index) => fetchPage(index + 2)),
   )
-  return { ...first, data: [first, ...rest].flatMap((response) => response.data) }
+  // A record added or moved between page reads shifts the pages, so one can
+  // come back twice; keep its first copy.
+  const byId = new Map<string, T>()
+  for (const record of [first, ...rest].flatMap((response) => response.data))
+    if (!byId.has(record.id)) byId.set(record.id, record)
+  return { ...first, data: [...byId.values()] }
 }
 
 /** Every market of the current store, under `['markets', storeId, 'all']`. */

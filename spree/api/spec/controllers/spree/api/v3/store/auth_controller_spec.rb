@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
@@ -10,7 +12,9 @@ RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
   end
 
   describe 'POST #create (login)' do
-    let!(:existing_user) { create(:user, password: 'password123', password_confirmation: 'password123') }
+    let!(:existing_user) do
+      create_customer(email: 'customer1@example.com', password: 'password123', password_confirmation: 'password123')
+    end
 
     it 'authenticates with email and password' do
       post :create, params: { provider: 'email', email: existing_user.email, password: 'password123' }
@@ -37,6 +41,21 @@ RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
 
       expect(json_response['user']).to be_present
       expect(json_response['user']['email']).to eq(existing_user.email)
+    end
+
+    # Customers belong to a store: another store's account with this email
+    # does not sign in here.
+    it "refuses another store's customer" do
+      other = create_customer(
+        store: spree_stores(:other),
+        email: 'ada@example.com',
+        password: 'password123',
+        password_confirmation: 'password123'
+      )
+
+      post :create, params: { provider: 'email', email: other.email, password: 'password123' }
+
+      expect(response).to have_http_status(:unauthorized)
     end
 
     context 'invalid credentials' do
@@ -70,6 +89,38 @@ RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
         expect {
           post :create, params: { provider: 'email', email: existing_user.email, password: 'wrong' }
         }.not_to change(Spree::RefreshToken, :count)
+      end
+    end
+
+    context 'when the store requires a confirmed email' do
+      before do
+        stub_store_preferences(require_customer_email_confirmation: true, customer_email_confirmation_required_since: 1.day.ago.iso8601(6))
+      end
+
+      def sign_in(password: 'secret123')
+        post :create, params: { email: user.email, password: password }
+        json_response.dig('error', 'code')
+      end
+
+      it 'refuses a new customer until they confirm it' do
+        expect(sign_in).to eq('email_confirmation_required')
+        expect(response).to have_http_status(:forbidden)
+        expect(Spree::RefreshToken.where(user: user)).to be_empty
+
+        user.update!(email_confirmed_at: Time.current)
+
+        expect(sign_in).to be_nil
+        expect(json_response['token']).to be_present
+      end
+
+      it 'does not tell someone without the password' do
+        expect(sign_in(password: 'wrong')).to eq('authentication_failed')
+      end
+
+      it 'lets in a customer from before the store required it' do
+        user.update!(created_at: 2.days.ago)
+
+        expect(sign_in).to be_nil
       end
     end
 
@@ -120,6 +171,14 @@ RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
         expect(json_response['user']['email']).to eq('sso@example.com')
       end
 
+      it 'leaves confirming the email to the provider' do
+        stub_store_preferences(require_customer_email_confirmation: true)
+        strategy_class.undef_method(:provider)
+        post :create, params: { provider: 'external_idp', token: 'valid-jwt' }
+
+        expect(json_response['token']).to be_present
+      end
+
       it 'creates a UserIdentity mapping on first login' do
         expect {
           post :create, params: { provider: 'external_idp', token: 'valid-jwt' }
@@ -163,12 +222,28 @@ RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
         expect(response).to have_http_status(:bad_request)
         expect(json_response['error']['code']).to eq('invalid_provider')
       end
+
+      # A parameter sent as `name[]=x` or `name[k]=x` arrives as an Array or a Hash, not a string.
+      it 'returns bad_request for a provider sent as an array' do
+        post :create, params: { provider: ['email'], email: existing_user.email, password: 'password123' }
+
+        expect(response).to have_http_status(:bad_request)
+        expect(json_response['error']['code']).to eq('invalid_provider')
+      end
     end
   end
 
   describe 'POST #refresh' do
-    let!(:existing_user) { create(:user, password: 'password123', password_confirmation: 'password123') }
-    let!(:refresh_token) { create(:refresh_token, user: existing_user) }
+    let!(:existing_user) do
+      create_customer(email: 'customer3@example.com', password: 'password123', password_confirmation: 'password123')
+    end
+    let!(:refresh_token) do
+      Spree::RefreshToken.create!(
+        audience: 'store_api',
+        expires_at: Spree::RefreshToken.default_expiry.from_now,
+        user: existing_user
+      )
+    end
 
     it 'returns a new access token and rotated refresh token' do
       post :refresh, params: { refresh_token: refresh_token.token }
@@ -199,9 +274,28 @@ RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
       }.not_to change(Spree::RefreshToken, :count) # one destroyed, one created
     end
 
+    it "refuses a refresh token of another store's customer" do
+      other_token = Spree::RefreshToken.create!(
+        audience: 'store_api',
+        expires_at: Spree::RefreshToken.default_expiry.from_now,
+        user: create_customer(email: 'customer4@example.com', store: spree_stores(:other))
+      )
+
+      post :refresh, params: { refresh_token: other_token.token }
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+
     context 'without refresh_token param' do
       it 'returns unauthorized' do
         post :refresh
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(json_response['error']['code']).to eq('invalid_refresh_token')
+      end
+
+      it 'returns unauthorized for a refresh token sent as a hash' do
+        post :refresh, params: { refresh_token: { a: 'x' } }
 
         expect(response).to have_http_status(:unauthorized)
         expect(json_response['error']['code']).to eq('invalid_refresh_token')
@@ -230,18 +324,18 @@ RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
   end
 
   describe 'POST #logout' do
-    let!(:existing_user) { create(:user, password: 'password123', password_confirmation: 'password123') }
-    let!(:refresh_token) { create(:refresh_token, user: existing_user) }
-
-    it 'revokes the refresh token' do
-      expect {
-        post :logout, params: { refresh_token: refresh_token.token }
-      }.to change(Spree::RefreshToken, :count).by(-1)
-
-      expect(response).to have_http_status(:no_content)
+    let!(:existing_user) do
+      create_customer(email: 'customer5@example.com', password: 'password123', password_confirmation: 'password123')
+    end
+    let!(:refresh_token) do
+      Spree::RefreshToken.create!(
+        audience: 'store_api',
+        expires_at: Spree::RefreshToken.default_expiry.from_now,
+        user: existing_user
+      )
     end
 
-    it 'works without an access token (the refresh token is the credential)' do
+    it 'revokes the refresh token, which is the only credential it needs' do
       expect {
         post :logout, params: { refresh_token: refresh_token.token }
       }.to change(Spree::RefreshToken, :count).by(-1)
@@ -256,7 +350,9 @@ RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
     end
 
     it 'leaves a token minted for another surface alone' do
-      admin_token = create(:refresh_token, :for_admin)
+      admin_token = Spree::RefreshToken.create!(
+        user: spree_admin_users(:admin), audience: 'admin_api', expires_at: Spree::RefreshToken.default_expiry.from_now
+      )
 
       expect {
         post :logout, params: { refresh_token: admin_token.token }
@@ -268,6 +364,14 @@ RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
 
     it 'succeeds without refresh token param' do
       post :logout
+
+      expect(response).to have_http_status(:no_content)
+    end
+
+    it 'succeeds with a refresh token sent as a hash, revoking nothing' do
+      expect {
+        post :logout, params: { refresh_token: { a: 'x' } }
+      }.not_to change(Spree::RefreshToken, :count)
 
       expect(response).to have_http_status(:no_content)
     end

@@ -4,7 +4,7 @@ RSpec.describe Spree::GiftCards::Redeem do
   subject { described_class.call(gift_card: gift_card) }
 
   let(:store) { Spree::Store.default }
-  let(:gift_card) { create(:gift_card, amount: 50, store: store) }
+  let(:gift_card) { Spree::GiftCard.create!(amount: 50, store: store) }
 
   context 'when the gift card has no amount remaining' do
     before { gift_card.update!(amount_used: gift_card.amount) }

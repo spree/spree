@@ -12,6 +12,8 @@ module Spree
             include Spree::Api::V3::Store::CustomerWithdrawal
             include Spree::Api::V3::StreamsShippingLabel
 
+            renders_receipts!
+
             # Re-declaring the filter replaces the inherited options, so the
             # standard actions are listed alongside the member actions.
             before_action :set_resource, only: [:show, :update, :destroy, :label, :cancel]

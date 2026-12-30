@@ -6,6 +6,9 @@ module Spree
           class OrdersController < ResourceController
             prepend_before_action :require_authentication!
 
+            # Order history is a receipt surface.
+            renders_receipts!
+
             protected
 
             def model_class
@@ -21,7 +24,7 @@ module Spree
             end
 
             def scope
-              super.for_store(current_store).complete
+              super.complete
             end
 
             # The withdrawal deadline reads both on every row, so without

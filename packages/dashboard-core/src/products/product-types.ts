@@ -1,4 +1,4 @@
-import type { CountryCode, CurrencyCode } from '@spree/core'
+import type { CountryCode, CurrencyCode, ProductMarketAvailability } from '@spree/core'
 
 /**
  * What the shared product form reads off a product, its variants and its
@@ -43,7 +43,7 @@ export interface PanelVariant {
   barcode?: string | null
   options_text?: string
   position?: number
-  price?: { amount?: string | null; currency?: string | null } | null
+  price?: { amount?: string | null; currency?: CurrencyCode | null } | null
   prices?: Array<{
     amount?: string | null
     currency?: CurrencyCode | null
@@ -94,6 +94,8 @@ export interface PanelProduct {
   meta_description?: string | null
   meta_keywords?: string | null
   product_type_id?: string | null
+  /** Operator-only; absent on a seller's serializer. */
+  gift_card?: boolean
   variant_count?: number
   /**
    * Either shape: the operator's serializer expands the records, a seller's
@@ -106,13 +108,13 @@ export interface PanelProduct {
   tags?: string[]
   metadata?: Record<string, unknown> | null
   default_variant_id?: string
-  price?: { amount?: string | null; currency?: string | null } | null
+  price?: { amount?: string | null; currency?: CurrencyCode | null } | null
   variants?: PanelVariant[]
   default_variant?: PanelVariant
   media?: PanelMedia[]
   custom_fields?: Array<{ id?: string; custom_field_definition_id: string; value?: unknown }>
   /** Operator-only surfaces; absent on a seller's serializer. */
-  product_publications?: Array<{
+  publications?: Array<{
     id?: string
     channel_id: string
     published_at?: string | null
@@ -120,6 +122,8 @@ export interface PanelProduct {
   }>
   tax_category_id?: string | null
   returnable?: boolean
+  market_availability?: ProductMarketAvailability
+  market_ids?: string[]
   /** Both panels: a seller picks a profile from the marketplace's list. */
   delivery_profile_id?: string | null
 }

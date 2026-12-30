@@ -1,7 +1,26 @@
 ---
 ja:
   spree:
+    company_mailer:
+      approved_email:
+        action: 買い物を始める
+        heading: 会社が承認されました
+        instructions: "%{company}は%{store}で注文できるようになりました。ログインすると、価格の確認と注文ができます。"
+        subject: "%{company}が%{store}で承認されました"
+      store_owner_notification_email:
+        action: 会社を確認
+        answers: 登録時の回答
+        heading: 新しい会社の確認
+        instructions: "%{company}が%{store}に登録し、承認を待っています。"
+        registered_by: 登録者
+        subject: 新しい会社の確認：%{company}
     customer_mailer:
+      email_confirmation_email:
+        action: メールアドレスを確認
+        expiry_notice: このリンクの有効期限は%{date}です。
+        ignore_notice: 登録した覚えがない場合は、このメールを無視し、ボタンを押さないでください。
+        instructions: 当店にご登録いただきありがとうございます。登録を完了するために、これがご自身のメールアドレスであることを確認してください。
+        subject: メールアドレスを確認してください
       password_reset_email:
         action: パスワードをリセット
         expiry_notice: このパスワードリセットリンクはまもなく期限切れになります。心当たりがない場合は、何もする必要はありません。
@@ -9,6 +28,22 @@ ja:
         ignore_notice: パスワードのリセットをリクエストしていない場合は、このメールを無視してかまいません。パスワードは変更されません。
         instructions: パスワードのリセットのリクエストを受け付けました。下のボタンをクリックして新しいパスワードを設定してください。
         subject: パスワード再設定の手順
+    fulfillment_mailer:
+      delivered_email:
+        dear_customer: "%{name} 様"
+        instructions: ご注文 %{number} のお荷物の配達が完了しました。
+        items_heading: 今回の配達の商品
+        let_us_know: お知らせください
+        not_received: まだ荷物が届いていませんか？
+        subject: お荷物の配達が完了しました
+        track_information: '追跡情報: %{tracking}'
+      fulfilled_email:
+        dear_customer: "%{name} 様"
+        delivery_method: '配送方法: %{delivery_method}'
+        fulfillment_summary: ご注文の発送内容
+        instructions: ご注文 %{number} を発送しました
+        subject: 発送のお知らせ
+        track_information: '追跡情報: %{tracking}'
     newsletter_mailer:
       email_confirmation:
         dear_customer: こんにちは、

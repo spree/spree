@@ -48,8 +48,11 @@ erDiagram
 | `discount_total` / `display_discount_total` | Total discount |
 | `total` / `display_total` | Cart total |
 | `amount_due` / `display_amount_due` | Still to pay after store credit and gift cards |
-| `warnings` | Items removed or changed since the customer last looked |
+| `warnings` | What changed since the customer last looked: items removed or changed, and a delivery option or price that is not the one they chose (`delivery_option_changed`) |
+| `sign_in_required` | Whether the customer must sign in before the cart can be completed. True for a guest's cart when the store does not allow guest checkout |
+| `payment_in_progress` | Whether a payment provider has accepted a payment for the cart and the order is not placed yet. The cart cannot be changed or paid again meanwhile |
 | `completed_at` | Set once checkout succeeded |
+| `agent_name` | The shopping agent that started this cart, such as `agent.example.com`. Null when no agent did |
 
 Every amount comes in two forms: `total` is the raw value (`"135.60"`) and [`display_total` is formatted for the currency](/api-reference/store-api/monetary-amounts) (`"$135.60"`). Render the `display_` one.
 
@@ -120,6 +123,93 @@ curl -X POST 'https://api.mystore.com/api/v3/store/carts/cart_xxx/associate' \
 
 </CodeGroup>
 
+Once a cart belongs to a customer, its token no longer opens it, or the order it becomes. Send the customer's JWT from then on.
+
+## Replacing the whole cart in one request
+
+A client that keeps its own copy of the cart, such as a shopping agent, can send the whole list of items and discount codes at once instead of one change per request. With `replace_items: true`, every line not listed in `items` is removed. `discount_codes` is always the full list: codes not listed are taken off, and new ones are applied.
+
+<CodeGroup>
+
+```typescript Store SDK
+await client.carts.update(cartId, {
+  replace_items: true,
+  items: [
+    { variant_id: 'var_xxx', quantity: 2 },
+    { variant_id: 'var_yyy', quantity: 1 },
+  ],
+  discount_codes: ['SAVE20'],
+}, { spreeToken: 'abc123' })
+```
+
+```bash cURL
+curl -X PATCH 'https://api.mystore.com/api/v3/store/carts/cart_xxx' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'X-Spree-Token: abc123' \
+  -H 'Content-Type: application/json' \
+  -d '{ "replace_items": true, "items": [{ "variant_id": "var_xxx", "quantity": 2 }], "discount_codes": ["SAVE20"] }'
+```
+
+</CodeGroup>
+
+A code that cannot be applied does not fail the request: the cart comes back with a warning that names the code in `discount_code`. A list of more than 10 codes is refused. Without `replace_items`, `items` adds and updates lines as before and removes none.
+
+The same request can choose deliveries. `fulfillments` lists each fulfillment of the cart with the delivery rate to select:
+
+<CodeGroup>
+
+```typescript Store SDK
+await client.carts.update(cartId, {
+  fulfillments: [
+    { id: 'ful_xxx', selected_delivery_rate_id: 'dr_xxx' },
+    { id: 'ful_yyy', selected_delivery_rate_id: 'dr_yyy' },
+  ],
+}, { spreeToken: 'abc123' })
+```
+
+```bash cURL
+curl -X PATCH 'https://api.mystore.com/api/v3/store/carts/cart_xxx' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'X-Spree-Token: abc123' \
+  -H 'Content-Type: application/json' \
+  -d '{ "fulfillments": [{ "id": "ful_xxx", "selected_delivery_rate_id": "dr_xxx" }] }'
+```
+
+</CodeGroup>
+
+A fulfillment you leave out keeps its rate. New items or a new address give the fulfillments new ids, so use the ids from the latest cart. When one request changes the items and chooses a delivery, the choice is kept; when it also ships the cart to another address, delivery starts again from the default rate. A fulfillment or rate the cart no longer has refuses the whole request.
+
+## Handing a cart to another browser
+
+A shopping agent hands a cart to the buyer with a link to the storefront that carries the cart's id and token. The store's MCP server runs inside the storefront and builds that link from the storefront's own address. The storefront's link page shows the cart and the agent's `agent_name`, and takes the cart over only when the buyer presses Continue, so a link preview does not use the link up.
+
+Taking a cart over means replacing its token. After that the old token, and every copy of the link, stops opening the cart:
+
+<CodeGroup>
+
+```typescript Store SDK
+const cart = await client.carts.rotateToken(cartId, {
+  spreeToken: 'abc123',
+  idempotencyKey: 'continue-cart_xxx-1',
+})
+// cart.token is the new token: keep it in place of the old one
+```
+
+```bash cURL
+curl -X PATCH 'https://api.mystore.com/api/v3/store/carts/cart_xxx/token' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'X-Spree-Token: abc123' \
+  -H 'Idempotency-Key: continue-cart_xxx-1'
+```
+
+</CodeGroup>
+
+Send an `Idempotency-Key` with the request so it is safe to retry. If the answer is lost, the same request with the same key, the same publishable key and the old token returns the same new token, for 24 hours. Without the key, or with a different one, the old token is refused once it has been replaced. So the agent, which holds only the old token from the checkout link, can never learn the new one.
+
+The agent behind a cart is recorded when the cart is created, from three headers on `POST /api/v3/store/carts`: `X-Spree-Agent-User-Agent`, `X-Spree-Agent-Profile-Url` and `X-Spree-Agent-Verified`. The Store API reads them only from a request made with a server-side publishable key, as it reads `X-Spree-Buyer-IP`, and ignores them from any other key and on every other route. The store's MCP server sets them itself. A server that holds a server-side key drops any `X-Spree-*` header that arrives from outside before it calls the Store API.
+
+In the admin dashboard, an order whose cart an agent started shows the agent, whether its request was verified, and whether the buyer took the cart over from its checkout link.
+
 ## Checkout requirements
 
 A cart tells you what it still needs before it can be completed:
@@ -137,22 +227,27 @@ A cart tells you what it still needs before it can be completed:
 }
 ```
 
-Every entry has the same four fields. Branch on `code` — `message` is translated prose
+Every entry has these four fields. An entry about one line item also has its `line_item_id`. Branch on `code` — `message` is translated prose
 meant for a person, and `step` is only a grouping hint.
 
 This is what lets you design your own checkout. Spree tells you what's missing; you decide how and when to ask for it — one long page, a few steps, or whatever suits your storefront.
 
-Eight checks run on every cart read:
+These checks run on every cart read:
 
 | `code` | `step` | Raised when |
 |---|---|---|
 | `line_items_required` | `cart` | The cart is empty |
 | `email_required` | `address` | No email address |
 | `ship_address_required` | `address` | Something needs shipping and there is no address |
+| `ship_address_outside_market` | `address` | The shipping address is in a country [the cart's market does not sell to](/developer/core-concepts/markets#shipping-addresses-stay-inside-the-market) |
 | `delivery_method_required` | `delivery` | A delivery method hasn't been chosen |
 | `delivery_unavailable` | `delivery` | Part of an item cannot be delivered to the shipping address |
+| `not_available_in_market` | `cart` | An item's product is [not sold in the cart's market](/developer/core-concepts/markets#product-availability-by-market), for example after the customer switched country |
 | `payment_required` | `payment` | The total isn't covered by payments |
+| `gift_card_paid_with_balance` | `payment` | The cart buys a gift card, and a gift card or store credit is applied to it |
 | `po_number_required` | `address` | A company requires a purchase-order number |
+| `company_unavailable` | `address` | The buyer can no longer purchase for the company on the cart |
+| `custom_field_required` | `payment`, or the last step before `complete` when nothing is owed. `cart` for a line item field | A [required custom field](/developer/core-concepts/custom-fields#fields-shoppers-fill-in) has no value. `field` is its full key |
 | `order_minimum_not_met` | `cart` | Below the order minimum, with the shortfall in the message |
 
 <Warning>
@@ -160,9 +255,11 @@ Eight checks run on every cart read:
   cart reports is the *advisory* set. Completing one additionally checks stock
   (`out_of_stock`, `discontinued`), negotiated quantity rules
   (`quantity_rule_violated`), whether each product is still in the buyer's
-  [catalogs](/developer/core-concepts/catalogs) (`not_orderable`) and the guest-checkout policy
-  (`guest_checkout_not_allowed`) — each of which has to load line items, so they are
-  held back to keep reading a cart cheap. Treat a failed completion as a normal path,
+  [catalogs](/developer/core-concepts/catalogs) (`not_orderable`), the guest-checkout policy
+  (`guest_checkout_not_allowed`) and, on a
+  [`company_required` channel](/developer/core-concepts/channels#storefront-access-gating),
+  the buyer's company (`company_activation_required`, `company_selection_required`).
+  They are held back to keep reading a cart cheap. Treat a failed completion as a normal path,
   not an exception.
 </Warning>
 
@@ -216,8 +313,8 @@ five steps will show two that never apply.
 Checkout introspection lives on the cart, not the order. An order has already been
 placed, so `current_step` and `requirements` do not appear on it.
 
-To add your own step or requirement, see
-[Customizing checkout](/developer/customization/checkout).
+To add your own, see
+[Add a checkout step or requirement](/developer/how-to/custom-checkout-requirement).
 
 ## Checkout
 
@@ -309,6 +406,31 @@ If a cart can't be completed you get told why — a payment failure, or unmet [r
 Carts emit `cart.created`, `cart.updated` and `cart.deleted` [events](/developer/core-concepts/events), which also reach [webhooks](/developer/core-concepts/webhooks) — enough to drive abandonment email without polling for changes.
 
 Completed carts are kept rather than deleted, and an order records which cart it came from, so you can measure conversion. Abandoned carts are cleared out on a schedule you control; carts with a payment in progress are never removed.
+
+A cart counts as abandoned when it is incomplete and has not changed for the store's `abandoned_cart_after_hours` window, 24 hours by default; before that it is active. The reports' cart status reads this rule, and the Admin API lists carts that never became an order with the same `status`. Merchants see them under **Orders → Carts** and can export them as the `carts` [export](/api-reference/admin-api/exports/create-an-export) type.
+
+<Tabs>
+  <Tab title="SDK">
+    ```ts
+    const { data: carts } = await client.carts.list({
+      with_status: ['abandoned'],
+      contactable: true,
+      sort: '-created_at',
+    })
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl -G https://your-store.com/api/v3/admin/carts \
+      -H "X-Spree-API-Key: sk_xxx" \
+      --data-urlencode "q[with_status][]=abandoned" \
+      --data-urlencode "q[contactable]=true" \
+      --data-urlencode "sort=-created_at"
+    ```
+  </Tab>
+</Tabs>
+
+Reading carts needs the `read_orders` permission. A completed cart is not listed: read it through its order with `expand=cart`.
 
 ## Related
 

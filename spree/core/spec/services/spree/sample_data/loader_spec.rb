@@ -18,7 +18,7 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
     # Loaded into a store that is not the default one, so the default store
     # has to stay empty. It exists before the seeds so they provision it too.
     Spree::Seeds::Stores.call
-    @store = create(:store, default: false)
+    @store = create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com', default: false)
     Spree::Seeds::All.call
     @store.add_user(Spree.admin_user_class.first)
 
@@ -30,6 +30,19 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
 
   after(:all) do
     ActiveRecord::Base.lease_connection.rollback_transaction
+  end
+
+  # A store that sells in euros only.
+  let(:euro_store) do
+    create_store(
+      name: 'Euro Store',
+      code: 'euro',
+      url: 'euro.example.com'
+    ).tap { |store| store.default_market.update!(currency: 'EUR') }
+  end
+
+  def coffee_maker(name, currency:)
+    create_product(name: name, sku: name.parameterize, store: euro_store, prices: [{ currency: currency, amount: 19.99 }])
   end
 
   it 'creates products' do
@@ -58,6 +71,15 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
       expect(@store.payment_methods.where(name: 'Credit Card')).to exist
       expect(@store.orders.complete.count).to be >= 2
     end
+  end
+
+  it 'generates an invoice and a receipt from the business entity' do
+    invoices = Spree::Invoice.where(store: @store)
+
+    expect(invoices.pluck(:kind, :source)).to contain_exactly(%w[invoice generated], %w[receipt generated])
+    expect(invoices.map(&:issuer).uniq).to eq([@store.default_business_entity])
+    expect(invoices.map { |invoice| invoice.file.download }).to all(start_with('%PDF-'))
+    expect(@store.default_business_entity.address).to be_present
   end
 
   it 'assigns imported products a product type' do
@@ -137,12 +159,75 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
     expect(product.default_variant.digital_assets.first&.attachment).to be_attached
   end
 
+  it 'creates a gift card sold in three amounts' do
+    product = Spree::Product.find_by(slug: 'gift-card')
+
+    expect(product).to be_gift_card
+    expect(product.delivery_profile).to be_digital
+    expect(product.variants.filter_map { |variant| variant.amount_in('USD') }).to contain_exactly(25, 50, 100)
+  end
+
   it 'creates customers' do
     expect(Spree.customer_class.where.not(email: 'spree@example.com').count).to be > 5
   end
 
+  it 'opens abandoned and active carts, from customers and guests' do
+    carts = Spree::Cart.where(store: @store).incomplete
+
+    expect(carts.count).to eq(12)
+    expect(carts.where.not(customer_id: nil).count).to eq(6)
+    expect(carts.map(&:total_quantity)).to all(be_positive)
+    Spree::Current.set(store: @store) do
+      expect(carts.map(&:cart_status).tally).to eq('abandoned' => 8, 'active' => 4)
+    end
+  end
+
+  it 'leaves out a sample cart whose items the store cannot price, rather than keeping it empty' do
+    product = coffee_maker('Automatic Espresso Machine', currency: 'USD')
+    product.default_variant.prices.where.not(currency: 'USD').delete_all
+
+    expect { Spree::Current.set(store: euro_store) { load Spree::Core::Engine.root.join('db/sample_data/carts.rb').to_s } }.
+      not_to(change { Spree::Cart.where(store: euro_store).count })
+  end
+
+  it 'places the sample orders in the currency of a store that does not sell USD' do
+    ['Automatic Espresso Machine', 'Drip Coffee Maker 1.5L'].each do |name|
+      coffee_maker(name, currency: 'EUR').default_variant.update!(track_inventory: false)
+    end
+
+    Spree::Current.set(store: euro_store) { load Spree::Core::Engine.root.join('db/sample_data/orders.rb').to_s }
+
+    # The loaded store already took R1001 and R1002, and order numbers are unique across stores.
+    expect(euro_store.orders.order(:number).pluck(:number, :currency)).
+      to eq([["R1001-#{euro_store.id}", 'EUR'], ["R1002-#{euro_store.id}", 'EUR']])
+  end
+
+  it 'reuses the sample orders on a re-run after the store changed its currency' do
+    # As if they were placed while the store sold in another currency.
+    Spree::Order.where(store: @store, number: %w[R1001 R1002]).update_all(currency: 'GBP')
+
+    expect { Spree::Current.set(store: @store) { load Spree::Core::Engine.root.join('db/sample_data/orders.rb').to_s } }.
+      not_to(change { Spree::Order.where(store: @store).count })
+  end
+
+  it 'skips the sample orders when the products have no price in the store currency' do
+    ['Automatic Espresso Machine', 'Drip Coffee Maker 1.5L'].each do |name|
+      product = coffee_maker(name, currency: 'USD')
+      product.default_variant.prices.where.not(currency: 'USD').delete_all
+    end
+
+    expect { Spree::Current.set(store: euro_store) { load Spree::Core::Engine.root.join('db/sample_data/orders.rb').to_s } }.
+      not_to(change { Spree::Order.where(store: euro_store).count })
+  end
+
   it 'creates completed orders' do
     expect(Spree::Order.complete.count).to be >= 2
+  end
+
+  # Customers may only return shipped goods, so the sample return needs a
+  # parcel that has gone out.
+  it 'opens a sample return' do
+    expect(Spree::Return.where(store: @store).count).to eq(1)
   end
 
   it 'derives payment and fulfillment statuses for the sample orders' do
@@ -161,6 +246,15 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
 
     it 'publishes the catalog to the wholesale channel' do
       expect(wholesale.products.count).to be > 30
+    end
+
+    it 'offers the invoice payment method on the wholesale channel only' do
+      invoice = store.payment_methods.find_by(name: 'Pay on invoice')
+      rule = invoice.payment_method_rules.sole
+
+      expect(invoice).to be_storefront_visible
+      expect(rule).to be_a(Spree::PaymentMethodRules::ChannelRule)
+      expect(rule.preferred_channel_ids.map(&:to_s)).to eq([wholesale.id.to_s])
     end
 
     it 'creates an approved wholesale buyer' do

@@ -27,7 +27,15 @@ RSpec.describe Spree::Api::V3::Admin::AuthController, type: :controller do
   end
 
   describe 'POST #create (login)' do
-    let!(:existing_admin) { create(:admin_user, password: 'password123', password_confirmation: 'password123') }
+    let!(:existing_admin) do
+      Spree.admin_user_class.create!(
+        email: 'admin1@example.com',
+        first_name: 'Ada',
+        last_name: 'Admin',
+        password: 'password123',
+        password_confirmation: 'password123'
+      ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
+    end
 
     context 'with valid credentials' do
       it 'returns { token, user } and omits refresh_token from body' do
@@ -115,10 +123,26 @@ RSpec.describe Spree::Api::V3::Admin::AuthController, type: :controller do
         expect(response).to have_http_status(:bad_request)
         expect(json_response['error']['code']).to eq('invalid_provider')
       end
+
+      it 'returns 400 invalid_provider for a provider sent as an array' do
+        post :create, params: { provider: ['email'], email: existing_admin.email, password: 'password123' }
+
+        expect(response).to have_http_status(:bad_request)
+        expect(json_response['error']['code']).to eq('invalid_provider')
+      end
+
+      it 'returns 400 invalid_provider for a provider sent as an empty array' do
+        post :create, params: { provider: [], email: existing_admin.email, password: 'password123' }, as: :json
+
+        expect(response).to have_http_status(:bad_request)
+        expect(json_response['error']['code']).to eq('invalid_provider')
+      end
     end
 
     context 'with a non-admin user' do
-      let!(:regular_user) { create(:user, password: 'password123', password_confirmation: 'password123') }
+      let!(:regular_user) do
+        create_customer(email: 'customer1@example.com', password: 'password123', password_confirmation: 'password123')
+      end
 
       it 'returns unauthorized' do
         post :create, params: { email: regular_user.email, password: 'password123' }
@@ -208,7 +232,7 @@ RSpec.describe Spree::Api::V3::Admin::AuthController, type: :controller do
   end
 
   describe 'POST #refresh' do
-    let(:refresh_token) { create(:refresh_token, :for_admin, user: admin_user, ip_address: '127.0.0.1', user_agent: 'test') }
+    let(:refresh_token) { Spree::RefreshToken.create!(user: admin_user, audience: 'admin_api', expires_at: Spree::RefreshToken.default_expiry.from_now, ip_address: '127.0.0.1', user_agent: 'test') }
 
     context 'with a valid refresh cookie' do
       before do
@@ -266,7 +290,13 @@ RSpec.describe Spree::Api::V3::Admin::AuthController, type: :controller do
     # surface's refresh token buys another surface's access token.
     context 'with a refresh token minted for another audience' do
       let(:foreign_token) do
-        create(:refresh_token, user: admin_user, audience: 'store_api', ip_address: '127.0.0.1', user_agent: 'test')
+        Spree::RefreshToken.create!(
+          expires_at: Spree::RefreshToken.default_expiry.from_now,
+          user: admin_user,
+          audience: 'store_api',
+          ip_address: '127.0.0.1',
+          user_agent: 'test'
+        )
       end
 
       it 'returns 401 invalid_refresh_token and leaves the row intact' do
@@ -281,8 +311,109 @@ RSpec.describe Spree::Api::V3::Admin::AuthController, type: :controller do
     end
   end
 
+  # The host app's CORS rule normally keeps other pages from reading these
+  # answers; the API checks the origin itself so it does not depend on that.
+  describe 'request origin' do
+    let(:refresh_token) { Spree::RefreshToken.create!(user: admin_user, audience: 'admin_api', expires_at: Spree::RefreshToken.default_expiry.from_now, ip_address: '127.0.0.1', user_agent: 'test') }
+
+    before { request.cookie_jar.signed[refresh_cookie_name] = refresh_token.token }
+
+    def refresh_from(origin, fetch_site: 'cross-site')
+      request.headers['Origin'] = origin
+      request.headers['Sec-Fetch-Site'] = fetch_site
+      post :refresh
+    end
+
+    it 'refuses a refresh from a page on an origin the store does not allow' do
+      refresh_from('https://attacker.example')
+
+      expect(response).to have_http_status(:forbidden)
+      expect(response.body).not_to include('token')
+      expect(Spree::RefreshToken.find_by(token: refresh_token.token)).to be_present
+    end
+
+    it 'refuses a refresh from an opaque origin' do
+      refresh_from('null')
+
+      expect(response).to have_http_status(:forbidden)
+    end
+
+    it 'refuses a login from a page on an origin the store does not allow' do
+      Spree.admin_user_class.create!(
+        first_name: 'Ada',
+        last_name: 'Admin',
+        email: 'ada@example.com',
+        password: 'password123',
+        password_confirmation: 'password123'
+      ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
+      request.headers['Origin'] = 'https://attacker.example'
+
+      post :create, params: { email: 'ada@example.com', password: 'password123' }
+
+      expect(response).to have_http_status(:forbidden)
+      expect(set_cookie_for('spree_admin_refresh_token')).to be_nil
+    end
+
+    it 'refuses a logout from a page on an origin the store does not allow' do
+      request.headers['Origin'] = 'https://attacker.example'
+      post :logout
+
+      expect(response).to have_http_status(:forbidden)
+
+      expect(Spree::RefreshToken.find_by(token: refresh_token.token)).to be_present
+    end
+
+    it 'answers a page on one of the store allowed origins' do
+      Spree::AllowedOrigin.create!(store: store, origin: 'https://admin.example.com')
+
+      refresh_from('https://admin.example.com')
+
+      expect(response).to have_http_status(:ok)
+    end
+
+    it 'answers a page on the API origin' do
+      refresh_from('http://test.host', fetch_site: 'same-origin')
+
+      expect(response).to have_http_status(:ok)
+    end
+
+    it 'answers a page on the API origin from a browser that sends no Fetch Metadata' do
+      refresh_from('http://test.host', fetch_site: nil)
+
+      expect(response).to have_http_status(:ok)
+    end
+
+    # A page can set these headers on its own request, and Rails builds the
+    # API's own origin from them.
+    it 'refuses a cross-site page that forwards its own host' do
+      request.headers['X-Forwarded-Host'] = 'attacker.example'
+      request.headers['X-Forwarded-Proto'] = 'https'
+
+      refresh_from('https://attacker.example')
+
+      expect(response).to have_http_status(:forbidden)
+    end
+
+    it 'refuses a page that forwards its own host from a browser that sends no Fetch Metadata' do
+      request.headers['X-Forwarded-Host'] = 'attacker.example'
+      request.headers['X-Forwarded-Proto'] = 'https'
+
+      refresh_from('https://attacker.example', fetch_site: nil)
+
+      expect(response).to have_http_status(:forbidden)
+    end
+
+    # A dashboard that reaches the API through a proxy on its own origin: the
+    # browser sees one origin, Rails sees the proxy's target host.
+    it 'answers a browser that reports the request as same-origin' do
+      refresh_from('https://dashboard.example.com', fetch_site: 'same-origin')
+
+      expect(response).to have_http_status(:ok)
+    end
+  end
+
   describe 'POST #logout' do
-    let(:refresh_token) { create(:refresh_token, :for_admin, user: admin_user, ip_address: '127.0.0.1', user_agent: 'test') }
+    let(:refresh_token) { Spree::RefreshToken.create!(user: admin_user, audience: 'admin_api', expires_at: Spree::RefreshToken.default_expiry.from_now, ip_address: '127.0.0.1', user_agent: 'test') }
 
     context 'with a valid refresh cookie' do
       before do
@@ -310,7 +441,13 @@ RSpec.describe Spree::Api::V3::Admin::AuthController, type: :controller do
 
     context 'with a refresh token minted for another audience' do
       let(:foreign_token) do
-        create(:refresh_token, user: admin_user, audience: 'store_api', ip_address: '127.0.0.1', user_agent: 'test')
+        Spree::RefreshToken.create!(
+          expires_at: Spree::RefreshToken.default_expiry.from_now,
+          user: admin_user,
+          audience: 'store_api',
+          ip_address: '127.0.0.1',
+          user_agent: 'test'
+        )
       end
 
       it 'leaves the other surface session alone' do
@@ -414,7 +551,14 @@ RSpec.describe Spree::Api::V3::Admin::AuthController, type: :controller do
   end
 
   describe 'GET #callback' do
-    let!(:admin) { create(:admin_user, email: 'ada@example.com') }
+    let!(:admin) do
+      Spree.admin_user_class.create!(
+        password: 'secret123',
+        first_name: 'Ada',
+        last_name: 'Admin',
+        email: 'ada@example.com'
+      ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
+    end
     let(:oidc_factory) do
       Spree::Authentication::Strategies::OidcStrategy.configure(
         issuer: 'https://idp.example.com',
@@ -578,6 +722,19 @@ RSpec.describe Spree::Api::V3::Admin::AuthController, type: :controller do
 
       it 'rejects a missing state' do
         get :callback, params: { provider: 'entra', code: 'auth-code' }
+
+        expect(response).to redirect_to(/error=invalid_oauth_state/)
+      end
+
+      # `state[]=x` and `state[k]=x` arrive as an Array and a Hash, not a string.
+      it 'rejects a state sent as an array' do
+        get :callback, params: { provider: 'entra', code: 'auth-code', state: [valid_state] }
+
+        expect(response).to redirect_to(/error=invalid_oauth_state/)
+      end
+
+      it 'rejects a state sent as a hash' do
+        get :callback, params: { provider: 'entra', code: 'auth-code', state: { token: valid_state } }
 
         expect(response).to redirect_to(/error=invalid_oauth_state/)
       end

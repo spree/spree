@@ -2,11 +2,14 @@
 
 require 'swagger_helper'
 require 'spree/testing_support/label_provider'
+require 'ssrf_filter'
 
 RSpec.describe 'Admin Shipping Labels API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:order) { create(:order_ready_to_ship, store: store) }
+  let!(:order) { spree_orders(:ready_to_ship) }
   let!(:shipment) { order.fulfillments.first }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let(:signed_file) do
@@ -39,7 +42,21 @@ RSpec.describe 'Admin Shipping Labels API', type: :request, swagger_doc: 'api-re
       response '200', 'labels found' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
 
-        before { create(:shipping_label, owner: shipment, store: store) }
+        before do
+          Spree::ShippingLabel.create!(
+            source: 'purchased',
+            status: 'purchased',
+            carrier: 'ups',
+            service: 'Ground',
+            tracking_number: '1Z879E930346834440',
+            external_id: 'shp_1',
+            cost: 7.25,
+            currency: 'USD',
+            format: 'pdf',
+            owner: shipment,
+            store: store
+          )
+        end
 
         run_test! do |response|
           data = JSON.parse(response.body)
@@ -97,7 +114,21 @@ RSpec.describe 'Admin Shipping Labels API', type: :request, swagger_doc: 'api-re
   path '/api/v3/admin/orders/{order_id}/fulfillments/{fulfillment_id}/labels/{id}' do
     let(:order_id) { order.prefixed_id }
     let(:fulfillment_id) { shipment.prefixed_id }
-    let!(:shipping_label) { create(:shipping_label, :uploaded, owner: shipment, store: store) }
+    let!(:shipping_label) do
+      Spree::ShippingLabel.create!(
+        status: 'purchased',
+        carrier: 'ups',
+        service: 'Ground',
+        tracking_number: '1Z879E930346834440',
+        cost: 7.25,
+        currency: 'USD',
+        format: 'pdf',
+        source: 'uploaded',
+        external_id: nil,
+        owner: shipment,
+        store: store
+      )
+    end
     let(:id) { shipping_label.prefixed_id }
 
     get 'Get a shipping label' do
@@ -172,7 +203,16 @@ RSpec.describe 'Admin Shipping Labels API', type: :request, swagger_doc: 'api-re
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:order_id) { order.prefixed_id }
         let(:fulfillment_id) { shipment.prefixed_id }
-        let(:shipping_label) { create(:shipping_label, :with_delivery, owner: shipment, store: store) }
+        let(:shipping_label) do
+          tracking = { tracking_number: '1Z879E930346834440', carrier: 'ups' }
+          Spree::ShippingLabel.create!(
+            owner: shipment, store: store, source: 'purchased', status: 'purchased', service: 'Ground',
+            external_id: 'shp_1', cost: 7.25, currency: 'USD', format: 'pdf', **tracking
+          ).tap do |label|
+            Spree::Delivery.create!(owner: shipment, store: store, shipping_label: label, status: 'pending', **tracking)
+            shipment.deliveries.reset
+          end
+        end
         let(:id) { shipping_label.prefixed_id }
 
         before do
@@ -190,7 +230,21 @@ RSpec.describe 'Admin Shipping Labels API', type: :request, swagger_doc: 'api-re
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:order_id) { order.prefixed_id }
         let(:fulfillment_id) { shipment.prefixed_id }
-        let(:shipping_label) { create(:shipping_label, :uploaded, owner: shipment, store: store) }
+        let(:shipping_label) do
+          Spree::ShippingLabel.create!(
+            status: 'purchased',
+            carrier: 'ups',
+            service: 'Ground',
+            tracking_number: '1Z879E930346834440',
+            cost: 7.25,
+            currency: 'USD',
+            format: 'pdf',
+            source: 'uploaded',
+            external_id: nil,
+            owner: shipment,
+            store: store
+          )
+        end
         let(:id) { shipping_label.prefixed_id }
 
         run_test!

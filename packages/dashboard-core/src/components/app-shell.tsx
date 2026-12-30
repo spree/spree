@@ -1,3 +1,4 @@
+import type { LocaleCode } from '@spree/core'
 import { SidebarInset, SidebarProvider } from '@spree/dashboard-ui'
 import { useRouterState } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
@@ -42,7 +43,7 @@ export function AppShell({
   /** True on a settings route, which brings its own secondary rail. */
   inSettings: boolean
   /** Admin UI languages for the account menu's language switcher. */
-  uiLocales?: ReadonlyArray<{ code: string; name: string }>
+  uiLocales?: ReadonlyArray<{ code: LocaleCode; name: string }>
   /** Opens the app's edit-profile dialog from the account menu. */
   onEditProfile?: () => void
   /**

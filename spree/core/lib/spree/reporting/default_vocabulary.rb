@@ -15,9 +15,15 @@ module Spree
       # would silently diverge the first time an order gains a status.
       COMPLETED_ORDER = "%{alias}.completed_at IS NOT NULL AND %{alias}.status <> 'canceled'".freeze
 
+      # A checkout split across sellers hangs off its order group: the split
+      # moves the cart from the order onto the group.
       CART_CONVERTED_CONDITION = <<~SQL.squish.freeze
-        EXISTS (SELECT 1 FROM %{orders} o WHERE o.cart_id = %{carts}.id
-                  AND #{format(COMPLETED_ORDER, alias: 'o')})
+        (EXISTS (SELECT 1 FROM %{orders} o WHERE o.cart_id = %{carts}.id
+                   AND #{format(COMPLETED_ORDER, alias: 'o')})
+          OR EXISTS (SELECT 1 FROM %{order_groups} g
+                       INNER JOIN %{orders} o ON o.order_group_id = g.id
+                      WHERE g.cart_id = %{carts}.id
+                        AND #{format(COMPLETED_ORDER, alias: 'o')}))
       SQL
 
       CARTS_CONVERTED_SUM = "SUM(CASE WHEN #{CART_CONVERTED_CONDITION} THEN 1 ELSE 0 END)".freeze
@@ -40,6 +46,17 @@ module Spree
 
       ABANDONED_CARTS_SUM = "SUM(CASE WHEN #{ABANDONED_CONDITION} THEN 1 ELSE 0 END)".freeze
       ABANDONED_VALUE_SUM = "SUM(CASE WHEN #{ABANDONED_CONDITION} THEN %{carts}.total ELSE 0 END)".freeze
+
+      # A payment's failure kind as its category; a payment with none stays
+      # NULL. Built from Spree::PaymentResponse::FAILURE_KIND_GROUPS when a
+      # query runs, so the two never drift.
+      FAILURE_CATEGORY_SQL = lambda do
+        branches = Spree::PaymentResponse::FAILURE_KIND_GROUPS.map do |category, specific|
+          kinds = [category, *specific].map { |kind| "'#{kind}'" }.join(', ')
+          "WHEN %{payments}.failure_kind IN (#{kinds}) THEN '#{category}'"
+        end
+        "CASE #{branches.join(' ')} END"
+      end
 
       # 'converted' wins over 'abandoned' so the three states stay exclusive:
       # a cart that completed is never abandoned, however long it sat first.
@@ -84,13 +101,18 @@ module Spree
       # off: a subquery over the line gives both rows the combined figure, and
       # the breakdown then adds up to double what the store discounted.
       #
-      # The grouped query is the only one that carries the join (Decision 13),
-      # so the dimensionless total uses the subquery form below instead.
+      # Only a query grouped by a promotion dimension carries the join
+      # (Decision 13), so the dimensionless total and breakdowns by any other
+      # dimension use the subquery form below instead (see grouped_joins).
       PROMOTION_DISCOUNTS_JOINED = 'SUM(-COALESCE(%{discounts}.amount, 0))'.freeze
 
+      # Unaliased so a promotion or coupon filter (%{dimension_filters}, which
+      # names %{discounts}.promotion_id) narrows these rows: filtered to one
+      # promotion, a line carrying two must count only that promotion's money.
       PROMOTION_DISCOUNTS_SUBQUERY = <<~SQL.squish.freeze
-        SUM(COALESCE((SELECT -SUM(d.amount) FROM %{discounts} d
-                      WHERE d.line_item_id = %{line_items}.id AND d.kind = 'promotion'), 0))
+        SUM(COALESCE((SELECT -SUM(%{discounts}.amount) FROM %{discounts}
+                      WHERE %{discounts}.line_item_id = %{line_items}.id AND %{discounts}.kind = 'promotion'
+                      %{dimension_filters}), 0))
       SQL
 
       # Checkouts that used a promotion. Counted in checkouts rather than
@@ -186,6 +208,43 @@ module Spree
             label: variant.descriptive_name,
             meta: { sku: variant.sku, product_id: variant.product&.prefixed_id }
           }]
+        end
+      }
+
+      # SQL groups and filters on the stored order email, which is ciphertext in
+      # an app that encrypts it, so both directions go through the attribute's
+      # type: filter values are encrypted, group keys decrypted. A filter also
+      # matches the plain address, so orders stored before the app turned
+      # encryption on still count.
+      CUSTOMER_RESOLVE = lambda { |store, value|
+        email = Spree::PrefixedId.prefixed_id?(value.to_s) ? store.customers.find_by_prefix_id!(value).email : value
+        begin
+          [Spree::Order.type_for_attribute(:email).serialize(email), email].uniq
+        rescue ActiveRecord::Encryption::Errors::Base
+          [email]
+        end
+      }
+      CUSTOMER_HYDRATE = lambda { |store, stored_emails, _params|
+        email_type = Spree::Order.type_for_attribute(:email)
+        # One row left in plaintext, or under a key the app no longer holds,
+        # must not fail the whole report.
+        emails = stored_emails.index_with do |stored|
+          email_type.deserialize(stored)
+        rescue ActiveRecord::Encryption::Errors::Decryption
+          stored
+        end
+        # Whatever the casing, as Spree.customer_class.lookup_by_email matches:
+        # an app may downcase one email column and not the other. An exact
+        # match wins, so two accounts differing only by case stay apart.
+        addresses = emails.values.compact.uniq
+        customers = store.customers.where(email: addresses).
+                    or(store.customers.where(Spree.customer_class.arel_table[:email].lower.in(addresses.map(&:downcase)))).
+                    order(:id).to_a
+        exact = customers.index_by(&:email)
+        folded = customers.reverse.index_by { |customer| customer.email.to_s.downcase }
+        emails.to_h do |stored, email|
+          customer = exact[email] || folded[email&.downcase]
+          [stored, { id: customer&.prefixed_id, label: customer&.full_name.presence || email, meta: { email: email } }]
         end
       }
 
@@ -406,6 +465,7 @@ module Spree
 
           metric :promotion_discounts, sql: PROMOTION_DISCOUNTS_SUBQUERY,
                                        grouped_sql: PROMOTION_DISCOUNTS_JOINED,
+                                       grouped_joins: [:promotion_discounts],
                                        base: :line_items, format: :money,
                                        subject: -> { Spree::Promotion }, key_scope: 'read_promotions'
           # Counted in checkouts, not orders: a basket spanning several sellers
@@ -443,7 +503,7 @@ module Spree
           dimension :payment_status, base: :orders, column: :payment_status,
                     values: -> { Spree::Order::PAYMENT_STATUSES }
           # The rollup values Orders::UpdateStatuses writes today; the model
-          # constant still carries the legacy machine states until 6.1.
+          # constant still carries the legacy machine states until 6.3.
           dimension :fulfillment_status, base: :orders, column: :fulfillment_status,
                     values: -> { %w[backorder canceled partial unfulfilled fulfilled delivered] }
 
@@ -494,17 +554,8 @@ module Spree
           # Keyed by the order's email (guests have no customer row); a
           # prefixed customer id in a filter resolves to that customer's email.
           dimension :customer, base: :orders, column: :email, lookup: :customer,
-                    subject: -> { Spree.customer_class }, key_scope: 'read_customers',
-                    resolve: lambda { |store, value|
-                      Spree::PrefixedId.prefixed_id?(value.to_s) ? Spree.customer_class.find_by_prefix_id!(value).email : value
-                    },
-                    hydrate: lambda { |store, emails, _params|
-                      customers = store.customers.distinct.where(email: emails).index_by(&:email)
-                      emails.to_h do |email|
-                        customer = customers[email]
-                        [email, { id: customer&.prefixed_id, label: customer&.full_name.presence || email, meta: { email: email } }]
-                      end
-                    }
+                               subject: -> { Spree.customer_class }, key_scope: 'read_customers',
+                               resolve: CUSTOMER_RESOLVE, hydrate: CUSTOMER_HYDRATE
 
           # The buying organisation. Keyed by whichever node the purchase named
           # — a division's spend stays that division's, rather than rolling
@@ -635,6 +686,18 @@ module Spree
           # of an order is paid; this says whether one charge went through.
           dimension :payment_result, base: :payments, column: :status,
                     values: -> { Spree::Payment.statuses }
+
+          # Why a charge failed, as its gateway classified it. A payment that
+          # succeeded, failed at capture or failed before the column existed
+          # has none and groups as Unassigned.
+          dimension :failure_kind,
+                    base: :payments, column: :failure_kind,
+                    values: -> { Spree::PaymentResponse::FAILURE_KINDS.map(&:to_s) }
+
+          # The category a failure belongs to, which says what to do next.
+          dimension :failure_category,
+                    base: :payments, expression: FAILURE_CATEGORY_SQL,
+                    values: -> { Spree::PaymentResponse::FAILURE_CATEGORIES.map(&:to_s) }
 
           dimension :paid_at, base: :payments, column: :created_at, type: :time,
                     grains: %i[hour day week month]

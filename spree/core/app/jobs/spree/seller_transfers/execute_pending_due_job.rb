@@ -51,7 +51,8 @@ module Spree
         sending = sending.where.not(payouts_enabled_at: nil) if store.payout_provider_class.requires_payout_account?
 
         # Money owed back is pursued whatever the seller's standing.
-        sending.or(store.sellers.where(id: transfers.reversals_awaiting_provider.select(:seller_id)))
+        sending.or(store.sellers.where(id: transfers.reversals_awaiting_provider.select(:seller_id))).
+          or(store.sellers.where(id: transfers.owing_earlier_refunds.select(:seller_id)))
       end
     end
   end

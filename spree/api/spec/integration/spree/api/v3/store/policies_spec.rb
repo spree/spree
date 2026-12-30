@@ -5,8 +5,22 @@ require 'swagger_helper'
 RSpec.describe 'Policies API', type: :request, swagger_doc: 'api-reference/store.yaml' do
   include_context 'API v3 Store'
 
-  let!(:return_policy) { create(:policy, owner: store, name: 'Return Policy', slug: 'return-policy', body: 'You can return items within 30 days.') }
-  let!(:privacy_policy) { create(:policy, owner: store, name: 'Privacy Policy', slug: 'privacy-policy', body: 'We respect your privacy.') }
+  let!(:return_policy) do
+    Spree::Policy.create!(
+      owner: store,
+      name: 'Return Policy',
+      slug: 'return-policy',
+      body: 'You can return items within 30 days.'
+    )
+  end
+  let!(:privacy_policy) do
+    Spree::Policy.create!(
+      owner: store,
+      name: 'Privacy Policy',
+      slug: 'privacy-policy',
+      body: 'We respect your privacy.'
+    )
+  end
 
   path '/api/v3/store/policies' do
     get 'List store policies' do

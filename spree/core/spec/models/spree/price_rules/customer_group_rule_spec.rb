@@ -1,13 +1,15 @@
 require 'spec_helper'
 
 describe Spree::PriceRules::CustomerGroupRule, type: :model do
+  use_record_fixtures :catalog
+
   let(:store) { @default_store }
-  let(:price_list) { create(:price_list, store: store) }
-  let(:rule) { create(:customer_group_price_rule, price_list: price_list) }
-  let(:customer_group) { create(:customer_group, store: store) }
-  let(:other_customer_group) { create(:customer_group, store: store) }
-  let(:user) { create(:user) }
-  let(:variant) { create(:variant) }
+  let(:price_list) { Spree::PriceList.create!(name: 'Price List 1', store: store) }
+  let(:rule) { Spree::PriceRules::CustomerGroupRule.create!(price_list: price_list) }
+  let(:customer_group) { Spree::CustomerGroup.create!(name: 'Customer Group 1', store: store) }
+  let(:other_customer_group) { Spree::CustomerGroup.create!(name: 'Customer Group 2', store: store) }
+  let(:user) { spree_customers(:jane) }
+  let(:variant) { spree_variants(:large_mug) }
 
   # Grandfathered: hidden from the picker, but it keeps working for the
   # stores already using it — no warning, no removal date.
@@ -15,7 +17,7 @@ describe Spree::PriceRules::CustomerGroupRule, type: :model do
     it 'is flagged superseded yet still matches its audience' do
       expect(described_class.superseded?).to be true
 
-      created = create(:customer_group_price_rule, price_list: price_list, customer_group_ids: [customer_group.id])
+      created = Spree::PriceRules::CustomerGroupRule.create!(price_list: price_list, preferred_customer_group_ids: [customer_group.id])
       customer_group.add_customers([user.id])
 
       context = Spree::Pricing::Context.new(variant: variant, currency: 'USD', user: user)

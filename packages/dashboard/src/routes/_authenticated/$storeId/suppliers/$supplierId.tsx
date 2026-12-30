@@ -1,6 +1,5 @@
 import type { Supplier } from '@spree/admin-sdk'
 import {
-  adminClient,
   Money,
   PageHeader,
   RecordMetadataCard,
@@ -37,6 +36,7 @@ import { PlusIcon, TruckIcon } from '@spree/dashboard-ui/icons'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ApiCustomFieldsCard } from '../../../../components/spree/custom-fields/custom-fields-inline'
 import { InventoryStatusBadge } from '../../../../components/spree/inventory-status-badge'
 import { ResourceDetailSkeleton } from '../../../../components/spree/route-pending'
 import {
@@ -89,12 +89,8 @@ function SupplierBody({ supplier }: { supplier: Supplier }) {
         <PageHeader
           title={supplier.name}
           backTo="suppliers"
-          resource={{ id: supplier.id }}
-          jsonPreview={{
-            title: `Supplier ${supplier.name}`,
-            fetch: () => adminClient.suppliers.get(supplier.id),
-            endpoint: `/api/v3/admin/suppliers/${supplier.id}`,
-          }}
+          resource={supplier}
+          endpoint={`/api/v3/admin/suppliers/${supplier.id}`}
           // A supplier with a purchasing history is kept, so the orders naming
           // it keep meaning something (the model's `restrict_with_error`).
           onDelete={
@@ -111,6 +107,7 @@ function SupplierBody({ supplier }: { supplier: Supplier }) {
       main={
         <>
           <PurchaseOrdersSection supplier={supplier} />
+          <ApiCustomFieldsCard ownerType="supplier" ownerId={supplier.id} collapsible />
           <RecordMetadataCard metadata={supplier.metadata} />
           <Slot name="supplier.form_main" context={{ supplier, canEdit }} />
         </>
@@ -150,7 +147,7 @@ function SupplierPartCard({
 }) {
   const { t } = useTranslation()
   const updateMutation = useUpdateSupplier(supplier.id)
-  const { form, set, save, submitAttempted, isDirty } = useSupplierForm(
+  const { form, set, save, submitAttempted, isDirty, serverErrors } = useSupplierForm(
     supplier,
     (payload) => updateMutation.mutateAsync(payload),
     part,
@@ -163,7 +160,13 @@ function SupplierPartCard({
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <fieldset disabled={!canEdit} className="min-w-0">
-          <SupplierFormFields form={form} set={set} submitAttempted={submitAttempted} part={part} />
+          <SupplierFormFields
+            form={form}
+            set={set}
+            submitAttempted={submitAttempted}
+            serverErrors={serverErrors}
+            part={part}
+          />
         </fieldset>
         {canEdit && (
           <div className="flex justify-end">

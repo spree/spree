@@ -1,0 +1,5 @@
+<% %w[mug poster hoodie jacket blanket].each do |product| %>
+large_<%= product %>:
+  variant: large_<%= product %>
+  option_value: large
+<% end %>

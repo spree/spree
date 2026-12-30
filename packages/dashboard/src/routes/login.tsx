@@ -112,7 +112,9 @@ function ProviderOptions({
   // availability, but it is the wrong one here: on an SSO-only store it renders
   // a form that cannot possibly work.
   if (failed) return <ProvidersUnavailable />
-  if (isLoading) return <Skeleton className="h-40" />
+  // The password form's height (two fields and the button), the method nearly
+  // every store offers, so the panel doesn't grow when it arrives.
+  if (isLoading) return <Skeleton className="h-52" />
 
   return (
     <div className="grid gap-6">

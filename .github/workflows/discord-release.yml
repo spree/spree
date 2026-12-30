@@ -5,6 +5,9 @@ name: Discord release post
 # drafts, @spree/cli and create-spree-app releases are skipped.
 #
 # Run it by hand to re-post a release or try a change against the test channel.
+# release-on-merge.yml finds an earlier post of a release by this name.
+run-name: Post ${{ github.event.release.tag_name || inputs.tag }} to ${{ github.event_name == 'release' && 'changelog' || inputs.channel }}
+
 on:
   release:
     types: [published]
@@ -39,7 +42,7 @@ jobs:
 
       - uses: actions/setup-node@v7.1.0
         with:
-          node-version: 22
+          node-version: 26
 
       # A missing secret fails the run instead of posting to the other channel.
       - name: Post the release

@@ -25,9 +25,18 @@ module Spree
       # catalog, which a credential could never hold and which the API
       # therefore could not check at all.
       #
-      # @return [String]
+      # @return [String, nil] nil for a resource guarded record by record
       def translation_write_permission
         "write_#{Spree::Base.polymorphic_api_type(name).pluralize}"
+      end
+
+      # Whether every record of this type in a store can be listed together
+      # (the coverage grid). Not when each is read with the permission of
+      # another record it belongs to, as a custom field's value is.
+      #
+      # @return [Boolean]
+      def translations_listed_store_wide?
+        true
       end
 
       # Maps a public API field name to the internal Mobility field, for a
@@ -122,6 +131,22 @@ module Spree
           node.expr.is_a?(Mobility::Plugins::Arel::Attribute) &&
           self <= node.expr.backend_class.model_class
       end
+    end
+
+    # The permission a caller needs in order to write this record's
+    # translations: its class's, unless the record is guarded through another
+    # (a custom field's value rides its owner's permission).
+    #
+    # @return [String]
+    delegate :translation_write_permission, to: :class
+
+    # The record a caller must be allowed to update in order to translate
+    # this one: itself, unless it is part of another record (a custom field's
+    # value belongs to the record it is on).
+    #
+    # @return [ActiveRecord::Base, nil] nil when that record is gone
+    def translation_owner
+      self
     end
 
     def get_field_with_locale(locale, field_name, fallback: false)

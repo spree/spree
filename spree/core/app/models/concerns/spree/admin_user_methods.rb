@@ -9,6 +9,7 @@ module Spree
     include Spree::SignedIdAttachments
     include Spree::UserRoles
     include Spree::RansackableAttributes
+    include Spree::OauthResourceOwner
 
     included do
       has_prefix_id :adm

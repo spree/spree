@@ -3,8 +3,10 @@ require 'spec_helper'
 # A file the merchant hands over has to reach something. upload_file stores
 # it; these are the tools that use the id it returns.
 RSpec.describe 'agent tools that consume an upload' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:admin) { create(:admin_user) }
+  let(:admin) { spree_admin_users(:admin) }
   let(:context) do
     Spree::AgentTools::Context.new(store: store, user: admin,
                                    granted_scopes: %w[write_products read_products write_media write_customers],
@@ -33,7 +35,7 @@ RSpec.describe 'agent tools that consume an upload' do
   end
 
   describe 'media_create' do
-    let(:product) { create(:product, store: store) }
+    let(:product) { spree_products(:shirt) }
 
     it 'places an uploaded file in a product gallery' do
       result = tool('media_create').call(file_id: upload_binary('shot.png', png),
@@ -60,7 +62,11 @@ RSpec.describe 'agent tools that consume an upload' do
     end
 
     it 'refuses a product in another store' do
-      theirs = create(:product, store: create(:store, code: "other-#{SecureRandom.hex(4)}"))
+      theirs = create_product(
+        name: 'Product 1',
+        sku: 'PRODUCT-1',
+        store: spree_stores(:other)
+      )
 
       result = tool('media_create').call(file_id: upload_binary('x.png', png), product_id: theirs.prefixed_id)
 
@@ -69,7 +75,7 @@ RSpec.describe 'agent tools that consume an upload' do
     end
 
     it 'treats a product id as one path segment, never a route' do
-      variant = create(:variant, product: product)
+      variant = create_variant(sku: 'SKU-1', product: product)
 
       result = tool('media_create').call(file_id: upload_binary('x.png', png),
                                          product_id: "#{product.prefixed_id}/variants/#{variant.prefixed_id}")

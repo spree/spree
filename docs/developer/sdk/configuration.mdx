@@ -45,6 +45,32 @@ const products = await client.products.list({}, { channel: 'pos' })
 
 The channel scopes product visibility (only products published on that channel are returned), pricing fallback (per-channel pricing rules), and order attribution (a cart created with `channel: 'pos'` gets `order.channel_id` set to the POS channel).
 
+## Server-side Storefronts
+
+A storefront that calls Spree from its own server sends every shopper's request from the server's address. To keep rate limits per shopper, use a publishable key marked as **Server-side key**, and pass each shopper's IP address as `buyerIp`. The SDK sends it as the `X-Spree-Buyer-IP` header.
+
+New publishable keys are server-side by default, except one created through the Admin API with an API key instead of a staff sign-in: a signed-in staff member has to turn it on.
+
+<Tabs>
+  <Tab title="SDK">
+    ```typescript
+    await client.auth.login({ email, password }, { buyerIp: shopperIp })
+    await client.carts.items.create(cartId, params, { spreeToken, buyerIp: shopperIp })
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl -X POST https://api.mystore.com/api/v3/store/auth/login \
+      -H "X-Spree-Api-Key: pk_xxx" \
+      -H "X-Spree-Buyer-IP: 203.0.113.7" \
+      -H "Content-Type: application/json" \
+      -d '{"email": "shopper@example.com", "password": "..."}'
+    ```
+  </Tab>
+</Tabs>
+
+Spree ignores `buyerIp` on a key that is not server-side, and refuses a value that is not a single IP address with a `400`. Never ship a server-side key to a browser or app: anyone holding it can choose the address they are counted under. See [Rate Limiting](/api-reference/store-api/rate-limitting#server-side-storefronts).
+
 ## Error Handling
 
 Unsuccessful HTTP responses throw a `SpreeError`. If a proxy or server returns an empty body, non-JSON content, or JSON without a valid Spree error, the error has code `http_error`, retains the HTTP status, and omits the raw response body. Retry decisions still follow the configured HTTP status policy.
@@ -199,24 +225,24 @@ All types are exported as unprefixed names (e.g., `Product`, `Order`). Legacy `S
 - `UpdatePaymentSessionParams` - Payment session update parameters
 - `CompletePaymentSessionParams` - Payment session completion parameters
 - `ProductFiltersResponse` - Product filters response
-- `CheckoutRequirement` - Checkout requirement (`{ step, field, message }`)
+- `CheckoutRequirement` - Checkout requirement (`{ step, field, code, message }`)
 
 ## Extending Types
 
 All generated SDK types are TypeScript `interface`s, which means you can extend them via [declaration merging](https://www.typescriptlang.org/docs/handbook/declaration-merging.html) when you customize API serializers on the backend.
 
-### Example: Adding a Brand to Products
+### Example: Adding a size guide to products
 
-If you've customized the `ProductSerializer` in your app to include a `brand_id` attribute:
+If you've customized the `ProductSerializer` in your app to include a `size_guide_id` attribute:
 
 ```ruby
 # app/serializers/my_store/product_serializer.rb
 module MyStore
   class ProductSerializer < Spree::Api::V3::ProductSerializer
-    typelize brand_id: :string
+    typelize size_guide_id: :string
 
-    attribute :brand_id do |product|
-      product.brand&.prefixed_id
+    attribute :size_guide_id do |product|
+      product.size_guide&.prefixed_id
     end
   end
 end
@@ -231,17 +257,17 @@ You can extend the SDK type in your frontend code so TypeScript knows about the 
 // types/spree.d.ts
 declare module '@spree/sdk' {
   interface Product {
-    brand_id: string;
+    size_guide_id: string | null;
   }
 }
 ```
 
-Now `brand_id` is available on every `Product` across your app — no type casting needed:
+Now `size_guide_id` is available on every `Product` across your app — no type casting needed:
 
 ```typescript
 const products = await client.products.list();
 products.data.forEach((product) => {
-  console.log(product.brand_id); // fully typed
+  console.log(product.size_guide_id); // fully typed
 });
 ```
 
@@ -254,7 +280,7 @@ import { z } from 'zod';
 import { ProductSchema } from '@spree/sdk/zod';
 
 const MyProductSchema = ProductSchema.extend({
-  brand_id: z.string(),
+  size_guide_id: z.string().nullable(),
 });
 
 // Use for runtime validation

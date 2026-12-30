@@ -7,7 +7,7 @@ const client = createAdminClient({
 
 // region:example
 const { data: orders, meta } = await client.orders.list({
-  status_eq: 'complete',
+  status_eq: 'placed',
   completed_at_gt: '2026-01-01',
   sort: '-completed_at',
   limit: 25,

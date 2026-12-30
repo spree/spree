@@ -1,0 +1,1272 @@
+[
+  {
+    "name": "admin_user.password_reset"
+  },
+  {
+    "name": "cart.created",
+    "payload": "Cart"
+  },
+  {
+    "name": "cart.deleted",
+    "payload": "Cart"
+  },
+  {
+    "name": "cart.updated",
+    "payload": "Cart"
+  },
+  {
+    "name": "catalog.created"
+  },
+  {
+    "name": "catalog.deleted"
+  },
+  {
+    "name": "catalog.updated"
+  },
+  {
+    "name": "catalog_product.created",
+    "payload": "CatalogProduct"
+  },
+  {
+    "name": "catalog_product.deleted",
+    "payload": "CatalogProduct"
+  },
+  {
+    "name": "category.created",
+    "payload": "Category"
+  },
+  {
+    "name": "category.deleted",
+    "payload": "Category"
+  },
+  {
+    "name": "category.published",
+    "payload": "Category"
+  },
+  {
+    "name": "category.unpublished",
+    "payload": "Category"
+  },
+  {
+    "name": "category.updated",
+    "payload": "Category"
+  },
+  {
+    "name": "claim.approved",
+    "payload": "Claim"
+  },
+  {
+    "name": "claim.canceled",
+    "payload": "Claim"
+  },
+  {
+    "name": "claim.created",
+    "payload": "Claim"
+  },
+  {
+    "name": "claim.deleted",
+    "payload": "Claim"
+  },
+  {
+    "name": "claim.denied",
+    "payload": "Claim"
+  },
+  {
+    "name": "claim.opened",
+    "payload": "Claim"
+  },
+  {
+    "name": "claim.resolved",
+    "payload": "Claim"
+  },
+  {
+    "name": "claim.updated",
+    "payload": "Claim"
+  },
+  {
+    "name": "collection.created",
+    "payload": "Collection"
+  },
+  {
+    "name": "collection.deleted",
+    "payload": "Collection"
+  },
+  {
+    "name": "collection.published",
+    "payload": "Collection"
+  },
+  {
+    "name": "collection.unpublished",
+    "payload": "Collection"
+  },
+  {
+    "name": "collection.updated",
+    "payload": "Collection"
+  },
+  {
+    "name": "company.approved",
+    "payload": "Company"
+  },
+  {
+    "name": "company.closed",
+    "payload": "Company"
+  },
+  {
+    "name": "company.created",
+    "payload": "Company"
+  },
+  {
+    "name": "company.deleted",
+    "payload": "Company"
+  },
+  {
+    "name": "company.denied",
+    "payload": "Company"
+  },
+  {
+    "name": "company.registered",
+    "payload": "Company"
+  },
+  {
+    "name": "company.suspended",
+    "payload": "Company"
+  },
+  {
+    "name": "company.updated",
+    "payload": "Company"
+  },
+  {
+    "name": "company_invitation.accepted",
+    "payload": "CompanyInvitation"
+  },
+  {
+    "name": "company_invitation.created",
+    "payload": "CompanyInvitation"
+  },
+  {
+    "name": "company_invitation.deleted",
+    "payload": "CompanyInvitation"
+  },
+  {
+    "name": "company_invitation.revoked",
+    "payload": "CompanyInvitation"
+  },
+  {
+    "name": "company_invitation.updated",
+    "payload": "CompanyInvitation"
+  },
+  {
+    "name": "company_membership.created",
+    "payload": "CompanyMembership"
+  },
+  {
+    "name": "company_membership.deleted",
+    "payload": "CompanyMembership"
+  },
+  {
+    "name": "company_membership.updated",
+    "payload": "CompanyMembership"
+  },
+  {
+    "name": "customer.anonymized",
+    "payload": "Customer"
+  },
+  {
+    "name": "customer.email_changed",
+    "payload": "Customer"
+  },
+  {
+    "name": "customer.email_confirmation_requested",
+    "payload": "EmailConfirmationRequestedEvent",
+    "credential": true
+  },
+  {
+    "name": "customer.email_confirmed",
+    "payload": "Customer"
+  },
+  {
+    "name": "customer.password_reset",
+    "payload": "Customer"
+  },
+  {
+    "name": "customer.password_reset_requested",
+    "payload": "PasswordResetRequestedEvent",
+    "credential": true
+  },
+  {
+    "name": "data_request.completed",
+    "payload": "DataRequestEvent"
+  },
+  {
+    "name": "data_request.confirmation_requested",
+    "payload": "DataRequestConfirmationRequestedEvent",
+    "credential": true
+  },
+  {
+    "name": "data_request.created",
+    "payload": "DataRequestEvent"
+  },
+  {
+    "name": "data_request.deleted",
+    "payload": "DataRequestEvent"
+  },
+  {
+    "name": "data_request.updated",
+    "payload": "DataRequestEvent"
+  },
+  {
+    "name": "delivery.created",
+    "payload": "Delivery"
+  },
+  {
+    "name": "delivery.deleted",
+    "payload": "Delivery"
+  },
+  {
+    "name": "delivery.updated",
+    "payload": "Delivery"
+  },
+  {
+    "name": "digital.created",
+    "payload": "DigitalAsset",
+    "deprecated_alias_of": "digital_asset.created"
+  },
+  {
+    "name": "digital.deleted",
+    "payload": "DigitalAsset",
+    "deprecated_alias_of": "digital_asset.deleted"
+  },
+  {
+    "name": "digital.updated",
+    "payload": "DigitalAsset",
+    "deprecated_alias_of": "digital_asset.updated"
+  },
+  {
+    "name": "digital_asset.created",
+    "payload": "DigitalAsset"
+  },
+  {
+    "name": "digital_asset.deleted",
+    "payload": "DigitalAsset"
+  },
+  {
+    "name": "digital_asset.updated",
+    "payload": "DigitalAsset"
+  },
+  {
+    "name": "digital_link.created",
+    "payload": "DigitalLink"
+  },
+  {
+    "name": "digital_link.deleted",
+    "payload": "DigitalLink"
+  },
+  {
+    "name": "digital_link.downloaded",
+    "payload": "DigitalLink"
+  },
+  {
+    "name": "digital_link.updated",
+    "payload": "DigitalLink"
+  },
+  {
+    "name": "email_template.published"
+  },
+  {
+    "name": "email_template.reverted"
+  },
+  {
+    "name": "exchange.approved",
+    "payload": "Exchange"
+  },
+  {
+    "name": "exchange.canceled",
+    "payload": "Exchange"
+  },
+  {
+    "name": "exchange.created",
+    "payload": "Exchange"
+  },
+  {
+    "name": "exchange.deleted",
+    "payload": "Exchange"
+  },
+  {
+    "name": "exchange.fulfilled",
+    "payload": "Exchange"
+  },
+  {
+    "name": "exchange.received",
+    "payload": "Exchange"
+  },
+  {
+    "name": "exchange.requested",
+    "payload": "Exchange"
+  },
+  {
+    "name": "exchange.updated",
+    "payload": "Exchange"
+  },
+  {
+    "name": "export.created",
+    "payload": "Export"
+  },
+  {
+    "name": "export.deleted",
+    "payload": "Export"
+  },
+  {
+    "name": "export.updated",
+    "payload": "Export"
+  },
+  {
+    "name": "fulfillment.canceled",
+    "payload": "Fulfillment"
+  },
+  {
+    "name": "fulfillment.created",
+    "payload": "Fulfillment"
+  },
+  {
+    "name": "fulfillment.deleted",
+    "payload": "Fulfillment"
+  },
+  {
+    "name": "fulfillment.delivered",
+    "payload": "Fulfillment"
+  },
+  {
+    "name": "fulfillment.fulfilled",
+    "payload": "Fulfillment"
+  },
+  {
+    "name": "fulfillment.updated",
+    "payload": "Fulfillment"
+  },
+  {
+    "name": "gift_card.canceled",
+    "payload": "GiftCard"
+  },
+  {
+    "name": "gift_card.created",
+    "payload": "GiftCard"
+  },
+  {
+    "name": "gift_card.deleted",
+    "payload": "GiftCard"
+  },
+  {
+    "name": "gift_card.issued",
+    "payload": "GiftCardIssuedEvent"
+  },
+  {
+    "name": "gift_card.partially_redeemed",
+    "payload": "GiftCard"
+  },
+  {
+    "name": "gift_card.redeemed",
+    "payload": "GiftCard"
+  },
+  {
+    "name": "gift_card.updated",
+    "payload": "GiftCard"
+  },
+  {
+    "name": "gift_card_batch.created",
+    "payload": "GiftCardBatch"
+  },
+  {
+    "name": "gift_card_batch.deleted",
+    "payload": "GiftCardBatch"
+  },
+  {
+    "name": "gift_card_batch.updated",
+    "payload": "GiftCardBatch"
+  },
+  {
+    "name": "import.completed",
+    "payload": "Import"
+  },
+  {
+    "name": "import.created",
+    "payload": "Import"
+  },
+  {
+    "name": "import.deleted",
+    "payload": "Import"
+  },
+  {
+    "name": "import.progress",
+    "payload": "Import"
+  },
+  {
+    "name": "import.updated",
+    "payload": "Import"
+  },
+  {
+    "name": "import_row.completed",
+    "payload": "ImportRow"
+  },
+  {
+    "name": "import_row.failed",
+    "payload": "ImportRow"
+  },
+  {
+    "name": "invitation.accepted",
+    "payload": "Invitation"
+  },
+  {
+    "name": "invitation.created",
+    "payload": "Invitation"
+  },
+  {
+    "name": "invitation.resent",
+    "payload": "Invitation"
+  },
+  {
+    "name": "invoice.created",
+    "payload": "Invoice"
+  },
+  {
+    "name": "invoice.deleted",
+    "payload": "Invoice"
+  },
+  {
+    "name": "invoice.sent",
+    "payload": "Invoice"
+  },
+  {
+    "name": "invoice.updated",
+    "payload": "Invoice"
+  },
+  {
+    "name": "line_item.created",
+    "payload": "LineItem"
+  },
+  {
+    "name": "line_item.deleted",
+    "payload": "LineItem"
+  },
+  {
+    "name": "line_item.updated",
+    "payload": "LineItem"
+  },
+  {
+    "name": "maintenance_task_run.cancelled"
+  },
+  {
+    "name": "maintenance_task_run.created"
+  },
+  {
+    "name": "maintenance_task_run.deleted"
+  },
+  {
+    "name": "maintenance_task_run.errored"
+  },
+  {
+    "name": "maintenance_task_run.interrupted"
+  },
+  {
+    "name": "maintenance_task_run.started"
+  },
+  {
+    "name": "maintenance_task_run.succeeded"
+  },
+  {
+    "name": "maintenance_task_run.updated"
+  },
+  {
+    "name": "media.created",
+    "payload": "MediaEvent"
+  },
+  {
+    "name": "media.deleted",
+    "payload": "MediaEvent"
+  },
+  {
+    "name": "media.updated",
+    "payload": "MediaEvent"
+  },
+  {
+    "name": "newsletter_subscriber.created",
+    "payload": "NewsletterSubscriber"
+  },
+  {
+    "name": "newsletter_subscriber.deleted",
+    "payload": "NewsletterSubscriber"
+  },
+  {
+    "name": "newsletter_subscriber.subscription_requested",
+    "payload": "NewsletterSubscriberRequestEvent"
+  },
+  {
+    "name": "newsletter_subscriber.unsubscribe_requested",
+    "payload": "NewsletterSubscriberRequestEvent"
+  },
+  {
+    "name": "newsletter_subscriber.updated",
+    "payload": "NewsletterSubscriber"
+  },
+  {
+    "name": "newsletter_subscriber.verified",
+    "payload": "NewsletterSubscriber"
+  },
+  {
+    "name": "order.approved",
+    "payload": "Order"
+  },
+  {
+    "name": "order.canceled",
+    "payload": "Order"
+  },
+  {
+    "name": "order.completed",
+    "payload": "Order",
+    "deprecated_alias_of": "order.placed"
+  },
+  {
+    "name": "order.created",
+    "payload": "Order"
+  },
+  {
+    "name": "order.deleted",
+    "payload": "Order"
+  },
+  {
+    "name": "order.delivered",
+    "payload": "Order"
+  },
+  {
+    "name": "order.fulfilled",
+    "payload": "Order"
+  },
+  {
+    "name": "order.invoice_requested",
+    "payload": "InvoiceRequest"
+  },
+  {
+    "name": "order.lookup_requested",
+    "payload": "OrderLookupRequestedEvent",
+    "credential": true
+  },
+  {
+    "name": "order.paid",
+    "payload": "Order"
+  },
+  {
+    "name": "order.placed",
+    "payload": "Order"
+  },
+  {
+    "name": "order.resend_confirmation_email",
+    "payload": "Order"
+  },
+  {
+    "name": "order.resend_digital_links_email",
+    "payload": "Order"
+  },
+  {
+    "name": "order.shipped",
+    "payload": "Order",
+    "deprecated_alias_of": "order.fulfilled"
+  },
+  {
+    "name": "order.updated",
+    "payload": "Order"
+  },
+  {
+    "name": "order_change.canceled",
+    "payload": "OrderChangeEvent"
+  },
+  {
+    "name": "order_change.confirmed",
+    "payload": "OrderChangeEvent"
+  },
+  {
+    "name": "order_change.created",
+    "payload": "OrderChangeEvent"
+  },
+  {
+    "name": "order_change.deleted",
+    "payload": "OrderChangeEvent"
+  },
+  {
+    "name": "order_change.requested",
+    "payload": "OrderChangeEvent"
+  },
+  {
+    "name": "order_change.updated",
+    "payload": "OrderChangeEvent"
+  },
+  {
+    "name": "order_document.created",
+    "payload": "OrderDocument"
+  },
+  {
+    "name": "order_document.deleted",
+    "payload": "OrderDocument"
+  },
+  {
+    "name": "order_document.updated",
+    "payload": "OrderDocument"
+  },
+  {
+    "name": "order_group.completed",
+    "payload": "OrderGroup"
+  },
+  {
+    "name": "order_group.created",
+    "payload": "OrderGroup"
+  },
+  {
+    "name": "order_group.deleted",
+    "payload": "OrderGroup"
+  },
+  {
+    "name": "order_group.resend_confirmation_email",
+    "payload": "OrderGroup"
+  },
+  {
+    "name": "order_group.updated",
+    "payload": "OrderGroup"
+  },
+  {
+    "name": "payment.capture_failed",
+    "payload": "Payment"
+  },
+  {
+    "name": "payment.capture_requested",
+    "payload": "Payment"
+  },
+  {
+    "name": "payment.captured",
+    "payload": "Payment"
+  },
+  {
+    "name": "payment.completed",
+    "payload": "Payment"
+  },
+  {
+    "name": "payment.created",
+    "payload": "Payment"
+  },
+  {
+    "name": "payment.deleted",
+    "payload": "Payment"
+  },
+  {
+    "name": "payment.paid",
+    "payload": "Payment"
+  },
+  {
+    "name": "payment.refunded",
+    "payload": "Payment"
+  },
+  {
+    "name": "payment.updated",
+    "payload": "Payment"
+  },
+  {
+    "name": "payment.void_failed",
+    "payload": "Payment"
+  },
+  {
+    "name": "payment.void_requested",
+    "payload": "Payment"
+  },
+  {
+    "name": "payment.voided",
+    "payload": "Payment"
+  },
+  {
+    "name": "payment_session.canceled",
+    "payload": "PaymentSession"
+  },
+  {
+    "name": "payment_session.completed",
+    "payload": "PaymentSession"
+  },
+  {
+    "name": "payment_session.created",
+    "payload": "PaymentSession"
+  },
+  {
+    "name": "payment_session.deleted",
+    "payload": "PaymentSession"
+  },
+  {
+    "name": "payment_session.expired",
+    "payload": "PaymentSession"
+  },
+  {
+    "name": "payment_session.failed",
+    "payload": "PaymentSession"
+  },
+  {
+    "name": "payment_session.processing",
+    "payload": "PaymentSession"
+  },
+  {
+    "name": "payment_session.updated",
+    "payload": "PaymentSession"
+  },
+  {
+    "name": "payment_setup_session.canceled",
+    "payload": "PaymentSetupSession"
+  },
+  {
+    "name": "payment_setup_session.completed",
+    "payload": "PaymentSetupSession"
+  },
+  {
+    "name": "payment_setup_session.created",
+    "payload": "PaymentSetupSession"
+  },
+  {
+    "name": "payment_setup_session.deleted",
+    "payload": "PaymentSetupSession"
+  },
+  {
+    "name": "payment_setup_session.expired",
+    "payload": "PaymentSetupSession"
+  },
+  {
+    "name": "payment_setup_session.failed",
+    "payload": "PaymentSetupSession"
+  },
+  {
+    "name": "payment_setup_session.processing",
+    "payload": "PaymentSetupSession"
+  },
+  {
+    "name": "payment_setup_session.updated",
+    "payload": "PaymentSetupSession"
+  },
+  {
+    "name": "price.created",
+    "payload": "Price"
+  },
+  {
+    "name": "price.deleted",
+    "payload": "Price"
+  },
+  {
+    "name": "price.updated",
+    "payload": "Price"
+  },
+  {
+    "name": "price_list_price.created",
+    "payload": "PriceListPrice"
+  },
+  {
+    "name": "price_list_price.deleted",
+    "payload": "PriceListPrice"
+  },
+  {
+    "name": "price_list_price.updated",
+    "payload": "PriceListPrice"
+  },
+  {
+    "name": "price_list_product.created",
+    "payload": "PriceListProduct"
+  },
+  {
+    "name": "price_list_product.deleted",
+    "payload": "PriceListProduct"
+  },
+  {
+    "name": "product.activated",
+    "payload": "Product"
+  },
+  {
+    "name": "product.approved",
+    "payload": "Product"
+  },
+  {
+    "name": "product.archived",
+    "payload": "Product"
+  },
+  {
+    "name": "product.back_in_stock",
+    "payload": "Product"
+  },
+  {
+    "name": "product.created",
+    "payload": "Product"
+  },
+  {
+    "name": "product.deleted",
+    "payload": "Product"
+  },
+  {
+    "name": "product.drafted",
+    "payload": "Product"
+  },
+  {
+    "name": "product.out_of_stock",
+    "payload": "Product"
+  },
+  {
+    "name": "product.proposed",
+    "payload": "Product"
+  },
+  {
+    "name": "product.published",
+    "payload": "Product"
+  },
+  {
+    "name": "product.rejected",
+    "payload": "Product"
+  },
+  {
+    "name": "product.unpublished",
+    "payload": "Product"
+  },
+  {
+    "name": "product.updated",
+    "payload": "Product"
+  },
+  {
+    "name": "product_category.created",
+    "payload": "ProductCategory"
+  },
+  {
+    "name": "product_category.deleted",
+    "payload": "ProductCategory"
+  },
+  {
+    "name": "product_collection.created",
+    "payload": "ProductCollection"
+  },
+  {
+    "name": "product_collection.deleted",
+    "payload": "ProductCollection"
+  },
+  {
+    "name": "product_submission.created",
+    "payload": "ProductSubmission"
+  },
+  {
+    "name": "product_submission.deleted",
+    "payload": "ProductSubmission"
+  },
+  {
+    "name": "product_submission.updated",
+    "payload": "ProductSubmission"
+  },
+  {
+    "name": "promotion.created",
+    "payload": "Promotion"
+  },
+  {
+    "name": "promotion.deleted",
+    "payload": "Promotion"
+  },
+  {
+    "name": "promotion.updated",
+    "payload": "Promotion"
+  },
+  {
+    "name": "purchase_order.canceled",
+    "payload": "PurchaseOrderEvent"
+  },
+  {
+    "name": "purchase_order.created",
+    "payload": "PurchaseOrderEvent"
+  },
+  {
+    "name": "purchase_order.deleted",
+    "payload": "PurchaseOrderEvent"
+  },
+  {
+    "name": "purchase_order.draft",
+    "payload": "PurchaseOrderEvent"
+  },
+  {
+    "name": "purchase_order.ordered",
+    "payload": "PurchaseOrderEvent"
+  },
+  {
+    "name": "purchase_order.over_received",
+    "payload": "PurchaseOrderEvent"
+  },
+  {
+    "name": "purchase_order.partially_received",
+    "payload": "PurchaseOrderEvent"
+  },
+  {
+    "name": "purchase_order.received",
+    "payload": "PurchaseOrderEvent"
+  },
+  {
+    "name": "purchase_order.updated",
+    "payload": "PurchaseOrderEvent"
+  },
+  {
+    "name": "refund.completed",
+    "payload": "Refund"
+  },
+  {
+    "name": "refund.created",
+    "payload": "Refund"
+  },
+  {
+    "name": "refund.deleted",
+    "payload": "Refund"
+  },
+  {
+    "name": "refund.failed",
+    "payload": "Refund"
+  },
+  {
+    "name": "refund.requested",
+    "payload": "Refund"
+  },
+  {
+    "name": "refund.updated",
+    "payload": "Refund"
+  },
+  {
+    "name": "return.approved",
+    "payload": "Return"
+  },
+  {
+    "name": "return.canceled",
+    "payload": "Return"
+  },
+  {
+    "name": "return.created",
+    "payload": "Return"
+  },
+  {
+    "name": "return.deleted",
+    "payload": "Return"
+  },
+  {
+    "name": "return.received",
+    "payload": "Return"
+  },
+  {
+    "name": "return.refund_completed",
+    "payload": "Return"
+  },
+  {
+    "name": "return.refunded",
+    "payload": "Return"
+  },
+  {
+    "name": "return.requested",
+    "payload": "Return"
+  },
+  {
+    "name": "return.updated",
+    "payload": "Return"
+  },
+  {
+    "name": "saved_report.created",
+    "payload": "SavedReportEvent"
+  },
+  {
+    "name": "saved_report.deleted",
+    "payload": "SavedReportEvent"
+  },
+  {
+    "name": "saved_report.updated",
+    "payload": "SavedReportEvent"
+  },
+  {
+    "name": "seller.approved",
+    "payload": "Seller"
+  },
+  {
+    "name": "seller.created",
+    "payload": "Seller"
+  },
+  {
+    "name": "seller.deleted",
+    "payload": "Seller"
+  },
+  {
+    "name": "seller.invited",
+    "payload": "Seller"
+  },
+  {
+    "name": "seller.onboarding_reopened",
+    "payload": "Seller"
+  },
+  {
+    "name": "seller.onboarding_started",
+    "payload": "Seller"
+  },
+  {
+    "name": "seller.rejected",
+    "payload": "Seller"
+  },
+  {
+    "name": "seller.submitted_for_review",
+    "payload": "Seller"
+  },
+  {
+    "name": "seller.suspended",
+    "payload": "Seller"
+  },
+  {
+    "name": "seller.updated",
+    "payload": "Seller"
+  },
+  {
+    "name": "seller_payout.completed"
+  },
+  {
+    "name": "seller_requirement_submission.accepted"
+  },
+  {
+    "name": "seller_requirement_submission.created"
+  },
+  {
+    "name": "seller_requirement_submission.deleted"
+  },
+  {
+    "name": "seller_requirement_submission.rejected"
+  },
+  {
+    "name": "seller_requirement_submission.updated"
+  },
+  {
+    "name": "seller_requirement_submission.waived"
+  },
+  {
+    "name": "seller_user.password_reset"
+  },
+  {
+    "name": "shipment.canceled",
+    "payload": "Fulfillment",
+    "deprecated_alias_of": "fulfillment.canceled"
+  },
+  {
+    "name": "shipment.shipped",
+    "payload": "Fulfillment",
+    "deprecated_alias_of": "fulfillment.fulfilled"
+  },
+  {
+    "name": "shipping_label.created",
+    "payload": "ShippingLabelEvent"
+  },
+  {
+    "name": "shipping_label.deleted",
+    "payload": "ShippingLabelEvent"
+  },
+  {
+    "name": "shipping_label.purchased",
+    "payload": "ShippingLabelEvent"
+  },
+  {
+    "name": "shipping_label.refunded",
+    "payload": "ShippingLabelEvent"
+  },
+  {
+    "name": "shipping_label.updated",
+    "payload": "ShippingLabelEvent"
+  },
+  {
+    "name": "stock_item.created",
+    "payload": "StockLevel",
+    "deprecated_alias_of": "stock_level.created"
+  },
+  {
+    "name": "stock_item.deleted",
+    "payload": "StockLevel",
+    "deprecated_alias_of": "stock_level.deleted"
+  },
+  {
+    "name": "stock_item.updated",
+    "payload": "StockLevel",
+    "deprecated_alias_of": "stock_level.updated"
+  },
+  {
+    "name": "stock_level.created",
+    "payload": "StockLevel"
+  },
+  {
+    "name": "stock_level.deleted",
+    "payload": "StockLevel"
+  },
+  {
+    "name": "stock_level.updated",
+    "payload": "StockLevel"
+  },
+  {
+    "name": "stock_movement.created",
+    "payload": "StockMovement"
+  },
+  {
+    "name": "stock_movement.deleted",
+    "payload": "StockMovement"
+  },
+  {
+    "name": "stock_movement.updated",
+    "payload": "StockMovement"
+  },
+  {
+    "name": "stock_receipt.created",
+    "payload": "StockReceiptEvent"
+  },
+  {
+    "name": "stock_receipt.deleted",
+    "payload": "StockReceiptEvent"
+  },
+  {
+    "name": "stock_receipt.updated",
+    "payload": "StockReceiptEvent"
+  },
+  {
+    "name": "stock_reservation.created",
+    "payload": "StockReservation"
+  },
+  {
+    "name": "stock_reservation.deleted",
+    "payload": "StockReservation"
+  },
+  {
+    "name": "stock_reservation.updated",
+    "payload": "StockReservation"
+  },
+  {
+    "name": "stock_transfer.canceled",
+    "payload": "StockTransfer"
+  },
+  {
+    "name": "stock_transfer.created",
+    "payload": "StockTransfer"
+  },
+  {
+    "name": "stock_transfer.deleted",
+    "payload": "StockTransfer"
+  },
+  {
+    "name": "stock_transfer.draft",
+    "payload": "StockTransfer"
+  },
+  {
+    "name": "stock_transfer.over_received",
+    "payload": "StockTransfer"
+  },
+  {
+    "name": "stock_transfer.partially_received",
+    "payload": "StockTransfer"
+  },
+  {
+    "name": "stock_transfer.ready_to_ship",
+    "payload": "StockTransfer"
+  },
+  {
+    "name": "stock_transfer.received",
+    "payload": "StockTransfer"
+  },
+  {
+    "name": "stock_transfer.shipped",
+    "payload": "StockTransfer"
+  },
+  {
+    "name": "stock_transfer.updated",
+    "payload": "StockTransfer"
+  },
+  {
+    "name": "store.updated",
+    "payload": "Store"
+  },
+  {
+    "name": "store_credit.created",
+    "payload": "StoreCredit"
+  },
+  {
+    "name": "store_credit.deleted",
+    "payload": "StoreCredit"
+  },
+  {
+    "name": "store_credit.updated",
+    "payload": "StoreCredit"
+  },
+  {
+    "name": "supplier.created",
+    "payload": "SupplierEvent"
+  },
+  {
+    "name": "supplier.deleted",
+    "payload": "SupplierEvent"
+  },
+  {
+    "name": "supplier.updated",
+    "payload": "SupplierEvent"
+  },
+  {
+    "name": "tax_exemption_certificate.verified"
+  },
+  {
+    "name": "tax_identifier.number_changed",
+    "payload": "TaxIdentifier"
+  },
+  {
+    "name": "user.created",
+    "payload": "Customer"
+  },
+  {
+    "name": "user.deleted",
+    "payload": "Customer"
+  },
+  {
+    "name": "user.updated",
+    "payload": "Customer"
+  },
+  {
+    "name": "variant.created",
+    "payload": "Variant"
+  },
+  {
+    "name": "variant.deleted",
+    "payload": "Variant"
+  },
+  {
+    "name": "variant.updated",
+    "payload": "Variant"
+  },
+  {
+    "name": "wished_item.created",
+    "payload": "WishlistItem",
+    "deprecated_alias_of": "wishlist_item.created"
+  },
+  {
+    "name": "wished_item.deleted",
+    "payload": "WishlistItem",
+    "deprecated_alias_of": "wishlist_item.deleted"
+  },
+  {
+    "name": "wished_item.updated",
+    "payload": "WishlistItem",
+    "deprecated_alias_of": "wishlist_item.updated"
+  },
+  {
+    "name": "wishlist.created",
+    "payload": "Wishlist"
+  },
+  {
+    "name": "wishlist.deleted",
+    "payload": "Wishlist"
+  },
+  {
+    "name": "wishlist.updated",
+    "payload": "Wishlist"
+  },
+  {
+    "name": "wishlist_item.created",
+    "payload": "WishlistItem"
+  },
+  {
+    "name": "wishlist_item.deleted",
+    "payload": "WishlistItem"
+  },
+  {
+    "name": "wishlist_item.updated",
+    "payload": "WishlistItem"
+  }
+]

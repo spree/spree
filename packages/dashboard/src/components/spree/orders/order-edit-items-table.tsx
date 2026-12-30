@@ -1,4 +1,4 @@
-import { compareMoney, isDecimalString, multiplyMoney } from '@spree/core'
+import { type CurrencyCode, compareMoney, isDecimalString, multiplyMoney } from '@spree/core'
 import { Money } from '@spree/dashboard-core'
 import {
   Badge,
@@ -21,6 +21,7 @@ import {
   projectedLineTotal,
   projectedPrice,
 } from '../../../schemas/order'
+import { MoneyChange } from './money-change'
 
 /**
  * The staged items table. Every control writes to form state only; nothing is
@@ -47,7 +48,7 @@ export function OrderEditItemsTable({
    */
   disabled?: boolean
   /** Order currency, for formatting the projected line totals. */
-  currency: string
+  currency: CurrencyCode
 }) {
   const { t } = useTranslation()
 
@@ -96,7 +97,7 @@ function OrderEditItemRow({
   form: UseFormReturn<OrderEditFormValues>
   index: number
   pricesEditable: boolean
-  currency: string
+  currency: CurrencyCode
 }) {
   const { t } = useTranslation()
   const row = form.watch(`items.${index}`)
@@ -268,13 +269,8 @@ function OrderEditItemRow({
             <Money amount={projectedTotal} currency={currency} />
           )
         ) : totalChanged ? (
-          <span className="flex items-center justify-end gap-2">
-            <span className="text-muted-foreground line-through">
-              <Money amount={row.total} currency={currency} />
-            </span>
-            <span className="font-medium">
-              <Money amount={projectedTotal} currency={currency} />
-            </span>
+          <span className="font-medium">
+            <MoneyChange before={row.total} after={projectedTotal} currency={currency} />
           </span>
         ) : (
           <Money amount={row.total} currency={currency} />

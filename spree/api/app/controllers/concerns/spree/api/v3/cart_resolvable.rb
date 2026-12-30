@@ -40,6 +40,32 @@ module Spree
           @cart
         end
 
+        # Demands the customer a cart belongs to, for an action that reaches
+        # past the cart into their account. A guest's cart has no account
+        # behind it, so its token stays enough. Read from the column: a cart
+        # whose customer was deleted still names their company, and must not
+        # fall back to the token.
+        #
+        # A caller with no JWT is told to sign in (401), so a storefront whose
+        # JWT expired mid-checkout refreshes it; another customer is refused.
+        #
+        # @return [Boolean] false when a response was rendered
+        def authorize_cart_owner!
+          return true if @cart.customer_id.nil?
+          return false unless require_authentication!
+
+          authorize_storefront_read!(@cart, token: nil)
+          true
+        end
+
+        # Demands the cart's token, even from a caller who owns the cart: the
+        # token, not ownership, is what claims or replaces it.
+        def require_cart_token!
+          valid = cart_token.present? && @cart.token.present? && ActiveSupport::SecurityUtils.secure_compare(cart_token, @cart.token)
+
+          raise Spree::Storefront::AccessDenied unless valid
+        end
+
         def resolve_cart(include_completed:)
           cart_id = params[:cart_id] || params[:id]
           scope = current_store.carts
@@ -56,9 +82,15 @@ module Spree
         # warnings exist only in memory, so they are carried over.
         def render_cart(status: :ok)
           cart = current_store.carts.where(id: @cart.id).preload_associations_lazily.take!
+          # A cart whose token was replaced, or that an account adopted, since
+          # this request was authorized is not handed to its old holder.
+          authorize_storefront_read!(cart, token: cart_token) if cart_holder_changed?(cart, was: @cart.slice(:token, :customer_id))
           cart.warnings = @cart.warnings
 
-          render json: Spree.api.cart_serializer.new(cart, params: serializer_params).to_h, status: status
+          hash = Spree.api.cart_serializer.new(cart, params: serializer_params).to_h
+          # A field selection never hides the guest's cart token, nor the one-time
+          # warnings about lines this request removed.
+          render json: filter_fields(hash, keep: %w[token warnings]), status: status
         end
 
         # Drops lines the customer can no longer buy — a discontinued product,
@@ -87,6 +119,12 @@ module Spree
         # storefront that knows nothing about groups still finds every order it
         # needs there.
         def render_order(status: :ok)
+          # What comes back is a completed purchase, so it is a receipt even
+          # though the cart endpoints are not a receipt surface as a whole: a
+          # buyer who lost their standing after paying still gets the totals
+          # they were charged.
+          rendering_receipt!
+
           # Read back through a lazily preloading relation rather than
           # reloaded in place: a group's orders, and everything each of them
           # renders, then load once for all of them instead of once per order.

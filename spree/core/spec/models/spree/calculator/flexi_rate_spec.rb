@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 describe Spree::Calculator::FlexiRate, type: :model do
+  use_record_fixtures
+
   let(:calculator) { Spree::Calculator::FlexiRate.new }
-  let(:line_item) { create(:line_item) }
+  let(:line_item) { spree_line_items(:unpacked) }
 
   before { allow(line_item).to receive_messages quantity: 10 }
 

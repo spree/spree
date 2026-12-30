@@ -7,9 +7,8 @@ RSpec.describe 'Admin Webhook Endpoints API', type: :request, swagger_doc: 'api-
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let!(:webhook_endpoint) do
-    create(
-      :webhook_endpoint,
-      :with_subscriptions,
+    Spree::WebhookEndpoint.create!(
+      subscriptions: %w[order.created order.completed product.created],
       store: store,
       name: 'Order pipeline',
       url: 'https://shop.example.com/webhooks/orders'
@@ -255,6 +254,8 @@ RSpec.describe 'Admin Webhook Endpoints API', type: :request, swagger_doc: 'api-
           # doesn't need an active queue adapter.
           allow_any_instance_of(Spree::WebhookDelivery).to receive(:queue_for_delivery!)
         end
+
+        schema '$ref' => '#/components/schemas/WebhookDelivery'
 
         run_test! do |response|
           data = JSON.parse(response.body)

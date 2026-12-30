@@ -48,10 +48,13 @@ module Spree
 
               amount = params[:amount].presence || @cart.total_minus_store_credits
 
+              # The gateway's refusals are Spree's to record, never the shopper's.
+              metadata = params[:metadata].present? ? params[:metadata].to_unsafe_h : {}
+
               @payment = @cart.payments.build(
                 payment_method: payment_method,
                 amount: amount,
-                metadata: params[:metadata].present? ? params[:metadata].to_unsafe_h : {}
+                metadata: metadata.except(Spree::Payment::GATEWAY_PROCESSING_ERRORS_METADATA_KEY)
               )
 
               if @payment.save

@@ -1,11 +1,18 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::PackageTypesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:carton) { create(:carton_package_type, store: store, name: 'Master carton') }
+  let!(:carton) do
+    Spree::PackageType.create!(
+      store: store, name: 'Master carton', kind: 'carton', length: 40, width: 30, height: 25, max_weight: 20,
+      dimensions_unit: 'cm', weight_unit: 'kg'
+    )
+  end
 
   before { request.headers.merge!(headers) }
 
@@ -45,7 +52,7 @@ RSpec.describe Spree::Api::V3::Admin::PackageTypesController, type: :controller 
   end
 
   it 'moves the default flag off the row that held it' do
-    previous_default = create(:package_type, store: store, default: true)
+    previous_default = Spree::PackageType.create!(name: 'Package type 1', kind: 'box', store: store, default: true)
 
     patch :update, params: { id: carton.prefixed_id, default: true }, as: :json
 
@@ -62,8 +69,8 @@ RSpec.describe Spree::Api::V3::Admin::PackageTypesController, type: :controller 
   # to say whose each row is and narrow to one owner on request
   # (docs/plans/6.0-seller-package-types.md).
   describe 'a marketplace with sellers' do
-    let(:seller) { create(:seller, :approved, store: store) }
-    let!(:sellers_box) { create(:package_type, store: store, seller: seller, name: 'Seller mailer') }
+    let(:seller) { spree_sellers(:northwind) }
+    let!(:sellers_box) { Spree::PackageType.create!(kind: 'box', store: store, seller: seller, name: 'Seller mailer') }
 
     it 'lists every owner’s packaging' do
       get :index, as: :json
@@ -102,7 +109,7 @@ RSpec.describe Spree::Api::V3::Admin::PackageTypesController, type: :controller 
   end
 
   it 'cannot reach another store package type' do
-    foreign = create(:carton_package_type, store: create(:store))
+    foreign = Spree::PackageType.create!(store: spree_stores(:other), name: 'Foreign carton', kind: 'carton')
 
     get :show, params: { id: foreign.prefixed_id }, as: :json
 

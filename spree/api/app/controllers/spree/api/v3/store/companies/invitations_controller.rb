@@ -6,6 +6,8 @@ module Spree
           # The pending invitations into one node, visible to its members.
           # Revocation is addressed directly by invitation id.
           class InvitationsController < BaseController
+            company_permission :company_members
+
             # DELETE /api/v3/store/companies/:company_id/invitations/:id
             #
             # Revokes rather than erases: a spent token keeps refusing.
@@ -22,6 +24,10 @@ module Spree
             end
 
             protected
+
+            def collection_includes
+              [:role]
+            end
 
             def model_class
               Spree::CompanyInvitation

@@ -1,10 +1,28 @@
 require 'spec_helper'
 
 RSpec.describe Spree::PaymentSessions::PaypalCheckout do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:gateway) { create(:paypal_checkout_gateway, store: store) }
-  let(:cart) { create(:cart_with_line_items, store: store) }
-  let(:payment_session) { create(:paypal_checkout_payment_session, owner: cart, payment_method: gateway, external_id: 'ORDER1234567890AB') }
+  let(:gateway) do
+    SpreePaypalCheckout::Gateway.create!(
+      name: 'PayPal 1',
+      preferences: { client_id: ENV.fetch('PAYPAL_CLIENT_ID', 'paypal_client_id_test'),
+                     client_secret: ENV.fetch('PAYPAL_CLIENT_SECRET', 'paypal_client_secret_test'), test_mode: true },
+      store: store
+    )
+  end
+  let(:cart) { spree_carts(:filled) }
+  let(:payment_session) do
+    Spree::PaymentSessions::PaypalCheckout.create!(
+      cart: cart,
+      payment_method: gateway,
+      currency: 'USD',
+      amount: cart.total,
+      external_id: 'ORDER1234567890AB',
+      external_data: { 'client_id' => 'paypal_client_id_test', 'intent' => 'CAPTURE' }
+    )
+  end
 
   it 'keeps the 5.x stored class name' do
     expect(described_class.name).to eq('Spree::PaymentSessions::PaypalCheckout')
@@ -50,7 +68,13 @@ RSpec.describe Spree::PaymentSessions::PaypalCheckout do
     end
 
     it 'asks PayPal for nothing once the session has its payment' do
-      create(:payment, cart: cart, order: nil, payment_method: gateway, amount: cart.total, response_code: 'ORDER1234567890AB')
+      create_payment(
+        cart: cart,
+        order: nil,
+        payment_method: gateway,
+        amount: cart.total,
+        response_code: 'ORDER1234567890AB'
+      )
       allow(gateway).to receive(:paypal_order)
 
       payment_session.prepare_for_settlement!
@@ -84,6 +108,54 @@ RSpec.describe Spree::PaymentSessions::PaypalCheckout do
       payment_session.apply_settlement_metadata(payment, {})
 
       expect(payment.metadata).to eq('paypal_authorization_id' => 'AUTHORIZ123456789')
+    end
+
+    it 'records the card checks the card payment reports' do
+      capture = paypal_capture.merge('processor_response' => { 'avs_code' => 'D', 'cvv_code' => 'M', 'response_code' => '0000' })
+      payment_session.paypal_order = paypal_order_data(
+        captures: [capture], extra: { 'payment_source' => { 'card' => { 'brand' => 'AMEX', 'last_digits' => '0005' } } }
+      )
+      payment = Spree::Payment.new
+      payment_session.apply_settlement_metadata(payment, {})
+
+      expect(payment).to have_attributes(avs_response: 'F', cvv_response_code: 'M')
+    end
+
+    it 'reads the card checks from the authorization when it was captured later' do
+      authorization = paypal_authorization(status: 'CAPTURED').merge('processor_response' => { 'avs_code' => 'Z', 'cvv_code' => 'N' })
+      payment_session.paypal_order = paypal_order_data(captures: [paypal_capture], authorizations: [authorization])
+      payment = Spree::Payment.new
+      payment_session.apply_settlement_metadata(payment, {})
+
+      expect(payment).to have_attributes(avs_response: 'Z', cvv_response_code: 'N')
+    end
+
+    it 'reads the brand of a card inside an Apple Pay wallet' do
+      capture = paypal_capture.merge('processor_response' => { 'avs_code' => 'D' })
+      payment_session.paypal_order = paypal_order_data(
+        captures: [capture], extra: { 'payment_source' => { 'apple_pay' => { 'card' => { 'brand' => 'AMEX' } } } }
+      )
+      payment = Spree::Payment.new
+      payment_session.apply_settlement_metadata(payment, {})
+
+      expect(payment.avs_response).to eq('F')
+    end
+
+    it 'reads the card checks from the live authorization of a reauthorized order' do
+      expired = paypal_authorization(id: 'AUTHORIZ00000OLD', status: 'EXPIRED').merge('processor_response' => { 'avs_code' => 'N' })
+      live = paypal_authorization(status: 'CREATED').merge('processor_response' => { 'avs_code' => 'Y' })
+      payment_session.paypal_order = paypal_order_data(authorizations: [expired, live])
+      payment = Spree::Payment.new
+      payment_session.apply_settlement_metadata(payment, {})
+
+      expect(payment.avs_response).to eq('Y')
+    end
+
+    it 'records no card checks for a PayPal wallet payment' do
+      payment = Spree::Payment.new
+      payment_session.apply_settlement_metadata(payment, {})
+
+      expect(payment).to have_attributes(avs_response: nil, cvv_response_code: nil)
     end
   end
 end

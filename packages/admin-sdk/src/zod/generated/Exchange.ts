@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import type Exchange from '../../types/generated/Exchange';
 import { ActorSchema } from './Actor';
+import { CustomFieldSchema } from './CustomField';
 import { ExchangeLineItemSchema } from './ExchangeLineItem';
 import { OrderSchema } from './Order';
 import { RefundSchema } from './Refund';
@@ -22,6 +23,7 @@ export const ExchangeSchema = z.object({
   reason: ReturnReasonSchema.optional(),
   get order() { return OrderSchema.optional(); },
   exchange_line_items: z.array(ExchangeLineItemSchema).optional(),
+  custom_fields: z.array(CustomFieldSchema).optional(),
   memo: z.string().nullable(),
   metadata: z.record(z.string(), z.unknown()),
   created_at: z.string(),
@@ -29,7 +31,7 @@ export const ExchangeSchema = z.object({
   stock_location_id: z.string().nullable(),
   created_by_id: z.string().nullable(),
   created_by_type: z.string().nullable(),
-  created_by: ActorSchema.optional(),
+  created_by: ActorSchema.nullable().optional(),
   stock_location: StockLocationSchema.optional(),
   get refunds() { return z.array(RefundSchema).optional(); },
 }) as unknown as z.ZodObject<{
@@ -46,6 +48,7 @@ export const ExchangeSchema = z.object({
   reason: z.ZodOptional<z.ZodType<Exclude<Exchange['reason'], undefined>>>;
   order: z.ZodOptional<z.ZodType<Exclude<Exchange['order'], undefined>>>;
   exchange_line_items: z.ZodOptional<z.ZodType<Exclude<Exchange['exchange_line_items'], undefined>>>;
+  custom_fields: z.ZodOptional<z.ZodType<Exclude<Exchange['custom_fields'], undefined>>>;
   memo: z.ZodType<Exchange['memo']>;
   metadata: z.ZodType<Exchange['metadata']>;
   created_at: z.ZodType<Exchange['created_at']>;

@@ -4,6 +4,7 @@ import {
   Can,
   CurrencySelect,
   currencyParts,
+  isCurrencyCode,
   mapSpreeErrorsToForm,
   ResourceTable,
   resourceSearchSchema,
@@ -113,7 +114,9 @@ function GiftCardsPage() {
   async function handleDelete(giftCard: GiftCard) {
     const ok = await confirm({
       title: t('admin.pages.promotions.gift_cards.delete_confirm.title'),
-      message: t('admin.pages.promotions.gift_cards.delete_confirm.message'),
+      message: t('admin.pages.promotions.gift_cards.delete_confirm.message', {
+        code: giftCard.code,
+      }),
       variant: 'destructive',
       confirmLabel: t('admin.actions.delete'),
     })
@@ -433,8 +436,9 @@ function AmountCurrencyRow<T extends GiftCardCreateFormValues | GiftCardEditForm
   const { t } = useTranslation()
   const errors = form.formState.errors as Record<string, { message?: string } | undefined>
   const moneyLocale = useMoneyLocale()
+  const watchedCurrency: unknown = form.watch('currency' as never)
   const { symbol: currencySymbol } = currencyParts(
-    (form.watch('currency' as never) as unknown as string) || 'USD',
+    isCurrencyCode(watchedCurrency) ? watchedCurrency : 'USD',
     moneyLocale,
   )
   return (
@@ -466,7 +470,7 @@ function AmountCurrencyRow<T extends GiftCardCreateFormValues | GiftCardEditForm
           render={({ field }) => (
             <CurrencySelect
               id="currency"
-              value={(field.value as string) || undefined}
+              value={isCurrencyCode(field.value) ? field.value : undefined}
               onChange={field.onChange}
               disabled={readOnly || currencyLocked}
             />

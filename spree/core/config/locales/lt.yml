@@ -208,6 +208,10 @@ lt:
           attributes:
             origin:
               must_be_origin_only: turi būti kilmė (schema ir pagrindinis kompiuteris) be kelio, užklausos ar fragmento
+        spree/cart:
+          attributes:
+            company:
+              not_active: dar neaktyvuota pirkimams
         spree/classification:
           attributes:
             taxon_id:
@@ -439,8 +443,26 @@ lt:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (Įskaičiuota į kainą)"
     adjustments_deleted: Koregavimai ištrinti
+    agent_payments:
+      amount_exceeds_owed: Mokėjimas viršija už šį krepšelį dar mokėtiną sumą.
+      purchase_not_payable: DI agentai negali apmokėti šio krepšelio. Pirkėjas gali sumokėti parduotuvės atsiskaitymo puslapyje.
     all: Visi
     amount: Suma
+    api_key_mailer:
+      secret_key_created:
+        action: Peržiūrėti API raktus
+        created_at_label: Sukurta
+        created_by_label: Sukūrė
+        greeting: Sveiki, %{name},
+        heading: Naujas Admin API raktas parduotuvėje %{store_name}
+        ip_address_label: IP adresas
+        key_label: Raktas
+        message: '%{creator_name} parduotuvėje %{store_name} sukūrė naują Admin API raktą pavadinimu "%{key_name}".'
+        message_without_creator: Parduotuvėje %{store_name} sukurtas naujas Admin API raktas pavadinimu "%{key_name}".
+        name_label: Pavadinimas
+        scopes_label: Leidimai
+        subject: Parduotuvėje %{store_name} sukurtas naujas Admin API raktas
+        warning: Jei neatpažįstate šio rakto, nedelsdami jį atšaukite ir pasitarkite su jį sukūrusiu asmeniu. Jo paskyra galėjo būti pažeista.
     api_key_no_current_key: Šios užklausos neautentifikavo joks API raktas
     api_key_scopes_immutable: negali būti keičiamas po rakto sukūrimo; sukurkite naują raktą su reikiamomis sritimis ir atšaukite šį
     approver: Patvirtino
@@ -467,6 +489,11 @@ lt:
     channels: Pardavimo kanalai
     checkout: Pirkti
     checkout_requirements:
+      company_activation_required: Norint pateikti užsakymus šioje parduotuvėje, reikia aktyvios įmonės paskyros
+      company_selection_required: Pasirinkite, kuriai įmonei skirtas šis užsakymas
+      custom_field_invalid: Laukas „%{label}“ neteisingas
+      custom_field_required: Laukas „%{label}“ privalomas
+      email_confirmation_required: Norėdami tęsti, patvirtinkite savo el. pašto adresą
       email_required: El. pašto adresas privalomas
       line_items_required: Į krepšelį įdėkite bent vieną prekę
       payment_required: Pridėkite mokėjimo būdą
@@ -474,6 +501,24 @@ lt:
     city: Miestas
     color_code: Spalvos kodas
     company: Įmonė
+    company_invitation_accepted: Šis kvietimas jau priimtas. Norėdami tęsti, prisijunkite prie savo paskyros.
+    company_invitation_account_exists: jau turi paskyrą. Norėdami priimti šį kvietimą, prisijunkite prie jos arba iš naujo nustatykite slaptažodį
+    company_invitation_expired: Šio kvietimo galiojimas baigėsi. Paprašykite naujo.
+    company_invitation_revoked: Šis kvietimas atšauktas.
+    company_member_already_member: jau yra šios įmonės narys
+    company_member_last_manager: Šis narys yra paskutinis, galintis valdyti įmonės narius. Pirmiausia suteikite šį vaidmenį kam nors kitam.
+    company_member_not_permitted: Šio nario keisti nebegalite.
+    company_member_tree_changed: Įmonė buvo perkelta, kol buvo įrašomas šis pakeitimas. Bandykite dar kartą.
+    company_registration:
+      already_registered: Šioje parduotuvėje jau užregistravote įmonę
+      disabled: Ši parduotuvė nepriima įmonių registracijų
+      invalid_registration: 'Registracijos atsakymuose gali būti ne daugiau kaip %{count} laukų: tekstas iki %{length} simbolių, skaičiai arba taip/ne reikšmės'
+    company_role_cannot_be_deleted: Šį vaidmenį vis dar turi nariai arba kvietimai, todėl jo ištrinti negalima
+    company_role_name_cannot_be_changed: negali būti keičiamas Administratoriaus ir Pirkėjo vaidmenims, kuriuos turi kiekviena įmonė
+    company_role_not_grantable: Negalite suteikti vaidmens su leidimais, kurių patys neturite
+    company_role_not_in_company: turi būti vienas iš šios įmonės vaidmenų
+    company_role_permissions_invalid: 'nėra įmonės leidimai: %{keys}'
+    company_tree_changed: Kitas pakeitimas perkėlė šias įmones, kol buvo įrašomas šis. Bandykite dar kartą.
     compare_at_amount: Palyginamoji suma
     compare_at_price: Palyginamoji kaina
     complete: Užsakymas pateiktas
@@ -501,6 +546,8 @@ lt:
     default_stock_location_name: Parduotuvės vieta
     default_wishlist_name: Pageidavimų sąrašas
     delivery: Pristatymas
+    delivery_option_changed: Pasikeitė pristatymo būdas, jo kaina arba bendra suma. Prieš mokėdami patikrinkite naują bendrą sumą
+    delivery_rate_unavailable: Šis pristatymo būdas nebesiūlomas. Nuskaitykite krepšelį iš naujo ir pasirinkite vieną iš jo pristatymo įkainių
     depth: Gylis
     description: Aprašymas
     destination: Paskirties vieta
@@ -515,7 +562,6 @@ lt:
     draft: Juodraštis
     eligibility_errors:
       messages:
-        has_excluded_product: produktas neįtrauktas
         limit_once_per_user: leisti tik kartą kiekvienam vartotojui
         missing_product: nerasta prekė
         missing_taxon: nerasta prekių kategorija
@@ -526,8 +572,10 @@ lt:
         no_user_or_email_specified: nepasirinktas vartotojas ar el. paštas
         no_user_specified: nepasirinktas vartotojas
         not_first_order: ne pirmas užsakymas.
+        only_excluded_products: Šis kupono kodas netaikomas jūsų krepšelyje esančioms prekėms.
         wrong_country: Šis kupono kodas negalioja jūsų šalyje
     email: El. paštas
+    email_confirmation_required: Norėdami tęsti, patvirtinkite savo el. pašto adresą
     error: klaida
     error_user_destroy_with_orders: Negalima ištrinti kliento, turinčio nebaigtų užsakymų
     error_user_does_not_have_any_store_credits: Naudotojas neturi jokių prieinamų parduotuvės kreditų
@@ -539,6 +587,8 @@ lt:
         invalid_order_routing_strategy: nėra registruota užsakymų nukreipimo strategija
         store_association_can_not_be_changed: Parduotuvės sąsajos keisti negalima
         store_is_already_set: Parduotuvė jau nustatyta
+        text_filter_on_non_text: "%{filter}: %{predicate} lygina tekstą, o %{attribute} nėra tekstas. Naudokite eq, not_eq, gt, gteq, lt, lteq arba in."
+        unknown_row_attribute: tipas %{type} šio lauko nepriima
     expired: Pasibaigęs
     export_mailer:
       export_done:
@@ -575,6 +625,7 @@ lt:
     insufficient_stock_lines_present: Nepakankamas prekių likutis.
     internal_note: Vidinė pastaba
     inventory: Inventorius
+    invitation_email_mismatch: Šis kvietimas buvo išsiųstas kitu el. pašto adresu.
     invitation_mailer:
       greeting: Sveiki, %{user_name},
       invitation_accepted:
@@ -584,6 +635,9 @@ lt:
         body: "%{inviter_name} pakvietė jus prisijungti prie %{resource_name}"
         link_description: 'Norėdami priimti šį kvietimą, spustelėkite žemiau esančią nuorodą:'
         subject: Kvietimas prisijungti prie %{resource_name}
+    invitation_not_pending: Šis kvietimas nebelaukia atsakymo.
+    invitation_role_not_grantable: Šį kvietimą išsiuntęs asmuo nebegali suteikti jo vaidmens.
+    invitation_tree_changed: Įmonė buvo perkelta, kol buvo priimamas šis kvietimas. Bandykite dar kartą.
     iso: ISO Alpha-2
     item: Prekė
     items_cannot_be_shipped: Deja, negalime pristatyti pasirinktų prekių jūsų nurodytu adresu. Pasirinkite kitą adresą.

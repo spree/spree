@@ -65,14 +65,14 @@ Children declare their own `subject` independently — the parent doesn't auto-g
 
 ### Nest under an existing (built-in) parent
 
-To add an item **inside** a menu you don't own — e.g. a "Brands" page under the built-in **Products** menu — use `addChild`, which preserves the parent's existing children. (`nav.update('products', { children: [...] })` would *replace* them, dropping the built-ins.)
+To add an item **inside** a menu you don't own — e.g. a "Size guides" page under the built-in **Products** menu — use `addChild`, which preserves the parent's existing children. (`nav.update('products', { children: [...] })` would *replace* them, dropping the built-ins.)
 
 ```ts
 nav.addChild('products', {
-  key: 'products.brands',
-  label: 'Brands',
-  path: '/products/brands',
-  subject: 'brand',
+  key: 'products.size-guides',
+  label: 'Size guides',
+  path: '/size-guides',
+  subject: 'size_guide',
 })
 ```
 
@@ -82,7 +82,7 @@ Or declaratively, keyed by parent:
 defineDashboardPlugin({
   nav: {
     addChildren: {
-      products: [{ key: 'products.brands', label: 'Brands', path: '/products/brands' }],
+      products: [{ key: 'products.size-guides', label: 'Size guides', path: '/size-guides' }],
     },
   },
 })

@@ -15,10 +15,13 @@ module Spree
             body.attribute :order_routing_strategy, :string,
               nullable: true,
               description: 'Order routing strategy shorthand (built-in: `rules`). Null inherits the store setting.'
-            body.attribute :storefront_access, :string,
+            body.attribute(
+              :storefront_access, :string,
               nullable: true,
               choices: Spree::Channel::Gating::STOREFRONT_ACCESS,
-              description: 'What anonymous visitors can see. Null inherits the store setting.'
+              description: 'What visitors can see. Under company_required, signed-in buyers without an active company also get ' \
+                           'no prices or checkout. Null inherits the store setting.'
+            )
             body.attribute :guest_checkout, :boolean,
               nullable: true,
               description: 'Whether guests can check out without an account. Null inherits the store setting.'
@@ -27,6 +30,9 @@ module Spree
               description: 'Catalog (`cat_...`) shown to shoppers no company or customer group catalog covers. Null means every product published on the channel.'
             body.attribute :stock_location_ids, :array, of: :id,
               description: 'Stock locations (`sloc_...`) that fulfill this channel. Replaces the whole set; an empty list means every location of the store.'
+            body.attribute :create_publishable_api_key, :boolean,
+                           only: :create,
+                           description: 'Also create a publishable API key bound to the new channel. Ignored without permission to create API keys.'
           end
 
           request_params 'ChannelAddProductsParams', action: :add_products do |body|
@@ -43,6 +49,44 @@ module Spree
             body.attribute :product_ids, :array, of: :id, required: true
           end
 
+          # Categories and collections are published on a channel in bulk the
+          # way products are: a channel added to a running store starts with
+          # none of them, and these fill it.
+          { categories: Spree::Category, collections: Spree::Collection }.each do |records, model|
+            ids_param = :"#{records.to_s.singularize}_ids"
+
+            request_params "ChannelAdd#{records.to_s.camelize}Params", action: :"add_#{records}" do |body|
+              body.attribute ids_param, :array, of: :id, required: true
+              body.attribute :published_at, :datetime, nullable: true,
+                                                       description: 'When the publications go live. Null means immediately.'
+              body.attribute :unpublished_at, :datetime, nullable: true,
+                                                         description: 'When the publications come down. Null means never.'
+            end
+
+            request_params "ChannelRemove#{records.to_s.camelize}Params", action: :"remove_#{records}" do |body|
+              body.attribute ids_param, :array, of: :id, required: true
+            end
+
+            # POST /api/v3/admin/channels/:id/add_categories, add_collections
+            define_method(:"add_#{records}") do
+              channel = find_resource
+              authorize! :update, channel
+
+              count = channel.publish_records(model, scoped_record_ids(records, ids_param),
+                                              published_at: params[:published_at].presence, unpublished_at: params[:unpublished_at].presence)
+              render json: Spree.api.admin_bulk_publication_result_serializer.new({ count: count }).to_h
+            end
+
+            # POST /api/v3/admin/channels/:id/remove_categories, remove_collections
+            define_method(:"remove_#{records}") do
+              channel = find_resource
+              authorize! :update, channel
+
+              removed = channel.unpublish_records(model, scoped_record_ids(records, ids_param))
+              render json: Spree.api.admin_bulk_publication_result_serializer.new({ count: removed }).to_h
+            end
+          end
+
           # POST /api/v3/admin/channels/:id/add_products
           def add_products
             channel = find_resource
@@ -53,7 +97,7 @@ module Spree
               published_at: params[:published_at].presence,
               unpublished_at: params[:unpublished_at].presence
             )
-            render json: { product_count: count }
+            render json: Spree.api.admin_bulk_product_result_serializer.new({ product_count: count }).to_h
           end
 
           # POST /api/v3/admin/channels/:id/remove_products
@@ -62,11 +106,12 @@ module Spree
             authorize! :update, channel
 
             removed = channel.remove_products(scoped_product_ids)
-            render json: { product_count: removed }
+            render json: Spree.api.admin_bulk_product_result_serializer.new({ product_count: removed }).to_h
           end
 
           def create
-            @resource = model_class.new(assignable_params.merge(store: current_store))
+            # Like the API keys endpoint, only a signed-in staff member gets a server-side key.
+            @resource = model_class.new(assignable_params.merge(store: current_store, publishable_api_key_server_side: !scope_limited_principal?))
             authorize_resource!(@resource, :create)
 
             if @resource.save
@@ -105,6 +150,7 @@ module Spree
           # resolution: a foreign location 404s.
           def assignable_params
             attributes = permitted_params.except(:stock_location_ids)
+            attributes.delete(:create_publishable_api_key) unless holds_permission?('write_api_keys')
 
             # An incidental lookup like any other: a foreign catalog 404s.
             if attributes.key?(:default_catalog_id)
@@ -126,6 +172,11 @@ module Spree
           end
 
           private
+
+          # Ids from another store, or of records the caller cannot update, are dropped.
+          def scoped_record_ids(records, ids_param)
+            current_store.public_send(records).accessible_by(current_ability, :update).where(id: decode_prefixed_ids(params[ids_param])).ids
+          end
 
           # Scoped to the current store: a product can only be published to a
           # channel of the store that owns it (products are single-owner via

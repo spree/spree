@@ -6,6 +6,7 @@ import {
   isCurrencyCode,
   isLocaleCode,
   RETIRED_CURRENCY_CODES,
+  toCurrencyCode,
 } from '../src'
 
 describe('code shapes', () => {
@@ -38,5 +39,19 @@ describe('active currencies', () => {
     expect(ACTIVE_CURRENCY_CODES.length + RETIRED_CURRENCY_CODES.size).toBe(
       Object.values(CurrencyCode).length,
     )
+  })
+})
+
+describe('toCurrencyCode', () => {
+  it('upper-cases a stored code before checking its shape', () => {
+    expect(toCurrencyCode('usd')).toBe('USD')
+    expect(toCurrencyCode(' gBp ')).toBe('GBP')
+  })
+
+  it('returns undefined for anything not shaped like a currency code', () => {
+    expect(toCurrencyCode('')).toBeUndefined()
+    expect(toCurrencyCode('US')).toBeUndefined()
+    expect(toCurrencyCode(null)).toBeUndefined()
+    expect(toCurrencyCode(840)).toBeUndefined()
   })
 })

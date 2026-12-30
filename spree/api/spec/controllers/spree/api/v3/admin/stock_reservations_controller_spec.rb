@@ -1,15 +1,26 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::StockReservationsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let(:order) { create(:order, store: store) }
-  let(:other_order) { create(:order, store: create(:store)) }
+  let(:other_order) { Spree::Order.create!(email: 'buyer@example.com', store: spree_stores(:other)) }
 
-  let!(:reservation) { create(:stock_reservation, order: order, expires_at: 5.minutes.from_now) }
-  let!(:other_store_reservation) { create(:stock_reservation, order: other_order, expires_at: 5.minutes.from_now) }
+  let!(:reservation) { reserve(spree_line_items(:draft)) }
+  let!(:other_store_reservation) do
+    variant = spree_variants(:elsewhere).tap { |elsewhere| elsewhere.update!(track_inventory: false) }
+    reserve(Spree::LineItem.create!(order: other_order, variant: variant, quantity: 1, price: 10))
+  end
+
+  def reserve(line_item)
+    Spree::StockReservation.create!(
+      order: line_item.order, line_item: line_item, quantity: 1, expires_at: 5.minutes.from_now,
+      stock_level: spree_stock_locations(:warehouse).stock_level_or_create(line_item.variant)
+    )
+  end
 
   before { request.headers.merge!(headers) }
 

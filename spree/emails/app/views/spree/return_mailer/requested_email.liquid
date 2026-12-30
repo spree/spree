@@ -26,7 +26,7 @@ subject: "{{ store.name }} {{ 'return_mailer.requested_email.subject' | t: numbe
     {%- endif -%}
   </mj-column>
 </mj-section>
-{% render 'spree/shared/order_summary', heading: items_heading, purchase: order, items: return.items, totals: false %}
+{% render 'spree/shared/order_summary', heading: items_heading, purchase: order, items: return.returned_items, totals: false %}
 <mj-section padding="48px 0 0">
   <mj-column>
     <mj-text mj-class="section-heading" padding="0 0 16px">{{ 'return_mailer.requested_email.next_steps' | t }}</mj-text>

@@ -47,7 +47,9 @@ RSpec.describe Spree::Api::V3::Admin::EmailTemplates::PreviewsController, type: 
   end
 
   context 'when the sample shows records the caller may not read' do
-    let(:headers) { { 'x-spree-api-key' => create(:api_key, :secret, store: store, scopes: scopes).plaintext_token } }
+    let(:headers) do
+      { 'x-spree-api-key' => create_api_key(name: 'API key 1', store: store, scopes: scopes).plaintext_token }
+    end
 
     before { allow(Spree::TestingSupport::EmailTemplateSample).to receive(:required_permissions).and_return(%w[read_orders]) }
 

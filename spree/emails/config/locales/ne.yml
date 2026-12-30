@@ -1,13 +1,48 @@
 ---
 ne:
   spree:
+    company_mailer:
+      approved_email:
+        action: किनमेल सुरु गर्नुहोस्
+        heading: तपाईंको कम्पनी स्वीकृत भयो
+        instructions: "%{company} ले अब %{store} मा अर्डर गर्न सक्छ। आफ्नो मूल्य हेर्न र अर्डर गर्न साइन इन गर्नुहोस्।"
+        subject: "%{company} %{store} मा स्वीकृत भयो"
+      store_owner_notification_email:
+        action: कम्पनी समीक्षा गर्नुहोस्
+        answers: दर्ताका जवाफहरू
+        heading: समीक्षाका लागि नयाँ कम्पनी
+        instructions: "%{company} ले %{store} मा दर्ता गरेको छ र तपाईंको स्वीकृतिको प्रतीक्षामा छ।"
+        registered_by: दर्ता गर्ने
+        subject: 'समीक्षाका लागि नयाँ कम्पनी: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: इमेल ठेगाना पुष्टि गर्नुहोस्
+        expiry_notice: यो लिङ्कको म्याद %{date} मा सकिन्छ।
+        ignore_notice: यदि तपाईंले दर्ता गर्नुभएको होइन भने, यो इमेललाई बेवास्ता गर्नुहोस् र बटन नथिच्नुहोस्।
+        instructions: हाम्रो पसलमा दर्ता गर्नुभएकोमा धन्यवाद। आफ्नो दर्ता पूरा गर्न यो तपाईंकै इमेल ठेगाना हो भनी पुष्टि गर्नुहोस्।
+        subject: आफ्नो इमेल ठेगाना पुष्टि गर्नुहोस्
       password_reset_email:
         action: पासवर्ड रिसेट गर्नुहोस्
         expiry_notice: यो पासवर्ड रिसेट लिंकको म्याद चाँडै सकिनेछ। यदि तपाईंले यो अनुरोध गर्नुभएको थिएन भने, कुनै कार्य आवश्यक छैन।
         greeting: नमस्ते %{name},
         ignore_notice: यदि तपाईंले पासवर्ड रिसेटको अनुरोध गर्नुभएको थिएन भने, तपाईं यो इमेललाई सुरक्षित रूपमा बेवास्ता गर्न सक्नुहुन्छ। तपाईंको पासवर्ड परिवर्तन हुनेछैन।
         instructions: हामीले तपाईंको पासवर्ड रिसेट गर्ने अनुरोध प्राप्त गर्‍यौं। नयाँ पासवर्ड छनोट गर्न तलको बटन क्लिक गर्नुहोस्।
+    fulfillment_mailer:
+      delivered_email:
+        dear_customer: प्रिय %{name},
+        instructions: तपाईंको अर्डर %{number} को एउटा प्याकेज डेलिभर भएको छ।
+        items_heading: यस डेलिभरीका सामानहरू
+        let_us_know: हामीलाई जानकारी दिनुहोस्
+        not_received: अझै आफ्नो प्याकेज प्राप्त गर्नुभएको छैन?
+        subject: तपाईंको प्याकेज डेलिभर भएको छ
+        track_information: 'ट्र्याकिङ जानकारी: %{tracking}'
+      fulfilled_email:
+        dear_customer: प्रिय %{name},
+        delivery_method: 'डेलिभरी विधि: %{delivery_method}'
+        fulfillment_summary: अर्डरको ढुवानी सारांश
+        instructions: तपाईंको अर्डर %{number} पठाइएको छ
+        subject: ढुवानी सूचना
+        track_information: 'ट्र्याकिङ जानकारी: %{tracking}'
     newsletter_mailer:
       email_confirmation:
         dear_customer: नमस्ते,

@@ -25,70 +25,148 @@ Two things are easy to confuse:
 
 So a requirement is what you reach for when something must be true before an order
 exists. A step is only worth adding when your checkout genuinely has a stage the
-built-in five don't describe.
+built-in five don't describe, usually one with its own section on the page.
 
 ## Adding a requirement
 
-When the flow is unchanged and you only need one more condition:
+If every shopper must fill in a value, you don't need code: create a
+[required custom field](/developer/core-concepts/custom-fields#fields-shoppers-fill-in)
+and it becomes a requirement. Write a rule when the value is needed only sometimes, or
+when the condition is about something other than a field.
+
+This rule requires a VAT number, kept in a custom field, when a company is buying:
 
 ```ruby server/config/initializers/spree.rb
 Spree::Checkout::Registry.add_requirement(
   step: :address,
-  field: :vat_number,
-  message: 'VAT number is required for business orders',
-  satisfied: ->(cart) { cart.metadata['vat_number'].present? }
+  field: 'checkout.vat_number',
+  code: 'custom_field_required',
+  applicable: ->(cart) { cart.b2b? },
+  satisfied: ->(cart) { cart.has_custom_field?('checkout.vat_number') }
 )
 ```
 
-While `satisfied:` returns false the cart reports the requirement and refuses to
-complete. Its `code` is derived as `<field>_required` — `vat_number_required` here.
+| Keyword | Meaning |
+|---|---|
+| `step:` | The step the requirement is filed under. Use a built-in step, or one you registered |
+| `field:` | The value the requirement is about. For a custom field, its full key |
+| `code:` | Optional. What is wrong with it, for your storefront and for the message. The default is the field's name followed by `_required` |
+| `satisfied:` | Whether the cart meets the requirement |
+| `applicable:` | Optional. Whether the requirement is for this cart at all; checked before `satisfied:` |
 
-The storefront satisfies it by writing the value into the cart's `metadata`. When the
-cart is completed, its `metadata` is copied onto the order — onto every order if the
-checkout is split between sellers — so the VAT number is still there after placement as
-`order.metadata['vat_number']`.
+While `satisfied:` returns false, the cart reports the requirement and refuses to
+complete:
 
-Pass `applicable:` to scope it. It is checked before `satisfied:`, so a requirement
-that doesn't apply never appears at all:
-
-```ruby
-applicable: ->(cart) { cart.customer&.company.present? }
+```json Response
+{
+  "requirements": [
+    {
+      "step": "address",
+      "field": "checkout.vat_number",
+      "code": "custom_field_required",
+      "message": "VAT number is required"
+    }
+  ]
+}
 ```
 
-`message` is stored verbatim — wrap it in `I18n.t` yourself if it needs translating.
+It clears when the storefront saves the value, here with `custom_fields` on
+[a cart update](/developer/core-concepts/custom-fields#fields-shoppers-fill-in). The value
+is copied onto the order at checkout, or onto every order if the checkout is split between
+sellers. The cart's [`metadata`](/developer/customization/metadata) is copied too, and suits
+answers that only your code reads.
+
+### Messages
+
+Spree finds the message by the requirement's `code`, in the shopper's language:
+
+| `code:` | Message |
+|---|---|
+| `custom_field_required` | "VAT number is required", with the custom field's label |
+| One of your own, such as `vat_number_expired` | The translation at `spree.checkout_requirements.vat_number_expired` |
+
+A field can have several rules, each with its own code. Add the text to your locale files, where `%{label}` stands for the custom field's label:
+
+```yaml server/config/locales/en.yml
+en:
+  spree:
+    checkout_requirements:
+      vat_number_expired: "%{label} is no longer valid. Enter a current one."
+```
+
+Without a translation the message says that the field is invalid, or that it is required if you gave no code.
+
+Apart from `custom_field_required`, don't reuse a code that Spree reports itself, such as
+`payment_required` or `out_of_stock`. Checkout treats some of them differently.
+
+<Note>
+  `code:` was added in Spree 6.2. In 6.1, `add_requirement` needs a `message:` instead, which is the same in every language. `message:` still works in 6.2, but is [deprecated](/developer/upgrades/6.1-to-6.2).
+</Note>
+
+### Good to know
+
+- **Register at the top level of the initializer.** Inside `to_prepare` the requirement is
+  added again on every code reload.
+- **Both lambdas run on every cart read.** Keep them fast, and never call another service.
+
+<Card title="Add a checkout step or requirement" icon="list-check" href="/developer/how-to/custom-checkout-requirement">
+  The full guide, from the rule in Spree to the input in the storefront.
+</Card>
 
 ## Adding a step
 
-A step bundles its own requirements and says when it is satisfied:
+A step bundles its own requirements and says when it is satisfied. Add one when your
+checkout has a stage of its own, such as an age check:
 
 ```ruby server/config/initializers/spree.rb
 Spree::Checkout::Registry.register_step(
-  name: :loyalty,
+  name: :age_check,
   before: :payment,
-  satisfied: ->(cart) { cart.metadata['loyalty_number'].present? },
-  requirements: ->(cart) {
-    [{ step: 'loyalty', field: 'loyalty_number',
-       message: 'Loyalty number is required' }]
+  applicable: ->(cart) { cart.products.tagged_with('age-restricted').exists? },
+  satisfied: ->(cart) { cart.get_custom_field('checkout.age_confirmed')&.serialize_value == true },
+  requirements: ->(_cart) {
+    [{
+      step: 'age_check',
+      field: 'checkout.age_confirmed',
+      code: 'custom_field_required',
+      message: I18n.t('spree.checkout_requirements.age_not_confirmed')
+    }]
   }
 )
 ```
 
-The step now shows up in the cart's `current_step` and `completed_steps`, its
-requirements appear in `requirements` while unsatisfied, and completion refuses the
-cart until they are met.
-
-Each lambda receives the cart. Placement is controlled by two keywords:
-
-| Keyword | Effect |
+| Keyword | Meaning |
 |---|---|
+| `name:` | The step's name, as it appears in `current_step` and `completed_steps` |
 | `before:` / `after:` | Place the step next to an existing one. `before:` wins if both are given |
-| `applicable:` | Whether the step exists for this cart at all — checked before `satisfied:` |
+| `applicable:` | Optional. Whether the step exists for this cart at all; checked before `satisfied:` |
+| `satisfied:` | Whether the step is done |
+| `requirements:` | What to report while it isn't: a list of `step` and `field`, with an optional `code` and `message`. Both work as in [a requirement](#messages) when left out |
+
+Always return at least one requirement for an unsatisfied step. The requirements are what
+completion checks; a step that reports none does not hold up the order.
 
 An unanchored step lands immediately before `complete`. An anchor naming a step this
 particular cart doesn't have — `before: :payment` on a free cart — falls back to the
 same place.
 
-Unlike an added requirement, a step's `requirements:` lambda may set its own `code:`.
+From there, a step works like this:
+
+1. The cart lists the step's requirements in `requirements` while it is unsatisfied.
+2. Your storefront asks for the answer and saves it to the cart. The Next.js storefront does
+   this for you when the answer is a custom field, as it is here.
+3. The requirements clear, and the step counts as done.
+4. Completing the cart checks everything again, and copies the answer onto the order.
+
+[Add a step](/developer/how-to/custom-checkout-requirement#add-a-step) builds this example in
+full, from the custom field to its own section in the storefront.
+
+<Note>
+  To show whether a step is done, check that no entry in `requirements` names it. Don't
+  rely on `current_step` and `completed_steps` for a step you added: Spree lists its own
+  requirements first, so until the cart is paid `current_step` can be `payment`, and
+  `completed_steps` can include your step before it is done.
+</Note>
 
 ## Reordering or removing built-in steps
 
@@ -109,6 +187,28 @@ Spree::Checkout::Registry.base_step_names = %w[address payment delivery complete
   complete. Requirements and steps are separate on purpose.
 </Warning>
 
+There is no setting to remove the requirements Spree checks itself, such as
+items in the cart, an email address, a delivery address and method, and
+payment. Add a requirement of your own for anything more.
+
+## Removing a registered step or requirement
+
+A step or requirement added with `register_step` or `add_requirement` — by your
+app or by an installed extension — can be taken out again:
+
+```ruby server/config/initializers/spree.rb
+Rails.application.config.after_initialize do
+  Spree::Checkout::Registry.remove_step(:age_check)
+  Spree::Checkout::Registry.remove_requirement(step: :address, field: 'checkout.vat_number')
+end
+```
+
+`remove_requirement` takes out every rule for the field. To remove one of several, add its
+`code:`.
+
+Run these after the registration they undo. An extension registers from its own
+initializer, so `config.after_initialize` is the place to remove its entries.
+
 ## Prefer a requirement to a workflow hook
 
 A [workflow hook](/developer/customization/workflows) on `carts.complete.validate`
@@ -125,11 +225,13 @@ A cart's `metadata` is copied onto the order for you. Records your extension kee
 its own tables against a cart or its line items are not. Register a cart copier to
 bring them across:
 
-```ruby config/initializers/engravings.rb
-Spree.cart_copiers << MyApp::CopyEngravings
+```ruby server/config/initializers/engravings.rb
+Rails.application.config.after_initialize do
+  Spree.cart_copiers << MyApp::CopyEngravings
+end
 ```
 
-```ruby app/services/my_app/copy_engravings.rb
+```ruby server/app/services/my_app/copy_engravings.rb
 module MyApp
   class CopyEngravings
     def self.call(cart:, order:, line_item_map:)
@@ -166,7 +268,7 @@ copier. A guest item the customer's cart did not have moves across with its id; 
 already had is added to the matching item and deleted. `carts.merge.after_items_moved`
 runs before those deletions, inside the merge's transaction:
 
-```ruby config/initializers/engravings.rb
+```ruby server/config/initializers/engravings.rb
 Spree.hooks.register('carts.merge.after_items_moved') do |merge|
   merge.line_item_map.each do |guest_line_item, line_item|
     next if guest_line_item == line_item
@@ -176,8 +278,15 @@ Spree.hooks.register('carts.merge.after_items_moved') do |merge|
 end
 ```
 
+The merge is refused with `completion_in_progress`, and both carts are left as they were,
+while either cart is locked for completion or the guest cart has a payment session that
+is not `canceled` or `expired`. A gateway can take the money while its session is still
+`pending` in Spree, and deleting the guest cart would take that session with it, leaving
+the gateway's webhook nothing to record the payment or place the order against.
+
 ## Related
 
+- [Add a checkout step or requirement](/developer/how-to/custom-checkout-requirement) — the full guide, storefront included
 - [Carts](/developer/core-concepts/carts) — reading requirements and completing a cart
-- [Custom fields](/developer/core-concepts/metafields) — storing your own data on a cart
+- [Custom fields](/developer/core-concepts/custom-fields) — storing your own data on a cart
 - [Services & Workflows](/developer/customization/workflows) — hooks that run during completion

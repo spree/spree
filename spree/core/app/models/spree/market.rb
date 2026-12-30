@@ -8,6 +8,11 @@ module Spree
     acts_as_paranoid
     acts_as_list scope: :store_id
 
+    # What product feeds regenerate on (docs/plans/6.2-product-feeds.md). No
+    # webhook endpoint receives them.
+    publishes_lifecycle_events
+    publishes_events :created, :updated, :deleted, webhook: false
+
     self.whitelisted_ransackable_attributes = %w[currency default_locale]
     search_by :name
 
@@ -15,6 +20,9 @@ module Spree
     # Associations
     #
     belongs_to :store, class_name: 'Spree::Store', touch: true, inverse_of: :markets
+    # The company that sells in this market. A market with none uses the
+    # store's default (docs/plans/6.1-invoices-and-receipts.md, Decision 12).
+    belongs_to :business_entity, class_name: 'Spree::BusinessEntity', optional: true, inverse_of: :markets
     has_many :market_countries, class_name: 'Spree::MarketCountry', dependent: :destroy, autosave: true
 
     # Countries are reference data, so this reads the join rows' codes back
@@ -33,7 +41,15 @@ module Spree
     def countries=(values)
       self.country_codes = Array(values).map { |country| country.respond_to?(:iso) ? country.iso : country.to_s }
     end
-    has_many :orders, class_name: 'Spree::Order', dependent: :nullify
+    # Placed orders keep their market when it is deleted: it is only soft
+    # deleted, and an order reads it back for its withdrawal period and return
+    # window. Draft orders are still being priced, so they are released and
+    # pick a live market on their next save, as carts do.
+    has_many :orders, class_name: 'Spree::Order', dependent: nil, inverse_of: :market
+    has_many :draft_orders, -> { drafts }, class_name: 'Spree::Order', dependent: :nullify, inverse_of: :market
+    # A feed of a deleted market lists nothing until the merchant picks another.
+    has_many :data_feeds, class_name: 'Spree::DataFeed', dependent: :nullify, inverse_of: :market
+    has_many :data_feed_files, class_name: 'Spree::DataFeedFile', dependent: :destroy, inverse_of: :market
 
     #
     # Preferences
@@ -60,6 +76,8 @@ module Spree
     # Nil disables the notice for markets with no such right.
     preference :withdrawal_period_days, :integer, default: 14, nullable: true
 
+    exposes_preferences :return_window_days, :withdrawal_period_days
+
     #
     # Validations
     #
@@ -83,6 +101,8 @@ module Spree
     validates :countries, presence: true
 
     #
+    validate :business_entity_belongs_to_store
+
     # Callbacks
     #
     # Set by Stores::Markets#ensure_default_market — the store-creation
@@ -140,7 +160,12 @@ module Spree
     #
     # @return [Spree::TaxProvider::Base]
     def tax_provider_instance
-      (tax_provider.presence || Spree.default_tax_provider.to_s).constantize.new
+      tax_provider_class.new
+    end
+
+    # @return [Class<Spree::TaxProvider::Base>]
+    def tax_provider_class
+      (tax_provider.presence || Spree.default_tax_provider.to_s).constantize
     end
 
     # Returns supported locales as an array, always including default_locale
@@ -192,6 +217,35 @@ module Spree
       (isos - existing.keys).each { |iso| market_countries.build(country_code: iso) }
     end
 
+    # The stock locations that can supply this market on the channel: active
+    # ones the channel serves, that a delivery method offered to their seller
+    # ships from to one of the market's countries, or anywhere. Store pickup has
+    # no destination, so it counts only where a counter in one of those countries
+    # holds the stock or accepts it from other locations.
+    #
+    # @param channel [Spree::Channel]
+    # @param delivery_profile_id [Integer, nil] counts only that profile's
+    #   delivery methods, as a product in it can use no others
+    # @return [Array<Spree::StockLocation>]
+    def stock_locations_shipping_here(channel, delivery_profile_id: nil)
+      methods = Spree::DeliveryMethod.storefront_visible.where(store_id: store_id).
+                includes(delivery_origin_group: :delivery_origin_group_locations)
+      methods = methods.where(delivery_profile_id: delivery_profile_id) if delivery_profile_id
+      zone_ids = Spree::DeliveryZoneMember.where(country_code: country_codes).distinct.pluck(:delivery_zone_id)
+      methods = methods.select { |method| method.pickup? || method.delivery_zone_id.nil? || zone_ids.include?(method.delivery_zone_id) }
+      counters = methods.select(&:pickup?).index_with do |method|
+        method.available_pickup_locations.where(country_code: country_codes).to_a
+      end
+
+      channel.served_stock_locations.active.select do |location|
+        methods.any? do |method|
+          next false unless method.offered_to_seller?(location.seller_id) && method.serves_location?(location)
+
+          !method.pickup? || counters[method].any? { |counter| counter == location || counter.pickup_stock_policy == 'any' }
+        end
+      end
+    end
+
     # Returns true when the market is safe to delete. A market cannot be deleted
     # if it is the default market or the only market in the store, since
     # Spree::Current.currency would have no fallback.
@@ -239,6 +293,12 @@ module Spree
         errors.add(:base, :cannot_destroy_last_market)
       end
       throw(:abort)
+    end
+
+    def business_entity_belongs_to_store
+      return if business_entity_id.nil? || business_entity&.store_id == store_id
+
+      errors.add(:business_entity, :invalid)
     end
   end
 end

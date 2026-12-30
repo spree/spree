@@ -50,6 +50,8 @@ module Spree
                    tags: [:string, multi: true],
                    metadata: 'Record<string, unknown>'
 
+          include AgentAttributes
+
           # Admin-only attributes
           attributes :status, :last_ip_address, :considered_risky,
                      :confirmation_delivered, :store_owner_notification_delivered,
@@ -59,6 +61,17 @@ module Spree
 
           money_attributes :payment_total
           typelize payment_total: [:string, nullable: false]
+
+          # What a new payment should be for: the amount due less the payments
+          # recorded and not yet captured. The server owns the rule, so a client
+          # does not repeat which payment statuses count.
+          money_attributes :amount_left_to_pay
+          typelize amount_left_to_pay: [
+            :string,
+            { nullable: false,
+              comment: 'What a new payment should be for, the amount due less the payments recorded and not yet ' \
+                       "captured. Failed, invalid and void payments don't count. Never negative." }
+          ]
 
           # Back-office only: what the marketplace earned on this sale — the fee,
           # the tax charged on it, and the two together. Never on the store
@@ -140,6 +153,7 @@ module Spree
           end
 
           prefixed_id_attributes :customer
+          _attributes.delete(:buyer)
 
           # Override inherited associations to use admin serializers
           # Renamed from the store's `discounts` key: on the admin surface that
@@ -151,6 +165,8 @@ module Spree
           # which is also the write path — embedding them here would ship the
           # same rows twice, through a store serializer.
           _attributes.delete(:fees)
+          # Likewise for manual discounts: `/orders/:id/discounts` lists them.
+          _attributes.delete(:manual_discounts)
           many :order_promotions, key: :applied_promotions, resource: proc { Spree.api.admin_applied_promotion_serializer }, if: proc { expand?('applied_promotions') }
           many :line_items, key: :items, resource: proc { Spree.api.admin_line_item_serializer }, if: proc { expand?('items') }
           many :fulfillments, resource: proc { Spree.api.admin_fulfillment_serializer }, if: proc { expand?('fulfillments') }

@@ -68,6 +68,7 @@ describe('spree migrate', () => {
     expect(dockerComposeExecOrRun).toHaveBeenCalledWith(
       ['bin/rails', 'db:rollback', 'STEP=2'],
       '/proj',
+      {},
     )
     expect(stderr).not.toHaveBeenCalled()
   })
@@ -78,6 +79,7 @@ describe('spree migrate', () => {
     expect(dockerComposeExecOrRun).toHaveBeenCalledWith(
       ['bin/rails', 'db:rollback', 'STEP=2'],
       '/proj',
+      {},
     )
     expect(stderr).toHaveBeenCalledWith(expect.stringContaining('--steps 2'))
   })
@@ -88,6 +90,7 @@ describe('spree migrate', () => {
     expect(dockerComposeExecOrRun).toHaveBeenCalledWith(
       ['bin/rails', 'db:rollback', 'STEP=3'],
       '/proj',
+      {},
     )
     expect(stderr).not.toHaveBeenCalled()
   })
@@ -98,6 +101,7 @@ describe('spree migrate', () => {
     expect(dockerComposeExecOrRun).toHaveBeenCalledWith(
       ['bin/rails', 'db:rollback', 'VERSION=20260101000000'],
       '/proj',
+      {},
     )
     expect(stderr).toHaveBeenCalledWith(
       expect.stringContaining('spree exec bin/rails db:rollback VERSION=20260101000000'),
@@ -114,6 +118,10 @@ describe('spree migrate', () => {
   it('migrate:status delegates', async () => {
     await runMigrate(['migrate:status'])
 
-    expect(dockerComposeExecOrRun).toHaveBeenCalledWith(['bin/rails', 'db:migrate:status'], '/proj')
+    expect(dockerComposeExecOrRun).toHaveBeenCalledWith(
+      ['bin/rails', 'db:migrate:status'],
+      '/proj',
+      {},
+    )
   })
 })

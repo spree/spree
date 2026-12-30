@@ -18,13 +18,14 @@ module Spree
     # Tells the customer their returned items were refunded. Replaces the
     # reimbursement email dropped with the ReturnAuthorization chain in 6.0.
     def refunded_email(return_record, resend = false)
-      deliver_return_email(return_record, resend: resend)
+      deliver_return_email(return_record, resend: resend, sent_event: 'return.refund_notification_sent')
     end
 
     private
 
-    def deliver_return_email(return_record, resend: false)
+    def deliver_return_email(return_record, resend: false, sent_event: nil)
       @return = return_record.respond_to?(:id) ? return_record : Spree::Return.find(return_record)
+      publishes_when_sent @return, sent_event, resend: resend if sent_event
       deliver_post_sale_email(@return, :return, Spree::Emails::ReturnSerializer, resend: resend)
     end
   end

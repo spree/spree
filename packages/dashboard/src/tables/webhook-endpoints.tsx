@@ -79,14 +79,13 @@ defineTable<WebhookEndpoint>('webhook-endpoints', {
       sortable: false,
       default: true,
       render: (endpoint) => {
-        // Auto-disabled is a distinct third state (the SSRF / failure
-        // threshold tripped) — surface it with the destructive variant rather
-        // than the regular inactive outline so admins can spot it at a glance.
+        // Disabled, by hand or after repeated failures, is a third state: it
+        // carries a reason and stops deliveries, so it stands out from inactive.
         if (endpoint.disabled_at) {
           return (
             <StatusBadge
               status="suspended"
-              label={i18n.t('admin.pages.settings.webhooks.status.disabled')}
+              label={i18n.t('admin.pages.settings.webhooks.health.disabled')}
             />
           )
         }

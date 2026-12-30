@@ -51,6 +51,8 @@ class Spree::Api::V3::Store::ValidationProbeController < Spree::Api::V3::Store::
 end
 
 RSpec.describe Spree::Api::V3::Admin::ValidationDetails, type: :controller do
+  use_record_fixtures
+
   render_views
 
   describe 'the Admin API' do
@@ -147,6 +149,122 @@ RSpec.describe Spree::Api::V3::Admin::ValidationDetails, type: :controller do
       post :create
 
       expect(json_response['error']['message']).to include("Name can't be blank")
+    end
+
+    describe 'the rejected value' do
+      let(:definition) { create_custom_field_definition(key: 'title', label: 'Title') }
+      let(:custom_field) do
+        Spree::CustomField.create!(
+          type: 'Spree::CustomFields::ShortText',
+          resource: spree_products(:shirt),
+          custom_field_definition: definition,
+          value: 'wool'
+        )
+      end
+
+      def details_of(record)
+        allow(controller).to receive(:probe_errors).and_return(record.errors)
+        post :create
+        json_response['error']['details']
+      end
+
+      it 'reports a taken foreign key as the prefixed id the client sent, never the raw primary key' do
+        duplicate = Spree::CustomField.new(resource: custom_field.resource, custom_field_definition_id: definition.prefixed_id, value: 'cotton')
+        duplicate.validate
+
+        expect(details_of(duplicate)['custom_field_definition_id'].first).to include('code' => 'taken', 'value' => definition.prefixed_id)
+      end
+
+      it "keeps a custom field value's code when its error is reported on the record that owns it" do
+        length = create_custom_field_definition(label: 'Title', key: 'code', validations: { max: 3 })
+        choice = Spree::CustomFieldDefinition.create!(
+          namespace: 'custom',
+          resource_type: 'Spree::Product',
+          field_type: 'Spree::CustomFields::Choice',
+          label: 'Grade',
+          key: 'grade',
+          validations: { choices: [{ value: 'a', label: 'Grade A' }] }
+        )
+        refused = lambda do |definition, value|
+          product = create_product(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}")
+          expect { product.update(custom_fields: [{ custom_field_definition_id: definition.prefixed_id, value: value }]) }.
+            to raise_error(ActiveRecord::RecordInvalid)
+          details_of(product)
+        end
+        length_details = refused.call(length, 'too long')
+        choice_details = refused.call(choice, 'not offered')
+
+        # `too_long` is a Rails code the dashboard translates, so it carries the `count` that translation reads.
+        expect(length_details['custom_fields[0].value'].first).to include(
+          'code' => 'too_long', 'count' => 3, 'message' => 'is too long (maximum is 3 characters)', 'specific' => false
+        )
+        expect(choice_details['custom_fields[0].value'].first).to include('code' => 'choice_not_offered', 'value' => 'not offered')
+      end
+
+      it 'reports both halves of a polymorphic reference the way the API writes them' do
+        custom_field.errors.add(:resource_id, :taken, value: custom_field.resource_id)
+        custom_field.errors.add(:resource_type, :inclusion, value: custom_field.resource_type)
+        details = details_of(custom_field)
+
+        expect(details['resource_id'].first).to include('value' => custom_field.resource.prefixed_id)
+        expect(details['resource_type'].first).to include('value' => 'product')
+      end
+
+      it 'reports a record as its prefixed id rather than its columns' do
+        # `validates :variant, uniqueness:` records the variant itself, which
+        # would otherwise be rendered as every column the row has.
+        taken = Spree::WishlistItem.create!(
+          variant: spree_variants(:cap),
+          wishlist: Spree::Wishlist.create!(customer: spree_customers(:jane), name: 'Wishlist 1')
+        )
+        duplicate = Spree::WishlistItem.new(wishlist: taken.wishlist, variant: taken.variant, quantity: 1)
+        duplicate.validate
+
+        expect(details_of(duplicate)['variant'].first).to include('code' => 'taken', 'value' => taken.variant.prefixed_id)
+      end
+
+      it 'reports a taken type as its short name, never the class name' do
+        taken = Spree::Promotion::Rules::Currency.create!(
+          promotion: Spree::Promotion.create!(name: 'Promo', code: 'SAVE10', starts_at: 1.hour.ago)
+        )
+        duplicate = Spree::Promotion::Rules::Currency.new(promotion: taken.promotion)
+        duplicate.validate
+
+        expect(details_of(duplicate)['type'].first).to include('code' => 'taken', 'value' => 'currency')
+      end
+
+      it 'leaves the value out when the record it names has no prefixed id' do
+        # An extension's model may not declare `has_prefix_id`.
+        allow(Spree::CustomFieldDefinition).to receive(:_prefix_id_prefix).and_return(nil)
+        custom_field.errors.add(:custom_field_definition_id, :taken, value: definition.id)
+
+        expect(details_of(custom_field)['custom_field_definition_id']).to eq(
+          [{ 'code' => 'taken', 'message' => 'has already been taken', 'specific' => false }]
+        )
+      end
+
+      it 'reports a column the model declares as holding class names by its short name' do
+        definition.errors.add(:resource_type, :inclusion, value: 'Spree::Product')
+
+        expect(details_of(definition)['resource_type'].first).to include('code' => 'inclusion', 'value' => 'product')
+      end
+
+      it 'leaves the value out when a rejected id has no prefixed form' do
+        custom_field.errors.add(:custom_field_definition_id, :greater_than, count: 0, value: -1)
+
+        details = details_of(custom_field)
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(details['custom_field_definition_id']).to eq(
+          [{ 'count' => 0, 'code' => 'greater_than', 'message' => 'must be greater than 0', 'specific' => false }]
+        )
+      end
+
+      it 'keeps a rejected value that is not a reference' do
+        custom_field.errors.add(:value, :inclusion, value: 'wool')
+
+        expect(details_of(custom_field)['value'].first).to include('code' => 'inclusion', 'value' => 'wool')
+      end
     end
   end
 

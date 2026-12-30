@@ -1,12 +1,16 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::MarketsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:market) { create(:market, store: store) }
-  let!(:other_store_market) { create(:market, store: create(:store)) }
+  let!(:market) { create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store) }
+  let!(:other_store_market) do
+    create_market(countries: [Spree::Country.by_iso('DE')], name: 'Market 2', store: spree_stores(:other))
+  end
 
   before { request.headers.merge!(headers) }
 
@@ -22,8 +26,8 @@ RSpec.describe Spree::Api::V3::Admin::MarketsController, type: :controller do
 
     it 'returns markets in list order' do
       market.update!(name: 'Anchor market')
-      second = create(:market, store: store, name: 'Second market')
-      third = create(:market, store: store, name: 'Third market')
+      second = create_market(countries: [Spree::Country.by_iso('IT')], store: store, name: 'Second market')
+      third = create_market(countries: [Spree::Country.by_iso('ES')], store: store, name: 'Third market')
       third.insert_at(1)
       market.insert_at(2)
 
@@ -84,6 +88,24 @@ RSpec.describe Spree::Api::V3::Admin::MarketsController, type: :controller do
 
       expect(response).to have_http_status(:ok)
       expect(market.reload.tax_provider).to be_blank
+    end
+
+    it 'saves the return window and withdrawal period, and null for neither' do
+      expect do
+        patch :update, params: { id: market.prefixed_id, return_window_days: 60, withdrawal_period_days: nil }, as: :json
+      end.to change { market.reload.return_window_days }.from(30).to(60).
+        and change { market.reload.withdrawal_period_days }.from(14).to(nil)
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response).to include('return_window_days' => 60, 'withdrawal_period_days' => nil)
+    end
+
+    it 'refuses a window of no days, under the name the client sent' do
+      patch :update, params: { id: market.prefixed_id, return_window_days: 0 }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['details']).to have_key('return_window_days')
+      expect(market.reload.return_window_days).to eq(30)
     end
   end
 end

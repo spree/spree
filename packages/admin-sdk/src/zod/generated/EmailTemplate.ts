@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { EMAIL_TEMPLATE_KINDS } from '@spree/sdk-core';
 import { EmailTemplateDraftSchema } from './EmailTemplateDraft';
 
 export const EmailTemplateSchema = z.object({
@@ -9,7 +10,7 @@ export const EmailTemplateSchema = z.object({
   body: z.string(),
   language: z.string(),
   customized_languages: z.array(z.string()),
-  kind: z.string(),
+  kind: z.enum(EMAIL_TEMPLATE_KINDS),
   customized: z.boolean(),
   published_at: z.string().nullable(),
   default_subject: z.string().nullable(),

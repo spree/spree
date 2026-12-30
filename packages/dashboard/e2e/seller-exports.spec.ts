@@ -1,0 +1,39 @@
+import { readFileSync } from 'node:fs'
+import { expect, test } from '@playwright/test'
+import { FIXTURE_LEDGER_GIFT_MESSAGE, FIXTURE_LEDGER_INTERNAL_NOTE, sellerLogin } from './helpers'
+
+test.describe('seller panel — exports', () => {
+  // A seller's order file carries what their order page shows: the gift
+  // message the buyer wrote, never the buyer's email, how they paid the
+  // marketplace or the operator's internal fields.
+  test('exports orders without the columns the seller cannot see', async ({ page }) => {
+    test.setTimeout(120_000)
+
+    const home = await sellerLogin(page)
+    await page.goto(`${home}/orders`)
+
+    await page.getByRole('button', { name: /^export$/i }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByText('All records', { exact: true }).click()
+    const download = page.waitForEvent('download', { timeout: 90_000 })
+    await dialog.getByRole('button', { name: /^export$/i }).click()
+    const file = await download
+
+    const body = readFileSync((await file.path()) as string, 'utf8')
+    const headers = body.split(/\r?\n/)[0]
+    expect(headers).toContain('Number')
+    expect(headers).toContain('custom_field.e2e_checkout.gift_message')
+    expect(body).toContain(FIXTURE_LEDGER_GIFT_MESSAGE)
+    for (const withheld of [
+      'Email',
+      'Discount Code',
+      'Store Credit amount',
+      'Payment Type Used',
+      'Cancelled by',
+    ]) {
+      expect(headers.split(',')).not.toContain(withheld)
+    }
+    expect(headers).not.toContain('e2e_internal')
+    expect(body).not.toContain(FIXTURE_LEDGER_INTERNAL_NOTE)
+  })
+})

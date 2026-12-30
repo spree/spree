@@ -3,13 +3,13 @@
 module Spree
   module PreviewData
     # Include in ActionMailer::Preview subclasses to read the preview toolbar's
-    # locale dropdown (`?locale=`). The toolbar sends uppercase codes ("DE"),
-    # Spree locales are lowercase.
+    # locale dropdown (`?locale=`). The toolbar sends uppercase codes ("DE",
+    # "ZH-CN"), so the code is matched to the available locale's own spelling.
     module LocaleParam
       private
 
       def locale
-        @params[:locale]&.downcase
+        I18n.available_locales.map(&:to_s).find { |available| available.casecmp?(@params[:locale].to_s) }
       end
     end
 
@@ -44,7 +44,11 @@ module Spree
 
       dup = store.dup
       dup.id = store.id # keep prefixed-id / URL helpers working
-      dup.default_locale = locale.to_s.downcase
+      dup.default_locale = locale.to_s
+      # A copy leaves the store's translations behind, and the store may have
+      # no name in this language.
+      name = Mobility.with_locale(locale) { store.name }.presence || store.name
+      Mobility.with_locale(locale) { dup.name = name }
       dup.readonly!
       dup
     end

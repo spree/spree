@@ -1,13 +1,48 @@
 ---
 pt-BR:
   spree:
+    company_mailer:
+      approved_email:
+        action: Começar a comprar
+        heading: Sua empresa foi aprovada
+        instructions: "%{company} já pode fazer pedidos em %{store}. Entre na sua conta para ver seus preços e fazer um pedido."
+        subject: "%{company} foi aprovada em %{store}"
+      store_owner_notification_email:
+        action: Analisar empresa
+        answers: Respostas do cadastro
+        heading: Nova empresa para analisar
+        instructions: "%{company} se cadastrou em %{store} e aguarda sua aprovação."
+        registered_by: Cadastrada por
+        subject: 'Nova empresa para analisar: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Confirmar endereço de e-mail
+        expiry_notice: Este link expira em %{date}.
+        ignore_notice: Se você não se cadastrou, ignore este e-mail e não clique no botão.
+        instructions: Agradecemos seu cadastro em nossa loja. Confirme que este é o seu endereço de e-mail para concluir seu cadastro.
+        subject: Confirme seu endereço de e-mail
       password_reset_email:
         action: Redefinir senha
         expiry_notice: Este link de redefinição de senha expirará em breve. Se você não solicitou isso, nenhuma ação é necessária.
         ignore_notice: Se você não solicitou a redefinição de senha, pode ignorar este e-mail com segurança. Sua senha não será alterada.
         instructions: Recebemos uma solicitação para redefinir sua senha. Clique no botão abaixo para escolher uma nova senha.
         subject: Instruções para redefinição de senha
+    fulfillment_mailer:
+      delivered_email:
+        dear_customer: Olá %{name},
+        instructions: Um pacote do seu pedido %{number} foi entregue.
+        items_heading: Itens desta entrega
+        let_us_know: Avise-nos
+        not_received: Ainda não recebeu seu pacote?
+        subject: Seu pacote foi entregue
+        track_information: 'Informações de rastreamento: %{tracking}'
+      fulfilled_email:
+        dear_customer: Olá %{name},
+        delivery_method: 'Forma de entrega: %{delivery_method}'
+        fulfillment_summary: Resumo do envio do pedido
+        instructions: Seu pedido %{number} foi enviado
+        subject: Aviso de envio
+        track_information: 'Informações de rastreamento: %{tracking}'
     newsletter_mailer:
       email_confirmation:
         ignore_disclaimer: Se você não solicitou isso, ignore este e-mail.

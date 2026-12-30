@@ -99,7 +99,7 @@ function NotificationsDialog({
         <DialogHeader>
           <DialogTitle>{t('admin.notifications.title')}</DialogTitle>
         </DialogHeader>
-        <DialogBody className="max-h-[70vh] overflow-y-auto">
+        <DialogBody className="max-h-[70dvh] overflow-y-auto">
           {update ? (
             <UpdateNotification update={update} open={open} />
           ) : (
@@ -134,7 +134,7 @@ function UpdateNotification({ update, open }: { update: UpdateStatus; open: bool
             href={update.latest_release_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="shrink-0 font-medium text-base underline underline-offset-3"
+            className="link shrink-0 text-base"
           >
             {t('admin.notifications.view_on_github')}
           </a>

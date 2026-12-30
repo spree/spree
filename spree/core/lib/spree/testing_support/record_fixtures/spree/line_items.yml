@@ -1,0 +1,29 @@
+DEFAULTS: &DEFAULTS
+  quantity: 1
+  price: 10
+  currency: USD
+  cost_price: 17
+  tax_category: standard
+  pre_tax_amount: 10
+
+<% (Spree::TestingSupport::RecordFixtures::PACKED_ORDERS + Spree::TestingSupport::RecordFixtures::UNPACKED_ORDERS).each do |order| %>
+<%= order %>:
+  <<: *DEFAULTS
+  order: <%= order %>
+  variant: <%= order %>_goods
+<% end %>
+
+<% Spree::TestingSupport::RecordFixtures::PAIR_ORDERS.product(%w[first second]).each do |order, line| %>
+<%= order %>_<%= line %>:
+  <<: *DEFAULTS
+  created_at: <%= (line == 'first' ? 2.minutes : 1.minute).ago.to_fs(:db) %>
+  order: <%= order %>
+  variant: <%= order %>_<%= line %>_goods
+<% end %>
+
+<% Spree::TestingSupport::RecordFixtures::FILLED_CARTS.each do |cart| %>
+<%= cart %>_cart:
+  <<: *DEFAULTS
+  cart: <%= cart %>
+  variant: <%= cart %>_cart_goods
+<% end %>

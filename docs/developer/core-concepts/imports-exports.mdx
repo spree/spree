@@ -168,7 +168,7 @@ Imports remember which row they reached. If the server restarts halfway through 
 
 A product with variants spans several rows — one per variant, repeating the product columns. Rows are grouped by the product identifier, so a t-shirt in three sizes is three rows and becomes one product.
 
-Custom fields can be imported too: a column matching a [custom field](/developer/core-concepts/metafields) you've defined maps to it like any built-in field.
+Custom fields can be imported too, for products and for customers: a column named `custom_field.<namespace>.<key>` that matches a [custom field](/developer/core-concepts/custom-fields) you've defined maps to it like any built-in field. In a product file an empty cell removes the value the product has; in a customer file it leaves the value alone.
 
 ## Knowing when it's finished
 
@@ -190,6 +190,6 @@ Import and export are gated by the same [permissions](/developer/core-concepts/s
 ## Related
 
 - [Products](/developer/core-concepts/products) — the most-imported data
-- [Custom Fields](/developer/core-concepts/metafields) — importing your own fields
+- [Custom Fields](/developer/core-concepts/custom-fields) — importing your own fields
 - [Events](/developer/core-concepts/events) — reacting to completion
 - [Staff & Roles](/developer/core-concepts/staff-roles) — who may import and export

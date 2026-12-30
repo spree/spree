@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { PRODUCT_MARKET_AVAILABILITIES } from '@spree/sdk-core';
 import { CategorySchema } from './Category';
 import { CustomFieldSchema } from './CustomField';
 import { MediaSchema } from './Media';
@@ -15,6 +16,7 @@ export const ProductSchema = z.object({
   id: z.string(),
   name: z.string(),
   slug: z.string(),
+  gift_card: z.boolean(),
   meta_title: z.string().nullable(),
   meta_description: z.string().nullable(),
   meta_keywords: z.string().nullable(),
@@ -33,6 +35,7 @@ export const ProductSchema = z.object({
   buy_box_variant_id: z.string().nullable(),
   thumbnail_url: z.string().nullable(),
   tags: z.array(z.string()),
+  storefront_url: z.string().nullable(),
   price: PriceSchema,
   original_price: PriceSchema.nullable(),
   seller_id: z.string().nullable(),
@@ -53,6 +56,8 @@ export const ProductSchema = z.object({
   product_type_id: z.string().nullable(),
   delivery_profile_id: z.string().nullable(),
   total_on_hand: z.number().nullable(),
+  market_availability: z.enum(PRODUCT_MARKET_AVAILABILITIES),
+  market_ids: z.array(z.string()),
   submission: ProductSubmissionSchema.nullable().optional(),
 });
 

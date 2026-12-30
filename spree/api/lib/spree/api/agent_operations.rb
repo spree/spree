@@ -93,7 +93,7 @@ module Spree
           elsif CRUD_ACTIONS.include?(candidate[:route][:action])
             # A create that is really an action — receiving stock against a
             # transfer — names its tool explicitly, and is then offered as one.
-            candidate[:operation]['operationId'].present? ? :included : :crud
+            declared_operation_id(candidate) ? :included : :crud
           else
             :included
           end
@@ -117,13 +117,24 @@ module Spree
           end
         end
 
-        # The tool name an operation gets: its `operationId`, or the resource
-        # and the action.
+        # The tool name an operation gets: the `operationId` its spec
+        # declares, or the resource and the action.
         #
         # @return [String]
         def tool_name(candidate)
-          candidate[:operation]['operationId'].presence ||
+          declared_operation_id(candidate) ||
             "#{resource_key(candidate[:route][:controller])}_#{candidate[:route][:action]}"
+        end
+
+        # Core's document gives every operation an `operationId`; one
+        # generated from its path and action names no tool.
+        #
+        # @return [String, nil]
+        def declared_operation_id(candidate)
+          id = candidate[:operation]['operationId'].presence
+          return id unless id && AdminDocument.source_of(candidate[:path], candidate[:verb]) == 'spree_api'
+
+          id unless id == OpenAPI::OperationIds.generate(candidate[:path], candidate[:route][:action])
         end
 
         private

@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 describe Spree::Base do
+  use_record_fixtures
+
   describe '.api_type' do
     it { expect(Spree::FulfillmentItem.api_type).to eq('fulfillment_item') }
     it { expect(Spree::Address.api_type).to eq('address') }
@@ -66,6 +68,37 @@ describe Spree::Base do
     it 'rejects anything that is not a shorthand' do
       expect(described_class.polymorphic_type_for('Spree::Product')).to be_nil
       expect(described_class.polymorphic_type_for('')).to be_nil
+    end
+  end
+
+  describe '#api_value_for' do
+    let(:custom_field) { Spree::CustomField.new(resource_type: 'Spree::Product') }
+
+    it 'reports a foreign key as the prefixed id of the record it points at' do
+      expect(custom_field.api_value_for(:custom_field_definition_id, 5)).to eq(Spree::CustomFieldDefinition.prefixed_id_for(5))
+    end
+
+    it 'reports both halves of a polymorphic reference the way the API writes them' do
+      expect(custom_field.api_value_for(:resource_id, 5)).to eq(Spree::Product.prefixed_id_for(5))
+      expect(custom_field.api_value_for(:resource_type, 'Spree::Product')).to eq('product')
+    end
+
+    it 'reports an STI type by its short name' do
+      rule = Spree::Promotion::Rules::Currency.new
+
+      expect(rule.api_value_for(:type, 'Spree::Promotion::Rules::Currency')).to eq('currency')
+    end
+
+    it 'reports a column the model declares through api_type_resolver by its short name' do
+      expect(Spree::CustomFieldDefinition.new.api_value_for(:resource_type, 'Spree::Product')).to eq('product')
+    end
+
+    it 'answers nil for a key with no prefixed form' do
+      expect(custom_field.api_value_for(:custom_field_definition_id, -1)).to be_nil
+    end
+
+    it 'returns any other value unchanged' do
+      expect(custom_field.api_value_for(:value, 'wool')).to eq('wool')
     end
   end
 
@@ -140,7 +173,7 @@ describe Spree::Base do
   end
 
   describe 'preference defaults on load' do
-    let(:store) { create(:store) }
+    let(:store) { spree_stores(:other) }
 
     it 'backfills preferences added since the record was last saved, without marking the record changed' do
       store.update_column(:preferences, store.preferences.except(:timezone, :install_id))
@@ -182,8 +215,8 @@ describe Spree::Base do
 
   describe '.reset_counters_in_bulk' do
     let(:store) { @default_store }
-    let(:collections) { create_list(:collection, 2, store: store) }
-    let(:products) { create_list(:product, 3, store: store) }
+    let(:collections) { Array.new(2) { Spree::Collection.create!(name: "Collection #{SecureRandom.hex(3)}", store: store) } }
+    let(:products) { spree_products(:shirt, :cap, :belt) }
 
     before do
       Spree::ProductCollection.insert_all([

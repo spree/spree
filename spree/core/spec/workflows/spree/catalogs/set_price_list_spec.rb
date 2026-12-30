@@ -3,8 +3,10 @@ require 'spec_helper'
 # The inline price-list payload: a catalog and the list it prices through are
 # written together (docs/plans/6.0-catalog-agreement-rework.md).
 describe Spree::Catalogs::SetPriceList do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:catalog) { create(:catalog, store: store, name: 'Wholesale') }
+  let(:catalog) { Spree::Catalog.create!(active: true, store: store, name: 'Wholesale') }
 
   def call(attributes)
     described_class.call(catalog: catalog, attributes: attributes)
@@ -59,7 +61,7 @@ describe Spree::Catalogs::SetPriceList do
   end
 
   it 'does not leave the removed list matching anyone' do
-    variant = create(:variant)
+    variant = spree_variants(:large_mug)
     variant.prices.base_prices.with_currency('USD').update_all(amount: 20)
     call(price_adjustment_percentage: '-15')
 
@@ -86,7 +88,7 @@ describe Spree::Catalogs::SetPriceList do
   # products, then decides what they cost. Without this the price
   # spreadsheet opens empty on a catalog that plainly has products.
   it 'starts a new list from the assortment the catalog already holds' do
-    product = create(:product, store: store, price: 100)
+    product = spree_products(:shirt).tap { |product| product.update!(prices: [{ currency: 'USD', amount: 100 }]) }
     catalog.add_products([product.id])
 
     call(name: 'Fixed')
@@ -104,20 +106,20 @@ describe Spree::Catalogs::SetPriceList do
   # switches to a percentage must not keep paying the old hand-entered price.
   # The dashboard sends `prices: []` on that switch.
   it 'clears hand-entered amounts when asked, so the adjustment takes over' do
-    variant = create(:variant)
+    variant = spree_variants(:large_mug)
     variant.prices.base_prices.with_currency('USD').update_all(amount: 20)
     call(price_adjustment_percentage: nil)
     list = catalog.reload.price_list
-    create(:price, variant: variant, currency: 'USD', amount: 5.00, price_list: list)
+    Spree::Price.create!(variant: variant, currency: 'USD', amount: 5.00, price_list: list)
 
     call(price_adjustment_percentage: '-15', prices: [])
 
     expect(list.prices.reload.first.amount).to be_nil
 
-    group = create(:customer_group, store: store)
-    customer = create(:customer)
+    group = Spree::CustomerGroup.create!(name: 'Customer Group 1', store: store)
+    customer = spree_customers(:jane)
     group.customer_group_users.create!(customer: customer)
-    create(:catalog_assignment, catalog: catalog, assignable: group)
+    Spree::CatalogAssignment.create!(catalog: catalog, assignable: group)
     context = Spree::Pricing::Context.new(
       variant: variant, currency: 'USD', store: store, user: customer
     )
@@ -138,9 +140,9 @@ describe Spree::Catalogs::SetPriceList do
   # rules; the audience rules on the list belong to the standalone editor and
   # must survive an edit made here.
   describe 'rule reconciliation' do
-    let(:catalog) { create(:catalog, store: store) }
-    let!(:price_list) { create(:price_list, :active, store: store, catalog: catalog) }
-    let!(:market_rule) { create(:market_price_rule, price_list: price_list) }
+    let(:catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 2', active: true, store: store) }
+    let!(:price_list) { Spree::PriceList.create!(name: 'Price List 1', status: 'active', store: store, catalog: catalog) }
+    let!(:market_rule) { Spree::PriceRules::MarketRule.create!(price_list: price_list) }
 
     it 'keeps the audience rules the payload never mentions' do
       described_class.call(
@@ -178,10 +180,10 @@ describe Spree::Catalogs::SetPriceList do
     # Taking a caller's id at face value would try to build a second rule of
     # the same type and turn an ordinary save into a 500.
     it 'ignores a rule id belonging to another catalog' do
-      other = create(:catalog, store: store)
-      other_list = create(:price_list, :active, store: store, catalog: other)
-      stranger = create(:volume_price_rule, price_list: other_list, min_quantity: 4)
-      mine = create(:volume_price_rule, price_list: price_list, min_quantity: 10)
+      other = Spree::Catalog.create!(name: 'Wholesale Catalog 3', active: true, store: store)
+      other_list = Spree::PriceList.create!(name: 'Price List 2', status: 'active', store: store, catalog: other)
+      stranger = Spree::PriceRules::VolumeRule.create!(price_list: other_list, preferred_min_quantity: 4)
+      mine = Spree::PriceRules::VolumeRule.create!(price_list: price_list, preferred_min_quantity: 10)
 
       result = described_class.call(
         catalog: catalog,
@@ -200,8 +202,8 @@ describe Spree::Catalogs::SetPriceList do
     # every record the rule points at, so a group deleted long after the rule
     # was written would fail a save that never mentioned it.
     it 'survives an audience rule whose referenced record is gone' do
-      group = create(:customer_group, store: store)
-      create(:customer_group_price_rule, price_list: price_list, customer_group_ids: [group.id])
+      group = Spree::CustomerGroup.create!(name: 'Customer Group 2', store: store)
+      Spree::PriceRules::CustomerGroupRule.create!(price_list: price_list, preferred_customer_group_ids: [group.id])
       # Really gone, not soft-deleted: a paranoid destroy still resolves, so
       # it would not exercise the validator at all.
       group.really_destroy!
@@ -235,7 +237,7 @@ describe Spree::Catalogs::SetPriceList do
     end
 
     it 'clears the contextual rules on an empty array without touching the rest' do
-      create(:volume_price_rule, price_list: price_list, min_quantity: 10)
+      Spree::PriceRules::VolumeRule.create!(price_list: price_list, preferred_min_quantity: 10)
 
       described_class.call(catalog: catalog, attributes: { rules: [] })
 

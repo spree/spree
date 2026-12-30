@@ -1,8 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { AllowedOrigin, AllowedOriginCreateParams } from '@spree/admin-sdk'
 import {
+  Action,
   adminClient,
-  Can,
   i18n,
   mapSpreeErrorsToForm,
   ResourceTable,
@@ -75,6 +75,9 @@ function AllowedOriginsPage() {
   const confirm = useConfirm()
   const deleteMutation = useDeleteAllowedOrigin()
   const { permissions } = usePermissions()
+  // Adding or changing an origin takes the admin role (the API refuses
+  // anyone else); removing one needs only the API keys permission.
+  const canChange = permissions.can(Action.Manage, Subject.All)
 
   const isCreating = !!search.new
   // `new` wins over `edit` when both are present — prevents both sheets
@@ -105,7 +108,7 @@ function AllowedOriginsPage() {
       },
     })
 
-  useRowClickBridge('data-allowed-origin-id', openEdit)
+  useRowClickBridge('data-allowed-origin-id', canChange ? openEdit : () => undefined)
 
   async function handleDelete(origin: AllowedOrigin) {
     const ok = await confirm({
@@ -128,7 +131,7 @@ function AllowedOriginsPage() {
         rowActions={(origin) => (
           <RowActions
             actions={[
-              { key: 'edit', onSelect: () => openEdit(origin.id) },
+              { key: 'edit', visible: canChange, onSelect: () => openEdit(origin.id) },
               {
                 key: 'delete',
                 destructive: true,
@@ -140,17 +143,19 @@ function AllowedOriginsPage() {
           />
         )}
         actions={
-          <Can I="create" a={Subject.AllowedOrigin}>
+          canChange && (
             <Button size="sm" className="h-[2.125rem]" onClick={openCreate}>
               <PlusIcon className="size-4" />
               {t('admin.allowed_origins.add_cta')}
             </Button>
-          </Can>
+          )
         }
       />
 
-      {isCreating && <CreateAllowedOriginSheet open onOpenChange={(o) => !o && closeSheet()} />}
-      {editId && (
+      {canChange && isCreating && (
+        <CreateAllowedOriginSheet open onOpenChange={(o) => !o && closeSheet()} />
+      )}
+      {canChange && editId && (
         <EditAllowedOriginSheet id={editId} open onOpenChange={(o) => !o && closeSheet()} />
       )}
     </>

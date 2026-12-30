@@ -18,6 +18,7 @@ module Spree
           def redeliver
             @resource = find_resource
             authorize!(:update, webhook_endpoint)
+            return render_missing_permission(@resource.payload_permission_key) unless payload_visible?(@resource)
 
             new_delivery = @resource.redeliver!
             render json: serialize_resource(new_delivery), status: :created
@@ -47,12 +48,14 @@ module Spree
           # to a caller who could read that record; the webhooks permission
           # alone sees the delivery's status and response.
           def serializer_params
-            super.merge(
-              payload_visible: lambda { |delivery|
-                key = delivery.payload_permission_key
-                key.nil? || holds_permission?(key)
-              }
-            )
+            super.merge(payload_visible: method(:payload_visible?))
+          end
+
+          # Redelivering sends the payload to the endpoint's current URL, so it
+          # needs the same permission as reading it.
+          def payload_visible?(delivery)
+            key = delivery.payload_permission_key
+            key.nil? || holds_permission?(key)
           end
         end
       end

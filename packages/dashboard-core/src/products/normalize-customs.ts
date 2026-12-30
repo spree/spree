@@ -7,14 +7,16 @@
 // server's 6–13 digit format validation.
 
 /**
- * Strips everything but digits from a Harmonized System code, so `6404.11`
- * and `6404 11` both become `640411`.
+ * Strips separators (anything but letters and digits) from a Harmonized
+ * System code, so `6404.11`, `6404 11` and `6404/11` all become `640411`.
+ * Letters are kept, so the server rejects them instead of the field quietly
+ * clearing.
  *
- * @returns the digits, or null when nothing is left (the field is optional).
+ * @returns the code, or null when nothing is left (the field is optional).
  */
 export function normalizeHsCode(value: unknown): string | null {
-  const digits = String(value ?? '').replace(/[^0-9]/g, '')
-  return digits === '' ? null : digits
+  const code = String(value ?? '').replace(/[^\p{L}\p{N}]/gu, '')
+  return code === '' ? null : code
 }
 
 /**

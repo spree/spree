@@ -5,8 +5,10 @@ Official [Stripe](https://stripe.com) payment gateway for
 API.
 
 Supports card payments plus Klarna, Affirm, Afterpay, Alipay, iDEAL, Link,
-SEPA Direct Debit, Przelewy24 and bank transfers, along with Apple Pay and
-Google Pay quick checkout. Customers can save payment methods for later use
+SEPA Direct Debit, Przelewy24, BLIK, Bancontact, EPS, TWINT, MB WAY, Revolut
+Pay, MobilePay and bank transfers, along with Apple Pay and Google Pay quick
+checkout. A payment made with any other method Stripe offers is recorded under
+Stripe's own name for it. Customers can save payment methods for later use
 through setup sessions.
 
 ## Installation

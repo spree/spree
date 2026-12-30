@@ -5,7 +5,12 @@ require 'swagger_helper'
 RSpec.describe 'Admin Suppliers API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
   include_context 'API v3 Admin'
 
-  let!(:supplier_record) { create(:supplier, :with_address, store: store, name: 'Acme Wholesale') }
+  let!(:supplier_record) do
+    Spree::Supplier.create!(
+      store: store, name: 'Acme Wholesale', contact_name: 'Dana Okafor', email: 'orders@acme.test', phone: '555-0100',
+      address1: '1 Warehouse Way', city: 'Brooklyn', state_code: 'NY', country_code: 'US', postal_code: '11201'
+    )
+  end
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   path '/api/v3/admin/suppliers' do

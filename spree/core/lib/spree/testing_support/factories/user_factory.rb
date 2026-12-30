@@ -1,5 +1,6 @@
 FactoryBot.define do
   factory :customer, aliases: [:user], class: Spree.customer_class do
+    store                 { Spree::Current.store || Spree::Store.find_by(default: true) || association(:store) }
     email                 { generate(:random_email) }
     password              { 'secret123' }
     password_confirmation { password }

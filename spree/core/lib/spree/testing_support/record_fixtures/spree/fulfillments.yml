@@ -1,0 +1,27 @@
+DEFAULTS: &DEFAULTS
+  status: unfulfilled
+  stock_location: warehouse
+  cost: 100
+  pre_tax_amount: 100
+
+# empty_parcel belongs to an order with no lines, so it has no items.
+<% (Spree::TestingSupport::RecordFixtures::PACKED_ORDERS + Spree::TestingSupport::RecordFixtures::PAIR_ORDERS + ['empty_parcel']).each do |order| %>
+<%= order %>:
+  <<: *DEFAULTS
+  number: <%= Spree::TestingSupport::RecordFixtures.number_for('F', order) %>
+  order: <%= order %>
+<% if order.match?(/shipped/) %>
+  status: fulfilled
+  tracking: "1234567890"
+<% end %>
+<% end %>
+
+<% Spree::TestingSupport::RecordFixtures::CHECKOUT_CARTS.each do |cart| %>
+<%= cart %>_cart:
+  <<: *DEFAULTS
+  number: <%= Spree::TestingSupport::RecordFixtures.number_for('F', "#{cart}_cart") %>
+  cart: <%= cart %>
+  address: <%= cart %>_cart_shipping
+  cost: 10
+  pre_tax_amount: 10
+<% end %>

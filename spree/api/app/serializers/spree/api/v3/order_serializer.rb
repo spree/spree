@@ -58,6 +58,8 @@ module Spree
           order.company&.name
         end
 
+        include Spree::Api::V3::PurchaseBuyer
+
         # The buyer's own purchase-order reference, carried from the cart. Their
         # accounting reconciles against it, so it stays on the order forever.
         attribute :po_document_filename do |order|
@@ -67,6 +69,8 @@ module Spree
         attribute :po_document_byte_size do |order|
           order.po_document.blob&.byte_size if order.po_document.attached?
         end
+
+        pricing_access_attribute
 
         attributes :number, :email, :customer_note, :po_number,
                    :currency, :locale, :total_quantity, :coupon_code,
@@ -80,6 +84,11 @@ module Spree
                          descriptions: { adjustment_total: 'Every discount, fee and added tax together, as one amount.' }
 
         many :order_promotions, key: :discounts, resource: proc { Spree.api.applied_promotion_serializer }
+        # Discounts staff gave on the placed order. `discount_total` counts
+        # promotions only, so without these rows the order's lines would not
+        # add up to its total. Filtered in Ruby so a list preloads them once.
+        many :discounts, proc { |discounts| discounts.select { |discount| discount.manual? && discount.amount.nonzero? } },
+             key: :manual_discounts, resource: proc { Spree.api.discount_serializer }
         # Itemized charges (duties, surcharges, COD, handling) — see the cart
         # serializer; the order keeps them visible after placement.
         many :fees, resource: proc { Spree.api.fee_serializer }

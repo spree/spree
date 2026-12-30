@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Orders::LookupJob, events: true do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let!(:order) { create(:completed_order_with_totals, store: store).tap { |o| o.update_columns(email: 'guest@example.com') } }
+  let!(:order) { spree_orders(:placed).tap { |order| order.update_columns(email: 'guest@example.com') } }
 
   before { allow(Spree::Events).to receive(:publish).and_call_original }
 
@@ -20,14 +22,15 @@ RSpec.describe Spree::Orders::LookupJob, events: true do
   end
 
   it "does not reach another store's order" do
-    described_class.perform_now(create(:store).id, order.number, 'guest@example.com')
+    described_class.perform_now(spree_stores(:other).id, order.number, 'guest@example.com')
 
     expect(Spree::Events).not_to have_received(:publish).with('order.lookup_requested', anything, anything)
   end
 
   it "publishes inside the order's store" do
-    other_store = create(:store)
-    other_order = create(:completed_order_with_totals, store: other_store).tap { |o| o.update_columns(email: 'guest@example.com') }
+    other_store = spree_stores(:other)
+    other_order = spree_orders(:other_placed)
+    other_order.update_columns(store_id: other_store.id, email: 'guest@example.com')
     seen_store = nil
     allow(Spree::Events).to receive(:publish).and_wrap_original do |original, *args, **kwargs|
       seen_store = Spree::Current.store if args.first == 'order.lookup_requested'

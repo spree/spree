@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::ConsentRecord do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:customer) { create(:customer) }
+  let(:customer) { spree_customers(:jane) }
 
   describe '.record!' do
     subject(:record) do
@@ -23,7 +25,7 @@ RSpec.describe Spree::ConsentRecord do
   end
 
   describe 'the document snapshot' do
-    let(:policy) { create(:policy, owner: store, name: 'Terms of Service', body: '<p>Version one</p>') }
+    let(:policy) { Spree::Policy.create!(owner: store, name: 'Terms of Service', body: '<p>Version one</p>') }
 
     subject(:record) do
       described_class.record!(

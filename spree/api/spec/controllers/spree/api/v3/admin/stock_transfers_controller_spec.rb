@@ -1,14 +1,16 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::StockTransfersController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
   let(:store) { Spree::Store.default }
-  let!(:source_location) { create(:stock_location, store: store, name: 'Source') }
-  let!(:destination_location) { create(:stock_location, store: store, name: 'Destination') }
-  let(:variant) { create(:variant) }
+  let!(:source_location) { create_stock_location(store: store, name: 'Source') }
+  let!(:destination_location) { create_stock_location(store: store, name: 'Destination') }
+  let(:variant) { spree_variants(:large_mug) }
 
   before do
     request.headers.merge!(headers)
@@ -45,12 +47,16 @@ RSpec.describe Spree::Api::V3::Admin::StockTransfersController, type: :controlle
     # The table carried no store until 6.0, which left this endpoint reading
     # every tenant's transfers.
     it 'never lists another store’s transfers' do
-      other_store = create(:store)
-      other_location = create(:stock_location, store: other_store)
+      other_store = spree_stores(:other)
+      other_location = create_stock_location(name: 'Location 3', store: other_store)
       foreign = Spree::StockTransfers::Create.call(
         store: other_store, source_location: other_location,
-        destination_location: create(:stock_location, store: other_store),
-        items: [{ variant: create(:product, store: other_store).default_variant, quantity_shipped: 1 }]
+        destination_location: create_stock_location(name: 'Location 4', store: other_store),
+        items: [{ variant: create_product(
+          name: 'Product 1',
+          sku: 'PRODUCT-1',
+          store: other_store
+        ).default_variant, quantity_shipped: 1 }]
       ).value
 
       get :index, as: :json
@@ -128,7 +134,7 @@ RSpec.describe Spree::Api::V3::Admin::StockTransfersController, type: :controlle
     # An id resolved through the model constant would accept another store's
     # warehouse; read through current_store it is simply not there.
     it "returns 404 for another store's warehouse" do
-      foreign_location = create(:stock_location, store: create(:store))
+      foreign_location = create_stock_location(name: 'Location 5', store: spree_stores(:other))
 
       post :create, params: base_params.merge(destination_location_id: foreign_location.prefixed_id), as: :json
 
@@ -136,7 +142,7 @@ RSpec.describe Spree::Api::V3::Admin::StockTransfersController, type: :controlle
     end
 
     it "returns 404 for another store's variant" do
-      foreign_variant = create(:product, store: create(:store)).default_variant
+      foreign_variant = spree_products(:elsewhere).default_variant
 
       expect do
         post :create, params: base_params.merge(
@@ -165,7 +171,7 @@ RSpec.describe Spree::Api::V3::Admin::StockTransfersController, type: :controlle
     let!(:transfer) { create_draft }
 
     it 'replaces the lines of a draft' do
-      other_variant = create(:variant)
+      other_variant = spree_variants(:large_hoodie)
 
       patch :update, params: {
         id: transfer.prefixed_id, reference: 'Second attempt',
@@ -190,12 +196,12 @@ RSpec.describe Spree::Api::V3::Admin::StockTransfersController, type: :controlle
     # Moving both ends at once would satisfy the same-store validation while
     # leaving the transfer on this store's books.
     it "returns 404 when moving a transfer onto another store's warehouses" do
-      other_store = create(:store)
+      other_store = spree_stores(:other)
 
       patch :update, params: {
         id: transfer.prefixed_id,
-        source_location_id: create(:stock_location, store: other_store).prefixed_id,
-        destination_location_id: create(:stock_location, store: other_store).prefixed_id
+        source_location_id: create_stock_location(name: 'Location 6', store: other_store).prefixed_id,
+        destination_location_id: create_stock_location(name: 'Location 7', store: other_store).prefixed_id
       }, as: :json
 
       expect(response).to have_http_status(:not_found)

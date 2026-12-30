@@ -27,7 +27,7 @@ export function useProduct(id: string) {
           'categories',
           'collections',
           'tax_category',
-          'product_publications',
+          'publications',
           'channels',
           'custom_fields',
           // The seller card shows their standing alongside the name: a product
@@ -37,6 +37,8 @@ export function useProduct(id: string) {
           'seller',
           // Who decided this listing's fate and what they told the seller.
           'submission',
+          // Locks the gift card switch once the product has sold.
+          'sold',
         ],
       }),
     enabled: !!id,
@@ -84,7 +86,8 @@ export function useApproveProduct() {
 
   return useResourceMutation<Product, Error, string>({
     mutationFn: (id) => adminClient.products.approve(id),
-    invalidate: [['products']],
+    // The seller's counts by status move with the review.
+    invalidate: [['products'], ['sellers']],
     successMessage: false,
     errorMessage: false,
     onSuccess: (_data, id) => {
@@ -99,7 +102,8 @@ export function useRejectProduct() {
 
   return useResourceMutation<Product, Error, { id: string; reason?: string }>({
     mutationFn: ({ id, reason }) => adminClient.products.reject(id, { reason }),
-    invalidate: [['products']],
+    // The seller's counts by status move with the review.
+    invalidate: [['products'], ['sellers']],
     successMessage: false,
     errorMessage: false,
     onSuccess: (_data, variables) => {

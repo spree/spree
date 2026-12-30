@@ -68,14 +68,11 @@ module Spree
           @conflicts = nil
         end
 
-        # Core's generated document: `docs/` in a source checkout, or the copy
-        # the release packs into the gem. Resolved lazily: the engine class
-        # does not exist yet while this file loads.
+        # Core's generated document.
         #
         # @return [Pathname]
         def core_path
-          source = Spree::Api::Engine.root.join('..', '..', 'docs', 'api-reference', 'admin.yaml')
-          source.exist? ? source : Spree::Api::Engine.root.join(EXTENSION_PATH)
+          ReferenceDocument.path('admin')
         end
 
         # Every other engine that ships a document, and the application

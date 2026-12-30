@@ -5,14 +5,21 @@ require 'spec_helper'
 # spec/models/spree/order_routing/strategy/reducer_spec.rb. This file just
 # verifies the strategy plumbs them together end-to-end.
 RSpec.describe Spree::OrderRouting::Strategy::Rules, type: :model do
-  let(:store) { @default_store }
-  let(:variant) { create(:variant) }
+  use_record_fixtures :catalog
 
-  let!(:default_loc)   { create(:stock_location, name: 'Default',   default: true) }
-  let!(:preferred_loc) { create(:stock_location, name: 'Preferred', default: false) }
+  let(:store) { @default_store }
+  let(:variant) { spree_variants(:large_mug) }
+
+  let!(:default_loc) { create_stock_location(name: 'Default', default: true) }
+  let!(:preferred_loc) { create_stock_location(name: 'Preferred', default: false) }
 
   let(:order) do
-    create(:order_with_line_items, store: store, line_items_attributes: [{ variant: variant, quantity: 1 }])
+    Spree::Order.create!(
+      customer: spree_customers(:jane),
+      ship_address: spree_addresses(:home),
+      store: store,
+      line_items_attributes: [{ variant: variant, quantity: 1 }]
+    )
   end
 
   before do

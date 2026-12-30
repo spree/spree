@@ -19,9 +19,13 @@ If your storefront or dashboard is served from the same domain as the API, no en
 
 ## Adding one
 
+Only a store admin can add or change an allowed origin. A page on an allowed origin can sign in to the dashboard as any staff member who opens it, so a teammate who manages API keys cannot add one. They can still remove one.
+
 Click **Add allowed origin** and enter the address exactly as the browser sees it — scheme and host, such as `https://www.mystore.com`. No path, and the scheme matters: `http://` and `https://` are different origins.
 
 For local development, `http://localhost` matches any port, so one entry covers `localhost:3000`, `localhost:4000` and so on.
+
+New development installations get `http://localhost` already. A production store does not need it: remove it if your store has it.
 
 ## What else it protects
 

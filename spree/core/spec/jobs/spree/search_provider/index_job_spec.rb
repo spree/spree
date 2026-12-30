@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::SearchProvider::IndexJob, type: :job do
+  use_record_fixtures :catalog
+
   let(:store) { @default_store }
-  let(:product) { create(:product) }
+  let(:product) { spree_products(:shirt) }
 
   describe '#perform' do
     it 'calls index on the search provider' do

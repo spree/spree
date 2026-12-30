@@ -18,12 +18,13 @@ export { renderParamsTypes } from './params-types'
 export type {
   AuthConfig,
   InternalRequestOptions,
+  RequestCompleteEvent,
   RequestConfig,
   RequestFn,
   RequestOptions,
   RetryConfig,
 } from './request'
-export { createRequestFn, SpreeError } from './request'
+export { createRequestFn, resolveIdempotencyKey, SpreeError } from './request'
 // Shared types
 export type {
   AddressParams,

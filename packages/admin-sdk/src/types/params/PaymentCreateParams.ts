@@ -2,11 +2,15 @@
 
 export type PaymentCreateParams = {
   payment_method_id: string
-  /** Defaults to the order total left after store credit. */
+  /**
+   * Defaults to what the order still owes after the payments already recorded on it (failed,
+   * invalid and void payments are not counted).
+   */
   amount?: string
   /**
-   * A saved payment source of the order's customer (a credit card), for an off-session charge. Used
-   * only by payment methods that require a source.
+   * A saved payment source of the order's customer (a credit card), charged with no buyer present.
+   * Used only by payment methods that require a source, and refused for one that cannot charge it
+   * unattended (`unattended_payments_supported` is false).
    */
   source_id?: string
 }

@@ -5,7 +5,7 @@ module Spree
     #
     # Runs in the background for every request, match or not, so the Store
     # API answers both in the same time and the response never reveals
-    # whether an email placed an order (docs/plans/6.1-returns-portal.md).
+    # whether an email placed an order (docs/plans/6.3-returns-portal.md).
     class LookupJob < Spree::BaseJob
       queue_as Spree.queues.default
 

@@ -3,7 +3,16 @@ require 'spec_helper'
 RSpec.describe Spree::Stores::DashboardUrl do
   subject { described_class.call(store: store) }
 
-  let(:store) { build(:store, url: 'shop.example.com') }
+  let(:store) do
+    Spree::Store.new(
+      name: 'Other Store 1',
+      code: 'other-1',
+      mail_from_address: 'no-reply@example.com',
+      default_currency: 'USD',
+      supported_currencies: 'USD,EUR,GBP',
+      url: 'shop.example.com'
+    )
+  end
 
   context 'with the dashboard_url preference set' do
     before { Spree::Config.dashboard_url = 'https://admin.example.com/' }

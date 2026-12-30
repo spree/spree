@@ -171,6 +171,25 @@ test.describe('product edit', () => {
     await expect(chips).toHaveCount(2)
   })
 
+  test('keeps the category search after a Shift+click pick', async ({ page }) => {
+    const creds = await login(page)
+    await createProduct(page, creds.store_id, `E2E Product Shift Pick ${Date.now()}`)
+
+    const categoriesField = page
+      .locator('[data-slot="field"]')
+      .filter({ has: page.getByText('Categories', { exact: true }) })
+    const search = categoriesField.getByRole('combobox')
+
+    await search.fill(FIXTURE_PROMO_TAXON)
+    await page
+      .getByRole('option', { name: new RegExp(FIXTURE_PROMO_TAXON, 'i') })
+      .first()
+      .click({ modifiers: ['Shift'] })
+    await expect(categoriesField.locator('[data-slot="combobox-chip"]')).toHaveCount(1)
+    await expect(page.getByRole('listbox')).toBeVisible()
+    await expect(search).toHaveValue(FIXTURE_PROMO_TAXON)
+  })
+
   test('keeps a category and tag added elsewhere when the page saves only its name', async ({
     page,
   }) => {
@@ -269,7 +288,7 @@ test.describe('product edit', () => {
     })
 
     // Re-open Manage and toggle the same channel off — exercises the
-    // re-sync write path (POST product_publications without that channel)
+    // re-sync write path (publications sent without that channel)
     // and locks in the idempotent-channel + remove-missing behaviour
     // covered by the controller spec.
     await card.getByRole('button', { name: /^manage$/i }).click()

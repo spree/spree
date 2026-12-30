@@ -3,8 +3,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::ImportSerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:import) { create(:import) }
+  let(:import) { Spree::Imports::Products.create!(store: store, user: spree_admin_users(:admin)) }
   let(:base_params) { { store: store, currency: 'USD' } }
 
   subject { described_class.new(import, params: base_params).to_h }
@@ -22,8 +24,8 @@ RSpec.describe Spree::Api::V3::ImportSerializer do
   end
 
   context 'when a seller ran it' do
-    let(:seller) { create(:seller, store: store) }
-    let(:import) { create(:import, store: store, seller: seller) }
+    let(:seller) { spree_sellers(:newcomer) }
+    let(:import) { Spree::Imports::Products.create!(store: store, user: spree_admin_users(:admin), seller: seller) }
 
     it 'returns the seller' do
       expect(subject['seller_id']).to eq(seller.prefixed_id)

@@ -18,7 +18,7 @@ function Row({ label, value }: { label: string; value: string }) {
  * re-derived from the catalog: a carton resized months later must not silently
  * restate the volume a forwarder already quoted against.
  */
-export function OrderLogisticsCard({ order }: { order: Order }) {
+export function OrderLogisticsCard({ order }: { order: Pick<Order, 'freight_summary'> }) {
   const { t } = useTranslation()
 
   const freight = order.freight_summary

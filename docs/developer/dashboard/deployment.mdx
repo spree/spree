@@ -16,6 +16,8 @@ The Spree server serves the dashboard itself at **`/dashboard`**: one container,
 
 Under the hood, the **`spree_dashboard` gem** (in the Gemfile of the starter and the official image) serves the directory in `Spree::Dashboard.dist_path` — or the `SPREE_DASHBOARD_DIST_PATH` env var — with SPA semantics: every dashboard route falls back to `index.html`, hashed assets get immutable caching. The bundle is built with a **relative API base** (`VITE_SPREE_API_URL` unset) and `base: /dashboard/`, so the same image works on every host and environment with no rebuild. API-only deployments simply omit the gem.
 
+A deploy replaces the hashed assets. A dashboard tab left open across a deploy reloads into the new build when it next opens a page whose code the deploy removed, instead of failing with "Failed to fetch dynamically imported module".
+
 ### Custom dashboard, single node
 
 The official image contains the *stock* dashboard. Once you've customized yours (your own pages/plugins in `apps/dashboard/`), bake your build into your own image:

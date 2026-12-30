@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::DeliveryMethodsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
@@ -8,7 +10,7 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryMethodsController, type: :controll
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
-    let!(:delivery_method) { create(:delivery_method, name: 'UPS Ground') }
+    let!(:delivery_method) { create_delivery_method(name: 'UPS Ground') }
 
     it 'lists delivery methods with admin fields' do
       get :index, params: {}, as: :json
@@ -92,7 +94,7 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryMethodsController, type: :controll
 
 
   describe 'carrier services' do
-    let(:delivery_method) { create(:delivery_method, store: store) }
+    let(:delivery_method) { create_delivery_method(name: 'UPS Ground 2', store: store) }
 
     it 'creates service rows with markup and label from a flat payload' do
       patch :update, params: {
@@ -132,12 +134,20 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryMethodsController, type: :controll
   end
 
   describe 'POST #create' do
-    let!(:zone) { create(:delivery_zone) }
+    let!(:zone) { Spree::DeliveryZone.create!(name: 'Delivery Zone 1') }
 
     it 'rejects a cross-store delivery profile with 404' do
-      other_store_profile = create(:delivery_profile, store: create(:store))
+      other_store_profile = Spree::DeliveryProfiles::Shipping.create!(name: 'Delivery Profile 1', store: spree_stores(:other))
 
       post :create, params: { name: 'Sneaky', delivery_profile_id: other_store_profile.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it 'rejects a tax category from another store with 404' do
+      other_store_category = Spree::TaxCategory.create!(name: 'Tax Category 1', store: spree_stores(:other))
+
+      post :create, params: { name: 'Sneaky', tax_category_id: other_store_category.prefixed_id }, as: :json
 
       expect(response).to have_http_status(:not_found)
     end
@@ -198,7 +208,7 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryMethodsController, type: :controll
     end
 
     it 'assigns configured pickup locations' do
-      location = create(:stock_location, pickup_enabled: true)
+      location = create_stock_location(name: 'Location 1', pickup_enabled: true)
 
       post :create, params: {
         name: 'Counter pickup',
@@ -221,7 +231,7 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryMethodsController, type: :controll
   end
 
   describe 'PATCH #update' do
-    let!(:delivery_method) { create(:delivery_method, name: 'UPS Ground') }
+    let!(:delivery_method) { create_delivery_method(name: 'UPS Ground') }
 
     it 'updates attributes and calculator preferences' do
       patch :update, params: {
@@ -298,7 +308,7 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryMethodsController, type: :controll
 
     # The dashboard sheet saves basics and conditions together.
     it 'saves nested eligibility rules alongside the method' do
-      product = create(:product)
+      product = spree_products(:shirt)
 
       patch :update, params: {
         id: delivery_method.prefixed_id,
@@ -321,7 +331,7 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryMethodsController, type: :controll
     end
 
     it 'clears excluded products when an empty array is sent' do
-      product = create(:product)
+      product = spree_products(:shirt)
       rule = Spree::DeliveryMethodRules::ExcludedProductsRule.create!(
         delivery_method: delivery_method, products: [product]
       )
@@ -336,11 +346,50 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryMethodsController, type: :controll
       expect(delivery_method.delivery_method_rules.reload.size).to eq(1)
     end
 
+    # The permitted row keys are every rule kind's, so an agent sent products
+    # with an item total rule and got a 500.
+    it 'refuses a field the rule kind does not take, naming it' do
+      patch :update, params: {
+        id: delivery_method.prefixed_id,
+        rules: [
+          { type: 'excluded_products_rule', product_ids: [spree_products(:shirt).prefixed_id] },
+          { type: 'item_total_rule', preferences: { minimum_amount: '25' }, product_ids: [spree_products(:cap).prefixed_id] }
+        ]
+      }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response.dig('error', 'details').to_s).to include('/rules/1/product_ids')
+      expect(delivery_method.delivery_method_rules.reload).to be_empty
+    end
+
+    # Product ids are resolved against the store whatever type the row names:
+    # the row's id, not its type, decides which rule receives them.
+    it "keeps another store's products off an existing rule sent under another type" do
+      rule = Spree::DeliveryMethodRules::ExcludedProductsRule.create!(delivery_method: delivery_method, products: [spree_products(:shirt)])
+
+      patch :update, params: {
+        id: delivery_method.prefixed_id,
+        rules: [{ id: rule.prefixed_id, type: 'item_total_rule', product_ids: [spree_products(:elsewhere).prefixed_id] }]
+      }, as: :json
+
+      expect(rule.reload.products).not_to include(spree_products(:elsewhere))
+    end
+
+    it 'ignores an empty list for a field the rule kind does not take' do
+      patch :update, params: {
+        id: delivery_method.prefixed_id,
+        rules: [{ type: 'item_total_rule', preferences: { minimum_amount: '25' }, product_ids: [] }]
+      }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(delivery_method.delivery_method_rules.sole).to be_a(Spree::DeliveryMethodRules::ItemTotalRule)
+    end
+
     # An unreachable product cannot become an exclusion, but it must not fail
     # the whole save either — the merchant would have no way to clear it.
     it 'drops nested rule products from another store' do
-      foreign_product = create(:product, store: create(:store))
-      own_product = create(:product)
+      foreign_product = spree_products(:elsewhere)
+      own_product = spree_products(:shirt)
 
       patch :update, params: {
         id: delivery_method.prefixed_id,
@@ -356,7 +405,7 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryMethodsController, type: :controll
   end
 
   describe 'DELETE #destroy' do
-    let!(:delivery_method) { create(:delivery_method) }
+    let!(:delivery_method) { spree_delivery_methods(:ups) }
 
     it 'soft deletes the delivery method' do
       delete :destroy, params: { id: delivery_method.prefixed_id }, as: :json

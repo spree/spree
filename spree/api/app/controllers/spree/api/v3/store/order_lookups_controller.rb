@@ -9,7 +9,7 @@ module Spree
         # inbox is the proof of identity. The answer is the same 202 either
         # way: order numbers are sequential and printed on parcels, so telling
         # a match from a miss would let anyone holding a number find out which
-        # address placed it (docs/plans/6.1-returns-portal.md).
+        # address placed it (docs/plans/6.3-returns-portal.md).
         class OrderLookupsController < Store::BaseController
           allow_guest_storefront_access!
           rate_limit to: Spree::Api::Config[:rate_limit_password_reset],

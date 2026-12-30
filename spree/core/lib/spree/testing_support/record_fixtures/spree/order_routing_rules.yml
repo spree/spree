@@ -1,0 +1,8 @@
+<% %w[PreferredLocation MinimizeSplits DefaultLocation].each.with_index(1) do |rule, position| %>
+other_<%= rule.underscore %>:
+  store: other
+  channel: other_online
+  type: Spree::OrderRouting::Rules::<%= rule %>
+  position: <%= position %>
+  active: true
+<% end %>

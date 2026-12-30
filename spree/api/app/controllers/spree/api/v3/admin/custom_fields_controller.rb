@@ -62,9 +62,6 @@ module Spree
 
           # Resolves the parent within the current store so a token for one
           # store can't read or write custom fields on another store's records.
-          # Users are intentionally global in Spree (`User.for_store` is a
-          # no-op), so the store boundary for customer parents is enforced by
-          # the `authorize!(:update, @parent)` ability check above.
           #
           # `Spree::Base.for_store` answers nothing for a model the store has
           # no association for, so an unexpected parent type 404s rather than
@@ -72,42 +69,30 @@ module Spree
           def parent_relation
             klass = parent_lookup.klass
             return klass.where(id: current_store.id) if klass <= Spree::Store
-            return klass if klass <= Spree.customer_class
 
             klass.for_store(current_store)
           end
 
-          # Product-family parents have no scope pair of their own — their
-          # custom fields are catalog data, gated by `products` like the rest
-          # of the variant/option-type surface.
-          # Parents whose own controller is gated by a scope other than their
-          # plural name share that controller's scope.
-          SCOPE_OVERRIDES = {
-            'option_type' => :products,
-            'variant' => :products,
-            'company' => :customers,
-            'stock_transfer' => :stock,
-            'purchase_order' => :purchasing,
-            'payment_method' => :settings,
-            'tax_rate' => :settings,
-            'store' => :settings
-          }.freeze
-
           # Per-parent scope check: a key holding `write_products` may write a
-          # product's custom fields, `write_orders` may write an order's, etc.
-          # Resolves the parent at request time rather than via the static
-          # `scoped_resource` declaration.
+          # product's custom fields, `write_orders` an order's or a return's.
+          # The same rule guards the parent's translations: the permission
+          # catalog says which scope covers its type, so a type gated by
+          # another scope than its plural name (a variant by `products`, a
+          # supplier by `purchasing`) needs no list here.
           def scoped_resource_name
-            segment = parent_lookup&.segment
-            return unless segment
-
-            SCOPE_OVERRIDES[segment] || segment.pluralize.to_sym
+            Spree::Translations.permission_resource_name(parent_lookup.klass) if parent_lookup
           end
 
-          # `custom_field_definition_id` is an alias_attribute on Spree::CustomField;
-          # AR resolves the prefixed-ID and the alias to the canonical FK on assign.
+          # Definitions are store-owned, so the one a value is written under is
+          # looked up in the request's store, whichever parent it is on: a
+          # fulfillment or an option value has no `store_id` for the model's
+          # own check to compare.
           def permitted_params
-            params.permit(*permitted_attributes)
+            permitted = params.permit(*permitted_attributes)
+            return permitted if permitted[:custom_field_definition_id].blank?
+
+            definition = current_store.custom_field_definitions.find_by_prefix_id!(permitted[:custom_field_definition_id])
+            permitted.merge(custom_field_definition_id: definition.id)
           end
 
           def update_permitted_params

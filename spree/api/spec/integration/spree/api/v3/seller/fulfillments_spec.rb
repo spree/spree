@@ -3,16 +3,31 @@
 require 'swagger_helper'
 
 RSpec.describe 'Seller Fulfillments API', type: :request, swagger_doc: 'api-reference/seller.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Seller'
 
   # The seeded role rather than the shared context's products-only one —
   # fulfilling is gated on the `fulfillments` permission.
-  let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
+  let(:seller_role) { seller.default_user_role }
+
+  let!(:order) { spree_orders(:ready_to_ship).tap { |order| order.update!(seller: seller) } }
+  let(:fulfillment) { order.fulfillments.first }
+  let(:uploaded_label) do
+    Spree::ShippingLabel.create!(
+      owner: fulfillment, store: store, source: 'uploaded', status: 'purchased', carrier: 'ups', service: 'Ground',
+      tracking_number: '1Z879E930346834440', cost: 7.25, currency: 'USD', format: 'pdf',
+      file: { io: StringIO.new("%PDF-1.4\n%label\n"), filename: 'label.pdf', content_type: 'application/pdf' }
+    )
   end
 
-  let!(:order) { create(:order_ready_to_ship, store: store, seller: seller) }
-  let(:fulfillment) { order.fulfillments.first }
+  # What the API reference shows for this order.
+  before do
+    order.update_columns(number: 'R123456789')
+    fulfillment.update_columns(number: 'R123456789-F1')
+    spree_products(:ready_to_ship_goods).update_columns(name: 'Denim Shirt', slug: 'denim-shirt')
+    spree_variants(:ready_to_ship_goods).update_columns(sku: 'DENIM-SHIRT')
+  end
 
   path '/api/v3/seller/orders/{order_id}/fulfillments' do
     parameter name: :order_id, in: :path, type: :string, description: 'Prefixed order ID'
@@ -199,7 +214,8 @@ RSpec.describe 'Seller Fulfillments API', type: :request, swagger_doc: 'api-refe
       description <<~DESC
         Moves part of what this parcel holds onto a new one, for goods leaving
         separately. Answers with every fulfillment on the order, since
-        splitting rewrites more than one.
+        splitting rewrites more than one. Answers 422 when the parcel does not
+        hold the variant, or holds fewer units of it than `quantity`.
       DESC
 
       seller_sdk_example 'order-fulfillments/split'
@@ -208,15 +224,40 @@ RSpec.describe 'Seller Fulfillments API', type: :request, swagger_doc: 'api-refe
       request_body_for
 
       response '200', 'parcel split' do
-        let!(:order) { create(:order_ready_to_ship, store: store, seller: seller, line_items_count: 2) }
+        let!(:order) { spree_orders(:ready_to_ship_pair).tap { |order| order.update!(seller: seller) } }
+
+        before do
+          { ready_to_ship_pair_first_goods: 'Denim Jacket', ready_to_ship_pair_second_goods: 'Canvas Tote' }.each do |label, name|
+            spree_products(label).update_columns(name: name, slug: name.parameterize)
+            spree_variants(label).update_columns(sku: name.parameterize.upcase)
+          end
+        end
+
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
         let(:order_id) { order.prefixed_id }
         let(:id) { fulfillment.prefixed_id }
         let(:body) { { variant_id: fulfillment.fulfillment_items.first.variant.prefixed_id, quantity: 1 } }
 
+        schema SwaggerSchemaHelpers.list(SwaggerSchemaHelpers.ref('Fulfillment'))
+
         run_test! do |response|
           expect(JSON.parse(response.body)['data'].size).to eq(2)
+        end
+      end
+
+      response '422', 'quantity is more than the parcel holds of the variant' do
+        let(:Authorization) { "Bearer #{seller_jwt_token}" }
+        let(:'X-Spree-Seller-Id') { seller.prefixed_id }
+        let(:order_id) { order.prefixed_id }
+        let(:id) { fulfillment.prefixed_id }
+        let(:variant) { fulfillment.fulfillment_items.first.variant }
+        let(:body) { { variant_id: variant.prefixed_id, quantity: fulfillment.fulfillment_items.where(variant: variant).sum(:quantity) + 1 } }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['error']['message']).to start_with('Quantity is more than')
         end
       end
     end
@@ -388,7 +429,21 @@ RSpec.describe 'Seller Fulfillments API', type: :request, swagger_doc: 'api-refe
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
         let(:order_id) { order.prefixed_id }
         let(:fulfillment_id) { fulfillment.prefixed_id }
-        let!(:shipping_label) { create(:shipping_label, owner: fulfillment, store: store) }
+        let!(:shipping_label) do
+          Spree::ShippingLabel.create!(
+            source: 'purchased',
+            status: 'purchased',
+            carrier: 'ups',
+            service: 'Ground',
+            tracking_number: '1Z879E930346834440',
+            external_id: 'shp_1',
+            cost: 7.25,
+            currency: 'USD',
+            format: 'pdf',
+            owner: fulfillment,
+            store: store
+          )
+        end
 
         schema SwaggerSchemaHelpers.paginated('ShippingLabel')
 
@@ -460,13 +515,12 @@ RSpec.describe 'Seller Fulfillments API', type: :request, swagger_doc: 'api-refe
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
         let(:order_id) { order.prefixed_id }
         let(:fulfillment_id) { fulfillment.prefixed_id }
-        let(:shipping_label) { create(:shipping_label, :uploaded, :with_file, owner: fulfillment, store: store) }
-        let(:id) { shipping_label.prefixed_id }
+        let(:id) { uploaded_label.prefixed_id }
 
         schema '$ref' => '#/components/schemas/ShippingLabel'
 
         run_test! do |response|
-          expect(JSON.parse(response.body)['id']).to eq(shipping_label.prefixed_id)
+          expect(JSON.parse(response.body)['id']).to eq(uploaded_label.prefixed_id)
         end
       end
     end
@@ -490,11 +544,10 @@ RSpec.describe 'Seller Fulfillments API', type: :request, swagger_doc: 'api-refe
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
         let(:order_id) { order.prefixed_id }
         let(:fulfillment_id) { fulfillment.prefixed_id }
-        let(:shipping_label) { create(:shipping_label, :uploaded, :with_file, owner: fulfillment, store: store) }
-        let(:id) { shipping_label.prefixed_id }
+        let(:id) { uploaded_label.prefixed_id }
 
         run_test! do
-          expect(Spree::ShippingLabel.exists?(shipping_label.id)).to be(false)
+          expect(Spree::ShippingLabel.exists?(uploaded_label.id)).to be(false)
         end
       end
     end
@@ -525,7 +578,7 @@ RSpec.describe 'Seller Fulfillments API', type: :request, swagger_doc: 'api-refe
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
         let(:order_id) { order.prefixed_id }
         let(:fulfillment_id) { fulfillment.prefixed_id }
-        let(:id) { create(:shipping_label, :uploaded, :with_file, owner: fulfillment, store: store).prefixed_id }
+        let(:id) { uploaded_label.prefixed_id }
 
         schema type: :string, format: :binary
 
@@ -560,7 +613,14 @@ RSpec.describe 'Seller Fulfillments API', type: :request, swagger_doc: 'api-refe
                    type: :array,
                    items: {
                      type: :object,
-                     properties: { id: { type: :string }, name: { type: :string } },
+                     properties: {
+                       id: { type: :string },
+                       name: { type: :string },
+                       country: {
+                         type: :string, nullable: true,
+                         description: 'ISO 3166-1 alpha-2 code of the one country the carrier serves; null when it works everywhere.'
+                       }
+                     },
                      required: %w[id name]
                    }
                  }

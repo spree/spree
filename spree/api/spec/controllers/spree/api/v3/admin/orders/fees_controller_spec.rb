@@ -1,17 +1,19 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Orders::FeesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:order) { create(:completed_order_with_totals, store: store) }
+  let!(:order) { spree_orders(:placed) }
   let(:line_item) { order.line_items.first }
 
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
-    let!(:fee) { create(:fee, order: order, amount: 5, label: 'Handling', kind: 'handling') }
+    let!(:fee) { Spree::Fee.create!(order: order, amount: 5, label: 'Handling', kind: 'handling') }
 
     it 'lists fee rows' do
       get :index, params: { order_id: order.prefixed_id }, as: :json
@@ -60,7 +62,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::FeesController, type: :controller 
   end
 
   describe 'PATCH #update' do
-    let!(:fee) { create(:fee, order: order, amount: 5, label: 'Handling', kind: 'handling') }
+    let!(:fee) { Spree::Fee.create!(order: order, amount: 5, label: 'Handling', kind: 'handling') }
 
     it 'updates the fee and re-sums totals' do
       order.recalculate_totals!
@@ -75,7 +77,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::FeesController, type: :controller 
   end
 
   describe 'DELETE #destroy' do
-    let!(:fee) { create(:fee, order: order, amount: 5, label: 'Handling', kind: 'handling') }
+    let!(:fee) { Spree::Fee.create!(order: order, amount: 5, label: 'Handling', kind: 'handling') }
 
     it 'removes the fee and re-sums totals' do
       order.recalculate_totals!

@@ -6,8 +6,10 @@ RSpec.describe 'Admin Package Types API', type: :request, swagger_doc: 'api-refe
   include_context 'API v3 Admin'
 
   let!(:package_type) do
-    create(:carton_package_type, store: store, name: 'Master carton',
-                                 length: 40, width: 30, height: 25, max_weight: 20)
+    Spree::PackageType.create!(
+      store: store, name: 'Master carton', kind: 'carton', dimensions_unit: 'cm', weight_unit: 'kg',
+      length: 40, width: 30, height: 25, max_weight: 20
+    )
   end
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 

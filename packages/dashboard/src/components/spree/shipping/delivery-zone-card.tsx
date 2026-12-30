@@ -3,7 +3,6 @@ import { Can, Subject, useCountryDisplayName, usePermissions } from '@spree/dash
 import {
   Button,
   Card,
-  CardContent,
   CardHeader,
   CardTitle,
   RowActions,
@@ -84,9 +83,7 @@ export function DeliveryZoneCard({
           />
         </div>
       </CardHeader>
-      <CardContent>
-        <DeliveryMethodList methods={methods} />
-      </CardContent>
+      <DeliveryMethodList methods={methods} />
     </Card>
   )
 }
@@ -130,11 +127,7 @@ export function UnrestrictedMethodsCard({
           </Button>
         </Can>
       </CardHeader>
-      {methods.length > 0 && (
-        <CardContent>
-          <DeliveryMethodList methods={methods} />
-        </CardContent>
-      )}
+      {methods.length > 0 && <DeliveryMethodList methods={methods} />}
     </Card>
   )
 }

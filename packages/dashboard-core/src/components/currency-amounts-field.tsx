@@ -1,4 +1,4 @@
-import { currencyParts, isCurrencyCode } from '@spree/core'
+import { type CurrencyCode, currencyParts, isCurrencyCode } from '@spree/core'
 import {
   Field,
   FieldError,
@@ -29,8 +29,8 @@ export function CurrencyAmountsField({
   values: Record<string, unknown>
   onChange: (next: Record<string, unknown>) => void
   /** The currencies the store sells in. */
-  currencies: readonly string[]
-  defaultCurrency: string
+  currencies: readonly CurrencyCode[]
+  defaultCurrency: CurrencyCode
   error?: { message?: string }
 }) {
   const { t, i18n } = useTranslation()
@@ -51,7 +51,7 @@ export function CurrencyAmountsField({
 
   const multiCurrency = codes.length > 1
 
-  function amountFor(code: string): string {
+  function amountFor(code: CurrencyCode): string {
     const raw = amountForCurrency(values, code, defaultCurrency)
     return raw === null ? '' : String(raw)
   }

@@ -1,0 +1,3952 @@
+{
+  "id_prefixes": {
+    "activity": "act",
+    "address": "addr",
+    "admin_user": "adm",
+    "allowed_origin": "ao",
+    "api_key": "key",
+    "business_entity": "bent",
+    "calculator": "calc",
+    "cart": "cart",
+    "catalog": "cat",
+    "catalog_assignment": "cata",
+    "catalog_order_minimum": "com",
+    "catalog_product": "catp",
+    "catalog_quantity_rule": "cqr",
+    "category": "ctg",
+    "category_publication": "ctgpub",
+    "channel": "ch",
+    "claim": "claim",
+    "claim_line_item": "cli",
+    "claim_reason": "clr",
+    "collection": "coll",
+    "collection_exclusion": "cexcl",
+    "collection_publication": "cpub",
+    "collection_rule": "crule",
+    "commission_line": "cline",
+    "commission_rate": "crate",
+    "commission_rate_value": "crval",
+    "commission_rule": "comrule",
+    "company": "comp",
+    "company_invitation": "cinv",
+    "company_membership": "cmem",
+    "company_role": "crole",
+    "consent_record": "consent",
+    "coupon_code": "coupon",
+    "credit_card": "card",
+    "custom_field": "cf",
+    "custom_field_choice": "cfchoice",
+    "custom_field_definition": "cfdef",
+    "customer": "cust",
+    "customer_group": "cg",
+    "data_feed": "df",
+    "data_feed_file": "dff",
+    "data_request": "dsr",
+    "delivery": "dlv",
+    "delivery_method": "dm",
+    "delivery_method_rule": "dmrule",
+    "delivery_method_service": "dms",
+    "delivery_origin_group": "og",
+    "delivery_profile": "fp",
+    "delivery_rate": "dr",
+    "delivery_zone": "dz",
+    "delivery_zone_member": "dzm",
+    "digital_asset": "dig",
+    "digital_link": "dl",
+    "discount": "disc",
+    "email_template": "etpl",
+    "email_template_draft": "etdr",
+    "email_template_revision": "etrv",
+    "exchange": "exch",
+    "exchange_line_item": "eli",
+    "export": "exp",
+    "external_reference": "extref",
+    "fee": "fee",
+    "fulfillment": "ful",
+    "fulfillment_item": "fi",
+    "gateway_customer": "gcus",
+    "gift_card": "gc",
+    "gift_card_batch": "gcb",
+    "gift_card_recipient": "gcr",
+    "import": "imp",
+    "import_mapping": "immap",
+    "import_row": "imrow",
+    "integration": "int",
+    "integration_log": "intlog",
+    "invitation": "inv",
+    "invoice": "invc",
+    "invoice_request": "ireq",
+    "line_item": "li",
+    "maintenance_task_run": "mtr",
+    "market": "mkt",
+    "media": "media",
+    "newsletter_subscriber": "sub",
+    "oauth_access_token": "oauthtok",
+    "oauth_application": "oauthapp",
+    "option_type": "opt",
+    "option_value": "optval",
+    "order": "or",
+    "order_cancellation_reason": "ocr",
+    "order_change": "ordchg",
+    "order_change_action": "ordchga",
+    "order_document": "odoc",
+    "order_group": "ogrp",
+    "order_promotion": "discount",
+    "order_routing_rule": "orule",
+    "package_type": "pkgtype",
+    "payment": "py",
+    "payment_capture_event": "pce",
+    "payment_method": "pm",
+    "payment_method_rule": "pmrule",
+    "payment_session": "ps",
+    "payment_setup_session": "pss",
+    "payment_source": "psrc",
+    "payment_split": "paysp",
+    "policy": "pol",
+    "price": "price",
+    "price_adjustment_tier": "pat",
+    "price_history": "pricehist",
+    "price_list": "pl",
+    "price_rule": "prule",
+    "product": "prod",
+    "product_category": "pctg",
+    "product_collection": "pcoll",
+    "product_publication": "pp",
+    "product_submission": "prodsub",
+    "product_type": "pt",
+    "promotion": "promo",
+    "promotion_action": "pact",
+    "promotion_category": "procat",
+    "promotion_rule": "prorule",
+    "purchase_order": "po",
+    "purchase_order_item": "poi",
+    "refresh_token": "rt",
+    "refund": "re",
+    "refund_reason": "rr",
+    "return": "ret",
+    "return_line_item": "rli",
+    "return_reason": "rar",
+    "role": "role",
+    "saved_report": "sq",
+    "seller": "sel",
+    "seller_payout": "vpo",
+    "seller_requirement": "selreq",
+    "seller_requirement_submission": "selsub",
+    "seller_transfer": "vtr",
+    "shipping_label": "lbl",
+    "stock_level": "sl",
+    "stock_location": "sloc",
+    "stock_movement": "sm",
+    "stock_receipt": "sr",
+    "stock_receipt_item": "sri",
+    "stock_reservation": "res",
+    "stock_transfer": "st",
+    "stock_transfer_item": "sti",
+    "store": "store",
+    "store_credit": "credit",
+    "store_credit_category": "sccat",
+    "store_credit_event": "scevt",
+    "store_credit_type": "sctype",
+    "supplier": "sup",
+    "tax_category": "taxcat",
+    "tax_exemption_certificate": "cert",
+    "tax_exemption_reason": "txr",
+    "tax_identifier": "txi",
+    "tax_line": "tl",
+    "tax_rate": "tax",
+    "taxon_rule": "txrule",
+    "taxonomy": "txnmy",
+    "upgrade_record": "upg",
+    "user_identity": "uid",
+    "variant": "variant",
+    "webhook_delivery": "whd",
+    "webhook_endpoint": "whe",
+    "wishlist": "wl",
+    "wishlist_item": "wi",
+    "zone": "zone"
+  },
+  "spree_addresses": {
+    "model": "address",
+    "id_prefix": "addr",
+    "columns": [
+      {
+        "name": "address1",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "address2",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "alternative_phone",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "city",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "company",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "country_code",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "country_id",
+        "type": "integer",
+        "null": true
+      },
+      {
+        "name": "created_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "deleted_at",
+        "type": "datetime",
+        "null": true
+      },
+      {
+        "name": "first_name",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "id",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "last_name",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "latitude",
+        "type": "decimal",
+        "null": true
+      },
+      {
+        "name": "longitude",
+        "type": "decimal",
+        "null": true
+      },
+      {
+        "name": "metadata",
+        "type": "json",
+        "null": true
+      },
+      {
+        "name": "owner_id",
+        "type": "integer",
+        "null": true,
+        "polymorphic": {
+          "company": "comp",
+          "customer": "cust"
+        }
+      },
+      {
+        "name": "owner_type",
+        "type": "string",
+        "null": true,
+        "stores_class_name": true
+      },
+      {
+        "name": "phone",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "postal_code",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "quick_checkout",
+        "type": "boolean",
+        "null": true
+      },
+      {
+        "name": "state_code",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "state_id",
+        "type": "integer",
+        "null": true
+      },
+      {
+        "name": "state_name",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "updated_at",
+        "type": "datetime",
+        "null": false
+      }
+    ],
+    "indexes": [
+      {
+        "columns": [
+          "country_code"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "country_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "deleted_at"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "first_name"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "last_name"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "owner_type",
+          "owner_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "quick_checkout"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "state_id"
+        ],
+        "unique": false
+      }
+    ],
+    "foreign_keys": [],
+    "associations": [
+      {
+        "name": "custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "address"
+          }
+        ]
+      },
+      {
+        "name": "owner",
+        "polymorphic": true,
+        "targets": [
+          "spree_customers"
+        ]
+      },
+      {
+        "name": "storefront_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "address"
+          },
+          "spree_custom_field_definitions.storefront_visible"
+        ]
+      },
+      {
+        "name": "translatable_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "address"
+          },
+          "spree_custom_field_definitions.storefront_visible",
+          "type: HomogeneousIn"
+        ]
+      }
+    ]
+  },
+  "spree_carts": {
+    "model": "cart",
+    "id_prefix": "cart",
+    "columns": [
+      {
+        "name": "accept_marketing",
+        "type": "boolean",
+        "null": true
+      },
+      {
+        "name": "additional_tax_total",
+        "type": "decimal",
+        "null": true
+      },
+      {
+        "name": "adjustment_total",
+        "type": "decimal",
+        "null": true
+      },
+      {
+        "name": "agent_handed_off_at",
+        "type": "datetime",
+        "null": true
+      },
+      {
+        "name": "agent_profile_url",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "agent_user_agent",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "agent_verified",
+        "type": "boolean",
+        "null": false
+      },
+      {
+        "name": "bill_address_id",
+        "type": "integer",
+        "null": true,
+        "references": "addr"
+      },
+      {
+        "name": "channel_id",
+        "type": "integer",
+        "null": false,
+        "references": "ch"
+      },
+      {
+        "name": "company_id",
+        "type": "integer",
+        "null": true,
+        "references": "comp"
+      },
+      {
+        "name": "completed_at",
+        "type": "datetime",
+        "null": true
+      },
+      {
+        "name": "completing_at",
+        "type": "datetime",
+        "null": true
+      },
+      {
+        "name": "coupon_code",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "created_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "currency",
+        "type": "string",
+        "null": false
+      },
+      {
+        "name": "customer_id",
+        "type": "integer",
+        "null": true,
+        "references": "cust"
+      },
+      {
+        "name": "customer_note",
+        "type": "text",
+        "null": true
+      },
+      {
+        "name": "delivery_total",
+        "type": "decimal",
+        "null": true
+      },
+      {
+        "name": "discount_total",
+        "type": "decimal",
+        "null": true
+      },
+      {
+        "name": "email",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "fee_total",
+        "type": "decimal",
+        "null": true
+      },
+      {
+        "name": "gift_card_id",
+        "type": "integer",
+        "null": true,
+        "references": "gc"
+      },
+      {
+        "name": "id",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "included_tax_total",
+        "type": "decimal",
+        "null": true
+      },
+      {
+        "name": "item_total",
+        "type": "decimal",
+        "null": true
+      },
+      {
+        "name": "last_ip_address",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "locale",
+        "type": "string",
+        "null": false
+      },
+      {
+        "name": "lock_version",
+        "type": "integer",
+        "null": true
+      },
+      {
+        "name": "market_id",
+        "type": "integer",
+        "null": false,
+        "references": "mkt"
+      },
+      {
+        "name": "metadata",
+        "type": "json",
+        "null": true
+      },
+      {
+        "name": "non_taxable_adjustment_total",
+        "type": "decimal",
+        "null": true
+      },
+      {
+        "name": "payment_total",
+        "type": "decimal",
+        "null": true
+      },
+      {
+        "name": "po_number",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "preferred_stock_location_id",
+        "type": "integer",
+        "null": true,
+        "references": "sloc"
+      },
+      {
+        "name": "ship_address_id",
+        "type": "integer",
+        "null": true,
+        "references": "addr"
+      },
+      {
+        "name": "store_id",
+        "type": "integer",
+        "null": false,
+        "references": "store"
+      },
+      {
+        "name": "taxable_adjustment_total",
+        "type": "decimal",
+        "null": true
+      },
+      {
+        "name": "token",
+        "type": "string",
+        "null": false
+      },
+      {
+        "name": "total",
+        "type": "decimal",
+        "null": true
+      },
+      {
+        "name": "total_quantity",
+        "type": "integer",
+        "null": true
+      },
+      {
+        "name": "updated_at",
+        "type": "datetime",
+        "null": false
+      }
+    ],
+    "indexes": [
+      {
+        "columns": [
+          "agent_user_agent"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "channel_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "company_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "completed_at"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "customer_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "gift_card_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "market_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "store_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "store_id",
+          "created_at"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "token"
+        ],
+        "unique": true
+      },
+      {
+        "columns": [
+          "updated_at"
+        ],
+        "unique": false
+      }
+    ],
+    "foreign_keys": [],
+    "associations": [
+      {
+        "name": "bill_address",
+        "target": "spree_addresses",
+        "kind": "belongs_to",
+        "foreign_key": "bill_address_id",
+        "conditions": []
+      },
+      {
+        "name": "custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "cart"
+          }
+        ]
+      },
+      {
+        "name": "customer",
+        "target": "spree_customers",
+        "kind": "belongs_to",
+        "foreign_key": "customer_id",
+        "conditions": []
+      },
+      {
+        "name": "line_items",
+        "target": "spree_line_items",
+        "kind": "has_many",
+        "foreign_key": "cart_id",
+        "conditions": []
+      },
+      {
+        "name": "order",
+        "target": "spree_orders",
+        "kind": "has_one",
+        "foreign_key": "cart_id",
+        "conditions": []
+      },
+      {
+        "name": "ship_address",
+        "target": "spree_addresses",
+        "kind": "belongs_to",
+        "foreign_key": "ship_address_id",
+        "conditions": []
+      },
+      {
+        "name": "storefront_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "cart"
+          },
+          "spree_custom_field_definitions.storefront_visible"
+        ]
+      },
+      {
+        "name": "translatable_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "cart"
+          },
+          "spree_custom_field_definitions.storefront_visible",
+          "type: HomogeneousIn"
+        ]
+      }
+    ],
+    "files": {
+      "po_document": {
+        "private_document": true
+      }
+    }
+  },
+  "spree_custom_field_choice_translations": {
+    "model": "translation",
+    "id_prefix": null,
+    "columns": [
+      {
+        "name": "created_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "id",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "locale",
+        "type": "string",
+        "null": false
+      },
+      {
+        "name": "spree_custom_field_choice_id",
+        "type": "integer",
+        "null": false,
+        "references": "cfchoice"
+      },
+      {
+        "name": "updated_at",
+        "type": "datetime",
+        "null": false
+      }
+    ],
+    "indexes": [
+      {
+        "columns": [
+          "locale"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "spree_custom_field_choice_id",
+          "locale"
+        ],
+        "unique": true
+      }
+    ],
+    "foreign_keys": [],
+    "associations": [
+      {
+        "name": "translated_model",
+        "target": "spree_custom_field_choices",
+        "kind": "belongs_to",
+        "foreign_key": "spree_custom_field_choice_id",
+        "conditions": []
+      }
+    ]
+  },
+  "spree_custom_field_choices": {
+    "model": "custom_field_choice",
+    "id_prefix": "cfchoice",
+    "columns": [
+      {
+        "name": "created_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "custom_field_definition_id",
+        "type": "integer",
+        "null": false,
+        "references": "cfdef"
+      },
+      {
+        "name": "id",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "position",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "updated_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "null": false
+      }
+    ],
+    "indexes": [
+      {
+        "columns": [
+          "custom_field_definition_id",
+          "position"
+        ],
+        "unique": false
+      }
+    ],
+    "foreign_keys": [],
+    "associations": [
+      {
+        "name": "custom_field_definition",
+        "target": "spree_custom_field_definitions",
+        "kind": "belongs_to",
+        "foreign_key": "custom_field_definition_id",
+        "conditions": []
+      },
+      {
+        "name": "translations",
+        "target": "spree_custom_field_choice_translations",
+        "kind": "has_many",
+        "foreign_key": "spree_custom_field_choice_id",
+        "conditions": []
+      }
+    ]
+  },
+  "spree_custom_field_definition_translations": {
+    "model": "translation",
+    "id_prefix": null,
+    "columns": [
+      {
+        "name": "created_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "id",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "locale",
+        "type": "string",
+        "null": false
+      },
+      {
+        "name": "spree_custom_field_definition_id",
+        "type": "integer",
+        "null": false,
+        "references": "cfdef"
+      },
+      {
+        "name": "updated_at",
+        "type": "datetime",
+        "null": false
+      }
+    ],
+    "indexes": [
+      {
+        "columns": [
+          "locale"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "spree_custom_field_definition_id",
+          "locale"
+        ],
+        "unique": true
+      }
+    ],
+    "foreign_keys": [],
+    "associations": [
+      {
+        "name": "translated_model",
+        "target": "spree_custom_field_definitions",
+        "kind": "belongs_to",
+        "foreign_key": "spree_custom_field_definition_id",
+        "conditions": []
+      }
+    ]
+  },
+  "spree_custom_field_definitions": {
+    "model": "custom_field_definition",
+    "id_prefix": "cfdef",
+    "columns": [
+      {
+        "name": "collection_condition",
+        "type": "boolean",
+        "null": false
+      },
+      {
+        "name": "created_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "field_type",
+        "type": "string",
+        "null": false,
+        "stores_class_name": true,
+        "class_names": {
+          "boolean": "Spree::CustomFields::Boolean",
+          "choice": "Spree::CustomFields::Choice",
+          "date": "Spree::CustomFields::Date",
+          "date_time": "Spree::CustomFields::DateTime",
+          "json": "Spree::CustomFields::Json",
+          "long_text": "Spree::CustomFields::LongText",
+          "number": "Spree::CustomFields::Number",
+          "rich_text": "Spree::CustomFields::RichText",
+          "short_text": "Spree::CustomFields::ShortText"
+        }
+      },
+      {
+        "name": "filter_key",
+        "type": "string",
+        "null": false
+      },
+      {
+        "name": "id",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "key",
+        "type": "string",
+        "null": false
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "null": false
+      },
+      {
+        "name": "namespace",
+        "type": "string",
+        "null": false
+      },
+      {
+        "name": "resource_type",
+        "type": "string",
+        "null": false,
+        "stores_class_name": true
+      },
+      {
+        "name": "searchable",
+        "type": "boolean",
+        "null": true
+      },
+      {
+        "name": "sortable",
+        "type": "boolean",
+        "null": true
+      },
+      {
+        "name": "store_id",
+        "type": "integer",
+        "null": false,
+        "references": "store"
+      },
+      {
+        "name": "storefront_visible",
+        "type": "boolean",
+        "null": false
+      },
+      {
+        "name": "storefront_writable",
+        "type": "boolean",
+        "null": false
+      },
+      {
+        "name": "updated_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "validations",
+        "type": "json",
+        "null": true
+      }
+    ],
+    "indexes": [
+      {
+        "columns": [
+          "namespace",
+          "key"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "resource_type"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "store_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "store_id",
+          "resource_type",
+          "filter_key"
+        ],
+        "unique": true
+      },
+      {
+        "columns": [
+          "store_id",
+          "resource_type",
+          "namespace",
+          "key"
+        ],
+        "unique": true
+      }
+    ],
+    "foreign_keys": [],
+    "associations": [
+      {
+        "name": "choices",
+        "target": "spree_custom_field_choices",
+        "kind": "has_many",
+        "foreign_key": "custom_field_definition_id",
+        "conditions": []
+      },
+      {
+        "name": "custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "custom_field_definition_id",
+        "conditions": []
+      },
+      {
+        "name": "translations",
+        "target": "spree_custom_field_definition_translations",
+        "kind": "has_many",
+        "foreign_key": "spree_custom_field_definition_id",
+        "conditions": []
+      }
+    ]
+  },
+  "spree_custom_field_translations": {
+    "model": "translation",
+    "id_prefix": null,
+    "columns": [
+      {
+        "name": "created_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "id",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "locale",
+        "type": "string",
+        "null": false
+      },
+      {
+        "name": "spree_custom_field_id",
+        "type": "integer",
+        "null": false,
+        "references": "cf"
+      },
+      {
+        "name": "updated_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "value",
+        "type": "text",
+        "null": true
+      }
+    ],
+    "indexes": [
+      {
+        "columns": [
+          "locale"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "spree_custom_field_id",
+          "locale"
+        ],
+        "unique": true
+      }
+    ],
+    "foreign_keys": [],
+    "associations": [
+      {
+        "name": "translated_model",
+        "target": "spree_custom_fields",
+        "kind": "belongs_to",
+        "foreign_key": "spree_custom_field_id",
+        "conditions": []
+      }
+    ]
+  },
+  "spree_custom_fields": {
+    "model": "custom_field",
+    "id_prefix": "cf",
+    "columns": [
+      {
+        "name": "created_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "custom_field_definition_id",
+        "type": "integer",
+        "null": false,
+        "references": "cfdef"
+      },
+      {
+        "name": "id",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "resource_id",
+        "type": "integer",
+        "null": false,
+        "polymorphic": {
+          "address": "addr",
+          "cart": "cart",
+          "category": "ctg",
+          "claim": "claim",
+          "collection": "coll",
+          "company": "comp",
+          "credit_card": "card",
+          "customer": "cust",
+          "delivery_method": "dm",
+          "exchange": "exch",
+          "fulfillment": "ful",
+          "gift_card": "gc",
+          "line_item": "li",
+          "media": "media",
+          "newsletter_subscriber": "sub",
+          "option_type": "opt",
+          "option_value": "optval",
+          "order": "or",
+          "payment": "py",
+          "payment_method": "pm",
+          "payment_source": "psrc",
+          "product": "prod",
+          "product_type": "pt",
+          "promotion": "promo",
+          "purchase_order": "po",
+          "refund": "re",
+          "return": "ret",
+          "seller": "sel",
+          "stock_level": "sl",
+          "stock_transfer": "st",
+          "store": "store",
+          "store_credit": "credit",
+          "supplier": "sup",
+          "tax_rate": "tax",
+          "variant": "variant"
+        }
+      },
+      {
+        "name": "resource_type",
+        "type": "string",
+        "null": false,
+        "stores_class_name": true
+      },
+      {
+        "name": "type",
+        "type": "string",
+        "null": false,
+        "stores_class_name": true,
+        "class_names": {
+          "boolean": "Spree::CustomFields::Boolean",
+          "choice": "Spree::CustomFields::Choice",
+          "date": "Spree::CustomFields::Date",
+          "date_time": "Spree::CustomFields::DateTime",
+          "json": "Spree::CustomFields::Json",
+          "long_text": "Spree::CustomFields::LongText",
+          "number": "Spree::CustomFields::Number",
+          "rich_text": "Spree::CustomFields::RichText",
+          "short_text": "Spree::CustomFields::ShortText"
+        }
+      },
+      {
+        "name": "updated_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "value",
+        "type": "text",
+        "null": true
+      }
+    ],
+    "indexes": [
+      {
+        "columns": [
+          "custom_field_definition_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "resource_type",
+          "resource_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "resource_type",
+          "resource_id",
+          "custom_field_definition_id"
+        ],
+        "unique": true
+      },
+      {
+        "columns": [
+          "type"
+        ],
+        "unique": false
+      }
+    ],
+    "foreign_keys": [],
+    "associations": [
+      {
+        "name": "custom_field_definition",
+        "target": "spree_custom_field_definitions",
+        "kind": "belongs_to",
+        "foreign_key": "custom_field_definition_id",
+        "conditions": []
+      },
+      {
+        "name": "resource",
+        "polymorphic": true,
+        "targets": [
+          "spree_addresses",
+          "spree_carts",
+          "spree_customers",
+          "spree_line_items",
+          "spree_media",
+          "spree_orders",
+          "spree_products",
+          "spree_variants"
+        ]
+      },
+      {
+        "name": "translations",
+        "target": "spree_custom_field_translations",
+        "kind": "has_many",
+        "foreign_key": "spree_custom_field_id",
+        "conditions": []
+      }
+    ]
+  },
+  "spree_customers": {
+    "model": "customer",
+    "id_prefix": "cust",
+    "columns": [
+      {
+        "name": "accepts_email_marketing",
+        "type": "boolean",
+        "null": false
+      },
+      {
+        "name": "anonymized_at",
+        "type": "datetime",
+        "null": true
+      },
+      {
+        "name": "bill_address_id",
+        "type": "integer",
+        "null": true,
+        "references": "addr"
+      },
+      {
+        "name": "created_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "email",
+        "type": "string",
+        "null": false
+      },
+      {
+        "name": "email_confirmed_at",
+        "type": "datetime",
+        "null": true
+      },
+      {
+        "name": "email_marketing_consent_source",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "email_marketing_consent_updated_at",
+        "type": "datetime",
+        "null": true
+      },
+      {
+        "name": "failed_attempts",
+        "type": "integer",
+        "null": true
+      },
+      {
+        "name": "first_name",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "id",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "internal_note",
+        "type": "text",
+        "null": true
+      },
+      {
+        "name": "last_name",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "locked_at",
+        "type": "datetime",
+        "null": true
+      },
+      {
+        "name": "metadata",
+        "type": "json",
+        "null": true
+      },
+      {
+        "name": "password_changed_at",
+        "type": "datetime",
+        "null": true
+      },
+      {
+        "name": "password_digest",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "phone",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "selected_locale",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "ship_address_id",
+        "type": "integer",
+        "null": true,
+        "references": "addr"
+      },
+      {
+        "name": "store_id",
+        "type": "integer",
+        "null": true,
+        "references": "store"
+      },
+      {
+        "name": "updated_at",
+        "type": "datetime",
+        "null": false
+      }
+    ],
+    "indexes": [
+      {
+        "columns": [
+          "accepts_email_marketing"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "anonymized_at"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "bill_address_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "ship_address_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "store_id",
+          "email"
+        ],
+        "unique": true
+      }
+    ],
+    "foreign_keys": [],
+    "associations": [
+      {
+        "name": "addresses",
+        "target": "spree_addresses",
+        "kind": "has_many",
+        "foreign_key": "owner_id",
+        "conditions": [
+          {
+            "column": "owner_type",
+            "equals": "customer"
+          },
+          {
+            "column": "deleted_at",
+            "equals": null
+          }
+        ]
+      },
+      {
+        "name": "bill_address",
+        "target": "spree_addresses",
+        "kind": "belongs_to",
+        "foreign_key": "bill_address_id",
+        "conditions": []
+      },
+      {
+        "name": "carts",
+        "target": "spree_carts",
+        "kind": "has_many",
+        "foreign_key": "customer_id",
+        "conditions": [
+          {
+            "column": "completed_at",
+            "equals": null
+          }
+        ]
+      },
+      {
+        "name": "completed_orders",
+        "target": "spree_orders",
+        "kind": "has_many",
+        "foreign_key": "customer_id",
+        "conditions": [
+          {
+            "column": "completed_at",
+            "not": null
+          }
+        ]
+      },
+      {
+        "name": "custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "customer"
+          }
+        ]
+      },
+      {
+        "name": "orders",
+        "target": "spree_orders",
+        "kind": "has_many",
+        "foreign_key": "customer_id",
+        "conditions": []
+      },
+      {
+        "name": "ship_address",
+        "target": "spree_addresses",
+        "kind": "belongs_to",
+        "foreign_key": "ship_address_id",
+        "conditions": []
+      },
+      {
+        "name": "storefront_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "customer"
+          },
+          "spree_custom_field_definitions.storefront_visible"
+        ]
+      },
+      {
+        "name": "translatable_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "customer"
+          },
+          "spree_custom_field_definitions.storefront_visible",
+          "type: HomogeneousIn"
+        ]
+      }
+    ],
+    "files": {
+      "avatar": {
+        "private_document": false
+      }
+    }
+  },
+  "spree_external_references": {
+    "model": "external_reference",
+    "id_prefix": "extref",
+    "columns": [
+      {
+        "name": "created_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "external_id",
+        "type": "string",
+        "null": false
+      },
+      {
+        "name": "id",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "metadata",
+        "type": "json",
+        "null": true
+      },
+      {
+        "name": "resource_id",
+        "type": "integer",
+        "null": false,
+        "polymorphic": {
+          "business_entity": "bent",
+          "category": "ctg",
+          "company": "comp",
+          "fulfillment": "ful",
+          "invoice": "invc",
+          "line_item": "li",
+          "media": "media",
+          "order": "or",
+          "payment": "py",
+          "product": "prod",
+          "return": "ret",
+          "seller": "sel",
+          "stock_level": "sl",
+          "stock_location": "sloc",
+          "variant": "variant"
+        }
+      },
+      {
+        "name": "resource_type",
+        "type": "string",
+        "null": false,
+        "stores_class_name": true
+      },
+      {
+        "name": "store_id",
+        "type": "integer",
+        "null": false,
+        "references": "store"
+      },
+      {
+        "name": "system",
+        "type": "string",
+        "null": false
+      },
+      {
+        "name": "updated_at",
+        "type": "datetime",
+        "null": false
+      }
+    ],
+    "indexes": [
+      {
+        "columns": [
+          "resource_type",
+          "resource_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "store_id",
+          "system",
+          "resource_type",
+          "external_id"
+        ],
+        "unique": true
+      },
+      {
+        "columns": [
+          "store_id",
+          "system",
+          "resource_type",
+          "resource_id"
+        ],
+        "unique": true
+      }
+    ],
+    "foreign_keys": [],
+    "associations": [
+      {
+        "name": "resource",
+        "polymorphic": true,
+        "targets": [
+          "spree_line_items",
+          "spree_media",
+          "spree_orders",
+          "spree_products",
+          "spree_variants"
+        ]
+      }
+    ]
+  },
+  "spree_line_items": {
+    "model": "line_item",
+    "id_prefix": "li",
+    "columns": [
+      {
+        "name": "additional_tax_total",
+        "type": "decimal",
+        "null": true
+      },
+      {
+        "name": "adjustment_total",
+        "type": "decimal",
+        "null": true
+      },
+      {
+        "name": "cart_id",
+        "type": "integer",
+        "null": true,
+        "references": "cart"
+      },
+      {
+        "name": "cost_price",
+        "type": "decimal",
+        "null": true
+      },
+      {
+        "name": "created_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "currency",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "discount_total",
+        "type": "decimal",
+        "null": true
+      },
+      {
+        "name": "id",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "included_tax_total",
+        "type": "decimal",
+        "null": false
+      },
+      {
+        "name": "metadata",
+        "type": "json",
+        "null": true
+      },
+      {
+        "name": "non_taxable_adjustment_total",
+        "type": "decimal",
+        "null": false
+      },
+      {
+        "name": "order_id",
+        "type": "integer",
+        "null": true,
+        "references": "or"
+      },
+      {
+        "name": "pre_tax_amount",
+        "type": "decimal",
+        "null": false
+      },
+      {
+        "name": "price",
+        "type": "decimal",
+        "null": false
+      },
+      {
+        "name": "price_list_id",
+        "type": "integer",
+        "null": true,
+        "references": "pl"
+      },
+      {
+        "name": "price_source",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "quantity",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "returnable",
+        "type": "boolean",
+        "null": false
+      },
+      {
+        "name": "seller_id",
+        "type": "integer",
+        "null": true,
+        "references": "sel"
+      },
+      {
+        "name": "tax_category_id",
+        "type": "integer",
+        "null": true,
+        "references": "taxcat"
+      },
+      {
+        "name": "taxable_adjustment_total",
+        "type": "decimal",
+        "null": false
+      },
+      {
+        "name": "updated_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "variant_id",
+        "type": "integer",
+        "null": true,
+        "references": "variant"
+      }
+    ],
+    "indexes": [
+      {
+        "columns": [
+          "cart_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "order_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "price_list_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "seller_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "tax_category_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "variant_id"
+        ],
+        "unique": false
+      }
+    ],
+    "foreign_keys": [],
+    "associations": [
+      {
+        "name": "cart",
+        "target": "spree_carts",
+        "kind": "belongs_to",
+        "foreign_key": "cart_id",
+        "conditions": []
+      },
+      {
+        "name": "custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "line_item"
+          }
+        ]
+      },
+      {
+        "name": "external_references",
+        "target": "spree_external_references",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "line_item"
+          }
+        ]
+      },
+      {
+        "name": "order",
+        "target": "spree_orders",
+        "kind": "belongs_to",
+        "foreign_key": "order_id",
+        "conditions": []
+      },
+      {
+        "name": "storefront_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "line_item"
+          },
+          "spree_custom_field_definitions.storefront_visible"
+        ]
+      },
+      {
+        "name": "translatable_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "line_item"
+          },
+          "spree_custom_field_definitions.storefront_visible",
+          "type: HomogeneousIn"
+        ]
+      },
+      {
+        "name": "variant",
+        "target": "spree_variants",
+        "kind": "belongs_to",
+        "foreign_key": "variant_id",
+        "conditions": []
+      }
+    ]
+  },
+  "spree_media": {
+    "model": "media",
+    "id_prefix": "media",
+    "columns": [
+      {
+        "name": "alt",
+        "type": "text",
+        "null": true
+      },
+      {
+        "name": "attachment_content_type",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "attachment_file_name",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "attachment_file_size",
+        "type": "integer",
+        "null": true
+      },
+      {
+        "name": "attachment_height",
+        "type": "integer",
+        "null": true
+      },
+      {
+        "name": "attachment_updated_at",
+        "type": "datetime",
+        "null": true
+      },
+      {
+        "name": "attachment_width",
+        "type": "integer",
+        "null": true
+      },
+      {
+        "name": "created_at",
+        "type": "datetime",
+        "null": true
+      },
+      {
+        "name": "external_url",
+        "type": "text",
+        "null": true
+      },
+      {
+        "name": "external_video_url",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "focal_point_x",
+        "type": "decimal",
+        "null": true
+      },
+      {
+        "name": "focal_point_y",
+        "type": "decimal",
+        "null": true
+      },
+      {
+        "name": "id",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "media_type",
+        "type": "string",
+        "null": true,
+        "values": [
+          "image",
+          "video",
+          "external_video"
+        ]
+      },
+      {
+        "name": "metadata",
+        "type": "json",
+        "null": true
+      },
+      {
+        "name": "position",
+        "type": "integer",
+        "null": true
+      },
+      {
+        "name": "session_id",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "store_id",
+        "type": "integer",
+        "null": true,
+        "references": "store"
+      },
+      {
+        "name": "type",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "updated_at",
+        "type": "datetime",
+        "null": true
+      },
+      {
+        "name": "viewable_id",
+        "type": "integer",
+        "null": true,
+        "polymorphic": {
+          "category": "ctg",
+          "collection": "coll",
+          "product": "prod",
+          "variant": "variant"
+        }
+      },
+      {
+        "name": "viewable_type",
+        "type": "string",
+        "null": true,
+        "stores_class_name": true
+      }
+    ],
+    "indexes": [
+      {
+        "columns": [
+          "media_type"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "position"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "store_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "viewable_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "viewable_type",
+          "type"
+        ],
+        "unique": false
+      }
+    ],
+    "foreign_keys": [],
+    "associations": [
+      {
+        "name": "custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "media"
+          }
+        ]
+      },
+      {
+        "name": "external_references",
+        "target": "spree_external_references",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "media"
+          }
+        ]
+      },
+      {
+        "name": "storefront_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "media"
+          },
+          "spree_custom_field_definitions.storefront_visible"
+        ]
+      },
+      {
+        "name": "translatable_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "media"
+          },
+          "spree_custom_field_definitions.storefront_visible",
+          "type: HomogeneousIn"
+        ]
+      },
+      {
+        "name": "variant_media",
+        "target": "spree_variant_media",
+        "kind": "has_many",
+        "foreign_key": "media_id",
+        "conditions": []
+      },
+      {
+        "name": "variants",
+        "target": "spree_variants",
+        "kind": "has_many",
+        "through": "variant_media",
+        "conditions": [
+          {
+            "column": "deleted_at",
+            "equals": null
+          }
+        ]
+      },
+      {
+        "name": "viewable",
+        "polymorphic": true,
+        "targets": [
+          "spree_products",
+          "spree_variants"
+        ]
+      }
+    ],
+    "files": {
+      "attachment": {
+        "private_document": false
+      },
+      "poster": {
+        "private_document": false
+      }
+    }
+  },
+  "spree_orders": {
+    "model": "order",
+    "id_prefix": "or",
+    "columns": [
+      {
+        "name": "accept_marketing",
+        "type": "boolean",
+        "null": true
+      },
+      {
+        "name": "additional_tax_total",
+        "type": "decimal",
+        "null": true
+      },
+      {
+        "name": "adjustment_total",
+        "type": "decimal",
+        "null": false
+      },
+      {
+        "name": "agent_handed_off_at",
+        "type": "datetime",
+        "null": true
+      },
+      {
+        "name": "agent_profile_url",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "agent_user_agent",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "agent_verified",
+        "type": "boolean",
+        "null": false
+      },
+      {
+        "name": "applied_tax_exemptions",
+        "type": "json",
+        "null": true
+      },
+      {
+        "name": "approved_at",
+        "type": "datetime",
+        "null": true
+      },
+      {
+        "name": "approver_id",
+        "type": "integer",
+        "null": true,
+        "polymorphic": {
+          "admin_user": "adm",
+          "api_key": "key"
+        }
+      },
+      {
+        "name": "approver_type",
+        "type": "string",
+        "null": true,
+        "stores_class_name": true
+      },
+      {
+        "name": "bill_address_id",
+        "type": "integer",
+        "null": true,
+        "references": "addr"
+      },
+      {
+        "name": "cancel_note",
+        "type": "text",
+        "null": true
+      },
+      {
+        "name": "cancel_reason_id",
+        "type": "integer",
+        "null": true,
+        "references": "ocr"
+      },
+      {
+        "name": "canceled_at",
+        "type": "datetime",
+        "null": true
+      },
+      {
+        "name": "canceler_id",
+        "type": "integer",
+        "null": true,
+        "polymorphic": {
+          "admin_user": "adm",
+          "api_key": "key"
+        }
+      },
+      {
+        "name": "canceler_type",
+        "type": "string",
+        "null": true,
+        "stores_class_name": true
+      },
+      {
+        "name": "cart_id",
+        "type": "integer",
+        "null": true,
+        "references": "cart"
+      },
+      {
+        "name": "channel",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "channel_id",
+        "type": "integer",
+        "null": true,
+        "references": "ch"
+      },
+      {
+        "name": "commission_amount_total",
+        "type": "decimal",
+        "null": false
+      },
+      {
+        "name": "commission_tax_total",
+        "type": "decimal",
+        "null": false
+      },
+      {
+        "name": "commission_total",
+        "type": "decimal",
+        "null": false
+      },
+      {
+        "name": "company_id",
+        "type": "integer",
+        "null": true,
+        "references": "comp"
+      },
+      {
+        "name": "completed_at",
+        "type": "datetime",
+        "null": true
+      },
+      {
+        "name": "confirmation_delivered",
+        "type": "boolean",
+        "null": true
+      },
+      {
+        "name": "considered_risky",
+        "type": "boolean",
+        "null": true
+      },
+      {
+        "name": "coupon_code",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "created_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "created_by_id",
+        "type": "integer",
+        "null": true,
+        "polymorphic": {
+          "admin_user": "adm",
+          "api_key": "key"
+        }
+      },
+      {
+        "name": "created_by_type",
+        "type": "string",
+        "null": true,
+        "stores_class_name": true
+      },
+      {
+        "name": "currency",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "customer_id",
+        "type": "integer",
+        "null": true,
+        "references": "cust"
+      },
+      {
+        "name": "customer_note",
+        "type": "text",
+        "null": true
+      },
+      {
+        "name": "delivery_total",
+        "type": "decimal",
+        "null": false
+      },
+      {
+        "name": "discount_total",
+        "type": "decimal",
+        "null": true
+      },
+      {
+        "name": "email",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "fee_total",
+        "type": "decimal",
+        "null": true
+      },
+      {
+        "name": "fulfillment_status",
+        "type": "string",
+        "null": true,
+        "values": [
+          "backorder",
+          "canceled",
+          "partial",
+          "unfulfilled",
+          "fulfilled",
+          "delivered",
+          "pending",
+          "ready",
+          "shipped"
+        ]
+      },
+      {
+        "name": "gift_card_id",
+        "type": "integer",
+        "null": true,
+        "references": "gc"
+      },
+      {
+        "name": "id",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "included_tax_total",
+        "type": "decimal",
+        "null": false
+      },
+      {
+        "name": "internal_note",
+        "type": "text",
+        "null": true
+      },
+      {
+        "name": "item_total",
+        "type": "decimal",
+        "null": false
+      },
+      {
+        "name": "last_ip_address",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "locale",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "lock_version",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "market_id",
+        "type": "integer",
+        "null": true,
+        "references": "mkt"
+      },
+      {
+        "name": "metadata",
+        "type": "json",
+        "null": true
+      },
+      {
+        "name": "non_taxable_adjustment_total",
+        "type": "decimal",
+        "null": false
+      },
+      {
+        "name": "number",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "order_group_id",
+        "type": "integer",
+        "null": true,
+        "references": "ogrp"
+      },
+      {
+        "name": "payment_status",
+        "type": "string",
+        "null": true,
+        "values": [
+          "none",
+          "authorized",
+          "partially_paid",
+          "paid",
+          "partially_refunded",
+          "refunded",
+          "overcharged",
+          "voided",
+          "balance_due",
+          "credit_owed",
+          "failed",
+          "void"
+        ]
+      },
+      {
+        "name": "payment_total",
+        "type": "decimal",
+        "null": true
+      },
+      {
+        "name": "po_number",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "preferred_stock_location_id",
+        "type": "integer",
+        "null": true,
+        "references": "sloc"
+      },
+      {
+        "name": "seller_id",
+        "type": "integer",
+        "null": true,
+        "references": "sel"
+      },
+      {
+        "name": "ship_address_id",
+        "type": "integer",
+        "null": true,
+        "references": "addr"
+      },
+      {
+        "name": "signup_for_an_account",
+        "type": "boolean",
+        "null": true
+      },
+      {
+        "name": "status",
+        "type": "string",
+        "null": false,
+        "values": [
+          "draft",
+          "placed",
+          "canceled"
+        ]
+      },
+      {
+        "name": "store_id",
+        "type": "integer",
+        "null": true,
+        "references": "store"
+      },
+      {
+        "name": "store_owner_notification_delivered",
+        "type": "boolean",
+        "null": true
+      },
+      {
+        "name": "taxable_adjustment_total",
+        "type": "decimal",
+        "null": false
+      },
+      {
+        "name": "token",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "total",
+        "type": "decimal",
+        "null": false
+      },
+      {
+        "name": "total_quantity",
+        "type": "integer",
+        "null": true
+      },
+      {
+        "name": "updated_at",
+        "type": "datetime",
+        "null": false
+      }
+    ],
+    "indexes": [
+      {
+        "columns": [
+          "agent_user_agent"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "approver_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "approver_type",
+          "approver_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "bill_address_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "cancel_reason_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "canceler_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "canceler_type",
+          "canceler_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "cart_id"
+        ],
+        "unique": true
+      },
+      {
+        "columns": [
+          "channel_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "company_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "completed_at"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "confirmation_delivered"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "considered_risky"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "coupon_code"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "created_by_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "created_by_type",
+          "created_by_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "customer_id",
+          "created_by_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "fulfillment_status"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "gift_card_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "market_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "number"
+        ],
+        "unique": true
+      },
+      {
+        "columns": [
+          "order_group_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "payment_status"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "po_number"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "preferred_stock_location_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "seller_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "ship_address_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "status"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "store_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "store_id",
+          "email"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "token"
+        ],
+        "unique": false
+      }
+    ],
+    "foreign_keys": [],
+    "associations": [
+      {
+        "name": "approver",
+        "polymorphic": true,
+        "targets": []
+      },
+      {
+        "name": "bill_address",
+        "target": "spree_addresses",
+        "kind": "belongs_to",
+        "foreign_key": "bill_address_id",
+        "conditions": []
+      },
+      {
+        "name": "canceler",
+        "polymorphic": true,
+        "targets": []
+      },
+      {
+        "name": "cart",
+        "target": "spree_carts",
+        "kind": "belongs_to",
+        "foreign_key": "cart_id",
+        "conditions": []
+      },
+      {
+        "name": "created_by",
+        "polymorphic": true,
+        "targets": []
+      },
+      {
+        "name": "custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "order"
+          }
+        ]
+      },
+      {
+        "name": "customer",
+        "target": "spree_customers",
+        "kind": "belongs_to",
+        "foreign_key": "customer_id",
+        "conditions": []
+      },
+      {
+        "name": "external_references",
+        "target": "spree_external_references",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "order"
+          }
+        ]
+      },
+      {
+        "name": "line_items",
+        "target": "spree_line_items",
+        "kind": "has_many",
+        "foreign_key": "order_id",
+        "conditions": []
+      },
+      {
+        "name": "ship_address",
+        "target": "spree_addresses",
+        "kind": "belongs_to",
+        "foreign_key": "ship_address_id",
+        "conditions": []
+      },
+      {
+        "name": "storefront_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "order"
+          },
+          "spree_custom_field_definitions.storefront_visible"
+        ]
+      },
+      {
+        "name": "storefront_writable_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "order"
+          },
+          "spree_custom_field_definitions.storefront_writable",
+          "spree_custom_field_definitions.storefront_visible"
+        ]
+      },
+      {
+        "name": "translatable_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "order"
+          },
+          "spree_custom_field_definitions.storefront_visible",
+          "type: HomogeneousIn"
+        ]
+      }
+    ],
+    "files": {
+      "po_document": {
+        "private_document": true
+      }
+    }
+  },
+  "spree_product_translations": {
+    "model": "translation",
+    "id_prefix": null,
+    "columns": [
+      {
+        "name": "created_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "deleted_at",
+        "type": "datetime",
+        "null": true
+      },
+      {
+        "name": "description",
+        "type": "text",
+        "null": true
+      },
+      {
+        "name": "id",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "locale",
+        "type": "string",
+        "null": false
+      },
+      {
+        "name": "meta_description",
+        "type": "text",
+        "null": true
+      },
+      {
+        "name": "meta_keywords",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "meta_title",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "slug",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "spree_product_id",
+        "type": "integer",
+        "null": false,
+        "references": "prod"
+      },
+      {
+        "name": "updated_at",
+        "type": "datetime",
+        "null": false
+      }
+    ],
+    "indexes": [
+      {
+        "columns": [
+          "deleted_at"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "locale"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "locale",
+          "slug"
+        ],
+        "unique": true
+      },
+      {
+        "columns": [
+          "spree_product_id",
+          "locale"
+        ],
+        "unique": true
+      }
+    ],
+    "foreign_keys": [
+      {
+        "columns": [
+          "spree_product_id"
+        ],
+        "references": {
+          "table": "spree_products",
+          "columns": [
+            "id"
+          ]
+        }
+      }
+    ],
+    "associations": [
+      {
+        "name": "translated_model",
+        "target": "spree_products",
+        "kind": "belongs_to",
+        "foreign_key": "spree_product_id",
+        "conditions": [
+          {
+            "column": "deleted_at",
+            "equals": null
+          }
+        ]
+      }
+    ]
+  },
+  "spree_products": {
+    "model": "product",
+    "id_prefix": "prod",
+    "columns": [
+      {
+        "name": "available_on",
+        "type": "datetime",
+        "null": true
+      },
+      {
+        "name": "categories_count",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "collections_count",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "created_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "default_variant_id",
+        "type": "integer",
+        "null": true,
+        "references": "variant"
+      },
+      {
+        "name": "deleted_at",
+        "type": "datetime",
+        "null": true
+      },
+      {
+        "name": "delivery_profile_id",
+        "type": "integer",
+        "null": true,
+        "references": "fp"
+      },
+      {
+        "name": "description",
+        "type": "text",
+        "null": true
+      },
+      {
+        "name": "discontinue_on",
+        "type": "datetime",
+        "null": true
+      },
+      {
+        "name": "gift_card",
+        "type": "boolean",
+        "null": false
+      },
+      {
+        "name": "id",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "make_active_at",
+        "type": "datetime",
+        "null": true
+      },
+      {
+        "name": "market_availability",
+        "type": "string",
+        "null": true,
+        "values": [
+          "all_except",
+          "only"
+        ]
+      },
+      {
+        "name": "media_count",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "meta_description",
+        "type": "text",
+        "null": true
+      },
+      {
+        "name": "meta_keywords",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "meta_title",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "metadata",
+        "type": "json",
+        "null": true
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "null": false
+      },
+      {
+        "name": "primary_media_id",
+        "type": "integer",
+        "null": true,
+        "references": "media"
+      },
+      {
+        "name": "product_type_id",
+        "type": "integer",
+        "null": true,
+        "references": "pt"
+      },
+      {
+        "name": "promotionable",
+        "type": "boolean",
+        "null": true
+      },
+      {
+        "name": "returnable",
+        "type": "boolean",
+        "null": false
+      },
+      {
+        "name": "revenue",
+        "type": "decimal",
+        "null": false
+      },
+      {
+        "name": "seller_id",
+        "type": "integer",
+        "null": true,
+        "references": "sel"
+      },
+      {
+        "name": "slug",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "status",
+        "type": "string",
+        "null": false,
+        "values": [
+          "draft",
+          "active",
+          "archived",
+          "proposed",
+          "rejected"
+        ]
+      },
+      {
+        "name": "store_id",
+        "type": "integer",
+        "null": true,
+        "references": "store"
+      },
+      {
+        "name": "tax_category_id",
+        "type": "integer",
+        "null": true,
+        "references": "taxcat"
+      },
+      {
+        "name": "units_sold_count",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "updated_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "variant_count",
+        "type": "integer",
+        "null": false
+      }
+    ],
+    "indexes": [
+      {
+        "columns": [
+          "available_on"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "categories_count"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "default_variant_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "deleted_at"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "delivery_profile_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "discontinue_on"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "gift_card"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "make_active_at"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "market_availability"
+        ],
+        "unique": false,
+        "where": "market_availability is not null"
+      },
+      {
+        "columns": [
+          "media_count"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "name"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "primary_media_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "product_type_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "promotionable"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "seller_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "slug"
+        ],
+        "unique": true
+      },
+      {
+        "columns": [
+          "status"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "status",
+          "deleted_at"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "store_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "store_id",
+          "units_sold_count"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "tax_category_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "variant_count"
+        ],
+        "unique": false
+      }
+    ],
+    "foreign_keys": [],
+    "associations": [
+      {
+        "name": "custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "product"
+          }
+        ]
+      },
+      {
+        "name": "default_variant",
+        "target": "spree_variants",
+        "kind": "belongs_to",
+        "foreign_key": "default_variant_id",
+        "conditions": [
+          {
+            "column": "deleted_at",
+            "equals": null
+          }
+        ]
+      },
+      {
+        "name": "external_references",
+        "target": "spree_external_references",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "product"
+          }
+        ]
+      },
+      {
+        "name": "media",
+        "target": "spree_media",
+        "kind": "has_many",
+        "foreign_key": "viewable_id",
+        "conditions": [
+          {
+            "column": "viewable_type",
+            "equals": "product"
+          }
+        ]
+      },
+      {
+        "name": "primary_media",
+        "target": "spree_media",
+        "kind": "belongs_to",
+        "foreign_key": "primary_media_id",
+        "conditions": []
+      },
+      {
+        "name": "storefront_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "product"
+          },
+          "spree_custom_field_definitions.storefront_visible"
+        ]
+      },
+      {
+        "name": "translatable_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "product"
+          },
+          "spree_custom_field_definitions.storefront_visible",
+          "type: HomogeneousIn"
+        ]
+      },
+      {
+        "name": "translations",
+        "target": "spree_product_translations",
+        "kind": "has_many",
+        "foreign_key": "spree_product_id",
+        "conditions": []
+      },
+      {
+        "name": "variants",
+        "target": "spree_variants",
+        "kind": "has_many",
+        "foreign_key": "product_id",
+        "conditions": [
+          {
+            "column": "deleted_at",
+            "equals": null
+          }
+        ]
+      }
+    ]
+  },
+  "spree_variant_media": {
+    "model": "variant_media",
+    "id_prefix": null,
+    "columns": [
+      {
+        "name": "created_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "id",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "media_id",
+        "type": "integer",
+        "null": false,
+        "references": "media"
+      },
+      {
+        "name": "updated_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "variant_id",
+        "type": "integer",
+        "null": false,
+        "references": "variant"
+      }
+    ],
+    "indexes": [
+      {
+        "columns": [
+          "media_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "variant_id",
+          "media_id"
+        ],
+        "unique": true
+      }
+    ],
+    "foreign_keys": [],
+    "associations": [
+      {
+        "name": "asset",
+        "target": "spree_media",
+        "kind": "belongs_to",
+        "foreign_key": "media_id",
+        "conditions": []
+      },
+      {
+        "name": "variant",
+        "target": "spree_variants",
+        "kind": "belongs_to",
+        "foreign_key": "variant_id",
+        "conditions": [
+          {
+            "column": "deleted_at",
+            "equals": null
+          }
+        ]
+      }
+    ]
+  },
+  "spree_variants": {
+    "model": "variant",
+    "id_prefix": "variant",
+    "columns": [
+      {
+        "name": "backorder_limit",
+        "type": "integer",
+        "null": true
+      },
+      {
+        "name": "barcode",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "carton_package_type_id",
+        "type": "integer",
+        "null": true,
+        "references": "pkgtype"
+      },
+      {
+        "name": "carton_weight",
+        "type": "decimal",
+        "null": true
+      },
+      {
+        "name": "cartons_per_pallet",
+        "type": "integer",
+        "null": true
+      },
+      {
+        "name": "cost_currency",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "cost_price",
+        "type": "decimal",
+        "null": true
+      },
+      {
+        "name": "country_of_origin",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "created_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "customs_description",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "deleted_at",
+        "type": "datetime",
+        "null": true
+      },
+      {
+        "name": "delivery_profile_id",
+        "type": "integer",
+        "null": true,
+        "references": "fp"
+      },
+      {
+        "name": "depth",
+        "type": "decimal",
+        "null": true
+      },
+      {
+        "name": "dimensions_unit",
+        "type": "string",
+        "null": true,
+        "values": [
+          "mm",
+          "cm",
+          "in",
+          "ft"
+        ]
+      },
+      {
+        "name": "discontinue_on",
+        "type": "datetime",
+        "null": true
+      },
+      {
+        "name": "height",
+        "type": "decimal",
+        "null": true
+      },
+      {
+        "name": "hs_code",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "id",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "is_master",
+        "type": "boolean",
+        "null": true
+      },
+      {
+        "name": "media_count",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "metadata",
+        "type": "json",
+        "null": true
+      },
+      {
+        "name": "minimum_order_quantity",
+        "type": "integer",
+        "null": true
+      },
+      {
+        "name": "order_multiple",
+        "type": "integer",
+        "null": true
+      },
+      {
+        "name": "position",
+        "type": "integer",
+        "null": true
+      },
+      {
+        "name": "preorder_ships_at",
+        "type": "datetime",
+        "null": true
+      },
+      {
+        "name": "preorderable",
+        "type": "boolean",
+        "null": true
+      },
+      {
+        "name": "primary_media_id",
+        "type": "integer",
+        "null": true,
+        "references": "media"
+      },
+      {
+        "name": "product_id",
+        "type": "integer",
+        "null": true,
+        "references": "prod"
+      },
+      {
+        "name": "purchase_unit",
+        "type": "string",
+        "null": true,
+        "values": [
+          "unit",
+          "carton"
+        ]
+      },
+      {
+        "name": "returnable",
+        "type": "boolean",
+        "null": true
+      },
+      {
+        "name": "seller_id",
+        "type": "integer",
+        "null": true,
+        "references": "sel"
+      },
+      {
+        "name": "sku",
+        "type": "string",
+        "null": false
+      },
+      {
+        "name": "tax_category_id",
+        "type": "integer",
+        "null": true,
+        "references": "taxcat"
+      },
+      {
+        "name": "track_inventory",
+        "type": "boolean",
+        "null": true
+      },
+      {
+        "name": "units_per_carton",
+        "type": "integer",
+        "null": true
+      },
+      {
+        "name": "updated_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "weight",
+        "type": "decimal",
+        "null": true
+      },
+      {
+        "name": "weight_unit",
+        "type": "string",
+        "null": true,
+        "values": [
+          "g",
+          "kg",
+          "lb",
+          "oz"
+        ]
+      },
+      {
+        "name": "width",
+        "type": "decimal",
+        "null": true
+      }
+    ],
+    "indexes": [
+      {
+        "columns": [
+          "barcode"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "carton_package_type_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "deleted_at"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "delivery_profile_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "discontinue_on"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "is_master"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "media_count"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "position"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "primary_media_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "product_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "seller_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "sku"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "tax_category_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "track_inventory"
+        ],
+        "unique": false
+      }
+    ],
+    "foreign_keys": [],
+    "associations": [
+      {
+        "name": "associated_media",
+        "target": "spree_media",
+        "kind": "has_many",
+        "through": "variant_media",
+        "conditions": []
+      },
+      {
+        "name": "custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "variant"
+          }
+        ]
+      },
+      {
+        "name": "external_references",
+        "target": "spree_external_references",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "variant"
+          }
+        ]
+      },
+      {
+        "name": "images",
+        "target": "spree_media",
+        "kind": "has_many",
+        "foreign_key": "viewable_id",
+        "conditions": [
+          {
+            "column": "viewable_type",
+            "equals": "variant"
+          }
+        ]
+      },
+      {
+        "name": "line_items",
+        "target": "spree_line_items",
+        "kind": "has_many",
+        "foreign_key": "variant_id",
+        "conditions": []
+      },
+      {
+        "name": "primary_media",
+        "target": "spree_media",
+        "kind": "belongs_to",
+        "foreign_key": "primary_media_id",
+        "conditions": []
+      },
+      {
+        "name": "product",
+        "target": "spree_products",
+        "kind": "belongs_to",
+        "foreign_key": "product_id",
+        "conditions": []
+      },
+      {
+        "name": "storefront_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "variant"
+          },
+          "spree_custom_field_definitions.storefront_visible"
+        ]
+      },
+      {
+        "name": "translatable_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "variant"
+          },
+          "spree_custom_field_definitions.storefront_visible",
+          "type: HomogeneousIn"
+        ]
+      },
+      {
+        "name": "variant_media",
+        "target": "spree_variant_media",
+        "kind": "has_many",
+        "foreign_key": "variant_id",
+        "conditions": []
+      }
+    ]
+  }
+}

@@ -5,7 +5,7 @@ require 'swagger_helper'
 RSpec.describe 'Admin Option Types API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
   include_context 'API v3 Admin'
 
-  let!(:option_type) { create(:option_type) }
+  let!(:option_type) { Spree::OptionType.create!(name: 'option-type-1', label: 'Option Type 1') }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   path '/api/v3/admin/option_types' do
@@ -86,6 +86,55 @@ RSpec.describe 'Admin Option Types API', type: :request, swagger_doc: 'api-refer
       response '422', 'validation error' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:body) { { name: '', label: '' } }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test!
+      end
+    end
+  end
+
+  path '/api/v3/admin/option_types/{option_type_id}/option_values' do
+    post 'Add an option value' do
+      tags 'Option Types'
+      consumes 'application/json'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description <<~DESC
+        Adds one value to an option type without sending the whole list.
+        Updating an option type replaces its values, so a list loaded earlier
+        would drop values added since, such as the ones sellers add when the
+        store's `seller_option_additions` allows it. Use this to add a value.
+
+        A value whose name already exists is returned with 200, unchanged; a
+        new one answers 201.
+      DESC
+      admin_scope :write, :products
+
+      admin_sdk_example 'option-types/option-values/create'
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: :Authorization, in: :header, type: :string, required: true,
+                description: 'Bearer token for admin authentication'
+      parameter name: :option_type_id, in: :path, type: :string, required: true, description: 'Option type ID'
+      request_body_for
+
+      let(:option_type_id) { option_type.prefixed_id }
+
+      response '201', 'option value added' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let(:body) { { label: 'Navy blue', color_code: '#000080' } }
+
+        schema '$ref' => '#/components/schemas/OptionValue'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['name']).to eq('navy-blue')
+        end
+      end
+
+      response '422', 'validation error' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let(:body) { { label: 'Navy blue', color_code: 'navy' } }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
 

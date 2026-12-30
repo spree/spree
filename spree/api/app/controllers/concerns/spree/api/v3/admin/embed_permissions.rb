@@ -16,6 +16,18 @@ module Spree
         # gift cards and masked to everyone else. Customer records embedded in
         # a rule (a promotion's or a price list's customer rule) are shown only
         # to a caller who may read customers; the rule keeps its `customer_ids`.
+        # Seller records embedded in a commission rule follow the same rule
+        # under `read_sellers`.
+        #
+        # A filter or a sort is a question about the records it reaches, so it
+        # follows the same table: `q[orders_email_start]` on gift cards needs
+        # `read_orders`, as `expand=orders` does. Without the key the condition
+        # is ignored, as an expand path is.
+        #
+        # A staff record embedded to say who acted (a gift card's issuer, a
+        # task run's initiator, a connection's owner) names that person to
+        # every caller. Their roles and the stores they can reach are shown
+        # only to a caller who may read staff.
         module EmbedPermissions
           extend ActiveSupport::Concern
 
@@ -32,14 +44,46 @@ module Spree
             'gift_cards' => 'read_gift_cards',
             'store_credit' => 'read_store_credits',
             'store_credits' => 'read_store_credits',
+            # A payment method's record is settings, also read alongside the
+            # payments made through it; a key for customers alone, whose saved
+            # cards name one, must not read it through them.
+            'payment_method' => %w[read_settings read_payments],
+            # A provider's setup, which may call the provider, is settings.
+            'agent_payment_requirements' => 'read_settings',
             # The admin user serializer is nested in gift cards, task runs and
             # tokens; its sessions carry IP addresses and its inviter is
-            # another staff member.
+            # another staff member. Its roles and stores follow
+            # `staff_records` below.
             'sessions' => 'read_staff',
-            'inviter' => 'read_staff'
+            'inviter' => 'read_staff',
+            # The operator's view of a seller carries billing and payout
+            # settings. An order, a product or a stock location names its
+            # seller by id, which is all a caller without this key is owed.
+            'seller' => 'read_sellers',
+            'sellers' => 'read_sellers',
+            'added_by_seller' => 'read_sellers'
           }.freeze
 
+          # Ransack's auth object for a caller of the Admin API (see
+          # Spree::RansackableAttributes). The model an endpoint lists is always
+          # filterable: the endpoint's own key covers it.
+          class FilterAudience
+            include ActiveModel::Model
+            include ActiveModel::Attributes
+
+            attribute :root
+            attribute :permitted
+
+            def may_filter?(model)
+              model.base_class == root.base_class || permitted.call(model)
+            end
+          end
+
           protected
+
+          def filter_audience(root = model_class)
+            FilterAudience.new(root: root, permitted: method(:filter_permitted?))
+          end
 
           def expand_list
             super.select { |path| path.split('.').all? { |segment| expansion_permitted?(segment) } }
@@ -47,14 +91,26 @@ module Spree
 
           def serializer_params
             super.merge(gift_card_codes: holds_permission?('read_gift_cards'),
-                        customer_records: holds_permission?('read_customers'))
+                        customer_records: holds_permission?('read_customers'),
+                        seller_records: holds_permission?('read_sellers'),
+                        staff_records: holds_permission?('read_staff'))
           end
 
           private
 
+          # A model is guarded under the name an expand path reaches it by,
+          # whatever the association that leads to it is called.
+          def filter_permitted?(model)
+            # A role says what a staff member may do, as `staff_records` does.
+            return holds_permission?('read_staff') if model <= Spree::Role
+
+            name = model <= Spree.customer_class ? 'customer' : model.base_class.model_name.element
+            expansion_permitted?(name) && expansion_permitted?(name.pluralize)
+          end
+
           def expansion_permitted?(segment)
-            key = EXPANSION_PERMISSIONS[segment]
-            key.nil? || holds_permission?(key)
+            keys = Array(EXPANSION_PERMISSIONS[segment])
+            keys.empty? || keys.any? { |key| holds_permission?(key) }
           end
         end
       end

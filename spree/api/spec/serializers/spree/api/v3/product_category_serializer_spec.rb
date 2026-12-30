@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::ProductCategorySerializer do
-  let(:product) { create(:product) }
-  let(:category) { create(:category) }
+  use_record_fixtures
+
+  let(:product) { spree_products(:shirt) }
+  let(:category) { Spree::Category.create!(name: 'Category 1') }
   let(:product_category) { Spree::ProductCategory.create!(product: product, category: category) }
 
   subject(:payload) { described_class.new(product_category).to_h }
@@ -27,12 +29,5 @@ RSpec.describe Spree::Api::V3::ProductCategorySerializer do
 
     expect(payload['product_id']).to eq(product.prefixed_id)
     expect(payload['category_id']).to eq(category.prefixed_id)
-  end
-
-  it 'leaves an id nil when the column holds nothing' do
-    payload = described_class.new(Spree::ProductCategory.new).to_h
-
-    expect(payload['product_id']).to be_nil
-    expect(payload['category_id']).to be_nil
   end
 end

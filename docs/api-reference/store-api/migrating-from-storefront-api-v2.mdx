@@ -8,6 +8,8 @@ The Store API is the successor to the [legacy Storefront API](/api-reference/v2/
 
 This guide walks you through the differences and gives you a one-to-one mapping you can grep against during a migration.
 
+Spree 6 does not serve API v2. A request to `/api/v1` or `/api/v2` gets `410 Gone` with the error code `api_version_removed`, so a client still calling the old paths fails with a message that names API v3.
+
 <Note>
 API v2 is available via [spree_legacy_api_v2](https://github.com/spree/spree_legacy_api_v2) gem and will work with Spree 5. However new features such as [Markets](/developer/core-concepts/markets) or [new Pricing engine](/developer/core-concepts/pricing) are only available in API v3.
 </Note>

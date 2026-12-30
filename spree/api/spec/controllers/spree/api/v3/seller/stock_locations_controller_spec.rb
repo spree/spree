@@ -4,12 +4,14 @@ require 'spec_helper'
 # isolation here matters more than on most collections: the operator's
 # warehouse address is not a seller's to read.
 RSpec.describe Spree::Api::V3::Seller::StockLocationsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller'
 
   let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
+    Spree.admin_user_class.create!(email: 'seller-staff@example.com', password: 'secret123').tap { |user| seller.add_user(user) }
   end
   let(:token) do
     Spree::Api::V3::TestingSupport.generate_jwt(
@@ -21,11 +23,11 @@ RSpec.describe Spree::Api::V3::Seller::StockLocationsController, type: :controll
     seller.stock_locations.create!(store: store, name: 'My Warehouse', default: true,
                                    address1: '1 Seller Way', city: 'London', country_code: 'GB')
   end
-  let(:other_seller) { create(:seller, :approved, store: store) }
+  let(:other_seller) { spree_sellers(:northwind) }
   let!(:theirs) do
     other_seller.stock_locations.create!(store: store, name: 'Their Warehouse')
   end
-  let!(:first_party) { create(:stock_location, store: store, name: 'Marketplace Warehouse') }
+  let!(:first_party) { create_stock_location(store: store, name: 'Marketplace Warehouse') }
 
   before do
     request.headers['Authorization'] = "Bearer #{token}"
@@ -49,6 +51,20 @@ RSpec.describe Spree::Api::V3::Seller::StockLocationsController, type: :controll
 
       expect(response).to have_http_status(:ok)
       expect(json_response['name']).to eq('My Warehouse')
+    end
+
+    # The shared form opens from this response and saves every field back, so
+    # a stored setting left out here would be shown off and then written off.
+    it 'returns every setting the shared form edits' do
+      mine.update!(admin_name: 'Internal', backorderable_default: true, propagate_all_variants: true,
+                   pickup_enabled: true, pickup_stock_policy: 'any', pickup_instructions: 'Ring the bell')
+
+      get :show, params: { id: mine.prefixed_id }, as: :json
+
+      expect(json_response).to include(
+        'admin_name' => 'Internal', 'backorderable_default' => true, 'propagate_all_variants' => true,
+        'pickup_enabled' => true, 'pickup_stock_policy' => 'any', 'pickup_instructions' => 'Ring the bell'
+      )
     end
 
     # 404 rather than 403: the caller must not learn whether it exists.

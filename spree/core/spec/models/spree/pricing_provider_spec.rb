@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe 'Pricing providers' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:variant) { create(:variant, price: 20) }
+  let(:variant) { spree_variants(:large_mug).tap { |variant| variant.update!(prices: [{ currency: 'USD', amount: 20 }]) } }
   let(:context) { Spree::Pricing::Context.new(variant: variant, currency: 'USD', store: store) }
 
   # Answers a fixed amount so a test can tell a provider price from the catalog
@@ -86,6 +88,14 @@ RSpec.describe 'Pricing providers' do
       Spree.pricing_providers.delete(bare)
     end
 
+    # The card is issued with the price paid, so no provider may reprice it.
+    it 'never asks the provider about a gift card' do
+      variant.product.update_column(:gift_card, true)
+
+      expect(variant.price_for(context).amount).to eq(20)
+      expect(external_provider_class.calls).to eq(0)
+    end
+
     it 'falls back to the catalog for a context the provider declines' do
       external_provider_class.handles = false
 
@@ -121,7 +131,7 @@ RSpec.describe 'Pricing providers' do
     it 'does not serve one shopper the price cached for another' do
       external_provider_class.ttl = 5.minutes
       other = Spree::Pricing::Context.new(variant: variant, currency: 'USD', store: store,
-                                          user: create(:user), quantity: 10)
+                                          user: spree_customers(:jane), quantity: 10)
 
       with_memory_cache do
         variant.price_for(context)
@@ -131,11 +141,26 @@ RSpec.describe 'Pricing providers' do
       expect(external_provider_class.calls).to eq(2)
     end
 
+    # A buyer removed from a company is asked again, not answered with the
+    # company's price.
+    it 'does not serve a consumer the price cached for their company' do
+      external_provider_class.ttl = 5.minutes
+      company = Spree::Company.create!(name: 'Acme Corp 1', store: store)
+      for_company = Spree::Pricing::Context.new(variant: variant, currency: 'USD', store: store, company: company)
+
+      with_memory_cache do
+        variant.price_for(for_company)
+        variant.price_for(context)
+      end
+
+      expect(external_provider_class.calls).to eq(2)
+    end
+
     describe 'when the provider is unreachable' do
       before { external_provider_class.fail_with = Timeout::Error }
 
       it 'refuses to price a cart under the default strict policy' do
-        cart = create(:cart, store: store)
+        cart = spree_carts(:empty)
         checkout_context = Spree::Pricing::Context.from_order(variant, cart, quantity: 1)
 
         expect { variant.price_for(checkout_context) }.

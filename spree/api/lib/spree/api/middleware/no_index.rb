@@ -1,3 +1,5 @@
+require_relative 'request_path'
+
 module Spree
   module Api
     module Middleware
@@ -12,6 +14,8 @@ module Spree
       # by path because the same application may serve pages that must stay
       # indexable.
       class NoIndex
+        include RequestPath
+
         def initialize(app)
           @app = app
         end
@@ -25,7 +29,7 @@ module Spree
         private
 
         def api_request?(env)
-          env['PATH_INFO']&.start_with?('/api/')
+          request_path(env).start_with?('/api/')
         end
       end
     end

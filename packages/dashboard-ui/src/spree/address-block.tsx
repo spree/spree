@@ -1,4 +1,4 @@
-import { intlDisplayName } from '@spree/core'
+import { type CountryCode, intlDisplayName } from '@spree/core'
 import { useTranslation } from 'react-i18next'
 
 /**
@@ -14,7 +14,7 @@ export interface AddressBlockValue {
   city?: string | null
   state_text?: string | null
   postal_code?: string | null
-  country_code?: string | null
+  country_code?: CountryCode | null
   country_name?: string | null
   phone?: string | null
 }
@@ -26,7 +26,7 @@ export interface AddressBlockValue {
  */
 function localizedCountryName(
   locale: string,
-  iso?: string | null,
+  iso?: CountryCode | null,
   name?: string | null,
 ): string | null {
   const localized = iso ? intlDisplayName('region', locale, iso) : undefined

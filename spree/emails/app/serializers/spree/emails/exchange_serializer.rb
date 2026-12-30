@@ -7,8 +7,8 @@ module Spree
 
       # What is going back, at the quantities the customer named.
       many :items,
-           source: proc { exchange_line_items },
-           resource: Spree::Emails::ParcelItemSerializer
+           source: proc { exchange_line_items.select { |item| item.line_item && item.credited_quantity.positive? } },
+           resource: Spree::Emails::ExchangedItemSerializer
 
       # What comes out in their place, one line per replacement.
       many :replacements,

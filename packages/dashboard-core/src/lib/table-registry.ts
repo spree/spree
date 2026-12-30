@@ -26,6 +26,11 @@ interface ColumnDefBase<T = any> {
    * the column never posed. Ignored by every other filter type.
    */
   booleanLabels?: { true: string; false: string }
+  /**
+   * The `StatusBadge` status each state's dot takes in the filter controls,
+   * for a flag such as "failed" whose `true` is the bad state.
+   */
+  booleanStatuses?: { true: string; false: string }
   /** Ransack attribute name if different from key (e.g., 'master_sku' for 'sku') */
   ransackAttribute?: string
   /** Send `ransackAttribute` as a Ransack scope: bare key, no operator suffix. */

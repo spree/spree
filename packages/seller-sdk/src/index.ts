@@ -12,6 +12,7 @@ export type {
 } from '@spree/sdk-core'
 // Request infrastructure (re-exported from sdk-core)
 export {
+  type CodeInput,
   CountryCode,
   CurrencyCode,
   compareMoney,
@@ -37,7 +38,6 @@ export type { SellerExtension } from './extensions'
 export { defineSellerExtension } from './extensions'
 export type {
   AccountUpdateParams,
-  BulkProductResult,
   DeliveryCalculatorType,
   DeliveryMethodCreateParams,
   DeliveryMethodRuleParams,

@@ -12,6 +12,8 @@ module Spree
           class ClaimsController < Store::ResourceController
             include Spree::Api::V3::Store::CustomerPostSale
 
+            renders_receipts!
+
             request_params 'CreateClaimParams', action: :create do |body|
               body.attribute :items, :array, required: true do |item|
                 item.attribute :line_item_id, :id, required: true

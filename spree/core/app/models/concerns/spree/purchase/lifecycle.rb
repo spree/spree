@@ -31,9 +31,12 @@ module Spree
         !completed? && payments.completed.empty?
       end
 
+      # Items on a canceled fulfillment keep their backordered status, but
+      # nothing waits on that stock any more.
+      #
       # @return [Boolean]
       def backordered?
-        fulfillment_items.any?(&:backordered?)
+        fulfillments.not_canceled.includes(:fulfillment_items).any?(&:backordered?)
       end
 
       # A +prices_hidden+ channel also disallows guest completion regardless
@@ -45,6 +48,7 @@ module Spree
         return false if customer.present?
         return false if channel.blank?
         return true if channel.storefront_prices_hidden?
+        return true if channel.storefront_company_required?
 
         !channel.resolved_guest_checkout
       end

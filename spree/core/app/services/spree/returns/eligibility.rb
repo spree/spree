@@ -31,8 +31,9 @@ module Spree
         @errors ||= order_errors.presence || hook_errors(items: [])
       end
 
-      # How much of one shipped unit the customer may still send back, and
-      # why not when the answer is nothing.
+      # How much of one unit the customer may still send back, and why not when
+      # the answer is nothing. Shipping and quantity are the create workflow's
+      # own checks (see ReturnableQuantity); the rest is its hook's.
       #
       # @param unit [Spree::FulfillmentItem]
       # @return [Hash] `{ returnable_quantity: Integer, non_returnable_reason: String | nil }`
@@ -41,7 +42,9 @@ module Spree
 
         remaining = unit.quantity.to_i - claimed_quantities.fetch(unit.id, 0)
         reason =
-          if remaining <= 0
+          if !unit.fulfillment&.fulfilled_or_delivered?
+            'not_shipped'
+          elsif remaining <= 0
             'already_returned'
           else
             hook_errors(items: [{ fulfillment_item: unit, quantity: remaining }]).first&.dig(:code)
@@ -122,10 +125,15 @@ module Spree
         items.empty? ? [] : [{ code: 'unavailable', message: I18n.t('spree.return_errors.unavailable') }]
       end
 
+      # Read through the order's associations, unlike the create workflow's
+      # query, so a purchase split across sellers loads them once for every order.
       def claimed_quantities
-        @claimed_quantities ||= Spree::Returns::ReturnableQuantity.claimed_quantities(
-          order.fulfillments.flat_map(&:fulfillment_items).map(&:id)
-        )
+        @claimed_quantities ||= begin
+          lines = order.returns.reject(&:canceled?).flat_map(&:return_line_items) +
+                  order.exchanges.reject(&:canceled?).flat_map(&:exchange_line_items)
+
+          lines.group_by(&:fulfillment_item_id).transform_values { |claimed| claimed.sum(&:quantity) }
+        end
       end
     end
   end

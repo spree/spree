@@ -22,7 +22,7 @@ import {
 import { CircleAlertIcon, InfoIcon } from '@spree/dashboard-ui/icons'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useOauthApplications, useSaveOauthApplication } from '../../hooks/use-oauth'
+import { useOauthRegistrations, useSaveOauthApplication } from '../../hooks/use-oauth'
 import { ChoiceCardPicker } from './choice-card-picker'
 
 type McpConnectSheetProps = {
@@ -46,15 +46,14 @@ type McpConnectSheetProps = {
  * Registered alongside the hosted one because terminal clients such as Codex
  * redirect to a local port rather than the vendor's servers, and the port is
  * chosen at run time. RFC 8252 §7.3 says to compare loopback redirects ignoring the
- * port, which Doorkeeper does — but only for an IP literal, since it decides
- * by parsing the host as an address.
+ * port, which Doorkeeper does.
  */
 const LOOPBACK_CALLBACK = 'http://127.0.0.1/callback'
 
 /**
- * Claude Code only ever calls back on `localhost`, never the IP literal, and
- * Doorkeeper compares a `localhost` callback exactly, port included. So the
- * registration names a fixed port and the command pins Claude Code to it.
+ * Claude Code only ever calls back on `localhost`, never the IP literal. The
+ * command pins its port so the registered callback reads the same as the one
+ * Claude Code sends.
  */
 const CLAUDE_CODE_PORT = 3118
 const CLAUDE_CODE_CALLBACK = `http://localhost:${CLAUDE_CODE_PORT}/callback`
@@ -97,7 +96,7 @@ export function McpConnectSheet({ open, onOpenChange }: McpConnectSheetProps) {
   const [customName, setCustomName] = useState('')
   const [customUri, setCustomUri] = useState('')
   const [failure, setFailure] = useState<string | null>(null)
-  const { data: existing } = useOauthApplications()
+  const registrations = useOauthRegistrations()
 
   // Where this dashboard's own API calls go — either a configured origin or
   // the page's own, which is what a proxied or multi-hostname deployment
@@ -118,9 +117,13 @@ export function McpConnectSheet({ open, onOpenChange }: McpConnectSheetProps) {
     // Picking the same client twice is reconnecting it, not registering a
     // second one — two rows with two ids would leave a merchant guessing
     // which to paste.
-    const already = existing?.data?.find((candidate) => candidate.name === name)
-
     try {
+      // Read again when the list failed to load, since connecting without it
+      // could register a second one.
+      const existing =
+        registrations.data ?? (await registrations.refetch({ throwOnError: true })).data
+      const already = existing?.data.find((candidate) => candidate.name === name)
+
       if (!already) {
         setCreated(await register.mutateAsync({ name, redirect_uri: redirectUri }))
         return
@@ -160,9 +163,8 @@ export function McpConnectSheet({ open, onOpenChange }: McpConnectSheetProps) {
     setFailure(null)
   }
 
-  const canConnect = selected
-    ? !register.isPending
-    : !register.isPending && Boolean(customName.trim() && customUri.trim())
+  const busy = register.isPending || registrations.isLoading
+  const canConnect = !busy && (selected ? true : Boolean(customName.trim() && customUri.trim()))
 
   return (
     <Sheet open={open} onOpenChange={reset}>

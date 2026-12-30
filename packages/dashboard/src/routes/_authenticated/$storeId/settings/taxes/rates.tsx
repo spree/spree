@@ -378,7 +378,7 @@ function TaxRateFormFields({ form }: { form: UseFormReturn<TaxRateFormValues> })
   const { errors } = form.formState
   const { data: taxCategories } = useTaxCategories({ limit: 100 })
   const countryCode = form.watch('country_code')
-  const { states } = useCountryStates(countryCode)
+  const { states } = useCountryStates(countryCode || null)
 
   return (
     <FieldGroup>

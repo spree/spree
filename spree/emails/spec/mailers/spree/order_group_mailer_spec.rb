@@ -2,12 +2,44 @@ require 'spec_helper'
 require 'email_spec'
 
 describe Spree::OrderGroupMailer, type: :mailer do
+  use_record_fixtures
+
   include EmailSpec::Helpers
   include EmailSpec::Matchers
 
   let!(:store) { @default_store }
-  let(:group) do
-    create(:order_group, :with_parcels, store: store, sellers_count: 2, email: 'buyer@example.com')
+  let(:group) { split_purchase(email: 'buyer@example.com') }
+
+  # Each seller's order in a parcel of its own, from its own location or, when
+  # shared, out of one warehouse.
+  def split_purchase(orders = %i[draft other_draft], store: @default_store, shared_stock_location: false, **attributes)
+    group = Spree::OrderGroup.create!(store: store, currency: 'USD', customer: buyer_of(store), **attributes)
+
+    orders.each.with_index(1) do |name, index|
+      order = spree_orders(name)
+      seller = Spree::Seller.create!(name: "Seller #{index}", store: store, status: 'approved', terms_accepted_at: Time.current)
+      order.update_columns(
+        order_group_id: group.id,
+        store_id: store.id,
+        channel_id: store.default_channel.id,
+        market_id: store.default_market.id,
+        seller_id: seller.id,
+        number: "#{group.number}-#{index}",
+        customer_id: group.customer.id,
+        currency: group.currency
+      )
+      order.line_items.update_all(seller_id: seller.id, currency: group.currency)
+      next if shared_stock_location
+
+      location = Spree::StockLocation.create!(name: "#{seller.name} warehouse", country_code: 'US', state_code: 'NY', store: store)
+      order.fulfillments.sole.update_columns(stock_location_id: location.id)
+    end
+
+    group
+  end
+
+  def buyer_of(store)
+    Spree.customer_class.create!(email: 'buyer@example.com', password: 'secret123', store: store)
   end
 
   def parts_of(message)
@@ -41,6 +73,22 @@ describe Spree::OrderGroupMailer, type: :mailer do
       end
     end
 
+    it 'takes store credit off on its own row, so the rows add up to the total' do
+      store_credit = create_store_credit(store: store, customer: group.customer, amount: 1)
+      create_payment(
+        payment_method: Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit', auto_capture: true),
+        order_group: group,
+        source: store_credit,
+        amount: 1
+      )
+
+      parts_of(described_class.confirm_email(group)).each do |body|
+        text = ActionView::Base.full_sanitizer.sanitize(body).squish
+        expect(text).to match(/#{Regexp.escape(I18n.t('spree.store_credit_name'))}\s*-\$1\.00/)
+        expect(text).to include(group.display_total_minus_store_credits.to_s)
+      end
+    end
+
     it 'names who sold what' do
       parts_of(described_class.confirm_email(group)).each do |body|
         group.sellers.each { |seller| expect(body).to include(seller.name) }
@@ -53,6 +101,69 @@ describe Spree::OrderGroupMailer, type: :mailer do
       described_class.confirm_email(group.id).message
     end
 
+    it 'says where to collect a parcel picked up from a seller' do
+      fulfillment = group.orders.first.fulfillments.first
+      fulfillment.stock_location.update!(name: 'Pickup counter', address1: '12 Market Street', pickup_enabled: true,
+                                         pickup_instructions: 'Ring the bell at the side door.')
+      fulfillment.delivery_rates.destroy_all
+      fulfillment.add_delivery_method(
+        create_delivery_method(
+          name: 'Store pickup 1',
+          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+        ),
+        true
+      )
+
+      parts_of(described_class.confirm_email(group)).each do |body|
+        expect(body).to include('Pickup location', 'Pickup counter', '12 Market Street', 'Ring the bell at the side door.')
+      end
+    end
+
+    it 'names the counter the customer chose for a parcel shipped to it from a warehouse' do
+      counter = create_stock_location(name: 'Brooklyn counter', pickup_enabled: true, pickup_stock_policy: 'any')
+      group.orders.each { |order| order.update_columns(preferred_stock_location_id: counter.id) }
+      fulfillment = group.orders.first.fulfillments.first
+      fulfillment.stock_location.update!(name: 'Back warehouse', pickup_enabled: false)
+      fulfillment.delivery_rates.destroy_all
+      fulfillment.add_delivery_method(
+        create_delivery_method(
+          name: 'Store pickup 2',
+          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+        ),
+        true
+      )
+
+      parts_of(described_class.confirm_email(group)).each do |body|
+        expect(body).to include('Pickup location', 'Brooklyn counter')
+        expect(body).not_to include('Back warehouse')
+      end
+    end
+
+    it 'names no pickup location for a pickup parcel that was canceled' do
+      fulfillment = group.orders.first.fulfillments.first
+      fulfillment.stock_location.update!(name: 'Pickup counter', pickup_enabled: true)
+      fulfillment.delivery_rates.destroy_all
+      fulfillment.add_delivery_method(
+        create_delivery_method(
+          name: 'Store pickup 3',
+          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+        ),
+        true
+      )
+      fulfillment.update_columns(status: 'canceled')
+
+      parts_of(described_class.confirm_email(group)).each do |body|
+        expect(body).not_to include('Pickup location')
+      end
+    end
+
+    it 'names no pickup location when every parcel is shipped' do
+      parts_of(described_class.confirm_email(group)).each { |body| expect(body).not_to include('Pickup location') }
+    end
+
     it 'prefixes a re-send so the customer knows it is not a second purchase' do
       expect(described_class.confirm_email(group, true).subject).to include('[Resend]')
     end
@@ -60,8 +171,8 @@ describe Spree::OrderGroupMailer, type: :mailer do
     # BaseMailer#current_store memoizes off @order, which a group never sets —
     # left to the fallback this would be the default store's branding.
     it 'is sent by the store the purchase was made in' do
-      other_store = create(:store, name: 'Second Store', url: 'other.example.com')
-      other_group = create(:order_group, :with_parcels, store: other_store, sellers_count: 2)
+      other_store = create_store(code: 'other-1', name: 'Second Store', url: 'other.example.com')
+      other_group = split_purchase(store: other_store)
 
       expect(described_class.confirm_email(other_group).subject).to start_with('Second Store')
     end
@@ -82,8 +193,7 @@ describe Spree::OrderGroupMailer, type: :mailer do
       # Several sellers out of one warehouse is one box. Counting orders here
       # would promise deliveries that never arrive.
       it 'describes one delivery when the split merely divided a parcel' do
-        shared = create(:order_group, :with_parcels, store: store, sellers_count: 3,
-                                                     shared_stock_location: true)
+        shared = split_purchase(%i[draft other_draft placed], shared_stock_location: true)
 
         parts_of(described_class.confirm_email(shared)).each do |body|
           expect(body).to include('Delivery')
@@ -92,8 +202,7 @@ describe Spree::OrderGroupMailer, type: :mailer do
       end
 
       it 'does not promise separate deliveries for a single parcel' do
-        shared = create(:order_group, :with_parcels, store: store, sellers_count: 2,
-                                                     shared_stock_location: true)
+        shared = split_purchase(shared_stock_location: true)
 
         expect(described_class.confirm_email(shared).text_part.body.to_s).
           not_to include('separate deliveries')
@@ -124,7 +233,7 @@ describe Spree::OrderGroupMailer, type: :mailer do
     # customer.
     describe 'a fee the split apportioned across the children' do
       before do
-        group.orders.each { |order| create(:fee, order: order, amount: 4, label: 'Handling fee') }
+        group.orders.each { |order| Spree::Fee.create!(kind: 'handling', order: order, amount: 4, label: 'Handling fee') }
         group.reload
       end
 
@@ -142,8 +251,13 @@ describe Spree::OrderGroupMailer, type: :mailer do
         line_item = order.line_items.first
         line_item.update_columns(quantity: 3)
         order.fulfillments.sole.fulfillment_items.sole.update_columns(quantity: 2)
-        overflow = create(:fulfillment, order: order, stock_location: create(:stock_location, name: 'Overflow'), tracking: nil)
-        overflow.fulfillment_items.destroy_all
+        overflow = Spree::Fulfillment.create!(
+          order: order,
+          cost: 100,
+          status: 'unfulfilled',
+          stock_location: Spree::StockLocation.create!(country_code: 'US', state_code: 'NY', name: 'Overflow')
+        )
+        overflow.add_delivery_method(spree_delivery_methods(:ups), true)
         overflow.fulfillment_items.create!(
           order_id: order.id, variant_id: line_item.variant_id, line_item_id: line_item.id, quantity: 1
         )
@@ -162,8 +276,8 @@ describe Spree::OrderGroupMailer, type: :mailer do
 
     describe 'goods that ship in no parcel' do
       before do
-        digital_order = create(:order, store: store, order_group: group)
-        create(:line_item, order: digital_order)
+        digital_order = spree_orders(:empty).tap { |order| order.update!(order_group: group) }
+        Spree::LineItem.create!(variant: spree_variants(:shirt), quantity: 1, price: 10, order: digital_order)
         group.reload
       end
 
@@ -189,9 +303,14 @@ describe Spree::OrderGroupMailer, type: :mailer do
     # the HTML part and prints the raw entity in the text one. Invisible in
     # USD, where nothing is formatted with a space.
     it 'writes money as plain text in the text part' do
-      krona_store = create(:store, name: 'Krona Store', url: 'krona.example.com',
-                                   default_currency: 'SEK', supported_currencies: 'SEK')
-      krona = create(:order_group, :with_parcels, store: krona_store, sellers_count: 2, currency: 'SEK')
+      krona_store = create_store(
+        code: 'other-2',
+        name: 'Krona Store',
+        url: 'krona.example.com',
+        default_currency: 'SEK',
+        supported_currencies: 'SEK'
+      )
+      krona = split_purchase(store: krona_store, currency: 'SEK')
 
       text = described_class.confirm_email(krona).text_part.body.to_s
 
@@ -221,6 +340,16 @@ describe Spree::OrderGroupMailer, type: :mailer do
         expect(body).to include(group.number)
         group.line_items.each { |line_item| expect(body).to include(line_item.name) }
       end
+    end
+  end
+
+  describe 'the order timeline', events: true do
+    it 'records the purchase’s confirmation on each of its orders' do
+      group.orders.each { |order| order.update_columns(completed_at: Time.current) }
+      described_class.confirm_email(group).deliver_now
+
+      expect(group.orders.map { |order| order.activities.where(category: 'emails').pluck(:kind) }).
+        to all(eq(['order.confirmation_sent']))
     end
   end
 end

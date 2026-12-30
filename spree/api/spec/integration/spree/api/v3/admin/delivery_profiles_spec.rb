@@ -11,7 +11,7 @@ RSpec.describe 'Admin Delivery Profiles API', type: :request, swagger_doc: 'api-
 
   path '/api/v3/admin/delivery_profiles' do
     get 'List delivery profiles' do
-      tags 'Delivery'
+      tags 'Delivery Settings'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
       description 'Fulfillment profiles group products with the stock locations, delivery zones and delivery methods that fulfill them. Every store has exactly one default profile.'
@@ -33,7 +33,7 @@ RSpec.describe 'Admin Delivery Profiles API', type: :request, swagger_doc: 'api-
     end
 
     post 'Create a delivery profile' do
-      tags 'Delivery'
+      tags 'Delivery Settings'
       consumes 'application/json'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
@@ -68,7 +68,7 @@ RSpec.describe 'Admin Delivery Profiles API', type: :request, swagger_doc: 'api-
     parameter name: :delivery_profile_id, in: :path, type: :string
 
     get 'List origin groups' do
-      tags 'Delivery'
+      tags 'Delivery Settings'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
       description "Returns the profile's origin groups: the sets of warehouses that each quote their own delivery rates."
@@ -81,9 +81,9 @@ RSpec.describe 'Admin Delivery Profiles API', type: :request, swagger_doc: 'api-
       filter_parameters_for
 
       response '200', 'origin groups found' do
-        let(:delivery_profile) { create(:delivery_profile, store: store, name: "Grouped #{Time.current.to_f}") }
+        let(:delivery_profile) { Spree::DeliveryProfiles::Shipping.create!(store: store, name: "Grouped #{Time.current.to_f}") }
         let(:delivery_profile_id) { delivery_profile.prefixed_id }
-        let!(:origin_group) { create(:delivery_origin_group, delivery_profile: delivery_profile, name: 'EU warehouse') }
+        let!(:origin_group) { Spree::DeliveryOriginGroup.create!(delivery_profile: delivery_profile, name: 'EU warehouse') }
 
         schema SwaggerSchemaHelpers.paginated('DeliveryOriginGroup')
 
@@ -95,7 +95,7 @@ RSpec.describe 'Admin Delivery Profiles API', type: :request, swagger_doc: 'api-
     end
 
     post 'Create an origin group' do
-      tags 'Delivery'
+      tags 'Delivery Settings'
       consumes 'application/json'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
@@ -109,8 +109,18 @@ RSpec.describe 'Admin Delivery Profiles API', type: :request, swagger_doc: 'api-
       request_body_for
 
       response '201', 'origin group created' do
-        let(:delivery_profile_id) { create(:delivery_profile, store: store, name: "Grouped #{Time.current.to_f}").prefixed_id }
-        let(:body) { { name: 'EU warehouse', stock_location_ids: [create(:stock_location, store: store).prefixed_id] } }
+        let(:delivery_profile_id) do
+          Spree::DeliveryProfiles::Shipping.create!(
+            store: store,
+            name: "Grouped #{Time.current.to_f}"
+          ).prefixed_id
+        end
+        let(:body) do
+          { name: 'EU warehouse', stock_location_ids: [create_stock_location(
+            name: "Location #{SecureRandom.hex(3)}",
+            store: store
+          ).prefixed_id] }
+        end
 
         run_test! do |response|
           data = JSON.parse(response.body)
@@ -125,7 +135,7 @@ RSpec.describe 'Admin Delivery Profiles API', type: :request, swagger_doc: 'api-
     parameter name: :id, in: :path, type: :string
 
     patch 'Update a delivery profile' do
-      tags 'Delivery'
+      tags 'Delivery Settings'
       consumes 'application/json'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
@@ -138,9 +148,14 @@ RSpec.describe 'Admin Delivery Profiles API', type: :request, swagger_doc: 'api-
       request_body_for
 
       response '200', 'delivery profile updated' do
-        let(:profile) { create(:delivery_profile, store: store, name: "Bulky #{Time.current.to_f}") }
+        let(:profile) { Spree::DeliveryProfiles::Shipping.create!(store: store, name: "Bulky #{Time.current.to_f}") }
         let(:id) { profile.prefixed_id }
-        let(:body) { { stock_location_ids: [create(:stock_location, store: store).prefixed_id] } }
+        let(:body) do
+          { stock_location_ids: [create_stock_location(
+            name: "Location #{SecureRandom.hex(3)}",
+            store: store
+          ).prefixed_id] }
+        end
 
         run_test! do |response|
           data = JSON.parse(response.body)
@@ -150,7 +165,7 @@ RSpec.describe 'Admin Delivery Profiles API', type: :request, swagger_doc: 'api-
     end
 
     delete 'Delete a delivery profile' do
-      tags 'Delivery'
+      tags 'Delivery Settings'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
       description 'The default profile and profiles still referenced by products cannot be deleted.'
@@ -162,7 +177,7 @@ RSpec.describe 'Admin Delivery Profiles API', type: :request, swagger_doc: 'api-
       parameter name: :Authorization, in: :header, type: :string, required: true
 
       response '204', 'delivery profile deleted' do
-        let(:id) { create(:delivery_profile, store: store, name: "Doomed #{Time.current.to_f}").prefixed_id }
+        let(:id) { Spree::DeliveryProfiles::Shipping.create!(store: store, name: "Doomed #{Time.current.to_f}").prefixed_id }
 
         run_test!
       end

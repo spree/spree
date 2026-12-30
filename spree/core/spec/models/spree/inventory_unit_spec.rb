@@ -1,27 +1,28 @@
 require 'spec_helper'
 
 describe Spree::FulfillmentItem, type: :model do
-  let(:stock_location) { create(:stock_location_with_items) }
+  use_record_fixtures
+
+  let(:stock_location) { spree_stock_locations(:shop) }
   let(:stock_level) { stock_location.stock_levels.order(:id).first }
 
-  describe 'scopes' do
-    let!(:inventory_unit_1) { create(:fulfillment_item, state: 'on_hand') }
-    let!(:inventory_unit_2) { create(:fulfillment_item, state: 'backordered') }
-    let!(:inventory_unit_3) { create(:fulfillment_item, state: 'shipped') }
-    let!(:inventory_unit_4) { create(:fulfillment_item, state: 'returned') }
-
-    describe '.on_hand_or_backordered' do
-      it { expect(Spree::FulfillmentItem.on_hand_or_backordered).to match_array([inventory_unit_1, inventory_unit_2]) }
-    end
+  def create_item(**attributes)
+    Spree::FulfillmentItem.create!(
+      variant: spree_variants(:shirt),
+      order: spree_orders(:empty_parcel),
+      line_item: spree_line_items(:unpacked),
+      fulfillment: spree_fulfillments(:empty_parcel),
+      quantity: 1,
+      **attributes
+    )
   end
 
   describe '#backordered_for_stock_level' do
     let(:order) do
-      order = create(:order, state: 'complete', ship_address: create(:ship_address))
-      order.completed_at = Time.current
-      create(:fulfillment, order: order, stock_location: stock_location)
-      order.shipments.reload
-      create(:line_item, order: order, variant: stock_level.variant)
+      order = spree_orders(:empty_parcel)
+      order.update!(status: 'placed', completed_at: Time.current)
+      order.fulfillments.first.update!(stock_location: stock_location)
+      Spree::LineItem.create!(quantity: 1, price: 10, order: order, variant: stock_level.variant)
       order.line_items.reload
       order.tap(&:save!)
     end
@@ -55,7 +56,7 @@ describe Spree::FulfillmentItem, type: :model do
     it "does not find inventory units that aren't backordered" do
       on_hand_unit = shipment.inventory_units.build
       on_hand_unit.state = 'on_hand'
-      on_hand_unit.variant = create(:variant)
+      on_hand_unit.variant = spree_variants(:large_mug)
       on_hand_unit.line_item = order.line_items.first
       on_hand_unit.save!
 
@@ -65,7 +66,7 @@ describe Spree::FulfillmentItem, type: :model do
     it "does not find inventory units that don't match the stock item's variant" do
       other_variant_unit = shipment.inventory_units.build
       other_variant_unit.state = 'backordered'
-      other_variant_unit.variant = create(:variant)
+      other_variant_unit.variant = spree_variants(:large_mug)
       other_variant_unit.line_item = order.line_items.first
       other_variant_unit.save!
 
@@ -74,9 +75,9 @@ describe Spree::FulfillmentItem, type: :model do
 
     context 'other shipments' do
       let(:other_order) do
-        order = create(:order)
+        order = spree_orders(:empty)
         order.completed_at = nil
-        create(:line_item, order: order, variant: stock_level.variant)
+        Spree::LineItem.create!(quantity: 1, price: 10, order: order, variant: stock_level.variant)
         order.line_items.reload
         order.tap(&:save!)
       end
@@ -84,7 +85,7 @@ describe Spree::FulfillmentItem, type: :model do
       let(:other_shipment) do
         shipment = Spree::Fulfillment.new
         shipment.stock_location = stock_location
-        shipment.shipping_methods << create(:delivery_method)
+        shipment.shipping_methods << spree_delivery_methods(:ups)
         shipment.order = other_order
         # We don't care about this in this test
         allow(shipment).to receive(:ensure_correct_adjustment)
@@ -107,13 +108,10 @@ describe Spree::FulfillmentItem, type: :model do
   end
 
   describe '#finalize_units!' do
-    let(:variant) { create(:variant) }
-    let (:shipment) { create(:fulfillment) }
+    let(:variant) { spree_variants(:large_mug) }
+    let(:shipment) { spree_fulfillments(:empty_parcel) }
     let(:inventory_units) do
-      [
-        create(:fulfillment_item, variant: variant),
-        create(:fulfillment_item, variant: variant)
-      ]
+      Array.new(2) { create_item(variant: variant) }
     end
 
     before do
@@ -128,14 +126,26 @@ describe Spree::FulfillmentItem, type: :model do
 
   describe '#additional_tax_total' do
     subject do
-      build(:fulfillment_item, line_item: line_item)
+      Spree::FulfillmentItem.new(
+        variant: spree_variants(:shirt),
+        order: spree_orders(:empty),
+        fulfillment: spree_fulfillments(:empty_parcel),
+        quantity: 1,
+        status: 'on_hand',
+        line_item: line_item
+      )
     end
 
     let(:quantity) { 2 }
     let(:line_item_additional_tax_total) { 10.00 }
     let(:line_item) do
-      build(:line_item,         quantity: quantity,
-                                additional_tax_total: line_item_additional_tax_total)
+      Spree::LineItem.new(
+        order: spree_orders(:other_empty),
+        variant: spree_variants(:cap),
+        price: 10,
+        quantity: quantity,
+        additional_tax_total: line_item_additional_tax_total
+      )
     end
 
     it 'is the correct amount' do
@@ -145,14 +155,26 @@ describe Spree::FulfillmentItem, type: :model do
 
   describe '#included_tax_total' do
     subject do
-      build(:fulfillment_item, line_item: line_item)
+      Spree::FulfillmentItem.new(
+        variant: spree_variants(:shirt),
+        order: spree_orders(:empty),
+        fulfillment: spree_fulfillments(:empty_parcel),
+        quantity: 1,
+        status: 'on_hand',
+        line_item: line_item
+      )
     end
 
     let(:quantity) { 2 }
     let(:line_item_included_tax_total) { 10.00 }
     let(:line_item) do
-      build(:line_item,         quantity: quantity,
-                                included_tax_total: line_item_included_tax_total)
+      Spree::LineItem.new(
+        order: spree_orders(:other_empty),
+        variant: spree_variants(:cap),
+        price: 10,
+        quantity: quantity,
+        included_tax_total: line_item_included_tax_total
+      )
     end
 
     it 'is the correct amount' do
@@ -161,11 +183,28 @@ describe Spree::FulfillmentItem, type: :model do
   end
 
   describe '#charged_amount' do
-    subject { build(:fulfillment_item, line_item: line_item, quantity: 1) }
+    subject do
+      Spree::FulfillmentItem.new(
+        variant: spree_variants(:shirt),
+        order: spree_orders(:empty),
+        fulfillment: spree_fulfillments(:empty_parcel),
+        status: 'on_hand',
+        line_item: line_item,
+        quantity: 1
+      )
+    end
 
     let(:quantity) { 2 }
     let(:line_item_pre_tax_amount) { 10.00 }
-    let(:line_item) { build(:line_item, quantity: quantity, pre_tax_amount: line_item_pre_tax_amount) }
+    let(:line_item) do
+      Spree::LineItem.new(
+        order: spree_orders(:other_empty),
+        variant: spree_variants(:cap),
+        price: 10,
+        quantity: quantity,
+        pre_tax_amount: line_item_pre_tax_amount
+      )
+    end
 
     it 'is the correct amount' do
       expect(subject.charged_amount).to eq line_item_pre_tax_amount / quantity

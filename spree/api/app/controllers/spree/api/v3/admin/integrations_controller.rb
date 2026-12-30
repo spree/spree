@@ -35,17 +35,19 @@ module Spree
           def types
             authorize! :create, model_class
 
-            render json: { data: Spree::Integration.discovery_entries }
+            render json: { data: serialize_types(Spree::Integration.discovery_entries, Spree.api.admin_integration_type_definition_serializer) }
           end
 
           # POST /api/v3/admin/integrations/:id/test
-          # Live connection check; nothing is persisted.
+          # Live connection check; saves no settings, though a type with a call log records the check's calls.
           def test
             @resource = find_resource
             authorize_resource!(@resource, :update)
 
             connected = @resource.can_connect?
-            render json: { connected: connected, error_message: connected ? nil : @resource.connection_error_message }
+            render json: Spree.api.admin_integration_connection_result_serializer.new(
+              { connected: connected, error_message: connected ? nil : @resource.connection_error_message }
+            ).to_h
           end
 
           protected
@@ -56,6 +58,11 @@ module Spree
 
           def serializer_class
             Spree.api.admin_integration_serializer
+          end
+
+          # The call log counts cost two queries a record, so a list leaves them out.
+          def serializer_params
+            super.merge(with_call_log_counts: action_name == 'show')
           end
 
           def permitted_params

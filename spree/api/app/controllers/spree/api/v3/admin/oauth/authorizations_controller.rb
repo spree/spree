@@ -22,23 +22,14 @@ module Spree
             # meaningfully name.
             skip_scope_check!
 
-            # Raised when Doorkeeper refuses the bounded pre-authorization.
-            # An exception rather than a render, because the refusal happens
-            # inside a helper the action reads a value from — returning there
-            # would hand the action a rendered body to call methods on.
-            class InvalidAuthorization < StandardError; end
+            include Spree::Api::V3::OauthConsent
 
-            rescue_from InvalidAuthorization do |error|
-              render_error(
-                code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:resource_invalid],
-                message: error.message,
-                status: :unprocessable_content
-              )
-            end
+            UNCONFIGURED_ORIGIN = 'This store cannot connect applications until its public address is set (SPREE_HOST).'.freeze
 
             before_action :require_signed_in_admin!
             before_action :require_connect_permission!
             before_action :require_client_of_this_store!
+            before_action :require_known_resource!, except: :destroy
             before_action :load_pre_authorization
             before_action :require_something_to_grant!, only: :create
 
@@ -69,19 +60,27 @@ module Spree
             # standing ceiling, so it would widen on its own the day that
             # person is promoted.
             def create
-              render_redirect(granted_code_request.authorize.redirect_uri)
-            end
-
-            def destroy
-              render_redirect(code_request.deny.redirect_uri)
+              approve_authorization
             end
 
             private
 
-            def render_redirect(uri)
-              redirect = Spree::OauthRedirect.new(redirect_uri: uri)
+            def redirect_serializer
+              Spree.api.admin_oauth_redirect_serializer
+            end
 
-              render json: Spree.api.admin_oauth_redirect_serializer.new(redirect).to_h
+            def granted_scopes
+              grantable_scopes
+            end
+
+            # Read again under the lock: the request authenticated before it
+            # was taken, and a password change may have ended its credential
+            # since. An OAuth token is then revoked; a dashboard session was
+            # signed for the old password.
+            def credential_still_live?
+              return admin_oauth_token.reload.accessible? if admin_oauth_token
+
+              jwt_for_current_password?
             end
 
             # A secret key authenticates but is not a person; `current_actor`
@@ -116,33 +115,31 @@ module Spree
               )
             end
 
-            # Doorkeeper resolves a client id globally, so without this an
-            # admin of one store could consent to another store's registered
-            # client. Reading it through the store's own association turns
-            # that into a 404, the same defence every other admin lookup
-            # uses.
-            def require_client_of_this_store!
-              return if current_store.oauth_applications.exists?(uid: params[:client_id])
+            # A client names the address it was given. One this installation
+            # does not answer on means the client was pointed at someone
+            # else's server, which would receive the token and replay it here,
+            # so the merchant is never asked to approve it.
+            #
+            # One asking for the store wants a customer's account, which is
+            # not a staff member's to hand over, and must not leave with
+            # access to the Admin API instead.
+            def require_known_resource!
+              return render_customer_resource if requested_indicators.any? { |indicator| Spree::Api::Oauth.resource_matches?(:store, indicator) }
 
-              render_error(
-                code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:record_not_found],
-                message: 'Unknown application.',
-                status: :not_found
-              )
-            end
-
-            def load_pre_authorization
-              @pre_auth = ::Doorkeeper::OAuth::PreAuthorization.new(
-                ::Doorkeeper.config,
-                pre_authorization_params,
-                current_actor
-              )
-
-              return if @pre_auth.authorizable?
+              known = requested_indicators.empty? || Spree::Api::Oauth.indicators_valid?(requested_indicators)
+              return if known && requested_resource.present?
 
               render_error(
                 code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:resource_invalid],
-                message: @pre_auth.error_response.body[:error_description].to_s,
+                message: known ? UNCONFIGURED_ORIGIN : 'This application asked for access to an address this store does not serve.',
+                status: :unprocessable_content
+              )
+            end
+
+            def render_customer_resource
+              render_error(
+                code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:resource_invalid],
+                message: 'This application asked for access to a customer account, which only the customer can approve.',
                 status: :unprocessable_content
               )
             end
@@ -164,9 +161,6 @@ module Spree
               (requested & staff_permission_keys).sort
             end
 
-
-
-
             # Symbol keys: PreAuthorization reads them that way, and a hash of
             # strings silently produces an unauthorizable request.
             def pre_authorization_params
@@ -179,7 +173,10 @@ module Spree
                 # than carried through raw, so a client that names nothing —
                 # the indicator is optional and most omit it — still gets a
                 # grant bound to the Admin API instead of to nothing.
-                merge(resource: requested_resource)
+                merge(resource: requested_resource).
+                # The store the grant opens: the one the merchant is in, never
+                # one the request names.
+                merge(store_id: current_store.id)
             end
 
             # The requested scopes this server knows, with the rest dropped.
@@ -206,30 +203,17 @@ module Spree
             # API with this same token, is not left carrying a credential
             # bound to a path the Admin API does not serve.
             #
-            # The indicator a client sends is honoured for its origin only:
-            # a tunnel, a proxy or a custom domain has to appear in the
-            # audience as the client knows it.
+            # The indicator a client sends is honoured only when it names the
+            # Admin API at an address this installation answers on
+            # (Spree::Api::Oauth.application_origins), and is then kept as
+            # sent, because the token request repeats it and is compared with
+            # the grant character for character. Any other origin is never
+            # copied into a grant.
             def requested_resource
-              requested = Array(params[:resource]).flat_map { |value| value.to_s.split }
+              indicator = requested_indicators.first
+              return indicator if Spree::Api::Oauth.resource_matches?(:admin, indicator)
 
-              Spree::Api::Oauth.resource_identifier(:admin, origin_of(requested.first))
-            end
-
-            # The scheme and host the client was given — a tunnel, a proxy, a
-            # custom domain — so both audiences name the same origin.
-            def origin_of(indicator)
-              uri = URI.parse(indicator.to_s)
-              return if uri.host.blank?
-
-              "#{uri.scheme}://#{uri.host}#{":#{uri.port}" unless uri.default_port == uri.port}"
-            rescue URI::InvalidURIError
-              nil
-            end
-
-            def path_of(value)
-              URI.parse(value.to_s).path
-            rescue URI::InvalidURIError
-              nil
+              Spree::Api::Oauth.resource_identifier(:admin)
             end
 
             # Every capability the requested scopes imply, so a merchant sees
@@ -239,22 +223,6 @@ module Spree
               Spree.permissions.expand_keys(@pre_auth.scopes.to_a).sort
             end
 
-            def client_name
-              @pre_auth.client&.application&.name.presence || 'An application'
-            end
-
-            # Doorkeeper's own request object builds both redirects. Hand-
-            # rolling them means getting out-of-band clients, fragment
-            # response mode and the RFC 9207 issuer parameter right by hand,
-            # which is exactly the work the gem is here to do.
-            def code_request
-              @code_request ||= ::Doorkeeper::OAuth::CodeRequest.new(@pre_auth, current_actor)
-            end
-
-            # The same thing, over a pre-authorization whose scope has been
-            # cut to what this person can actually hand over. Rebuilt rather
-            # than mutated, because the scope is read in several places on
-            # the way to the grant.
             # A grant that carries nothing is not a grant. It happens when the
             # merchant clears every box, or when the client asks only for
             # permissions this person does not hold, and it would otherwise
@@ -269,22 +237,6 @@ module Spree
                 message: 'Select at least one permission to grant.',
                 status: :unprocessable_content
               )
-            end
-
-            def granted_code_request
-              bounded = ::Doorkeeper::OAuth::PreAuthorization.new(
-                ::Doorkeeper.config,
-                pre_authorization_params.merge(scope: grantable_scopes.join(' ')),
-                current_actor
-              )
-
-              # Validation is what resolves `client`, and the grant is written
-              # from `pre_auth.client.id` — an unvalidated pre-authorization
-              # carries a nil client and fails deep inside the gem.
-              raise InvalidAuthorization, bounded.error_response.body[:error_description].to_s unless
-                bounded.authorizable?
-
-              ::Doorkeeper::OAuth::CodeRequest.new(bounded, current_actor)
             end
           end
         end

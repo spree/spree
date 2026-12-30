@@ -1,8 +1,9 @@
 require 'spec_helper'
 
 describe Spree::ExchangeEmailSubscriber do
-  let(:store) { @default_store }
-  let(:exchange) { create(:exchange, store: store) }
+  use_record_fixtures
+
+  let(:exchange) { create_exchange(order: spree_orders(:shipped)) }
 
   def handle(name)
     event = instance_double(Spree::Event, name: name, payload: { 'id' => exchange.prefixed_id })

@@ -45,7 +45,7 @@ export function MarketplaceCard({ order }: { order: Order }) {
         )}
 
         {order.order_group_id && (
-          <div className="flex flex-col gap-1 border-t pt-3">
+          <div className="flex flex-col gap-1 border-border-subtle border-t pt-3">
             <span>{t('admin.orders.detail.order_group_part_of')}</span>
             <span className="text-xs text-muted-foreground">
               {t('admin.orders.detail.order_group_help')}

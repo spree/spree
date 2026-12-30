@@ -1,9 +1,12 @@
 import type { StockLevel } from '@spree/admin-sdk'
+import { useServerErrors } from '@spree/dashboard-core'
 import {
   Button,
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
+  cn,
+  FieldError,
   Input,
   Switch,
   Table,
@@ -13,7 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from '@spree/dashboard-ui'
-import { ChevronDownIcon, ChevronRightIcon } from '@spree/dashboard-ui/icons'
+import { ChevronRightIcon } from '@spree/dashboard-ui/icons'
 import { Link, useParams } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -154,11 +157,12 @@ function ProductGroup({ group, defaultOpen }: { group: StockLevelGroup; defaultO
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger className="flex w-full items-center gap-2 px-4 py-2 text-left hover:bg-accent">
-        {open ? (
-          <ChevronDownIcon className="size-4 text-muted-foreground" />
-        ) : (
-          <ChevronRightIcon className="size-4 text-muted-foreground" />
-        )}
+        <ChevronRightIcon
+          className={cn(
+            'size-4 shrink-0 text-muted-foreground transition-transform duration-200 ease-out motion-reduce:transition-none',
+            open && 'rotate-90',
+          )}
+        />
         <div className="min-w-0 flex-1">
           <div className="truncate text-base font-medium">{group.productName}</div>
           <div className="truncate text-xs text-muted-foreground">
@@ -193,7 +197,12 @@ function ProductGroup({ group, defaultOpen }: { group: StockLevelGroup; defaultO
 function StockLevelRow({ item }: { item: StockLevel }) {
   const { t } = useTranslation()
   const { storeId } = useParams({ from: '/_authenticated/$storeId' })
-  const updateMutation = useUpdateStockLevel(item.id)
+  // In a sheet: a rejected count shows beside its input, not in a toast.
+  const updateMutation = useUpdateStockLevel(item.id, [], { showValidationErrors: false })
+  const serverErrors = useServerErrors()
+  // The count is the row's only error slot, so a message for any other field lands there too.
+  const countError =
+    serverErrors.errors.count_on_hand ?? serverErrors.offscreenSummary(['count_on_hand'])
   const [count, setCount] = useState<number>(item.count_on_hand)
   const [backorderable, setBackorderable] = useState<boolean>(item.backorderable)
 
@@ -212,10 +221,10 @@ function StockLevelRow({ item }: { item: StockLevel }) {
 
   function save() {
     if (!dirty) return
-    updateMutation.mutate({
-      count_on_hand: count,
-      backorderable,
-    })
+    updateMutation.mutate(
+      { count_on_hand: count, backorderable },
+      { onError: serverErrors.capture, onSuccess: serverErrors.reset },
+    )
   }
 
   return (
@@ -241,10 +250,15 @@ function StockLevelRow({ item }: { item: StockLevel }) {
         <Input
           type="number"
           value={count}
-          onChange={(e) => setCount(Number(e.target.value))}
+          onChange={(e) => {
+            setCount(Number(e.target.value))
+            serverErrors.clear('count_on_hand')
+          }}
+          aria-invalid={!!countError || undefined}
           className={`ml-auto w-20 text-right ${isLowStock ? 'border-amber-500' : ''}`}
           aria-label={`On hand for ${variantLabel}`}
         />
+        <FieldError className="text-right">{countError}</FieldError>
       </TableCell>
       <TableCell>
         <Switch

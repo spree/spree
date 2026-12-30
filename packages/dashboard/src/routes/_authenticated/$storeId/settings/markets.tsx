@@ -24,7 +24,16 @@ import {
   FieldGroup,
   FieldLabel,
   Input,
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
   RowActions,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -43,6 +52,7 @@ import { Controller, type DefaultValues, type UseFormReturn, useForm } from 'rea
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod/v4'
 import { TaxProviderField } from '../../../../components/spree/tax-provider-field'
+import { useBusinessEntities } from '../../../../hooks/use-business-entities'
 import {
   useCreateMarket,
   useDeleteMarket,
@@ -264,6 +274,9 @@ function EditMarketSheet({
         default: market.default,
         country_codes: market.country_codes,
         tax_provider: market.tax_provider ?? '',
+        business_entity_id: market.business_entity_id ?? '',
+        return_window_days: market.return_window_days,
+        withdrawal_period_days: market.withdrawal_period_days,
         ...extensionFormValues('market', market),
       })
     }
@@ -326,11 +339,58 @@ function EditMarketSheet({
   )
 }
 
+function MarketDaysField({
+  form,
+  name,
+}: {
+  form: UseFormReturn<MarketFormValues>
+  name: 'return_window_days' | 'withdrawal_period_days'
+}) {
+  const { t } = useTranslation()
+  const id = `market-${name.replaceAll('_', '-')}`
+  const error = form.formState.errors[name]
+
+  return (
+    <Field>
+      <FieldLabel htmlFor={id}>{t(`admin.fields.market.${name}.label`)}</FieldLabel>
+      <Controller
+        name={name}
+        control={form.control}
+        render={({ field }) => (
+          <InputGroup>
+            <InputGroupInput
+              id={id}
+              type="number"
+              min={1}
+              step={1}
+              placeholder={t(`admin.fields.market.${name}.placeholder`)}
+              aria-invalid={!!error || undefined}
+              value={field.value ?? ''}
+              onChange={(event) => field.onChange(event.target.value || null)}
+              onBlur={field.onBlur}
+            />
+            <InputGroupAddon align="inline-end">
+              <InputGroupText>{t(`admin.fields.market.${name}.suffix`)}</InputGroupText>
+            </InputGroupAddon>
+          </InputGroup>
+        )}
+      />
+      <span className="text-xs text-muted-foreground">{t(`admin.fields.market.${name}.help`)}</span>
+      <FieldError errors={[error]} />
+    </Field>
+  )
+}
+
 function MarketFormFields({ form }: { form: UseFormReturn<MarketFormValues> }) {
   const { t } = useTranslation()
   const { availableLocales } = useStore()
   const { errors } = form.formState
   const defaultLocaleField = form.watch('default_locale')
+  const businessEntities = useBusinessEntities().data?.data ?? []
+  const defaultEntity = businessEntities.find((entity) => entity.default)
+  const defaultEntityLabel = defaultEntity
+    ? t('admin.fields.market.business_entity_id.use_default_named', { name: defaultEntity.name })
+    : t('admin.fields.market.business_entity_id.use_default')
 
   return (
     <FieldGroup>
@@ -442,6 +502,48 @@ function MarketFormFields({ form }: { form: UseFormReturn<MarketFormValues> }) {
       </Field>
 
       <TaxProviderField form={form} />
+
+      <Field>
+        <FieldLabel htmlFor="market-business-entity">
+          {t('admin.fields.market.business_entity_id.label')}
+        </FieldLabel>
+        <Controller
+          name="business_entity_id"
+          control={form.control}
+          render={({ field }) => (
+            <Select
+              value={field.value || 'default'}
+              onValueChange={(value) => field.onChange(value === 'default' ? '' : value)}
+            >
+              <SelectTrigger id="market-business-entity">
+                <SelectValue>
+                  {(value) =>
+                    !value || value === 'default'
+                      ? defaultEntityLabel
+                      : (businessEntities.find((entity) => entity.id === value)?.name ??
+                        (value as string))
+                  }
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="default">{defaultEntityLabel}</SelectItem>
+                {businessEntities.map((entity) => (
+                  <SelectItem key={entity.id} value={entity.id}>
+                    {entity.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        />
+        <span className="text-xs text-muted-foreground">
+          {t('admin.fields.market.business_entity_id.help')}
+        </span>
+        <FieldError errors={[errors.business_entity_id]} />
+      </Field>
+
+      <MarketDaysField form={form} name="return_window_days" />
+      <MarketDaysField form={form} name="withdrawal_period_days" />
 
       <Field>
         <div className="flex items-start justify-between gap-4">

@@ -18,7 +18,7 @@ module Spree
         self.additional_permitted_attributes = [customer_ids: []]
 
         # Wire-format shorthand is `customer`; the rule class keeps the `User`
-        # name until the 6.1 rename (see docs/plans/6.0-platform-auth.md).
+        # name until the 6.3 rename (see docs/plans/6.0-platform-auth.md).
         def self.api_type
           'customer'
         end
@@ -32,6 +32,15 @@ module Spree
         # Callbacks
         #
         after_save :add_users
+
+        # Only the promotion's store's customers can be named.
+        def customer_ids=(ids)
+          super((promotion&.store || Spree::Current.store).customers.ids_among(ids))
+        end
+
+        def user_ids=(ids)
+          super((promotion&.store || Spree::Current.store).customers.ids_among(ids))
+        end
 
         def eligible_user_ids
           @eligible_user_ids ||= promotion_rule_users.pluck(:customer_id)

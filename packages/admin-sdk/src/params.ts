@@ -1,14 +1,16 @@
 // Request parameter types for Admin API endpoints
 // Based on the Admin API OpenAPI specification
 
-import type { PaginationMeta, PreferenceSchema } from '@spree/sdk-core'
 import type {
+  CodeInput,
   CountryCode,
   CurrencyCode,
   LocaleCode,
-  SellerRequirementStatus,
-  StoreCredit,
-} from './types'
+  PaginationMeta,
+  PreferenceSchema,
+} from '@spree/sdk-core'
+import type { CUSTOM_FIELD_OWNER_PATHS } from './admin-client'
+import type { Country, SellerBalance, SellerRequirementStatus, StoreCredit } from './types'
 import type {
   CollectionRuleParams,
   CommissionRuleDraftParams,
@@ -54,8 +56,42 @@ export interface StorePayoutProvider {
   available: boolean
   /** True when sellers must onboard with the provider before it will pay them. */
   requires_payout_account: boolean
+  /**
+   * True when settling a seller sends the money to their bank through the
+   * provider. False when the operator pays by bank and marks the payout paid.
+   */
+  sends_payouts: boolean
   /** True for the provider used when the store has named none. */
   default: boolean
+}
+
+/** A seller's balances, one per currency, and the provider that pays them. */
+export interface SellerBalancesResponse {
+  data: SellerBalance[]
+  meta: { payout_provider: StorePayoutProvider }
+}
+
+export interface SellerSettleParams {
+  /**
+   * The provider the operator confirmed, as the balances name it. Settling is
+   * refused with a 409 when the store has switched provider since.
+   */
+  payout_provider?: string
+}
+
+/** Something a tax engine tells a merchant choosing it: a limit, or a setup problem. */
+export interface TaxProviderNotice {
+  key: string
+  label: string
+  description?: string
+  /** Parts of `label` to show in bold, such as the locations a setup issue names. */
+  highlights?: string[]
+  /**
+   * False for a setup issue the engine still calculates tax with, such as a
+   * business entity with no Avalara company code. Absent when it stops the
+   * engine calculating.
+   */
+  blocking?: boolean
 }
 
 /** One tax engine a market can calculate through, from `taxProviders.list()`. */
@@ -68,12 +104,25 @@ export interface TaxProviderOption {
   /** True for the engine used when a market names none. */
   default: boolean
   /** Tax domains this engine cannot handle, with what each costs the merchant. */
-  unsupported_capabilities: Array<{ key: string; label: string; description?: string }>
+  unsupported_capabilities: TaxProviderNotice[]
+  /**
+   * Problems in this store's own setup that stop this engine calculating, such
+   * as a location it ships from without an address. Empty when there are none.
+   */
+  setup_issues: TaxProviderNotice[]
   /**
    * The exemption reason codes this engine reads, to offer when a merchant adds
    * a tax exemption reason; null when any code will do.
    */
   exemption_reason_codes: Array<{ value: string; label: string }> | null
+  /** True when this engine offers a search of its own tax codes (`taxProviders.taxCodes()`). */
+  tax_code_lookup: boolean
+}
+
+/** One of a tax engine's own tax codes, from `taxProviders.taxCodes()`. */
+export interface TaxCodeOption {
+  code: string
+  description: string
 }
 
 export interface StoreDataSources {
@@ -86,8 +135,14 @@ export interface StoreDataSources {
 export interface TrackingCarrierOption {
   /** Registry slug — what `tracking_carrier` stores */
   id: string
-  /** Carrier display name */
+  /** The brand, as a shopper reads it */
   name: string
+  /**
+   * ISO 3166-1 alpha-2 code of the one country this entry's tracking site
+   * serves; `null` when it works everywhere. A brand with several sites has an
+   * entry per country under the same `name`.
+   */
+  country: CountryCode | null
 }
 
 /** @deprecated Renamed to `ShippingLabelCreateParams`. */
@@ -160,25 +215,9 @@ export type VariantPrice = PriceParams
 /** @deprecated Renamed to `StockLevelParams`. */
 export type VariantStockLevel = StockLevelParams
 
-/** Response of the public first-run setup availability check. */
-export interface SetupStatus {
-  /** True only while the installation has no admin user. */
-  setup_required: boolean
-}
-
-/** A country the store can be set up in, with everything derived from it. */
-export interface SetupCountry {
-  /** ISO 3166-1 alpha-2 code, e.g. `CH`. */
-  code: CountryCode
-  /** ISO 4217 currency the store gets when this country is chosen, e.g. `CHF`. */
-  currency: CurrencyCode | null
-  /** Official languages, e.g. `['de', 'fr', 'it', 'rm']`. */
-  locales: LocaleCode[]
-}
-
 /** Response of the public first-run setup country list. */
 export interface SetupCountries {
-  countries: SetupCountry[]
+  countries: Country[]
 }
 
 /** @deprecated Renamed to `StockLevelBulkUpsertRowParams`. */
@@ -195,6 +234,8 @@ export interface CustomFieldResourceType {
   resource_type: string
   /** What a merchant calls it, e.g. "Sellers". */
   name: string
+  /** Whether shoppers may fill in its fields, as an order's at checkout. */
+  storefront_writable: boolean
 }
 
 /** A requirement kind an operator can add, and the shape of its form. */
@@ -278,20 +319,6 @@ export interface CommissionRuleType {
   association_fields: string[]
 }
 
-export interface ResourceTypeDefinition {
-  type: string
-  label: string
-  description: string | null
-  /** JSON Schema of the type's `preferences`. */
-  schema: PreferenceSchema
-  /**
-   * Present (true) only on kinds a better mechanism has replaced: existing
-   * records keep working and rendering, but pickers must stop offering the
-   * kind to new setups.
-   */
-  superseded?: boolean
-}
-
 // ---------------------------------------------------------------------------
 // Price Lists
 // ---------------------------------------------------------------------------
@@ -305,47 +332,6 @@ export type PriceListRuleDraft = PriceListRuleParams
 
 /** @deprecated Renamed to `PriceBulkUpsertRowParams`. */
 export type PriceBulkUpsertRow = PriceBulkUpsertRowParams
-
-/**
- * One entry returned by `GET /payment_methods/types` — the registered list
- * of available STI subclasses, with their per-provider preference schemas
- * for the universal configuration form and their gallery listing.
- */
-export interface PaymentMethodType extends ResourceTypeDefinition {
-  /** Gallery logo: an absolute URL to hosted brand assets, or a `data:` URI. Render with a fallback. */
-  logo_url: string | null
-  /** Absolute URL of the provider's setup guide. */
-  docs_url: string | null
-  /** Backed by an external payment provider rather than handled by the store itself. */
-  third_party: boolean
-  /** The store already has a payment method of this type; leave it out of a create picker. */
-  installed: boolean
-}
-
-/**
- * One entry returned by `GET /integrations/types` — every registered
- * integration with its gallery metadata and configuration schema. Pure
- * registry discovery: read live connection state from `integrations.list()`.
- */
-export interface IntegrationTypeDefinition {
-  /** Wire shorthand (`Spree::Integration.api_type`), not the Ruby class name. */
-  type: string
-  name: string
-  /** Display grouping, e.g. `shipping`, `tax`; null for ungrouped. */
-  group: string | null
-  /**
-   * One-line description in the request locale. A fallback: the dashboard
-   * prefers its own translation of `type` and reads this only when it has
-   * none, which is the case for provider gems shipping no dashboard locales.
-   */
-  description: string | null
-  /** Gallery logo: an absolute URL to hosted brand assets, or a `data:` URI for self-contained gems. Render with a fallback — hosted logos are a courtesy, not a guarantee. */
-  logo_url: string | null
-  /** Absolute URL of the integration's setup guide. */
-  docs_url: string | null
-  /** JSON Schema of the type's `preferences`. */
-  schema: PreferenceSchema
-}
 
 /**
  * API shorthand for an export type (`Spree::Export.api_type`), not the Ruby
@@ -386,28 +372,7 @@ export type ImportMappingParam = NonNullable<ImportCompleteMappingParams['mappin
  * `client.<resource>.customFields` accessor. A `store` owner is addressed by
  * the current store's id.
  */
-export type CustomFieldOwnerType =
-  | 'product'
-  | 'variant'
-  | 'order'
-  | 'customer'
-  | 'category'
-  | 'collection'
-  | 'option_type'
-  | 'seller'
-  | 'promotion'
-  | 'gift_card'
-  | 'store_credit'
-  | 'stock_transfer'
-  | 'purchase_order'
-  | 'company'
-  | 'payment_method'
-  | 'delivery_method'
-  | 'tax_rate'
-  | 'product_type'
-  | 'media'
-  | 'store'
-  | (string & {})
+export type CustomFieldOwnerType = keyof typeof CUSTOM_FIELD_OWNER_PATHS | (string & {})
 
 export type PromotionKind = 'coupon_code' | 'automatic'
 
@@ -439,7 +404,7 @@ export interface PromotionActionCalculator {
  * decimals; format them for display on the client.
  */
 export interface StoreCreditCurrencyTotal {
-  currency: string
+  currency: CurrencyCode
   /** Everything ever issued in this currency. */
   amount: string
   /** How much of it has been spent. */
@@ -462,7 +427,7 @@ export interface StoreCreditListResponse {
 
 export type EmailTemplateLanguageParams = {
   /** A language code, or `any` (the default) for the version every language uses. */
-  language?: string
+  language?: CodeInput<LocaleCode> | 'any'
 }
 
 /**

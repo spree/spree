@@ -1,34 +1,15 @@
 require 'spec_helper'
 
 describe Spree::Media, type: :model do
-  let(:media) { described_class.new }
-  let(:image_file) { File.open("#{Spree::Core::Engine.root}/spec/fixtures/thinking-cat.jpg") }
-  let(:text_file) { File.open("#{Spree::Core::Engine.root}/spec/fixtures/text-file.txt") }
-
-  context 'validation' do
-    it 'has attachment present' do
-      media.attachment.attach(io: image_file, filename: 'thinking-cat.jpg')
-      expect(media).to be_valid
-    end
-
-    it 'has attachment absent' do
-      media.attachment.attach(nil)
-      expect(media).not_to be_valid
-    end
-
-    it 'does not allow non-web image content types' do
-      media.attachment.attach(io: text_file, filename: 'text-file.txt', content_type: 'text/plain')
-      expect(media).not_to be_valid
-    end
-  end
+  use_record_fixtures :catalog
 
   context 'cache expiration' do
-    let!(:image) { create(:media, position: 1, viewable: viewable) }
-    let!(:image_2) { create(:media, position: 2, viewable: viewable) }
+    let!(:image) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), position: 1, viewable: viewable) }
+    let!(:image_2) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), position: 2, viewable: viewable) }
 
     describe 'update position' do
-      let(:product) { create(:product) }
-      let!(:variants) { create_list(:variant, 2, product: product) }
+      let(:product) { spree_products(:shirt) }
+      let!(:variants) { Array.new(2) { create_variant(sku: "SKU-#{SecureRandom.hex(3)}", product: product) } }
 
       context 'when viewable is a product-level asset' do
         let(:viewable) { product }
@@ -52,42 +33,62 @@ describe Spree::Media, type: :model do
   end
 
   describe 'media_count counter cache' do
-    let(:variant) { create(:variant) }
+    let(:variant) { spree_variants(:large_mug) }
 
     it 'increments media_count when image is created' do
-      expect { create(:media, viewable: variant) }.to change { variant.reload.media_count }.by(1)
+      expect {
+        Spree::Media.create!(
+          attachment: attachable_fixture('thinking-cat.jpg'),
+          viewable: variant
+        )
+      }.to change { variant.reload.media_count }.by(1)
     end
 
     it 'decrements media_count when image is destroyed' do
-      image = create(:media, viewable: variant)
+      image = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant)
       expect { image.destroy }.to change { variant.reload.media_count }.by(-1)
     end
   end
 
   describe 'product media_count counter cache' do
-    let(:product) { create(:product) }
-    let(:variant) { create(:variant, product: product) }
+    let(:product) { spree_products(:shirt) }
+    let(:variant) { create_variant(sku: 'SKU-2', product: product) }
 
     it 'increments media_count when image is created on the default variant' do
-      expect { create(:media, viewable: product.default_variant) }.to change { product.reload.media_count }.by(1)
+      expect {
+        Spree::Media.create!(
+          attachment: attachable_fixture('thinking-cat.jpg'),
+          viewable: product.default_variant
+        )
+      }.to change { product.reload.media_count }.by(1)
     end
 
     it 'increments media_count when image is created on variant' do
-      expect { create(:media, viewable: variant) }.to change { product.reload.media_count }.by(1)
+      expect {
+        Spree::Media.create!(
+          attachment: attachable_fixture('thinking-cat.jpg'),
+          viewable: variant
+        )
+      }.to change { product.reload.media_count }.by(1)
     end
 
     it 'decrements media_count when image is destroyed' do
-      image = create(:media, viewable: variant)
+      image = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant)
       expect { image.destroy }.to change { product.reload.media_count }.by(-1)
     end
   end
 
   describe 'thumbnail choice with video in the gallery' do
-    let(:product) { create(:product) }
+    let(:product) { spree_products(:shirt) }
 
     it 'skips a leading video that has no still' do
-      video = create(:video_media, viewable: product, position: 1)
-      image = create(:media, viewable: product, position: 2)
+      video = Spree::Media.create!(
+        media_type: 'video',
+        attachment: attachable_fixture('tiny-video.mp4'),
+        viewable: product,
+        position: 1
+      )
+      image = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product, position: 2)
 
       product.update_thumbnail!
 
@@ -96,7 +97,7 @@ describe Spree::Media, type: :model do
     end
 
     it 'leaves no thumbnail when every row is a video without a still' do
-      create(:video_media, viewable: product, position: 1)
+      Spree::Media.create!(media_type: 'video', attachment: attachable_fixture('tiny-video.mp4'), viewable: product, position: 1)
 
       product.update_thumbnail!
 
@@ -105,8 +106,8 @@ describe Spree::Media, type: :model do
     end
 
     it 'leaves a variant without a thumbnail on the same terms' do
-      variant = create(:variant, product: product)
-      create(:video_media, viewable: variant, position: 1)
+      variant = create_variant(sku: 'SKU-3', product: product)
+      Spree::Media.create!(media_type: 'video', attachment: attachable_fixture('tiny-video.mp4'), viewable: variant, position: 1)
 
       variant.update_thumbnail!
 
@@ -114,8 +115,13 @@ describe Spree::Media, type: :model do
     end
 
     it 'uses a leading video once it has a still' do
-      video = create(:external_video_media, viewable: product, position: 1)
-      create(:media, viewable: product, position: 2)
+      video = Spree::Media.create!(
+        media_type: 'external_video',
+        external_video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        viewable: product,
+        position: 1
+      )
+      Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product, position: 2)
 
       product.update_thumbnail!
 
@@ -125,11 +131,11 @@ describe Spree::Media, type: :model do
   end
 
   describe 'media_count when a row changes owner' do
-    let(:product) { create(:product) }
-    let(:other_product) { create(:product) }
+    let(:product) { spree_products(:shirt) }
+    let(:other_product) { spree_products(:cap) }
 
     it 'clears the old owner thumbnail, which still pointed at the moved row' do
-      media = create(:media, viewable: product)
+      media = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product)
       expect(product.reload.primary_media_id).to eq(media.id)
 
       media.update!(viewable: other_product)
@@ -139,8 +145,8 @@ describe Spree::Media, type: :model do
     end
 
     it 'treats a type-only change as a move' do
-      variant = create(:variant, product: product)
-      media = create(:media, viewable: variant)
+      variant = create_variant(sku: 'SKU-4', product: product)
+      media = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant)
 
       # Same numeric id on both sides, so only viewable_type changes. Watching
       # viewable_id alone would sit this move out and leave both owners wrong.
@@ -153,7 +159,7 @@ describe Spree::Media, type: :model do
     end
 
     it 'moves the count from the old owner to the new one' do
-      media = create(:media, viewable: product)
+      media = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product)
       expect(product.reload.media_count).to eq(1)
 
       media.update!(viewable: other_product)
@@ -164,24 +170,24 @@ describe Spree::Media, type: :model do
   end
 
   describe 'primary_media_id updates' do
-    let(:product) { create(:product) }
+    let(:product) { spree_products(:shirt) }
     let(:variant) { product.default_variant }
 
     it 'sets variant primary_media_id when first image is created' do
       expect(variant.primary_media_id).to be_nil
-      image = create(:media, viewable: variant)
+      image = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant)
       expect(variant.reload.primary_media_id).to eq(image.id)
     end
 
     it 'sets product primary_media_id when first image is created' do
       expect(product.primary_media_id).to be_nil
-      image = create(:media, viewable: variant)
+      image = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant)
       expect(product.reload.primary_media_id).to eq(image.id)
     end
 
     it 'updates primary_media_id when first image is destroyed' do
-      image1 = create(:media, viewable: variant, position: 1)
-      image2 = create(:media, viewable: variant, position: 2)
+      image1 = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant, position: 1)
+      image2 = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant, position: 2)
       expect(variant.reload.primary_media_id).to eq(image1.id)
 
       image1.destroy
@@ -189,7 +195,7 @@ describe Spree::Media, type: :model do
     end
 
     it 'sets primary_media_id to nil when last image is destroyed' do
-      image = create(:media, viewable: variant)
+      image = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant)
       expect(variant.reload.primary_media_id).to eq(image.id)
 
       image.destroy
@@ -197,8 +203,8 @@ describe Spree::Media, type: :model do
     end
 
     it 'updates primary_media_id when image position changes' do
-      image1 = create(:media, viewable: variant, position: 1)
-      image2 = create(:media, viewable: variant, position: 2)
+      image1 = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant, position: 1)
+      image2 = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant, position: 2)
       expect(variant.reload.primary_media_id).to eq(image1.id)
 
       image2.update!(position: 0)

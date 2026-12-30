@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { STOREFRONT_ACCESSES } from '@spree/sdk-core';
 
 export const ChannelSchema = z.object({
   id: z.string(),
@@ -7,7 +8,7 @@ export const ChannelSchema = z.object({
   code: z.string(),
   active: z.boolean(),
   default: z.boolean(),
-  storefront_access: z.string().nullable(),
+  storefront_access: z.enum(STOREFRONT_ACCESSES).nullable(),
   guest_checkout: z.boolean().nullable(),
   created_at: z.string(),
   updated_at: z.string(),

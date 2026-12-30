@@ -216,11 +216,11 @@ module Spree
       def determine_promotion_application_result
         coupon_code = order.coupon_code.downcase
 
-        # Check for applied discounts.
-        discount = order.discounts.promotion.includes(:promotion).detect do |row|
-          row.promotion&.code.try(:downcase) == coupon_code ||
-            Spree::CouponCode.unused.where(promotion_id: row.promotion_id, code: coupon_code).exists?
-        end
+        # Check for applied discounts: the promotion's own code, or one of its
+        # batch codes, looked up for every applied promotion in one query.
+        rows = order.discounts.promotion.includes(:promotion).to_a
+        discount = rows.detect { |row| row.promotion&.code.try(:downcase) == coupon_code } ||
+                   (rows.any? && Spree::CouponCode.unused.exists?(promotion_id: rows.map(&:promotion_id), code: coupon_code))
 
         # Check for applied line items.
         created_line_items = promotion.actions.detect do |a|

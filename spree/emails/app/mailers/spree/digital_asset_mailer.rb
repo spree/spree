@@ -10,6 +10,7 @@ module Spree
       @digital_links = @order.digital_links.includes(digital_asset: { attachment_attachment: :blob })
       return if @digital_links.empty?
 
+      publishes_when_sent @order, 'order.digital_links_sent', resend: resend
       @download_host = current_store.formatted_url
       with_store_locale(current_store, @order.locale) do
         mail_template(

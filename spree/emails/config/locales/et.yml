@@ -1,13 +1,48 @@
 ---
 et:
   spree:
+    company_mailer:
+      approved_email:
+        action: Alusta ostlemist
+        heading: Teie ettevõte on kinnitatud
+        instructions: "%{company} saab nüüd poes %{store} tellida. Logige sisse, et näha oma hindu ja esitada tellimus."
+        subject: "%{company} on poes %{store} kinnitatud"
+      store_owner_notification_email:
+        action: Vaata ettevõte üle
+        answers: Registreerimisel antud vastused
+        heading: Uus ettevõte ülevaatamiseks
+        instructions: "%{company} registreerus poes %{store} ja ootab teie kinnitust."
+        registered_by: Registreerija
+        subject: 'Uus ettevõte ülevaatamiseks: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Kinnita e-posti aadress
+        expiry_notice: See link aegub %{date}.
+        ignore_notice: Kui te ei registreerunud, eirake seda e-kirja ja ärge nuppu vajutage.
+        instructions: Täname, et registreerusite meie poes. Kinnitage, et see on teie e-posti aadress, et registreerimine lõpule viia.
+        subject: Kinnitage oma e-posti aadress
       password_reset_email:
         action: Lähtesta parool
         expiry_notice: See parooli lähtestamise link aegub peagi. Kui te seda ei taotlenud, ei ole midagi vaja ette võtta.
         greeting: Tere %{name},
         ignore_notice: Kui te ei taotlenud parooli lähtestamist, võite selle e-kirja rahulikult eirata. Teie parooli ei muudeta.
         instructions: Saime teie parooli lähtestamise taotluse. Uue parooli valimiseks klõpsake allolevat nuppu.
+    fulfillment_mailer:
+      delivered_email:
+        dear_customer: Hea %{name},
+        instructions: Pakk teie tellimusest %{number} on kohale toimetatud.
+        items_heading: Selle saadetise tooted
+        let_us_know: Andke meile teada
+        not_received: Te pole veel oma pakki kätte saanud?
+        subject: Teie pakk on kohale toimetatud
+        track_information: 'Jälgimisteave: %{tracking}'
+      fulfilled_email:
+        dear_customer: Hea %{name},
+        delivery_method: 'Tarneviis: %{delivery_method}'
+        fulfillment_summary: Saadetise kokkuvõte tellimusele
+        instructions: Teie tellimus %{number} on teele saadetud
+        subject: Saatmise teade
+        track_information: 'Jälgimisteave: %{tracking}'
     newsletter_mailer:
       email_confirmation:
         dear_customer: Tere,

@@ -37,8 +37,13 @@ module Spree
               Spree.api.admin_oauth_application_serializer
             end
 
+            # A client known from its metadata document is listed while staff
+            # are connected through it, but only a registered one is the
+            # merchant's to change: the document would overwrite an edit, and
+            # one row serves every store, customers included.
             def scope
-              super.order(:name)
+              clients = action_name == 'index' ? super.registered_or_connected(current_store) : super.registered
+              clients.order(:name)
             end
 
             # The serializer reads each application's scopes, last

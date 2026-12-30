@@ -1,9 +1,9 @@
 require 'spec_helper'
 
 {
-  Spree::Api::V3::Store::ReturnReasonsController => :return_reason,
-  Spree::Api::V3::Store::ClaimReasonsController => :claim_reason
-}.each do |controller_class, factory|
+  Spree::Api::V3::Store::ReturnReasonsController => 'Spree::ReturnReason',
+  Spree::Api::V3::Store::ClaimReasonsController => 'Spree::ClaimReason'
+}.each do |controller_class, reason_class|
   RSpec.describe controller_class, type: :controller do
     render_views
 
@@ -11,8 +11,8 @@ require 'spec_helper'
 
     before do
       request.headers['X-Spree-Api-Key'] = api_key.token
-      create(factory, store: store, name: 'Wrong size')
-      create(factory, store: store, name: 'Damaged')
+      reason_class.constantize.create!(store: store, name: 'Wrong size')
+      reason_class.constantize.create!(store: store, name: 'Damaged')
     end
 
     describe 'GET #index' do

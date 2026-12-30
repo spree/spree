@@ -65,7 +65,7 @@ module Spree
     end
 
     def self.subscribe(email:, customer: nil, store: nil, redirect_url: nil)
-      store ||= Spree::Current.store
+      store ||= customer&.store || Spree::Current.store
 
       Spree::Newsletter::Subscribe.new(
         email: email,

@@ -27,43 +27,49 @@ for (const [sellerCount, retained] of [
     const fixture = JSON.parse(
       runRailsBootstrap(
         `
-        require 'factory_bot'
-        require 'spree/testing_support/factories'
         Spree::Events.disable!
-        include FactoryBot::Syntax::Methods
-        store = create(:store, name: 'ZZ Reserved checkout ${Date.now()}', preferred_stock_reservations_enabled: true)
+        store = Spree::Store.create!(name: 'ZZ Reserved checkout ${Date.now()}', code: 'reserved-${Date.now()}', url: 'www.example.com',
+                                     mail_from_address: 'no-reply@example.com', default_currency: 'USD',
+                                     preferred_stock_reservations_enabled: true)
         admin = Spree.admin_user_class.first!
         store.add_user(admin, Spree::Role.default_admin_role(store))
         Spree::Current.store = store
-        location = create(:stock_location, store: store)
-        create(:delivery_method, store: store)
-        method = create(:check_payment_method, store: store)
-        cart = create(:cart_ready_for_delivery, store: store, line_items_count: 0)
+        location = store.stock_locations.create!(name: 'Warehouse', country_code: 'US', state_code: 'NY',
+                                                 backorderable_default: true, propagate_all_variants: true)
+        Spree::DeliveryMethod.create!(store: store, name: 'UPS Ground', calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10))
+        method = Spree::PaymentMethod::Check.create!(store: store, name: 'Check')
+        address = { first_name: 'John', last_name: 'Doe', address1: '10 Lovely Street', city: 'New York',
+                    country_code: 'US', state_code: 'NY', postal_code: '10118', phone: '555-555-0199' }
+        cart = Spree::Cart.create!(store: store, currency: 'USD', email: 'buyer@example.com',
+                                   ship_address: Spree::Address.new(address), bill_address: Spree::Address.new(address))
         lines = Array.new(${sellerCount}) do |index|
-          product = create(:product, store: store, sku: "RESERVED-CHECKOUT-${Date.now()}-#{index}")
+          product = Spree::Product.create!(store: store, channels: [store.default_channel], name: "Reserved #{index}", status: 'active',
+                                           sku: "RESERVED-CHECKOUT-${Date.now()}-#{index}", prices: [{ currency: 'USD', amount: 19.99 }])
           if ${sellerCount} > 1
-            product.default_variant.update!(seller: create(:seller, :approved, store: store))
+            product.default_variant.update!(seller: Spree::Seller.create!(
+              store: store, name: "Seller #{index}", status: 'approved', terms_accepted_at: Time.current
+            ))
           end
-          create(:line_item, cart: cart, order: nil, variant: product.default_variant)
+          cart.line_items.create!(variant: product.default_variant, quantity: 1, price: 10, currency: 'USD')
         end
         line = lines.first
         cart.rebuild_fulfillments!
         cart.set_fulfillments_cost
         cart.recalculate_totals!
-        create(:payment, cart: cart, order: nil, payment_method: method, source: nil, amount: cart.reload.total)
+        cart.payments.create!(payment_method: method, amount: cart.reload.total)
         levels = lines.map do |item|
           level = item.variant.stock_levels.find_by!(stock_location: location)
           item.variant.stock_levels.each do |stock|
             stock.update!(backorderable: false)
             stock.set_count_on_hand(stock == level ? item.quantity + (item == line ? 1 : 0) : 0)
           end
-          create(:stock_reservation, cart: cart, order: nil, line_item: item, stock_level: level, quantity: item.quantity)
+          Spree::StockReservation.create!(cart: cart, line_item: item, stock_level: level, quantity: item.quantity, expires_at: 10.minutes.from_now)
           level
         end
-        other = create(:cart, store: store)
-        other_line = create(:line_item, cart: other, order: nil, variant: line.variant)
-        hold = create(:stock_reservation, cart: other, order: nil, line_item: other_line, stock_level: levels.first, quantity: 1)
-        key = create(:api_key, :publishable, store: store)
+        other = Spree::Cart.create!(store: store, currency: 'USD')
+        other_line = other.line_items.create!(variant: line.variant, quantity: 1, price: 10, currency: 'USD')
+        hold = Spree::StockReservation.create!(cart: other, line_item: other_line, stock_level: levels.first, quantity: 1, expires_at: 10.minutes.from_now)
+        key = Spree::ApiKey.create!(store: store, name: 'Storefront', key_type: 'publishable', server_side: false)
         raise 'Cart has no selected delivery' unless cart.fulfillments.all?(&:selected_delivery_rate)
         raise 'Cart does not cover its own stock' unless lines.all?(&:sufficient_stock?)
         draft = nil

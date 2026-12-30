@@ -350,7 +350,7 @@ describe('scaffold (no-start)', () => {
     )
   })
 
-  it('writes AGENTS.md with CLAUDE.md importing it', async () => {
+  it('writes AGENTS.md as the only agent instruction file', async () => {
     const projectDir = getTempProjectDir()
 
     await scaffold({
@@ -365,7 +365,7 @@ describe('scaffold (no-start)', () => {
     expect(fs.readFileSync(path.join(projectDir, 'AGENTS.md'), 'utf-8')).toContain(
       'Run everything through the Spree CLI',
     )
-    expect(fs.readFileSync(path.join(projectDir, 'CLAUDE.md'), 'utf-8')).toBe('@AGENTS.md\n')
+    expect(fs.existsSync(path.join(projectDir, 'CLAUDE.md'))).toBe(false)
   })
 
   it('delegates the agent setup to `spree add ai`, passing what was declined', async () => {

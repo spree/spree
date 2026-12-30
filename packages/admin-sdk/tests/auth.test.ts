@@ -29,6 +29,36 @@ describe('auth', () => {
       expect(tokens).toEqual(['Bearer expired-token', 'Bearer refreshed-token'])
     })
 
+    it('sends a write again with the same idempotency key after renewing the token', async () => {
+      const sent: Array<[string | null, string | null]> = []
+      const statuses = [504, 401, 201]
+      server.use(
+        http.post(`${API_PREFIX}/orders/or_1/refunds`, ({ request }) => {
+          sent.push([request.headers.get('Authorization'), request.headers.get('Idempotency-Key')])
+          return HttpResponse.json({ id: 'x_1' }, { status: statuses[sent.length - 1] })
+        }),
+      )
+      const client = createAdminClient({
+        baseUrl: BASE_URL,
+        jwtToken: 'expired-token',
+        retry: { baseDelay: 0 },
+      })
+      client.onUnauthorized(async () => {
+        client.setToken('refreshed-token')
+        return true
+      })
+
+      await client.orders.refunds.create('or_1', { payment_id: 'py_1', amount: '5.00' })
+
+      const key = sent[0][1]
+      expect(key).toBeTruthy()
+      expect(sent).toEqual([
+        ['Bearer expired-token', key],
+        ['Bearer expired-token', key],
+        ['Bearer refreshed-token', key],
+      ])
+    })
+
     it('does not invoke session recovery for a failed login', async () => {
       const handleLogin = vi.fn(() => new HttpResponse(null, { status: 401 }))
       server.use(http.post(`${API_PREFIX}/auth/login`, handleLogin))

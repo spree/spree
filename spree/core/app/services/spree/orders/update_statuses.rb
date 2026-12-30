@@ -72,10 +72,14 @@ module Spree
         credited = order.store_credit_refunds.sum(:amount)
 
         unless order.order_group_id.present?
+          # A payment waiting on its provider's answer to a capture or void
+          # still holds its authorization.
+          # Refunds of a payment that no longer counts, such as one Spree
+          # returned rather than keep, do not count either.
           return [
             order.payments.valid.completed.sum(:amount),
-            order.payments.valid.pending.sum(:amount),
-            order.refunds.sum(:amount) + credited
+            order.payments.valid.with_status(:pending, :requested).sum(:amount),
+            order.refunds.completed_or_unset.where(payment_id: order.payments.valid.select(:id)).sum(:amount) + credited
           ]
         end
 
@@ -112,6 +116,9 @@ module Spree
       def quantize(amount, precision)
         Spree::Money::Rounding.quantize(amount, precision)
       end
+
+      # Invoicing reads the same figures to tell what the buyer has paid.
+      public :money_for
     end
   end
 end

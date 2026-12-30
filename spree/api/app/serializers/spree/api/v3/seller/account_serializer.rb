@@ -9,7 +9,7 @@ module Spree
         # with the parent — where publishing each member's chosen language would
         # tell the whole team something none of them asked to share.
         class AccountSerializer < Seller::TeamMemberSerializer
-          typelize selected_locale: [:string, nullable: true]
+          typelize selected_locale: [:string, nullable: true, enum: Spree::Locales::ALL, enum_type_name: 'LocaleCode']
 
           attributes :selected_locale
         end

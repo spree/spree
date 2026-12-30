@@ -3,6 +3,8 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Reporting API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
@@ -39,11 +41,11 @@ RSpec.describe 'Admin Reporting API', type: :request, swagger_doc: 'api-referenc
           }
         end
 
-        before { create(:completed_order_with_totals, store: store, completed_at: 2.days.ago) }
+        schema '$ref' => '#/components/schemas/ReportingResult'
 
-        run_test! do |response|
-          expect(JSON.parse(response.body)).to have_key('rows')
-        end
+        before { spree_orders(:placed).update!(completed_at: 2.days.ago) }
+
+        run_test!
       end
     end
   end

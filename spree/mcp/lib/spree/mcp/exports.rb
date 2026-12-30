@@ -31,10 +31,12 @@ module Spree
       # refusing to make one and refusing to read one cannot disagree.
 
       class << self
+        include ResourceDispatch
+
         # @param context [Spree::AgentTools::Context]
         # @return [Array<Hash>] MCP resource descriptors
         def list(context)
-          response = dispatch(context, :get, '/api/v3/admin/exports', params: { limit: 50 })
+          response = dispatch(context, '/api/v3/admin/exports', params: { limit: 50 })
           return [] unless response.success?
 
           Array(response.data).
@@ -42,18 +44,25 @@ module Spree
             map { |export| descriptor(export) }
         end
 
+        # Every readable export is listed, so there is nothing to template.
+        #
+        # @return [Array]
+        def templates(_context)
+          []
+        end
+
         # @param context [Spree::AgentTools::Context]
         # @param uri [String]
         # @return [Array<Hash>, nil] contents, or nil when there is no such
         #   export this caller may read
         def read(context, uri)
-          id = uri.to_s.delete_prefix("#{URI_SCHEME}://")
-          return if id.blank?
+          scheme, _, id = uri.to_s.partition('://')
+          return unless scheme == URI_SCHEME && id.present?
 
           # The endpoint answers 404 for an export of another store and for
           # one this credential's scopes do not cover, so there is no second
           # permission check here.
-          export = dispatch(context, :get, "/api/v3/admin/exports/#{id}")
+          export = dispatch(context, "/api/v3/admin/exports/#{id}")
           return unless export.success?
 
           record = export.data.to_h
@@ -70,14 +79,10 @@ module Spree
         private
 
         def contents(context, uri, id)
-          file = dispatch(context, :get, "/api/v3/admin/exports/#{id}/download")
+          file = dispatch(context, "/api/v3/admin/exports/#{id}/download")
           return [{ uri: uri, mimeType: 'text/plain', text: file.error_message }] unless file.success?
 
           [{ uri: uri, mimeType: 'text/csv', text: file.content }]
-        end
-
-        def dispatch(context, method, path, params: {})
-          Spree::AgentTools::ApiDispatch.new(context).call(method: method, path: path, params: params)
         end
 
         def descriptor(export)

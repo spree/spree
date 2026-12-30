@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Returns::Eligibility do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:order) { create(:shipped_order, store: store) }
+  let(:order) { spree_orders(:shipped) }
   let(:unit) { order.fulfillment_items.first }
 
   subject(:eligibility) { described_class.new(order) }
@@ -54,6 +56,15 @@ RSpec.describe Spree::Returns::Eligibility do
     Spree::Returns::Create.call(order: order, items: [{ fulfillment_item: unit, quantity: unit.quantity }])
 
     expect(described_class.new(order.reload).for_unit(unit)).to eq(returnable_quantity: 0, non_returnable_reason: 'already_returned')
+  end
+
+  context 'when the unit has not shipped' do
+    let(:order) { spree_orders(:ready_to_ship) }
+
+    it 'offers nothing, as the create call would' do
+      expect(eligibility.for_unit(unit)).to eq(returnable_quantity: 0, non_returnable_reason: 'not_shipped')
+      expect(Spree::Returns::Create.call(order: order, items: [{ fulfillment_item: unit, quantity: 1 }])).to be_failure
+    end
   end
 
   it 'names the rule a unit fails' do

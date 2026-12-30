@@ -1,13 +1,48 @@
 ---
 bg:
   spree:
+    company_mailer:
+      approved_email:
+        action: Започнете да пазарувате
+        heading: Вашата фирма е одобрена
+        instructions: "%{company} вече може да поръчва в %{store}. Влезте, за да видите цените си и да направите поръчка."
+        subject: "%{company} е одобрена в %{store}"
+      store_owner_notification_email:
+        action: Преглед на фирмата
+        answers: Отговори при регистрацията
+        heading: Нова фирма за преглед
+        instructions: "%{company} се регистрира в %{store} и чака вашето одобрение."
+        registered_by: Регистрирана от
+        subject: 'Нова фирма за преглед: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Потвърди имейл адреса
+        expiry_notice: Тази връзка изтича на %{date}.
+        ignore_notice: Ако не сте се регистрирали, игнорирайте този имейл и не натискайте бутона.
+        instructions: Благодарим ви, че се регистрирахте в нашия магазин. Потвърдете, че това е вашият имейл адрес, за да завършите регистрацията си.
+        subject: Потвърдете имейл адреса си
       password_reset_email:
         action: Нулиране на паролата
         expiry_notice: Тази връзка за нулиране на паролата ще изтече скоро. Ако не сте поискали това, не е необходимо действие.
         greeting: Здравейте, %{name},
         ignore_notice: Ако не сте поискали нулиране на паролата, можете спокойно да игнорирате този имейл. Паролата ви няма да бъде променена.
         instructions: Получихме заявка за нулиране на паролата ви. Натиснете бутона по-долу, за да изберете нова парола.
+    fulfillment_mailer:
+      delivered_email:
+        dear_customer: Уважаеми(а) %{name},
+        instructions: Пратка от вашата поръчка %{number} е доставена.
+        items_heading: Артикули в тази доставка
+        let_us_know: Уведомете ни
+        not_received: Все още не сте получили пратката си?
+        subject: Вашата пратка е доставена
+        track_information: 'Информация за проследяване: %{tracking}'
+      fulfilled_email:
+        dear_customer: Уважаеми(а) %{name},
+        delivery_method: 'Метод на доставка: %{delivery_method}'
+        fulfillment_summary: Обобщение на пратката за поръчка
+        instructions: Вашата поръчка %{number} е изпратена
+        subject: Известие за изпращане
+        track_information: 'Информация за проследяване: %{tracking}'
     newsletter_mailer:
       email_confirmation:
         dear_customer: Здравейте,

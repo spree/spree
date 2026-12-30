@@ -2,34 +2,42 @@ require 'spec_helper'
 
 module Spree
   RSpec.describe Orders::Update do
+    use_record_fixtures
+
     let(:store) { @default_store }
-    let(:user) { create(:user) }
-    let(:product) { create(:product_in_stock) }
+    let(:user) { spree_customers(:jane) }
+    let(:product) { spree_products(:lamp) }
     let(:variant) { product.default_variant }
 
     # Real shipping setup so Stock::Coordinator can produce shipments
     # for the rebuild flows.
     let(:country) { @default_country }
-    let(:state)   { country.states.first || create(:state, country: country) }
-    let(:other_country) { create(:country) }
-    let(:other_state)   { create(:state, country: other_country) }
-    let!(:zone)   { create(:zone) }
-    let!(:other_zone)  { create(:zone) }
+    let(:state)   { country.states.first }
+    let(:other_country) { Spree::Country.by_iso('FR') }
+    let(:other_state)   { other_country.states.first }
+    let!(:zone) { Spree::Zone.create!(name: 'Zone 1') }
+    let!(:other_zone) { Spree::Zone.create!(name: 'Zone 2') }
     let!(:shipping_method) do
-      create(:delivery_method).tap do |sm|
+      spree_delivery_methods(:ups).tap do |sm|
         sm.calculator.preferred_amount = 5
         sm.calculator.save
       end
     end
-    let!(:stock_location) { Spree::StockLocation.first || create(:stock_location, country: country, state: state) }
+    let!(:stock_location) { spree_stock_locations(:shop) }
 
-    let(:order) { create(:order, customer: user, store: store) }
+    let(:order) { spree_orders(:empty).tap { |order| order.update!(customer: user) } }
 
     describe '#call' do
       subject { described_class.call(order: order, params: params) }
 
       context 'with a channel from another store' do
-        let(:params) { { channel_id: create(:channel, store: create(:store)).prefixed_id } }
+        let(:params) do
+          { channel_id: Spree::Channel.create!(
+            name: 'Channel 1',
+            code: 'channel-1',
+            store: spree_stores(:other)
+          ).prefixed_id }
+        end
 
         it 'refuses it' do
           expect { subject }.to raise_error(ActiveRecord::RecordNotFound)
@@ -41,6 +49,145 @@ module Spree
 
         it 'returns success' do
           expect(subject).to be_success
+        end
+      end
+
+      context "changing the order's language" do
+        let!(:eur_market) do
+          create_market(
+            countries: [Spree::Country.by_iso('DE')],
+            name: 'Europe',
+            currency: 'EUR',
+            default_locale: 'de',
+            tax_inclusive: true,
+            store: store,
+            supported_locales: 'en,de'
+          )
+        end
+        let(:order) { spree_orders(:empty).tap { |order| order.update!(customer: user, market: eur_market, currency: 'EUR', locale: 'en') } }
+
+        # The store memoizes the languages its markets offer; read it afresh.
+        before { order.reload }
+
+        context 'changing the language to one the market offers' do
+          let(:params) { { locale: 'de' } }
+
+          it 'changes it' do
+            expect(subject).to be_success
+            expect(order.reload.locale).to eq('de')
+          end
+        end
+
+        context 'sending a blank language' do
+          let(:params) { { locale: '' } }
+
+          it "keeps the order's language rather than taking the request's" do
+            Spree::Current.set(locale: 'de') { expect(subject).to be_success }
+            expect(order.reload.locale).to eq('en')
+          end
+        end
+
+        context 'changing the language to one the market does not offer' do
+          let(:params) { { locale: 'fr' } }
+
+          it 'refuses the change' do
+            expect(subject).to be_failure
+            expect(order.errors[:locale]).to include(I18n.t('spree.locale_not_supported_by_market'))
+            expect(order.reload.locale).to eq('en')
+          end
+        end
+      end
+
+      context 'moving a draft to another customer' do
+        let(:other_customer) { spree_customers(:sam) }
+        let(:order) do
+          spree_orders(:unpacked).tap do |order|
+            order.update!(customer: user)
+            order.line_items.first.update!(price: 90)
+          end
+        end
+        let(:params) { { customer_id: other_customer.id } }
+
+        before { order.update_column(:total, 90) }
+
+        context "with the first customer's store credit applied" do
+          let!(:store_credit) do
+            create_store_credit(customer: user, store: store, amount: 15, currency: order.currency)
+          end
+
+          before do
+            Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 1', auto_capture: true, store: store)
+            expect(Spree::StoreCredits::Apply.call(order: order)).to be_success
+          end
+
+          it 'takes the store credit payment off the order' do
+            expect(subject).to be_success
+
+            order.reload
+            expect(order.customer).to eq(other_customer)
+            expect(order.payments.store_credits.valid).to be_empty
+            expect(order.total_applied_store_credit).to eq(0)
+            expect(store_credit.reload.amount_remaining).to eq(15)
+          end
+
+          it 'keeps the payment when the same customer is sent again' do
+            described_class.call(order: order, params: { customer_id: user.id })
+
+            expect(order.reload.payments.store_credits.valid.sum(:amount)).to eq(15)
+          end
+
+          it 'refuses the change once the credit has been taken' do
+            order.payments.store_credits.update_all(status: 'completed')
+
+            expect(subject).to be_failure
+            expect(subject.error.to_s).to include('Refund or void that payment')
+            expect(order.reload.customer).to eq(user)
+          end
+
+          it 'leaves a placed order alone' do
+            order.update_column(:completed_at, Time.current)
+
+            expect(subject).to be_success
+            expect(order.reload.payments.store_credits.valid.sum(:amount)).to eq(15)
+          end
+        end
+
+        context 'with a gift card issued to the first customer applied' do
+          let(:gift_card) { Spree::GiftCard.create!(customer: user, store: store, amount: 25, currency: order.currency) }
+
+          before { expect(Spree::GiftCards::Apply.call(gift_card: gift_card, order: order)).to be_success }
+
+          it 'takes the gift card off the order and restores its balance' do
+            expect(subject).to be_success
+
+            order.reload
+            expect(order.gift_card).to be_nil
+            expect(order.payments.store_credits.valid).to be_empty
+            expect(gift_card.reload.amount_remaining).to eq(25)
+          end
+
+          it 'refuses the change once the gift card payment has been taken' do
+            order.payments.store_credits.update_all(status: 'completed')
+
+            expect(subject).to be_failure
+            expect(subject.error.to_s).to include('Refund or void that payment')
+            expect(order.reload.customer).to eq(user)
+            expect(order.gift_card).to eq(gift_card)
+          end
+        end
+
+        context 'with a gift card issued to no one applied' do
+          let(:gift_card) { Spree::GiftCard.create!(store: store, amount: 25, currency: order.currency) }
+
+          before { expect(Spree::GiftCards::Apply.call(gift_card: gift_card, order: order)).to be_success }
+
+          it 'keeps the gift card on the order' do
+            expect(subject).to be_success
+
+            order.reload
+            expect(order.gift_card).to eq(gift_card)
+            expect(order.payments.store_credits.valid.sum(:amount)).to eq(25)
+          end
         end
       end
 
@@ -84,7 +231,7 @@ module Spree
       end
 
       context 'with item that fails (currency mismatch)' do
-        let(:order) { create(:order, customer: user, store: store, currency: 'GBP') }
+        let(:order) { spree_orders(:empty).tap { |order| order.update!(customer: user, currency: 'GBP') } }
         let(:params) do
           {
             email: 'gbp@example.com',
@@ -131,7 +278,7 @@ module Spree
       end
 
       context 'replaces an existing line item quantity' do
-        let!(:existing) { create(:line_item, order: order, variant: variant, quantity: 5) }
+        let!(:existing) { Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 5) }
         let(:params) do
           { items: [{ variant_id: variant.prefixed_id, quantity: 2 }] }
         end
@@ -157,9 +304,11 @@ module Spree
 
       describe 'shipment rebuild' do
         # Order seeded with a shipping address + line item + an initial shipment.
-        let(:initial_address) { create(:address, country: country, state: state) }
+        let(:initial_address) do
+          create_address(address1: '1 Lovely Street', country_code: country.iso, state_code: state.abbr)
+        end
         let(:order) do
-          o = create(:order, customer: user, store: store, ship_address: initial_address)
+          o = spree_orders(:empty).tap { |order| order.update!(customer: user, ship_address: initial_address) }
           described_class.call(order: o, params: { items: [{ variant_id: variant.prefixed_id, quantity: 1 }] })
           o.reload
         end
@@ -216,9 +365,11 @@ module Spree
         end
 
         context 'when an admin chose a rate' do
-          let(:initial_address) { create(:address, customer: user, country: country, state: state) }
+          let(:initial_address) do
+            create_address(address1: '2 Lovely Street', owner: user, country_code: country.iso, state_code: state.abbr)
+          end
           let!(:express) do
-            create(:delivery_method, name: 'Express').tap do |method|
+            create_delivery_method(name: 'Express').tap do |method|
               method.calculator.preferred_amount = 15
               method.calculator.save
             end
@@ -255,6 +406,34 @@ module Spree
             end
           end
 
+          context 'and the shipping address is edited in place while the customer changes' do
+            let(:params) do
+              { customer_id: spree_customers(:sam).id, shipping_address: { id: initial_address.id, address1: '5 Edited Way' } }
+            end
+
+            # Releasing the first customer's credit reloads the order mid-update.
+            let!(:store_credit) do
+              create_store_credit(customer: user, store: store, amount: 3, currency: order.currency)
+            end
+
+            before do
+              Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 2', auto_capture: true, store: store)
+              expect(Spree::StoreCredits::Apply.call(order: order)).to be_success
+              expect(order.payments.store_credits.valid.sum(:amount)).to eq(3)
+            end
+
+            it 'still rebuilds from the default rate' do
+              expect(subject).to be_success
+
+              order.reload
+              expect(order.payments.store_credits.valid).to be_empty
+              expect(store_credit.reload.amount_remaining).to eq(3)
+              expect(order.ship_address.address1).to eq('5 Edited Way')
+              expect(order.fulfillments.first.selected_delivery_rate.delivery_method).to eq(shipping_method)
+              expect(order.delivery_total).to eq(5)
+            end
+          end
+
           context 'and only the recipient phone is edited' do
             let(:params) { { shipping_address: { id: initial_address.id, phone: '555-0000' } } }
 
@@ -269,11 +448,19 @@ module Spree
           end
         end
 
+        let(:address_attrs) do
+          {
+            first_name: 'John', last_name: 'Doe', company: 'Company',
+            address1: '1 Lovely Street', city: 'New York', postal_code: '10118',
+            country_code: 'US', state_code: 'NY', phone: '555-555-0199'
+          }
+        end
+
         # The admin controller sends the public names; the column names and the
         # Rails nested-attributes key stay accepted for existing callers.
         %i[shipping_address ship_address ship_address_attributes].each do |key|
           context "when the shipping address arrives as #{key}" do
-            let(:params) { { key => attributes_for(:address).merge(address1: '1 Accepted Way') } }
+            let(:params) { { key => address_attrs.merge(address1: '1 Accepted Way') } }
 
             it 'applies the address' do
               expect(subject).to be_success
@@ -289,9 +476,9 @@ module Spree
         context 'when the payload carries several spellings' do
           let(:params) do
             {
-              shipping_address: attributes_for(:address).merge(address1: '1 Public Way'),
-              ship_address: attributes_for(:address).merge(address1: '2 Column Way'),
-              ship_address_attributes: attributes_for(:address).merge(address1: '3 Nested Way')
+              shipping_address: address_attrs.merge(address1: '1 Public Way'),
+              ship_address: address_attrs.merge(address1: '2 Column Way'),
+              ship_address_attributes: address_attrs.merge(address1: '3 Nested Way')
             }
           end
 
@@ -304,8 +491,8 @@ module Spree
         context 'when only the column and nested spellings are sent' do
           let(:params) do
             {
-              ship_address: attributes_for(:address).merge(address1: '2 Column Way'),
-              ship_address_attributes: attributes_for(:address).merge(address1: '3 Nested Way')
+              ship_address: address_attrs.merge(address1: '2 Column Way'),
+              ship_address_attributes: address_attrs.merge(address1: '3 Nested Way')
             }
           end
 
@@ -320,7 +507,7 @@ module Spree
         context 'when a scalar attribute is invalid alongside a valid address' do
           let(:params) do
             {
-              shipping_address: attributes_for(:address).merge(address1: '9 Rolled Back Rd'),
+              shipping_address: address_attrs.merge(address1: '9 Rolled Back Rd'),
               payment_status: 'not-a-real-status'
             }
           end
@@ -379,10 +566,52 @@ module Spree
           end
 
           it 'measures what has been paid against the new total' do
-            create(:payment, amount: order.total, order: order, status: 'completed')
+            create_payment(response_code: 'BGS-1', amount: order.total, order: order, status: 'completed')
             order.update_statuses!
 
             expect { subject }.to change { order.reload.payment_status }.from('paid').to('partially_paid')
+          end
+
+          it 'records the edit as a confirmed order change' do
+            line_item = order.line_items.find_by!(variant: variant)
+
+            expect(subject).to be_success
+
+            change = order.order_changes.sole
+            expect(change.status).to eq('confirmed')
+            expect(change.actions.map { |action| [action.kind, action.line_item_id, action.quantity] }).
+              to eq([['update_item', line_item.id, 3]])
+          end
+
+          it 'is refused while another change to the order is open' do
+            Spree::OrderChange.create!(order: order, status: 'requested')
+
+            expect(subject).to be_failure
+            expect(order.errors.full_messages).to eq([I18n.t('spree.order_change_in_progress')])
+            expect(order.reload.line_items.find_by!(variant: variant).quantity).not_to eq(3)
+          end
+
+          context 'with a variant the order does not carry' do
+            let(:other_variant) { spree_products(:chair).default_variant }
+            let(:params) { { items: [{ variant_id: other_variant.prefixed_id, quantity: 1, metadata: { gift: 'yes' } }] } }
+
+            it 'adds it through the change and keeps its metadata' do
+              expect(subject).to be_success
+
+              expect(order.order_changes.sole.actions.map(&:kind)).to eq(['add_item'])
+              expect(order.reload.line_items.find_by!(variant: other_variant).metadata).to eq('gift' => 'yes')
+            end
+          end
+
+          context 'with quantity zero' do
+            let(:params) { { items: [{ variant_id: variant.prefixed_id, quantity: 0 }] } }
+
+            it 'removes the line through the change' do
+              expect(subject).to be_success
+
+              expect(order.order_changes.sole.actions.map(&:kind)).to eq(['remove_item'])
+              expect(order.reload.line_items.where(variant: variant)).to be_empty
+            end
           end
         end
       end
@@ -399,9 +628,14 @@ module Spree
       end
 
       describe 'with an automatic free-shipping promotion' do
-        let!(:promotion) { create(:free_shipping_promotion, kind: :automatic) }
-        let(:initial_address) { create(:address, country: country, state: state) }
-        let(:order) { create(:order, customer: user, store: store, ship_address: initial_address) }
+        let!(:promotion) do
+          Spree::Promotion.create!(name: 'Free shipping', kind: :automatic, starts_at: 1.hour.ago, store: store).
+            tap { |promotion| Spree::Promotion::Actions::FreeShipping.create!(promotion: promotion) }
+        end
+        let(:initial_address) do
+          create_address(address1: '3 Lovely Street', country_code: country.iso, state_code: state.abbr)
+        end
+        let(:order) { spree_orders(:empty).tap { |order| order.update!(customer: user, ship_address: initial_address) } }
 
         it 'applies the promo when items are added so delivery cost nets to zero' do
           described_class.call(order: order, params: { items: [{ variant_id: variant.prefixed_id, quantity: 1 }] })

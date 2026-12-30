@@ -13,6 +13,9 @@ module Spree
 
     included do
       serialize :secret_preferences, coder: TextHashSerializer
+      # Encryption filters the column from inspect output; without keys
+      # nothing else would.
+      self.filter_attributes += [:secret_preferences]
 
       if ActiveRecord::Encryption.config.has_primary_key?
         encrypts :secret_preferences, support_unencrypted_data: true

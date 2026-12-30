@@ -29,6 +29,19 @@ module Spree
           # client is misconfigured.
           prepend_before_action :require_oauth_token!
 
+          # A signed-in request is not counted itself: Spree::Mcp::RateLimit
+          # counts each tool call against the token, and the Admin API counts
+          # any further calls the tool makes. Prepended after the refusal
+          # above so that it runs first: a request nobody signed in for still
+          # counts against its address.
+          self.api_wide_rate_limit = false
+          rate_limit to: Spree::Api::Config[:rate_limit_per_key], within: Spree::Api::Config[:rate_limit_window].seconds,
+                     store: Rails.cache,
+                     scope: RateLimitHeaders::RATE_LIMIT_SCOPE,
+                     with: -> { render_rate_limited(limit: Spree::Api::Config[:rate_limit_per_key]) },
+                     unless: :signed_in?,
+                     prepend: true
+
           # The body is a JSON-RPC envelope, not an Admin API payload, so a
           # key named `price` in it may be anything: the column an import
           # mapping reads prices from, say. Amounts are still checked where
@@ -36,8 +49,13 @@ module Spree
           # the model's own canonical decimal setters.
           skip_before_action :refuse_noncanonical_decimals
 
+          # A notification gets no JSON-RPC answer, and the transport says so
+          # with 202 and no body rather than a body of `null`.
           def create
-            render json: server.handle_json(request.body.read), content_type: 'application/json'
+            answer = server.handle_json(request.body.read)
+            return head :accepted if answer.nil?
+
+            render json: answer, content_type: 'application/json'
           end
 
           protected
@@ -60,12 +78,27 @@ module Spree
             # reach the action and die as a confusing 422 further in.
             return refuse_unauthenticated if owner.nil?
 
+            # See AdminAuthentication#authenticate_admin_oauth_token.
+            current_oauth_token.revoke_previous_refresh_token!
             @current_api_key = nil
             @current_user = owner
             true
           end
 
           private
+
+          def signed_in?
+            current_oauth_token.present? && oauth_resource_owner.present?
+          end
+
+          # An API key is no credential here, so it does not pick the bucket.
+          def known_secret_key_request?
+            false
+          end
+
+          def rate_limited_oauth_token
+            current_oauth_token
+          end
 
           # Split rather than matched: a regex with `\s+(.+)` backtracks on a
           # header of many spaces, and this one is attacker-supplied on an
@@ -78,7 +111,16 @@ module Spree
           end
 
           def server
-            Spree::Mcp::Server.for(agent_context)
+            Spree::Mcp::Server.for(agent_context, client: current_oauth_token.application, conversation: conversation,
+                                                  request_id: request.request_id, user_agent: request.user_agent,
+                                                  rate_limit: Spree::Mcp::RateLimit.new(rate_limit_cache_key, limit: rate_limit_ceiling))
+          end
+
+          # The protocol has no conversation of its own once it is stateless,
+          # so the session a client opened is the closest thing, and the token
+          # the next closest: chats sharing one connection share it.
+          def conversation
+            request.headers['Mcp-Session-Id'].presence || "token:#{current_oauth_token.id}"
           end
 
           # The caller's authority is the admin user's own permissions,
@@ -93,18 +135,25 @@ module Spree
               # What a dispatched tool call authenticates with: this request's
               # own credential, repeated. The grant is what bounds the agent,
               # so the inner request must be the same grant — not a wider one
-              # minted on its behalf.
-              request_headers: request.env.slice(*Spree::AgentTools::ApiDispatch::FORWARDED_HEADERS)
+              # minted on its behalf, and not a secret key sent beside it,
+              # which the Admin API would take ahead of the token.
+              request_headers: request.env.slice('HTTP_AUTHORIZATION', 'HTTP_HOST'),
+              # The scheme this request arrived on, so an app that forces SSL
+              # runs each call rather than redirecting it to https, and the
+              # address it came from, for whatever counts or records one.
+              rack_env: { 'rack.url_scheme' => request.scheme, 'HTTPS' => request.ssl? ? 'on' : 'off',
+                          'REMOTE_ADDR' => request.remote_ip }
             )
           end
 
           # RFC 6750: the challenge names where to discover the authorization
           # server, which is how a consumer client starts its own sign-in.
           #
-          # Both URLs are built from the origin this request arrived on, so
-          # they match what the client used and each other. A client compares
-          # them, and a different scheme or host is enough for it to decide
-          # the document describes another resource and stop.
+          # Both URLs are on the origin this request arrived on when this
+          # installation answers there, so they match what the client used
+          # and each other. A client compares them, and a different scheme or
+          # host is enough for it to decide the document describes another
+          # resource and stop.
           #
           # No `scope`: it is a SHOULD, and listing every grantable key makes
           # a header several kilobytes long. A client reads the real list from
@@ -113,7 +162,7 @@ module Spree
             format(
               'Bearer realm="%<realm>s", resource_metadata="%<metadata>s"',
               realm: Spree::Api::Oauth.resource_identifier(:admin, request.base_url),
-              metadata: "#{request.base_url}/api/v3/oauth/protected-resource/admin"
+              metadata: "#{Spree::Api::Oauth.answering_origin(request.base_url)}/api/v3/oauth/protected-resource/admin"
             )
           end
 
@@ -128,7 +177,7 @@ module Spree
           # would be measured against the default store's resource identifier
           # and always fail its audience check.
           def resolve_admin_store
-            bearer_access_token&.application&.store || super
+            bearer_access_token ? bearer_access_token.store : super
           end
 
           # The token the bearer header names, before any check of whether it
@@ -155,7 +204,7 @@ module Spree
             return @current_oauth_token if defined?(@current_oauth_token)
 
             token = bearer_access_token
-            @current_oauth_token = token if token&.accessible? && admin_audience_matches?(token)
+            @current_oauth_token = token if token&.accessible? && token.store && admin_audience_matches?(token)
           end
 
           # This endpoint resolves its own caller rather than through
@@ -185,6 +234,7 @@ module Spree
 
           def refuse_unauthenticated
             response.headers['WWW-Authenticate'] = oauth_challenge
+            record_refusal
 
             render json: {
               jsonrpc: '2.0',
@@ -198,6 +248,19 @@ module Spree
                          'access that cannot sign in.'
               }
             }, status: :unauthorized
+          end
+
+          # Why a client could not get in, for whoever is helping it connect.
+          # A client's first request carries no token by design: that 401 is
+          # how it learns where to sign in, so `no_token` alone is not a fault.
+          def record_refusal
+            reason = if bearer_value.nil? then 'no_token'
+                     elsif current_oauth_token.nil? then 'invalid_token'
+                     else 'not_an_admin'
+                     end
+            Rails.event.notify('spree.mcp.unauthorized', {
+              reason: reason, oauth_application_id: bearer_access_token&.application&.prefixed_id, request_id: request.request_id
+            }.compact)
           end
         end
       end

@@ -324,6 +324,147 @@ test.describe('price lists', () => {
     ).toHaveValue('33.33')
   })
 
+  // Text in a Price cell is not a cleared cell: the bulk endpoint reads a blank
+  // amount as "delete this price", so `abc` used to remove the stored price
+  // with a "Saved 0 prices" toast (V-3901). Clearing on purpose still removes it.
+  test('refuses text in a price cell and keeps the stored price', async ({ page }) => {
+    const creds = await login(page)
+    await gotoIndex(page, PRICE_LISTS_PATH(creds.store_id), CTA)
+
+    const name = `E2E PL Text Price ${Date.now()}`
+    await startNewPriceList(page, creds.store_id, name)
+    await submitCreate(page, name)
+    const priceListId = page.url().split('/price-lists/')[1]?.split(/[/?]/)[0] ?? ''
+    expect(priceListId).toMatch(/^pl_/)
+    await pickProductOnPage(page, FIXTURE_PROMO_PRODUCT)
+    await saveForm(page)
+    await expect(page.getByText(/\d+ price(s)? (is|are) configured/i)).toBeVisible({
+      timeout: 15_000,
+    })
+
+    const storedAmounts = async () => {
+      const res = await page.request.get(
+        `/api/v3/admin/prices?q[price_list_id_eq]=${priceListId}&limit=100`,
+        {
+          headers: {
+            'X-Spree-Store-Id': creds.store_id,
+            Authorization: `Bearer ${creds.accessToken}`,
+          },
+        },
+      )
+      expect(res.ok()).toBe(true)
+      const body = (await res.json()) as { data: { amount: string | null }[] }
+      return body.data.map((row) => row.amount)
+    }
+
+    await openBulkPriceEditor(page)
+    let grid = page.getByRole('dialog')
+    let priceInput = grid.getByLabel(/^price for/i).first()
+    await expect(priceInput).toBeVisible({ timeout: 15_000 })
+    await priceInput.dblclick()
+    await priceInput.fill('38.99')
+    await priceInput.press('Enter')
+    await grid.getByRole('button', { name: /^save prices$/i }).click()
+    await expect(grid.getByText(/unsaved change/i)).toBeHidden({ timeout: 15_000 })
+    await expect.poll(storedAmounts, { timeout: 15_000 }).toContain('38.99')
+
+    // Text is refused in the cell: it says why, keeps its value, and leaves
+    // nothing to save.
+    await priceInput.dblclick()
+    await priceInput.fill('abc')
+    await priceInput.press('Tab')
+    await expect(grid.getByText(/"abc" is not a price/i)).toBeVisible()
+    await expect(priceInput).toHaveValue('38.99')
+    await expect(grid.getByText(/unsaved change/i)).toBeHidden()
+    const save = grid.getByRole('button', { name: /^save prices$/i })
+    if (await save.isEnabled()) await save.click()
+
+    await page.reload()
+    await expect.poll(storedAmounts, { timeout: 15_000 }).toContain('38.99')
+    await openBulkPriceEditor(page)
+    grid = page.getByRole('dialog')
+    priceInput = grid.getByLabel(/^price for/i).first()
+    await expect(priceInput).toHaveValue('38.99', { timeout: 15_000 })
+
+    // Clearing the cell on purpose is how a price is removed.
+    await priceInput.dblclick()
+    await priceInput.fill('')
+    await priceInput.press('Enter')
+    await expect(grid.getByText(/1 unsaved change/i)).toBeVisible()
+    await grid.getByRole('button', { name: /^save prices$/i }).click()
+    await expect(grid.getByText(/unsaved change/i)).toBeHidden({ timeout: 15_000 })
+    await expect.poll(storedAmounts, { timeout: 15_000 }).not.toContain('38.99')
+  })
+
+  // A break with no quantity would go out as the variant's own price, so Save
+  // refuses one; clearing a saved break's quantity removes only that break.
+  test('keeps quantity breaks without a quantity off the variant price', async ({ page }) => {
+    const creds = await login(page)
+    await gotoIndex(page, PRICE_LISTS_PATH(creds.store_id), CTA)
+
+    const name = `E2E PL Break Quantity ${Date.now()}`
+    await startNewPriceList(page, creds.store_id, name)
+    await submitCreate(page, name)
+    await pickProductOnPage(page, FIXTURE_PROMO_PRODUCT)
+    await saveForm(page)
+    await expect(page.getByText(/\d+ price(s)? (is|are) configured/i)).toBeVisible({
+      timeout: 15_000,
+    })
+
+    await openBulkPriceEditor(page)
+    let grid = page.getByRole('dialog')
+    const priceInput = grid.getByLabel(/^price for/i).first()
+    await expect(priceInput).toBeVisible({ timeout: 15_000 })
+    await priceInput.dblclick()
+    await priceInput.fill('30.50')
+    await priceInput.press('Enter')
+    await addQuantityBreak(grid, '24', '25.25')
+    await grid.getByRole('button', { name: /^save prices$/i }).click()
+    await expect(grid.getByText(/unsaved change/i)).toBeHidden({ timeout: 15_000 })
+
+    // A price typed into a new break before its quantity cannot be saved.
+    await grid
+      .getByRole('button', { name: /^add quantity break$/i })
+      .first()
+      .click()
+    const draftPrice = grid.getByLabel(/^price for from qty$/i).first()
+    await draftPrice.dblclick()
+    await draftPrice.fill('20')
+    await draftPrice.press('Enter')
+    await grid.getByRole('button', { name: /^save prices$/i }).click()
+    await expect(grid.getByText(/a quantity break has a price but no quantity/i)).toBeVisible()
+    await grid.getByRole('button', { name: /^close$/i }).click()
+    // The refused break is still an unsaved change, so closing asks first.
+    await page.getByRole('button', { name: /^discard changes$/i }).click()
+    await expect(page.getByRole('heading', { name: /^edit prices —/i })).toBeHidden({
+      timeout: 15_000,
+    })
+
+    await openBulkPriceEditor(page)
+    grid = page.getByRole('dialog')
+    await expect(grid.getByLabel(/^price for/i).first()).toHaveValue('30.50', {
+      timeout: 15_000,
+    })
+    await expect(grid.getByLabel(/^price for from qty 24$/i)).toHaveValue('25.25')
+
+    // Clearing the saved break's quantity removes that break, and only it.
+    const quantityCell = grid.getByLabel(/^from quantity$/i).first()
+    await quantityCell.dblclick()
+    await quantityCell.fill('')
+    await quantityCell.press('Enter')
+    await grid.getByRole('button', { name: /^save prices$/i }).click()
+    await expect(grid.getByText(/unsaved change/i)).toBeHidden({ timeout: 15_000 })
+
+    await grid.getByRole('button', { name: /^close$/i }).click()
+    await expect(grid).toBeHidden({ timeout: 15_000 })
+    await openBulkPriceEditor(page)
+    grid = page.getByRole('dialog')
+    await expect(grid.getByLabel(/^price for/i).first()).toHaveValue('30.50', {
+      timeout: 15_000,
+    })
+    await expect(grid.getByLabel(/^price for from qty 24$/i)).toHaveCount(0)
+  })
+
   // Paging the products card must not write anything. The pagination control
   // lives inside the price list's own form, so a button without an explicit
   // type submits it — the page-2 click used to PATCH the whole list

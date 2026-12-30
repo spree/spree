@@ -17,4 +17,18 @@ describe('generated Zod schemas', () => {
     },
     TIMEOUT,
   )
+
+  it('rejects a value outside a closed enum and accepts any value of an open one', () => {
+    const country = schemas.VariantSchema.shape.country_of_origin
+    expect(country.safeParse('PL').success).toBe(true)
+    expect(country.safeParse(null).success).toBe(true)
+    expect(country.safeParse('XX').success).toBe(false)
+
+    const captureMethod = schemas.StoreSchema.shape.capture_method
+    expect(captureMethod.safeParse('manual').success).toBe(true)
+    expect(captureMethod.safeParse('later').success).toBe(false)
+
+    // Extensions may add claim statuses, so an unknown one still parses.
+    expect(schemas.ClaimSchema.shape.status.safeParse('escalated').success).toBe(true)
+  })
 })

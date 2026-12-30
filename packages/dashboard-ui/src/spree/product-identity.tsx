@@ -54,7 +54,10 @@ export function ProductIdentity({
             <span className="flex min-w-0 flex-col">
               <span className="flex min-w-0 items-center gap-2">
                 <span
-                  className={cn('truncate font-medium text-base', struckThrough && 'line-through')}
+                  className={cn(
+                    'line-clamp-2 break-words font-medium text-base',
+                    struckThrough && 'line-through',
+                  )}
                 >
                   {name ?? '—'}
                 </span>

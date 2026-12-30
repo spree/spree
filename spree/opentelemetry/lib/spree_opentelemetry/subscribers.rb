@@ -120,6 +120,23 @@ module SpreeOpenTelemetry
                 'spree.gateway.payment_method_type' => payload[:payment_method_type]
               }
             end
+          ),
+
+          # One per MCP request. The tool is known only once the request has
+          # been read, so it is an attribute rather than part of the name.
+          # The agent's intent is left out: it is free text.
+          'request.spree_mcp' => SpanSubscriber.new(
+            tracer: tracer,
+            name: ->(payload) { "spree.mcp #{payload[:method]}" },
+            attributes: lambda do |payload|
+              {
+                'spree.mcp.method' => payload[:method],
+                'spree.mcp.tool' => payload[:tool],
+                'spree.mcp.outcome' => payload[:outcome],
+                'spree.mcp.client' => payload[:client]
+              }
+            end,
+            error: ->(payload) { 'tool call failed' if payload[:outcome] == 'error' }
           )
         }
       end

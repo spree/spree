@@ -305,7 +305,7 @@ export function catalogTermColumns({
     field: 'minimum_order_quantity' | 'order_multiple',
     value: string,
   ) {
-    const current = terms[productId] ?? { minimum_order_quantity: '', order_multiple: '' }
+    const current = entryFor(productId) ?? { minimum_order_quantity: '', order_multiple: '' }
     form.setValue(
       'staged_terms',
       // Typing clears `mixed`: the merchant is stating one pair for the

@@ -5,11 +5,10 @@ module Spree
     subscribes_to 'customer.password_reset_requested'
 
     def handle(event)
-      user = Spree.customer_class.find_by(email: event.payload['email'])
-      return unless user
-
       store = find_store(event)
-      return unless store.prefers_send_consumer_transactional_emails?
+      user = store.customers.find_by(email: event.payload['email'])
+      return unless user
+      return unless store.sends_customer_email?('spree/customer_mailer/password_reset_email')
 
       CustomerMailer.password_reset_email(
         user,

@@ -1,5 +1,8 @@
 module Spree
   class RefreshToken < Spree.base_class
+    # The password changed between checking it and starting the session.
+    class CredentialsChanged < StandardError; end
+
     has_prefix_id :rt
 
     belongs_to :user, polymorphic: true
@@ -36,11 +39,24 @@ module Spree
       created_at
     end
 
-    # Rotate: destroy this token and create a new one.
-    # Returns the new token.
+    # Rotate: consume this token and create a new one.
+    #
+    # The row is deleted before its replacement is created, inside one
+    # transaction. A token revoked or rotated by another request meanwhile
+    # deletes nothing, so a refresh already under way when the account was
+    # signed out cannot mint a new session. The account's row is locked
+    # first, so a rotation and an update that revokes the account's tokens
+    # (a staff email change) run one after the other: the revocation never
+    # misses a replacement committed while it ran.
+    #
+    # @return [Spree::RefreshToken, nil] the new token, or nil when this one
+    #   was already consumed
     def rotate!(request_env: {})
       new_token = nil
       transaction do
+        user.lock!
+        raise ActiveRecord::Rollback unless self.class.where(id: id).delete_all == 1
+
         new_token = self.class.create!(
           user: user,
           audience: audience,
@@ -48,7 +64,6 @@ module Spree
           ip_address: request_env[:ip_address] || ip_address,
           user_agent: request_env[:user_agent] || user_agent
         )
-        destroy!
       end
       new_token
     end
@@ -62,14 +77,27 @@ module Spree
     #   token authenticates a login and then fails its first refresh.
     # @param request_env [Hash]
     # @return [Spree::RefreshToken]
+    # @raise [CredentialsChanged] when the password changed after +user+ was
+    #   authenticated
+    #
+    # The account's row is locked first, as in {#rotate!}. A password change
+    # that commits before then is caught here, since +user+ still holds the
+    # password the caller checked; one that commits after deletes this token
+    # (Spree::OauthResourceOwner).
     def self.create_for(user, audience:, request_env: {})
-      create!(
-        user: user,
-        audience: audience,
-        expires_at: default_expiry.from_now,
-        ip_address: request_env[:ip_address],
-        user_agent: request_env[:user_agent]
-      )
+      transaction do
+        authenticated_version = user.try(:password_version)
+        user.lock!
+        raise CredentialsChanged if user.try(:password_version) != authenticated_version
+
+        create!(
+          user: user,
+          audience: audience,
+          expires_at: default_expiry.from_now,
+          ip_address: request_env[:ip_address],
+          user_agent: request_env[:user_agent]
+        )
+      end
     end
 
     # Revoke all refresh tokens for a user (e.g., on password change)

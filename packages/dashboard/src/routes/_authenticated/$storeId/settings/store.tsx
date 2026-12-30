@@ -20,6 +20,7 @@ import {
   SettingsSelectField,
   SettingsSwitchField,
   Slot,
+  signedIdParam,
   TimezoneCombobox,
   useAuth,
   useStore,
@@ -49,22 +50,30 @@ import {
 import {
   BoxesIcon,
   DownloadIcon,
+  GiftIcon,
   HashIcon,
   LanguagesIcon,
   PackageIcon,
+  ReceiptTextIcon,
   SearchIcon,
+  Share2Icon,
   StoreIcon,
   TagsIcon,
   WarehouseIcon,
 } from '@spree/dashboard-ui/icons'
 import { createFileRoute } from '@tanstack/react-router'
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Controller, FormProvider, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import {
+  BusinessEntityNotice,
+  useBusinessEntityIncomplete,
+} from '../../../../components/spree/business-entity-notice'
 import {
   DraftCustomFieldsCard,
   useCustomFieldsDraft,
 } from '../../../../components/spree/custom-fields/custom-fields-inline'
+import { ResourceImageField } from '../../../../components/spree/resource-image-field'
 import { ResourceTranslationsCard } from '../../../../components/spree/translations/resource-translations-card'
 import {
   useStoreDataSources,
@@ -82,7 +91,8 @@ export const Route = createFileRoute('/_authenticated/$storeId/settings/store')(
   component: StoreSettingsPage,
 })
 
-const SEO_TRANSLATABLE_FIELDS = ['seo_title', 'meta_description'] as const
+const SEO_TRANSLATABLE_FIELDS = ['seo_title', 'meta_description', 'meta_keywords'] as const
+const SOCIAL_FIELDS = ['facebook', 'twitter', 'instagram'] as const
 
 const PRICING_PROVIDER_DOCS_URL = 'https://spreecommerce.org/docs/developer/providers/pim'
 const INVENTORY_PROVIDER_DOCS_URL = 'https://spreecommerce.org/docs/developer/providers/erp'
@@ -92,6 +102,13 @@ function storeToFormValues(store: Store): StoreSettingsFormValues {
     name: store.name,
     seo_title: store.seo_title ?? '',
     meta_description: store.meta_description ?? '',
+    meta_keywords: store.meta_keywords ?? '',
+    facebook: store.facebook ?? '',
+    twitter: store.twitter ?? '',
+    instagram: store.instagram ?? '',
+    logo_signed_id: null,
+    logo_preview_url: null,
+    logo_cleared: false,
     admin_locale: store.admin_locale ?? '',
     timezone: store.timezone,
     unit_system: (store.unit_system as UnitSystem) ?? 'metric',
@@ -115,10 +132,14 @@ function storeToFormValues(store: Store): StoreSettingsFormValues {
     order_number_prefix: store.order_number_prefix ?? 'R',
     order_number_suffix: store.order_number_suffix ?? '',
     order_number_sequence_start: Number(store.order_number_sequence_start ?? 1001),
+    auto_issue_invoices: store.auto_issue_invoices ?? false,
+    send_invoice_email: store.send_invoice_email ?? true,
+    invoice_request_window_days: Number(store.invoice_request_window_days ?? 90),
     limit_digital_download_count: store.limit_digital_download_count ?? true,
     digital_asset_authorized_clicks: store.digital_asset_authorized_clicks ?? 5,
     limit_digital_download_days: store.limit_digital_download_days ?? true,
     digital_asset_authorized_days: store.digital_asset_authorized_days ?? 7,
+    gift_card_default_validity_days: store.gift_card_default_validity_days ?? null,
   }
 }
 
@@ -172,6 +193,9 @@ function StoreSettingsForm({ store }: { store: Store }) {
   // A language change saved with the store but held back by a failed custom
   // field save. The retry no longer sees it against the refreshed store.
   const pendingLocaleSwitch = useRef(false)
+  // The logo's signed id arrives only once its upload finishes; saving before
+  // then would report success without the new logo.
+  const [logoUploading, setLogoUploading] = useState(false)
 
   // Shows the merchant the shape their next order number will take. The
   // sequential preview uses the configured starting value, which is only
@@ -193,6 +217,9 @@ function StoreSettingsForm({ store }: { store: Store }) {
     numberFormat === 'random' ? '482910375' : (numberStart ?? 1001)
   }${numberSuffix ?? ''}`
 
+  const autoIssue = form.watch('auto_issue_invoices')
+  const entityIncomplete = useBusinessEntityIncomplete()
+
   // When unit_system flips, reset weight_unit to the first valid option for
   // that system so the form never holds an inconsistent pair.
   const unitSystem = form.watch('unit_system')
@@ -205,6 +232,7 @@ function StoreSettingsForm({ store }: { store: Store }) {
   }, [unitSystem, form])
 
   const onSubmit = async (values: StoreSettingsFormValues) => {
+    if (logoUploading) return
     // Whether the admin language was changed in THIS save — compared against the
     // store's currently-persisted value, not RHF's `dirtyFields` (which a Base UI
     // Select via Controller doesn't reliably populate). Saving unrelated fields
@@ -214,12 +242,23 @@ function StoreSettingsForm({ store }: { store: Store }) {
     // Extension fields come from live form state — the Zod parse behind
     // `values` strips keys the first-party schema doesn't know.
     const extensionValues = extensionSubmitValues('store', form)
+    // The server trims these too; trimming here keeps the reset form equal to what was saved.
+    const socials = {
+      facebook: values.facebook.trim(),
+      twitter: values.twitter.trim(),
+      instagram: values.instagram.trim(),
+    }
     try {
       if (storeDirty) {
         await updateMutation.mutateAsync({
           name: values.name,
           seo_title: values.seo_title || null,
           meta_description: values.meta_description || null,
+          meta_keywords: values.meta_keywords || null,
+          facebook: socials.facebook || null,
+          twitter: socials.twitter || null,
+          instagram: socials.instagram || null,
+          ...signedIdParam('logo', values.logo_signed_id, values.logo_cleared),
           admin_locale: (values.admin_locale || null) as LocaleCode | null,
           timezone: values.timezone,
           unit_system: values.unit_system,
@@ -238,17 +277,28 @@ function StoreSettingsForm({ store }: { store: Store }) {
           order_number_prefix: values.order_number_prefix,
           order_number_suffix: values.order_number_suffix,
           order_number_sequence_start: values.order_number_sequence_start,
+          auto_issue_invoices: values.auto_issue_invoices,
+          send_invoice_email: values.send_invoice_email,
+          invoice_request_window_days: values.invoice_request_window_days,
           limit_digital_download_count: values.limit_digital_download_count,
           digital_asset_authorized_clicks: values.digital_asset_authorized_clicks,
           limit_digital_download_days: values.limit_digital_download_days,
           digital_asset_authorized_days: values.digital_asset_authorized_days,
+          gift_card_default_validity_days: values.gift_card_default_validity_days,
           ...extensionValues,
         })
         // Reset FIRST so the form is no longer dirty — otherwise the language
         // switch below reloads the page while the `beforeunload` dirty-guard is
         // still armed, triggering the browser's "unsaved changes" prompt. It
         // also means a retry after a failed custom field save sends only those.
-        form.reset({ ...values, ...extensionValues })
+        form.reset({
+          ...values,
+          ...socials,
+          logo_signed_id: null,
+          logo_preview_url: null,
+          logo_cleared: false,
+          ...extensionValues,
+        })
         pendingLocaleSwitch.current = localeChanged
       }
       // Before the language switch, which may reload the page.
@@ -353,12 +403,15 @@ function StoreSettingsForm({ store }: { store: Store }) {
           header={
             <PageHeader
               docsPath="settings/store-details"
+              resource={store}
+              endpoint="/api/v3/admin/store"
               title={t('admin.pages.settings.store.title')}
               description={t('admin.pages.settings.store.subtitle')}
               actions={
                 <FormActions
                   form={form}
                   dirty={customFields.isDirty}
+                  disabled={logoUploading}
                   onDiscard={() => {
                     form.reset()
                     customFields.reset()
@@ -391,6 +444,17 @@ function StoreSettingsForm({ store }: { store: Store }) {
                       />
                       <FieldError errors={[errors.name]} />
                     </Field>
+                    <ResourceImageField
+                      form={form}
+                      kind="logo"
+                      serverUrl={store.logo_url}
+                      translationNamespace="admin.store"
+                      labelKey="logo_label"
+                      helpKey="logo_help"
+                      onUploadingChange={setLogoUploading}
+                      // A logo picked mid-save would be cleared by the post-save reset.
+                      disabled={form.formState.isSubmitting}
+                    />
                   </FieldGroup>
                 </CardContent>
               </SettingsSection>
@@ -425,6 +489,45 @@ function StoreSettingsForm({ store }: { store: Store }) {
                       </FieldDescription>
                       <FieldError errors={[errors.meta_description]} />
                     </Field>
+                    <Field>
+                      <FieldLabel htmlFor="store-meta-keywords">
+                        {t('admin.fields.store.meta_keywords.label')}
+                      </FieldLabel>
+                      <Input
+                        id="store-meta-keywords"
+                        aria-invalid={!!errors.meta_keywords || undefined}
+                        {...form.register('meta_keywords')}
+                      />
+                      <FieldDescription>
+                        {t('admin.fields.store.meta_keywords.help')}
+                      </FieldDescription>
+                      <FieldError errors={[errors.meta_keywords]} />
+                    </Field>
+                  </FieldGroup>
+                </CardContent>
+              </SettingsSection>
+
+              <SettingsSection
+                title={t('admin.store.social.title')}
+                description={t('admin.store.social.description')}
+                icon={<Share2Icon />}
+              >
+                <CardContent>
+                  <FieldGroup>
+                    {SOCIAL_FIELDS.map((field) => (
+                      <Field key={field}>
+                        <FieldLabel htmlFor={`store-${field}`}>
+                          {t(`admin.fields.store.${field}.label`)}
+                        </FieldLabel>
+                        <Input
+                          id={`store-${field}`}
+                          placeholder={t(`admin.fields.store.${field}.placeholder`)}
+                          aria-invalid={!!errors[field] || undefined}
+                          {...form.register(field)}
+                        />
+                        <FieldError errors={[errors[field]]} />
+                      </Field>
+                    ))}
                   </FieldGroup>
                 </CardContent>
               </SettingsSection>
@@ -553,6 +656,57 @@ function StoreSettingsForm({ store }: { store: Store }) {
               </SettingsSection>
 
               <SettingsSection
+                title={t('admin.pages.settings.store.tab_invoices')}
+                icon={<ReceiptTextIcon />}
+              >
+                <CardContent>
+                  <SettingsFieldGroup>
+                    <SettingsSwitchField
+                      id="store-auto-issue-invoices"
+                      label={t('admin.fields.store.auto_issue_invoices.label')}
+                      help={t('admin.fields.store.auto_issue_invoices.help')}
+                      name="auto_issue_invoices"
+                      control={form.control}
+                    />
+                    {autoIssue && entityIncomplete && (
+                      <p className="text-base text-destructive" role="alert">
+                        <BusinessEntityNotice />
+                      </p>
+                    )}
+                    <SettingsSwitchField
+                      id="store-send-invoice-email"
+                      label={t('admin.fields.store.send_invoice_email.label')}
+                      help={t('admin.fields.store.send_invoice_email.help')}
+                      name="send_invoice_email"
+                      control={form.control}
+                    />
+                    <SettingsRow
+                      label={t('admin.fields.store.invoice_request_window_days.label')}
+                      htmlFor="store-invoice-request-window-days"
+                      help={t('admin.fields.store.invoice_request_window_days.help')}
+                      error={errors.invoice_request_window_days}
+                    >
+                      <InputGroup className="@md/field-group:w-40">
+                        <InputGroupInput
+                          id="store-invoice-request-window-days"
+                          type="number"
+                          min={0}
+                          step={1}
+                          aria-invalid={!!errors.invoice_request_window_days || undefined}
+                          {...form.register('invoice_request_window_days')}
+                        />
+                        <InputGroupAddon align="inline-end">
+                          <InputGroupText>
+                            {t('admin.fields.store.invoice_request_window_days.suffix')}
+                          </InputGroupText>
+                        </InputGroupAddon>
+                      </InputGroup>
+                    </SettingsRow>
+                  </SettingsFieldGroup>
+                </CardContent>
+              </SettingsSection>
+
+              <SettingsSection
                 title={t('admin.pages.settings.store.tab_inventory')}
                 icon={<WarehouseIcon />}
               >
@@ -626,7 +780,7 @@ function StoreSettingsForm({ store }: { store: Store }) {
                       />
                     )}
                   </SettingsFieldGroup>
-                  <div className="mt-6 border-t pt-4">
+                  <div className="mt-6 border-border-subtle border-t pt-4">
                     <ExternalLink href={PRICING_PROVIDER_DOCS_URL}>
                       {t('admin.fields.store.data_sources.pricing_provider.docs_link')}
                     </ExternalLink>
@@ -659,7 +813,7 @@ function StoreSettingsForm({ store }: { store: Store }) {
                       />
                     )}
                   </SettingsFieldGroup>
-                  <div className="mt-6 border-t pt-4">
+                  <div className="mt-6 border-border-subtle border-t pt-4">
                     <ExternalLink href={INVENTORY_PROVIDER_DOCS_URL}>
                       {t('admin.fields.store.data_sources.inventory_provider.docs_link')}
                     </ExternalLink>
@@ -747,6 +901,42 @@ function StoreSettingsForm({ store }: { store: Store }) {
                         />
                       </SettingsRow>
                     )}
+                  </SettingsFieldGroup>
+                </CardContent>
+              </SettingsSection>
+              <SettingsSection
+                title={t('admin.pages.settings.store.tab_gift_cards')}
+                icon={<GiftIcon />}
+              >
+                <CardContent>
+                  <SettingsFieldGroup>
+                    <SettingsRow
+                      label={t('admin.fields.store.gift_card_default_validity_days.label')}
+                      htmlFor="store-gift-card-validity"
+                      help={t('admin.fields.store.gift_card_default_validity_days.help')}
+                      error={form.formState.errors.gift_card_default_validity_days}
+                    >
+                      {/* Empty is stored as null — never expires — so a cleared
+                          field reads as saved rather than as a pending edit. */}
+                      <Controller
+                        name="gift_card_default_validity_days"
+                        control={form.control}
+                        render={({ field }) => (
+                          <Input
+                            id="store-gift-card-validity"
+                            type="number"
+                            min={1}
+                            className="@md/field-group:w-40"
+                            placeholder={t(
+                              'admin.fields.store.gift_card_default_validity_days.placeholder',
+                            )}
+                            value={field.value ?? ''}
+                            onChange={(event) => field.onChange(event.target.value || null)}
+                            onBlur={field.onBlur}
+                          />
+                        )}
+                      />
+                    </SettingsRow>
                   </SettingsFieldGroup>
                 </CardContent>
               </SettingsSection>

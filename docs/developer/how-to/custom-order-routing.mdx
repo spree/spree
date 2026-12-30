@@ -59,6 +59,7 @@ end
 | Method | Required | Description |
 |--------|----------|-------------|
 | `rank(order, locations)` | Yes | Returns one `LocationRanking` per input location. Lower rank wins (`0` is best); `nil` means abstain (the rule has no opinion about that location and is skipped for that pass). |
+| `for_candidates(locations)` | No | Called once at the start of a full ranking of the candidate locations. Spree then calls `#rank` on the returned rule again for each pick, with fewer locations each time. Override it when `#rank` reads data one query can load for every candidate: return a copy of the rule that remembers `locations`, never `self`, so nothing loaded outlives the ranking. The default returns `self`. `Spree::OrderRouting::Rules::MinimizeSplits` uses it to read stock levels once. |
 
 #### Using Preferences
 

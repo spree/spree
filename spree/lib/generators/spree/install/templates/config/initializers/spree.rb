@@ -8,7 +8,7 @@
 # charged — belongs to the store and is edited in the dashboard, not here.
 
 # Use a CDN host for images, eg. Cloudfront
-# This is used in the frontend to generate absolute URLs to images
+# Used to build absolute URLs to images and files in API responses
 # Default is nil and your application host will be used
 # Spree.cdn_host = 'cdn.example.com'
 
@@ -34,7 +34,6 @@ Rails.application.config.after_initialize do
   # Payment methods and shipping calculators
   # Spree.payment_methods << Spree::PaymentMethods::VerySafeAndReliablePaymentMethod
   # Spree.calculators.shipping_methods << Spree::ShippingMethods::SuperExpensiveNotVeryFastShipping
-  # Spree.calculators.tax_rates << Spree::TaxRates::FinanceTeamForcedMeToCodeThis
 
   # Stock splitters and adjusters
   # Spree.stock_splitters << Spree::Stock::Splitters::SecretLogicSplitter

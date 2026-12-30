@@ -1,13 +1,30 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Orders::ExchangesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:order) { create(:shipped_order, store: store, line_items_count: 2) }
+  let!(:order) { spree_orders(:shipped_pair) }
   let(:fulfillment_item) { order.fulfillment_items.first }
-  let(:replacement) { create(:variant, product: fulfillment_item.variant.product) }
+  let(:replacement) { create_variant(sku: 'SKU-1', product: fulfillment_item.variant.product) }
+
+  def open_exchange(received_quantity: 0, **attributes)
+    Spree::Exchange.create!(
+      order: order, store: store, stock_location: spree_stock_locations(:warehouse),
+      exchange_line_items_attributes: [{
+        fulfillment_item: fulfillment_item, line_item: fulfillment_item.line_item, new_variant: replacement,
+        quantity: 1, received_quantity: received_quantity
+      }],
+      **attributes
+    )
+  end
+
+  def received_exchange
+    open_exchange(status: 'received', approved_at: 1.day.ago, received_at: Time.current, received_quantity: 1)
+  end
 
   before { request.headers.merge!(headers) }
 
@@ -44,7 +61,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ExchangesController, type: :contro
 
   describe 'GET #index' do
     it 'lists exchanges on the order' do
-      create(:exchange, store: store, order: order)
+      open_exchange
 
       get :index, params: { order_id: order.prefixed_id }, as: :json
 
@@ -54,24 +71,30 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ExchangesController, type: :contro
   end
 
   describe 'PATCH #update' do
-    let(:exchange) { create(:exchange, order: order) }
+    let(:exchange) { open_exchange }
 
     it "refuses another store's reason or warehouse" do
-      other_store = create(:store)
+      other_store = spree_stores(:other)
 
       patch :update, params: { order_id: order.prefixed_id, id: exchange.prefixed_id,
-                               reason_id: create(:return_reason, store: other_store).prefixed_id }, as: :json
+                               reason_id: Spree::ReturnReason.create!(
+                                 name: 'Return Reason 1',
+                                 store: other_store
+                               ).prefixed_id }, as: :json
       expect(response).to have_http_status(:not_found)
 
       patch :update, params: { order_id: order.prefixed_id, id: exchange.prefixed_id,
-                               stock_location_id: create(:stock_location, store: other_store).prefixed_id }, as: :json
+                               stock_location_id: create_stock_location(
+                                 name: 'Location 1',
+                                 store: other_store
+                               ).prefixed_id }, as: :json
       expect(response).to have_http_status(:not_found)
     end
   end
 
   describe 'PATCH #approve' do
     it 'approves a requested exchange' do
-      exchange = create(:exchange, store: store, order: order)
+      exchange = open_exchange
 
       patch :approve, params: { order_id: order.prefixed_id, id: exchange.prefixed_id }, as: :json
 
@@ -82,7 +105,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ExchangesController, type: :contro
 
   describe 'PATCH #receive' do
     it 'records a partial receipt' do
-      exchange = create(:approved_exchange, store: store, order: order)
+      exchange = open_exchange(status: 'approved', approved_at: Time.current)
       line = exchange.exchange_line_items.first
 
       patch :receive, params: {
@@ -97,12 +120,12 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ExchangesController, type: :contro
   end
 
   describe 'PATCH #fulfill' do
-    let(:exchange) { create(:received_exchange, store: store, order: order) }
+    let(:exchange) { received_exchange }
 
     # Fulfilling settles money on the units that came back, so it takes the
     # refund authority whatever the announced difference says.
     context 'with a key that may handle orders but not refund them' do
-      let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: %w[write_orders]) }
+      let(:secret_api_key) { create_api_key(name: 'API key 1', store: store, scopes: %w[write_orders]) }
       let(:headers) { api_key_headers }
 
       it 'refuses to fulfill' do
@@ -117,7 +140,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ExchangesController, type: :contro
 
   describe 'PATCH #cancel' do
     it 'refuses an exchange already received' do
-      exchange = create(:received_exchange, store: store, order: order)
+      exchange = received_exchange
 
       patch :cancel, params: { order_id: order.prefixed_id, id: exchange.prefixed_id }, as: :json
 

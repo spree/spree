@@ -40,7 +40,8 @@ module Spree
 
           attribute :covered_by_store_credit, &:covered_by_store_credit?
 
-          many :payments, resource: proc { Spree.api.payment_serializer }
+          # Oldest first, so a storefront can tell the latest declined attempt.
+          many :payments, proc { |payments| payments.sort_by(&:id) }, resource: proc { Spree.api.payment_serializer }
         end
       end
     end

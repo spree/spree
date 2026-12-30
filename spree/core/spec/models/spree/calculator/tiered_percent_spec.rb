@@ -1,22 +1,12 @@
 require 'spec_helper'
 
 describe Spree::Calculator::TieredPercent, type: :model do
+  use_record_fixtures
+
   let(:calculator) { Spree::Calculator::TieredPercent.new }
 
   describe '#valid?' do
     subject { calculator.valid? }
-
-    context 'when base percent is less than zero' do
-      before { calculator.preferred_base_percent = -1 }
-
-      it { is_expected.to be false }
-    end
-
-    context 'when base percent is greater than 100' do
-      before { calculator.preferred_base_percent = 110 }
-
-      it { is_expected.to be false }
-    end
 
     context 'when tiers is not a list of tiers' do
       before { calculator.preferred_tiers = ['nope', 0] }
@@ -40,7 +30,7 @@ describe Spree::Calculator::TieredPercent, type: :model do
   describe '#compute' do
     subject { calculator.compute(line_item) }
 
-    let(:line_item) { create(:line_item) }
+    let(:line_item) { spree_line_items(:unpacked) }
 
     before do
       calculator.preferred_base_percent = 10

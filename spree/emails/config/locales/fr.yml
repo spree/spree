@@ -1,7 +1,26 @@
 ---
 fr:
   spree:
+    company_mailer:
+      approved_email:
+        action: Commencer mes achats
+        heading: Votre entreprise est approuvée
+        instructions: "%{company} peut maintenant commander sur %{store}. Connectez-vous pour voir vos prix et passer commande."
+        subject: "%{company} est approuvée sur %{store}"
+      store_owner_notification_email:
+        action: Examiner l'entreprise
+        answers: Réponses à l'inscription
+        heading: Nouvelle entreprise à examiner
+        instructions: "%{company} s'est inscrite sur %{store} et attend votre approbation."
+        registered_by: Inscrite par
+        subject: 'Nouvelle entreprise à examiner : %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Confirmer l'adresse e-mail
+        expiry_notice: Ce lien expire le %{date}.
+        ignore_notice: Si vous ne vous êtes pas inscrit, ignorez cet e-mail et ne cliquez pas sur le bouton.
+        instructions: Merci de votre inscription dans notre boutique. Confirmez qu'il s'agit bien de votre adresse e-mail pour terminer votre inscription.
+        subject: Confirmez votre adresse e-mail
       password_reset_email:
         action: Réinitialiser le mot de passe
         expiry_notice: Ce lien de réinitialisation du mot de passe expirera bientôt. Si vous n'en êtes pas à l'origine, aucune action n'est requise.
@@ -9,6 +28,22 @@ fr:
         ignore_notice: Si vous n'avez pas demandé de réinitialisation de mot de passe, vous pouvez ignorer cet e-mail en toute sécurité. Votre mot de passe ne sera pas modifié.
         instructions: Nous avons reçu une demande de réinitialisation de votre mot de passe. Cliquez sur le bouton ci-dessous pour choisir un nouveau mot de passe.
         subject: Instructions de réinitialisation du mot de passe
+    fulfillment_mailer:
+      delivered_email:
+        dear_customer: Bonjour %{name},
+        instructions: Un colis de votre commande %{number} a été livré.
+        items_heading: Articles de cette livraison
+        let_us_know: Prévenez-nous
+        not_received: Vous n'avez pas encore reçu votre colis ?
+        subject: Votre colis a été livré
+        track_information: 'Informations de suivi : %{tracking}'
+      fulfilled_email:
+        dear_customer: Bonjour %{name},
+        delivery_method: 'Mode de livraison : %{delivery_method}'
+        fulfillment_summary: Récapitulatif de l'expédition pour la commande
+        instructions: Votre commande %{number} a été expédiée
+        subject: Avis d'expédition
+        track_information: 'Informations de suivi : %{tracking}'
     newsletter_mailer:
       email_confirmation:
         dear_customer: Bonjour,

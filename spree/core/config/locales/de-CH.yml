@@ -26,6 +26,10 @@ de-CH:
           attributes:
             origin:
               must_be_origin_only: muss ein Origin (Schema und Host) ohne Pfad, Query oder Fragment sein
+        spree/cart:
+          attributes:
+            company:
+              not_active: wurde noch nicht für Einkäufe aktiviert
         spree/import:
           attributes:
             attachment:
@@ -147,6 +151,24 @@ de-CH:
     adjustment_labels:
       tax_rates:
         including_tax: "%{name}%{amount} (im Preis enthalten)"
+    agent_payments:
+      amount_exceeds_owed: Die Zahlung ist höher als der noch offene Betrag dieses Warenkorbs.
+      purchase_not_payable: KI-Agenten können diesen Warenkorb nicht bezahlen. Der Käufer kann an der Kasse des Shops bezahlen.
+    api_key_mailer:
+      secret_key_created:
+        action: API-Schlüssel prüfen
+        created_at_label: Erstellt am
+        created_by_label: Erstellt von
+        greeting: Hallo %{name},
+        heading: Neuer Admin-API-Schlüssel in %{store_name}
+        ip_address_label: IP-Adresse
+        key_label: Schlüssel
+        message: '%{creator_name} hat in %{store_name} einen neuen Admin-API-Schlüssel namens "%{key_name}" erstellt.'
+        message_without_creator: In %{store_name} wurde ein neuer Admin-API-Schlüssel namens "%{key_name}" erstellt.
+        name_label: Name
+        scopes_label: Berechtigungen
+        subject: Neuer Admin-API-Schlüssel in %{store_name} erstellt
+        warning: Wenn Sie diesen Schlüssel nicht kennen, widerrufen Sie ihn sofort und sprechen Sie mit der Person, die ihn erstellt hat. Ihr Konto könnte kompromittiert sein.
     api_key_no_current_key: Diese Anfrage wurde mit keinem API-Schlüssel authentifiziert
     api_key_scopes_immutable: kann nach Erstellung des Schlüssels nicht mehr geändert werden; erstellen Sie einen neuen Schlüssel mit den gewünschten Scopes und widerrufen Sie diesen
     calculator: Kalkulator
@@ -156,16 +178,42 @@ de-CH:
       discontinued: "%{li_name} wurde entfernt, da der Artikel ausläuft"
     channel: Vertriebskanal
     checkout_requirements:
+      company_activation_required: Für Bestellungen in diesem Shop ist ein aktives Firmenkonto erforderlich
+      company_selection_required: Wählen Sie aus, für welches Unternehmen diese Bestellung ist
+      custom_field_invalid: "%{label} ist ungültig"
+      custom_field_required: "%{label} ist erforderlich"
+      email_confirmation_required: Bestätigen Sie Ihre E-Mail-Adresse, um fortzufahren
       payment_required: Fügen Sie eine Zahlungsart hinzu
     city: Stadt
+    company_invitation_accepted: Diese Einladung wurde bereits angenommen. Melden Sie sich in Ihrem Konto an, um fortzufahren.
+    company_invitation_account_exists: hat bereits ein Konto. Melden Sie sich damit an oder setzen Sie das Passwort zurück, um diese Einladung anzunehmen
+    company_invitation_expired: Diese Einladung ist abgelaufen. Bitten Sie um eine neue.
+    company_invitation_revoked: Diese Einladung wurde zurückgezogen.
+    company_member_already_member: ist bereits Mitglied dieses Unternehmens
+    company_member_last_manager: Dieses Mitglied ist das letzte, das die Mitglieder des Unternehmens verwalten kann. Geben Sie zuerst jemand anderem diese Rolle.
+    company_member_not_permitted: Sie können dieses Mitglied nicht mehr ändern.
+    company_member_tree_changed: Das Unternehmen wurde verschoben, während diese Änderung gespeichert wurde. Versuchen Sie es erneut.
+    company_registration:
+      already_registered: Sie haben in diesem Shop bereits ein Unternehmen registriert
+      disabled: Dieser Shop nimmt keine Unternehmensregistrierungen an
+      invalid_registration: Registrierungsantworten dürfen höchstens %{count} Felder mit Text bis zu %{length} Zeichen, Zahlen oder Ja/Nein-Werten enthalten
+    company_role_cannot_be_deleted: Diese Rolle wird noch von Mitgliedern oder Einladungen verwendet und kann nicht gelöscht werden
+    company_role_name_cannot_be_changed: kann bei den Rollen Admin und Käufer, die jedes Unternehmen hat, nicht geändert werden
+    company_role_not_grantable: Sie können keine Rolle mit Berechtigungen vergeben, die Sie selbst nicht haben
+    company_role_not_in_company: muss eine der Rollen dieses Unternehmens sein
+    company_role_permissions_invalid: 'sind keine Unternehmensberechtigungen: %{keys}'
+    company_tree_changed: Eine andere Änderung hat diese Unternehmen verschoben, während diese gespeichert wurde. Versuchen Sie es erneut.
     compare_at_amount: Vergleichsbetrag
     compare_at_price: Vergleichspreis
     currency_not_supported_by_store: wird von diesem Store nicht unterstützt
+    delivery_option_changed: Die Lieferoption, ihr Preis oder der Gesamtbetrag hat sich geändert. Prüfen Sie vor dem Bezahlen den neuen Gesamtbetrag
+    delivery_rate_unavailable: Diese Lieferoption wird nicht mehr angeboten. Rufen Sie den Warenkorb erneut ab und wählen Sie einen seiner Liefertarife
     discontinued: Ausgelaufen
     discontinued_variants_present: Einige Positionen in dieser Bestellung enthalten Produkte, die nicht mehr verfügbar sind.
     eligibility_errors:
       messages:
         no_matching_channel: Dieser Gutscheincode ist für diesen Verkaufskanal nicht gültig.
+    email_confirmation_required: Bestätigen Sie Ihre E-Mail-Adresse, um fortzufahren
     error_user_destroy_with_orders: Ein Benutzer mit zugehörigen Bestellungen kann nicht gelöscht werden
     error_user_does_not_have_any_store_credits: Der Benutzer hat kein verfügbares Store-Guthaben
     errors:
@@ -176,6 +224,8 @@ de-CH:
         invalid_order_routing_strategy: ist keine registrierte Order-Routing-Strategie
         store_association_can_not_be_changed: Die Store-Zuordnung kann nicht geändert werden
         store_is_already_set: Store ist bereits festgelegt
+        text_filter_on_non_text: "%{filter}: %{predicate} vergleicht Text, und %{attribute} ist kein Text. Verwenden Sie eq, not_eq, gt, gteq, lt, lteq oder in."
+        unknown_row_attribute: wird vom Typ %{type} nicht akzeptiert
     export_mailer:
       export_done:
         message: Gute Arbeit, Ihr Export ist bereit! Bitte verwenden Sie den Link unten, um ihn herunterzuladen.
@@ -185,9 +235,13 @@ de-CH:
     i18n:
       this_file_language: Deutsch Schweiz (de-CH)
     in_stock: An Lager
+    invitation_email_mismatch: Diese Einladung wurde an eine andere E-Mail-Adresse gesendet.
     invitation_mailer:
       invitation_email:
         link_description: 'Um diese Einladung anzunehmen, klicken Sie bitte auf den Link unten:'
+    invitation_not_pending: Diese Einladung ist nicht mehr offen.
+    invitation_role_not_grantable: Die Person, die diese Einladung gesendet hat, kann deren Rolle nicht mehr vergeben.
+    invitation_tree_changed: Das Unternehmen wurde verschoben, während diese Einladung angenommen wurde. Versuchen Sie es erneut.
     line_item: Position
     line_items: Positionen
     locale: Sprache

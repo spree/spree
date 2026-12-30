@@ -1,4 +1,4 @@
-import { isDecimalString } from '@spree/core'
+import { type CurrencyCode, isDecimalString, toCurrencyCode } from '@spree/core'
 
 /**
  * Delivery calculators whose price is a plain amount, quoted per currency
@@ -27,7 +27,7 @@ function toDecimal(value: unknown): string | null {
 /** One stored delivery amount and the ISO currency it was entered in. */
 export type ListedAmount = {
   amount: string
-  currency: string
+  currency: CurrencyCode
 }
 
 function amountsHash(
@@ -61,12 +61,9 @@ function writeHashAmount(
 /** The currency the pre-6.0 single `amount` belongs to. */
 function legacyCurrency(
   preferences: Record<string, unknown> | null | undefined,
-  defaultCurrency: string,
-): string {
-  if (typeof preferences?.currency === 'string' && preferences.currency.trim() !== '') {
-    return preferences.currency.trim().toUpperCase()
-  }
-  return defaultCurrency.toUpperCase()
+  defaultCurrency: CurrencyCode,
+): CurrencyCode {
+  return toCurrencyCode(preferences?.currency) ?? defaultCurrency
 }
 
 /** Whether the per-currency hash holds an amount: from then on it alone decides. */
@@ -86,8 +83,8 @@ function hasAmounts(amounts: Record<string, unknown>): boolean {
  */
 export function amountForCurrency(
   preferences: Record<string, unknown> | null | undefined,
-  currency: string,
-  defaultCurrency: string,
+  currency: CurrencyCode,
+  defaultCurrency: CurrencyCode,
 ): string | null {
   const code = currency.toUpperCase()
   const amounts = amountsHash(preferences)
@@ -110,9 +107,9 @@ export function amountForCurrency(
  */
 export function applyCurrencyAmount(
   preferences: Record<string, unknown>,
-  currency: string,
+  currency: CurrencyCode,
   raw: string,
-  defaultCurrency: string,
+  defaultCurrency: CurrencyCode,
 ): Record<string, unknown> {
   const current = amountsHash(preferences)
   const nextAmounts: Record<string, unknown> = hasAmounts(current) ? { ...current } : {}
@@ -148,15 +145,16 @@ export function hasCurrencyAmount(
  */
 export function listedAmounts(
   preferences: Record<string, unknown> | null | undefined,
-  defaultCurrency: string,
+  defaultCurrency: CurrencyCode,
 ): ListedAmount[] {
   const listed: ListedAmount[] = []
-  const defaultCode = defaultCurrency.toUpperCase()
+  const defaultCode = defaultCurrency
 
-  for (const [code, value] of Object.entries(amountsHash(preferences))) {
+  for (const [key, value] of Object.entries(amountsHash(preferences))) {
     const parsed = toDecimal(value)
-    if (parsed === null) continue
-    listed.push({ amount: parsed, currency: code.toUpperCase() })
+    const currency = toCurrencyCode(key)
+    if (parsed === null || !currency) continue
+    listed.push({ amount: parsed, currency })
   }
 
   const legacyAmount = toDecimal(preferences?.amount)

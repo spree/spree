@@ -61,8 +61,9 @@ export type VariantParams = {
   backorder_limit?: number | null
   position?: number
   /**
-   * One pair per option type the variant takes part in (size, color). Option types and values are
-   * created when missing.
+   * One pair per option type the variant takes part in (size, color), naming the marketplace's
+   * option types and values (see `GET /option_types`). A name the marketplace lacks is added when
+   * its `seller_option_additions` setting allows it, and refused with a 422 otherwise.
    */
   options?: VariantOptionParams[]
   /** Per-currency prices. Upserted by currency. */

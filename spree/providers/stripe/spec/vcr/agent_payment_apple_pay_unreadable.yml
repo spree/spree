@@ -1,0 +1,97 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.stripe.com/v1/tokens
+    body:
+      encoding: UTF-8
+      string: pk_token=%7B%22version%22%3A%22EC_v1%22%2C%22data%22%3A%22AAAA%22%7D
+    headers:
+      User-Agent:
+      - Stripe/v1 RubyBindings/18.4.3 Spree Stripe/6.2.0.dev (https://spreecommerce.org)
+        AIAgent/claude_code
+      Authorization:
+      - Bearer <STRIPE_SECRET_KEY>
+      Idempotency-Key:
+      - 54b09662-ee1c-4764-b5c1-a716041d5f82
+      Stripe-Version:
+      - '2023-10-16'
+      X-Stripe-Client-User-Agent:
+      - "<FILTERED>"
+      Content-Type:
+      - application/x-www-form-urlencoded
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 400
+      message: Bad Request
+    headers:
+      Server:
+      - nginx
+      Date:
+      - Thu, 24 Dec 2026 13:32:00 GMT
+      Content-Type:
+      - application/json
+      Content-Length:
+      - '345'
+      Connection:
+      - keep-alive
+      Access-Control-Allow-Credentials:
+      - 'true'
+      Access-Control-Allow-Methods:
+      - GET, HEAD, PUT, PATCH, POST, DELETE
+      Access-Control-Allow-Origin:
+      - "*"
+      Access-Control-Expose-Headers:
+      - Request-Id, Stripe-Manage-Version, Stripe-Should-Retry, X-Stripe-External-Auth-Required,
+        X-Stripe-Privileged-Session-Required
+      Access-Control-Max-Age:
+      - '300'
+      Cache-Control:
+      - no-cache, no-store
+      Content-Security-Policy:
+      - base-uri 'none'; connect-src https://r.stripe.com; default-src 'none'; form-action
+        'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample';
+        style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri
+        https://q.stripe.com/csp-violation?q=VF7rTlkQ0pBWPjq-BDnoL_afm-qb_aLIeHDKb7LsxPOs-XnlmcPJnXALTfmb1QwuN2b6YKvkJjHvZ4O7;
+        report-to csp
+      Idempotency-Key:
+      - 54b09662-ee1c-4764-b5c1-a716041d5f82
+      Original-Request:
+      - req_apBfBS816Xgi8d
+      Report-To:
+      - '{"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=VF7rTlkQ0pBWPjq-BDnoL_afm-qb_aLIeHDKb7LsxPOs-XnlmcPJnXALTfmb1QwuN2b6YKvkJjHvZ4O7&t=1"}],"include_subdomains":true}'
+      Reporting-Endpoints:
+      - csp="https://q.stripe.com/csp-report-v2?q=VF7rTlkQ0pBWPjq-BDnoL_afm-qb_aLIeHDKb7LsxPOs-XnlmcPJnXALTfmb1QwuN2b6YKvkJjHvZ4O7&t=1"
+      Request-Id:
+      - req_apBfBS816Xgi8d
+      Stripe-Notice:
+      - You are using an outdated API version (2023-10-16). We recommend upgrading
+        to the latest API version, 2026-12-16.endive. See https://docs.stripe.com/upgrades
+      Stripe-Version:
+      - '2023-10-16'
+      Vary:
+      - Origin
+      X-Stripe-Priority-Routing-Enabled:
+      - 'true'
+      X-Stripe-Routing-Context-Priority-Tier:
+      - api-testmode
+      X-Wc:
+      - 3c3
+      Strict-Transport-Security:
+      - max-age=63072000; includeSubDomains; preload
+    body:
+      encoding: UTF-8
+      string: |
+        {
+          "error": {
+            "message": "The Apple Pay payment data isn't formatted correctly. Create new payment data using a current Stripe mobile SDK: https://docs.stripe.com/apple-pay",
+            "request_log_url": "https://dashboard.stripe.com/acct_FILTERED/test/workbench/logs?object=req_apBfBS816Xgi8d",
+            "type": "invalid_request_error"
+          }
+        }
+  recorded_at: Thu, 24 Dec 2026 13:32:00 GMT
+recorded_with: VCR 6.4.1

@@ -89,3 +89,63 @@ test.describe('product types', () => {
     })
   })
 })
+
+test.describe('product type fields customers fill in', () => {
+  test('lists line item fields apart from the product fields and saves them', async ({ page }) => {
+    const creds = await login(page)
+    const label = `E2E Gift note ${Date.now()}`
+    const definition = await adminRequest<{ id: string }>(
+      page,
+      creds,
+      'post',
+      '/custom_field_definitions',
+      {
+        namespace: 'e2e',
+        key: `gift_note_${Date.now()}`,
+        label,
+        field_type: 'short_text',
+        resource_type: 'line_item',
+        storefront_visible: true,
+        storefront_writable: true,
+      },
+    )
+
+    const productType = await adminRequest<{ id: string }>(page, creds, 'post', '/product_types', {
+      name: `E2E Personalized ${Date.now()}`,
+    })
+
+    try {
+      const url = `${PATH(creds.store_id)}?edit=${productType.id}`
+      await page.goto(url)
+
+      const sheet = page.getByRole('dialog')
+      const list = sheet
+        .locator('[data-slot="field"]')
+        .filter({ has: page.getByText('Customers fill in when buying', { exact: true }) })
+      await expect(list).toBeVisible({ timeout: 15_000 })
+      // Offered only in the second list, never among the product's own fields.
+      const productList = sheet
+        .locator('[data-slot="field"]')
+        .filter({ has: page.getByText('Custom fields', { exact: true }) })
+      await expect(productList.getByRole('button', { name: label })).toHaveCount(0)
+
+      await list.getByRole('button', { name: label }).click()
+      await list.getByRole('checkbox', { name: 'Required' }).click()
+      await sheet.getByRole('button', { name: /^save$/i }).click()
+      await expect(sheet).toBeHidden({ timeout: 15_000 })
+
+      const saved = await adminRequest<{
+        custom_field_definitions: Array<{ id: string; resource_type: string; required: boolean }>
+      }>(page, creds, 'get', `/product_types/${productType.id}`)
+      expect(saved.custom_field_definitions).toContainEqual(
+        expect.objectContaining({ id: definition.id, resource_type: 'line_item', required: true }),
+      )
+
+      await page.goto(url)
+      await expect(list.getByText(label)).toBeVisible({ timeout: 15_000 })
+    } finally {
+      await adminRequest(page, creds, 'delete', `/product_types/${productType.id}`)
+      await adminRequest(page, creds, 'delete', `/custom_field_definitions/${definition.id}`)
+    }
+  })
+})

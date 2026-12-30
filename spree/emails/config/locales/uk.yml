@@ -1,7 +1,26 @@
 ---
 uk:
   spree:
+    company_mailer:
+      approved_email:
+        action: Почати покупки
+        heading: Вашу компанію схвалено
+        instructions: Компанія %{company} тепер може робити замовлення в %{store}. Увійдіть, щоб побачити свої ціни та оформити замовлення.
+        subject: Компанію %{company} схвалено в %{store}
+      store_owner_notification_email:
+        action: Переглянути компанію
+        answers: Відповіді під час реєстрації
+        heading: Нова компанія на розгляд
+        instructions: Компанія %{company} зареєструвалася в %{store} і чекає на ваше схвалення.
+        registered_by: Хто зареєстрував
+        subject: 'Нова компанія на розгляд: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Підтвердити адресу електронної пошти
+        expiry_notice: Термін дії цього посилання закінчується %{date}.
+        ignore_notice: Якщо ви не реєструвалися, проігноруйте цей лист і не натискайте кнопку.
+        instructions: Дякуємо за реєстрацію в нашому магазині. Підтвердьте, що це ваша адреса електронної пошти, щоб завершити реєстрацію.
+        subject: Підтвердьте свою адресу електронної пошти
       password_reset_email:
         action: Скинути пароль
         expiry_notice: Це посилання для скидання пароля незабаром закінчиться. Якщо ви не надсилали такий запит, жодних дій не потрібно.
@@ -9,6 +28,22 @@ uk:
         ignore_notice: Якщо ви не надсилали запит на скидання пароля, можете спокійно проігнорувати цей лист. Ваш пароль не буде змінено.
         instructions: Ми отримали запит на скидання вашого пароля. Натисніть кнопку нижче, щоб обрати новий пароль.
         subject: Інструкції зі скидання пароля
+    fulfillment_mailer:
+      delivered_email:
+        dear_customer: Шановний(а) %{name},
+        instructions: Посилку з вашого замовлення %{number} доставлено.
+        items_heading: Товари в цій доставці
+        let_us_know: Повідомте нам
+        not_received: Ще не отримали посилку?
+        subject: Вашу посилку доставлено
+        track_information: 'Інформація для відстеження: %{tracking}'
+      fulfilled_email:
+        dear_customer: Шановний(а) %{name},
+        delivery_method: 'Спосіб доставки: %{delivery_method}'
+        fulfillment_summary: Відомості про відправлення за замовленням
+        instructions: Ваше замовлення %{number} відправлено
+        subject: Сповіщення про відправлення
+        track_information: 'Інформація для відстеження: %{tracking}'
     newsletter_mailer:
       email_confirmation:
         dear_customer: Вітаємо,

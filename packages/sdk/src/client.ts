@@ -1,6 +1,15 @@
-import type { LocaleDefaults, RequestConfig, RetryConfig } from '@spree/sdk-core'
+import type {
+  CodeInput,
+  CountryCode,
+  CurrencyCode,
+  LocaleCode,
+  LocaleDefaults,
+  RequestConfig,
+  RetryConfig,
+} from '@spree/sdk-core'
 import { createRequestFn, type Extended, extendClient, resolveRetryConfig } from '@spree/sdk-core'
 import type { StoreExtension } from './extensions'
+import { withBuyerIp } from './request-options'
 import { StoreClient } from './store-client'
 
 export interface ClientConfig {
@@ -13,21 +22,29 @@ export interface ClientConfig {
   /** Retry configuration. Enabled by default. Pass false to disable. */
   retry?: RetryConfig | false
   /** Default locale for API requests (e.g., 'fr') */
-  locale?: string
+  locale?: CodeInput<LocaleCode>
   /** Default currency for API requests (e.g., 'EUR') */
-  currency?: string
+  currency?: CodeInput<CurrencyCode>
   /** Default country ISO code for market resolution (e.g., 'FR') */
-  country?: string
+  country?: CodeInput<CountryCode>
   /** Default channel code (e.g., 'pos', 'wholesale') sent as X-Spree-Channel */
   channel?: string
 }
 
 export interface Client extends StoreClient {
+  /** Whether this client retries failed requests: false only when it was created with `retry: false`. */
+  readonly retryEnabled: boolean
   /** Set default locale for all subsequent requests */
+  setLocale(locale: LocaleCode): void
+  /** @deprecated Pass a `LocaleCode` from `@spree/core`. A plain string stops being accepted in 6.6. */
   setLocale(locale: string): void
   /** Set default currency for all subsequent requests */
+  setCurrency(currency: CurrencyCode): void
+  /** @deprecated Pass a `CurrencyCode` from `@spree/core`. A plain string stops being accepted in 6.6. */
   setCurrency(currency: string): void
   /** Set default country for all subsequent requests */
+  setCountry(country: CountryCode): void
+  /** @deprecated Pass a `CountryCode` from `@spree/core`. A plain string stops being accepted in 6.6. */
   setCountry(country: string): void
   /** Set default sales-channel code for all subsequent requests */
   setChannel(channel: string): void
@@ -73,18 +90,22 @@ export function createClient(config: ClientConfig): Client {
 
   const requestConfig: RequestConfig = { baseUrl, fetchFn, retryConfig }
 
-  const requestFn = createRequestFn(
-    requestConfig,
-    '/api/v3/store',
-    { headerName: 'x-spree-api-key', headerValue: config.publishableKey },
-    defaults,
+  const requestFn = withBuyerIp(
+    createRequestFn(
+      requestConfig,
+      '/api/v3/store',
+      { headerName: 'x-spree-api-key', headerValue: config.publishableKey },
+      defaults,
+    ),
   )
 
   const storeClient = new StoreClient(requestFn)
 
   // Build the flat client by spreading StoreClient's prototype methods/properties
   // and adding locale/currency/country setters
-  const client = Object.create(storeClient) as Client
+  const client = Object.create(storeClient, {
+    retryEnabled: { value: retryConfig !== false, enumerable: true },
+  }) as Client
 
   client.setLocale = (locale: string) => {
     defaults.locale = locale

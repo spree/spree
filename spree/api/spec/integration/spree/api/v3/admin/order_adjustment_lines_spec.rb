@@ -3,9 +3,11 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Order Adjustment Lines API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:order) { create(:completed_order_with_totals, store: store) }
+  let!(:order) { spree_orders(:placed) }
   let(:line_item) { order.line_items.first }
   let(:order_id) { order.prefixed_id }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
@@ -27,7 +29,16 @@ RSpec.describe 'Admin Order Adjustment Lines API', type: :request, swagger_doc: 
       filter_parameters_for
 
       response '200', 'tax lines found' do
-        before { create(:tax_line, order: order, line_item: line_item, amount: 1.5, rate: 0.15, label: 'VAT 15%') }
+        before do
+          Spree::TaxLine.create!(
+            provider_id: 'internal',
+            order: order,
+            line_item: line_item,
+            amount: 1.5,
+            rate: 0.15,
+            label: 'VAT 15%'
+          )
+        end
 
         run_test! do |response|
           data = JSON.parse(response.body)
@@ -53,7 +64,7 @@ RSpec.describe 'Admin Order Adjustment Lines API', type: :request, swagger_doc: 
       filter_parameters_for
 
       response '200', 'discounts found' do
-        before { create(:discount, order: order, line_item: line_item, amount: -2, label: 'Loyalty', kind: 'manual') }
+        before { Spree::Discount.create!(order: order, line_item: line_item, amount: -2, label: 'Loyalty', kind: 'manual') }
 
         run_test! do |response|
           data = JSON.parse(response.body)
@@ -67,7 +78,9 @@ RSpec.describe 'Admin Order Adjustment Lines API', type: :request, swagger_doc: 
       consumes 'application/json'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
-      description 'Creates a manual discount. With line_item_id a single row is created; without it the amount is distributed across line items (largest remainder). This is the sanctioned post-placement discount path and works on completed orders.'
+      description 'Creates a manual discount. With line_item_id a single row is created; without it the amount is distributed ' \
+                  'across line items (largest remainder). On a placed order the discount is applied as an order change, ' \
+                  "so it is recorded in the order's changes and refused while another change is open."
       admin_scope :write, :orders
 
       admin_sdk_example 'orders/discounts-create'
@@ -79,6 +92,8 @@ RSpec.describe 'Admin Order Adjustment Lines API', type: :request, swagger_doc: 
 
       response '201', 'discount created' do
         let(:body) { { label: 'Appeasement', value: '3.00', value_type: 'flat', line_item_id: line_item.prefixed_id } }
+
+        schema SwaggerSchemaHelpers.list(SwaggerSchemaHelpers.ref('Discount'))
 
         run_test! do |response|
           data = JSON.parse(response.body)
@@ -100,7 +115,9 @@ RSpec.describe 'Admin Order Adjustment Lines API', type: :request, swagger_doc: 
       consumes 'application/json'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
-      description 'Edits the label or amount of a manual discount and re-sums the order totals. Promotion-sourced rows are owned by recalculation and respond 422.'
+      description 'Edits the label or amount of a manual discount and re-sums the order totals. ' \
+                  'On a placed order the edit is applied as an order change. ' \
+                  'Promotion-sourced rows are owned by recalculation and respond 422.'
       admin_scope :write, :orders
 
       admin_sdk_example 'orders/discounts-update'
@@ -112,7 +129,15 @@ RSpec.describe 'Admin Order Adjustment Lines API', type: :request, swagger_doc: 
       request_body_for
 
       response '200', 'discount updated' do
-        let(:discount) { create(:discount, order: order, line_item: line_item, amount: -2, label: 'Loyalty', kind: 'manual') }
+        let(:discount) do
+          Spree::Discount.create!(
+            order: order,
+            line_item: line_item,
+            amount: -2,
+            label: 'Loyalty',
+            kind: 'manual'
+          )
+        end
         let(:id) { discount.prefixed_id }
         let(:body) { { label: 'Loyalty reward', amount: '-5.00' } }
 
@@ -141,7 +166,7 @@ RSpec.describe 'Admin Order Adjustment Lines API', type: :request, swagger_doc: 
       filter_parameters_for
 
       response '200', 'fees found' do
-        let!(:fee) { create(:fee, order: order, label: 'Gift wrap', kind: 'gift_wrap', amount: '4.00') }
+        let!(:fee) { Spree::Fee.create!(order: order, label: 'Gift wrap', kind: 'gift_wrap', amount: '4.00') }
 
         schema SwaggerSchemaHelpers.paginated('Fee')
 
@@ -203,7 +228,7 @@ RSpec.describe 'Admin Order Adjustment Lines API', type: :request, swagger_doc: 
       request_body_for
 
       response '200', 'fee updated' do
-        let(:fee) { create(:fee, order: order, label: 'Handling', kind: 'handling', amount: '5.00') }
+        let(:fee) { Spree::Fee.create!(order: order, label: 'Handling', kind: 'handling', amount: '5.00') }
         let(:id) { fee.prefixed_id }
         let(:body) { { amount: '8.00' } }
 

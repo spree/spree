@@ -3,7 +3,12 @@ title: "Custom JavaScript for Spree Storefront"
 sidebarTitle: "Custom JavaScript"
 description: "Learn how to add custom JavaScript to your Spree storefront"
 canonical: "https://spreecommerce.org/docs/v5/developer/storefront/rails/custom-javascript"
+noindex: true
 ---
+
+<Warning>
+  This page documents **Spree 5** and does not apply to Spree 6, the current version. Spree 6 has no Rails storefront: storefronts are built on the Store API, starting from the [Next.js storefront](/developer/storefront/nextjs/quickstart).
+</Warning>
 
 ## Extending Storefront with JavaScript
 
@@ -66,7 +71,7 @@ If you want to add custom JavaScript to your Spree storefront, you can do so by 
 
 Stimulus controllers are a way to add interactivity to your Spree storefront. Storefront controllers can be found in the Spree repository in the [storefront/app/javascript/spree/storefront/controllers](https://github.com/spree/spree/tree/main/storefront/app/javascript/spree/storefront/controllers) directory.
 
-You can find more information about Stimulus controllers in the [Stimulus.js documentation](https://stimulus.hotwired.dev/handbook/controllers).
+You can find more information about Stimulus controllers in the [Stimulus.js documentation](https://stimulus.hotwired.dev/reference/controllers).
 
 To add a new controller you need to create a new file in the `app/javascript/controllers` directory. It will be automatically picked up by the application.
 

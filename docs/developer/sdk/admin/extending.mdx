@@ -15,17 +15,19 @@ const client = createAdminClient({
   token: 'sk_YOUR_SECRET_KEY', // or a JWT from /auth/login
 })
 
-interface Brand {
+interface SizeGuide {
   id: string
   name: string
-  slug: string | null
-  description: string | null
-  logo_url: string | null
+  slug: string
+  active: boolean
+  content: string
+  created_at: string
+  updated_at: string
 }
 
 // Paths are relative to /api/v3/admin
-const brands = await client.request<PaginatedResponse<Brand>>('GET', '/brands')
-const brand = await client.request<Brand>('GET', '/brands/brand_2X9aQf7kEw')
+const sizeGuides = await client.request<PaginatedResponse<SizeGuide>>('GET', '/size_guides')
+const sizeGuide = await client.request<SizeGuide>('GET', '/size_guides/sg_UkLWZg9DAJ')
 ```
 
 `client.request` uses the same auth headers (secret API key *or* JWT, whichever was configured at client creation), retry logic, and base URL as every other resource on the client. The 401 → refresh → retry handshake that's wired up for the dashboard's user session applies to your custom endpoint too.
@@ -35,15 +37,15 @@ const brand = await client.request<Brand>('GET', '/brands/brand_2X9aQf7kEw')
 POST/PATCH/DELETE work the same way — pass `{ body }` for the request payload:
 
 ```typescript
-const created = await client.request<Brand>('POST', '/brands', {
-  body: { name: 'Acme', slug: 'acme', description: 'Quality goods since 1953' },
+const created = await client.request<SizeGuide>('POST', '/size_guides', {
+  body: { name: "Kids' shoes", slug: 'kids-shoes', active: true, content: 'EU 28: 17.5 cm\nEU 30: 19 cm' },
 })
 
-const updated = await client.request<Brand>('PATCH', `/brands/${created.id}`, {
-  body: { description: 'New tagline' },
+const updated = await client.request<SizeGuide>('PATCH', `/size_guides/${created.id}`, {
+  body: { name: "Kids' shoes (EU)" },
 })
 
-await client.request<void>('DELETE', `/brands/${created.id}`)
+await client.request<void>('DELETE', `/size_guides/${created.id}`)
 ```
 
 ## Ransack filters and pagination
@@ -51,11 +53,11 @@ await client.request<void>('DELETE', `/brands/${created.id}`)
 `client.request` sends `params` as the query string as they are, so write filters the way the Admin API reads them, as `q[<attribute>_<predicate>]`:
 
 ```typescript
-const result = await client.request<PaginatedResponse<Brand>>('GET', '/brands', {
+const result = await client.request<PaginatedResponse<SizeGuide>>('GET', '/size_guides', {
   params: {
     page: 2,
     limit: 25,
-    'q[name_cont]': 'nike',
+    'q[name_cont]': 'shoes',
     sort: '-created_at',
   },
 })

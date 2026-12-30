@@ -1,6 +1,6 @@
 # Agent Instructions
 
-`CLAUDE.md` only imports this file — edit this one.
+This is the only agent instruction file in this project.
 
 This is the Spree seller panel for this marketplace — a Vite + React app. The
 shell ships in `@spree/seller-dashboard`; this project holds your

@@ -24,4 +24,4 @@ subject: "{{ store.name }} {{ 'return_mailer.approved_email.subject' | t: number
   </mj-column>
 </mj-section>
 {%- endif -%}
-{% render 'spree/shared/order_summary', heading: items_heading, purchase: order, items: return.items, totals: false %}
+{% render 'spree/shared/order_summary', heading: items_heading, purchase: order, items: return.returned_items, totals: false %}

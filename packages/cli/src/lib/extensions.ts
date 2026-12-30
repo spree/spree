@@ -13,6 +13,8 @@ export interface Extension {
   gem?: string
   /** `spree` — released with Spree, so pinned to the project's Spree version. */
   release?: 'spree'
+  /** The first Spree minor a gem released with Spree shipped in, such as `6.1`. */
+  since?: string
   /** npm package of the Admin Dashboard plugin. */
   dashboard?: string
   /** npm package of the Seller Panel plugin. */
@@ -87,6 +89,13 @@ export function lockfileIncludes(lockfile: string, gem: string): boolean {
 /** The Spree version Bundler resolved, read from `Gemfile.lock`. */
 export function lockedSpreeVersion(lockfile: string): string | undefined {
   return lockfile.match(/^ {4}spree_core \(([^)]+)\)\r?$/m)?.[1]
+}
+
+/** Whether a Spree version (`6.0.7`, `6.1.0.rc1`) is on an earlier minor than `minor` (`6.1`). */
+export function isBeforeMinor(version: string, minor: string): boolean {
+  const [major, own] = version.split('.').map(Number)
+  const [sinceMajor, sinceMinor] = minor.split('.').map(Number)
+  return major < sinceMajor || (major === sinceMajor && own < sinceMinor)
 }
 
 // Where `bundle add` and install generators write. Copied migrations are left

@@ -9,6 +9,7 @@ import { CurrencyLabel, RelativeTime, StatusBadge, TagList } from '@spree/dashbo
 import { ShoppingCartIcon } from '@spree/dashboard-ui/icons'
 import { Link } from '@tanstack/react-router'
 import i18n from 'i18next'
+import { AgentUserAgentCell } from '../components/spree/orders/agent-user-agent-cell'
 import { channelAutocompleteProps } from '../hooks/use-channels'
 import { customerAutocompleteProps } from '../hooks/use-customers'
 import { marketAutocompleteProps } from '../hooks/use-markets'
@@ -165,6 +166,16 @@ defineTable('orders', {
       className: 'text-base text-muted-foreground',
       render: (order) => order.po_number ?? '—',
     },
+    // Shows what the agent sent, the value the filter and sort work on.
+    {
+      key: 'agent_user_agent',
+      label: i18n.t('admin.orders.columns.agent'),
+      sortable: true,
+      filterable: true,
+      default: false,
+      className: 'text-base text-muted-foreground',
+      render: (order) => <AgentUserAgentCell value={order.agent_user_agent} />,
+    },
     {
       key: 'currency',
       label: i18n.t('admin.fields.currency.label'),
@@ -286,6 +297,20 @@ defineTable('orders', {
       filterable: true,
       displayable: false,
       ransackAttribute: 'line_items_variant_sku',
+    },
+    {
+      // A scope: placed and paid, with no invoice or receipt yet — the list a
+      // merchant or marketplace operator works through to chase invoices.
+      key: 'missing_invoice',
+      label: i18n.t('admin.orders.columns.missing_invoice'),
+      ransackScope: true,
+      filterable: true,
+      filterType: 'boolean',
+      booleanLabels: {
+        true: i18n.t('admin.orders.filters.missing_invoice'),
+        false: i18n.t('admin.orders.filters.has_invoice'),
+      },
+      displayable: false,
     },
   ],
 })

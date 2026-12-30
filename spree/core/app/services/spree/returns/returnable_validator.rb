@@ -1,11 +1,10 @@
 module Spree
   module Returns
-    # Customers send back only what reached them and was sold as returnable.
+    # Customers send back only what was sold as returnable.
     #
-    # A unit must belong to a fulfillment that has shipped, and its line item
-    # must carry `returnable`, which is frozen from the variant when the order
+    # A unit's line item must carry `returnable`, which is frozen from the variant when the order
     # is placed — so a product marked final sale after the sale does not take
-    # back a right already granted (docs/plans/6.1-returns-portal.md). This is
+    # back a right already granted (docs/plans/6.3-returns-portal.md). This is
     # where a store states the EU exemptions for sealed, personalised or
     # perishable goods (Consumer Rights Directive Art. 16).
     #
@@ -16,12 +15,7 @@ module Spree
       def call(workflow)
         return if workflow.created_by.present?
 
-        units = units_of(workflow)
-
-        unshipped = units.reject { |unit| unit.fulfillment&.fulfilled_or_delivered? }
-        refuse(workflow, :not_shipped, unshipped) if unshipped.any?
-
-        final_sale = units.reject(&:returnable?)
+        final_sale = units_of(workflow).reject(&:returnable?)
         refuse(workflow, :not_returnable, final_sale) if final_sale.any?
       end
     end

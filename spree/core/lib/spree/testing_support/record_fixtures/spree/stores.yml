@@ -1,0 +1,15 @@
+# The default store is not a fixture (see testing_support/store.rb): these are
+# the stores next to it, each with what creating one brings along.
+other:
+  name: Other Store
+  code: other
+  url: other.example.com
+  mail_from_address: no-reply@other.example.com
+  customer_support_email: support@other.example.com
+  new_order_notifications_email: store-owner@other.example.com
+  default_currency: USD
+  supported_currencies: USD,EUR,GBP
+  default_locale: en
+  default_country_code: US
+  default: false
+  setup_token: other-store-setup-token

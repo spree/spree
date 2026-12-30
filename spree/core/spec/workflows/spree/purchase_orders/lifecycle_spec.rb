@@ -3,10 +3,20 @@ require 'spec_helper'
 # Buying stock in: nothing counts toward availability until units actually
 # land, and what they cost is recorded on the movement that lands them.
 describe 'purchase order lifecycle', type: :model do
+  use_record_fixtures
+
   let(:store) { Spree::Store.default }
-  let(:supplier) { create(:supplier, store: store) }
-  let(:destination) { create(:stock_location, store: store) }
-  let(:variant) { create(:variant) }
+  let(:supplier) do
+    Spree::Supplier.create!(
+      name: 'Supplier 1',
+      contact_name: 'Dana Okafor',
+      email: 'supplier1@example.com',
+      phone: '555-0100',
+      store: store
+    )
+  end
+  let(:destination) { create_stock_location(name: 'Location 1', store: store) }
+  let(:variant) { spree_variants(:large_mug) }
 
   let(:purchase_order) do
     Spree::PurchaseOrders::Create.call(
@@ -16,6 +26,14 @@ describe 'purchase order lifecycle', type: :model do
       expected_at: 2.weeks.from_now.to_date,
       items: [{ variant: variant, quantity_ordered: 100, unit_cost: 12.5 }]
     ).value
+  end
+
+  def draft_order(items: [])
+    Spree::PurchaseOrder.create!(store: store, supplier: supplier, destination_location: destination, items: items)
+  end
+
+  def ordered_item
+    Spree::PurchaseOrderItem.new(variant: spree_variants(:large_hoodie), quantity_ordered: 10, unit_cost: 12.5)
   end
 
   def on_hand
@@ -91,6 +109,17 @@ describe 'purchase order lifecycle', type: :model do
 
       expect(result).to be_failure
       expect(result.error.to_s).to eq(I18n.t('spree.purchase_order.errors.not_draft'))
+    end
+
+    it 'refuses an order for a deleted destination' do
+      purchase_order
+      destination.destroy
+
+      result = Spree::PurchaseOrders::MarkOrdered.call(purchase_order: purchase_order.reload)
+
+      expect(result).to be_failure
+      expect(result.error.to_s).to eq(I18n.t('spree.purchase_order.errors.destination_location_deleted'))
+      expect(purchase_order.reload).to be_draft
     end
   end
 
@@ -206,6 +235,53 @@ describe 'purchase order lifecycle', type: :model do
       expect(on_hand).to eq(110)
     end
 
+    # Over-receipt closes the order, so a line still short of its promise is
+    # no longer awaited: nothing will be delivered against a closed order.
+    it 'stops expecting a short line once an over-shipment on another line closes the order' do
+      over_variant = spree_variants(:large_hoodie)
+      short_variant = spree_variants(:large_jacket)
+      order = Spree::PurchaseOrders::Create.call(
+        store: store, supplier: supplier, destination_location: destination,
+        items: [{ variant: over_variant, quantity_ordered: 10, unit_cost: 5 }, { variant: short_variant, quantity_ordered: 10, unit_cost: 5 }]
+      ).value
+      Spree::PurchaseOrders::MarkOrdered.call(purchase_order: order)
+      lines = order.reload.items.index_by(&:variant_id)
+
+      result = Spree::PurchaseOrders::Receive.call(
+        purchase_order: order,
+        items: [{ item: lines[over_variant.id], quantity_accepted: 11 }, { item: lines[short_variant.id], quantity_accepted: 4 }]
+      )
+
+      expect(result).to be_success
+      expect(order.reload).to be_over_received
+      expect(lines[short_variant.id].reload.outstanding).to eq(6)
+      expect(destination.stock_level(over_variant.id)).to have_attributes(count_on_hand: 11, incoming_count: 0)
+      expect(destination.stock_level(short_variant.id)).to have_attributes(count_on_hand: 4, incoming_count: 0)
+      expect(Spree::StockLevels::Recount.call.value).to be_empty
+    end
+
+    # Lines the closing delivery did not mention are released too, and their
+    # levels are read with the rest rather than one by one.
+    it 'releases the lines a closing delivery did not mention' do
+      over_variant = spree_variants(:large_hoodie)
+      untouched = [spree_variants(:large_jacket), spree_variants(:large_blanket)]
+      order = Spree::PurchaseOrders::Create.call(
+        store: store, supplier: supplier, destination_location: destination,
+        items: [over_variant, *untouched].map { |variant| { variant: variant, quantity_ordered: 5, unit_cost: 5 } }
+      ).value
+      Spree::PurchaseOrders::MarkOrdered.call(purchase_order: order)
+      over_line = order.reload.items.find_by(variant_id: over_variant.id)
+
+      result = Spree::PurchaseOrders::Receive.call(purchase_order: order, items: [{ item: over_line, quantity_accepted: 6 }])
+
+      expect(result).to be_success
+      expect(order.reload).to be_over_received
+      untouched.each do |variant|
+        expect(destination.stock_level(variant.id)).to have_attributes(count_on_hand: 0, incoming_count: 0)
+      end
+      expect(Spree::StockLevels::Recount.call.value).to be_empty
+    end
+
     it 'refuses a delivery that counts nothing' do
       result = receive([{ item: line, quantity_accepted: 0, quantity_rejected: 0 }])
 
@@ -245,7 +321,7 @@ describe 'purchase order lifecycle', type: :model do
     end
 
     it 'refuses a line belonging to another order' do
-      other_item = create(:purchase_order, store: store).items.first
+      other_item = draft_order(items: [ordered_item]).items.first
 
       result = receive([{ item: other_item, quantity_accepted: 1 }])
 
@@ -253,8 +329,18 @@ describe 'purchase order lifecycle', type: :model do
       expect(result.error.to_s).to eq(I18n.t('spree.purchase_order.errors.item_not_on_document'))
     end
 
+    it 'refuses a delivery to a deleted destination' do
+      destination.destroy
+
+      result = receive
+
+      expect(result).to be_failure
+      expect(result.error.to_s).to eq(I18n.t('spree.purchase_order.errors.destination_location_deleted'))
+      expect(destination.stock_levels.reload).to be_empty
+    end
+
     it 'refuses an order that has not been placed' do
-      draft = create(:purchase_order, store: store)
+      draft = draft_order(items: [ordered_item])
 
       result = Spree::PurchaseOrders::Receive.call(purchase_order: draft)
 
@@ -354,7 +440,7 @@ describe 'purchase order lifecycle', type: :model do
     end
 
     it 'cancels a draft that never got any lines' do
-      empty = create(:purchase_order, store: store, quantity: 0)
+      empty = draft_order
 
       result = Spree::PurchaseOrders::Cancel.call(purchase_order: empty)
 
@@ -375,7 +461,7 @@ describe 'purchase order lifecycle', type: :model do
 
   describe 'editing' do
     it 'replaces the lines of a draft' do
-      other_variant = create(:variant)
+      other_variant = spree_variants(:large_hoodie)
 
       result = Spree::PurchaseOrders::Update.call(
         purchase_order: purchase_order,

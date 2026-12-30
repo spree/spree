@@ -1,12 +1,10 @@
 import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
   Button,
   Card,
   CardContent,
   CardFooter,
   cn,
+  IntegrationLogo,
   Switch,
 } from '@spree/dashboard-ui'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
@@ -156,26 +154,5 @@ export function IntegrationCard({
         </Button>
       </CardFooter>
     </Card>
-  )
-}
-
-// Gem-declared logo (hosted URL or data URI); the Avatar compound shows the
-// initial-letter fallback until the image loads, covering unset and
-// unreachable URLs alike — same pattern as the store switcher.
-export function IntegrationLogo({ name, logoUrl }: { name: string; logoUrl: string | null }) {
-  return (
-    // Brand logos are drawn for a light background, so the tile behind one
-    // stays white in dark mode too; the letter fallback follows the theme.
-    <Avatar
-      className={cn(
-        'size-10 shrink-0 rounded-lg p-1.5 after:rounded-lg after:border-border-subtle',
-        logoUrl ? 'bg-white' : 'bg-background',
-      )}
-    >
-      {logoUrl && <AvatarImage src={logoUrl} className="rounded-none object-contain" />}
-      <AvatarFallback className="rounded-md bg-transparent font-semibold">
-        {name.charAt(0).toUpperCase()}
-      </AvatarFallback>
-    </Avatar>
   )
 }

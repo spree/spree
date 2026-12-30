@@ -192,7 +192,7 @@ module SpreePaypalCheckout
         refund_capture(capture['id'], money, request_id: request_id)
       end
       # PayPal can answer a refund it did not make with a status, not an error.
-      # A PENDING refund is recorded, as Stripe's are: core has no pending refund.
+      # A PENDING refund is recorded as completed: no webhook reports its outcome here.
       if result['status'].in?(%w[FAILED CANCELLED])
         raise PaypalError.new(I18n.t('spree.paypal_checkout.errors.refund_not_completed', status: result['status']),
                               issue: result['status'])
@@ -229,6 +229,12 @@ module SpreePaypalCheckout
       end
 
       success(order_id, result)
+    end
+
+    # A captured payment cannot be voided (#void refuses it); it has to be
+    # refunded instead.
+    def can_void?(payment)
+      !payment.completed?
     end
 
     # A completed payment can no longer be voided, so cancellation refunds it

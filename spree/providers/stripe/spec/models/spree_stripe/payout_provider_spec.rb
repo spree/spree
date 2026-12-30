@@ -1,15 +1,24 @@
 require 'spec_helper'
 
 RSpec.describe SpreeStripe::PayoutProvider do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let!(:gateway) { create(:stripe_gateway, store: store) }
+  let!(:gateway) do
+    SpreeStripe::Gateway.create!(
+      name: 'Stripe 1',
+      preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                     secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890') },
+      store: store
+    )
+  end
   let(:seller) do
-    create(:seller, :approved, store: store).tap do |record|
+    spree_sellers(:northwind).tap do |record|
       record.set_payout_account_reference(SpreeStripe::PayoutProvider, 'acct_seller')
     end
   end
-  let(:order) { create(:order, store: store, seller: seller, total: 100, currency: 'USD') }
-  let(:seller_transfer) { create(:seller_transfer, seller: seller, order: order, amount: 42.5, currency: 'USD') }
+  let(:order) { spree_orders(:empty).tap { |order| order.update!(seller: seller, total: 100) } }
+  let(:seller_transfer) { create_seller_transfer(seller: seller, order: order, amount: 42.5) }
 
   before do
     allow(Stripe::Transfer).to receive(:create).and_return(Stripe::StripeObject.construct_from(id: 'tr_1'))
@@ -35,11 +44,55 @@ RSpec.describe SpreeStripe::PayoutProvider do
     # one set" — which refused every split checkout's transfers.
     context 'when the customer\'s own charge funds it' do
       let(:payment) do
-        create(:payment, order: order, payment_method: gateway, amount: order.total,
-                         status: 'completed', metadata: { 'stripe_charge_id' => 'ch_1' })
+        create_payment(
+          response_code: 'BGS-1',
+          order: order,
+          payment_method: gateway,
+          amount: order.total,
+          status: 'completed',
+          metadata: { 'stripe_charge_id' => 'ch_1' }
+        )
       end
 
       before { payment }
+
+      # A transfer must be made by the account holding the charge it draws on,
+      # and a seller's connected account belongs to the Connect account.
+      it 'funds from the platform balance when another account took the charge' do
+        other_account = SpreeStripe::Gateway.create!(
+          store: store,
+          name: 'Stripe EU',
+          active: false,
+          preferences: { publishable_key: 'pk_test_eu', secret_key: 'sk_test_eu' }
+        )
+        payment.update_columns(payment_method_id: other_account.id)
+
+        expect(Stripe::Transfer).to receive(:create) do |payload, options|
+          expect(payload).not_to have_key(:source_transaction)
+          expect(options).to include(api_key: gateway.preferred_secret_key)
+          Stripe::StripeObject.construct_from(id: 'tr_1')
+        end
+
+        described_class.new.transfer!(seller_transfer)
+      end
+
+      it 'draws on a charge an earlier gateway record took on the same account' do
+        earlier = SpreeStripe::Gateway.create!(
+          store: store,
+          name: 'Stripe (old)',
+          active: false,
+          preferences: { publishable_key: gateway.preferred_publishable_key,
+                         secret_key: gateway.preferred_secret_key }
+        )
+        payment.update_columns(payment_method_id: earlier.id)
+
+        expect(Stripe::Transfer).to receive(:create) do |payload, _options|
+          expect(payload[:source_transaction]).to eq('ch_1')
+          Stripe::StripeObject.construct_from(id: 'tr_1')
+        end
+
+        described_class.new.transfer!(seller_transfer)
+      end
 
       it 'draws on the charge and leaves its group alone' do
         expect(Stripe::Transfer).to receive(:create) do |payload, _options|
@@ -67,7 +120,12 @@ RSpec.describe SpreeStripe::PayoutProvider do
       # A split checkout's sellers each get their own transfer, and the group's
       # number is what reads them back as one basket.
       it 'names the whole checkout when the order was placed alongside others' do
-        group = create(:order_group, store: store)
+        group = Spree::OrderGroup.create!(
+          customer: spree_customers(:jane),
+          currency: 'USD',
+          email: 'buyer@example.com',
+          store: store
+        )
         order.update!(order_group: group)
 
         expect(Stripe::Transfer).to receive(:create) do |payload, _options|
@@ -94,8 +152,11 @@ RSpec.describe SpreeStripe::PayoutProvider do
     # true, and Stripe refuses the amount — asking it would park the row and
     # have the retry job ask again forever.
     it 'sends nothing when there is nothing to send' do
-      nothing = create(:seller_transfer, seller: seller, amount: 0, currency: 'USD',
-                                         order: create(:order, store: store, seller: seller))
+      nothing = create_seller_transfer(
+        seller: seller,
+        amount: 0,
+        order: spree_orders(:empty).tap { |order| order.update!(seller: seller) }
+      )
 
       expect(Stripe::Transfer).not_to receive(:create)
 
@@ -186,12 +247,16 @@ RSpec.describe SpreeStripe::PayoutProvider do
 
   describe '#reverse!' do
     let(:earning) do
-      create(:seller_transfer, :completed, seller: seller, order: order, amount: 42.5, currency: 'USD',
-                                           reference: 'tr_1')
+      create_seller_transfer(status: 'completed', seller: seller, order: order, amount: 42.5, reference: 'tr_1')
     end
     let(:reversal) do
-      create(:seller_transfer, :reversal, seller: seller, order: order, reversed_from: earning,
-                                          amount: -10.25, currency: 'USD')
+      create_seller_transfer(
+        kind: 'refund_reversal',
+        seller: seller,
+        order: order,
+        reversed_from: earning,
+        amount: -10.25
+      )
     end
 
     let(:reversals_made) { [] }
@@ -294,7 +359,14 @@ RSpec.describe SpreeStripe::PayoutProvider do
   end
 
   describe '#pay!' do
-    let(:payout) { create(:seller_payout, seller: seller, amount: 42.5, currency: 'USD') }
+    let(:payout) do
+      Spree::SellerPayout.create!(
+        provider: 'Spree::PayoutProvider::System',
+        seller: seller,
+        amount: 42.5,
+        currency: 'USD'
+      )
+    end
 
     before do
       allow(Stripe::Payout).to receive(:create).and_return(Stripe::StripeObject.construct_from(id: 'po_1'))
@@ -351,14 +423,24 @@ RSpec.describe SpreeStripe::PayoutProvider do
         keys << options[:idempotency_key]
         Stripe::StripeObject.construct_from(id: "po_#{keys.size}")
       end
-      transfer = create(:seller_transfer, :completed, seller: seller, payout: payout, amount: 40,
-                                                      order: create(:order, store: store, seller: seller))
+      transfer = create_seller_transfer(
+        status: 'completed',
+        seller: seller,
+        payout: payout,
+        amount: 40,
+        order: spree_orders(:empty).tap { |order| order.update!(seller: seller) }
+      )
       described_class.new.pay!(payout)
 
       # What a refusal leaves behind: the earnings released, then swept into a
       # settlement of their own.
       payout.fail!
-      retried = create(:seller_payout, seller: seller, amount: 40, currency: 'USD')
+      retried = Spree::SellerPayout.create!(
+        provider: 'Spree::PayoutProvider::System',
+        seller: seller,
+        amount: 40,
+        currency: 'USD'
+      )
       transfer.update!(payout: retried)
       described_class.new.pay!(retried)
 
@@ -366,7 +448,12 @@ RSpec.describe SpreeStripe::PayoutProvider do
     end
 
     it 'refuses a seller who holds no Stripe account' do
-      other = create(:seller_payout, seller: create(:seller, :approved, store: store))
+      other = Spree::SellerPayout.create!(
+        currency: 'USD',
+        amount: 20,
+        provider: 'Spree::PayoutProvider::System',
+        seller: spree_sellers(:lakeside)
+      )
 
       expect { described_class.new.pay!(other) }.to raise_error(Spree::Core::GatewayError)
     end
@@ -552,7 +639,7 @@ RSpec.describe SpreeStripe::PayoutProvider do
     end
 
     it 'has nothing to say about a seller who holds no account' do
-      other = create(:seller, :approved, store: store)
+      other = spree_sellers(:lakeside)
 
       expect(described_class.new.onboarding_state(other)).to be_nil
     end
@@ -587,6 +674,12 @@ RSpec.describe SpreeStripe::PayoutProvider do
     end
   end
 
+  describe '.sends_payouts?' do
+    it 'is true, because a settlement creates a payout to the seller\'s bank' do
+      expect(described_class.sends_payouts?).to be(true)
+    end
+  end
+
   describe '.available_for_store?' do
     it 'is false without an active Stripe payment method' do
       gateway.update!(active: false)
@@ -596,6 +689,17 @@ RSpec.describe SpreeStripe::PayoutProvider do
 
     it 'is true when the store charges through Stripe' do
       expect(described_class.available_for_store?(store)).to be(true)
+    end
+
+    it 'is false while two Stripe accounts are active' do
+      SpreeStripe::Gateway.create!(
+        preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                       secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890') },
+        store: store,
+        name: 'Stripe EU'
+      )
+
+      expect(described_class.available_for_store?(store)).to be(false)
     end
   end
 end

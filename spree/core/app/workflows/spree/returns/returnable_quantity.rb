@@ -37,7 +37,11 @@ module Spree
       private
 
       # Checks each item's quantity against what is still returnable and
-      # fails with the item's name when it is not.
+      # fails with the item's name when it is not. A customer can only send
+      # back what reached them, so self-service refuses an item whose
+      # fulfillment has not shipped; staff may still open one on goods in the
+      # warehouse. The including workflow must expose `order` and
+      # `created_by` readers (nil `created_by` means customer self-service).
       #
       # @param items [Array<Hash>] `[{ fulfillment_item:, quantity: }]`
       # @param action [String] 'returned' or 'exchanged', for the message
@@ -47,6 +51,10 @@ module Spree
 
         items.each do |item|
           fulfillment_item = item[:fulfillment_item]
+          if created_by.nil? && !fulfillment_item.fulfillment&.fulfilled_or_delivered?
+            failure(order, I18n.t('spree.return_errors.not_shipped', name: fulfillment_item.variant.name))
+          end
+
           available = fulfillment_item.quantity.to_i - claimed.fetch(fulfillment_item.id, 0) - requested[fulfillment_item.id]
           if item[:quantity] > available
             failure(order, "Only #{[available, 0].max} of #{fulfillment_item.variant.name} can be #{action}")

@@ -1,0 +1,294 @@
+---
+title: Order and cart webhook events
+sidebarTitle: Orders
+description: Webhook events and payloads for orders, carts, order groups, line items, invoices and invoice requests in Spree.
+---
+
+Events for the buying side: carts while the customer shops, orders once they are placed, the order group a split checkout produces, and the invoices issued for them.
+
+Every event is delivered in the same envelope, with the record in `data`. See [Webhook events](/api-reference/webhooks/overview) for the envelope, renamed events and the rules every payload follows, and [Webhooks](/developer/core-concepts/webhooks) to set up an endpoint.
+
+## Order Events
+
+Events: `order.created`, `order.updated`, `order.deleted`, `order.placed`, `order.approved`, `order.canceled`, `order.paid`, `order.fulfilled`, `order.delivered`, `order.resend_confirmation_email`, `order.resend_digital_links_email`
+
+| Event | When it fires |
+|---|---|
+| `order.placed` | A customer completed checkout, or an admin placed a draft order |
+| `order.approved` | An admin approved an order that was flagged as risky |
+| `order.canceled` | The order was canceled |
+| `order.paid` | Payments cover the order total in full |
+| `order.fulfilled` | Every fulfillment on the order was handed over to the customer or carrier |
+| `order.delivered` | Every fulfillment on the order was delivered |
+| `order.resend_confirmation_email` | An admin asked to send the order confirmation again |
+| `order.resend_digital_links_email` | An admin asked to send the download links again |
+
+The `metadata` of `order.placed` and `order.canceled` contains a `notify_customer` boolean. It is `false` when whoever placed or canceled the order asked for the customer not to be emailed.
+
+Order payloads include nested `items`, `fulfillments`, `payments`, `discounts`, `manual_discounts`, `fees`, `billing_address`, `shipping_address`, `gift_card`, and `market`, plus `custom_fields`: the order's storefront-visible [custom fields](/developer/core-concepts/custom-fields#in-emails-and-webhooks), such as what the shopper filled in at checkout. Each of the `items` carries its own `custom_fields` too, such as an engraving the shopper wrote for that item. Admin-only fields are never included.
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "or_m3Rp9wXz",
+  "cart_id": "cart_k5nR8xLq",
+  "number": "R123456789",
+  "email": "customer@example.com",
+  "customer_note": null,
+  "po_number": null,
+  "currency": "USD",
+  "locale": "en",
+  "total_quantity": 3,
+  "coupon_code": null,
+  "fulfillment_status": "fulfilled",
+  "payment_status": "paid",
+  "market_id": "mkt_2wMn9xPq",
+  "channel_id": "ch_3xLq8nRt",
+  "company_id": null,
+  "company_name": null,
+  "item_total": "89.99",
+  "display_item_total": "$89.99",
+  "delivery_total": "10.00",
+  "display_delivery_total": "$10.00",
+  "adjustment_total": "0.00",
+  "display_adjustment_total": "$0.00",
+  "discount_total": "0.00",
+  "display_discount_total": "$0.00",
+  "tax_total": "0.00",
+  "display_tax_total": "$0.00",
+  "included_tax_total": "0.00",
+  "display_included_tax_total": "$0.00",
+  "additional_tax_total": "0.00",
+  "display_additional_tax_total": "$0.00",
+  "fee_total": "0.00",
+  "display_fee_total": "$0.00",
+  "store_credit_total": "0.00",
+  "display_store_credit_total": "$0.00",
+  "gift_card_total": "0.00",
+  "display_gift_card_total": "$0.00",
+  "covered_by_store_credit": false,
+  "total": "99.99",
+  "display_total": "$99.99",
+  "amount_due": "0.00",
+  "display_amount_due": "$0.00",
+  "completed_at": "2025-01-15T10:30:00Z",
+  "withdrawal_period_ends_at": null,
+  "within_withdrawal_period": false,
+  "discounts": [],
+  "manual_discounts": [],
+  "fees": [],
+  "items": [
+    {
+      "id": "li_7xRt4wPq",
+      "variant_id": "variant_k5nR8xLq",
+      "quantity": 2,
+      "name": "Spree Tote Bag",
+      "price": "29.99",
+      "total": "59.98",
+      "..."
+    }
+  ],
+  "fulfillments": [
+    {
+      "id": "ful_9xPq4wMn",
+      "number": "H123456789",
+      "status": "fulfilled",
+      "fulfillment_type": "shipping",
+      "tracking": "1Z999AA10123456784",
+      "..."
+    }
+  ],
+  "payments": [
+    {
+      "id": "py_3wXz7mRp",
+      "status": "completed",
+      "amount": "99.99",
+      "..."
+    }
+  ],
+  "billing_address": { "id": "addr_1xPq2wMn", "..." },
+  "shipping_address": { "id": "addr_2wMn3xPq", "..." },
+  "gift_card": null,
+  "market": { "id": "mkt_2wMn9xPq", "..." }
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'order.placed' || event.name === 'order.approved' || event.name === 'order.canceled') {
+  const order = event.data // Order from @spree/sdk
+  console.log(order.id, order.number, order.email, order.total)
+}
+```
+
+</CodeGroup>
+
+## Cart Events
+
+Events: `cart.created`, `cart.updated`, `cart.deleted`
+
+Carts publish their own events, separate from orders. Use them to follow carts that were never checked out. The payload is the same cart object the [Store API](/api-reference/store-api/introduction) returns. When a cart is checked out, the resulting order carries the cart's ID in its `cart_id` field.
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'cart.created' || event.name === 'cart.updated' || event.name === 'cart.deleted') {
+  const cart = event.data // Cart from @spree/sdk
+  console.log(cart.id, cart.number, cart.email, cart.total)
+}
+```
+
+## Order Group Events
+
+Events: `order_group.created`, `order_group.updated`, `order_group.deleted`, `order_group.completed`
+
+When one checkout creates several orders (for example, one per seller), they belong to an order group. `order_group.completed` fires once every order in the group is placed. The payload includes the group's `number`, `email`, `currency`, `total`, `item_total`, `fulfillment_status`, `payment_status`, `completed_at`, the addresses, and the nested `orders`, each with its `custom_fields` and its items' `custom_fields`. Its `metadata` contains `notify_customer`, as on `order.placed`.
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'order_group.completed' || event.name === 'order_group.created' || event.name === 'order_group.updated') {
+  const orderGroup = event.data // OrderGroup from @spree/sdk
+  console.log(orderGroup.id, orderGroup.number, orderGroup.email, orderGroup.total)
+}
+```
+
+## Line Item Events
+
+Events: `line_item.created`, `line_item.updated`, `line_item.deleted`
+
+Line item payloads include nested `option_values` and `digital_links`.
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "li_7xRt4wPq",
+  "variant_id": "variant_k5nR8xLq",
+  "seller_id": null,
+  "quantity": 2,
+  "currency": "USD",
+  "name": "Spree Tote Bag",
+  "slug": "spree-tote-bag",
+  "options_text": "Size: M, Color: Black",
+  "preorder": false,
+  "preorder_ships_at": null,
+  "price": "29.99",
+  "display_price": "$29.99",
+  "total": "59.98",
+  "display_total": "$59.98",
+  "adjustment_total": "0.00",
+  "display_adjustment_total": "$0.00",
+  "additional_tax_total": "2.40",
+  "display_additional_tax_total": "$2.40",
+  "included_tax_total": "0.00",
+  "display_included_tax_total": "$0.00",
+  "discount_total": "-5.00",
+  "display_discount_total": "-$5.00",
+  "pre_tax_amount": "54.98",
+  "display_pre_tax_amount": "$54.98",
+  "discounted_amount": "54.98",
+  "display_discounted_amount": "$54.98",
+  "compare_at_amount": null,
+  "display_compare_at_amount": null,
+  "thumbnail_url": "https://cdn.example.com/images/tote-bag.jpg",
+  "option_values": [
+    { "id": "optval_2wMn9xPq", "name": "m", "label": "M", "..." }
+  ],
+  "digital_links": []
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'line_item.created' || event.name === 'line_item.updated' || event.name === 'line_item.deleted') {
+  const lineItem = event.data // LineItem from @spree/sdk
+  console.log(lineItem.id, lineItem.name, lineItem.total, lineItem.slug)
+}
+```
+
+</CodeGroup>
+
+## Invoice Events
+
+Events: `invoice.created`, `invoice.updated`, `invoice.deleted`, `invoice.sent`
+
+`invoice.created` fires for every invoice, receipt or credit note added to an order or seller payout, whether it was uploaded or generated. `invoice.sent` fires when it was emailed to its recipient. `invoice.deleted` fires only for an upload removed before it was sent.
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "inv_8mXz3wPq",
+  "kind": "invoice",
+  "number": "FV/2026/11/42",
+  "currency": "EUR",
+  "issued_on": "2026-11-01",
+  "supplied_on": null,
+  "total": "123.00",
+  "net_total": "100.00",
+  "tax_total": "23.00",
+  "original_invoice_id": null,
+  "issuer_type": "seller",
+  "issuer_name": "Acme GmbH",
+  "file_filename": "FV-2026-11-42.pdf",
+  "file_byte_size": 48210,
+  "download_url": "/api/v3/store/orders/or_m3Rp9wXz/invoices/inv_8mXz3wPq/download"
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'invoice.sent' || event.name === 'invoice.created' || event.name === 'invoice.updated') {
+  const invoice = event.data // Invoice from @spree/sdk
+  console.log(invoice.id, invoice.number, invoice.total, invoice.issued_on)
+}
+```
+
+</CodeGroup>
+
+## Invoice Request Events
+
+Events: `order.invoice_requested`
+
+A buyer asked for an invoice on their order. Whoever issues the order's invoices issues one and uploads it to the order, which fulfils the request.
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "ireq_4xLq8nRt",
+  "status": "open",
+  "company_name": "Acme GmbH",
+  "tax_id": "DE123456789",
+  "order_id": "or_m3Rp9wXz",
+  "invoice_id": null
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'order.invoice_requested') {
+  const invoiceRequest = event.data // InvoiceRequest from @spree/sdk
+  console.log(invoiceRequest.id, invoiceRequest.order_id, invoiceRequest.company_name, invoiceRequest.tax_id)
+}
+```
+
+</CodeGroup>

@@ -3,6 +3,7 @@ import {
   adminClient,
   Can,
   PageHeader,
+  ReadRow,
   RecordMetadataCard,
   Slot,
   Subject,
@@ -45,7 +46,6 @@ import { useTranslation } from 'react-i18next'
 import { CloseShortDialog } from '../../../../../components/spree/close-short-dialog'
 import { ApiCustomFieldsCard } from '../../../../../components/spree/custom-fields/custom-fields-inline'
 import { InventoryStatusBadge } from '../../../../../components/spree/inventory-status-badge'
-import { ReadRow } from '../../../../../components/spree/read-row'
 import { ReceiveDeliveryCard } from '../../../../../components/spree/receive-delivery-card'
 import { ResourceDetailSkeleton } from '../../../../../components/spree/route-pending'
 import { StockHistoryCard } from '../../../../../components/spree/stock-history-card'
@@ -61,7 +61,6 @@ import {
   useMarkStockTransferReady,
   useStockTransfer,
 } from '../../../../../hooks/use-stock-transfers'
-import { spreeJsonLinkResolver } from '../../../../../lib/json-link-resolver'
 import { isClosed, isInFlight } from '../../../../../schemas/inventory-operations'
 
 export const Route = createFileRoute('/_authenticated/$storeId/transfers/$transferId/')({
@@ -576,7 +575,6 @@ function TransferHeader({ transfer }: { transfer: StockTransfer }) {
           title: transfer.number,
           fetch: () => adminClient.stockTransfers.get(transfer.id, { expand: ['items'] }),
           endpoint: `/api/v3/admin/stock_transfers/${transfer.id}`,
-          resolveLink: spreeJsonLinkResolver(storeId),
         }}
       />
     </>

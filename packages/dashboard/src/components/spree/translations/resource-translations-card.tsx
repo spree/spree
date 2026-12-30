@@ -13,7 +13,10 @@ interface ResourceTranslationsCardProps {
   resourceType: TranslatableResourceType
   /** Prefixed id of the resource being translated. */
   resourceId: string
-  /** Limits the editor and the coverage summary to these field keys. */
+  /**
+   * Limits the record's own rows, and the coverage summary, to these field
+   * keys. Records translated with it (its text custom fields) are always listed.
+   */
   fields?: readonly string[]
 }
 

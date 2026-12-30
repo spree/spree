@@ -1,13 +1,31 @@
 require 'spec_helper'
 
 RSpec.describe SpreePaypalCheckout::Gateway::PaymentSessions do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:gateway) { create(:paypal_checkout_gateway, store: store, capture_method: 'checkout') }
-  let(:cart) { create(:cart_ready_for_delivery, store: store, line_items_count: 1, line_items_price: BigDecimal('10')) }
+  let(:gateway) do
+    SpreePaypalCheckout::Gateway.create!(
+      name: 'PayPal 1',
+      preferences: { client_id: ENV.fetch('PAYPAL_CLIENT_ID', 'paypal_client_id_test'),
+                     client_secret: ENV.fetch('PAYPAL_CLIENT_SECRET', 'paypal_client_secret_test'), test_mode: true },
+      store: store,
+      capture_method: 'checkout'
+    )
+  end
+  let(:cart) { spree_carts(:ready_for_delivery) }
   let(:paypal_order_id) { 'ORDER1234567890AB' }
 
   def session_for(cart, **attrs)
-    create(:paypal_checkout_payment_session, owner: cart, payment_method: gateway, amount: cart.total, **attrs)
+    Spree::PaymentSessions::PaypalCheckout.create!(
+      cart: cart,
+      payment_method: gateway,
+      amount: cart.total,
+      currency: cart.currency,
+      external_id: SecureRandom.alphanumeric(17).upcase,
+      external_data: { 'client_id' => 'paypal_client_id_test', 'intent' => 'CAPTURE' },
+      **attrs
+    )
   end
 
   def approved_order(amount: format('%.2f', cart.total), currency: 'USD', **attrs)
@@ -50,7 +68,15 @@ RSpec.describe SpreePaypalCheckout::Gateway::PaymentSessions do
     end
 
     context 'with a method that captures on dispatch' do
-      let(:gateway) { create(:paypal_checkout_gateway, store: store, capture_method: 'on_dispatch') }
+      let(:gateway) do
+        SpreePaypalCheckout::Gateway.create!(
+          name: 'PayPal 2',
+          preferences: { client_id: ENV.fetch('PAYPAL_CLIENT_ID', 'paypal_client_id_test'),
+                         client_secret: ENV.fetch('PAYPAL_CLIENT_SECRET', 'paypal_client_secret_test'), test_mode: true },
+          store: store,
+          capture_method: 'on_dispatch'
+        )
+      end
 
       it 'asks for an authorization' do
         expect(payment_session.intent).to eq('AUTHORIZE')
@@ -87,6 +113,14 @@ RSpec.describe SpreePaypalCheckout::Gateway::PaymentSessions do
       expect(earlier.reload).to be_canceled
     end
 
+    it 'leaves the open sessions as they were when PayPal refuses the new order' do
+      earlier = session_for(cart, external_id: 'EARLIERORDER12345')
+      allow(gateway).to receive(:create_paypal_order).and_raise(Spree::Core::GatewayError, 'refused')
+
+      expect { payment_session }.to raise_error(Spree::Core::GatewayError, 'refused')
+      expect(earlier.reload.status).to eq('pending')
+    end
+
     it 'turns PayPal being unreachable while replacing a session into a gateway error' do
       session_for(cart, external_id: 'EARLIERORDER12345', external_data: { 'attempt' => 1 })
       allow(gateway).to receive(:paypal_order).and_raise(Faraday::ConnectionFailed, 'refused')
@@ -101,8 +135,16 @@ RSpec.describe SpreePaypalCheckout::Gateway::PaymentSessions do
     end
 
     context 'with a digital cart and an authorizing method' do
-      let(:gateway) { create(:paypal_checkout_gateway, store: store, capture_method: 'on_dispatch') }
-      let(:cart) { create(:cart_with_line_items, store: store, line_items_price: BigDecimal('10')) }
+      let(:gateway) do
+        SpreePaypalCheckout::Gateway.create!(
+          name: 'PayPal 3',
+          preferences: { client_id: ENV.fetch('PAYPAL_CLIENT_ID', 'paypal_client_id_test'),
+                         client_secret: ENV.fetch('PAYPAL_CLIENT_SECRET', 'paypal_client_secret_test'), test_mode: true },
+          store: store,
+          capture_method: 'on_dispatch'
+        )
+      end
+      let(:cart) { spree_carts(:filled) }
 
       it 'creates an order with the AUTHORIZE intent and no shipping', vcr: { cassette_name: 'create_order_authorize' } do
         allow(gateway).to receive(:create_paypal_order).and_call_original
@@ -224,6 +266,22 @@ RSpec.describe SpreePaypalCheckout::Gateway::PaymentSessions do
         expect(payment).to be_pending
         expect(payment.metadata['paypal_authorization_id']).to eq('AUTHORIZ123456789')
       end
+
+      # The expired authorization is listed first, for an amount the session no longer asks for.
+      it 'checks a reauthorized order against the authorization holding the money' do
+        authorizations = [
+          paypal_authorization(id: 'EXPIRED123456789', status: 'EXPIRED', value: '1.00'),
+          paypal_authorization(id: 'AUTHORIZ123456789', value: format('%.2f', cart.total))
+        ]
+        allow(gateway).to receive(:authorize_paypal_order).
+          and_return(approved_order(status: 'COMPLETED', authorizations: authorizations))
+
+        complete
+
+        payment = payment_session.reload.payment
+        expect(payment).not_to be_unapplied
+        expect(payment.metadata).to include(Spree::Payment::PROVIDER_REFERENCE => 'AUTHORIZ123456789')
+      end
     end
 
     it 'fails the session without moving money when the order amount differs' do
@@ -246,15 +304,19 @@ RSpec.describe SpreePaypalCheckout::Gateway::PaymentSessions do
       expect(gateway).not_to have_received(:capture_paypal_order)
     end
 
-    it 'settles and reports a captured amount that still differs' do
+    # PayPal took the money, so it is recorded at what PayPal took and returned.
+    it 'records a captured amount that still differs as a payment Spree does not keep, and reports it' do
       allow(gateway).to receive(:capture_paypal_order).and_return(captured_order(value: '9.99'))
       allow(Rails.error).to receive(:report)
 
       complete
 
-      expect(payment_session.reload).to be_completed
+      payment = payment_session.reload.own_payment
+      expect(payment_session).to be_completed
+      expect(payment).to be_unapplied
+      expect(payment.amount).to eq(BigDecimal('9.99'))
       expect(Rails.error).to have_received(:report).with(
-        an_instance_of(Spree::Core::GatewayError), hash_including(source: 'spree_paypal_checkout.complete_payment_session')
+        an_instance_of(Spree::PaymentSession::SettlementMismatch), hash_including(source: 'spree.payment_sessions.settle')
       )
     end
 
@@ -337,7 +399,7 @@ RSpec.describe SpreePaypalCheckout::Gateway::PaymentSessions do
 
     context 'against PayPal' do
       # Recording needs a 10.00 USD order a sandbox buyer approved by hand.
-      let(:cart) { create(:cart_with_line_items, store: store, line_items_price: BigDecimal('10')) }
+      let(:cart) { spree_carts(:filled) }
 
       before do
         allow(gateway).to receive(:paypal_order).and_call_original
@@ -417,10 +479,23 @@ RSpec.describe SpreePaypalCheckout::Gateway::PaymentSessions do
         with('AUTHORIZ123456789', request_id: "#{payment_session.prefixed_id}-void")
     end
 
+    it 'does not call a payment that was fully refunded in progress' do
+      allow(gateway).to receive(:paypal_order).and_return(captured_order(status: 'REFUNDED'))
+
+      expect { cancel }.to raise_error(an_instance_of(Spree::Core::GatewayError))
+    end
+
+    it 'calls a refunded payment in progress while an authorization still holds money' do
+      order = approved_order(captures: [paypal_capture(status: 'REFUNDED')], authorizations: [paypal_authorization])
+      allow(gateway).to receive(:paypal_order).and_return(order)
+
+      expect { cancel }.to raise_error(Spree::Core::PaymentInProgressError)
+    end
+
     it 'refuses a captured order' do
       allow(gateway).to receive(:paypal_order).and_return(captured_order)
 
-      expect { cancel }.to raise_error(Spree::Core::GatewayError, /already taken the money/)
+      expect { cancel }.to raise_error(Spree::Core::PaymentInProgressError, /already taken the money/)
       expect(payment_session.reload).not_to be_canceled
     end
 

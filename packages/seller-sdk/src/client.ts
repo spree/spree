@@ -3,6 +3,7 @@ import {
   createRequestFn,
   type Extended,
   extendClient,
+  resolveIdempotencyKey,
   resolveRetryConfig,
   SpreeError,
 } from '@spree/sdk-core'
@@ -101,6 +102,9 @@ export function createSellerClient(config: SellerClientConfig): Client {
         ...extraHeaders,
         ...options.headers,
       },
+      // Chosen here so the attempt after a renewed token carries it too: the
+      // first one may have gone through with only its answer lost.
+      idempotencyKey: resolveIdempotencyKey(method, options.idempotencyKey, retryConfig),
     }
 
     const makeRequest = () => {

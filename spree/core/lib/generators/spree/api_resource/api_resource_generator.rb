@@ -314,6 +314,14 @@ module Spree
         options[:writable]
       end
 
+      # A re-run reports the prefix the existing model declares, which an
+      # earlier --id-prefix may have set.
+      def id_prefix
+        return super unless @model_existed_before_run
+
+        File.read(File.join(destination_root, model_file_destination))[/^\s*has_prefix_id[\s(]+[:'"]?(\w+)/, 1] || super
+      end
+
       # NamedBase's class_name includes the namespace prefix (e.g. Spree::Brand
       # when class_path is forced to ["spree"]). Templates that nest under
       # `module Spree` need the bare name to avoid Spree::Spree::Brand.

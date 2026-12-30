@@ -213,9 +213,29 @@ Applies based on quantity purchased. Supports `min_quantity` and `max_quantity` 
 | Bulk Tier 1 | 10–49 | $8.50 |
 | Bulk Tier 2 | 50+ | $7.00 |
 
-<Info>
-Custom Price Rules can be created for specialized pricing logic. See the [Customization Quickstart](/developer/customization/quickstart) for details.
-</Info>
+### Custom rules
+
+A rule of your own is a subclass of `Spree::PriceRule` that answers `applicable?` for a pricing context. The context carries the `variant`, `currency`, `store`, `market`, `channel`, `user`, `company`, `quantity`, `order` and `date` being priced. This rule gives a price list to customers whose `loyalty.tier` [custom field](/developer/core-concepts/custom-fields) is `gold`:
+
+```ruby server/app/models/my_app/price_rules/loyalty_tier_rule.rb
+module MyApp
+  module PriceRules
+    class LoyaltyTierRule < Spree::PriceRule
+      def applicable?(context)
+        context.user&.get_custom_field('loyalty.tier')&.value == 'gold'
+      end
+    end
+  end
+end
+```
+
+Register it so price lists can use it:
+
+```ruby server/config/initializers/spree.rb
+Rails.application.config.after_initialize do
+  Spree.pricing.rules << MyApp::PriceRules::LoyaltyTierRule
+end
+```
 
 ## Pricing Context
 

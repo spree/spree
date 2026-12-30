@@ -39,8 +39,11 @@ RSpec.describe 'Admin Maintenance Tasks API', type: :request, swagger_doc: 'api-
       response '200', 'maintenance task runs found' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let!(:maintenance_task_run) do
-          create(:maintenance_task_run, task_name: 'Spree::MaintenanceTasks::Upgrade::CaptureMethods',
-                                        status: 'succeeded', initiated_via: 'dashboard')
+          Spree::MaintenanceTaskRun.create!(
+            task_name: 'Spree::MaintenanceTasks::Upgrade::CaptureMethods',
+            status: 'succeeded',
+            initiated_via: 'dashboard'
+          )
         end
 
         schema SwaggerSchemaHelpers.paginated('MaintenanceTaskRun')
@@ -94,6 +97,9 @@ RSpec.describe 'Admin Maintenance Tasks API', type: :request, swagger_doc: 'api-
           { task_name: 'capture_methods', dry_run: true }
         end
 
+        # A store coming from 5.6, so the 6.0 step is still outstanding.
+        before { Spree::UpgradeRecord.stamp!('5.6', source: 'walk') }
+
         schema '$ref' => '#/components/schemas/MaintenanceTaskRun'
 
         run_test! do |response|
@@ -141,8 +147,13 @@ RSpec.describe 'Admin Maintenance Tasks API', type: :request, swagger_doc: 'api-
       response '200', 'maintenance task run found' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:maintenance_task_run) do
-          create(:maintenance_task_run, task_name: 'Spree::MaintenanceTasks::Upgrade::CaptureMethods',
-                                        status: 'running', tick_count: 5, tick_total: 20)
+          Spree::MaintenanceTaskRun.create!(
+            initiated_via: 'api',
+            task_name: 'Spree::MaintenanceTasks::Upgrade::CaptureMethods',
+            status: 'running',
+            tick_count: 5,
+            tick_total: 20
+          )
         end
         let(:id) { maintenance_task_run.prefixed_id }
 
@@ -192,8 +203,11 @@ RSpec.describe 'Admin Maintenance Tasks API', type: :request, swagger_doc: 'api-
       response '200', 'maintenance task run cancelling' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:maintenance_task_run) do
-          create(:maintenance_task_run, task_name: 'Spree::MaintenanceTasks::Upgrade::CaptureMethods',
-                                        status: 'running')
+          Spree::MaintenanceTaskRun.create!(
+            initiated_via: 'api',
+            task_name: 'Spree::MaintenanceTasks::Upgrade::CaptureMethods',
+            status: 'running'
+          )
         end
         let(:maintenance_task_run_id) { maintenance_task_run.prefixed_id }
 
@@ -207,8 +221,11 @@ RSpec.describe 'Admin Maintenance Tasks API', type: :request, swagger_doc: 'api-
       response '422', 'maintenance task run cannot be cancelled' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:maintenance_task_run) do
-          create(:maintenance_task_run, task_name: 'Spree::MaintenanceTasks::Upgrade::CaptureMethods',
-                                        status: 'succeeded')
+          Spree::MaintenanceTaskRun.create!(
+            initiated_via: 'api',
+            task_name: 'Spree::MaintenanceTasks::Upgrade::CaptureMethods',
+            status: 'succeeded'
+          )
         end
         let(:maintenance_task_run_id) { maintenance_task_run.prefixed_id }
 

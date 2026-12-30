@@ -26,6 +26,7 @@ module Spree
         # quietly linking — the promotion would otherwise discount against a
         # catalog its store cannot see.
         def category_ids=(ids)
+          @eligible_category_ids = @eligible_category_ids_including_children = nil
           super(ids_within_store(ids, promotion && promotion_categories_scope))
         end
 
@@ -34,7 +35,7 @@ module Spree
         #
         # Preferences
         #
-        MATCH_POLICIES = %w(any all)
+        MATCH_POLICIES = %w[any all none].freeze
         preference :match_policy, :string, default: MATCH_POLICIES.first, choices: MATCH_POLICIES
 
         #
@@ -52,7 +53,19 @@ module Spree
         end
 
         def eligible?(order, _options = {})
-          return true if eligible_category_ids.empty?
+          # No categories picked yet matches no order, so an order-level
+          # action cannot discount everything.
+          if eligible_category_ids.empty?
+            eligibility_errors.add(:base, eligibility_error_message(:no_matching_taxons))
+            return false
+          end
+
+          if exclusion?
+            if order.line_items.any? && order.line_items.all? { |line_item| in_categories?(line_item) }
+              eligibility_errors.add(:base, eligibility_error_message(:only_excluded_products))
+            end
+            return eligibility_errors.empty?
+          end
 
           order_category_ids_with_ancestors = category_ids_in_order_including_ancestors(order)
 
@@ -70,60 +83,81 @@ module Spree
         end
 
         def actionable?(line_item)
-          Spree::ProductCategory.where(category_id: eligible_category_ids_including_children, product_id: line_item.product_id).exists?
+          exclusion? ? !in_categories?(line_item) : in_categories?(line_item)
+        end
+
+        def excludes?(line_item)
+          exclusion? && in_categories?(line_item)
         end
 
         #
-        # Deprecated aliases (removed in 6.1)
+        # Deprecated aliases (removed in 6.3)
         #
         # @deprecated Use #categories.
         def taxons
-          Spree::Deprecation.warn('Spree::Promotion::Rules::Category#taxons is deprecated and will be removed in Spree 6.1. Use #categories instead.')
+          Spree::Deprecation.warn('Spree::Promotion::Rules::Category#taxons is deprecated and will be removed in Spree 6.3. Use #categories instead.')
           categories
         end
 
         # @deprecated Use #categories=.
         def taxons=(value)
-          Spree::Deprecation.warn('Spree::Promotion::Rules::Category#taxons= is deprecated and will be removed in Spree 6.1. Use #categories= instead.')
+          Spree::Deprecation.warn(
+            'Spree::Promotion::Rules::Category#taxons= is deprecated and will be removed in Spree 6.3. Use #categories= instead.'
+          )
           self.categories = value
         end
 
         # @deprecated Use #category_ids.
         def taxon_ids
-          Spree::Deprecation.warn('Spree::Promotion::Rules::Category#taxon_ids is deprecated and will be removed in Spree 6.1. Use #category_ids instead.')
+          Spree::Deprecation.warn(
+            'Spree::Promotion::Rules::Category#taxon_ids is deprecated and will be removed in Spree 6.3. Use #category_ids instead.'
+          )
           category_ids
         end
 
         # @deprecated Use #category_ids=.
         def taxon_ids=(ids)
-          Spree::Deprecation.warn('Spree::Promotion::Rules::Category#taxon_ids= is deprecated and will be removed in Spree 6.1. Use #category_ids= instead.')
+          Spree::Deprecation.warn(
+            'Spree::Promotion::Rules::Category#taxon_ids= is deprecated and will be removed in Spree 6.3. Use #category_ids= instead.'
+          )
           self.category_ids = ids
         end
 
         # @deprecated Use #eligible_category_ids.
         def eligible_taxon_ids
-          Spree::Deprecation.warn('Spree::Promotion::Rules::Category#eligible_taxon_ids is deprecated and will be removed in Spree 6.1. Use #eligible_category_ids instead.')
+          Spree::Deprecation.warn(
+            'Spree::Promotion::Rules::Category#eligible_taxon_ids is deprecated and will be removed in Spree 6.3. ' \
+            'Use #eligible_category_ids instead.'
+          )
           eligible_category_ids
         end
 
         # @deprecated Use #category_ids_to_add.
         def taxon_ids_to_add
-          Spree::Deprecation.warn('Spree::Promotion::Rules::Category#taxon_ids_to_add is deprecated and will be removed in Spree 6.1. Use #category_ids_to_add instead.')
+          Spree::Deprecation.warn(
+            'Spree::Promotion::Rules::Category#taxon_ids_to_add is deprecated and will be removed in Spree 6.3. Use #category_ids_to_add instead.'
+          )
           category_ids_to_add
         end
 
         def taxon_ids_to_add=(ids)
-          Spree::Deprecation.warn('Spree::Promotion::Rules::Category#taxon_ids_to_add= is deprecated and will be removed in Spree 6.1. Use #category_ids_to_add= instead.')
+          Spree::Deprecation.warn(
+            'Spree::Promotion::Rules::Category#taxon_ids_to_add= is deprecated and will be removed in Spree 6.3. Use #category_ids_to_add= instead.'
+          )
           self.category_ids_to_add = ids
         end
 
         def taxon_ids_string
-          Spree::Deprecation.warn('Spree::Promotion::Rules::Category#taxon_ids_string is deprecated and will be removed in Spree 6.1. Use #category_ids instead.')
+          Spree::Deprecation.warn(
+            'Spree::Promotion::Rules::Category#taxon_ids_string is deprecated and will be removed in Spree 6.3. Use #category_ids instead.'
+          )
           categories.pluck(:id).join(',')
         end
 
         def taxon_ids_string=(s)
-          Spree::Deprecation.warn('Spree::Promotion::Rules::Category#taxon_ids_string= is deprecated and will be removed in Spree 6.1. Use #category_ids= instead.')
+          Spree::Deprecation.warn(
+            'Spree::Promotion::Rules::Category#taxon_ids_string= is deprecated and will be removed in Spree 6.3. Use #category_ids= instead.'
+          )
           ids = s.to_s.split(',').map(&:strip)
           self.categories = Spree::Category.for_stores(stores).find(ids)
         end
@@ -132,6 +166,15 @@ module Spree
 
         def promotion_categories_scope
           promotion.store.categories
+        end
+
+        def in_categories?(line_item)
+          @in_categories ||= {}
+          @in_categories.fetch(line_item.product_id) do
+            @in_categories[line_item.product_id] = Spree::ProductCategory.exists?(
+              category_id: eligible_category_ids_including_children, product_id: line_item.product_id
+            )
+          end
         end
 
         def categories_belong_to_store
@@ -175,6 +218,7 @@ module Spree
           # Clear memoized values
           @eligible_category_ids = nil
           @eligible_category_ids_including_children = nil
+          @in_categories = nil
         end
       end
     end

@@ -3,6 +3,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Publishable, events: true do
+  use_record_fixtures
+
   before do
     Spree::Events.reset!
   end
@@ -100,6 +102,7 @@ RSpec.describe Spree::Publishable, events: true do
 
     context 'when no serializer exists' do
       before do
+        publishable_class.has_prefix_id :noserial
         stub_const('Spree::NoSerializer', publishable_class)
       end
 
@@ -109,8 +112,8 @@ RSpec.describe Spree::Publishable, events: true do
 
         payload = instance.event_payload
 
-        expect(payload[:id]).to be_a(String)
-        expect(payload[:id]).to be_present
+        expect(payload[:id]).to eq(publishable_class.prefixed_id_for(1))
+        expect(payload[:id]).to start_with('noserial_')
         expect(payload[:created_at]).to eq(now.iso8601)
         expect(payload[:updated_at]).to eq(now.iso8601)
         expect(payload).not_to have_key(:name)
@@ -189,10 +192,26 @@ RSpec.describe Spree::Publishable, events: true do
       expect(params[:user]).to be_nil
       expect(params[:locale]).to be_nil
       expect(params[:includes]).to eq([])
+      expect(params[:expand]).to eq([])
+    end
+
+    it 'expands what the model asks every payload to carry' do
+      publishable_class.event_payload_expands = %w[custom_fields]
+
+      expect(instance.send(:event_serializer_params)[:expand]).to eq(%w[custom_fields])
     end
 
     context 'when resource has a store method' do
-      let(:store) { build(:store) }
+      let(:store) do
+        Spree::Store.new(
+          name: 'Other Store 1',
+          code: 'other-1',
+          url: 'other1.example.com',
+          mail_from_address: 'no-reply@example.com',
+          default_currency: 'USD',
+          supported_currencies: 'USD,EUR,GBP'
+        )
+      end
 
       it 'uses the resource store' do
         allow(instance).to receive(:store).and_return(store)
@@ -204,7 +223,14 @@ RSpec.describe Spree::Publishable, events: true do
 
     context 'when resource does not have a store method' do
       it 'falls back to Spree::Current.store' do
-        current_store = build(:store)
+        current_store = Spree::Store.new(
+          name: 'Other Store 2',
+          code: 'other-2',
+          url: 'other2.example.com',
+          mail_from_address: 'no-reply@example.com',
+          default_currency: 'USD',
+          supported_currencies: 'USD,EUR,GBP'
+        )
         allow(Spree::Current).to receive(:store).and_return(current_store)
         params = instance.send(:event_serializer_params)
 
@@ -289,7 +315,7 @@ RSpec.describe Spree::Publishable, events: true do
     end
 
     context 'on touch' do
-      let!(:product) { create(:product) }
+      let!(:product) { spree_products(:shirt) }
 
       it 'does not publish an update event for a touch-only save' do
         received = false
@@ -313,7 +339,7 @@ RSpec.describe Spree::Publishable, events: true do
     end
 
     context 'within Spree::Events.disable_lifecycle' do
-      let(:product) { create(:product) }
+      let(:product) { spree_products(:shirt) }
 
       before { Spree::Events.catalog.declare(Spree::Product, :custom) }
 
@@ -337,7 +363,7 @@ RSpec.describe Spree::Publishable, events: true do
     # A default record created in its parent's after_create commits with the
     # parent, after the block that silenced it has ended.
     context 'when the silenced write commits after the block ends' do
-      let!(:product) { create(:product) }
+      let!(:product) { spree_products(:shirt) }
 
       it 'does not publish for a record written only while events were off' do
         received = false
@@ -401,8 +427,8 @@ RSpec.describe Spree::Publishable, events: true do
   end
 
   describe 'the context a payload is built in' do
-    let(:other_store) { create(:store) }
-    let(:product) { create(:product, store: other_store) }
+    let(:other_store) { spree_stores(:other) }
+    let(:product) { spree_products(:elsewhere) }
 
     before do
       expect(other_store.id).not_to eq(Spree::Store.default.id)

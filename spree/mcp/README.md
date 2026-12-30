@@ -20,6 +20,11 @@ A Spree secret API key (`sk_…`) is deliberately refused here. A nightly job or
 a server-side integration has no person behind it; it calls the Admin API with
 a key, or uses the `spree api` CLI.
 
+Shoppers' agents are served elsewhere: by the
+[`@spree/mcp`](https://www.npmjs.com/package/@spree/mcp)
+package, which the storefront mounts at `/mcp` on its own domain. See the
+[store server documentation](https://spreecommerce.org/docs/developer/mcp/store).
+
 This gem is a protocol adapter and nothing more. The tools, their schemas and
 the permissions gating them live in `spree_core` as `Spree.admin_agent_tools`, which
 means an extension registers a tool without depending on this gem, and the

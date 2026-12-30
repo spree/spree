@@ -3,10 +3,34 @@ en:
   spree:
     bank_transfer: Bank Transfer
     stripe:
+      agent_payments:
+        new_session_required: Open a new payment session to pay with an AI agent's instrument.
+        requirements:
+          agents: Connect each AI agent you want to sell through in the Stripe Dashboard. Spree cannot check this for you.
+          apple_pay_met: Apple Pay is offered to AI agents.
+          apple_pay_missing: Add your Apple Pay merchant identifiers to this payment method to offer Apple Pay to AI agents.
+          country_met: Stripe takes payments from AI agents for accounts in your country.
+          country_unknown: Spree could not read your Stripe account's country. Check that Stripe takes payments from AI agents there.
+          country_unsupported: Stripe does not take payments from AI agents for accounts in your country (%{country}).
+          profile_met: Your Stripe profile is ready.
+          profile_missing: Create a Stripe profile for this account in the Stripe Dashboard.
+          profile_unreadable: 'Spree could not read your Stripe profile. Stripe answered: %{reason}'
+        test_mode_only: Use your Stripe test keys to run a test payment.
+        test_not_authorized: Stripe did not authorize the test payment. Its status is %{status}.
+        unusable_credential: This payment method cannot charge the credential the AI agent sent.
       errors:
+        authentication_required: The card issuer requires the customer to authenticate this payment.
+        no_saved_payment_method: This payment source has no saved Stripe payment method to charge.
+        payment_declined: The payment was declined.
         publishable_key_provided: You have provided your publishable key instead of your secret key
+        refund_not_completed: Stripe did not complete the refund (%{reason}).
         secret_key_invalid: Secret key is invalid
+        single_account_while_paying_sellers: Only one Stripe payment method can be active while sellers are paid through Stripe Connect. Deactivate %{name} first
         stripe_unavailable: Something went wrong with Stripe. Try again later.
+      payment_errors:
+        saved_payment_method_required: Stripe can only charge a card saved to the order customer's account.
       payment_session_errors:
+        customer_required_for_unattended_payments: Sign in to save this payment method for future charges.
         payment_in_progress: A payment for this checkout is already in progress.
+        payment_method_rejected: This payment method can't be used for this checkout. Choose another one.
         zero_amount: Payment session amount must be greater than zero

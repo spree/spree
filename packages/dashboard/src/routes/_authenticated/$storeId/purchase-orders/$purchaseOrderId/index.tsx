@@ -4,6 +4,7 @@ import {
   Can,
   Money,
   PageHeader,
+  ReadRow,
   RecordMetadataCard,
   Slot,
   Subject,
@@ -45,7 +46,6 @@ import { useTranslation } from 'react-i18next'
 import { CloseShortDialog } from '../../../../../components/spree/close-short-dialog'
 import { ApiCustomFieldsCard } from '../../../../../components/spree/custom-fields/custom-fields-inline'
 import { InventoryStatusBadge } from '../../../../../components/spree/inventory-status-badge'
-import { ReadRow } from '../../../../../components/spree/read-row'
 import { ReceiveDeliveryCard } from '../../../../../components/spree/receive-delivery-card'
 import { ResourceDetailSkeleton } from '../../../../../components/spree/route-pending'
 import { StockHistoryCard } from '../../../../../components/spree/stock-history-card'
@@ -60,7 +60,6 @@ import {
   useMarkPurchaseOrderOrdered,
   usePurchaseOrder,
 } from '../../../../../hooks/use-purchase-orders'
-import { spreeJsonLinkResolver } from '../../../../../lib/json-link-resolver'
 import { isClosed } from '../../../../../schemas/inventory-operations'
 
 export const Route = createFileRoute('/_authenticated/$storeId/purchase-orders/$purchaseOrderId/')({
@@ -384,7 +383,9 @@ function PurchaseOrderHeader({ purchaseOrder }: { purchaseOrder: PurchaseOrder }
   async function handleCancel() {
     const ok = await confirm({
       title: t('admin.purchase_orders.cancel_confirm.title'),
-      message: t('admin.purchase_orders.cancel_confirm.message'),
+      message: t('admin.purchase_orders.cancel_confirm.message', {
+        number: purchaseOrder.number,
+      }),
       variant: 'destructive',
       confirmLabel: t('admin.purchase_orders.actions.cancel_order'),
     })
@@ -520,7 +521,6 @@ function PurchaseOrderHeader({ purchaseOrder }: { purchaseOrder: PurchaseOrder }
           title: purchaseOrder.number,
           fetch: () => adminClient.purchaseOrders.get(purchaseOrder.id, { expand: ['items'] }),
           endpoint: `/api/v3/admin/purchase_orders/${purchaseOrder.id}`,
-          resolveLink: spreeJsonLinkResolver(storeId),
         }}
       />
     </>

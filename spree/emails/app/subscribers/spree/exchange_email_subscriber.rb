@@ -12,11 +12,11 @@ module Spree
     private
 
     def send_requested_email(event)
-      deliver(Spree::Exchange, event) { |exchange| ExchangeMailer.requested_email(exchange.id) }
+      deliver(Spree::Exchange, event, 'spree/exchange_mailer/requested_email') { |exchange| ExchangeMailer.requested_email(exchange.id) }
     end
 
     def send_approved_email(event)
-      deliver(Spree::Exchange, event) { |exchange| ExchangeMailer.approved_email(exchange.id) }
+      deliver(Spree::Exchange, event, 'spree/exchange_mailer/approved_email') { |exchange| ExchangeMailer.approved_email(exchange.id) }
     end
   end
 end

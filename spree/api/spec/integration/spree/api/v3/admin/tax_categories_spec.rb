@@ -5,7 +5,7 @@ require 'swagger_helper'
 RSpec.describe 'Admin Tax Categories API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
   include_context 'API v3 Admin'
 
-  let!(:tax_category) { create(:tax_category, name: 'Clothing') }
+  let!(:tax_category) { Spree::TaxCategory.create!(name: 'Clothing') }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   path '/api/v3/admin/tax_categories' do

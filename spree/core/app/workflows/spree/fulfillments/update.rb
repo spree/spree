@@ -32,7 +32,7 @@ module Spree
         if shipment || shipment_attributes
           Spree::Deprecation.warn(
             'Calling Spree::Fulfillments::Update with shipment:/shipment_attributes: keywords is deprecated ' \
-            'and will be removed in Spree 6.1. Use fulfillment:/fulfillment_attributes: instead.'
+            'and will be removed in Spree 6.3. Use fulfillment:/fulfillment_attributes: instead.'
           )
         end
 
@@ -68,6 +68,9 @@ module Spree
       private
 
       def assign_attributes
+        # Read again under a lock before a move: goods shipped since this
+        # record was loaded must not change where they shipped from.
+        @fulfillment.lock! if @origin_changed
         failure(@fulfillment) unless @fulfillment.update(@attributes)
       end
 

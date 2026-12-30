@@ -7,6 +7,10 @@ require 'spec_helper'
 RSpec.describe 'OAuth discovery', type: :request do
   let(:store) { @default_store }
 
+  # An OAuth resource is accepted only at the installation's own address, so
+  # requests reach the test app there rather than at www.example.com.
+  before { host! 'localhost:3000' }
+
   before { Spree::Api::Oauth.register_resource(:mcp, '/api/v3/admin/mcp') }
 
   describe 'GET /.well-known/oauth-authorization-server' do
@@ -38,6 +42,22 @@ RSpec.describe 'OAuth discovery', type: :request do
     it 'offers Spree permission keys as scopes' do
       expect(document['scopes_supported']).to include('read_products', 'write_orders')
     end
+
+    # RFC 9207. Codex keeps its registered loopback callback only for a
+    # server that names itself in every authorization response; for any
+    # other it adds a per-server path the store never registered.
+    it 'names itself in authorization responses' do
+      expect(document['issuer']).to eq(Spree::Api::Oauth.application_origin)
+      expect(document['authorization_response_iss_parameter_supported']).to be(true)
+    end
+
+    # The issuer is what a client checks each response against, so whoever
+    # sends the request must not be able to choose it.
+    it 'does not take its issuer from the request host' do
+      get '/.well-known/oauth-authorization-server', headers: { 'Host' => 'attacker.example' }
+
+      expect(response.parsed_body['issuer']).to eq(Spree::Api::Oauth.application_origin)
+    end
   end
 
   describe 'GET /api/v3/oauth/protected-resource/:resource_key' do
@@ -51,7 +71,9 @@ RSpec.describe 'OAuth discovery', type: :request do
       # hands a client an identifier matching the URL it used.
       expect(body['resource']).to end_with('/api/v3/admin/mcp')
       expect(URI.parse(body['resource']).origin).to eq(URI.parse(response.request.base_url).origin)
-      expect(body['authorization_servers']).to be_present
+      # The same issuer the authorization server metadata names, or a client
+      # refuses the server it was sent to.
+      expect(body['authorization_servers']).to eq([Spree::Api::Oauth.application_origin])
       expect(body['bearer_methods_supported']).to eq(['header'])
     end
 
@@ -68,7 +90,7 @@ RSpec.describe 'OAuth discovery', type: :request do
   # the wrong one.
   describe 'GET /oauth/authorize for another store\'s client' do
     it 'sends the browser to the store the client belongs to' do
-      other = create(:store, code: "other-#{SecureRandom.hex(4)}")
+      other = create_store(name: 'Other Store 1', url: 'other1.example.com', code: "other-#{SecureRandom.hex(4)}")
       application = other.oauth_applications.create!(
         name: 'Other store client', redirect_uri: 'https://example.test/cb', confidential: false
       )
@@ -85,7 +107,7 @@ RSpec.describe 'OAuth discovery', type: :request do
     # Resolving the hostname makes the default store current, and an app
     # that scopes queries by the current store would then miss the client.
     it 'finds the client before resolving the store from the hostname' do
-      other = create(:store, code: "other-#{SecureRandom.hex(4)}")
+      other = create_store(name: 'Other Store 2', url: 'other2.example.com', code: "other-#{SecureRandom.hex(4)}")
       application = other.oauth_applications.create!(
         name: 'Other store client', redirect_uri: 'https://example.test/cb', confidential: false
       )

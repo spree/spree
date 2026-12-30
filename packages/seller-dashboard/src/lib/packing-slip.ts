@@ -1,3 +1,4 @@
+import { formatCustomFieldDisplayValue } from '@spree/dashboard-core'
 import type { Fulfillment, Order } from '@spree/seller-sdk'
 import type { TFunction } from 'i18next'
 
@@ -28,7 +29,18 @@ function addressBlock(order: Order): string {
     .join('<br>')
 }
 
-function itemRows(fulfillment: Fulfillment): string {
+/** What the buyer wrote on the line (an engraving, a gift note), to pack it right. */
+function lineDetails(order: Order, lineItemId: string | null, timezone: string): string {
+  const line = (order.items ?? []).find((item) => item.id === lineItemId)
+  return (line?.custom_fields ?? [])
+    .map(
+      (field) =>
+        `<div class="muted custom-field">${escapeHtml(field.label)}: ${escapeHtml(formatCustomFieldDisplayValue(field, timezone))}</div>`,
+    )
+    .join('')
+}
+
+function itemRows(order: Order, fulfillment: Fulfillment, timezone: string): string {
   return (fulfillment.fulfillment_items ?? [])
     .map(
       (item) => `
@@ -36,6 +48,7 @@ function itemRows(fulfillment: Fulfillment): string {
           <td>
             ${escapeHtml(item.name ?? item.id)}
             ${item.options_text ? `<div class="muted">${escapeHtml(item.options_text)}</div>` : ''}
+            ${lineDetails(order, item.line_item_id, timezone)}
           </td>
           <td class="qty">${item.quantity}</td>
         </tr>`,
@@ -51,7 +64,12 @@ function itemRows(fulfillment: Fulfillment): string {
  * loaded on the order screen. No prices — a packing slip says what is in the
  * box, not what it cost.
  */
-export function printPackingSlip(order: Order, fulfillment: Fulfillment, t: TFunction): void {
+export function printPackingSlip(
+  order: Order,
+  fulfillment: Fulfillment,
+  t: TFunction,
+  timezone: string,
+): void {
   const title = t('orders.fulfillments.packing_slip_title', { number: order.number })
 
   const html = `<!doctype html>
@@ -63,6 +81,7 @@ export function printPackingSlip(order: Order, fulfillment: Fulfillment, t: TFun
   body { font-family: -apple-system, system-ui, sans-serif; margin: 40px; color: #111; }
   h1 { font-size: 20px; margin: 0 0 4px; }
   .muted { color: #666; font-size: 12px; }
+  .custom-field { white-space: pre-line; }
   .columns { display: flex; gap: 48px; margin: 24px 0; }
   h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: #666; margin: 0 0 6px; }
   table { width: 100%; border-collapse: collapse; margin-top: 8px; }
@@ -94,7 +113,7 @@ export function printPackingSlip(order: Order, fulfillment: Fulfillment, t: TFun
         <th class="qty">${escapeHtml(t('orders.columns.quantity'))}</th>
       </tr>
     </thead>
-    <tbody>${itemRows(fulfillment)}</tbody>
+    <tbody>${itemRows(order, fulfillment, timezone)}</tbody>
   </table>
 </body>
 </html>`

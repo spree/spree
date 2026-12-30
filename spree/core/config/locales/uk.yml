@@ -207,6 +207,10 @@ uk:
           attributes:
             origin:
               must_be_origin_only: має бути джерелом (схема та хост) без шляху, запиту або фрагмента
+        spree/cart:
+          attributes:
+            company:
+              not_active: ще не активована для покупок
         spree/classification:
           attributes:
             taxon_id:
@@ -448,8 +452,26 @@ uk:
         ignore_notice: Якщо ви не надсилали запит на скидання пароля, можете спокійно проігнорувати цей лист. Ваш пароль не буде змінено.
         instructions: Ми отримали запит на скидання пароля для вашого облікового запису адміністратора %{store_name}. Натисніть кнопку нижче, щоб установити новий пароль.
         subject: Інструкції зі скидання пароля
+    agent_payments:
+      amount_exceeds_owed: Сума платежу більша за суму, яку залишилося сплатити за цей кошик.
+      purchase_not_payable: ШІ-агенти не можуть оплатити цей кошик. Покупець може оплатити на сторінці оформлення замовлення в магазині.
     all: Усі
     amount: Сума
+    api_key_mailer:
+      secret_key_created:
+        action: Переглянути ключі API
+        created_at_label: Створено
+        created_by_label: Створив
+        greeting: Вітаємо, %{name}!
+        heading: Новий ключ Admin API у %{store_name}
+        ip_address_label: IP-адреса
+        key_label: Ключ
+        message: '%{creator_name} створив новий ключ Admin API з назвою "%{key_name}" у %{store_name}.'
+        message_without_creator: У %{store_name} створено новий ключ Admin API з назвою "%{key_name}".
+        name_label: Назва
+        scopes_label: Дозволи
+        subject: У %{store_name} створено новий ключ Admin API
+        warning: Якщо ви не впізнаєте цей ключ, негайно відкличте його та зверніться до людини, яка його створила. Її обліковий запис міг бути зламаний.
     api_key_no_current_key: Жоден API-ключ не автентифікував цей запит
     api_key_scopes_immutable: не можна змінити після створення ключа; створіть новий ключ з потрібними областями доступу та відкличте цей
     approver: Затверджувач
@@ -476,6 +498,11 @@ uk:
     channels: Канали продажу
     checkout: Оформлення замовлення
     checkout_requirements:
+      company_activation_required: Щоб оформлювати замовлення в цьому магазині, потрібен активний обліковий запис компанії
+      company_selection_required: Виберіть, для якої компанії це замовлення
+      custom_field_invalid: Поле «%{label}» заповнено неправильно
+      custom_field_required: Поле «%{label}» є обов'язковим
+      email_confirmation_required: Підтвердьте свою адресу електронної пошти, щоб продовжити
       email_required: Потрібна адреса електронної пошти
       line_items_required: Додайте принаймні один товар до кошика
       payment_required: Додайте спосіб оплати
@@ -483,6 +510,24 @@ uk:
     city: Місто
     color_code: Код кольору
     company: Компанія
+    company_invitation_accepted: Це запрошення вже прийнято. Щоб продовжити, увійдіть до свого облікового запису.
+    company_invitation_account_exists: уже має обліковий запис. Щоб прийняти це запрошення, увійдіть до нього або скиньте пароль
+    company_invitation_expired: Термін дії цього запрошення минув. Попросіть нове.
+    company_invitation_revoked: Це запрошення відкликано.
+    company_member_already_member: уже є учасником цієї компанії
+    company_member_last_manager: Цей учасник — останній, хто може керувати учасниками компанії. Спершу надайте цю роль комусь іншому.
+    company_member_not_permitted: Ви більше не можете змінювати цього учасника.
+    company_member_tree_changed: Компанію було переміщено під час збереження цієї зміни. Спробуйте ще раз.
+    company_registration:
+      already_registered: Ви вже зареєстрували компанію в цьому магазині
+      disabled: Цей магазин не приймає реєстрацію компаній
+      invalid_registration: 'Відповіді під час реєстрації можуть містити щонайбільше %{count} полів: текст до %{length} символів, числа або значення так/ні'
+    company_role_cannot_be_deleted: Цю роль досі мають учасники або запрошення, тому її не можна видалити
+    company_role_name_cannot_be_changed: не можна змінити для ролей «Адміністратор» і «Покупець», які має кожна компанія
+    company_role_not_grantable: Не можна надати роль із дозволами, яких ви не маєте
+    company_role_not_in_company: має бути однією з ролей цієї компанії
+    company_role_permissions_invalid: 'не є дозволами компанії: %{keys}'
+    company_tree_changed: Інша зміна перемістила ці компанії під час збереження цієї. Спробуйте ще раз.
     compare_at_amount: Стара ціна
     compare_at_price: Порівняти ціни
     complete: завершено
@@ -510,6 +555,8 @@ uk:
     default_stock_location_name: Місцезнаходження магазину
     default_wishlist_name: Список бажань
     delivery: Доставка
+    delivery_option_changed: Варіант доставки, його ціна або загальна сума змінилися. Перевірте нову суму перед оплатою
+    delivery_rate_unavailable: Цей варіант доставки більше не пропонується. Прочитайте кошик ще раз і виберіть один із його тарифів доставки
     depth: Глибина
     description: Опис
     destination: Призначення
@@ -524,7 +571,6 @@ uk:
     draft: Чернетка
     eligibility_errors:
       messages:
-        has_excluded_product: Ваш кошик містить товар, який перешкоджає застосуванню цього промокоду.
         item_total_less_than: Цей промокод не можна застосувати до замовлень менше %{amount}.
         item_total_less_than_or_equal: Цей промокод не можна застосувати до замовлень менше або рівно %{amount}.
         item_total_more_than: Цей промокод не можна застосувати до замовлень більше %{amount}.
@@ -539,8 +585,10 @@ uk:
         no_user_or_email_specified: Перш ніж застосувати цей промокод, вам потрібно увійти або вказати свою електронну адресу.
         no_user_specified: Перш ніж застосувати цей промокод, вам потрібно увійти.
         not_first_order: Цей промокод можна застосувати лише до вашого першого замовлення.
+        only_excluded_products: Цей код купона не поширюється на товари у вашому кошику.
         wrong_country: Цей промокод недоступний у вашій країні
     email: Електронна пошта
+    email_confirmation_required: Підтвердьте свою адресу електронної пошти, щоб продовжити
     error: помилка
     error_user_destroy_with_orders: Користувач, пов'язаний з замовленнями, не може бути видалений
     error_user_does_not_have_any_store_credits: Користувач не має доступних магазинних кредитів
@@ -552,6 +600,8 @@ uk:
         invalid_order_routing_strategy: не є зареєстрованою стратегією маршрутизації замовлень
         store_association_can_not_be_changed: Зв'язок з магазином не можна змінити
         store_is_already_set: Магазин вже встановлено
+        text_filter_on_non_text: "%{filter}: %{predicate} шукає за текстом, а %{attribute} не є текстом. Використовуйте eq, not_eq, gt, gteq, lt, lteq або in."
+        unknown_row_attribute: не приймається типом %{type}
     expired: Прострочено
     export_mailer:
       export_done:
@@ -588,6 +638,7 @@ uk:
     insufficient_stock_lines_present: Деякі товари у цьому замовленні мають недостатню кількість.
     internal_note: Внутрішня примітка
     inventory: Інвентар
+    invitation_email_mismatch: Це запрошення надіслано на іншу адресу електронної пошти.
     invitation_mailer:
       greeting: Вітаємо, %{user_name}!
       invitation_accepted:
@@ -597,6 +648,9 @@ uk:
         body: "%{inviter_name} запросив(-ла) вас приєднатися до %{resource_name}"
         link_description: 'Щоб прийняти це запрошення, натисніть на посилання нижче:'
         subject: Запрошення приєднатися до %{resource_name}
+    invitation_not_pending: Це запрошення більше не очікує на відповідь.
+    invitation_role_not_grantable: Людина, яка надіслала це запрошення, більше не може надати вказану в ньому роль.
+    invitation_tree_changed: Компанію було переміщено під час прийняття цього запрошення. Спробуйте ще раз.
     iso: ISO Alpha-2
     item: Товар
     items_cannot_be_shipped: Ми не можемо розрахувати вартість доставки для вибраних товарів.

@@ -208,6 +208,10 @@ ne:
           attributes:
             origin:
               must_be_origin_only: पथ, क्वेरी वा फ्र्यागमेन्ट बिनाको एक अरिजिन (स्किम र होस्ट) हुनुपर्छ
+        spree/cart:
+          attributes:
+            company:
+              not_active: खरिदका लागि अझै सक्रिय गरिएको छैन
         spree/classification:
           attributes:
             taxon_id:
@@ -439,8 +443,26 @@ ne:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (मूल्यमा समावेश)"
     adjustments_deleted: समायोजनहरू मेटाइयो
+    agent_payments:
+      amount_exceeds_owed: भुक्तानी रकम यो कार्टको तिर्न बाँकी रकमभन्दा बढी छ।
+      purchase_not_payable: AI एजेन्टहरूले यो कार्टको भुक्तानी गर्न सक्दैनन्। खरिदकर्ताले स्टोरको चेकआउटमा भुक्तानी गर्न सक्नुहुन्छ।
     all: सबै
     amount: रकम
+    api_key_mailer:
+      secret_key_created:
+        action: API कुञ्जीहरू समीक्षा गर्नुहोस्
+        created_at_label: सिर्जना मिति
+        created_by_label: सिर्जनाकर्ता
+        greeting: नमस्ते %{name},
+        heading: "%{store_name} मा नयाँ Admin API कुञ्जी"
+        ip_address_label: IP ठेगाना
+        key_label: कुञ्जी
+        message: '%{creator_name} ले %{store_name} मा "%{key_name}" नामको नयाँ Admin API कुञ्जी सिर्जना गर्नुभयो।'
+        message_without_creator: '%{store_name} मा "%{key_name}" नामको नयाँ Admin API कुञ्जी सिर्जना गरियो।'
+        name_label: नाम
+        scopes_label: अनुमतिहरू
+        subject: "%{store_name} मा नयाँ Admin API कुञ्जी सिर्जना गरियो"
+        warning: यदि तपाईं यो कुञ्जी चिन्नुहुन्न भने, अहिले नै यसलाई रद्द गर्नुहोस् र यसलाई सिर्जना गर्ने व्यक्तिसँग जाँच गर्नुहोस्। उहाँको खातामा अनधिकृत पहुँच भएको हुन सक्छ।
     api_key_no_current_key: कुनै API कुञ्जीले यो अनुरोध प्रमाणीकरण गरेन
     api_key_scopes_immutable: कुञ्जी सिर्जना भएपछि परिवर्तन गर्न सकिँदैन; तपाईंलाई चाहिने स्कोपहरूसहित नयाँ कुञ्जी सिर्जना गर्नुहोस् र यसलाई रद्द गर्नुहोस्
     approver: स्वीकृत
@@ -467,6 +489,11 @@ ne:
     channels: बिक्री च्यानलहरू
     checkout: चेकआउट
     checkout_requirements:
+      company_activation_required: यस स्टोरमा अर्डर गर्न सक्रिय कम्पनी खाता आवश्यक छ
+      company_selection_required: यो अर्डर कुन कम्पनीका लागि हो छान्नुहोस्
+      custom_field_invalid: "%{label} अमान्य छ"
+      custom_field_required: "%{label} आवश्यक छ"
+      email_confirmation_required: जारी राख्न आफ्नो इमेल ठेगाना पुष्टि गर्नुहोस्
       email_required: इमेल ठेगाना आवश्यक छ
       line_items_required: आफ्नो कार्टमा कम्तीमा एउटा वस्तु थप्नुहोस्
       payment_required: भुक्तानी विधि थप्नुहोस्
@@ -474,6 +501,24 @@ ne:
     city: शहर / नगर
     color_code: रङ कोड
     company: कम्पनी
+    company_invitation_accepted: यो निमन्त्रणा पहिले नै स्वीकार गरिसकिएको छ। जारी राख्न आफ्नो खातामा लग इन गर्नुहोस्।
+    company_invitation_account_exists: को खाता पहिले नै छ। यो निमन्त्रणा स्वीकार गर्न त्यसमा लग इन गर्नुहोस् वा यसको पासवर्ड रिसेट गर्नुहोस्
+    company_invitation_expired: यो निमन्त्रणाको म्याद सकिएको छ। नयाँ निमन्त्रणा माग्नुहोस्।
+    company_invitation_revoked: यो निमन्त्रणा फिर्ता लिइएको छ।
+    company_member_already_member: पहिले नै यस कम्पनीको सदस्य हो
+    company_member_last_manager: यो सदस्य कम्पनीका सदस्यहरू व्यवस्थापन गर्न सक्ने अन्तिम व्यक्ति हो। पहिले त्यो भूमिका अरू कसैलाई दिनुहोस्।
+    company_member_not_permitted: तपाईं अब यो सदस्यलाई परिवर्तन गर्न सक्नुहुन्न।
+    company_member_tree_changed: यो परिवर्तन सुरक्षित गर्दा कम्पनी सारियो। फेरि प्रयास गर्नुहोस्।
+    company_registration:
+      already_registered: तपाईंले यस स्टोरमा पहिले नै एउटा कम्पनी दर्ता गर्नुभएको छ
+      disabled: यस स्टोरले कम्पनी दर्ता स्वीकार गर्दैन
+      invalid_registration: दर्ताका जवाफहरू बढीमा %{count} फिल्ड हुनुपर्छ, जसमा %{length} अक्षरसम्मको पाठ, संख्या वा हो/होइन मान हुन सक्छ
+    company_role_cannot_be_deleted: यो भूमिका अझै सदस्य वा निमन्त्रणाहरूमा प्रयोग भइरहेको छ र मेटाउन सकिँदैन
+    company_role_name_cannot_be_changed: प्रत्येक कम्पनीमा हुने प्रशासक र खरिदकर्ता भूमिकाहरूमा परिवर्तन गर्न सकिँदैन
+    company_role_not_grantable: तपाईं आफूसँग नभएका अनुमतिहरू भएको भूमिका दिन सक्नुहुन्न
+    company_role_not_in_company: यस कम्पनीका भूमिकाहरूमध्ये एक हुनुपर्छ
+    company_role_permissions_invalid: 'कम्पनीका अनुमतिहरू होइनन्: %{keys}'
+    company_tree_changed: यो परिवर्तन सुरक्षित गर्दा अर्को परिवर्तनले यी कम्पनीहरू सार्‍यो। फेरि प्रयास गर्नुहोस्।
     compare_at_amount: तुलना रकम
     compare_at_price: तुलना मूल्य
     complete: पूर्ण
@@ -501,6 +546,8 @@ ne:
     default_stock_location_name: पसल स्थान
     default_wishlist_name: विशलिस्ट
     delivery: डेलिभरी
+    delivery_option_changed: डेलिभरी विकल्प, यसको मूल्य वा जम्मा रकम परिवर्तन भयो। भुक्तानी गर्नुअघि नयाँ जम्मा रकम जाँच्नुहोस्
+    delivery_rate_unavailable: यो डेलिभरी विकल्प अब उपलब्ध छैन। कार्ट फेरि पढ्नुहोस् र यसको डेलिभरी दरहरूमध्ये एउटा छान्नुहोस्
     depth: गहिराई
     description: वर्णन
     destination: गन्तव्य
@@ -515,7 +562,6 @@ ne:
     draft: मस्यौदा
     eligibility_errors:
       messages:
-        has_excluded_product: बहिष्कार गरिएको उत्पादनलाई हटाइएको छैन
         limit_once_per_user: प्रति प्रयोगकर्ता एक पटक सीमित गर्नुहोस्
         missing_product: हराइरहेको उत्पाद
         missing_taxon: हराइरहेको ट्याक्सन
@@ -526,8 +572,10 @@ ne:
         no_user_or_email_specified: कुनै प्रयोगकर्ता वा ईमेल निर्दिष्ट गरिएको छैन
         no_user_specified: कुनै प्रयोगकर्ता निर्दिष्ट गरिएको छैन
         not_first_order: पहिलो अर्डर छैन
+        only_excluded_products: यो कुपन कोड तपाईंको कार्टमा भएका उत्पादनहरूमा लागू हुँदैन।
         wrong_country: यो कुपन कोड तपाईंको देशमा योग्य छैन
     email: ईमेल
+    email_confirmation_required: जारी राख्न आफ्नो इमेल ठेगाना पुष्टि गर्नुहोस्
     error: त्रुटि
     error_user_destroy_with_orders: अर्डरहरूसँग सम्बन्धित प्रयोगकर्ता मेटाउन सकिँदैन
     error_user_does_not_have_any_store_credits: प्रयोगकर्तासँग कुनै पनि स्टोर क्रेडिट उपलब्ध छैन
@@ -539,6 +587,8 @@ ne:
         invalid_order_routing_strategy: दर्ता गरिएको अर्डर राउटिङ रणनीति होइन
         store_association_can_not_be_changed: स्टोर सम्बन्ध परिवर्तन गर्न सकिँदैन
         store_is_already_set: स्टोर पहिले नै सेट गरिएको छ
+        text_filter_on_non_text: "%{filter}: %{predicate} ले पाठ मिलाउँछ, तर %{attribute} पाठ होइन। eq, not_eq, gt, gteq, lt, lteq वा in प्रयोग गर्नुहोस्।"
+        unknown_row_attribute: "%{type} प्रकारले यसलाई स्वीकार गर्दैन"
     expired: म्याद सकिएको
     export_mailer:
       export_done:
@@ -575,6 +625,7 @@ ne:
     insufficient_stock_lines_present: अपर्याप्त स्टक लाइनहरू उपस्थित छन्
     internal_note: आन्तरिक टिप्पणी
     inventory: सूची
+    invitation_email_mismatch: यो निमन्त्रणा अर्को इमेल ठेगानामा पठाइएको थियो।
     invitation_mailer:
       greeting: नमस्ते %{user_name},
       invitation_accepted:
@@ -584,6 +635,9 @@ ne:
         body: "%{inviter_name} ले तपाईंलाई %{resource_name} मा सामेल हुन निमन्त्रणा गर्नुभएको छ"
         link_description: 'यो निमन्त्रणा स्वीकार गर्न, कृपया तलको लिंक क्लिक गर्नुहोस्:'
         subject: "%{resource_name} मा सामेल हुन निमन्त्रणा"
+    invitation_not_pending: यो निमन्त्रणा अब विचाराधीन छैन।
+    invitation_role_not_grantable: यो निमन्त्रणा पठाउने व्यक्तिले अब यसको भूमिका दिन सक्दैन।
+    invitation_tree_changed: यो निमन्त्रणा स्वीकार गर्दा कम्पनी सारियो। फेरि प्रयास गर्नुहोस्।
     iso: ISO Alpha-2
     item: वस्तु
     items_cannot_be_shipped: हामी तपाईंको शिपिंग ठेगानामा चयन गरिएका वस्तुहरू पठाउन असमर्थ छौं। कृपया अर्को शिपिंग ठेगाना छान्नुहोस्।

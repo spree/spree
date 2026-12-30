@@ -32,7 +32,12 @@ RSpec.shared_examples 'a host of the 6.0 purchase renames' do
   end
 
   it 'forwards arguments of renamed methods' do
-    customer = build(:user)
+    customer = Spree.customer_class.new(
+      email: 'customer1@example.com',
+      password: 'secret123',
+      first_name: 'Jane',
+      last_name: 'Doe'
+    )
     allow(record).to receive(:associate_customer!)
 
     record.associate_user!(customer, false)
@@ -49,7 +54,7 @@ RSpec.shared_examples 'a host of the 6.0 purchase renames' do
   end
 
   it 'keeps the user alias for the customer' do
-    customer = create(:user)
+    customer = spree_customers(:jane)
 
     record.user = customer
 
@@ -60,14 +65,16 @@ RSpec.shared_examples 'a host of the 6.0 purchase renames' do
 end
 
 RSpec.describe Spree::Purchase::DeprecatedAliases do
+  use_record_fixtures
+
   context 'included in Spree::Cart' do
-    let(:record) { create(:cart, store: @default_store) }
+    let(:record) { spree_carts(:empty) }
 
     it_behaves_like 'a host of the 6.0 purchase renames'
   end
 
   context 'included in Spree::Order' do
-    let(:record) { create(:order, store: @default_store) }
+    let(:record) { spree_orders(:empty) }
 
     it_behaves_like 'a host of the 6.0 purchase renames'
   end

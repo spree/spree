@@ -47,11 +47,27 @@ RSpec.describe Spree::ApiResourceGenerator, type: :generator do
       expect(result[:model]).to include('has_prefix_id :brand')
     end
 
-    it 'generates the migration with null: false + foreign_key: false on references' do
+    it 'prints the prefix the model declares, including on a re-run' do
+      expect { run_generator(['SizeGuide', 'name:string']) }.to output(/Prefixed ID:  sizeguide_x/).to_stdout
+
+      FileUtils.rm_rf(destination)
+      run_generator(['SizeGuide', 'name:string', '--id-prefix=sg'])
+      expect { run_generator(['SizeGuide', 'name:string']) }.to output(/Prefixed ID:  sg_x/).to_stdout
+    end
+
+    it 'reads a quoted or parenthesised prefix on a re-run, and skips a commented-out one' do
+      run_generator(['SizeGuide', 'name:string'])
+      model_path = File.join(destination, 'app/models/spree/size_guide.rb')
+      File.write(model_path, File.read(model_path).sub('has_prefix_id :sizeguide', "# has_prefix_id :old\n    has_prefix_id('sg')"))
+
+      expect { run_generator(['SizeGuide', 'name:string']) }.to output(/Prefixed ID:  sg_x/).to_stdout
+    end
+
+    it 'generates the migration with null: false and a foreign key on references' do
       result = run_generator(['Variant', 'product:references', 'name:string'])
 
       expect(result[:migration]).to include('t.string :name, null: false')
-      expect(result[:migration]).to include('t.references :product, null: false, index: true, foreign_key: false')
+      expect(result[:migration]).to include('t.references :product, null: false, foreign_key: { to_table: :spree_products, on_delete: :cascade }')
     end
 
     it 'respects Spree.customer_class for user references' do

@@ -121,6 +121,10 @@ pt:
           attributes:
             origin:
               must_be_origin_only: deve ser uma origem (esquema e anfitrião) sem caminho, consulta ou fragmento
+        spree/cart:
+          attributes:
+            company:
+              not_active: ainda não foi ativada para compras
         spree/gift_card:
           attributes:
             base:
@@ -336,7 +340,25 @@ pt:
         ignore_notice: Se não pediu a redefinição da palavra-passe, pode ignorar este e-mail com segurança. A sua palavra-passe não será alterada.
         instructions: Recebemos um pedido para redefinir a palavra-passe da sua conta de administrador da %{store_name}. Clique no botão abaixo para escolher uma nova palavra-passe.
         subject: Instruções para redefinição de palavra-passe
+    agent_payments:
+      amount_exceeds_owed: O pagamento excede o montante ainda em dívida deste carrinho.
+      purchase_not_payable: Os agentes de IA não podem pagar este carrinho. O comprador pode pagar na página de pagamento da loja.
     amount: Montante
+    api_key_mailer:
+      secret_key_created:
+        action: Rever chaves de API
+        created_at_label: Criada em
+        created_by_label: Criada por
+        greeting: Olá %{name},
+        heading: Nova chave Admin API em %{store_name}
+        ip_address_label: Endereço IP
+        key_label: Chave
+        message: '%{creator_name} criou uma nova chave Admin API chamada "%{key_name}" em %{store_name}.'
+        message_without_creator: Foi criada uma nova chave Admin API chamada "%{key_name}" em %{store_name}.
+        name_label: Nome
+        scopes_label: Permissões
+        subject: Nova chave Admin API criada em %{store_name}
+        warning: Se não reconhece esta chave, revogue-a agora e confirme com a pessoa que a criou. A conta dessa pessoa pode ter sido comprometida.
     api_key_no_current_key: Nenhuma chave de API autenticou este pedido
     api_key_scopes_immutable: não pode ser alterado depois de a chave ser criada; crie uma nova chave com os âmbitos de que necessita e revogue esta
     availability: disponibilidade
@@ -358,12 +380,35 @@ pt:
     channels: Canais de vendas
     checkout: Finalizar compra
     checkout_requirements:
+      company_activation_required: É necessária uma conta de empresa ativa para fazer encomendas nesta loja
+      company_selection_required: Escolha para que empresa é esta encomenda
+      custom_field_invalid: O campo %{label} é inválido
+      custom_field_required: O campo %{label} é obrigatório
+      email_confirmation_required: Confirme o seu endereço de e-mail para continuar
       email_required: O endereço de e-mail é obrigatório
       line_items_required: Adicione pelo menos um artigo ao seu carrinho
       payment_required: Adicione um método de pagamento
       ship_address_required: A morada de envio é obrigatória
     city: Cidade
     color_code: Código de cor
+    company_invitation_accepted: Este convite já foi aceite. Inicie sessão na sua conta para continuar.
+    company_invitation_account_exists: já tem uma conta. Inicie sessão nessa conta, ou reponha a palavra-passe, para aceitar este convite
+    company_invitation_expired: Este convite expirou. Peça um novo.
+    company_invitation_revoked: Este convite foi retirado.
+    company_member_already_member: já é membro desta empresa
+    company_member_last_manager: Este membro é o último que pode gerir os membros da empresa. Atribua primeiro essa função a outra pessoa.
+    company_member_not_permitted: Já não pode alterar este membro.
+    company_member_tree_changed: A empresa foi movida enquanto esta alteração era guardada. Tente novamente.
+    company_registration:
+      already_registered: Já registou uma empresa nesta loja
+      disabled: Esta loja não aceita registos de empresas
+      invalid_registration: As respostas do registo devem ter no máximo %{count} campos com texto até %{length} caracteres, números ou valores sim/não
+    company_role_cannot_be_deleted: Esta função ainda está atribuída a membros ou convites e não pode ser eliminada
+    company_role_name_cannot_be_changed: não pode ser alterado nas funções Administrador e Comprador que todas as empresas têm
+    company_role_not_grantable: Não pode atribuir uma função com permissões que não tem
+    company_role_not_in_company: tem de ser uma das funções desta empresa
+    company_role_permissions_invalid: 'não são permissões de empresa: %{keys}'
+    company_tree_changed: Outra alteração moveu estas empresas enquanto esta era guardada. Tente novamente.
     compare_at_amount: Montante comparativo
     compare_at_price: Preço comparativo
     complete: completo
@@ -380,6 +425,8 @@ pt:
     default_stock_location_name: Localização da loja
     default_wishlist_name: Lista de desejos
     delivery: Entrega
+    delivery_option_changed: A opção de entrega, o seu preço ou o total mudou. Verifique o novo total antes de pagar
+    delivery_rate_unavailable: Esta opção de entrega já não está disponível. Leia novamente o carrinho e escolha uma das suas tarifas de entrega
     depth: Espessura
     description: Descrição
     destroy: Destruir
@@ -396,6 +443,7 @@ pt:
         no_matching_market: Este código de cupom não é válido no seu mercado.
         wrong_country: Este código de cupão não é elegível no seu país
     email: Email
+    email_confirmation_required: Confirme o seu endereço de e-mail para continuar
     error: erro
     error_user_destroy_with_orders: Não é possível eliminar um utilizador associado a encomendas
     error_user_does_not_have_any_store_credits: O utilizador não tem créditos da loja disponíveis
@@ -407,6 +455,8 @@ pt:
         invalid_order_routing_strategy: não é uma estratégia de encaminhamento de encomendas registada
         store_association_can_not_be_changed: A associação à loja não pode ser alterada
         store_is_already_set: A loja já está definida
+        text_filter_on_non_text: "%{filter}: %{predicate} compara texto, e %{attribute} não é texto. Utilize eq, not_eq, gt, gteq, lt, lteq ou in."
+        unknown_row_attribute: não é aceite pelo tipo %{type}
     expired: Expirado
     export_mailer:
       export_done:
@@ -440,6 +490,7 @@ pt:
     in_stock: Em stock
     internal_note: Nota interna
     inventory: Inventário
+    invitation_email_mismatch: Este convite foi enviado para outro endereço de e-mail.
     invitation_mailer:
       greeting: Olá %{user_name},
       invitation_accepted:
@@ -449,6 +500,9 @@ pt:
         body: "%{inviter_name} convidou-o a juntar-se a %{resource_name}"
         link_description: 'Para aceitar este convite, clique na ligação abaixo:'
         subject: Convite para se juntar a %{resource_name}
+    invitation_not_pending: Este convite já não está pendente.
+    invitation_role_not_grantable: A pessoa que enviou este convite já não pode atribuir a respetiva função.
+    invitation_tree_changed: A empresa foi movida enquanto este convite era aceite. Tente novamente.
     iso: ISO Alpha-2
     item: Artigo
     key: Chave

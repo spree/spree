@@ -42,7 +42,7 @@ export function RunDetailSheet({
 
     const confirmed = await confirm({
       title: t('admin.maintenance_tasks.cancel_confirm.title'),
-      message: t('admin.maintenance_tasks.cancel_confirm.message'),
+      message: t('admin.maintenance_tasks.cancel_confirm.message', { name: runTitle(run) }),
       variant: 'destructive',
       confirmLabel: t('admin.maintenance_tasks.actions.cancel_run'),
     })

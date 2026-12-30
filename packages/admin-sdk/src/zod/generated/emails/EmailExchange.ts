@@ -1,6 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
-import { EmailParcelItemSchema } from './EmailParcelItem';
+import { EmailExchangedItemSchema } from './EmailExchangedItem';
 import { EmailReplacementItemSchema } from './EmailReplacementItem';
 import { EmailStockLocationSchema } from './EmailStockLocation';
 
@@ -16,7 +16,7 @@ export const EmailExchangeSchema = z.object({
   received_at: z.string().nullable(),
   fulfilled_at: z.string().nullable(),
   canceled_at: z.string().nullable(),
-  items: z.array(EmailParcelItemSchema),
+  items: z.array(EmailExchangedItemSchema),
   replacements: z.array(EmailReplacementItemSchema),
   stock_location: EmailStockLocationSchema,
   memo: z.string().nullable(),

@@ -5,8 +5,8 @@ require 'swagger_helper'
 RSpec.describe 'Sellers API', type: :request, swagger_doc: 'api-reference/store.yaml' do
   include_context 'API v3 Store'
 
-  let!(:seller) { create(:seller, store: store, name: 'Sparks Audio', status: 'approved') }
-  let!(:pending_seller) { create(:seller, store: store, name: 'Not Yet', status: 'pending') }
+  let!(:seller) { Spree::Seller.create!(store: store, name: 'Sparks Audio', status: 'approved') }
+  let!(:pending_seller) { Spree::Seller.create!(store: store, name: 'Not Yet', status: 'pending') }
 
   path '/api/v3/store/sellers' do
     get 'List sellers' do
@@ -89,14 +89,33 @@ RSpec.describe 'Sellers API', type: :request, swagger_doc: 'api-reference/store.
         let(:id) { seller.slug }
         let(:expand) { 'custom_fields' }
         let(:definition) do
-          create(:custom_field_definition, resource_type: 'Spree::Seller', namespace: 'merchandising',
-                                           key: 'navigation_position', label: 'Navigation position', field_type: 'Spree::CustomFields::Number')
+          create_custom_field_definition(
+            resource_type: 'Spree::Seller',
+            namespace: 'merchandising',
+            key: 'navigation_position',
+            label: 'Navigation position',
+            field_type: 'Spree::CustomFields::Number'
+          )
         end
 
         before do
-          create(:custom_field, resource: seller, custom_field_definition: definition, type: 'Spree::CustomFields::Number', value: 10)
-          create(:custom_field, resource: seller, value: 'internal',
-                                custom_field_definition: create(:custom_field_definition, :admin_only, resource_type: 'Spree::Seller'))
+          Spree::CustomField.create!(
+            resource: seller,
+            custom_field_definition: definition,
+            type: 'Spree::CustomFields::Number',
+            value: 10
+          )
+          Spree::CustomField.create!(
+            type: 'Spree::CustomFields::ShortText',
+            resource: seller,
+            value: 'internal',
+            custom_field_definition: create_custom_field_definition(
+              key: "custom_field_#{SecureRandom.hex(3)}",
+              label: 'Custom Field',
+              storefront_visible: false,
+              resource_type: 'Spree::Seller'
+            )
+          )
         end
 
         schema '$ref' => '#/components/schemas/Seller'

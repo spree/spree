@@ -1,8 +1,12 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Customers::Anonymize do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:customer) { create(:customer, email: 'buyer@example.com', first_name: 'Ada', last_name: 'Lovelace', phone: '+44 20 7946 0958') }
+  let(:customer) do
+    create_customer(email: 'buyer@example.com', first_name: 'Ada', last_name: 'Lovelace', phone: '+44 20 7946 0958')
+  end
 
   subject(:result) { described_class.call(customer: customer, store: store) }
 
@@ -11,7 +15,7 @@ RSpec.describe Spree::Customers::Anonymize do
       result
       customer.reload
 
-      expect(customer.email).to match(/\Aanonymized-[0-9a-f-]+@invalid\z/)
+      expect(customer.email).to match(/\Aanonymized-[0-9a-f-]+@example\.invalid\z/)
       expect(customer.first_name).to eq('Redacted')
       expect(customer.last_name).to eq('Redacted')
       expect(customer.phone).to be_nil
@@ -49,7 +53,7 @@ RSpec.describe Spree::Customers::Anonymize do
     # allowed and is the cleanup path.
     it 'erases again, because data can come back afterwards' do
       described_class.call(customer: customer, store: store)
-      create(:address, owner: customer.reload, first_name: 'Ada', address1: '10 Downing Street')
+      create_address(owner: customer.reload, first_name: 'Ada', address1: '10 Downing Street')
 
       second = described_class.call(customer: customer.reload, store: store)
 
@@ -70,7 +74,15 @@ RSpec.describe Spree::Customers::Anonymize do
   end
 
   describe 'the address book' do
-    let!(:address) { create(:address, owner: customer, first_name: 'Ada', address1: '5 Baker Street', postal_code: '90210', phone: '+1 555 0142') }
+    let!(:address) do
+      create_address(
+        owner: customer,
+        first_name: 'Ada',
+        address1: '5 Baker Street',
+        postal_code: '90210',
+        phone: '+1 555 0142'
+      )
+    end
 
     it 'redacts the street line and phone but keeps the jurisdiction' do
       original_country = address.country_code
@@ -99,7 +111,7 @@ RSpec.describe Spree::Customers::Anonymize do
     end
 
     it 'reaches an address the customer had already removed' do
-      old_address = create(:address, owner: customer, address1: '1 Old Street', first_name: 'Ada')
+      old_address = create_address(owner: customer, address1: '1 Old Street', first_name: 'Ada')
       old_address.update_columns(deleted_at: 1.day.ago)
 
       result
@@ -111,10 +123,39 @@ RSpec.describe Spree::Customers::Anonymize do
   end
 
   describe 'past orders' do
-    let(:order) { create(:completed_order_with_totals, customer: customer, store: store) }
+    let(:order) { spree_orders(:placed).tap { |order| order.update!(customer: customer) } }
 
     before do
       order.update_columns(email: 'buyer@example.com', customer_note: 'leave with neighbour', last_ip_address: '203.0.113.4')
+    end
+
+    it 'erases what the shopper wrote on the order lines, which stay' do
+      definition = create_custom_field_definition(
+        resource_type: 'Spree::LineItem',
+        key: 'engraving',
+        label: 'Engraving',
+        storefront_writable: true,
+        store: store
+      )
+      line_item = order.line_items.first
+      line_item.set_custom_field(definition, 'Sam')
+
+      result
+
+      expect(line_item.reload.custom_fields).to be_empty
+    end
+
+    it 'erases a translation staff wrote of it too' do
+      store.default_market.update!(supported_locales: 'en,de')
+      definition = create_custom_field_definition(
+        resource_type: 'Spree::Order',
+        label: 'Order Notes',
+        store: store,
+        key: 'gift_message'
+      )
+      order.set_custom_field(definition, 'For Sam').upsert_translations('de' => { 'value' => 'Für Sam' })
+
+      expect { result }.to change(Spree::CustomField::Translation, :count).from(1).to(0)
     end
 
     it 'keeps the financial record intact' do
@@ -131,6 +172,34 @@ RSpec.describe Spree::Customers::Anonymize do
       expect(order).to be_persisted
     end
 
+    it 'deletes the staff comments on its timeline and keeps the other entries' do
+      Spree::Activity.create!(kind: 'comment', category: 'comments', subject: order, body: 'John called from 555-0100')
+      placed = Spree::Activity.create!(subject: order, kind: 'order.placed', category: 'order', body: nil)
+
+      result
+
+      expect(order.activities.reload).to eq([placed])
+    end
+
+    it 'deletes the staff comments on the customer’s own timeline' do
+      Spree::Activity.create!(kind: 'comment', category: 'comments', subject: customer, body: 'Prefers calls after 5pm')
+      created = Spree::Activity.create!(subject: customer, kind: 'user.created', category: 'customer', body: nil)
+
+      result
+
+      expect(customer.activities.reload).to eq([created])
+    end
+
+    it 'deletes the comments on a guest order found by the email it rewrites' do
+      guest_order = spree_orders(:other_placed).
+                    tap { |guest| guest.update_columns(customer_id: nil, email: 'buyer@example.com') }
+      Spree::Activity.create!(kind: 'comment', category: 'comments', subject: guest_order, body: 'John called from 555-0100')
+
+      result
+
+      expect(guest_order.activities.reload).to be_empty
+    end
+
     it 'scrubs the personal data attached to it' do
       result
       order.reload
@@ -138,6 +207,23 @@ RSpec.describe Spree::Customers::Anonymize do
       expect(order.email).to eq(customer.reload.email)
       expect(order.customer_note).to be_nil
       expect(order.last_ip_address).to be_nil
+    end
+
+    it 'leaves the retained order valid for later saves' do
+      result
+
+      expect(order.reload).to be_valid
+    end
+
+    it 'scrubs the gift card recipients the buyer named' do
+      gift_card = spree_products(:shirt).tap { |product| product.update!(gift_card: true) }
+      line_item = Spree::LineItem.create!(order: order, variant: gift_card.default_variant, quantity: 1, price: 50)
+      line_item.assign_gift_card_recipient(email: 'friend@example.com', name: 'Alex', message: 'Happy birthday!')
+
+      result
+
+      recipient = line_item.gift_card_recipient.reload
+      expect([recipient.email, recipient.name, recipient.message]).to eq([customer.reload.email, nil, nil])
     end
 
     it 'redacts the address snapshot but leaves the tax jurisdiction readable' do
@@ -165,11 +251,11 @@ RSpec.describe Spree::Customers::Anonymize do
     # Changing the ship address after the parcel was arranged leaves the
     # fulfillment pointing at the old row, which is still the street it went to.
     it 'redacts the address a fulfillment kept after the order moved on' do
-      shipped = create(:order_ready_to_ship, customer: customer, store: store)
+      shipped = spree_orders(:ready_to_ship).tap { |order| order.update!(customer: customer) }
       fulfillment = shipped.fulfillments.first
       fulfillment.update!(address_id: shipped.ship_address_id)
       stranded_id = fulfillment.address_id
-      shipped.update!(ship_address: create(:address, address1: '999 Elsewhere'))
+      shipped.update!(ship_address: create_address(address1: '999 Elsewhere'))
 
       result
 
@@ -179,9 +265,9 @@ RSpec.describe Spree::Customers::Anonymize do
     # A B2B checkout selects the company's site rather than copying it, so the
     # row belongs to the company and outlives any one employee.
     it 'leaves an address the order borrowed from its company alone' do
-      company = create(:company, store: store)
-      shared = create(:address, owner: company, address1: '1 Shared Company Way')
-      borrowed = create(:order, customer: customer, store: store)
+      company = Spree::Company.create!(name: 'Acme Corp 1', store: store)
+      shared = create_address(owner: company, address1: '1 Shared Company Way')
+      borrowed = spree_orders(:empty).tap { |order| order.update!(customer: customer) }
       borrowed.ship_address = shared
       borrowed.save!
 
@@ -195,13 +281,20 @@ RSpec.describe Spree::Customers::Anonymize do
     # which is what makes it this erasure's to rewrite, unlike the shared row
     # above.
     context 'with a snapshot taken from a company site' do
-      let(:company) { create(:company, store: store) }
+      let(:company) { Spree::Company.create!(name: 'Acme Corp 2', store: store) }
       let(:snapshot) do
-        create(:company_address, owner: company, company: 'Acme Logistics', address1: '14 Dock Road',
-                                 first_name: 'Dana', last_name: 'Reyes', phone: '555-0100').
+        create_address(
+          label: 'Site 6',
+          owner: company,
+          company: 'Acme Logistics',
+          address1: '14 Dock Road',
+          first_name: 'Dana',
+          last_name: 'Reyes',
+          phone: '555-0100'
+        ).
           snapshot.tap(&:save!)
       end
-      let!(:order) { create(:order, customer: customer, store: store, ship_address: snapshot) }
+      let!(:order) { spree_orders(:empty).tap { |order| order.update!(customer: customer, ship_address: snapshot) } }
 
       it 'erases the contact the person left on it' do
         result
@@ -224,8 +317,14 @@ RSpec.describe Spree::Customers::Anonymize do
     end
 
     it 'purges the carrier label, which prints the name and street' do
-      shipped = create(:order_ready_to_ship, customer: customer, store: store)
-      label = create(:shipping_label, :with_file, owner: shipped.fulfillments.first, store: store)
+      shipped = spree_orders(:ready_to_ship).tap { |order| order.update!(customer: customer) }
+      label = Spree::ShippingLabel.create!(
+        owner: shipped.fulfillments.first,
+        store: store,
+        source: 'purchased',
+        status: 'purchased',
+        file: { io: StringIO.new("%PDF-1.4\n%label\n"), filename: 'label.pdf', content_type: 'application/pdf' }
+      )
       expect(label.reload.file).to be_attached
 
       perform_enqueued_jobs { result }
@@ -235,7 +334,7 @@ RSpec.describe Spree::Customers::Anonymize do
   end
 
   describe 'saved cards' do
-    let!(:card) { create(:credit_card, customer: customer, name: 'Ada Lovelace') }
+    let!(:card) { create_credit_card(customer: customer, name: 'Ada Lovelace') }
 
     it 'erases the cardholder name' do
       result
@@ -272,11 +371,32 @@ RSpec.describe Spree::Customers::Anonymize do
     it 'signs the account out everywhere' do
       expect { result }.to change { Spree::RefreshToken.where(user_id: customer.id).count }.to(0)
     end
+
+    it 'revokes the access of apps the person connected' do
+      application = store.oauth_applications.create!(name: 'Agent', redirect_uri: 'https://example.test/cb', confidential: false)
+      owner = { resource_owner_type: customer.class.polymorphic_name, resource_owner_id: customer.id }
+      token = Spree::OauthAccessToken.create!(application: application, scopes: 'read_products', expires_in: 3600, **owner)
+      grant = Spree::OauthAccessGrant.create!(application: application, scopes: 'read_products', expires_in: 600,
+                                              redirect_uri: application.redirect_uri, **owner)
+
+      result
+
+      expect(token.reload).to be_revoked
+      expect(grant.reload).to be_revoked
+    end
   end
 
   describe 'consent history' do
     let!(:consent) do
-      create(:consent_record, store: store, owner: customer, email: 'buyer@example.com', ip_address: '203.0.113.4')
+      Spree::ConsentRecord.create!(
+        purpose: Spree::ConsentRecord::TERMS_OF_SERVICE,
+        source: 'registration',
+        accepted: true,
+        store: store,
+        owner: customer,
+        email: 'buyer@example.com',
+        ip_address: '203.0.113.4'
+      )
     end
 
     it 'keeps the proof that consent was given' do
@@ -298,7 +418,8 @@ RSpec.describe Spree::Customers::Anonymize do
 
   describe 'an abandoned cart' do
     let!(:cart) do
-      create(:cart, customer: customer, store: store).tap do |record|
+      spree_carts(:empty).tap do |record|
+        record.update!(customer: customer)
         record.update_columns(email: 'buyer@example.com', last_ip_address: '203.0.113.4',
                               customer_note: 'ring the bell')
       end
@@ -312,13 +433,51 @@ RSpec.describe Spree::Customers::Anonymize do
       expect(cart.last_ip_address).to be_nil
       expect(cart.customer_note).to be_nil
     end
+
+    it 'leaves the retained cart valid for later saves' do
+      result
+
+      expect(cart.reload).to be_valid
+    end
+
+    it 'erases what the shopper typed into checkout fields' do
+      definition = create_custom_field_definition(
+        resource_type: 'Spree::Order',
+        label: 'Order Notes',
+        store: store,
+        key: 'gift_message',
+        storefront_writable: true
+      )
+      cart.set_custom_field(definition, 'Happy birthday, Sam')
+
+      result
+
+      expect(cart.reload.custom_fields).to be_empty
+    end
+
+    it 'erases what the shopper wrote on its lines and keeps the lines' do
+      definition = create_custom_field_definition(
+        resource_type: 'Spree::LineItem',
+        key: 'engraving',
+        label: 'Engraving',
+        storefront_writable: true,
+        store: store
+      )
+      line_item = Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, variant: spree_variants(:shirt))
+      line_item.set_custom_field(definition, 'Sam')
+
+      result
+
+      expect(line_item.reload.custom_fields).to be_empty
+    end
   end
 
   # A split checkout keeps its own address snapshots on the group, beside the
   # ones on each seller's order.
   describe 'a purchase order the buyer uploaded' do
     let!(:order) do
-      create(:completed_order_with_totals, customer: customer, store: store).tap do |placed|
+      spree_orders(:placed).tap do |placed|
+        placed.update!(customer: customer)
         placed.po_document.attach(
           io: StringIO.new('%PDF-1.4 letterhead with a name and an address'),
           filename: 'po.pdf', content_type: 'application/pdf'
@@ -335,20 +494,101 @@ RSpec.describe Spree::Customers::Anonymize do
     end
   end
 
+  describe 'invoice paperwork on their orders' do
+    let!(:order) { spree_orders(:placed).tap { |order| order.update!(customer: customer, email: 'buyer@example.com') } }
+    let!(:invoice) do
+      Spree::Invoice.create!(
+        order: order,
+        store: store,
+        issuer: Spree::BusinessEntity.create!(
+          name: 'Acme Trading GmbH',
+          address: Spree::Address.new(address1: '1 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+          store: store
+        ),
+        kind: 'invoice',
+        source: 'uploaded',
+        number: 'INV-2026-0001',
+        issued_on: Date.current,
+        currency: 'USD',
+        total: 100,
+        file: pdf
+      )
+    end
+    let!(:request) do
+      Spree::InvoiceRequest.create!(
+        order: order,
+        store: store,
+        status: 'fulfilled',
+        invoice: invoice,
+        company_name: 'Acme GmbH',
+        tax_id: 'DE123456789'
+      )
+    end
+    let!(:buyer_document) do
+      Spree::OrderDocument.create!(
+        order: order,
+        store: store,
+        label: 'Signed purchase order',
+        file: pdf,
+        uploaded_by: customer,
+        uploaded_by_customer: true,
+        customer_visible: true
+      )
+    end
+    let!(:staff_document) { Spree::OrderDocument.create!(order: order, store: store, label: 'Packing notes', file: pdf) }
+
+    def pdf
+      { io: StringIO.new("%PDF-1.4\n%doc\n%%EOF\n"), filename: 'document.pdf', content_type: 'application/pdf' }
+    end
+
+    it 'keeps the invoice the law requires, but clears the company and tax number the buyer asked for', :aggregate_failures do
+      result
+
+      expect(invoice.reload.file).to be_attached
+      expect(invoice.number).to be_present
+      expect(request.reload).to have_attributes(company_name: nil, tax_id: nil)
+    end
+
+    it "removes the buyer's own uploads and keeps the merchant's" do
+      blob_id = buyer_document.file.blob.id
+
+      perform_enqueued_jobs { result }
+
+      expect(Spree::OrderDocument.exists?(buyer_document.id)).to be(false)
+      expect(ActiveStorage::Blob.exists?(blob_id)).to be(false)
+      expect(Spree::OrderDocument.exists?(staff_document.id)).to be(true)
+    end
+  end
+
   describe 'a place on a company roster' do
-    let!(:membership) { create(:company_membership, customer: customer) }
+    let!(:membership) do
+      Spree::CompanyMembership.create!(
+        company: Spree::Company.create!(name: 'Acme Corp 3'),
+        customer: customer
+      )
+    end
 
     it 'gives up the membership, which names the person at a small firm' do
       result
 
       expect(Spree::CompanyMembership.where(id: membership.id)).to be_empty
     end
+
+    it 'is no longer named as the one who registered the company' do
+      company = membership.company
+      company.update!(registered_by: customer)
+
+      result
+
+      expect(company.reload.registered_by_id).to be_nil
+    end
   end
 
   # Deleting a file is not something a rollback can undo.
   describe 'when a later step fails' do
     let!(:order) do
-      create(:completed_order_with_totals, customer: customer, store: store).tap do |placed|
+      spree_orders(:placed).tap do |placed|
+        placed.update!(customer: customer)
         placed.po_document.attach(
           io: StringIO.new('%PDF-1.4 letterhead'),
           filename: 'po.pdf', content_type: 'application/pdf'
@@ -416,10 +656,11 @@ RSpec.describe Spree::Customers::Anonymize do
   # was shipped to. The order path deliberately leaves those undeleted so a tax
   # enquiry can still read the jurisdiction off the sale.
   describe 'an address that is both in the book and on an order' do
-    let!(:shared) { create(:address, owner: customer, address1: '5 Baker Street') }
-    let!(:book_only) { create(:address, owner: customer, address1: '9 Other Road') }
+    let!(:shared) { create_address(owner: customer, address1: '5 Baker Street') }
+    let!(:book_only) { create_address(owner: customer, address1: '9 Other Road') }
     let!(:order) do
-      create(:completed_order_with_totals, customer: customer, store: store).tap do |placed|
+      spree_orders(:placed).tap do |placed|
+        placed.update!(customer: customer)
         placed.update_columns(bill_address_id: shared.id, ship_address_id: shared.id)
       end
     end
@@ -445,7 +686,7 @@ RSpec.describe Spree::Customers::Anonymize do
 
   describe 'a store credit balance' do
     let!(:store_credit) do
-      create(:store_credit, customer: customer, store: store).
+      create_store_credit(amount: 150, customer: customer, store: store).
         tap { |credit| credit.update_columns(memo: 'goodwill after the complaint') }
     end
 
@@ -462,14 +703,14 @@ RSpec.describe Spree::Customers::Anonymize do
   # only through the payment on the order it paid for.
   describe 'a card used at guest checkout' do
     let!(:guest_order) do
-      create(:completed_order_with_totals, store: store).
+      spree_orders(:placed).
         tap { |order| order.update_columns(customer_id: nil, email: 'buyer@example.com') }
     end
 
     let!(:card) do
-      create(:credit_card, name: 'Ada Lovelace').tap do |credit_card|
+      create_credit_card(name: 'Ada Lovelace').tap do |credit_card|
         credit_card.update_columns(customer_id: nil)
-        create(:payment, order: guest_order, source: credit_card)
+        create_payment(response_code: 'BGS-1', order: guest_order, source: credit_card)
       end
     end
 
@@ -477,7 +718,7 @@ RSpec.describe Spree::Customers::Anonymize do
     # name. The address book has no such scope, which is why only this path
     # needs to say so.
     it 'redacts a card the person removed from their wallet' do
-      removed = create(:credit_card, name: 'Ada Lovelace')
+      removed = create_credit_card(name: 'Ada Lovelace')
       removed.update_columns(customer_id: customer.id, deleted_at: Time.current)
 
       result
@@ -486,10 +727,10 @@ RSpec.describe Spree::Customers::Anonymize do
     end
 
     it 'redacts a card charged against a split checkout' do
-      group = create(:order_group, store: store, customer: customer)
-      split_card = create(:credit_card, name: 'Ada Lovelace')
+      group = Spree::OrderGroup.create!(currency: 'USD', email: 'buyer@example.com', store: store, customer: customer)
+      split_card = create_credit_card(name: 'Ada Lovelace')
       split_card.update_columns(customer_id: nil)
-      create(:payment, order: nil, order_group: group, source: split_card, amount: 0)
+      create_payment(response_code: 'BGS-2', order: nil, order_group: group, source: split_card, amount: 0)
 
       result
 
@@ -497,10 +738,10 @@ RSpec.describe Spree::Customers::Anonymize do
     end
 
     it 'redacts a card left on a checkout that was never finished' do
-      cart = create(:cart, customer: customer, store: store)
-      abandoned_card = create(:credit_card, name: 'Ada Lovelace')
+      cart = spree_carts(:empty).tap { |cart| cart.update!(customer: customer) }
+      abandoned_card = create_credit_card(name: 'Ada Lovelace')
       abandoned_card.update_columns(customer_id: nil)
-      create(:payment, order: nil, cart: cart, source: abandoned_card, amount: 0)
+      create_payment(response_code: 'BGS-3', order: nil, cart: cart, source: abandoned_card, amount: 0)
 
       result
 
@@ -515,9 +756,9 @@ RSpec.describe Spree::Customers::Anonymize do
   end
 
   describe 'a checkout split across sellers' do
-    let!(:address) { create(:address, address1: '5 Baker Street', first_name: 'Ada') }
+    let!(:address) { create_address(address1: '5 Baker Street', first_name: 'Ada') }
     let!(:order_group) do
-      create(:order_group, store: store, customer: customer).tap do |group|
+      Spree::OrderGroup.create!(currency: 'USD', email: 'buyer@example.com', store: store, customer: customer).tap do |group|
         group.update_columns(bill_address_id: address.id, ship_address_id: address.id)
       end
     end
@@ -539,7 +780,7 @@ RSpec.describe Spree::Customers::Anonymize do
 
   describe 'a purchase made as a guest, before the account existed' do
     let!(:guest_order) do
-      create(:completed_order_with_totals, store: store).tap do |order|
+      spree_orders(:placed).tap do |order|
         order.update_columns(customer_id: nil, email: 'buyer@example.com',
                              last_ip_address: '203.0.113.4')
       end
@@ -553,6 +794,21 @@ RSpec.describe Spree::Customers::Anonymize do
       expect(guest_order.last_ip_address).to be_nil
     end
 
+    it 'erases what the shopper typed into its checkout fields' do
+      definition = create_custom_field_definition(
+        resource_type: 'Spree::Order',
+        label: 'Order Notes',
+        store: store,
+        key: 'gift_message',
+        storefront_writable: true
+      )
+      guest_order.set_custom_field(definition, 'Happy birthday, Sam')
+
+      result
+
+      expect(guest_order.reload.custom_fields).to be_empty
+    end
+
     it 'redacts the address that came with it' do
       address = guest_order.ship_address
 
@@ -562,7 +818,7 @@ RSpec.describe Spree::Customers::Anonymize do
     end
 
     it 'leaves another person\'s guest order alone' do
-      other = create(:completed_order_with_totals, store: store)
+      other = spree_orders(:other_placed)
       other.update_columns(customer_id: nil, email: 'someone-else@example.com')
 
       result
@@ -574,7 +830,7 @@ RSpec.describe Spree::Customers::Anonymize do
     # can be recorded as both `buyer@` and `Buyer@`. Matching exactly would
     # leave the guest checkout holding their name, street and IP address.
     it 'scrubs one placed under a different casing of the same address' do
-      shouted = create(:completed_order_with_totals, store: store)
+      shouted = spree_orders(:other_placed)
       shouted.update_columns(customer_id: nil, email: 'BUYER@Example.com',
                              last_ip_address: '203.0.113.4')
 
@@ -586,7 +842,7 @@ RSpec.describe Spree::Customers::Anonymize do
     end
 
     it 'removes a newsletter sign-up stored under a different casing' do
-      subscriber = create(:newsletter_subscriber, store: store, email: 'buyer@example.com')
+      subscriber = Spree::NewsletterSubscriber.create!(store: store, email: 'buyer@example.com')
       subscriber.update_columns(customer_id: nil, email: 'Buyer@Example.com')
 
       result
@@ -597,15 +853,22 @@ RSpec.describe Spree::Customers::Anonymize do
 
   describe 'traces left by guest checkout' do
     let!(:guest_subscriber) do
-      create(:newsletter_subscriber, store: store, email: 'buyer@example.com').tap do |record|
+      Spree::NewsletterSubscriber.create!(store: store, email: 'buyer@example.com').tap do |record|
         record.update_columns(customer_id: nil)
       end
     end
 
     let!(:guest_consent) do
-      order = create(:completed_order_with_totals, store: store)
-      create(:consent_record, store: store, owner: order, email: 'buyer@example.com',
-                              ip_address: '203.0.113.4')
+      order = spree_orders(:placed)
+      Spree::ConsentRecord.create!(
+        purpose: Spree::ConsentRecord::TERMS_OF_SERVICE,
+        source: 'registration',
+        accepted: true,
+        store: store,
+        owner: order,
+        email: 'buyer@example.com',
+        ip_address: '203.0.113.4'
+      )
     end
 
     it 'removes a subscription made before the account existed' do
@@ -659,29 +922,28 @@ RSpec.describe Spree::Customers::Anonymize do
   # a link that stays live for days. Leaving it would make the erasure a
   # formality.
   describe 'exports produced before the erasure' do
-    let(:data_request) { create(:data_request, store: store, customer: customer) }
+    let(:data_request) { Spree::DataRequest.create!(kind: 'access', store: store, customer: customer) }
 
     before { Spree::DataRequests::Fulfill.call(data_request: data_request) }
 
-    it 'stops being downloadable' do
+    it 'can no longer be downloaded, though the answered request stays on record', :aggregate_failures do
       expect { result }.to change { data_request.reload.downloadable? }.from(true).to(false)
-    end
 
-    it 'drops the token, so a link already emailed stops resolving' do
-      result
+      # A link already emailed stops resolving.
+      expect(data_request.download_token).to be_nil
 
-      expect(data_request.reload.download_token).to be_nil
-    end
-
-    it 'keeps the record that the request was answered' do
-      result
-
-      expect(data_request.reload).to be_completed
+      expect(data_request).to be_completed
       expect(data_request.requested_at).to be_present
     end
 
     it 'voids the link of a request still waiting for confirmation' do
-      waiting = create(:data_request, :awaiting_confirmation, store: store, customer: customer)
+      waiting = Spree::DataRequest.create!(
+        kind: Spree::DataRequest::ACCESS,
+        status: 'awaiting_confirmation',
+        store: store,
+        customer: customer,
+        email: customer.email
+      )
       token = waiting.generate_token_for(:confirmation)
 
       result
@@ -699,7 +961,7 @@ RSpec.describe Spree::Customers::Anonymize do
     before do
       customer.tag_list = %w[vip complained-twice]
       customer.save!
-      create(:wishlist, customer: customer)
+      Spree::Wishlist.create!(name: 'Wishlist 1', customer: customer)
     end
 
     it 'removes the tags staff filed them under' do
@@ -716,7 +978,7 @@ RSpec.describe Spree::Customers::Anonymize do
   end
 
   describe 'a tax registration on the account' do
-    let!(:identifier) { create(:tax_identifier, owner: customer) }
+    let!(:identifier) { Spree::TaxIdentifier.create!(kind: 'eu_vat', value: 'DE100000016', owner: customer) }
 
     # The snapshot frozen onto an order stays, like the address beside it —
     # but the live profile copy has nothing keeping it.
@@ -743,6 +1005,26 @@ RSpec.describe Spree::Customers::Anonymize do
       expect(result).to be_failure
       expect(customer.reload.anonymized_at).to be_nil
       expect(customer.reload.email).to eq('buyer@example.com')
+    end
+  end
+
+  describe 'the after_anonymize hook' do
+    let(:seen) { {} }
+    let(:handler) do
+      lambda do |workflow|
+        seen[:original_email] = workflow.original_email
+        seen[:customer_email] = workflow.customer.email
+      end
+    end
+
+    before { Spree.hooks.register('customers.anonymize.after_anonymize', handler) }
+    after { Spree.hooks.unregister('customers.anonymize.after_anonymize', handler) }
+
+    it 'gives handlers the address from before the erasure' do
+      result
+
+      expect(seen[:original_email]).to eq('buyer@example.com')
+      expect(seen[:customer_email]).to end_with("@#{described_class::REDACTED_DOMAIN}")
     end
   end
 end

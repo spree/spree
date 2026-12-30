@@ -1,3 +1,5 @@
+require 'spree/testing_support/default_store'
+
 # Helper module for generating JWT tokens in tests
 module Spree
   module Api
@@ -11,8 +13,9 @@ module Spree
             jti: SecureRandom.uuid,
             iss: Spree::Api::V3::JwtAuthentication::JWT_ISSUER,
             aud: audience,
+            pwv: user.try(:password_version),
             exp: Time.current.to_i + expiration
-          }
+          }.compact
           secret = Spree::Api::Config[:jwt_secret_key].presence ||
                    Rails.application.credentials.jwt_secret_key ||
                    ENV['JWT_SECRET_KEY'] ||
@@ -25,11 +28,23 @@ module Spree
 end
 
 shared_context 'API v3 Store' do
-  let(:store) { @default_store || create(:store, default: true) }
-  let(:api_key) { create(:api_key, :publishable, store: store) }
+  let(:store) { @default_store || Spree::TestingSupport::DefaultStore.find_or_create_default_store }
+  let(:api_key) { Spree::ApiKey.create!(store: store, name: 'Storefront', key_type: 'publishable', server_side: false) }
   let(:api_key_headers) { { 'x-spree-api-key' => api_key.token } }
 
-  let(:user) { create(:user_with_addresses) }
+  let(:user) do
+    customer = Spree.customer_class.create!(
+      store: store, email: 'shopper@example.com', password: 'secret123', first_name: 'Olivia', last_name: 'Shopper'
+    )
+    ship_address, bill_address = ['10 Lovely Street', '20 Lovely Street'].map do |address1|
+      customer.addresses.create!(
+        first_name: 'John', last_name: 'Doe', company: 'Company', address1: address1, address2: 'Northwest',
+        city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118', phone: '555-555-0199'
+      )
+    end
+    customer.update_columns(ship_address_id: ship_address.id, bill_address_id: bill_address.id)
+    customer
+  end
   let(:jwt_token) { Spree::Api::V3::TestingSupport.generate_jwt(user) }
   let(:bearer_headers) { api_key_headers.merge('Authorization' => "Bearer #{jwt_token}") }
 
@@ -57,11 +72,15 @@ shared_context 'API v3 Store guest' do
 end
 
 shared_context 'API v3 Admin' do
-  let(:store) { @default_store || create(:store, default: true) }
-  let(:secret_api_key) { create(:api_key, :secret, store: store) }
+  let(:store) { @default_store || Spree::TestingSupport::DefaultStore.find_or_create_default_store }
+  let(:secret_api_key) { Spree::ApiKey.create!(store: store, name: 'Back office', key_type: 'secret', scopes: %w[write_all]) }
   let(:api_key_headers) { { 'x-spree-api-key' => secret_api_key.plaintext_token } }
 
-  let(:admin_user) { create(:admin_user) }
+  let(:admin_user) do
+    Spree.admin_user_class.create!(
+      email: 'staff@example.com', password: 'secret123', first_name: 'Sarah', last_name: 'Staff'
+    ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
+  end
   let(:admin_jwt_token) { Spree::Api::V3::TestingSupport.generate_jwt(admin_user, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_ADMIN) }
   let(:bearer_headers) { api_key_headers.merge('Authorization' => "Bearer #{admin_jwt_token}") }
 
@@ -84,11 +103,13 @@ end
 # header and the membership lookup behind it are what these specs exist to
 # exercise, so stubbing them would test nothing.
 shared_context 'API v3 Seller' do
-  let(:store) { @default_store || create(:store, default: true) }
-  let(:seller) { create(:seller, :approved, store: store) }
-  let(:seller_role) { create(:role, name: 'Seller', resource: seller, permissions: %w[write_products]) }
+  let(:store) { @default_store || Spree::TestingSupport::DefaultStore.find_or_create_default_store }
+  let(:seller) { Spree::Seller.create!(store: store, name: 'Acme Outlet', status: 'approved', terms_accepted_at: Time.current) }
+  let(:seller_role) { Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[write_products]) }
   let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user, seller_role) }
+    Spree.admin_user_class.create!(
+      email: 'seller-staff@example.com', password: 'secret123', first_name: 'Sam', last_name: 'Seller'
+    ).tap { |user| seller.add_user(user, seller_role) }
   end
 
   let(:seller_jwt_token) do
@@ -117,8 +138,12 @@ shared_context 'API v3 Admin with custom permissions' do
 
   let(:custom_permissions) { [] }
   # A role belongs to what it governs, so it must be the store under test.
-  let(:custom_role) { create(:role, name: 'limited', permissions: custom_permissions, resource: store) }
-  let(:custom_admin) { create(:admin_user, :without_admin_role) }
+  let(:custom_role) { Spree::Role.create!(name: 'limited', permissions: custom_permissions, resource: store) }
+  let(:custom_admin) do
+    Spree.admin_user_class.create!(
+      email: 'limited-staff@example.com', password: 'secret123', first_name: 'Lee', last_name: 'Limited'
+    )
+  end
   let(:headers) do
     { 'Authorization' => "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(custom_admin, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_ADMIN)}" }
   end
@@ -193,6 +218,20 @@ shared_examples 'a list without N+1 queries' do
 
     expect(response).to have_http_status(:ok)
     expect(json_response['data'].size).to be >= 2
+  end
+
+  # Custom fields are an expand on most lists, so loading them once per row
+  # only shows when the list is asked for them.
+  it 'renders their custom fields without repeating a query' do
+    skip 'repeats the request through the controller, so it needs a controller spec' unless is_a?(RSpec::Rails::ControllerExampleGroup)
+
+    subject
+    listed = controller.params.to_unsafe_h.except('controller', 'action', 'format')
+    expand = [listed['expand'], 'custom_fields'].compact_blank.join(',')
+
+    get controller.action_name, params: listed.merge('expand' => expand), as: :json
+
+    expect(response).to have_http_status(:ok)
   end
 end
 

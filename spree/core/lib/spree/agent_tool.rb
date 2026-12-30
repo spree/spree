@@ -20,12 +20,14 @@ module Spree
   #       # ...
   #     end
   #   end
-class AgentTool
+  class AgentTool
     # The parameter every generic resource tool takes for a resource that
     # lives under another record, such as an order's items.
     PARENT_ID_DESCRIPTION = 'For a resource reached through another record (describe_resource names ' \
-                            'it as parent, e.g. an order for its items, discounts and fees): that ' \
-                            'record\'s id as shown in search results'.freeze
+                            'it as parent or listed_under, e.g. an order for its items and claims, a ' \
+                            'category for its products): that record\'s id as shown in search results, or ' \
+                            'what the merchant calls it — an order\'s number, a product\'s slug, a ' \
+                            'customer\'s email'.freeze
 
     # Declarations live in class attributes rather than plain class-level
     # instance variables so a subclass inherits them. Subclassing a tool to
@@ -34,6 +36,7 @@ class AgentTool
     # immediately, with no approval card, no permission gate and no argument
     # validation. Inheritance here is a safety property, not a convenience.
     class_attribute :declared_tool_name, instance_accessor: false
+    class_attribute :declared_title, instance_accessor: false
     class_attribute :declared_description, instance_accessor: false
     class_attribute :declared_permission, instance_accessor: false
     class_attribute :declared_mutating, instance_accessor: false, default: false
@@ -45,6 +48,15 @@ class AgentTool
       def tool_name(value = nil)
         self.declared_tool_name = value if value
         declared_tool_name
+      end
+
+      # A short name for people, shown by clients that list tools: "Approve
+      # an order" beside `orders_approve`.
+      #
+      # @return [String, nil]
+      def title(value = nil)
+        self.declared_title = value if value
+        declared_title
       end
 
       # @return [String] what the tool does, read by the model when choosing
@@ -62,8 +74,7 @@ class AgentTool
         declared_permission
       end
 
-      # Which surface this tool belongs to: `:admin` for the back office,
-      # `:store` for the storefront.
+      # Which surface this tool belongs to: `:admin`, the back office.
       #
       # Declared on the tool rather than inferred from the registry it was
       # pushed into, so filing one in the wrong place is refused at
@@ -71,9 +82,17 @@ class AgentTool
       # of their own — they are gated per resource, and a blank permission
       # reads as "anyone may see this".
       #
+      # Tools for shoppers' agents are written in TypeScript, with the
+      # @spree/mcp package, so no other surface is taken.
+      #
       # @param value [Symbol, nil]
       # @return [Symbol]
       def audience(value = nil)
+        if value && value.to_sym != :admin
+          raise ArgumentError, "#{name || 'A tool'} declares audience #{value.inspect}, but a Ruby agent tool can only " \
+                               'be :admin. Tools for shoppers\' agents belong to the @spree/mcp package.'
+        end
+
         self.declared_audience = value.to_sym if value
         declared_audience
       end
@@ -115,9 +134,10 @@ class AgentTool
       # @param type [Symbol] JSON schema type
       # @param description [String]
       # @param required [Boolean]
-      # @param items [Symbol] what an array holds — a JSON Schema array without
-      #   it is ambiguous, and a client that validates arguments against the
-      #   schema rejects the call before the tool ever runs
+      # @param items [Symbol, Array<Symbol>] what an array holds — a JSON
+      #   Schema array without it is ambiguous, and a client that validates
+      #   arguments against the schema rejects the call before the tool ever
+      #   runs. Several types mean each element may be any one of them.
       # @return [void]
       def param(name, type: :string, description: nil, required: false, items: nil)
         # Reassigned rather than mutated, so declaring a param on a subclass
@@ -143,7 +163,7 @@ class AgentTool
           property['description'] = options[:description] if options[:description].present?
           # An array must say what it holds: a client validating arguments
           # against the schema refuses the call otherwise.
-          property['items'] = { 'type' => json_type(options[:items] || :string) } if property['type'] == 'array'
+          property['items'] = items_schema(options[:items]) if property['type'] == 'array'
 
           [name.to_s, property]
         end
@@ -156,6 +176,12 @@ class AgentTool
       end
 
       private
+
+      def items_schema(items)
+        types = (Array(items).presence || [:string]).map { |type| { 'type' => json_type(type) } }
+
+        types.one? ? types.first : { 'anyOf' => types }
+      end
 
       # A tool declares Ruby-ish types; JSON Schema wants its own names, and
       # anything unrecognised is a string, which every client can render.
@@ -179,7 +205,7 @@ class AgentTool
       @context = context
     end
 
-    delegate :tool_name, :description, :permission, :mutating?, :destructive?, :params, to: :class
+    delegate :tool_name, :title, :description, :permission, :mutating?, :destructive?, :params, to: :class
 
     # Runs the tool. Subclasses implement this with keyword arguments matching
     # their declared params.
@@ -187,6 +213,16 @@ class AgentTool
     # @return [Hash] the result handed back to the model
     def call(**)
       raise NotImplementedError, 'Agent tools must implement #call'
+    end
+
+    # Whether an answer that carries no `:error` still reports something the
+    # agent must correct, such as a protocol's own error object. The agent
+    # reads it as a normal result, and the call is recorded as refused.
+    #
+    # @param _result [Hash]
+    # @return [Boolean]
+    def refused?(_result)
+      false
     end
 
     # One line saying what approving this call would do. It is the entire
@@ -269,6 +305,28 @@ class AgentTool
       end
 
       { error: sentences.join(' '), parent: parent }
+    end
+
+    # `value` as a prefixed id when it names a record of one of `keys` the
+    # way a merchant would — an order's number, a product's slug, a
+    # customer's email — else unchanged, for the endpoint to answer.
+    #
+    # A value that names records under two of the keys is left as it is
+    # rather than guessed at. A prefixed id comes back as it is too, once
+    # the lookup has found that it is one.
+    #
+    # @param keys [String, Array<String>, nil] the resources `value` may name
+    # @param value [String, nil]
+    # @return [String, nil]
+    def resolve_reference(keys, value)
+      return value if value.blank?
+
+      matches = Array(keys).filter_map do |key|
+        entry = Spree::AgentTools::ResourceMap.find(key)
+        Spree::AgentTools::RecordReference.resolve(entry, value, context) if entry
+      end.uniq
+
+      matches.one? ? matches.first : value
     end
 
     # Refuses unless this admin may take `action` on `record`.

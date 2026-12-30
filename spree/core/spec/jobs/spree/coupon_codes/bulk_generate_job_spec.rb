@@ -3,7 +3,16 @@ require 'spec_helper'
 module Spree
   module CouponCodes
     describe BulkGenerateJob, type: :job do
-      let!(:promotion) { create(:promotion, multi_codes: true, kind: :coupon_code, number_of_codes: 1000) }
+      let!(:promotion) do
+        Spree::Promotion.create!(
+          name: 'Promo',
+          code: 'CODE-1',
+          starts_at: 1.hour.ago,
+          multi_codes: true,
+          kind: :coupon_code,
+          number_of_codes: 1000
+        )
+      end
       let(:quantity) { 1000 }
 
       describe '#perform' do

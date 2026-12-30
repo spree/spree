@@ -2,7 +2,9 @@ require 'spec_helper'
 
 module Spree
   describe Variants::RemoveLineItemJob, :job do
-    let!(:order) { create(:order_with_line_items) }
+    use_record_fixtures
+
+    let!(:order) { spree_orders(:draft) }
     let!(:line_item) { order.line_items.take }
 
     it 'removes the line item from the order' do
@@ -21,8 +23,16 @@ module Spree
     end
 
     context 'with a cart-owned line item' do
-      let!(:cart) { create(:cart, store: @default_store) }
-      let!(:cart_line_item) { create(:line_item, cart: cart, order: nil) }
+      let!(:cart) { spree_carts(:empty) }
+      let!(:cart_line_item) do
+        Spree::LineItem.create!(
+          quantity: 1,
+          price: 10,
+          cart: cart,
+          order: nil,
+          variant: spree_variants(:shirt)
+        )
+      end
 
       it 'removes the line item from the cart' do
         expect {

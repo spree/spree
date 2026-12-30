@@ -34,6 +34,7 @@ const TRANSLATIONS_ACCESSORS = {
   category: adminClient.categories.translations,
   collection: adminClient.collections.translations,
   option_type: adminClient.optionTypes.translations,
+  custom_field_definition: adminClient.customFieldDefinitions.translations,
   store: adminClient.store.translations,
 } as const
 
@@ -77,6 +78,24 @@ export function useInvalidateTranslations() {
       queryClient.invalidateQueries({
         queryKey: buildKey(TRANSLATIONS_QUERY_RESOURCE),
         refetchType: 'all',
+      }),
+    [queryClient, buildKey],
+  )
+}
+
+/**
+ * Marks one record's translation matrix stale, for a write that changes what
+ * the matrix lists (the record's text custom fields) and nothing a coverage
+ * grid or another record's matrix shows.
+ */
+export function useInvalidateResourceTranslations() {
+  const queryClient = useQueryClient()
+  const buildKey = useResourceKeyBuilder()
+
+  return useCallback(
+    (resourceType: string, resourceId: string) =>
+      queryClient.invalidateQueries({
+        queryKey: buildKey(TRANSLATIONS_QUERY_RESOURCE, resourceType, resourceId),
       }),
     [queryClient, buildKey],
   )

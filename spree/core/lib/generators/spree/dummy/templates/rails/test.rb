@@ -139,10 +139,17 @@ Rails.application.configure do
       %r{/spree/orders/complete\.rb:\d+:in '[^']*#place_sibling'},
       # Each requested line is priced, stock-checked, saved and taxed as it
       # is written.
-      %r{/spree/carts/upsert_items\.rb:\d+:in '[^']*#apply_item'},
+      %r{/spree/carts/upsert_items\.rb:\d+:in '[^']*#(apply_item|remove_lines)'},
+      # A whole list of discount codes is applied, and taken off, one code at
+      # a time through the coupon handler: at most ten, each its own write.
+      %r{/spree/carts/update\.rb:\d+:in '[^']*#(process_discount_codes|apply_discount_code)'},
       # An import writes each row on its own, inside the request when the
       # import is set to run inline.
-      %r{/spree/import_row\.rb:\d+:in '[^']*#process!'}
+      %r{/spree/import_row\.rb:\d+:in '[^']*#process!'},
+      # A gift card batch publishes each card's created event on its own, and
+      # each event's subscribers (the customer's timeline) read that card —
+      # inside the request when jobs run inline.
+      %r{/spree/gift_cards/publish_created_events_job\.rb:\d+:in '[^']*#publish_created'}
     ]
 
     # A purchase's billing and shipping addresses, and a transfer's two

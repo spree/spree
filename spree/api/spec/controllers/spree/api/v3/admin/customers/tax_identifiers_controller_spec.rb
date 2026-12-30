@@ -1,13 +1,20 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Customers::TaxIdentifiersController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:customer) { create(:user) }
+  let!(:customer) { spree_customers(:jane) }
   let(:vat_number) { eu_vat_number(0) }
-  let!(:tax_identifier) { create(:tax_identifier, :verified, owner: customer, kind: 'eu_vat', value: vat_number) }
+  let!(:tax_identifier) do
+    Spree::TaxIdentifier.create!(
+      owner: customer, kind: 'eu_vat', value: vat_number, validation_status: 'verified',
+      validated_at: Time.current, validation_evidence: { 'registry' => 'vies', 'name' => 'Musterfirma GmbH' }
+    )
+  end
 
   before { request.headers.merge!(headers) }
 

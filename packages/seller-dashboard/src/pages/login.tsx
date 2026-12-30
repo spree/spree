@@ -83,7 +83,7 @@ export function LoginPage() {
               {isSubmitting ? t('login.submitting') : t('login.submit')}
             </Button>
 
-            <Link to="/forgot-password" className="text-base underline underline-offset-4">
+            <Link to="/forgot-password" className="link text-base">
               {t('login.forgot_password')}
             </Link>
           </FieldGroup>

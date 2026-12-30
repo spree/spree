@@ -1,7 +1,26 @@
 ---
 pl:
   spree:
+    company_mailer:
+      approved_email:
+        action: Rozpocznij zakupy
+        heading: Twoja firma została zatwierdzona
+        instructions: Firma %{company} może już składać zamówienia w %{store}. Zaloguj się, aby zobaczyć swoje ceny i złożyć zamówienie.
+        subject: Firma %{company} została zatwierdzona w %{store}
+      store_owner_notification_email:
+        action: Sprawdź firmę
+        answers: Odpowiedzi z rejestracji
+        heading: Nowa firma do sprawdzenia
+        instructions: Firma %{company} zarejestrowała się w %{store} i czeka na Twoje zatwierdzenie.
+        registered_by: Zarejestrowana przez
+        subject: 'Nowa firma do sprawdzenia: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Potwierdź adres e-mail
+        expiry_notice: Ten link wygasa %{date}.
+        ignore_notice: Jeśli to nie Ty się rejestrujesz, zignoruj tę wiadomość i nie klikaj przycisku.
+        instructions: Dziękujemy za rejestrację w naszym sklepie. Potwierdź, że to Twój adres e-mail, aby dokończyć rejestrację.
+        subject: Potwierdź swój adres e-mail
       password_reset_email:
         action: Zresetuj hasło
         expiry_notice: Ten link do zresetowania hasła wkrótce wygaśnie. Jeśli nie składałeś tej prośby, nie musisz nic robić.
@@ -9,6 +28,22 @@ pl:
         ignore_notice: Jeśli nie prosiłeś o zresetowanie hasła, możesz bezpiecznie zignorować tę wiadomość. Twoje hasło nie zostanie zmienione.
         instructions: Otrzymaliśmy prośbę o zresetowanie Twojego hasła. Kliknij poniższy przycisk, aby wybrać nowe hasło.
         subject: Instrukcje resetowania hasła
+    fulfillment_mailer:
+      delivered_email:
+        dear_customer: Witaj %{name},
+        instructions: Paczka z Twojego zamówienia %{number} została dostarczona.
+        items_heading: Produkty w tej dostawie
+        let_us_know: Daj nam znać
+        not_received: Nie otrzymałeś jeszcze paczki?
+        subject: Twoja paczka została dostarczona
+        track_information: 'Informacje o śledzeniu: %{tracking}'
+      fulfilled_email:
+        dear_customer: Witaj %{name},
+        delivery_method: 'Metoda dostawy: %{delivery_method}'
+        fulfillment_summary: Podsumowanie przesyłki dla zamówienia
+        instructions: Twoje zamówienie %{number} zostało wysłane
+        subject: Powiadomienie o wysyłce
+        track_information: 'Informacje o śledzeniu: %{tracking}'
     newsletter_mailer:
       email_confirmation:
         dear_customer: Cześć,

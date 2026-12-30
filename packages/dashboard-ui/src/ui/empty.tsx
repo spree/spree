@@ -1,6 +1,7 @@
 import { cva, type VariantProps } from 'class-variance-authority'
 
 import { cn } from '../lib/utils'
+import { Skeleton } from './skeleton'
 
 function Empty({ className, ...props }: React.ComponentProps<'div'>) {
   return (
@@ -91,4 +92,19 @@ function EmptyContent({ className, ...props }: React.ComponentProps<'div'>) {
   )
 }
 
-export { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle }
+/**
+ * Stands in for an icon-and-title `Empty` while its data loads, at the same
+ * size, so the section doesn't grow when the empty state replaces it.
+ */
+function EmptySkeleton({ label, className }: { label: string; className?: string }) {
+  return (
+    <Empty role="status" aria-label={label} className={className}>
+      <EmptyHeader>
+        <Skeleton className="mb-2 size-8 rounded-lg" />
+        <Skeleton className="h-5 w-32" />
+      </EmptyHeader>
+    </Empty>
+  )
+}
+
+export { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptySkeleton, EmptyTitle }

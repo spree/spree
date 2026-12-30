@@ -3,10 +3,12 @@
 require 'swagger_helper'
 
 RSpec.describe 'Order Exchanges API', type: :request, swagger_doc: 'api-reference/store.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Store'
 
-  let(:order) { create(:shipped_order, store: store, customer: user) }
-  let!(:exchange) { create(:exchange, order: order) }
+  let(:order) { spree_orders(:shipped).tap { |order| order.update!(customer: user) } }
+  let!(:exchange) { create_exchange(order: order) }
 
   path '/api/v3/store/orders/{order_id}/exchanges' do
     parameter name: :order_id, in: :path, type: :string, required: true, description: 'Order prefixed ID'
@@ -14,7 +16,7 @@ RSpec.describe 'Order Exchanges API', type: :request, swagger_doc: 'api-referenc
     get 'List exchanges' do
       tags 'Orders'
       produces 'application/json'
-      security [api_key: [], bearer_auth: []]
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
       description 'The exchanges opened on one of the customer\'s orders, newest first. Accessible via JWT or the order token header for guests.'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
@@ -41,7 +43,7 @@ RSpec.describe 'Order Exchanges API', type: :request, swagger_doc: 'api-referenc
       tags 'Orders'
       consumes 'application/json'
       produces 'application/json'
-      security [api_key: [], bearer_auth: []]
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
       description 'Swaps shipped units of one of the customer\'s orders for another purchasable variant of the same product — ' \
                   'a different size or colour. Approving, receiving and sending the replacement are the merchant\'s. ' \
                   'Accessible via JWT or the order token header for guests.'
@@ -55,12 +57,12 @@ RSpec.describe 'Order Exchanges API', type: :request, swagger_doc: 'api-referenc
 
       let(:'x-spree-api-key') { api_key.token }
       let(:Authorization) { "Bearer #{jwt_token}" }
-      let(:exchangeable_order) { create(:shipped_order, store: store, customer: user) }
+      let(:exchangeable_order) { spree_orders(:other_shipped).tap { |order| order.update!(customer: user) } }
       let(:unit) { exchangeable_order.fulfillment_items.first }
       let(:order_id) { exchangeable_order.prefixed_id }
 
       response '201', 'exchange opened' do
-        let(:replacement) { create(:variant, product: unit.variant.product) }
+        let(:replacement) { create_variant(product: unit.variant.product) }
         let(:body) do
           { items: [{ fulfillment_item_id: unit.prefixed_id, new_variant_id: replacement.prefixed_id, quantity: 1 }], memo: 'Too small' }
         end
@@ -74,7 +76,7 @@ RSpec.describe 'Order Exchanges API', type: :request, swagger_doc: 'api-referenc
 
       response '422', 'the replacement is not a variant of the same product' do
         let(:body) do
-          { items: [{ fulfillment_item_id: unit.prefixed_id, new_variant_id: create(:variant).prefixed_id, quantity: 1 }] }
+          { items: [{ fulfillment_item_id: unit.prefixed_id, new_variant_id: spree_variants(:shirt).prefixed_id, quantity: 1 }] }
         end
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
@@ -94,7 +96,7 @@ RSpec.describe 'Order Exchanges API', type: :request, swagger_doc: 'api-referenc
     patch 'Withdraw an exchange request' do
       tags 'Orders'
       produces 'application/json'
-      security [api_key: [], bearer_auth: []]
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
       description 'Withdraws an exchange the customer opened, while the merchant has not acted on it yet (`cancelable` on the exchange). ' \
                   'Accessible via JWT or the order token header for guests.'
 

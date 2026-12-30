@@ -277,16 +277,20 @@ function CreateStockLocationSheet({
 // Edit Sheet
 // ============================================================================
 
-function EditStockLocationSheet({
+/**
+ * One location's editor. Exported so a record page that lists locations (a
+ * seller's) opens it in place rather than sending the operator to settings.
+ */
+export function EditStockLocationSheet({
   id,
-  formKey,
+  formKey = 'stock_location',
   open,
   onOpenChange,
   stockLevelsPanel: StockLevelsPanel,
   activityPanel: ActivityPanel,
 }: {
   id: string
-  formKey: string
+  formKey?: string
   open: boolean
   onOpenChange: (open: boolean) => void
   stockLevelsPanel?: ComponentType<{ stockLocationId: string }>
@@ -379,7 +383,7 @@ function StockLocationFormFields({ form }: { form: UseFormReturn<StockLocationFo
   const { t } = useTranslation()
   const { errors } = form.formState
   const countryCode = form.watch('country_code')
-  const { states } = useCountryStates(countryCode)
+  const { states } = useCountryStates(countryCode || null)
   const pickupEnabled = form.watch('pickup_enabled')
 
   return (
@@ -541,7 +545,7 @@ function StockLocationFormFields({ form }: { form: UseFormReturn<StockLocationFo
               control={form.control}
               render={({ field }) => (
                 <StateCombobox
-                  countryCode={countryCode}
+                  countryCode={countryCode || null}
                   states={states}
                   value={field.value}
                   onValueChange={field.onChange}

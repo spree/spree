@@ -1,4 +1,4 @@
-import { ORDER_FULFILLMENT_STATUSES, subsetOf } from '@spree/core'
+import { type CurrencyCode, ORDER_FULFILLMENT_STATUSES, subsetOf } from '@spree/core'
 import i18n from 'i18next'
 import { formatMoney } from './formatters'
 
@@ -19,7 +19,7 @@ export interface GroupableLineItem {
   quantity: number
   thumbnail_url?: string | null
   price?: string | null
-  currency?: string | null
+  currency?: CurrencyCode | null
   product_id?: string | null
 }
 

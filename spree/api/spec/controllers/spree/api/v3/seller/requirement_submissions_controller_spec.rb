@@ -1,13 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Seller::RequirementSubmissionsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller'
 
-  let(:seller) { create(:seller, :onboarding, store: store) }
+  let(:seller) { Spree::Seller.create!(name: 'Seller 1', status: 'onboarding', store: store) }
   let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
+    Spree.admin_user_class.create!(email: 'seller-staff@example.com', password: 'secret123').tap { |user| seller.add_user(user) }
   end
   let(:token) do
     Spree::Api::V3::TestingSupport.generate_jwt(
@@ -24,7 +26,7 @@ RSpec.describe Spree::Api::V3::Seller::RequirementSubmissionsController, type: :
   describe 'POST #create' do
     # An attestation is accepted outright: nobody reviews "I confirm".
     it 'accepts an attestation the seller ticks' do
-      requirement = create(:attestation_requirement, store: store)
+      requirement = Spree::SellerRequirements::Attestation.create!(name: 'Confirm something 1', store: store)
 
       post :create, params: { requirement_id: requirement.prefixed_id, note: 'I confirm' }, as: :json
 
@@ -35,7 +37,7 @@ RSpec.describe Spree::Api::V3::Seller::RequirementSubmissionsController, type: :
     # Something an operator checks lands pending, and stays that way until
     # they act on it.
     it 'leaves an operator-reviewed submission pending' do
-      requirement = create(:operator_review_requirement, store: store)
+      requirement = Spree::SellerRequirements::OperatorReview.create!(name: 'Manual check 1', store: store)
 
       post :create, params: { requirement_id: requirement.prefixed_id }, as: :json
 
@@ -44,7 +46,7 @@ RSpec.describe Spree::Api::V3::Seller::RequirementSubmissionsController, type: :
     end
 
     it 'refuses a document submission with no file' do
-      requirement = create(:document_requirement, store: store)
+      requirement = Spree::SellerRequirements::Document.create!(name: 'Document 1', store: store)
 
       post :create, params: { requirement_id: requirement.prefixed_id }, as: :json
 
@@ -55,8 +57,8 @@ RSpec.describe Spree::Api::V3::Seller::RequirementSubmissionsController, type: :
     # A requirement id from another marketplace is not a 403 telling the
     # seller it exists — it simply is not on their checklist.
     it "404s on another store's requirement" do
-      other_store = create(:store)
-      theirs = create(:attestation_requirement, store: other_store)
+      other_store = spree_stores(:other)
+      theirs = Spree::SellerRequirements::Attestation.create!(name: 'Confirm something 2', store: other_store)
 
       post :create, params: { requirement_id: theirs.prefixed_id }, as: :json
 
@@ -65,14 +67,14 @@ RSpec.describe Spree::Api::V3::Seller::RequirementSubmissionsController, type: :
   end
 
   describe 'GET #download' do
-    let(:requirement) { create(:document_requirement, store: store) }
+    let(:requirement) { Spree::SellerRequirements::Document.create!(name: 'Document 2', store: store) }
 
     # Real PDF magic bytes, not just a .pdf name: the model decides a file's
     # type by reading it, so a plain string declared as a PDF is refused.
     PDF_BYTES = "%PDF-1.4\npassport"
 
     def submission_for(target_seller)
-      create(:seller_requirement_submission, seller: target_seller, requirement: requirement).tap do |submission|
+      Spree::SellerRequirementSubmission.create!(seller: target_seller, requirement: requirement).tap do |submission|
         submission.file.attach(
           io: StringIO.new(PDF_BYTES), filename: 'id.pdf', content_type: 'application/pdf'
         )
@@ -92,7 +94,7 @@ RSpec.describe Spree::Api::V3::Seller::RequirementSubmissionsController, type: :
     # Identity documents: one seller reading another's is the thing this
     # endpoint exists to make impossible.
     it "404s on another seller's document" do
-      other = create(:seller, :onboarding, store: store)
+      other = Spree::Seller.create!(name: 'Seller 2', status: 'onboarding', store: store)
       theirs = submission_for(other)
 
       get :download, params: { id: theirs.prefixed_id }

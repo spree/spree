@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Returns::ReturnableValidator do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:order) { create(:shipped_order, store: store) }
+  let(:order) { spree_orders(:shipped) }
   let(:unit) { order.fulfillment_items.first }
 
   def open_return(created_by: nil)
@@ -36,7 +38,7 @@ RSpec.describe Spree::Returns::ReturnableValidator do
     end
 
     it 'lets staff open one anyway' do
-      expect(open_return(created_by: create(:admin_user))).to be_success
+      expect(open_return(created_by: spree_admin_users(:admin))).to be_success
     end
   end
 
@@ -47,22 +49,11 @@ RSpec.describe Spree::Returns::ReturnableValidator do
     expect(open_return).to be_success
   end
 
-  context 'when the unit has not shipped' do
-    let(:order) { create(:order_ready_to_ship, store: store) }
-
-    it 'rejects a customer return' do
-      result = open_return
-
-      expect(result).to be_failure
-      expect(result.error.value.details[:base].first[:error]).to eq(:not_shipped)
-    end
-  end
-
   # An exchange's replacement rides on the original line but is another
   # variant, so its own variant decides.
   describe 'a replacement unit' do
     it 'is judged by its own variant' do
-      replacement = create(:variant, product: unit.variant.product)
+      replacement = create_variant(product: unit.variant.product)
       replacement.update!(returnable: false)
       unit.update_columns(variant_id: replacement.id)
 

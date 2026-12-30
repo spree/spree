@@ -42,7 +42,10 @@ erDiagram
 | `mail_from_address` | Sender address for transactional emails |
 | `logo_url` | URL to the store's logo |
 | `facebook`, `twitter`, `instagram` | Social media links |
-| `storefront_access` | Store-wide default for anonymous [storefront access gating](/developer/core-concepts/channels#storefront-access-gating) (`public`, `prices_hidden`, `login_required`). Each channel can override it |
+| `storefront_access` | Store-wide default for [storefront access gating](/developer/core-concepts/channels#storefront-access-gating) (`public`, `prices_hidden`, `login_required`, `company_required`). Each channel can override it |
+| `company_registration` | Whether customers can [register a company](/developer/core-concepts/companies#registering-a-company) on the storefront. Off by default. Also returned by the Store API |
+| `auto_approve_companies` | Whether a [company a customer registers](/developer/core-concepts/companies#company-status-and-approval) is active right away. Off by default, so it waits for your team's approval |
+| `require_customer_email_confirmation` | Whether new customers have to [confirm their email address](/developer/core-concepts/customers#confirming-the-email-address) before they can sign in with a password. Off by default. A company a customer registers [always needs a confirmed address](/developer/core-concepts/companies#confirming-the-email-address) |
 | `guest_checkout` | Store-wide default for whether orders can be placed without an account. Each channel can override it |
 
 ## Fetching Store Information
@@ -72,15 +75,35 @@ curl 'https://api.mystore.com/api/v3/admin/store' \
 
 This is an admin endpoint, so it requires a secret API key (`sk_xxx`) or a Bearer JWT — a publishable key cannot reach it.
 
-### Storefront SEO
+### Storefront identity and SEO
 
-A storefront reads the store's public name and default SEO metadata — `seo_title` and `meta_description` — from the Store API, in the shopper's language. Use them for the home page title and description. A field with no translation for the requested locale returns the default-language value.
+A storefront reads the store's public identity from the Store API, with a publishable key, in the shopper's language:
+
+| Field | Use it for |
+|-------|-----------|
+| `name`, `seo_title`, `meta_description`, `meta_keywords` | The home page title and default page metadata. Translated |
+| `logo_url` | The logo in your header and in Organization structured data. A full URL, or `null` |
+| `facebook`, `twitter`, `instagram` | Social links and `sameAs` in structured data. Stored as the merchant typed them: a handle (`@mystore`), an address without a scheme (`facebook.com/mystore`) or a full `https://` URL. Turn the first two into an absolute profile URL on that network before using one as a link or a `sameAs` value; a browser would otherwise resolve it against your storefront |
+| `customer_support_email` | Where customers write to, such as the `contactPoint` in structured data. Translated; `null` when unset |
+
+A translated field with no translation for the requested locale returns the default-language value.
 
 <Tabs>
   <Tab title="Store SDK">
     ```typescript
     const store = await client.store.get({ locale: 'de' })
-    // { id: "store_k5nR8xLq", name: "My Store", seo_title: "Frischer Kaffee", meta_description: "…" }
+    // {
+    //   id: "store_k5nR8xLq",
+    //   name: "My Store",
+    //   seo_title: "Frischer Kaffee",
+    //   meta_description: "…",
+    //   meta_keywords: "kaffee, bohnen",
+    //   logo_url: "https://cdn.mystore.com/logo.png",
+    //   facebook: "https://facebook.com/mystore",
+    //   twitter: "@mystore",
+    //   instagram: "mystore",
+    //   customer_support_email: "support@mystore.com"
+    // }
     ```
   </Tab>
   <Tab title="cURL">
@@ -92,7 +115,7 @@ A storefront reads the store's public name and default SEO metadata — `seo_tit
   </Tab>
 </Tabs>
 
-Merchants edit the default-language values on **Settings → Store** in the dashboard and translate them with **Manage translations** on the same page. See [Translations](/developer/core-concepts/translations).
+Merchants edit the name, logo, SEO fields and social accounts on **Settings → Store** in the dashboard, and translate the SEO fields with **Manage translations** on the same page. The support email lives on **Settings → Emails**. See [Translations](/developer/core-concepts/translations).
 
 ## Channels vs. Markets
 
@@ -105,7 +128,7 @@ A single Online Store channel can serve multiple markets (one storefront → man
 
 ### Storefront access defaults
 
-The store sets the fallback for **storefront access gating** — whether anonymous visitors may browse, see prices, or must sign in first — via `storefront_access` (`public`, `prices_hidden`, `login_required`) and the companion `guest_checkout` control. Each channel inherits these unless it sets its own value, so you can gate a whole store or just one channel (e.g. a `login_required` wholesale channel on an otherwise `public` store). The full behavior of each mode and how the Store API enforces it lives in [Channels → Storefront Access Gating](/developer/core-concepts/channels#storefront-access-gating).
+The store sets the fallback for **storefront access gating** — whether visitors may browse, see prices, must sign in first, or need a company account — via `storefront_access` (`public`, `prices_hidden`, `login_required`, `company_required`) and the companion `guest_checkout` control. Each channel inherits these unless it sets its own value, so you can gate a whole store or just one channel (e.g. a `login_required` wholesale channel on an otherwise `public` store). The full behavior of each mode and how the Store API enforces it lives in [Channels → Storefront Access Gating](/developer/core-concepts/channels#storefront-access-gating).
 
 ## Store Resources
 
@@ -115,6 +138,7 @@ Each store owns its own resources. Products, orders, channels, markets, and cate
 |----------|-------------|
 | [**Channels**](/developer/core-concepts/channels) | A store has many channels (Online Store, POS, Wholesale, …). One is the default. |
 | [**Markets**](/developer/core-concepts/markets) | A store has many markets, each defining a geographic region with its own currency and locale |
+| [**Customers**](/developer/core-concepts/customers) | A customer account belongs to one store. The same email can hold a separate account in each store. |
 | [**Orders**](/developer/core-concepts/orders) | An order belongs to one store and one channel |
 | [**Products**](/developer/core-concepts/products) | A product belongs to one store. Its visibility across channels is controlled by [publications](/developer/core-concepts/channels#publishing-products-on-channels). |
 | [**Categories**](/developer/core-concepts/products#categories) | A category belongs to one store |
@@ -127,7 +151,7 @@ Each store owns its own resources. Products, orders, channels, markets, and cate
 If you need one Spree backend to serve **multiple distinct merchant brands** — different domains, different catalogs — there are two patterns:
 
 - **Multiple channels under one store** (recommended for most cases) — model each storefront as a Sales Channel. Products are scoped per-channel via publications, orders carry the channel that originated them, and routing/pricing can differ per channel. This is the supported pattern in core Spree.
-- **Multiple isolated stores (tenants) in one app** — full data isolation, only recommended if you're building a SaaS platform or a multi-tenant application. Each store can have different staff members, payment methods, shipping methods, and branding. This is supported by the [Spree Multi Tenant](/developer/multi-tenant/quickstart) extension, which is a separate gem from core Spree.
+- **Multiple isolated stores (tenants) in one app** — for a commerce SaaS, where each merchant runs their own store with its own staff, customers, catalog, payment and delivery methods, and branding, and never sees another merchant's data. This is a [Spree Enterprise](https://spreecommerce.org/enterprise/) feature, delivered by the `spree_enterprise_core` and `spree_multi_tenant` gems. See [Build a multi-tenant SaaS platform](/developer/how-to/build-a-multi-tenant-saas-platform).
 
 ## Related Documentation
 

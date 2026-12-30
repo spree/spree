@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { MeResponse } from '@spree/admin-sdk'
+import type { LocaleCode } from '@spree/core'
 import {
   ImageUploadField,
   i18n,
@@ -41,10 +42,9 @@ import { type MeFormValues, meFormSchema, meToForm, meToParams } from '../../sch
 // fallback when the account has no saved `selected_locale`, so the picker
 // reflects what the user actually sees (and a save persists it) instead of
 // initializing to an empty value that matches no option and renders blank.
-function currentUiLocale(): string {
-  const available = getAvailableUiLocales().map((l) => l.code)
+function currentUiLocale(): LocaleCode {
   const active = i18n.resolvedLanguage ?? i18n.language
-  return active && available.includes(active) ? active : 'en'
+  return getAvailableUiLocales().find((l) => l.code === active)?.code ?? 'en'
 }
 
 /**

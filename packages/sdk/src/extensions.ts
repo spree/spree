@@ -1,4 +1,5 @@
-import { defineExtension, type Extension, type ExtensionContext } from '@spree/sdk-core'
+import { defineExtension, type Extension } from '@spree/sdk-core'
+import type { StoreExtensionContext } from './request-options'
 
 /**
  * A namespace a package adds to the Store client with `client.extend()`.
@@ -28,7 +29,7 @@ export type StoreExtension<Name extends string = string, Namespace = unknown> = 
  */
 export function defineStoreExtension<Name extends string, Namespace>(
   name: Name,
-  build: (context: ExtensionContext) => Namespace,
+  build: (context: StoreExtensionContext) => Namespace,
 ): StoreExtension<Name, Namespace> {
   return defineExtension('store', name, build)
 }

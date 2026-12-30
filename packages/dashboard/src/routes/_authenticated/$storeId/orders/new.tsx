@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { Company, Customer, Variant } from '@spree/admin-sdk'
+import type { LocaleCode } from '@spree/core'
 import {
   adminClient,
   CurrencySelect,
@@ -138,14 +139,15 @@ function NewOrderPage() {
   const market =
     markets.find((m) => m.id === marketId) ?? markets.find((m) => m.default) ?? markets[0]
   const currencyOptions = market ? [market.currency] : currencies
-  const localeOptions: string[] = market
+  const localeOptions: LocaleCode[] = market
     ? Array.from(new Set([market.default_locale, ...market.supported_locales]))
     : locales
   const chosenLocale = form.watch('locale')
   const currency = market?.currency ?? (form.watch('currency') || defaultCurrency)
-  const locale = localeOptions.includes(chosenLocale)
-    ? chosenLocale
-    : (market?.default_locale ?? defaultLocale)
+  const locale =
+    chosenLocale && localeOptions.includes(chosenLocale)
+      ? chosenLocale
+      : (market?.default_locale ?? defaultLocale)
   const channelId = form.watch('channel_id') || channels.find((c) => c.default)?.id
   // Availability and prices depend on who buys, on which channel, in which
   // market, so the item search asks in exactly that context.

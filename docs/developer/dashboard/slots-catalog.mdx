@@ -14,6 +14,7 @@ If you need a new injection point in a built-in page, open a PR adding `<Slot na
 |---|---|---|
 | Every page | Page header | `page.actions`, `page.actions_dropdown` |
 | Every page | Tabbed sub-navigation | `page.tabs` |
+| Whole panel | Admin dashboard and seller panel | `app.root` |
 | Products | Product | `product.form_main`, `product.form_sidebar`, `product.media.*`, `product.variant.form_fields` |
 | Products | Media library | `media.form_fields`, `media.context_menu` |
 | Products | Category | `category.form_main`, `category.form_sidebar` |
@@ -21,6 +22,7 @@ If you need a new injection point in a built-in page, open a PR adding `<Slot na
 | Products | Catalog | `catalog.form_sidebar` |
 | Products | Price list | `price_list.form_sidebar`, `price_list.rule_form.<type>` |
 | Orders | Order | `order.form_main`, `order.form_sidebar` |
+| Orders | Cart | `cart.main`, `cart.sidebar` |
 | Customers | Customer | `customer.form_main`, `customer.form_sidebar` |
 | Customers | Customer group | `customer_group.form_main`, `customer_group.form_sidebar` |
 | Customers | Company | `company.form_main`, `company.form_sidebar`, `company_membership.*` |
@@ -35,6 +37,7 @@ If you need a new injection point in a built-in page, open a PR adding `<Slot na
 | Settings, options, customer groups | Create and edit sheets | `<resource>.form_fields` — see [Sheet slots](#sheet-slots) |
 | Settings | Payment method | `payment_method.*.<provider>` |
 | Settings | Webhook endpoint | `webhook_endpoint.form_sidebar` |
+| Settings | Product feed | `data_feed.form_sidebar` |
 | Onboarding | Getting started | `getting-started.task.<name>` |
 | Sign-in | Login page | `login.after` |
 | Sign-in | Store selection | `store_selection` |
@@ -57,6 +60,17 @@ function MyWidget({ product }: { product: Product }) {
 ```
 
 The same applies to an entry's `if` predicate: it receives the slot context, but not `permissions` — gate inside the component for now.
+
+## Panel slot
+
+### `app.root`
+
+| Where | Once for the whole panel — the admin dashboard and the seller panel — inside the auth, permission and query providers, outside the router. Signed in or not |
+|---|---|
+| Use | Components that render nothing and connect the session to another service: attach the signed-in user to error reports, identify them in analytics |
+| Context | `{ panel }` — `'admin'` or `'seller'` |
+
+Import the name as `APP_ROOT_SLOT` and the context type as `AppRootSlotContext` from `@spree/dashboard-core`. Read the session with `useAuth()`; wait until `isInitializing` is false before treating a missing `user` as signed out. See [Error tracking](/developer/dashboard/recipes/error-tracking).
 
 ## Page header slots
 
@@ -113,7 +127,7 @@ On host-form pages your widget renders inside the page's `<form>` element, so a 
 
 | Where | Product create and edit pages (`products/new`, `products/$productId`), end of the sidebar column |
 |---|---|
-| Use | Add a card scoped to the product being edited (e.g., a "Brand" picker, wishlist stats, sync status from an external system) |
+| Use | Add a card scoped to the product being edited (e.g., a "Size guide" picker, wishlist stats, sync status from an external system) |
 | Context | `{ product, mode }` — the full `Product` record from the Admin API; `mode` is `'new'` or `'edit'`, and `product` is `undefined` while creating |
 | Host form | **Yes** — form key `product` |
 
@@ -222,6 +236,22 @@ On host-form pages your widget renders inside the page's `<form>` element, so a 
 | Context | `{ order }` — the full `Order` record |
 | Host form | No — widgets save via their own API calls |
 
+#### `cart.main`
+
+| Where | Cart detail page (`orders/carts/$cartId`), end of the main column |
+|---|---|
+| Use | Wide cart cards — a recovery email's history from your email tool, the shopper's browsing session |
+| Context | `{ cart }` — the full `Cart` record, with `customer` and `channel` expanded |
+| Host form | No — the page is read-only; widgets save through their own API calls |
+
+#### `cart.sidebar`
+
+| Where | Cart detail page (`orders/carts/$cartId`), end of the sidebar column |
+|---|---|
+| Use | Whether a recovery email went out, a link to the shopper in your CRM |
+| Context | `{ cart }` — the full `Cart` record, with `customer` and `channel` expanded |
+| Host form | No — the page is read-only; widgets save through their own API calls |
+
 #### `customer.form_main`
 
 | Where | Customer detail page (`customers/$customerId`), end of the main column |
@@ -294,7 +324,7 @@ The company's member list and its "Add member" sheet carry three smaller slots, 
 |---|---|---|
 | `company_membership.row_meta` | Under each member's email in the member list | `{ membership, companyId, canEdit }` |
 | `company_membership.row_actions` | Each member's actions menu, above "Remove member" — render `<DropdownMenuItem>`s | `{ membership, companyId }` |
-| `company_membership.form_fields` | The "Add member" sheet, below the email field. **Replaces** a built-in note about roles | `{ companyId, onChange }` — call `onChange(params)` and those params are merged into the request that adds the member |
+| `company_membership.form_fields` | The "Add member" sheet, below the role field | `{ companyId, onChange }` — call `onChange(params)` and those params are merged into the request that adds the member |
 
 ### Promotions
 
@@ -410,6 +440,14 @@ These slots are on the store owner's seller management pages in the admin dashbo
 | Context | `{ endpoint }` — the full `WebhookEndpoint` record |
 | Host form | No |
 
+#### `data_feed.form_sidebar`
+
+| Where | Product feed page (`settings/product-feeds/$dataFeedId`), end of the sidebar column |
+|---|---|
+| Use | A shopping service's account status, a link to its reports |
+| Context | `{ dataFeed }` — the full `DataFeed` record, with its `files` |
+| Host form | No |
+
 ## Sheet slots
 
 The create and edit sheets of the resources below render a slot after their built-in fields. Each sheet is a host form: a widget binds inputs with `useHostForm()`, registers them under the form key (the slot's prefix), and they save with the sheet's own Create or Save button. The matching Admin API endpoint accepts what the model's `additional_permitted_attributes` declares (see [Adding an Attribute to a Core Resource](/developer/customization/api#adding-an-attribute-to-a-core-resource)).
@@ -437,7 +475,7 @@ Staff invitations have no slot: the invitations endpoint deliberately accepts no
 
 Rendered by the marketplace seller panel (`@spree/seller-dashboard`) rather than the admin dashboard, and registered the same way, in the seller panel's own plugins. Their names start with `seller.` followed by the page — `seller.form_main` and `seller.form_sidebar` above belong to the admin dashboard instead.
 
-The product page is a host form with the form key `seller.product` (`seller.product.media` and `seller.product.variant` for the rows its sheets edit): fields a widget binds with `useHostForm()` save with the product. The Seller API accepts only the attributes your extension declares in `additional_seller_permitted_attributes` — see [Writable by sellers](/developer/customization/api#writable-by-sellers). The other seller panel pages have no page-wide form, so widgets there save via their own Seller API calls.
+The product page is a host form with the form key `seller.product` (`seller.product.media` and `seller.product.variant` for the rows its sheets edit): fields a widget binds with `useHostForm()` save with the product. The Seller API accepts only the attributes your extension declares in `additional_seller_permitted_attributes` — see [Writable by sellers](/developer/customization/api#writable-by-sellers). **Settings → Profile** is a host form too, with the form key `seller.profile`: fields bound there save with the profile, and the Seller API accepts what your extension declares in `Spree::Seller.additional_seller_permitted_attributes`. The other seller panel pages have no page-wide form, so widgets there save via their own Seller API calls.
 
 | Slot | Where | Context |
 |---|---|---|
@@ -448,8 +486,8 @@ The product page is a host form with the form key `seller.product` (`seller.prod
 | `seller.product.variant.form_fields` | The variant editor sheet on the product pages | `{ variant, variantIndex, fieldPrefix }` — host form key `seller.product.variant` |
 | `seller.order.form_sidebar` | Order detail page, end of the sidebar column | `{ order }` |
 | `seller.payout.form_sidebar` | Payout detail page, end of the sidebar column | `{ payout }` |
-| `seller.profile.form_main` | Profile page, end of the main column | `{ profile }` |
-| `seller.profile.form_sidebar` | Profile page, end of the sidebar column | `{ profile }` |
+| `seller.profile.form_main` | **Settings → Profile**, after the form's sections | `{ profile }` — host form key `seller.profile` |
+| `seller.profile.form_sidebar` | **Settings → Profile**, after `seller.profile.form_main`. The page has one column. | `{ profile }` — host form key `seller.profile` |
 | `seller.stock_location.form_fields` | Stock location create and edit sheets | `{ stockLocation, mode }` — host form key `seller.stock_location` |
 | `seller.package_type.form_fields` | Package type create and edit sheets | `{ packageType, mode }` — host form key `seller.package_type` |
 | `seller.team.actions` | Team page, in the header's action area — bulk invite, export, an external directory sync | `{ sellerId }` |

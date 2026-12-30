@@ -2,9 +2,11 @@ require 'spec_helper'
 
 module Spree
   RSpec.describe Collections::AddProducts do
+    use_record_fixtures :catalog
+
     let(:store) { @default_store }
-    let!(:collection) { create(:collection, store: store) }
-    let!(:products) { create_list(:product, 2) }
+    let!(:collection) { Spree::Collection.create!(name: 'Collection 1', store: store) }
+    let!(:products) { [spree_products(:shirt), spree_products(:cap)] }
 
     def events_named(name)
       published = []
@@ -19,6 +21,29 @@ module Spree
 
       expect(collection.reload.products).to match_array(products)
       expect(collection.product_collections.order(:position).pluck(:position)).to eq([1, 2])
+    end
+
+    it 'marks the rows hand-picked' do
+      described_class.call(collections: [collection], products: products)
+
+      expect(collection.product_collections.pluck(:source).uniq).to eq(['manual'])
+    end
+
+    it 'turns a rule membership into a hand-pick in place' do
+      Spree::ProductCollection.create!(source: 'rule', collection: collection, product: products.first, position: 1)
+
+      described_class.call(collections: [collection], products: [products.first])
+
+      expect(collection.product_collections.pluck(:source, :position)).to eq([['manual', 1]])
+    end
+
+    it 'lifts an exclusion, since adding is the later act' do
+      Spree::CollectionExclusion.create!(collection: collection, product: products.first)
+
+      described_class.call(collections: [collection], products: [products.first])
+
+      expect(collection.exclusions.reload).to be_empty
+      expect(collection.reload.products).to include(products.first)
     end
 
     it 'maintains counter caches' do

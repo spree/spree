@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CustomFieldSchema } from './CustomField';
 import { ProductTypeCustomFieldDefinitionSchema } from './ProductTypeCustomFieldDefinition';
 
 export const ProductTypeSchema = z.object({
@@ -13,6 +14,7 @@ export const ProductTypeSchema = z.object({
   option_type_ids: z.array(z.string()),
   category_ids: z.array(z.string()),
   custom_field_definitions: z.array(ProductTypeCustomFieldDefinitionSchema),
+  custom_fields: z.array(CustomFieldSchema).optional(),
 });
 
 export type ProductType = z.infer<typeof ProductTypeSchema>;
