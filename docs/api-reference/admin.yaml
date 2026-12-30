@@ -61456,7 +61456,7 @@ paths:
                 guest_checkout: true
                 company_registration: false
                 auto_approve_companies: false
-                require_company_email_confirmation: true
+                require_customer_email_confirmation: false
                 always_include_confirm_step: false
                 company_field_enabled: false
                 address_requires_phone: false
@@ -61548,7 +61548,7 @@ paths:
                 guest_checkout: true
                 company_registration: false
                 auto_approve_companies: false
-                require_company_email_confirmation: true
+                require_customer_email_confirmation: false
                 always_include_confirm_step: false
                 company_field_enabled: false
                 address_requires_phone: false
@@ -61636,7 +61636,7 @@ paths:
                 guest_checkout: true
                 company_registration: false
                 auto_approve_companies: false
-                require_company_email_confirmation: true
+                require_customer_email_confirmation: false
                 always_include_confirm_step: false
                 company_field_enabled: false
                 address_requires_phone: false
@@ -61726,7 +61726,7 @@ paths:
                 guest_checkout: true
                 company_registration: false
                 auto_approve_companies: false
-                require_company_email_confirmation: true
+                require_customer_email_confirmation: false
                 always_include_confirm_step: false
                 company_field_enabled: false
                 address_requires_phone: false
@@ -95223,7 +95223,7 @@ components:
           type: boolean
         auto_approve_companies:
           type: boolean
-        require_company_email_confirmation:
+        require_customer_email_confirmation:
           type: boolean
         always_include_confirm_step:
           type: boolean
@@ -95249,7 +95249,7 @@ components:
       - guest_checkout
       - company_registration
       - auto_approve_companies
-      - require_company_email_confirmation
+      - require_customer_email_confirmation
       - always_include_confirm_step
       - company_field_enabled
       - address_requires_phone
@@ -108146,11 +108146,12 @@ components:
           description: Whether a company a customer registers is active right away.
             When false, the default, it stays `pending`, with no prices or orders
             of its own, until staff approve it.
-        require_company_email_confirmation:
+        require_customer_email_confirmation:
           type: boolean
-          description: Whether a company a customer registers gets prices and orders
-            only once that customer has confirmed their email address. True by default.
-            Applies to waiting companies at once.
+          description: Whether customers have to confirm their email address before
+            they can sign in with a password, and before a company they register can
+            see prices and order. Off by default. Accounts and companies created before
+            it was turned on are not asked.
         always_include_confirm_step:
           type: boolean
           description: Always show a confirmation step in checkout, even when no payment
