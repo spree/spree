@@ -477,17 +477,19 @@
       "split_would_empty": "Als je alles verplaatst, blijft dit pakket leeg.",
       "splitting": "Splitsen…",
       "title": "Zendingen",
-      "upload_label": "Label uploaden"
+      "upload_label": "Label uploaden",
+      "fulfilled_prefix": "Afgehandeld"
     },
     "items": "Artikelen",
     "not_found": "Die bestelling kon niet worden gevonden.",
     "payment": {
-      "title": "Betaling",
+      "title": "Betalingen",
       "share_help": "Jouw deel van wat de klant voor dit mandje heeft betaald.",
       "authorized": "Geautoriseerd",
       "captured": "Vastgelegd",
       "refunded": "Terugbetaald",
-      "refundable": "Terug te betalen"
+      "refundable": "Terug te betalen",
+      "share": "Deel van de betaling"
     },
     "payment_statuses": {
       "none": "Onbetaald",
@@ -509,7 +511,6 @@
         "deny": "Afwijzen",
         "deny_message": "De claim wordt gesloten als niet toegekend. De klant krijgt geen e-mail, dus laat het de klant zelf weten.",
         "deny_title": "Claim {{number}} afwijzen?",
-        "empty": "Er is niets gemeld voor deze bestelling.",
         "resolve": "Afhandelen",
         "title": "Claims"
       },
@@ -518,7 +519,7 @@
         "receive": "Ontvangen",
         "fulfill": "Vervanging versturen",
         "balance_due_confirm": "De vervanging kost meer dan wat er is teruggekomen. Bij verzending wordt het verschil als openstaand saldo aan de bestelling toegevoegd. Er wordt niets automatisch in rekening gebracht.",
-        "price_difference": "Prijsverschil: {{amount}}",
+        "price_difference": "Prijsverschil",
         "cancel_title": "Ruil {{number}} annuleren?",
         "cancel_message": "De ruil wordt gesloten. De klant krijgt geen e-mail, dus laat het de klant zelf weten."
       },
@@ -527,14 +528,13 @@
         "cancel_message": "De retour wordt gesloten. De klant krijgt geen e-mail, dus laat het de klant zelf weten.",
         "cancel_title": "Retour {{number}} annuleren?",
         "create": "Nieuwe retour",
-        "empty": "Er is niets teruggekomen van deze bestelling.",
         "partially_received": "{{received}} van {{quantity}} ontvangen",
         "not_resellable_count": "Niet herverkoopbaar: {{count}}",
         "receive": "Ontvangen",
         "refund": "Terugbetalen",
-        "refund_total": "Totaal terug te betalen: {{amount}}",
-        "refunded": "Terugbetaald: {{amount}}",
-        "refunded_of": "Terugbetaald: {{amount}} van {{total}}",
+        "refund_total": "Totaal terug te betalen",
+        "refunded": "Terugbetaald",
+        "refunded_of": "{{amount}} van {{total}}",
         "title": "Retouren"
       },
       "statuses": {
@@ -550,36 +550,31 @@
       }
     },
     "search_placeholder": "Zoeken op bestelnummer…",
-    "shipping_address": "Verzenden naar",
+    "shipping_address": "Verzendadres",
     "ships_from": "Verzonden vanaf {{name}}",
     "summary": {
-      "adjustments": "Aanpassingen",
       "cancel_note": "Annuleringsnotitie",
       "cancel_reason": "Annuleringsreden",
-      "canceled_at": "Geannuleerd op",
-      "commission_fee": "Marktplaatskosten",
-      "commission_tax": "Btw over marktplaatskosten",
-      "commission_total": "Totale marktplaatskosten",
-      "completed_at": "Voltooid op",
-      "created_at": "Aangemaakt op",
-      "currency": "Valuta",
-      "item_total": "Artikelen",
-      "outstanding_balance": "Openstaand saldo",
-      "payment_total": "Totaal betaald",
-      "promotions": "Promoties",
-      "shipping": "Verzending",
-      "subtotal": "Subtotaal",
-      "tax_additional": "Belasting (extra)",
-      "tax_included": "Belasting (inbegrepen)",
-      "tax_total": "Belasting",
-      "title": "Overzicht",
-      "total": "Totaal"
+      "canceled_at": "Geannuleerd op"
     },
     "title": "Bestellingen",
     "tracking_label": "Trackingnummer",
     "filters": {
       "missing_invoice": "Factuur ontbreekt",
       "has_invoice": "Heeft een factuur"
+    },
+    "order_title": "Bestelling {{number}}",
+    "placed_prefix": "Geplaatst",
+    "statuses": {
+      "canceled": "Geannuleerd"
+    },
+    "details": {
+      "title": "Bestelgegevens"
+    },
+    "extras": {
+      "title": "Toevoegen aan deze bestelling",
+      "customer_note": "Speciale instructies",
+      "internal_note": "Interne notitie"
     }
   },
   "payouts": {

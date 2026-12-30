@@ -3,14 +3,16 @@ import {
   currencyParts,
   formatMoney,
   isPositiveMoney,
+  Money,
   postSaleItemRow,
   useMoneyLocale,
 } from '@spree/dashboard-core'
 import {
+  Badge,
   Button,
   Card,
   CardAction,
-  CardContent,
+  CardFooter,
   CardHeader,
   CardTitle,
   ClaimResolveDialog,
@@ -28,11 +30,16 @@ import {
   useConfirm,
 } from '@spree/dashboard-ui'
 import {
-  ArrowLeftRightIcon,
   BanIcon,
+  BanknoteIcon,
+  CheckCircleIcon,
   EllipsisVerticalIcon,
+  PackageCheckIcon,
   PlusIcon,
+  RepeatIcon,
   ShieldAlertIcon,
+  TruckIcon,
+  XCircleIcon,
 } from '@spree/dashboard-ui/icons'
 import type { Claim, Exchange, Order } from '@spree/seller-sdk'
 import i18n from 'i18next'
@@ -49,6 +56,7 @@ import { CreateClaimDialog } from './post-sale-create-dialogs'
 import { useProductLink } from './use-product-link'
 
 const EXCHANGE_ACTIONABLE = subsetOf(EXCHANGE_STATUSES, ['requested', 'approved', 'received'])
+const EXCHANGE_CANCELABLE = subsetOf(EXCHANGE_STATUSES, ['requested', 'approved'])
 const CLAIM_ACTIONABLE = subsetOf(CLAIM_STATUSES, ['open', 'approved'])
 
 /**
@@ -84,8 +92,9 @@ export function ExchangesCard({ order }: { order: Order }) {
     <Section>
       <SectionHeader>
         <SectionTitle>
-          <ArrowLeftRightIcon className="size-4" />
+          <RepeatIcon className="size-4" />
           {t('orders.post_sale.exchanges.title')}
+          <Badge variant="outline">{exchanges.length}</Badge>
         </SectionTitle>
       </SectionHeader>
 
@@ -93,14 +102,16 @@ export function ExchangesCard({ order }: { order: Order }) {
         {exchanges.map((exchange) => (
           <Card key={exchange.id}>
             <CardHeader>
-              <CardTitle className="text-base font-medium">{exchange.number}</CardTitle>
-              <CardAction className="flex items-center gap-2">
+              <CardTitle className="text-base font-medium">
                 <StatusBadge
                   status={exchange.status}
                   label={t(`orders.post_sale.statuses.${exchange.status}`, {
                     defaultValue: exchange.status,
                   })}
                 />
+                <span className="text-base font-medium">{exchange.number}</span>
+              </CardTitle>
+              <CardAction>
                 {EXCHANGE_ACTIONABLE.includes(exchange.status) && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -112,6 +123,7 @@ export function ExchangesCard({ order }: { order: Order }) {
                     <DropdownMenuContent align="end">
                       {exchange.status === 'requested' && (
                         <DropdownMenuItem onClick={() => approve.mutate(exchange.id)}>
+                          <CheckCircleIcon className="size-4" />
                           {t('orders.post_sale.approve')}
                         </DropdownMenuItem>
                       )}
@@ -119,6 +131,7 @@ export function ExchangesCard({ order }: { order: Order }) {
                         <DropdownMenuItem
                           onClick={() => receive.mutate({ exchangeId: exchange.id })}
                         >
+                          <PackageCheckIcon className="size-4" />
                           {t('orders.post_sale.exchanges.receive')}
                         </DropdownMenuItem>
                       )}
@@ -139,16 +152,22 @@ export function ExchangesCard({ order }: { order: Order }) {
                             fulfill.mutate({ exchangeId: exchange.id })
                           }}
                         >
+                          <TruckIcon className="size-4" />
                           {t('orders.post_sale.exchanges.fulfill')}
                         </DropdownMenuItem>
                       )}
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        variant="destructive"
-                        onClick={() => handleCancel(exchange)}
-                      >
-                        {t('orders.post_sale.cancel')}
-                      </DropdownMenuItem>
+                      {EXCHANGE_CANCELABLE.includes(exchange.status) && (
+                        <>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            variant="destructive"
+                            onClick={() => handleCancel(exchange)}
+                          >
+                            <XCircleIcon className="size-4" />
+                            {t('orders.post_sale.cancel')}
+                          </DropdownMenuItem>
+                        </>
+                      )}
                     </DropdownMenuContent>
                   </DropdownMenu>
                 )}
@@ -185,13 +204,14 @@ export function ExchangesCard({ order }: { order: Order }) {
                 }
               })}
             />
-            <CardContent className="flex flex-col gap-1.5">
-              <p className="text-muted-foreground text-base">
-                {t('orders.post_sale.exchanges.price_difference', {
-                  amount: formatMoney(exchange.price_difference, order.currency, locale),
-                })}
-              </p>
-            </CardContent>
+            <CardFooter className="justify-between text-base">
+              <span className="text-muted-foreground">
+                {t('orders.post_sale.exchanges.price_difference')}
+              </span>
+              <span className="font-medium">
+                <Money amount={exchange.price_difference} currency={order.currency} />
+              </span>
+            </CardFooter>
           </Card>
         ))}
       </div>
@@ -200,14 +220,22 @@ export function ExchangesCard({ order }: { order: Order }) {
 }
 
 /** Something went wrong with a delivery, and the seller puts it right. */
-export function ClaimsCard({ order }: { order: Order }) {
+export function ClaimsCard({
+  order,
+  creating,
+  onCreatingChange,
+}: {
+  order: Order
+  /** Whether the create dialog is open. Held by the caller, which offers it while there are none. */
+  creating: boolean
+  onCreatingChange: (creating: boolean) => void
+}) {
   const productLink = useProductLink()
   const { t } = useTranslation()
   const confirm = useConfirm()
-  const { data } = useOrderClaims(order.id)
+  const { data, isError } = useOrderClaims(order.id)
   const { approve, deny, cancel } = useClaimActions(order.id)
 
-  const [createOpen, setCreateOpen] = useState(false)
   const [resolving, setResolving] = useState<Claim | null>(null)
 
   const claims = data?.data ?? []
@@ -236,86 +264,113 @@ export function ClaimsCard({ order }: { order: Order }) {
   }
 
   return (
-    <Section>
-      <SectionHeader>
-        <SectionTitle>
-          <ShieldAlertIcon className="size-4" />
-          {t('orders.post_sale.claims.title')}
-        </SectionTitle>
-        {canCreate && (
-          <SectionActions>
-            <Button variant="outline" size="sm" onClick={() => setCreateOpen(true)}>
-              <PlusIcon className="size-4" />
-              {t('orders.post_sale.claims.create')}
-            </Button>
-          </SectionActions>
-        )}
-      </SectionHeader>
+    <>
+      {(claims.length > 0 || isError) && (
+        <Section>
+          <SectionHeader>
+            <SectionTitle>
+              <ShieldAlertIcon className="size-4" />
+              {t('orders.post_sale.claims.title')}
+              {claims.length > 0 && <Badge variant="outline">{claims.length}</Badge>}
+            </SectionTitle>
+            {canCreate && (
+              <SectionActions>
+                <Button variant="outline" size="sm" onClick={() => onCreatingChange(true)}>
+                  <PlusIcon className="size-4" />
+                  {t('orders.post_sale.claims.create')}
+                </Button>
+              </SectionActions>
+            )}
+          </SectionHeader>
 
-      <div className="flex flex-col gap-4">
-        {claims.length === 0 ? (
-          <p className="text-muted-foreground text-base">{t('orders.post_sale.claims.empty')}</p>
-        ) : (
-          claims.map((claim) => (
-            <Card key={claim.id}>
-              <CardHeader>
-                <CardTitle className="text-base font-medium">{claim.number}</CardTitle>
-                <CardAction className="flex items-center gap-2">
-                  <StatusBadge
-                    status={claim.status}
-                    label={t(`orders.post_sale.statuses.${claim.status}`, {
-                      defaultValue: claim.status,
-                    })}
-                  />
-                  {CLAIM_ACTIONABLE.includes(claim.status) && (
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon-xs">
-                          <EllipsisVerticalIcon className="size-4" />
-                          <span className="sr-only">{t('admin.actions.actions_menu')}</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        {claim.status === 'open' && (
-                          <DropdownMenuItem onClick={() => approve.mutate(claim.id)}>
-                            {t('orders.post_sale.approve')}
+          <div className="flex flex-col gap-4">
+            {claims.length === 0 && (
+              <p role="alert" className="text-base text-destructive">
+                {t('admin.errors.failed_to_load')}
+              </p>
+            )}
+            {claims.map((claim) => (
+              <Card key={claim.id}>
+                <CardHeader>
+                  <CardTitle className="text-base font-medium">
+                    <StatusBadge
+                      status={claim.status}
+                      label={t(`orders.post_sale.statuses.${claim.status}`, {
+                        defaultValue: claim.status,
+                      })}
+                    />
+                    <span className="text-base font-medium">{claim.number}</span>
+                  </CardTitle>
+                  <CardAction>
+                    {CLAIM_ACTIONABLE.includes(claim.status) && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon-xs">
+                            <EllipsisVerticalIcon className="size-4" />
+                            <span className="sr-only">{t('admin.actions.actions_menu')}</span>
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          {claim.status === 'open' && (
+                            <DropdownMenuItem onClick={() => approve.mutate(claim.id)}>
+                              <CheckCircleIcon className="size-4" />
+                              {t('orders.post_sale.approve')}
+                            </DropdownMenuItem>
+                          )}
+                          {claim.status === 'approved' && (
+                            <DropdownMenuItem onClick={() => setResolving(claim)}>
+                              <BanknoteIcon className="size-4" />
+                              {t('orders.post_sale.claims.resolve')}
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuSeparator />
+                          {claim.status === 'open' && (
+                            <DropdownMenuItem
+                              variant="destructive"
+                              onClick={() => handleDeny(claim)}
+                            >
+                              <BanIcon className="size-4" />
+                              {t('orders.post_sale.claims.deny')}
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuItem
+                            variant="destructive"
+                            onClick={() => handleCancel(claim)}
+                          >
+                            <XCircleIcon className="size-4" />
+                            {t('orders.post_sale.cancel')}
                           </DropdownMenuItem>
-                        )}
-                        {claim.status === 'approved' && (
-                          <DropdownMenuItem onClick={() => setResolving(claim)}>
-                            {t('orders.post_sale.claims.resolve')}
-                          </DropdownMenuItem>
-                        )}
-                        <DropdownMenuItem onClick={() => handleDeny(claim)}>
-                          <BanIcon className="size-4" />
-                          {t('orders.post_sale.claims.deny')}
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem variant="destructive" onClick={() => handleCancel(claim)}>
-                          {t('orders.post_sale.cancel')}
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  )}
-                </CardAction>
-              </CardHeader>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
+                  </CardAction>
+                </CardHeader>
 
-              <FulfillmentItemList
-                productLink={productLink}
-                rows={(claim.claim_line_items ?? []).map((line) => {
-                  const row = postSaleItemRow(line.id, line, order.items ?? [])
-                  return {
-                    ...row,
-                    optionsText: [row.optionsText, line.description].filter(Boolean).join(' — '),
-                  }
-                })}
-              />
-            </Card>
-          ))
-        )}
-      </div>
+                <FulfillmentItemList
+                  productLink={productLink}
+                  rows={(claim.claim_line_items ?? []).map((line) => {
+                    const row = postSaleItemRow(line.id, line, order.items ?? [])
+                    return {
+                      ...row,
+                      optionsText: [row.optionsText, line.description].filter(Boolean).join(' — '),
+                    }
+                  })}
+                />
+                <CardFooter className="justify-between text-base">
+                  <span className="text-muted-foreground">
+                    {t('orders.post_sale.returns.refund_total')}
+                  </span>
+                  <span className="font-medium">
+                    <Money amount={claim.refund_total} currency={order.currency} />
+                  </span>
+                </CardFooter>
+              </Card>
+            ))}
+          </div>
+        </Section>
+      )}
 
-      <CreateClaimDialog order={order} open={createOpen} onOpenChange={setCreateOpen} />
+      <CreateClaimDialog order={order} open={creating} onOpenChange={onCreatingChange} />
       {resolving && (
         <ResolveClaimDialog
           orderId={order.id}
@@ -324,11 +379,9 @@ export function ClaimsCard({ order }: { order: Order }) {
           onOpenChange={() => setResolving(null)}
         />
       )}
-    </Section>
+    </>
   )
 }
-
-/** Money back, a replacement, or both. */
 
 /**
  * How the seller puts a delivery right: money back, a replacement, or both.

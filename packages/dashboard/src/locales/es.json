@@ -3393,20 +3393,11 @@
         "section_customer_note": "Instrucciones especiales",
         "section_internal_note": "Nota interna",
         "summary": {
-          "adjustments": "Ajustes",
           "approved_by": "Aprobado por",
           "cancel_note": "Nota de cancelación",
           "cancel_reason": "Motivo de cancelación",
           "canceled_at": "Cancelado el",
-          "canceler": "Cancelado por",
-          "commission_fee": "Comisión del marketplace",
-          "commission_tax": "Impuesto de la comisión del marketplace",
-          "commission_total": "Comisión total del marketplace",
-          "outstanding_balance": "Saldo pendiente",
-          "payment_total": "Total pagado",
-          "promotions": "Promociones",
-          "tax_additional": "Impuesto (adicional)",
-          "tax_included": "Impuesto (incluido)"
+          "canceler": "Cancelado por"
         },
         "tracking": {
           "fulfilled_prefix": "Cumplido",
@@ -3563,8 +3554,7 @@
           "title": "Agregar a este pedido",
           "customer_note": "Instrucciones especiales",
           "internal_note": "Nota interna",
-          "tags": "Etiquetas",
-          "purchase_order": "Orden de compra"
+          "tags": "Etiquetas"
         },
         "guest_customer": "Invitado",
         "customer_orders_one": "{{count}} pedido",

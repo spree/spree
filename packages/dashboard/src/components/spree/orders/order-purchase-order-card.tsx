@@ -15,6 +15,7 @@ import {
   CardAction,
   CardContent,
   CardHeader,
+  CardSection,
   CardTitle,
   Input,
   toastManager,
@@ -24,7 +25,6 @@ import { type FormEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useOrderMutation } from '../../../hooks/use-order'
 import { PO_DOCUMENT_ACCEPT } from '../../../schemas/order'
-import type { OnDemandCardProps } from './order-notes-cards'
 
 /** Narrowed from the SDK's own contract so the payload cannot drift from it. */
 type UpdateParams = Pick<OrderUpdateParams, 'po_number' | 'po_document_signed_id'>
@@ -37,32 +37,21 @@ type UpdateParams = Pick<OrderUpdateParams, 'po_number' | 'po_document_signed_id
  * rather than a change to what was sold, so it never goes through the
  * order-edit flow.
  */
-export function OrderPurchaseOrderCard(props: { order: Order } & OnDemandCardProps) {
-  return <PurchaseOrder {...props} as="card" />
+export function OrderPurchaseOrderCard({ order }: { order: Order }) {
+  return <PurchaseOrder order={order} as="card" />
 }
 
 /** The same, as a section of the customer card. */
-export function OrderPurchaseOrderSection(props: { order: Order } & OnDemandCardProps) {
-  return <PurchaseOrder {...props} as="section" />
+export function OrderPurchaseOrderSection({ order }: { order: Order }) {
+  return <PurchaseOrder order={order} as="section" />
 }
 
-/** Whether the buyer gave a purchase order for this order. */
-export function hasPurchaseOrder(order: Order): boolean {
-  return !!order.po_number || !!order.po_document_url
-}
-
-function PurchaseOrder({
-  order,
-  as,
-  initialEditing = false,
-  onOpen,
-  onClose,
-}: { order: Order; as: 'card' | 'section' } & OnDemandCardProps) {
+function PurchaseOrder({ order, as }: { order: Order; as: 'card' | 'section' }) {
   const { t } = useTranslation()
   const { token } = useAuth()
   const orderId = order.id
 
-  const [editing, setEditing] = useState(initialEditing)
+  const [editing, setEditing] = useState(false)
   const [document, setDocument] = useState<FileUploadValue>(EMPTY_FILE_UPLOAD_VALUE)
   // The signed id does not exist until the upload resolves, so saving during
   // one would silently drop the file.
@@ -71,11 +60,6 @@ function PurchaseOrder({
   const mutation = useOrderMutation(orderId, (params: UpdateParams) =>
     adminClient.orders.update(orderId, params),
   )
-
-  function startEditing() {
-    setEditing(true)
-    onOpen?.()
-  }
 
   // Refused while an upload is in flight: clearing the state here would not
   // stop it, and its onChange would land afterwards and restore the signed id
@@ -86,7 +70,6 @@ function PurchaseOrder({
 
     setEditing(false)
     setDocument(EMPTY_FILE_UPLOAD_VALUE)
-    onClose?.()
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -142,7 +125,7 @@ function PurchaseOrder({
       variant="ghost"
       size="icon-sm"
       disabled={uploading}
-      onClick={() => (editing ? stopEditing() : startEditing())}
+      onClick={() => (editing ? stopEditing() : setEditing(true))}
       aria-label={`${t('admin.actions.edit')}: ${title}`}
     >
       <PencilIcon className="size-4" />
@@ -154,8 +137,7 @@ function PurchaseOrder({
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           <Input
             name="po_number"
-            // Opened from a button further down the page.
-            autoFocus={initialEditing}
+            autoFocus
             defaultValue={order.po_number ?? ''}
             placeholder={t('admin.fields.order.po_number.placeholder')}
             aria-label={t('admin.fields.order.po_number.label')}
@@ -214,13 +196,9 @@ function PurchaseOrder({
 
   if (as === 'section') {
     return (
-      <section className="flex flex-col gap-1">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="font-medium text-base">{title}</h3>
-          {editButton}
-        </div>
+      <CardSection title={title} action={editButton}>
         {content}
-      </section>
+      </CardSection>
     )
   }
 

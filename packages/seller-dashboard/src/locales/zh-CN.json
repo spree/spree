@@ -79,7 +79,7 @@
           "upload_label_file": "面单文件",
           "upload_label_title": "上传面单"
         },
-        "section_customer_note": "特殊说明",
+        "section_customer_note": "特别说明",
         "section_internal_note": "内部备注"
       },
       "fulfill": {
@@ -476,7 +476,8 @@
       "split_would_empty": "全部移出会使此包裹变空。",
       "splitting": "正在拆分…",
       "title": "发货单",
-      "upload_label": "上传面单"
+      "upload_label": "上传面单",
+      "fulfilled_prefix": "已履行"
     },
     "items": "商品",
     "not_found": "找不到该订单。",
@@ -486,7 +487,8 @@
       "refundable": "可退金额",
       "refunded": "已退款",
       "share_help": "此订单中客户付款里属于你的部分。",
-      "title": "付款"
+      "title": "付款",
+      "share": "付款份额"
     },
     "payment_statuses": {
       "authorized": "已授权",
@@ -508,7 +510,6 @@
         "deny": "驳回",
         "deny_message": "此申诉将以驳回关闭。系统不会给客户发送邮件，请自行告知客户。",
         "deny_title": "驳回申诉 {{number}}？",
-        "empty": "此订单没有任何反馈记录。",
         "resolve": "处理",
         "title": "申诉"
       },
@@ -517,7 +518,7 @@
         "cancel_title": "取消换货 {{number}}？",
         "fulfill": "寄出替换件",
         "balance_due_confirm": "替换商品比退回的商品更贵。发出替换商品会将差额作为待付余额添加到订单中。不会自动扣款。",
-        "price_difference": "差价：{{amount}}",
+        "price_difference": "差价",
         "receive": "接收",
         "title": "换货"
       },
@@ -526,14 +527,13 @@
         "cancel_message": "此退货将被关闭。系统不会给客户发送邮件，请自行告知客户。",
         "cancel_title": "取消退货 {{number}}？",
         "create": "新建退货",
-        "empty": "此订单没有退回的商品。",
         "partially_received": "已接收 {{received}}/{{quantity}}",
         "not_resellable_count": "不可再次销售：{{count}}",
         "receive": "接收",
         "refund": "退款",
-        "refund_total": "退款合计：{{amount}}",
-        "refunded": "已退款：{{amount}}",
-        "refunded_of": "已退款：{{amount}} / {{total}}",
+        "refund_total": "退款总额",
+        "refunded": "已退款",
+        "refunded_of": "{{amount}} / {{total}}",
         "title": "退货"
       },
       "statuses": {
@@ -552,33 +552,28 @@
     "shipping_address": "收货地址",
     "ships_from": "由 {{name}} 发货",
     "summary": {
-      "adjustments": "调整",
       "cancel_note": "取消备注",
       "cancel_reason": "取消原因",
-      "canceled_at": "取消时间",
-      "commission_fee": "市场佣金",
-      "commission_tax": "市场佣金税费",
-      "commission_total": "市场佣金合计",
-      "completed_at": "完成时间",
-      "created_at": "创建时间",
-      "currency": "币种",
-      "item_total": "商品",
-      "outstanding_balance": "未结金额",
-      "payment_total": "付款合计",
-      "promotions": "促销",
-      "shipping": "运费",
-      "subtotal": "小计",
-      "tax_additional": "税费（价外）",
-      "tax_included": "税费（含税）",
-      "tax_total": "税费",
-      "title": "汇总",
-      "total": "合计"
+      "canceled_at": "取消时间"
     },
     "title": "订单",
     "tracking_label": "物流单号",
     "filters": {
       "missing_invoice": "缺少发票",
       "has_invoice": "已有发票"
+    },
+    "order_title": "订单 {{number}}",
+    "placed_prefix": "下单时间：",
+    "statuses": {
+      "canceled": "已取消"
+    },
+    "details": {
+      "title": "订单详情"
+    },
+    "extras": {
+      "title": "添加到此订单",
+      "customer_note": "特别说明",
+      "internal_note": "内部备注"
     }
   },
   "payouts": {

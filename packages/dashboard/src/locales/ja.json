@@ -3797,20 +3797,11 @@
         "section_customer_note": "特記事項",
         "section_internal_note": "社内メモ",
         "summary": {
-          "adjustments": "調整",
           "approved_by": "承認者",
           "cancel_note": "キャンセルのメモ",
           "cancel_reason": "キャンセルの理由",
           "canceled_at": "キャンセル日時",
-          "canceler": "キャンセルした人",
-          "commission_fee": "マーケットプレイス手数料",
-          "commission_tax": "マーケットプレイス手数料の税",
-          "commission_total": "マーケットプレイス手数料の合計",
-          "outstanding_balance": "未払いの残高",
-          "payment_total": "支払い合計",
-          "promotions": "プロモーション",
-          "tax_additional": "税（外税）",
-          "tax_included": "税（内税）"
+          "canceler": "キャンセルした人"
         },
         "tracking": {
           "fulfilled_prefix": "処理済み",
@@ -3967,8 +3958,7 @@
           "title": "この注文に追加",
           "customer_note": "特記事項",
           "internal_note": "社内メモ",
-          "tags": "タグ",
-          "purchase_order": "発注書"
+          "tags": "タグ"
         },
         "guest_customer": "ゲスト",
         "customer_orders_one": "注文 {{count}} 件",

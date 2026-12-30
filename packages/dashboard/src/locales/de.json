@@ -3798,20 +3798,11 @@
         "section_customer_note": "Besondere Anweisungen",
         "section_internal_note": "Interne Notiz",
         "summary": {
-          "adjustments": "Anpassungen",
           "approved_by": "Genehmigt von",
           "cancel_note": "Stornierungsnotiz",
           "cancel_reason": "Stornierungsgrund",
           "canceled_at": "Storniert am",
-          "canceler": "Storniert von",
-          "commission_fee": "Marktplatzgebühr",
-          "commission_tax": "Steuer auf Marktplatzgebühr",
-          "commission_total": "Marktplatzgebühr gesamt",
-          "outstanding_balance": "Offener Saldo",
-          "payment_total": "Zahlungssumme",
-          "promotions": "Aktionen",
-          "tax_additional": "Steuer (zusätzlich)",
-          "tax_included": "Steuer (inklusive)"
+          "canceler": "Storniert von"
         },
         "tracking": {
           "fulfilled_prefix": "Erfüllt",
@@ -3968,8 +3959,7 @@
           "title": "Zu dieser Bestellung hinzufügen",
           "customer_note": "Besondere Anweisungen",
           "internal_note": "Interne Notiz",
-          "tags": "Tags",
-          "purchase_order": "Bestellung des Kunden"
+          "tags": "Tags"
         },
         "guest_customer": "Gast",
         "customer_orders_one": "{{count}} Bestellung",

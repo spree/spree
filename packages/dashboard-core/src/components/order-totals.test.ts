@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { otherAdjustments } from './order-summary-card'
+import { otherAdjustments } from './order-totals'
 
 describe('otherAdjustments', () => {
   it('leaves out a promotion, which has its own row', () => {

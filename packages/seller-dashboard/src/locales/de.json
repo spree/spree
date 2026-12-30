@@ -79,7 +79,7 @@
           "upload_label_file": "Etikettendatei",
           "upload_label_title": "Etikett hochladen"
         },
-        "section_customer_note": "Besondere Hinweise",
+        "section_customer_note": "Besondere Anweisungen",
         "section_internal_note": "Interne Notiz"
       },
       "fulfill": {
@@ -477,7 +477,8 @@
       "split_would_empty": "Alles zu verschieben würde dieses Paket leer zurücklassen.",
       "splitting": "Wird geteilt…",
       "title": "Lieferungen",
-      "upload_label": "Etikett hochladen"
+      "upload_label": "Etikett hochladen",
+      "fulfilled_prefix": "Erfüllt"
     },
     "items": "Artikel",
     "not_found": "Diese Bestellung wurde nicht gefunden.",
@@ -487,7 +488,8 @@
       "refundable": "Erstattungsfähig",
       "refunded": "Erstattet",
       "share_help": "Ihr Anteil an dem, was der Kunde für diesen Warenkorb bezahlt hat.",
-      "title": "Zahlung"
+      "title": "Zahlungen",
+      "share": "Anteil an der Zahlung"
     },
     "payment_statuses": {
       "authorized": "Autorisiert",
@@ -509,7 +511,6 @@
         "deny": "Ablehnen",
         "deny_message": "Die Reklamation wird als nicht anerkannt geschlossen. Der Kunde erhält keine E-Mail – informieren Sie ihn selbst.",
         "deny_title": "Reklamation {{number}} ablehnen?",
-        "empty": "Zu dieser Bestellung wurde nichts gemeldet.",
         "resolve": "Klären",
         "title": "Reklamationen"
       },
@@ -518,7 +519,7 @@
         "cancel_title": "Umtausch {{number}} abbrechen?",
         "fulfill": "Ersatz senden",
         "balance_due_confirm": "Der Ersatz kostet mehr als die zurückgesendete Ware. Beim Versand wird die Differenz der Bestellung als offener Betrag hinzugefügt. Es wird nichts automatisch belastet.",
-        "price_difference": "Preisdifferenz: {{amount}}",
+        "price_difference": "Preisdifferenz",
         "receive": "Annehmen",
         "title": "Umtausch"
       },
@@ -527,14 +528,13 @@
         "cancel_message": "Die Rücksendung wird geschlossen. Der Kunde erhält keine E-Mail – informieren Sie ihn selbst.",
         "cancel_title": "Rücksendung {{number}} abbrechen?",
         "create": "Neue Rücksendung",
-        "empty": "Aus dieser Bestellung kam nichts zurück.",
         "partially_received": "{{received}} von {{quantity}} erhalten",
         "not_resellable_count": "Nicht wiederverkäuflich: {{count}}",
         "receive": "Annehmen",
         "refund": "Erstatten",
-        "refund_total": "Erstattung gesamt: {{amount}}",
-        "refunded": "Erstattet: {{amount}}",
-        "refunded_of": "Erstattet: {{amount}} von {{total}}",
+        "refund_total": "Erstattungssumme",
+        "refunded": "Erstattet",
+        "refunded_of": "{{amount}} von {{total}}",
         "title": "Rücksendungen"
       },
       "statuses": {
@@ -550,36 +550,31 @@
       }
     },
     "search_placeholder": "Nach Bestellnummer suchen…",
-    "shipping_address": "Lieferung an",
+    "shipping_address": "Lieferadresse",
     "ships_from": "Versand ab {{name}}",
     "summary": {
-      "adjustments": "Anpassungen",
       "cancel_note": "Stornierungsnotiz",
       "cancel_reason": "Stornierungsgrund",
-      "canceled_at": "Storniert am",
-      "commission_fee": "Marktplatzgebühr",
-      "commission_tax": "Steuer auf Marktplatzgebühr",
-      "commission_total": "Marktplatzgebühr gesamt",
-      "completed_at": "Abgeschlossen am",
-      "created_at": "Erstellt am",
-      "currency": "Währung",
-      "item_total": "Artikel",
-      "outstanding_balance": "Offener Betrag",
-      "payment_total": "Zahlungen gesamt",
-      "promotions": "Aktionen",
-      "shipping": "Versand",
-      "subtotal": "Zwischensumme",
-      "tax_additional": "Steuer (zusätzlich)",
-      "tax_included": "Steuer (enthalten)",
-      "tax_total": "Steuer",
-      "title": "Übersicht",
-      "total": "Gesamt"
+      "canceled_at": "Storniert am"
     },
     "title": "Bestellungen",
     "tracking_label": "Sendungsnummer",
     "filters": {
       "missing_invoice": "Ohne Rechnung",
       "has_invoice": "Mit Rechnung"
+    },
+    "order_title": "Bestellung {{number}}",
+    "placed_prefix": "Bestellt",
+    "statuses": {
+      "canceled": "Storniert"
+    },
+    "details": {
+      "title": "Bestelldetails"
+    },
+    "extras": {
+      "title": "Zu dieser Bestellung hinzufügen",
+      "customer_note": "Besondere Anweisungen",
+      "internal_note": "Interne Notiz"
     }
   },
   "payouts": {

@@ -256,6 +256,24 @@ test.describe('new order', () => {
     await expect(page.getByText(/^confirmation sent$/i).first()).toBeVisible({ timeout: 15_000 })
   })
 
+  test('always shows the purchase order in the customer card', async ({ page }) => {
+    const creds = await login(page)
+    const order = await createPlacedOrder(page, creds.accessToken, { ship: false })
+    await page.goto(`/${creds.store_id}/orders/${order.id}`)
+
+    const poSection = page
+      .locator('[data-slot="card"]')
+      .filter({ has: page.getByText(/^customer$/i) })
+      .locator(purchaseOrderSection(page))
+    await expect(poSection.getByText(/^none$/i)).toBeVisible({ timeout: 15_000 })
+
+    const poNumber = `PO-${Date.now()}`
+    await poSection.getByRole('button', { name: /^edit: purchase order$/i }).click()
+    await poSection.getByRole('textbox').fill(poNumber)
+    await poSection.getByRole('button', { name: /^save$/i }).click()
+    await expect(poSection.getByText(poNumber)).toBeVisible({ timeout: 15_000 })
+  })
+
   // The picker's file input is visually hidden; clicking the drop zone focuses
   // it, and an input placed outside the field scrolled the page's fixed layout.
   test('opens the purchase order file picker without shifting the page', async ({ page }) => {
@@ -264,7 +282,7 @@ test.describe('new order', () => {
     await page.goto(`/${creds.store_id}/orders/${order.id}`)
 
     const poSection = purchaseOrderSection(page)
-    await page.getByRole('button', { name: /^purchase order$/i }).click()
+    await poSection.getByRole('button', { name: /^edit: purchase order$/i }).click()
     const browse = poSection.getByText(/browse files/i)
     await browse.scrollIntoViewIfNeeded()
     const scrollTop = () => page.locator('main').evaluate((main) => main.scrollTop)

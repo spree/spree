@@ -38,7 +38,7 @@ export function RecordItem({
       <Item className="flex-nowrap items-start gap-3 rounded-none border-0 px-3.5 py-3">
         {media && <ItemMedia className="mt-0.5">{media}</ItemMedia>}
         <ItemContent className="min-w-0">
-          <ItemTitle className="line-clamp-none w-full flex-wrap gap-x-2 gap-y-1 wrap-anywhere">
+          <ItemTitle className="line-clamp-none flex w-full flex-wrap gap-x-2 gap-y-1 wrap-anywhere">
             {title}
             {status}
           </ItemTitle>

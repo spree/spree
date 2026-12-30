@@ -5,8 +5,9 @@ import {
   Button,
   Card,
   CardAction,
-  CardContent,
   CardHeader,
+  CardSection,
+  CardSections,
   CardTitle,
   toastManager,
 } from '@spree/dashboard-ui'
@@ -184,21 +185,14 @@ export function PurchaseCustomerCard({
   const { t } = useTranslation()
   const { storeId } = useStore()
 
-  const addressHeading = (type: AddressType, label: string) => (
-    <div className="flex items-center justify-between gap-2">
-      <h3 className="text-base font-medium">{label}</h3>
-      {addressAction?.(type)}
-    </div>
-  )
-
   return (
     <Card>
       <CardHeader>
         <CardTitle>{t('admin.pages.orders.detail.section_customer')}</CardTitle>
         {headerAction && <CardAction>{headerAction}</CardAction>}
       </CardHeader>
-      <CardContent className="flex flex-col divide-y divide-border-subtle text-base [&>section]:py-3 [&>section:first-child]:pt-0 [&>section:last-child]:pb-0">
-        <section className="flex flex-col gap-1">
+      <CardSections>
+        <CardSection>
           {customerContent ??
             (customer ? (
               <>
@@ -229,11 +223,10 @@ export function PurchaseCustomerCard({
             ) : (
               <span className="text-muted-foreground">{t('admin.orders.detail.no_customer')}</span>
             ))}
-        </section>
+        </CardSection>
 
         {company && (
-          <section className="flex flex-col gap-1">
-            <h3 className="text-base font-medium">{t('admin.fields.company.label')}</h3>
+          <CardSection title={t('admin.fields.company.label')}>
             <Link
               to={'/$storeId/companies/$companyId' as string}
               params={{ storeId, companyId: company.id }}
@@ -241,24 +234,22 @@ export function PurchaseCustomerCard({
             >
               {company.name}
             </Link>
-          </section>
+          </CardSection>
         )}
 
         {purchaseOrder}
 
-        <section className="flex flex-col gap-1">
-          {addressHeading(
-            'shipping_address',
-            t('admin.pages.orders.detail.section_shipping_address'),
-          )}
+        <CardSection
+          title={t('admin.pages.orders.detail.section_shipping_address')}
+          action={addressAction?.('shipping_address')}
+        >
           <AddressBlock address={shippingAddress} />
-        </section>
+        </CardSection>
 
-        <section className="flex flex-col gap-1">
-          {addressHeading(
-            'billing_address',
-            t('admin.pages.orders.detail.section_billing_address'),
-          )}
+        <CardSection
+          title={t('admin.pages.orders.detail.section_billing_address')}
+          action={addressAction?.('billing_address')}
+        >
           <AddressBlock
             address={billingSameAsShipping ? null : billingAddress}
             emptyText={
@@ -268,10 +259,10 @@ export function PurchaseCustomerCard({
             }
           />
           {billingFooter}
-        </section>
+        </CardSection>
 
         {children}
-      </CardContent>
+      </CardSections>
     </Card>
   )
 }

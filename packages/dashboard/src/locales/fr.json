@@ -3800,20 +3800,11 @@
         "section_customer_note": "Instructions spéciales",
         "section_internal_note": "Note interne",
         "summary": {
-          "adjustments": "Ajustements",
           "approved_by": "Approuvé par",
           "cancel_note": "Note d'annulation",
           "cancel_reason": "Motif d'annulation",
           "canceled_at": "Annulée le",
-          "canceler": "Annulé par",
-          "commission_fee": "Frais de place de marché",
-          "commission_tax": "Taxe sur les frais de place de marché",
-          "commission_total": "Total des frais de place de marché",
-          "outstanding_balance": "Solde restant dû",
-          "payment_total": "Total des paiements",
-          "promotions": "Promotions",
-          "tax_additional": "Taxe (supplémentaire)",
-          "tax_included": "Taxe (incluse)"
+          "canceler": "Annulé par"
         },
         "tracking": {
           "fulfilled_prefix": "Traité",
@@ -3970,8 +3961,7 @@
           "title": "Ajouter à cette commande",
           "customer_note": "Instructions spéciales",
           "internal_note": "Note interne",
-          "tags": "Tags",
-          "purchase_order": "Bon de commande"
+          "tags": "Tags"
         },
         "guest_customer": "Invité",
         "customer_orders_one": "{{count}} commande",

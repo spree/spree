@@ -4,6 +4,7 @@ import {
   FIXTURE_LEDGER_ENGRAVING,
   FIXTURE_LEDGER_GIFT_MESSAGE,
   FIXTURE_LEDGER_INTERNAL_NOTE,
+  section,
   sellerLogin,
 } from './helpers'
 
@@ -39,11 +40,25 @@ test.describe('seller panel — orders and earnings', () => {
     await sellerLogin(page)
     await openSeededOrder(page)
 
-    const earnings = page
-      .locator('[data-slot="card"]')
-      .filter({ has: page.getByText(/^what you earned$/i) })
+    const earnings = section(page, /^what you earned$/i)
     await expect(earnings.getByText('$120.00').first()).toBeVisible()
     await expect(earnings.getByRole('link', { name: /view payout/i })).toBeVisible()
+  })
+
+  test('lays an order out as the dashboard does', async ({ page }) => {
+    await sellerLogin(page)
+    await openSeededOrder(page)
+
+    // The totals close the payments section, the seller's fee included.
+    const totals = section(page, /^payments$/i).getByTestId('order-totals')
+    await expect(totals.getByText(/^outstanding balance$/i)).toBeVisible({ timeout: 15_000 })
+    await expect(totals.getByText(/^total marketplace fee$/i)).toBeVisible()
+
+    // A note is offered until the order has one, then has a card of its own.
+    await page.getByRole('button', { name: /^internal note$/i }).click()
+    await expect(page.getByRole('textbox', { name: /^internal note$/i })).toBeVisible()
+    await page.getByRole('button', { name: /^cancel$/i }).click()
+    await expect(page.getByRole('button', { name: /^internal note$/i })).toBeVisible()
   })
 
   test('shows what the buyer filled in at checkout, and nothing admin-only', async ({ page }) => {

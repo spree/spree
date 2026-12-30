@@ -3798,20 +3798,11 @@
         "section_customer_note": "Special Instructions",
         "section_internal_note": "Internal Note",
         "summary": {
-          "adjustments": "Adjustments",
           "approved_by": "Approved by",
           "cancel_note": "Cancellation note",
           "cancel_reason": "Cancellation reason",
           "canceled_at": "Canceled at",
-          "canceler": "Canceler",
-          "commission_fee": "Marketplace fee",
-          "commission_tax": "Marketplace fee tax",
-          "commission_total": "Total marketplace fee",
-          "outstanding_balance": "Outstanding balance",
-          "payment_total": "Payment total",
-          "promotions": "Promotions",
-          "tax_additional": "Tax (additional)",
-          "tax_included": "Tax (included)"
+          "canceler": "Canceler"
         },
         "tracking": {
           "fulfilled_prefix": "Fulfilled",
@@ -3968,8 +3959,7 @@
           "title": "Add to this order",
           "customer_note": "Special instructions",
           "internal_note": "Internal note",
-          "tags": "Tags",
-          "purchase_order": "Purchase order"
+          "tags": "Tags"
         },
         "guest_customer": "Guest",
         "customer_orders_one": "{{count}} order",

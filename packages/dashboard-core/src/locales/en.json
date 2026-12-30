@@ -568,6 +568,17 @@
         "title": "Something went wrong on the server",
         "request_id": "Request {{id}}",
         "report": "Report"
+      },
+      "order_totals": {
+        "adjustments": "Adjustments",
+        "promotions": "Promotions",
+        "tax_included": "Tax (included)",
+        "tax_additional": "Tax (additional)",
+        "payment_total": "Payment total",
+        "outstanding_balance": "Outstanding balance",
+        "commission_fee": "Marketplace fee",
+        "commission_tax": "Marketplace fee tax",
+        "commission_total": "Total marketplace fee"
       }
     },
     "currency_amounts": {

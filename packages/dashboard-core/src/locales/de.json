@@ -568,6 +568,17 @@
         "title": "Auf dem Server ist ein Fehler aufgetreten",
         "request_id": "Anfrage {{id}}",
         "report": "Melden"
+      },
+      "order_totals": {
+        "adjustments": "Anpassungen",
+        "promotions": "Aktionen",
+        "tax_included": "Steuer (inklusive)",
+        "tax_additional": "Steuer (zusätzlich)",
+        "payment_total": "Zahlungssumme",
+        "outstanding_balance": "Offener Saldo",
+        "commission_fee": "Marktplatzgebühr",
+        "commission_tax": "Steuer auf Marktplatzgebühr",
+        "commission_total": "Marktplatzgebühr gesamt"
       }
     },
     "currency_amounts": {

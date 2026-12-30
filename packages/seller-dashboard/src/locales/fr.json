@@ -79,7 +79,7 @@
           "upload_label_file": "Fichier d’étiquette",
           "upload_label_title": "Importer une étiquette"
         },
-        "section_customer_note": "Instructions particulières",
+        "section_customer_note": "Instructions spéciales",
         "section_internal_note": "Note interne"
       },
       "fulfill": {
@@ -477,7 +477,8 @@
       "split_would_empty": "Tout déplacer laisserait ce colis vide.",
       "splitting": "Scission…",
       "title": "Préparations",
-      "upload_label": "Importer une étiquette"
+      "upload_label": "Importer une étiquette",
+      "fulfilled_prefix": "Traité"
     },
     "items": "Articles",
     "not_found": "Cette commande est introuvable.",
@@ -487,7 +488,8 @@
       "refundable": "Remboursable",
       "refunded": "Remboursé",
       "share_help": "Votre part de ce que le client a payé pour ce panier.",
-      "title": "Paiement"
+      "title": "Paiements",
+      "share": "Part du paiement"
     },
     "payment_statuses": {
       "authorized": "Autorisé",
@@ -509,7 +511,6 @@
         "deny": "Refuser",
         "deny_message": "La réclamation est clôturée comme non retenue. Le client ne reçoit pas d’e-mail, prévenez-le vous-même.",
         "deny_title": "Refuser la réclamation {{number}} ?",
-        "empty": "Rien n’a été signalé sur cette commande.",
         "resolve": "Traiter",
         "title": "Réclamations"
       },
@@ -518,7 +519,7 @@
         "cancel_title": "Annuler l'échange {{number}} ?",
         "fulfill": "Envoyer le remplacement",
         "balance_due_confirm": "Le remplacement coûte plus cher que l'article retourné. Son envoi ajoute la différence à la commande comme solde dû. Rien n'est débité automatiquement.",
-        "price_difference": "Différence de prix : {{amount}}",
+        "price_difference": "Différence de prix",
         "receive": "Réceptionner",
         "title": "Échanges"
       },
@@ -527,14 +528,13 @@
         "cancel_message": "Le retour est clôturé. Le client ne reçoit pas d’e-mail, prévenez-le vous-même.",
         "cancel_title": "Annuler le retour {{number}} ?",
         "create": "Nouveau retour",
-        "empty": "Rien n’a été retourné sur cette commande.",
         "partially_received": "{{received}} sur {{quantity}} reçus",
         "not_resellable_count": "Non revendable : {{count}}",
         "receive": "Réceptionner",
         "refund": "Rembourser",
-        "refund_total": "Total du remboursement : {{amount}}",
-        "refunded": "Remboursé : {{amount}}",
-        "refunded_of": "Remboursé : {{amount}} sur {{total}}",
+        "refund_total": "Total du remboursement",
+        "refunded": "Remboursé",
+        "refunded_of": "{{amount}} sur {{total}}",
         "title": "Retours"
       },
       "statuses": {
@@ -550,36 +550,31 @@
       }
     },
     "search_placeholder": "Rechercher par numéro de commande…",
-    "shipping_address": "Livrée à",
+    "shipping_address": "Adresse de livraison",
     "ships_from": "Expédiée depuis {{name}}",
     "summary": {
-      "adjustments": "Ajustements",
       "cancel_note": "Note d’annulation",
       "cancel_reason": "Motif d’annulation",
-      "canceled_at": "Annulée le",
-      "commission_fee": "Commission de la place de marché",
-      "commission_tax": "Taxe sur la commission",
-      "commission_total": "Total de la commission",
-      "completed_at": "Terminée le",
-      "created_at": "Créée le",
-      "currency": "Devise",
-      "item_total": "Articles",
-      "outstanding_balance": "Solde restant dû",
-      "payment_total": "Total payé",
-      "promotions": "Promotions",
-      "shipping": "Livraison",
-      "subtotal": "Sous-total",
-      "tax_additional": "Taxe (en sus)",
-      "tax_included": "Taxe (incluse)",
-      "tax_total": "Taxe",
-      "title": "Récapitulatif",
-      "total": "Total"
+      "canceled_at": "Annulée le"
     },
     "title": "Commandes",
     "tracking_label": "Numéro de suivi",
     "filters": {
       "missing_invoice": "Sans facture",
       "has_invoice": "Avec facture"
+    },
+    "order_title": "Commande {{number}}",
+    "placed_prefix": "Passée",
+    "statuses": {
+      "canceled": "Annulée"
+    },
+    "details": {
+      "title": "Détails de la commande"
+    },
+    "extras": {
+      "title": "Ajouter à cette commande",
+      "customer_note": "Instructions spéciales",
+      "internal_note": "Note interne"
     }
   },
   "payouts": {

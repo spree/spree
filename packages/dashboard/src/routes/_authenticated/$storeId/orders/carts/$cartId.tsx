@@ -1,5 +1,5 @@
 import { RecordMetadataCard, Slot } from '@spree/dashboard-core'
-import { ErrorState, ResourceLayout } from '@spree/dashboard-ui'
+import { ErrorState, OrderSkeleton, ResourceLayout } from '@spree/dashboard-ui'
 import { createFileRoute } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import {
@@ -17,7 +17,6 @@ import { PurchaseCustomerCard } from '../../../../../components/spree/orders/ord
 import { DiscountsCard } from '../../../../../components/spree/orders/order-discounts-sidebar-card'
 import { OrderLogisticsCard } from '../../../../../components/spree/orders/order-logistics-card'
 import { SpecialInstructionsCard } from '../../../../../components/spree/orders/order-notes-cards'
-import { OrderSkeleton } from '../../../../../components/spree/orders/order-skeleton'
 import { useCart } from '../../../../../hooks/use-carts'
 
 export const Route = createFileRoute('/_authenticated/$storeId/orders/carts/$cartId')({

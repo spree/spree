@@ -570,6 +570,17 @@
         "title": "حدث خطأ في الخادم",
         "request_id": "الطلب {{id}}",
         "report": "إبلاغ"
+      },
+      "order_totals": {
+        "adjustments": "التعديلات",
+        "promotions": "الترقيات",
+        "tax_included": "الضريبة (متضمنة)",
+        "tax_additional": "الضريبة (الإضافية)",
+        "payment_total": "إجمالي الدفع",
+        "outstanding_balance": "رصيد متميز",
+        "commission_fee": "رسوم المنصة",
+        "commission_tax": "ضريبة رسوم المنصة",
+        "commission_total": "إجمالي رسوم المنصة"
       }
     },
     "currency_amounts": {

@@ -79,7 +79,7 @@
           "upload_label_file": "Plik etykiety",
           "upload_label_title": "Wgraj etykietę"
         },
-        "section_customer_note": "Uwagi specjalne",
+        "section_customer_note": "Specjalne instrukcje",
         "section_internal_note": "Notatka wewnętrzna"
       },
       "fulfill": {
@@ -479,7 +479,8 @@
       "split_would_empty": "Przeniesienie wszystkiego zostawiłoby tę paczkę pustą.",
       "splitting": "Dzielenie…",
       "title": "Realizacje",
-      "upload_label": "Wgraj etykietę"
+      "upload_label": "Wgraj etykietę",
+      "fulfilled_prefix": "Zrealizowano"
     },
     "items": "Pozycje",
     "not_found": "Nie znaleziono tego zamówienia.",
@@ -489,7 +490,8 @@
       "refundable": "Do zwrotu",
       "refunded": "Zwrócono",
       "share_help": "Twoja część tego, co klient zapłacił za ten koszyk.",
-      "title": "Płatność"
+      "title": "Płatności",
+      "share": "Udział w płatności"
     },
     "payment_statuses": {
       "authorized": "Autoryzowane",
@@ -511,7 +513,6 @@
         "deny": "Odrzuć",
         "deny_message": "Reklamacja zostanie zamknięta jako nieuznana. Klient nie dostanie e-maila, więc poinformuj go samodzielnie.",
         "deny_title": "Odrzucić reklamację {{number}}?",
-        "empty": "Do tego zamówienia nie zgłoszono żadnych uwag.",
         "resolve": "Rozpatrz",
         "title": "Reklamacje"
       },
@@ -520,7 +521,7 @@
         "cancel_title": "Anulować wymianę {{number}}?",
         "fulfill": "Wyślij wymianę",
         "balance_due_confirm": "Zamiennik kosztuje więcej niż zwrócony towar. Jego wysłanie doda różnicę do zamówienia jako kwotę do zapłaty. Nic nie zostanie pobrane automatycznie.",
-        "price_difference": "Różnica w cenie: {{amount}}",
+        "price_difference": "Różnica w cenie",
         "receive": "Przyjmij",
         "title": "Wymiany"
       },
@@ -529,14 +530,13 @@
         "cancel_message": "Zwrot zostanie zamknięty. Klient nie dostanie e-maila, więc poinformuj go samodzielnie.",
         "cancel_title": "Anulować zwrot {{number}}?",
         "create": "Nowy zwrot",
-        "empty": "Z tego zamówienia nic nie wróciło.",
         "partially_received": "Przyjęto {{received}} z {{quantity}}",
         "not_resellable_count": "Nie do ponownej sprzedaży: {{count}}",
         "receive": "Przyjmij",
         "refund": "Zwrot pieniędzy",
-        "refund_total": "Łączny zwrot: {{amount}}",
-        "refunded": "Zwrócono: {{amount}}",
-        "refunded_of": "Zwrócono: {{amount}} z {{total}}",
+        "refund_total": "Kwota zwrotu",
+        "refunded": "Zwrócono",
+        "refunded_of": "{{amount}} z {{total}}",
         "title": "Zwroty"
       },
       "statuses": {
@@ -552,36 +552,31 @@
       }
     },
     "search_placeholder": "Szukaj po numerze zamówienia…",
-    "shipping_address": "Wysyłka do",
+    "shipping_address": "Adres dostawy",
     "ships_from": "Wysyłka z {{name}}",
     "summary": {
-      "adjustments": "Korekty",
       "cancel_note": "Notatka o anulowaniu",
       "cancel_reason": "Powód anulowania",
-      "canceled_at": "Anulowano",
-      "commission_fee": "Prowizja marketplace",
-      "commission_tax": "Podatek od prowizji",
-      "commission_total": "Łączna prowizja marketplace",
-      "completed_at": "Zakończono",
-      "created_at": "Utworzono",
-      "currency": "Waluta",
-      "item_total": "Pozycje",
-      "outstanding_balance": "Pozostało do zapłaty",
-      "payment_total": "Suma płatności",
-      "promotions": "Promocje",
-      "shipping": "Wysyłka",
-      "subtotal": "Wartość pozycji",
-      "tax_additional": "Podatek (doliczany)",
-      "tax_included": "Podatek (w cenie)",
-      "tax_total": "Podatek",
-      "title": "Podsumowanie",
-      "total": "Razem"
+      "canceled_at": "Anulowano"
     },
     "title": "Zamówienia",
     "tracking_label": "Numer śledzenia",
     "filters": {
       "missing_invoice": "Bez faktury",
       "has_invoice": "Z fakturą"
+    },
+    "order_title": "Zamówienie {{number}}",
+    "placed_prefix": "Złożone",
+    "statuses": {
+      "canceled": "Anulowane"
+    },
+    "details": {
+      "title": "Szczegóły zamówienia"
+    },
+    "extras": {
+      "title": "Dodaj do tego zamówienia",
+      "customer_note": "Specjalne instrukcje",
+      "internal_note": "Notatka wewnętrzna"
     }
   },
   "payouts": {

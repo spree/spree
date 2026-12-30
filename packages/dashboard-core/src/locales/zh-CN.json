@@ -568,6 +568,17 @@
         "title": "服务器出现错误",
         "request_id": "请求 {{id}}",
         "report": "报告"
+      },
+      "order_totals": {
+        "adjustments": "调整",
+        "promotions": "优惠",
+        "tax_included": "税（含）",
+        "tax_additional": "税（额外）",
+        "payment_total": "支付总额",
+        "outstanding_balance": "未结余额",
+        "commission_fee": "平台费用",
+        "commission_tax": "平台费用税",
+        "commission_total": "平台费用合计"
       }
     },
     "currency_amounts": {

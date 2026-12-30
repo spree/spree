@@ -3798,20 +3798,11 @@
         "section_customer_note": "Speciale instructies",
         "section_internal_note": "Interne notitie",
         "summary": {
-          "adjustments": "Aanpassingen",
           "approved_by": "Goedgekeurd door",
           "cancel_note": "Annuleringsnotitie",
           "cancel_reason": "Reden van annulering",
           "canceled_at": "Geannuleerd op",
-          "canceler": "Geannuleerd door",
-          "commission_fee": "Marktplaatskosten",
-          "commission_tax": "Btw over marktplaatskosten",
-          "commission_total": "Totale marktplaatskosten",
-          "outstanding_balance": "Openstaand saldo",
-          "payment_total": "Totaal betalingen",
-          "promotions": "Promoties",
-          "tax_additional": "Belasting (bovenop prijs)",
-          "tax_included": "Belasting (inbegrepen)"
+          "canceler": "Geannuleerd door"
         },
         "tracking": {
           "fulfilled_prefix": "Afgehandeld",
@@ -3968,8 +3959,7 @@
           "title": "Toevoegen aan deze bestelling",
           "customer_note": "Speciale instructies",
           "internal_note": "Interne notitie",
-          "tags": "Tags",
-          "purchase_order": "Inkooporder"
+          "tags": "Tags"
         },
         "guest_customer": "Gast",
         "customer_orders_one": "{{count}} bestelling",

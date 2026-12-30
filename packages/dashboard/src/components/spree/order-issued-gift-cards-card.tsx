@@ -1,6 +1,6 @@
 import type { GiftCard, Order } from '@spree/admin-sdk'
 import { Money, RecordItem, RecordItems, useStore } from '@spree/dashboard-core'
-import { Card, CardHeader, CardTitle, StatusBadge } from '@spree/dashboard-ui'
+import { Card, Section, SectionHeader, SectionTitle, StatusBadge } from '@spree/dashboard-ui'
 import { GiftIcon } from '@spree/dashboard-ui/icons'
 import { Link } from '@tanstack/react-router'
 import { format, parseISO } from 'date-fns'
@@ -31,44 +31,46 @@ export function OrderIssuedGiftCardsCard({ order }: { order: Order }) {
   if (rows.length === 0) return null
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
+    <Section>
+      <SectionHeader>
+        <SectionTitle>
           <GiftIcon className="size-4" />
           {t('admin.orders.detail.issued_gift_cards.title')}
-        </CardTitle>
-      </CardHeader>
-      <RecordItems>
-        {rows.map(({ giftCard, recipient }) => (
-          <RecordItem
-            key={giftCard.id}
-            title={
-              <Link
-                to="/$storeId/loyalty/gift-cards"
-                params={{ storeId }}
-                search={{ edit: giftCard.id } as never}
-                className="font-mono hover:underline"
-              >
-                {giftCard.code}
-              </Link>
-            }
-            status={
-              <StatusBadge
-                status={giftCard.status}
-                label={translatedLabel('admin.gift_cards.statuses', giftCard.status)}
-              />
-            }
-            details={[
-              recipient,
-              // A calendar date with no time or zone, so it is shown as written.
-              giftCard.expires_at
-                ? `${t('admin.orders.detail.issued_gift_cards.columns.expires')}: ${format(parseISO(giftCard.expires_at), 'PP')}`
-                : t('admin.orders.detail.issued_gift_cards.never_expires'),
-            ]}
-            amount={<Money amount={giftCard.amount} currency={giftCard.currency} />}
-          />
-        ))}
-      </RecordItems>
-    </Card>
+        </SectionTitle>
+      </SectionHeader>
+      <Card>
+        <RecordItems>
+          {rows.map(({ giftCard, recipient }) => (
+            <RecordItem
+              key={giftCard.id}
+              title={
+                <Link
+                  to="/$storeId/loyalty/gift-cards"
+                  params={{ storeId }}
+                  search={{ edit: giftCard.id } as never}
+                  className="font-mono hover:underline"
+                >
+                  {giftCard.code}
+                </Link>
+              }
+              status={
+                <StatusBadge
+                  status={giftCard.status}
+                  label={translatedLabel('admin.gift_cards.statuses', giftCard.status)}
+                />
+              }
+              details={[
+                recipient,
+                // A calendar date with no time or zone, so it is shown as written.
+                giftCard.expires_at
+                  ? `${t('admin.orders.detail.issued_gift_cards.columns.expires')}: ${format(parseISO(giftCard.expires_at), 'PP')}`
+                  : t('admin.orders.detail.issued_gift_cards.never_expires'),
+              ]}
+              amount={<Money amount={giftCard.amount} currency={giftCard.currency} />}
+            />
+          ))}
+        </RecordItems>
+      </Card>
+    </Section>
   )
 }

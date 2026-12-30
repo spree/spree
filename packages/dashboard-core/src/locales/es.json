@@ -373,6 +373,17 @@
         "title": "Algo ha fallado en el servidor",
         "request_id": "Solicitud {{id}}",
         "report": "Informar"
+      },
+      "order_totals": {
+        "adjustments": "Ajustes",
+        "promotions": "Promociones",
+        "tax_included": "Impuesto (incluido)",
+        "tax_additional": "Impuesto (adicional)",
+        "payment_total": "Total pagado",
+        "outstanding_balance": "Saldo pendiente",
+        "commission_fee": "Comisión del marketplace",
+        "commission_tax": "Impuesto de la comisión del marketplace",
+        "commission_total": "Comisión total del marketplace"
       }
     },
     "currency_amounts": {

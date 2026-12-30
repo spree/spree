@@ -6,9 +6,8 @@ import {
   Subject,
   usePermissions,
 } from '@spree/dashboard-core'
-import { ErrorState, ResourceLayout } from '@spree/dashboard-ui'
+import { ErrorState, OrderSkeleton, ResourceLayout } from '@spree/dashboard-ui'
 import { createFileRoute } from '@tanstack/react-router'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   BusinessEntityNotice,
@@ -36,12 +35,8 @@ import { OrderHeader } from '../../../../../components/spree/orders/order-header
 import { OrderLogisticsCard } from '../../../../../components/spree/orders/order-logistics-card'
 import { PaymentsCard } from '../../../../../components/spree/orders/order-payments-card'
 import { OrderPostSale } from '../../../../../components/spree/orders/order-post-sale'
-import {
-  hasPurchaseOrder,
-  OrderPurchaseOrderSection,
-} from '../../../../../components/spree/orders/order-purchase-order-card'
+import { OrderPurchaseOrderSection } from '../../../../../components/spree/orders/order-purchase-order-card'
 import { SellerTransfersCard } from '../../../../../components/spree/orders/order-seller-transfers-card'
-import { OrderSkeleton } from '../../../../../components/spree/orders/order-skeleton'
 import { OrderDetailsCard } from '../../../../../components/spree/orders/order-summary-card'
 import { OrderTimeline } from '../../../../../components/spree/orders/order-timeline'
 import { useOrder } from '../../../../../hooks/use-order'
@@ -63,7 +58,6 @@ function OrderDetailPage() {
   // The same request the order details make, so it is shared with them.
   const seller = useSeller(order?.seller_id ?? undefined)
   const entityIncomplete = useBusinessEntityIncomplete()
-  const [editingPurchaseOrder, setEditingPurchaseOrder] = useState(false)
 
   if (isLoading) return <OrderSkeleton />
   if (error || !order) {
@@ -81,8 +75,6 @@ function OrderDetailPage() {
   // seller cannot be read, the server decides.
   const canGenerate =
     !order.seller_id || seller.isError || seller.data?.tax_remittance === 'platform'
-
-  const showsPurchaseOrder = editingPurchaseOrder || hasPurchaseOrder(order)
 
   return (
     <ResourceLayout
@@ -129,19 +121,7 @@ function OrderDetailPage() {
       }
       sidebar={
         <>
-          <CustomerCard
-            order={order}
-            purchaseOrder={
-              showsPurchaseOrder && (
-                <OrderPurchaseOrderSection
-                  order={order}
-                  initialEditing={editingPurchaseOrder}
-                  onOpen={() => setEditingPurchaseOrder(true)}
-                  onClose={() => setEditingPurchaseOrder(false)}
-                />
-              )
-            }
-          />
+          <CustomerCard order={order} purchaseOrder={<OrderPurchaseOrderSection order={order} />} />
           <OrderAgentCard order={order} />
           {/* A placed order takes no code or gift card, so only a used one is shown. */}
           {(!order.completed_at ||
@@ -151,12 +131,7 @@ function OrderDetailPage() {
             <DiscountsCard order={order} />
           )}
           <OrderLogisticsCard order={order} />
-          <OrderExtras
-            order={order}
-            onAddPurchaseOrder={
-              showsPurchaseOrder ? undefined : () => setEditingPurchaseOrder(true)
-            }
-          />
+          <OrderExtras order={order} />
           <OrderDetailsCard order={order} />
           {/* A draft is where a negotiated price starts. */}
           {!order.completed_at && <EnterprisePreviewNote previewKey="orders.quotes" />}

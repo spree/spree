@@ -1,6 +1,6 @@
 import type { CommissionLine, Order } from '@spree/admin-sdk'
 import { Money, RecordItem, RecordItems } from '@spree/dashboard-core'
-import { Card, CardContent, CardHeader, CardTitle } from '@spree/dashboard-ui'
+import { Card, CardContent, Section, SectionHeader, SectionTitle } from '@spree/dashboard-ui'
 import { PercentIcon } from '@spree/dashboard-ui/icons'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
@@ -32,50 +32,53 @@ export function CommissionLinesCard({ order }: { order: Order }) {
   if (isPending) return null
   if (isError) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>
+      <Section>
+        <SectionHeader>
+          <SectionTitle>
             <PercentIcon className="size-4" />
             {t('admin.orders.detail.commission_lines.title')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-base text-muted-foreground">{t('admin.errors.failed_to_load')}</p>
-        </CardContent>
-      </Card>
+          </SectionTitle>
+        </SectionHeader>
+        <Card>
+          <CardContent>
+            <p className="text-base text-muted-foreground">{t('admin.errors.failed_to_load')}</p>
+          </CardContent>
+        </Card>
+      </Section>
     )
   }
   if (!isSuccess || lines.length === 0) return null
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
+    <Section>
+      <SectionHeader>
+        <SectionTitle>
           <PercentIcon className="size-4" />
           {t('admin.orders.detail.commission_lines.title')}
-        </CardTitle>
-      </CardHeader>
-
-      <RecordItems>
-        {lines.map((line) => (
-          <RecordItem
-            key={line.id}
-            title={commissionSubjectLabel(line, order, t)}
-            details={[
-              commissionRateLabel(line, order, t),
-              <span key="fee">
-                {t('admin.orders.detail.commission_lines.column_fee')}{' '}
-                <Money amount={line.amount} currency={line.currency} />
-              </span>,
-              <span key="tax">
-                {t('admin.orders.detail.commission_lines.column_tax')}{' '}
-                <Money amount={line.tax_amount} currency={line.currency} />
-              </span>,
-            ]}
-            amount={<Money amount={line.total} currency={line.currency} />}
-          />
-        ))}
-      </RecordItems>
-    </Card>
+        </SectionTitle>
+      </SectionHeader>
+      <Card>
+        <RecordItems>
+          {lines.map((line) => (
+            <RecordItem
+              key={line.id}
+              title={commissionSubjectLabel(line, order, t)}
+              details={[
+                commissionRateLabel(line, order, t),
+                <span key="fee">
+                  {t('admin.orders.detail.commission_lines.column_fee')}{' '}
+                  <Money amount={line.amount} currency={line.currency} />
+                </span>,
+                <span key="tax">
+                  {t('admin.orders.detail.commission_lines.column_tax')}{' '}
+                  <Money amount={line.tax_amount} currency={line.currency} />
+                </span>,
+              ]}
+              amount={<Money amount={line.total} currency={line.currency} />}
+            />
+          ))}
+        </RecordItems>
+      </Card>
+    </Section>
   )
 }
