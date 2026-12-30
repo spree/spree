@@ -1,4 +1,4 @@
-import { useAuth } from '@spree/dashboard-core'
+import { SessionPending, useAuth } from '@spree/dashboard-core'
 import { createFileRoute, Navigate, Outlet } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_authenticated')({
@@ -6,8 +6,8 @@ export const Route = createFileRoute('/_authenticated')({
 })
 
 function AuthenticatedLayout() {
-  const { isInitializing, isAuthenticated } = useAuth()
-  if (isInitializing) return null
+  const { isInitializing, isAuthenticated, restoreError } = useAuth()
+  if (isInitializing || restoreError) return <SessionPending />
   if (!isAuthenticated) return <Navigate to="/login" replace />
   return <Outlet />
 }

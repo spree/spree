@@ -16,6 +16,11 @@ interface AuthContextValue {
   token: string | null
   isAuthenticated: boolean
   isInitializing: boolean
+  /**
+   * Why the session could not be checked on load, when nobody is known to be
+   * signed in or out: too many requests, a server error, no connection.
+   */
+  restoreError: Error | null
   isLoading: boolean
   login: (email: string, password: string) => Promise<AuthTokens>
   logout: () => Promise<void>
@@ -72,11 +77,20 @@ function requireAuthMethod<K extends 'acceptInvitation' | 'resetPassword' | 'com
   return method.bind(getApiClient().auth) as (...args: any[]) => Promise<PanelSession>
 }
 
+/** Whether a failed renewal means the session is over, not that it could not be checked. */
+function isSessionRejection(error: unknown): boolean {
+  const status = (error as { status?: number } | null)?.status
+  return status !== undefined && status >= 400 && status < 500 && status !== 429
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(null)
   const [user, setUser] = useState<AdminUser | null>(null)
   const [isInitializing, setIsInitializing] = useState(true)
+  const [restoreError, setRestoreError] = useState<Error | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  // Read by the renewal timer, which outlives the render that set it.
+  const sessionRef = useRef(false)
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   // Serialize concurrent refresh calls so StrictMode/HMR/401-retry don't double-rotate.
   const refreshPromiseRef = useRef<Promise<boolean> | null>(null)
@@ -90,6 +104,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const applySession = useCallback((accessToken: string, authUser: AdminUser) => {
     getApiClient().setToken(accessToken)
+    setRestoreError(null)
+    sessionRef.current = true
     setToken(accessToken)
     setUser(authUser)
     // The account's saved admin language is the source of truth across devices.
@@ -124,6 +140,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // not showing one principal what another may do.
     queryClient.clear()
     clearDeveloperInspector()
+    sessionRef.current = false
+    setRestoreError(null)
     setToken(null)
     setUser(null)
     clearRefreshTimer()
@@ -134,7 +152,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const res = await getApiClient().auth.refresh()
       applySession(res.token, res.user)
       return true
-    } catch {
+    } catch (error) {
+      // Only an answer about the session ends it. Too many requests, a server
+      // error or a lost connection says nothing about who is signed in.
+      if (!isSessionRejection(error)) {
+        setRestoreError(error as Error)
+        return false
+      }
       clearSession()
       return false
     }
@@ -152,8 +176,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const scheduleRefresh = useCallback(() => {
     clearRefreshTimer()
     refreshTimerRef.current = setTimeout(async () => {
-      const success = await refreshAccessToken()
-      if (success) scheduleRefresh()
+      await refreshAccessToken()
+      // Tried again on schedule after a passing failure; a session that ended
+      // has no token left to renew.
+      if (sessionRef.current) scheduleRefresh()
     }, REFRESH_INTERVAL_MS)
   }, [refreshAccessToken, clearRefreshTimer])
 
@@ -233,6 +259,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         token,
         isAuthenticated: !!token,
         isInitializing,
+        restoreError: token ? null : restoreError,
         isLoading,
         login,
         logout,
