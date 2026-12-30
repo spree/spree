@@ -6007,10 +6007,14 @@
         }
       },
       "rule_summary": {
-        "category_count": "カテゴリ {{count}} 件",
-        "collection_count": "{{count}} 件のコレクション",
-        "customer_count": "顧客 {{count}} 人",
-        "product_count": "商品 {{count}} 件",
+        "category_count_one": "カテゴリ {{count}} 件",
+        "category_count_other": "カテゴリ {{count}} 件",
+        "collection_count_one": "{{count}} 件のコレクション",
+        "collection_count_other": "{{count}} 件のコレクション",
+        "customer_count_one": "顧客 {{count}} 人",
+        "customer_count_other": "顧客 {{count}} 人",
+        "product_count_one": "商品 {{count}} 件",
+        "product_count_other": "商品 {{count}} 件",
         "total_over": "{{amount}} 超",
         "total_from": "{{amount}} 以上",
         "total_under": "{{amount}} 未満",
@@ -6184,11 +6188,11 @@
         },
         "tiered_percent": {
           "label": "段階別の割合",
-          "description": "注文合計が増えるほど割引率が上がります。"
+          "description": "割引率は注文合計によって変わります。"
         },
         "tiered_amount": {
           "label": "段階別の金額",
-          "description": "注文合計が増えるほど割引額が上がります。"
+          "description": "割引額は注文合計によって変わります。"
         },
         "by_quantity": {
           "label": "商品ごとの金額",
@@ -6213,7 +6217,7 @@
         "automatic": "自動的に適用",
         "with_code": "コード {{code}} を使用",
         "with_any_code": "クーポンコードを使用",
-        "unique_codes": "お客様ごとに固有のコードを使用",
+        "unique_codes": "1回限りのコードを使用",
         "everyone": "すべてのお客様、すべての注文",
         "starts_now": "すぐに開始",
         "starts": "{{date}} に開始",

@@ -6008,10 +6008,14 @@
         }
       },
       "rule_summary": {
-        "category_count": "{{count}} categorieën",
-        "collection_count": "{{count}} collecties",
-        "customer_count": "{{count}} klanten",
-        "product_count": "{{count}} producten",
+        "category_count_one": "{{count}} categorie",
+        "category_count_other": "{{count}} categorieën",
+        "collection_count_one": "{{count}} collectie",
+        "collection_count_other": "{{count}} collecties",
+        "customer_count_one": "{{count}} klant",
+        "customer_count_other": "{{count}} klanten",
+        "product_count_one": "{{count}} product",
+        "product_count_other": "{{count}} producten",
         "total_over": "Meer dan {{amount}}",
         "total_from": "{{amount}} of meer",
         "total_under": "Minder dan {{amount}}",
@@ -6185,11 +6189,11 @@
         },
         "tiered_percent": {
           "label": "Gestaffeld percentage",
-          "description": "Het percentage stijgt met het bestelbedrag."
+          "description": "Het percentage hangt af van het bestelbedrag."
         },
         "tiered_amount": {
           "label": "Gestaffeld bedrag",
-          "description": "Het bedrag stijgt met het bestelbedrag."
+          "description": "Het bedrag hangt af van het bestelbedrag."
         },
         "by_quantity": {
           "label": "Bedrag per artikel",
@@ -6214,7 +6218,7 @@
         "automatic": "Automatisch toegepast",
         "with_code": "Met code {{code}}",
         "with_any_code": "Met een kortingscode",
-        "unique_codes": "Met een unieke code per klant",
+        "unique_codes": "Met codes voor eenmalig gebruik",
         "everyone": "Iedereen, op elke bestelling",
         "starts_now": "Begint direct",
         "starts": "Begint op {{date}}",

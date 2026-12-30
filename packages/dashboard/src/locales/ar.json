@@ -6053,10 +6053,30 @@
         }
       },
       "rule_summary": {
-        "category_count": "{{count}} فئات",
-        "collection_count": "{{count}} مجموعات",
-        "customer_count": "{{count}} عملاء",
-        "product_count": "{{count}} منتجات",
+        "category_count_few": "{{count}} فئات",
+        "category_count_many": "{{count}} فئة",
+        "category_count_one": "فئة واحدة",
+        "category_count_other": "{{count}} فئة",
+        "category_count_two": "فئتان",
+        "category_count_zero": "{{count}} فئة",
+        "collection_count_few": "{{count}} مجموعات",
+        "collection_count_many": "{{count}} مجموعة",
+        "collection_count_one": "مجموعة واحدة",
+        "collection_count_other": "{{count}} مجموعة",
+        "collection_count_two": "مجموعتان",
+        "collection_count_zero": "{{count}} مجموعة",
+        "customer_count_few": "{{count}} عملاء",
+        "customer_count_many": "{{count}} عميلًا",
+        "customer_count_one": "عميل واحد",
+        "customer_count_other": "{{count}} عميل",
+        "customer_count_two": "عميلان",
+        "customer_count_zero": "{{count}} عميل",
+        "product_count_few": "{{count}} منتجات",
+        "product_count_many": "{{count}} منتجًا",
+        "product_count_one": "منتج واحد",
+        "product_count_other": "{{count}} منتج",
+        "product_count_two": "منتجان",
+        "product_count_zero": "{{count}} منتج",
         "total_over": "أكثر من {{amount}}",
         "total_from": "{{amount}} أو أكثر",
         "total_under": "أقل من {{amount}}",
@@ -6230,11 +6250,11 @@
         },
         "tiered_percent": {
           "label": "نسبة مئوية متدرجة",
-          "description": "تزداد النسبة مع إجمالي الطلب."
+          "description": "تعتمد النسبة على إجمالي الطلب."
         },
         "tiered_amount": {
           "label": "مبلغ متدرج",
-          "description": "يزداد المبلغ مع إجمالي الطلب."
+          "description": "يعتمد المبلغ على إجمالي الطلب."
         },
         "by_quantity": {
           "label": "مبلغ لكل عنصر",
@@ -6259,7 +6279,7 @@
         "automatic": "يُطبَّق تلقائيًا",
         "with_code": "بالرمز {{code}}",
         "with_any_code": "برمز قسيمة",
-        "unique_codes": "برمز فريد لكل عميل",
+        "unique_codes": "برموز تُستخدم مرة واحدة",
         "everyone": "الجميع، على أي طلب",
         "starts_now": "يبدأ فورًا",
         "starts": "يبدأ {{date}}",

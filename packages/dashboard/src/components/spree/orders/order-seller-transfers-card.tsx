@@ -57,6 +57,7 @@ export function SellerTransfersCard({ order }: { order: Order }) {
                   key="payout"
                   to={'/$storeId/sellers/payouts/$payoutId' as string}
                   params={{ payoutId: transfer.payout_id }}
+                  className="link"
                 >
                   {t('admin.payouts.order_card.view_payout')}
                 </Link>

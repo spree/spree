@@ -21,6 +21,7 @@ import {
   PreferencesForm,
   RecordMetadataCard,
   StoreDatePicker,
+  useMoneyLocale,
 } from '@spree/dashboard-core'
 import { Alert, AlertDescription, DropdownMenuItem, Item, useConfirm } from '@spree/dashboard-ui'
 import { CircleAlertIcon, PlusIcon, SparklesIcon, TrashIcon } from '@spree/dashboard-ui/icons'
@@ -973,6 +974,7 @@ function RuleRow({
 function RuleSummary({ draft }: { draft: PromotionRuleFormDraft }) {
   const { t } = useTranslation()
   const { defaultCurrency } = useStore()
+  const locale = useMoneyLocale()
   const countryName = useCountryDisplayName()
   const parts: string[] = []
   const products = nameList(draft.products)
@@ -1021,7 +1023,7 @@ function RuleSummary({ draft }: { draft: PromotionRuleFormDraft }) {
   // drafts that haven't been saved yet still get a useful row preview.
   const prefSummary =
     draft.type === 'item_total'
-      ? orderTotalSummary(draft.preferences, defaultCurrency)
+      ? orderTotalSummary(draft.preferences, defaultCurrency, locale)
       : formatPreferencesSummary(draft)
   if (prefSummary) parts.push(prefSummary)
 
@@ -1044,12 +1046,13 @@ const RULE_PREFS_SHOWN_ELSEWHERE = new Set([
 function orderTotalSummary(
   preferences: Record<string, unknown> | undefined,
   storeCurrency: CurrencyCode,
+  locale: string,
 ): string | null {
   const currency = toCurrencyCode(preferences?.currency) ?? storeCurrency
   const limit = (value: unknown, key: string) => {
     if (value === null || value === undefined || value === '') return null
     return i18n.t(`admin.promotions.rule_summary.${key}`, {
-      amount: formatMoney(String(value), currency) || String(value),
+      amount: formatMoney(String(value), currency, locale) || String(value),
     })
   }
   const parts = [
@@ -1409,6 +1412,7 @@ function ActionRow({
 function useDiscountText() {
   const { t } = useTranslation()
   const { defaultCurrency } = useStore()
+  const locale = useMoneyLocale()
   const catalog = useOfferCatalog()
 
   return (action: PromotionActionFormDraft): { title: string; detail?: string } => {
@@ -1421,6 +1425,7 @@ function useDiscountText() {
           : formatMoney(
               value,
               toCurrencyCode(action.calculator?.preferences?.currency) ?? defaultCurrency,
+              locale,
             ) || value
       return { title: t(`admin.promotions.summary_card.off_${scope}`, { value: shown }) }
     }

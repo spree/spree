@@ -63,9 +63,9 @@ describe Spree::Calculator::FlatRate, type: :model do
       end
 
       it 'does not limit a discount on the whole order' do
-        calculator.preferred_amount = 25.0
+        calculator.preferred_amount = BigDecimal('25')
         calculator.preferred_currency = 'USD'
-        expect(calculator.compute(Spree::Order.new(currency: 'USD'))).to eq(25.0)
+        expect(calculator.compute(Spree::Order.new(currency: 'USD'))).to eq(BigDecimal('25'))
       end
     end
   end

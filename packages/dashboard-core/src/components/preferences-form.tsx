@@ -594,7 +594,8 @@ function NumberPreferenceInput({
 
 /**
  * A money setting. What is typed stays as typed, in the locale's own notation,
- * and is passed on as an exact decimal string, or null while it is blank.
+ * and is passed on as an exact decimal string, or null while it is blank. What
+ * does not read as an amount goes back to the last one on leaving the field.
  */
 function MoneyPreferenceInput({
   id,
@@ -611,6 +612,7 @@ function MoneyPreferenceInput({
   const external = value === null || value === undefined ? '' : String(value)
   const [text, setText] = useState(() => localizeDecimal(external, locale))
   const [sent, setSent] = useState(external)
+  const [unread, setUnread] = useState(false)
   if (external !== sent) {
     setSent(external)
     setText(localizeDecimal(external, locale))
@@ -625,11 +627,21 @@ function MoneyPreferenceInput({
       value={text}
       onChange={(event) => {
         const raw = event.target.value
-        const normalized = normalizeMoneyInput(raw, locale).replace(/\.$/, '')
+        const normalized = normalizeMoneyInput(raw, locale)
+          .replace(/\.$/, '')
+          .replace(/^(-?)\./, '$10.')
         setText(raw)
-        if (normalized !== '' && !isDecimalString(normalized)) return
+        if (normalized !== '' && !isDecimalString(normalized)) {
+          setUnread(true)
+          return
+        }
         setSent(normalized)
         onChange(normalized === '' ? null : normalized)
+        setUnread(false)
+      }}
+      onBlur={() => {
+        if (unread) setText(localizeDecimal(external, locale))
+        setUnread(false)
       }}
     />
   )

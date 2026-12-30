@@ -46,8 +46,8 @@ describe Spree::Calculator::FlexiRate, type: :model do
       it 'does not limit a discount on the whole order' do
         order = Spree::Order.new
         allow(order).to receive_messages quantity: 3
-        allow(calculator).to receive_messages preferred_first_item: 5.0, preferred_additional_item: 1.0
-        expect(calculator.compute(order)).to eq(7.0)
+        allow(calculator).to receive_messages preferred_first_item: BigDecimal('5'), preferred_additional_item: BigDecimal('1')
+        expect(calculator.compute(order)).to eq(BigDecimal('7'))
       end
 
       it_behaves_like 'computes amount correctly'

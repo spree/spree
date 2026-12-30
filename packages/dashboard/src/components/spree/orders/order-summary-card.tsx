@@ -191,7 +191,7 @@ function OrderHistoryRows({ order }: { order: Order }) {
 function OrderSellerRows({ order }: { order: Order }) {
   const { t } = useTranslation()
   const { storeId } = useStore()
-  const { data: seller } = useSeller(order.seller_id ?? undefined)
+  const { data: seller, isLoading } = useSeller(order.seller_id ?? undefined)
 
   if (!order.seller_id && !order.order_group_id) return null
 
@@ -206,7 +206,7 @@ function OrderSellerRows({ order }: { order: Order }) {
               params={{ storeId, sellerId: order.seller_id }}
               className="link"
             >
-              {seller?.name ?? '—'}
+              {seller?.name ?? (isLoading ? '—' : order.seller_id)}
             </Link>
           ) : (
             t('admin.fields.order.seller.first_party')

@@ -6008,10 +6008,14 @@
         }
       },
       "rule_summary": {
-        "category_count": "{{count}} categories",
-        "collection_count": "{{count}} collections",
-        "customer_count": "{{count}} customers",
-        "product_count": "{{count}} products",
+        "category_count_one": "{{count}} category",
+        "category_count_other": "{{count}} categories",
+        "collection_count_one": "{{count}} collection",
+        "collection_count_other": "{{count}} collections",
+        "customer_count_one": "{{count}} customer",
+        "customer_count_other": "{{count}} customers",
+        "product_count_one": "{{count}} product",
+        "product_count_other": "{{count}} products",
         "total_over": "Over {{amount}}",
         "total_from": "{{amount}} or more",
         "total_under": "Under {{amount}}",
@@ -6185,11 +6189,11 @@
         },
         "tiered_percent": {
           "label": "Tiered percentage",
-          "description": "The percentage grows with the order total."
+          "description": "The percentage depends on the order total."
         },
         "tiered_amount": {
           "label": "Tiered amount",
-          "description": "The amount grows with the order total."
+          "description": "The amount depends on the order total."
         },
         "by_quantity": {
           "label": "Amount per item",
@@ -6214,7 +6218,7 @@
         "automatic": "Applied automatically",
         "with_code": "With code {{code}}",
         "with_any_code": "With a coupon code",
-        "unique_codes": "With a unique code per customer",
+        "unique_codes": "With single-use codes",
         "everyone": "Everyone, on any order",
         "starts_now": "Starts right away",
         "starts": "Starts {{date}}",

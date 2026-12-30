@@ -42,12 +42,15 @@ export function OrderExtras({
   onAddPurchaseOrder?: () => void
 }) {
   const { t } = useTranslation()
-  const [adding, setAdding] = useState<string[]>([])
+  // The ones being edited, which keep their card even while the order has none.
+  const [editing, setEditing] = useState<string[]>([])
 
-  const shown = EXTRAS.filter((extra) => extra.isPresent(order) || adding.includes(extra.key))
+  const open = (key: string) => setEditing((keys) => [...keys, key])
+
+  const shown = EXTRAS.filter((extra) => extra.isPresent(order) || editing.includes(extra.key))
   const offered = EXTRAS.filter((extra) => !shown.includes(extra)).map(({ key }) => ({
     key: key as string,
-    add: () => setAdding((keys) => [...keys, key]),
+    add: () => open(key),
   }))
   if (onAddPurchaseOrder) offered.push({ key: 'purchase_order', add: onAddPurchaseOrder })
 
@@ -57,8 +60,9 @@ export function OrderExtras({
         <ExtraCard
           key={key}
           order={order}
-          initialEditing={adding.includes(key)}
-          onClose={() => setAdding((keys) => keys.filter((other) => other !== key))}
+          initialEditing={editing.includes(key)}
+          onOpen={() => open(key)}
+          onClose={() => setEditing((keys) => keys.filter((other) => other !== key))}
         />
       ))}
       {offered.length > 0 && (

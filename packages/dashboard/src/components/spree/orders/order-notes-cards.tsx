@@ -24,6 +24,7 @@ export function SpecialInstructionsCard({
   order,
   readOnly = false,
   initialEditing = false,
+  onOpen,
   onClose,
 }: {
   order: Pick<Order, 'id' | 'customer_note'>
@@ -54,7 +55,8 @@ export function SpecialInstructionsCard({
       onEditingChange={(next) => {
         if (!next) setNote(serverNote)
         setEditing(next)
-        if (!next) onClose?.()
+        if (next) onOpen?.()
+        else onClose?.()
       }}
       editor={<Textarea value={note} onChange={(event) => setNote(event.target.value)} />}
       pending={mutation.isPending}
@@ -79,12 +81,15 @@ export function SpecialInstructionsCard({
 /** Lets a card that is only shown on demand open for editing and say when it closed. */
 export interface OnDemandCardProps {
   initialEditing?: boolean
+  /** Editing began, so the card has to stay until it closes, whatever a refetch brings. */
+  onOpen?: () => void
   onClose?: () => void
 }
 
 export function TagsCard({
   order,
   initialEditing = false,
+  onOpen,
   onClose,
 }: { order: Order } & OnDemandCardProps) {
   const { t } = useTranslation()
@@ -110,8 +115,12 @@ export function TagsCard({
             size="icon-sm"
             onClick={() => {
               setTags(order.tags ?? [])
-              if (editing) close()
-              else setEditing(true)
+              if (editing) {
+                close()
+              } else {
+                setEditing(true)
+                onOpen?.()
+              }
             }}
             aria-label={t('admin.actions.edit')}
           >
@@ -150,6 +159,7 @@ export function TagsCard({
 export function InternalNoteCard({
   order,
   initialEditing = false,
+  onOpen,
   onClose,
 }: { order: Order } & OnDemandCardProps) {
   const { t } = useTranslation()
@@ -179,7 +189,8 @@ export function InternalNoteCard({
       onEditingChange={(next) => {
         if (!next) setNote(serverNote)
         setEditing(next)
-        if (!next) onClose?.()
+        if (next) onOpen?.()
+        else onClose?.()
       }}
       editor={<RichTextEditor ariaLabel={title} value={note} onChange={setNote} />}
       pending={mutation.isPending}

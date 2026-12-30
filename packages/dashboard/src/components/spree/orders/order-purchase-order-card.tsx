@@ -55,6 +55,7 @@ function PurchaseOrder({
   order,
   as,
   initialEditing = false,
+  onOpen,
   onClose,
 }: { order: Order; as: 'card' | 'section' } & OnDemandCardProps) {
   const { t } = useTranslation()
@@ -70,6 +71,11 @@ function PurchaseOrder({
   const mutation = useOrderMutation(orderId, (params: UpdateParams) =>
     adminClient.orders.update(orderId, params),
   )
+
+  function startEditing() {
+    setEditing(true)
+    onOpen?.()
+  }
 
   // Refused while an upload is in flight: clearing the state here would not
   // stop it, and its onChange would land afterwards and restore the signed id
@@ -136,7 +142,7 @@ function PurchaseOrder({
       variant="ghost"
       size="icon-sm"
       disabled={uploading}
-      onClick={() => (editing ? stopEditing() : setEditing(true))}
+      onClick={() => (editing ? stopEditing() : startEditing())}
       aria-label={`${t('admin.actions.edit')}: ${title}`}
     >
       <PencilIcon className="size-4" />

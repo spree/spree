@@ -6008,10 +6008,14 @@
         }
       },
       "rule_summary": {
-        "category_count": "{{count}} Kategorien",
-        "collection_count": "{{count}} Kollektionen",
-        "customer_count": "{{count}} Kunden",
-        "product_count": "{{count}} Produkte",
+        "category_count_one": "{{count}} Kategorie",
+        "category_count_other": "{{count}} Kategorien",
+        "collection_count_one": "{{count}} Kollektion",
+        "collection_count_other": "{{count}} Kollektionen",
+        "customer_count_one": "{{count}} Kunde",
+        "customer_count_other": "{{count}} Kunden",
+        "product_count_one": "{{count}} Produkt",
+        "product_count_other": "{{count}} Produkte",
         "total_over": "Über {{amount}}",
         "total_from": "{{amount}} oder mehr",
         "total_under": "Unter {{amount}}",
@@ -6185,11 +6189,11 @@
         },
         "tiered_percent": {
           "label": "Gestaffelter Prozentsatz",
-          "description": "Der Prozentsatz steigt mit dem Bestellwert."
+          "description": "Der Prozentsatz hängt vom Bestellwert ab."
         },
         "tiered_amount": {
           "label": "Gestaffelter Betrag",
-          "description": "Der Betrag steigt mit dem Bestellwert."
+          "description": "Der Betrag hängt vom Bestellwert ab."
         },
         "by_quantity": {
           "label": "Betrag pro Artikel",
@@ -6214,7 +6218,7 @@
         "automatic": "Wird automatisch angewendet",
         "with_code": "Mit dem Code {{code}}",
         "with_any_code": "Mit einem Gutscheincode",
-        "unique_codes": "Mit einem eigenen Code pro Kunde",
+        "unique_codes": "Mit einmalig verwendbaren Codes",
         "everyone": "Alle, bei jeder Bestellung",
         "starts_now": "Beginnt sofort",
         "starts": "Beginnt am {{date}}",

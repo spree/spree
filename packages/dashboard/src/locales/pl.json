@@ -6077,10 +6077,22 @@
         }
       },
       "rule_summary": {
-        "category_count": "{{count}} kategorii",
-        "collection_count": "{{count}} kolekcji",
-        "customer_count": "{{count}} klientów",
-        "product_count": "{{count}} produktów",
+        "category_count_few": "{{count}} kategorie",
+        "category_count_many": "{{count}} kategorii",
+        "category_count_one": "{{count}} kategoria",
+        "category_count_other": "{{count}} kategorii",
+        "collection_count_few": "{{count}} kolekcje",
+        "collection_count_many": "{{count}} kolekcji",
+        "collection_count_one": "{{count}} kolekcja",
+        "collection_count_other": "{{count}} kolekcji",
+        "customer_count_few": "{{count}} klientów",
+        "customer_count_many": "{{count}} klientów",
+        "customer_count_one": "{{count}} klient",
+        "customer_count_other": "{{count}} klienta",
+        "product_count_few": "{{count}} produkty",
+        "product_count_many": "{{count}} produktów",
+        "product_count_one": "{{count}} produkt",
+        "product_count_other": "{{count}} produktu",
         "total_over": "Powyżej {{amount}}",
         "total_from": "{{amount}} lub więcej",
         "total_under": "Poniżej {{amount}}",
@@ -6254,11 +6266,11 @@
         },
         "tiered_percent": {
           "label": "Progowy rabat procentowy",
-          "description": "Procent rośnie wraz z wartością zamówienia."
+          "description": "Procent zależy od wartości zamówienia."
         },
         "tiered_amount": {
           "label": "Progowy rabat kwotowy",
-          "description": "Kwota rośnie wraz z wartością zamówienia."
+          "description": "Kwota zależy od wartości zamówienia."
         },
         "by_quantity": {
           "label": "Kwota za sztukę",
@@ -6283,7 +6295,7 @@
         "automatic": "Stosowana automatycznie",
         "with_code": "Z kodem {{code}}",
         "with_any_code": "Z kodem kuponu",
-        "unique_codes": "Z unikalnym kodem dla każdego klienta",
+        "unique_codes": "Z kodami jednorazowymi",
         "everyone": "Wszyscy, przy każdym zamówieniu",
         "starts_now": "Zaczyna się od razu",
         "starts": "Zaczyna się {{date}}",

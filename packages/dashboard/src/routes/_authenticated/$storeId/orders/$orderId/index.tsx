@@ -63,7 +63,7 @@ function OrderDetailPage() {
   // The same request the order details make, so it is shared with them.
   const seller = useSeller(order?.seller_id ?? undefined)
   const entityIncomplete = useBusinessEntityIncomplete()
-  const [addingPurchaseOrder, setAddingPurchaseOrder] = useState(false)
+  const [editingPurchaseOrder, setEditingPurchaseOrder] = useState(false)
 
   if (isLoading) return <OrderSkeleton />
   if (error || !order) {
@@ -82,7 +82,7 @@ function OrderDetailPage() {
   const canGenerate =
     !order.seller_id || seller.isError || seller.data?.tax_remittance === 'platform'
 
-  const showsPurchaseOrder = addingPurchaseOrder || hasPurchaseOrder(order)
+  const showsPurchaseOrder = editingPurchaseOrder || hasPurchaseOrder(order)
 
   return (
     <ResourceLayout
@@ -135,8 +135,9 @@ function OrderDetailPage() {
               showsPurchaseOrder && (
                 <OrderPurchaseOrderSection
                   order={order}
-                  initialEditing={addingPurchaseOrder}
-                  onClose={() => setAddingPurchaseOrder(false)}
+                  initialEditing={editingPurchaseOrder}
+                  onOpen={() => setEditingPurchaseOrder(true)}
+                  onClose={() => setEditingPurchaseOrder(false)}
                 />
               )
             }
@@ -152,7 +153,9 @@ function OrderDetailPage() {
           <OrderLogisticsCard order={order} />
           <OrderExtras
             order={order}
-            onAddPurchaseOrder={showsPurchaseOrder ? undefined : () => setAddingPurchaseOrder(true)}
+            onAddPurchaseOrder={
+              showsPurchaseOrder ? undefined : () => setEditingPurchaseOrder(true)
+            }
           />
           <OrderDetailsCard order={order} />
           {/* A draft is where a negotiated price starts. */}

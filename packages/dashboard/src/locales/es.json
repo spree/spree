@@ -4430,10 +4430,14 @@
         }
       },
       "rule_summary": {
-        "category_count": "{{count}} categorías",
-        "collection_count": "{{count}} colecciones",
-        "customer_count": "{{count}} clientes",
-        "product_count": "{{count}} productos",
+        "category_count_one": "{{count}} categoría",
+        "category_count_other": "{{count}} categorías",
+        "collection_count_one": "{{count}} colección",
+        "collection_count_other": "{{count}} colecciones",
+        "customer_count_one": "{{count}} cliente",
+        "customer_count_other": "{{count}} clientes",
+        "product_count_one": "{{count}} producto",
+        "product_count_other": "{{count}} productos",
         "total_over": "Más de {{amount}}",
         "total_from": "{{amount}} o más",
         "total_under": "Menos de {{amount}}",
@@ -4607,11 +4611,11 @@
         },
         "tiered_percent": {
           "label": "Porcentaje por tramos",
-          "description": "El porcentaje aumenta con el total del pedido."
+          "description": "El porcentaje depende del total del pedido."
         },
         "tiered_amount": {
           "label": "Monto por tramos",
-          "description": "El monto aumenta con el total del pedido."
+          "description": "El monto depende del total del pedido."
         },
         "by_quantity": {
           "label": "Monto por artículo",
@@ -4636,7 +4640,7 @@
         "automatic": "Se aplica automáticamente",
         "with_code": "Con el código {{code}}",
         "with_any_code": "Con un código de cupón",
-        "unique_codes": "Con un código único por cliente",
+        "unique_codes": "Con códigos de un solo uso",
         "everyone": "Todos, en cualquier pedido",
         "starts_now": "Empieza de inmediato",
         "starts": "Empieza el {{date}}",

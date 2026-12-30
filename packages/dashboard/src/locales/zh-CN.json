@@ -5994,10 +5994,14 @@
         }
       },
       "rule_summary": {
-        "category_count": "{{count}} 个分类",
-        "collection_count": "{{count}} 个系列",
-        "customer_count": "{{count}} 位客户",
-        "product_count": "{{count}} 个商品",
+        "category_count_one": "{{count}} 个分类",
+        "category_count_other": "{{count}} 个分类",
+        "collection_count_one": "{{count}} 个系列",
+        "collection_count_other": "{{count}} 个系列",
+        "customer_count_one": "{{count}} 位客户",
+        "customer_count_other": "{{count}} 位客户",
+        "product_count_one": "{{count}} 个商品",
+        "product_count_other": "{{count}} 个商品",
         "total_over": "超过 {{amount}}",
         "total_from": "{{amount}} 或以上",
         "total_under": "低于 {{amount}}",
@@ -6171,11 +6175,11 @@
         },
         "tiered_percent": {
           "label": "阶梯百分比",
-          "description": "订单总额越高，百分比越高。"
+          "description": "百分比取决于订单总额。"
         },
         "tiered_amount": {
           "label": "阶梯金额",
-          "description": "订单总额越高，减免金额越高。"
+          "description": "减免金额取决于订单总额。"
         },
         "by_quantity": {
           "label": "按件减免",
@@ -6200,7 +6204,7 @@
         "automatic": "自动应用",
         "with_code": "使用代码 {{code}}",
         "with_any_code": "使用优惠码",
-        "unique_codes": "每位客户使用唯一代码",
+        "unique_codes": "使用一次性代码",
         "everyone": "所有人的任何订单",
         "starts_now": "立即开始",
         "starts": "{{date}} 开始",

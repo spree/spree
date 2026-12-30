@@ -6008,10 +6008,14 @@
         }
       },
       "rule_summary": {
-        "category_count": "{{count}} danh mục",
-        "collection_count": "{{count}} bộ sưu tập",
-        "customer_count": "{{count}} khách hàng",
-        "product_count": "{{count}} sản phẩm",
+        "category_count_one": "{{count}} danh mục",
+        "category_count_other": "{{count}} danh mục",
+        "collection_count_one": "{{count}} bộ sưu tập",
+        "collection_count_other": "{{count}} bộ sưu tập",
+        "customer_count_one": "{{count}} khách hàng",
+        "customer_count_other": "{{count}} khách hàng",
+        "product_count_one": "{{count}} sản phẩm",
+        "product_count_other": "{{count}} sản phẩm",
         "total_over": "Trên {{amount}}",
         "total_from": "Từ {{amount}} trở lên",
         "total_under": "Dưới {{amount}}",
@@ -6185,11 +6189,11 @@
         },
         "tiered_percent": {
           "label": "Phần trăm theo bậc",
-          "description": "Phần trăm tăng theo tổng đơn hàng."
+          "description": "Phần trăm tùy theo tổng đơn hàng."
         },
         "tiered_amount": {
           "label": "Số tiền theo bậc",
-          "description": "Số tiền tăng theo tổng đơn hàng."
+          "description": "Số tiền tùy theo tổng đơn hàng."
         },
         "by_quantity": {
           "label": "Số tiền theo sản phẩm",
@@ -6214,7 +6218,7 @@
         "automatic": "Áp dụng tự động",
         "with_code": "Với mã {{code}}",
         "with_any_code": "Với mã phiếu giảm giá",
-        "unique_codes": "Với mã riêng cho từng khách hàng",
+        "unique_codes": "Với mã dùng một lần",
         "everyone": "Mọi người, với mọi đơn hàng",
         "starts_now": "Bắt đầu ngay",
         "starts": "Bắt đầu {{date}}",

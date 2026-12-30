@@ -708,7 +708,7 @@ test.describe('promotions', () => {
     await page.getByRole('button', { name: /^more discount types$/i }).click()
     await choice(page, /^amount per item/i).click()
     await page.getByLabel(/^first item$/i).fill('5')
-    await page.getByLabel(/^each additional item$/i).fill('2.50')
+    await page.getByLabel(/^each additional item$/i).fill('.50')
     await choice(page, /^each eligible item/i).click()
     await submitCreate(page, name)
 
@@ -716,7 +716,7 @@ test.describe('promotions', () => {
     await expect(choice(page, /^amount per item/i)).toBeChecked({ timeout: 15_000 })
     await expect(choice(page, /^each eligible item/i)).toBeChecked()
     await expect(page.getByLabel(/^first item$/i)).toHaveValue(/^5(\.0+)?$/)
-    await expect(page.getByLabel(/^each additional item$/i)).toHaveValue('2.50')
+    await expect(page.getByLabel(/^each additional item$/i)).toHaveValue('0.50')
   })
 
   // Money goes to the API as an exact decimal string; each value must read
