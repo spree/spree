@@ -115,7 +115,6 @@ describe Spree::CompanyMailer, type: :mailer do
     end
 
     it 'sends nothing while the registrant has not confirmed their email' do
-      stub_store_preferences(require_customer_email_confirmation: true)
       founder.update!(email_confirmed_at: nil)
 
       expect { described_class.approved_email(company).deliver_now }.not_to change { ActionMailer::Base.deliveries.count }

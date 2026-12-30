@@ -75,7 +75,6 @@ describe Spree::CompanyEmailSubscriber do
       let(:founder) { create_customer(email: 'founder@example.com') }
 
       before do
-        stub_store_preferences(require_customer_email_confirmation: true)
         company.update!(registered_by: founder)
         Spree::CompanyMembership.create!(company: company, customer: founder)
       end
@@ -97,12 +96,6 @@ describe Spree::CompanyEmailSubscriber do
 
         expect { call('customer.email_confirmed', founder) }.to have_enqueued_mail(Spree::CompanyMailer, :store_owner_notification_email).once
       end
-
-      it 'does not wait when the store does not require it' do
-        stub_store_preferences(require_customer_email_confirmation: false)
-
-        expect { call('company.registered', company) }.to have_enqueued_mail(Spree::CompanyMailer, :store_owner_notification_email).once
-      end
     end
   end
 
@@ -111,6 +104,42 @@ describe Spree::CompanyEmailSubscriber do
 
     it 'stays silent for a company staff created' do
       expect { call('company.approved', company) }.not_to have_enqueued_mail(Spree::CompanyMailer)
+    end
+
+    context 'when the customer who registered it has not confirmed their email' do
+      before do
+        founder.update!(email_confirmed_at: nil)
+        company.update!(registered_by: founder, status: 'active')
+        Spree::CompanyMembership.create!(company: company, customer: founder)
+        expect { call('company.approved', company) }.not_to have_enqueued_mail(Spree::CompanyMailer)
+        founder.update!(email_confirmed_at: Time.current)
+      end
+
+      it 'waits for the confirmation, and sends the email once' do
+        expect { 2.times { call('customer.email_confirmed', founder) } }.
+          to have_enqueued_mail(Spree::CompanyMailer, :approved_email).with(company.id).once
+      end
+
+      it 'sends the email on the retry when the queue refused it' do
+        allow(Spree::CompanyMailer).to receive(:approved_email).and_raise(ActiveJob::EnqueueError)
+        expect { call('customer.email_confirmed', founder) }.to raise_error(ActiveJob::EnqueueError)
+        allow(Spree::CompanyMailer).to receive(:approved_email).and_call_original
+
+        expect { call('customer.email_confirmed', founder) }.to have_enqueued_mail(Spree::CompanyMailer, :approved_email).once
+      end
+
+      it 'sends nothing for a company suspended in the meantime' do
+        company.update!(status: 'suspended')
+
+        expect { call('customer.email_confirmed', founder) }.not_to have_enqueued_mail(Spree::CompanyMailer)
+      end
+    end
+
+    it 'sends nothing on a later confirmation when the email already went out' do
+      company.update!(registered_by: founder, status: 'active')
+      call('company.approved', company)
+
+      expect { call('customer.email_confirmed', founder) }.not_to have_enqueued_mail(Spree::CompanyMailer)
     end
 
     it 'mails the store on registration and the customer on approval', events: true do

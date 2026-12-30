@@ -36,7 +36,6 @@ RSpec.describe Spree::Companies::ActivationPolicy, type: :model do
 
     context 'when a customer registered the company' do
       before do
-        stub_store_preferences(require_customer_email_confirmation: true)
         root.update!(registered_by: customer)
         Spree::CompanyMembership.create!(company: root, customer: customer, role: root.admin_role)
       end
@@ -79,20 +78,6 @@ RSpec.describe Spree::Companies::ActivationPolicy, type: :model do
 
         expect(policy.active?(Spree::Company.find(root.id))).to be(true)
       end
-
-      it 'does not ask when the store does not require it' do
-        stub_store_preferences(require_customer_email_confirmation: false)
-
-        expect(policy.active?(root)).to be(true)
-      end
-
-      it 'leaves a company alone that was registered before the store required it' do
-        root.update!(created_at: 2.days.ago)
-        stub_store_preferences(require_customer_email_confirmation: true,
-                               customer_email_confirmation_required_since: 1.day.ago.iso8601(6))
-
-        expect(policy.active?(root)).to be(true)
-      end
     end
   end
 
@@ -129,7 +114,6 @@ RSpec.describe Spree::Companies::ActivationPolicy, type: :model do
       let(:company) { Spree::Company.create!(name: 'Acme Corp 54', store: store, registered_by: customer) }
 
       before do
-        stub_store_preferences(require_customer_email_confirmation: true)
         Spree::CompanyMembership.create!(company: company, customer: customer, role: company.admin_role)
       end
 

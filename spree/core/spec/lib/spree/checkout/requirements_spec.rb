@@ -271,7 +271,6 @@ RSpec.describe Spree::Checkout::Requirements do
     end
 
     it 'asks a buyer who registered the company to confirm their email' do
-      stub_store_preferences(require_customer_email_confirmation: true)
       company = Spree::Company.create!(name: 'Acme Corp 25', store: store, registered_by: customer)
       Spree::CompanyMembership.create!(company: company, customer: customer)
       cart.reload

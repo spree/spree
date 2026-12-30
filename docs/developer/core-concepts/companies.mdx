@@ -554,12 +554,16 @@ To refuse some registrations, such as those from a blocked email domain, use the
 
 ## Confirming the email address
 
-Anyone can sign up with an address they don't own. If your store [requires customers to confirm their email](/developer/core-concepts/customers#confirming-the-email-address), that covers companies too: a company can't see prices or order until the customer who registered it has confirmed their address, even when its status is `active`. The setting is off by default.
-
-New customers confirm before their first sign-in, so most never notice this step. It matters for customers who signed up before you turned the setting on, and for those who change their email later:
+Anyone can sign up with an address they don't own. So a company can't see prices or order until the customer who registered it has confirmed their address, even when its status is `active`. This applies to every store that lets customers register companies, and can't be turned off:
 
 1. When a customer who hasn't confirmed registers a company, Spree emails them [the link](/developer/core-concepts/customers#confirming-the-email-address).
 2. If your team has to approve the company, the email about it goes to your team once the address is confirmed, not before.
+
+A customer who has already confirmed skips this. That is every new customer of a store that also [requires it to sign in](/developer/core-concepts/customers#confirming-the-email-address).
+
+<Warning>
+  Before you turn `company_registration` on, make sure your storefront has the [confirmation page](/developer/core-concepts/customers#confirming-the-email-address) and the email is sent. If you turned off `send_consumer_transactional_emails`, or send customer emails [from your storefront](/developer/deployment/emails), handle the `customer.email_confirmation_requested` webhook event and send the link yourself. Otherwise registered companies can never order.
+</Warning>
 
 While they wait, the customer sees `pricing_access: 'email_confirmation_required'`, and checkout names the same code. It comes before `approval_pending`, because it is the step they can take themselves. Their colleagues see `approval_pending`.
 
@@ -569,7 +573,7 @@ Until they confirm, they also can't invite members: that request fails with `ema
 
 Changing the email clears the confirmation, so the company stops trading until the new address is confirmed. Spree doesn't email a new address by itself, so offer to send the link after a change.
 
-Your team can approve a company before the address is confirmed. In the Admin API `awaiting_email_confirmation` is about the registered company itself, not its divisions, and is true whoever asks; the dashboard says so on its page. Only the customer who registered the company has to confirm, and only while they are a member of it. Companies staff created never wait, and neither do companies registered before you turned the setting on. Turning it off releases the companies that are waiting.
+Your team can approve a company before the address is confirmed. In the Admin API `awaiting_email_confirmation` is about the registered company itself, not its divisions, and is true whoever asks; the dashboard says so on its page. Only the customer who registered the company has to confirm, and only while they are a member of it. Companies staff created never wait.
 
 ## Company status and approval
 
@@ -619,7 +623,7 @@ curl -X PATCH 'https://api.mystore.com/api/v3/admin/store' \
 
 `status` can't be set through an update. Each change is its own request and publishes an event: `company.approved`, `company.denied`, `company.suspended` or `company.closed`.
 
-Approving a company emails the customer who registered it, also when it was denied, suspended or closed before. Nobody is emailed about a company staff created, when that customer is no longer a member of it, while that customer still has to confirm their email address, or while a company above it isn't active. Spree sends no email when a company is denied, suspended or closed, so subscribe to those events to tell the customer. To change the approval email or send your own, see [Emails](/developer/customization/emails).
+Approving a company emails the customer who registered it, also when it was denied, suspended or closed before. Nobody is emailed about a company staff created, when that customer is no longer a member of it, or while a company above it isn't active. If that customer still has to confirm their email address, the email waits until they have. Spree sends no email when a company is denied, suspended or closed, so subscribe to those events to tell the customer. To change the approval email or send your own, see [Emails](/developer/customization/emails).
 
 A status never affects two things:
 
@@ -631,7 +635,7 @@ A status never affects two things:
 Pair approval with the [`company_required` storefront access](/developer/core-concepts/channels#storefront-access-gating) for a trade store: anyone browses the range, and only buyers for an active company see prices and check out. Hidden prices come with a `pricing_access` code. It is `email_confirmation_required` when the customer registered the company and still has to confirm their email address, `approval_pending` while a company they buy for is waiting for someone else, and `company_required` when they have no company, or theirs was denied, suspended or closed. Offer to register one only when the store's `company_registration` is on. Read the company's `status` to tell those apart.
 
 <Warning>
-  If you turn on both `company_registration` and `auto_approve_companies`, any customer can [register a company](#registering-a-company) and then see prices on a `company_required` channel. Leave automatic approval off to show prices only to businesses you have approved.
+  If you turn on both `company_registration` and `auto_approve_companies`, any customer with a confirmed email address can [register a company](#registering-a-company) and then see prices on a `company_required` channel. Leave automatic approval off to show prices only to businesses you have approved.
 </Warning>
 
 ### Using your own rules

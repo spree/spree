@@ -1,3 +1,17 @@
+## 2026-12-30: A registered company always needs a confirmed email, and the setting is about signing in only
+
+**Context:** With one setting for customers and companies, off by default, a customer with a made-up address could register a company and have the store email invitations to strangers before staff had looked at it. With automatic approval they also saw prices at once.
+
+**Decision:** Every store holds a registered company back until its registrant has confirmed their email. There is no setting for it. `require_customer_email_confirmation` stays off by default and decides only whether new customers confirm before they sign in with a password. An approval given before the confirmation emails the registrant once they confirm.
+
+**Why:** No store that sells to businesses wants companies from unproven addresses, so a setting would only be a way to get it wrong. A consumer store may well want to sign customers in at once.
+
+**Rejected:** A second setting for companies. Blocking invitations until staff approve, which leaves stores with automatic approval open.
+
+**Consequences:** A store has to have the confirmation page on its storefront, and send the email, before it turns `company_registration` on. No released version recorded who registered a company, so no company that trades today is stopped.
+
+**Plans amended:** `6.2-b2b-company-self-registration.md`. Supersedes the part about companies in the next entry.
+
 ## 2026-12-30: One setting requires a confirmed email, for signing in and for companies
 
 **Context:** The store setting `require_company_email_confirmation` covered only companies registered on the storefront. A consumer store that wants only customers with a working address had nothing, and a second setting for them would have overlapped with the first.
@@ -22,7 +36,7 @@
 
 **Rejected:** Using the company status `pending`, which means waiting for staff. Confirming on a `GET`, because mail scanners open links. Signing the person in on confirmation, because someone else may have created the account. Marking existing customers as confirmed, which nobody has proved. Emailing a new address by itself after a change, which would let an account send mail to strangers.
 
-**Consequences:** Password reset tokens now carry the address, so links sent before the upgrade stop working. An existing customer added by typed email gets an invitation until they have confirmed. An approval given before the confirmation sends the buyer no email. A company registered while the setting was on, and never confirmed, sends staff no email after it is turned off; it is in the list as pending.
+**Consequences:** Password reset tokens now carry the address, so links sent before the upgrade stop working. An existing customer added by typed email gets an invitation until they have confirmed. A company registered while the setting was on, and never confirmed, sends staff no email after it is turned off; it is in the list as pending.
 
 **Plans amended:** `6.2-b2b-company-self-registration.md`.
 
