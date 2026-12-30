@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test'
-import { createPlacedOrder, login } from './helpers'
+import { createPlacedOrder, login, stubDailySales } from './helpers'
 
 const HOME_PATH = (storeId: string) => `/${storeId}`
 
 test.describe('home dashboard', () => {
   test('renders KPI tiles with the comparison chart', async ({ page }) => {
     const creds = await login(page)
+    await stubDailySales(page, () => '10')
     await page.goto(HOME_PATH(creds.store_id))
 
     await expect(page.getByRole('heading', { name: /^home$/i })).toBeVisible({
@@ -29,25 +30,9 @@ test.describe('home dashboard', () => {
 
   test('says when the period has too little data for a trend', async ({ page }) => {
     const creds = await login(page)
-    // The chart query answers with one day of sales; the rest of the period
-    // is empty, as on a store that has just opened.
-    await page.route('**/api/v3/admin/reporting/query', async (route) => {
-      const response = await route.fetch().catch(() => null)
-      // The page cancels a query it no longer needs, which disposes its response.
-      const result = await response?.json().catch(() => null)
-      if (!response || !result) return route.abort().catch(() => {})
-      if (!Array.isArray(result.rows) || result.rows.length < 2) return route.fulfill({ response })
-      const zeroed = (row: { metrics: Record<string, { value: unknown }> }) => ({
-        ...row,
-        metrics: Object.fromEntries(
-          Object.entries(row.metrics).map(([name, metric]) => [name, { ...metric, value: '0' }]),
-        ),
-      })
-      result.rows = result.rows.map((row: never, index: number) =>
-        index === result.rows.length - 1 ? row : zeroed(row),
-      )
-      await route.fulfill({ response, json: result })
-    })
+    // One day of sales; the rest of the period is empty, as on a store that
+    // has just opened.
+    await stubDailySales(page, (index, count) => (index === count - 1 ? '10' : '0'))
 
     await page.goto(HOME_PATH(creds.store_id))
 
@@ -68,7 +53,7 @@ test.describe('home dashboard', () => {
     const creds = await login(page)
     await page.goto(HOME_PATH(creds.store_id))
 
-    const totalSales = page.getByRole('button', { name: /total sales/i })
+    const totalSales = page.getByText(/^total sales$/i).locator('..')
     await expect(totalSales).toContainText('$', { timeout: 15_000 })
 
     await page.locator('#home-currency').click()
@@ -124,7 +109,7 @@ test.describe('home dashboard', () => {
     await page.getByRole('option', { name: /wholesale/i }).click()
 
     await expect(page.getByRole('combobox').filter({ hasText: /wholesale/i })).toBeVisible()
-    await expect(page.getByRole('button', { name: /total sales/i })).toBeVisible()
+    await expect(page.getByText(/^total sales$/i).locator('..')).toBeVisible()
     // The channel may have nothing to act on, which lists no rows.
     await expect(page.getByText('To do', { exact: true })).toBeVisible()
   })

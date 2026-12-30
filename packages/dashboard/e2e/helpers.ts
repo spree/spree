@@ -1077,3 +1077,30 @@ export async function fillCustomFieldKey(page: Page, key: string) {
   await page.getByRole('button', { name: 'Developer details' }).click()
   await page.getByLabel(/^key$/i).fill(key)
 }
+
+/** Sets every metric of each day in the chart's query. */
+export async function stubDailySales(
+  page: Page,
+  valueFor: (index: number, count: number) => string,
+) {
+  await page.route('**/api/v3/admin/reporting/query', async (route) => {
+    const response = await route.fetch().catch(() => null)
+    // The page cancels a query it no longer needs, which disposes its response.
+    const result = await response?.json().catch(() => null)
+    if (!response || !result) return route.abort().catch(() => {})
+    const { dimensions } = route.request().postDataJSON() ?? {}
+    if (dimensions?.[0]?.name !== 'completed_at') return route.fulfill({ response })
+    result.rows = result.rows.map(
+      (row: { metrics: Record<string, object> }, index: number, rows: unknown[]) => ({
+        ...row,
+        metrics: Object.fromEntries(
+          Object.entries(row.metrics).map(([name, metric]) => [
+            name,
+            { ...metric, value: valueFor(index, rows.length), previous: '0' },
+          ]),
+        ),
+      }),
+    )
+    await route.fulfill({ response, json: result })
+  })
+}

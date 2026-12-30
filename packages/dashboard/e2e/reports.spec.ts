@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login } from './helpers'
+import { login, stubDailySales } from './helpers'
 
 const REPORTS_PATH = (storeId: string) => `/${storeId}/reports`
 
@@ -16,6 +16,7 @@ test.describe('reports', () => {
     })
     await expect(page.getByText(/^built-in$/i).first()).toBeVisible()
 
+    await stubDailySales(page, () => '10')
     await page.getByRole('link', { name: /^sales over time\b/i }).click()
 
     await expect(page.getByRole('heading', { name: /^sales over time$/i })).toBeVisible({
