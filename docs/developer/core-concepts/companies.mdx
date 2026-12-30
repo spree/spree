@@ -274,6 +274,11 @@ curl -X PATCH 'https://api.mystore.com/api/v3/store/carts/cart_xxx' \
 
 </CodeGroup>
 
+Choosing, switching or clearing the company (`company_id: null`) reprices the whole cart for the new buyer: every item, discounts, tax and delivery. Two things can need the buyer's attention afterwards:
+
+- An item the new buyer has no price for is removed. The response reports it in `warnings` with the code `line_item_removed`.
+- An item outside the new company's catalog, or in a quantity it doesn't allow, stays in the cart, but the cart can't be completed until the buyer changes it.
+
 Buying needs `write_company_carts`, which both roles hold. A buyer who may buy for exactly one company doesn't need to choose; it resolves on its own. A buyer who may buy for several names the node.
 
 The company is **frozen onto the order** at completion, like the addresses and prices. Reorganize the tree next year and last year's order still explains itself.
