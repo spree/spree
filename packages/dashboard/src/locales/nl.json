@@ -3769,7 +3769,7 @@
             "update_fee_label": "Toeslag hernoemd naar “{{label}}”",
             "update_fee_amount": "Toeslag gewijzigd naar {{amount}}",
             "update_fee_kind": "Soort toeslag gewijzigd naar {{fee_kind}}",
-            "update_fee_kind_named": "Soort van toeslag “{{label}}” gewijzigd naar {{fee_kind}}",
+            "update_fee_kind_named": "Toeslag gewijzigd naar “{{label}}”, {{fee_kind}}",
             "remove_fee": "Toeslag “{{label}}” ({{amount}}) verwijderd"
           }
         },

@@ -3800,7 +3800,7 @@
             "update_fee_label": "Zmieniono nazwę opłaty na „{{label}}”",
             "update_fee_amount": "Zmieniono opłatę na {{amount}}",
             "update_fee_kind": "Zmieniono rodzaj opłaty na {{fee_kind}}",
-            "update_fee_kind_named": "Zmieniono rodzaj opłaty „{{label}}” na {{fee_kind}}",
+            "update_fee_kind_named": "Zmieniono opłatę na „{{label}}”, {{fee_kind}}",
             "remove_fee": "Usunięto opłatę „{{label}}” ({{amount}})"
           }
         },

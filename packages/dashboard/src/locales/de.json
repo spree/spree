@@ -3769,7 +3769,7 @@
             "update_fee_label": "Gebühr in „{{label}}“ umbenannt",
             "update_fee_amount": "Gebühr auf {{amount}} geändert",
             "update_fee_kind": "Art einer Gebühr in {{fee_kind}} geändert",
-            "update_fee_kind_named": "Art der Gebühr „{{label}}“ in {{fee_kind}} geändert",
+            "update_fee_kind_named": "Gebühr in „{{label}}“, {{fee_kind}} geändert",
             "remove_fee": "Gebühr „{{label}}“ ({{amount}}) entfernt"
           }
         },

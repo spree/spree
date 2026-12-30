@@ -3793,7 +3793,7 @@
             "update_fee_label": "أُعيدت تسمية رسوم إلى «{{label}}»",
             "update_fee_amount": "تغيّرت رسوم إلى {{amount}}",
             "update_fee_kind": "تغيّر نوع رسوم إلى {{fee_kind}}",
-            "update_fee_kind_named": "تغيّر نوع الرسوم «{{label}}» إلى {{fee_kind}}",
+            "update_fee_kind_named": "تغيّرت رسوم إلى «{{label}}»، {{fee_kind}}",
             "remove_fee": "أُزيلت الرسوم «{{label}}» ({{amount}})"
           }
         },

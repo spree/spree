@@ -3769,7 +3769,7 @@
             "update_fee_label": "Đã đổi tên phí thành “{{label}}”",
             "update_fee_amount": "Đã đổi phí thành {{amount}}",
             "update_fee_kind": "Đã đổi loại phí thành {{fee_kind}}",
-            "update_fee_kind_named": "Đã đổi loại của phí “{{label}}” thành {{fee_kind}}",
+            "update_fee_kind_named": "Đã đổi phí thành “{{label}}”, {{fee_kind}}",
             "remove_fee": "Đã xóa phí “{{label}}” ({{amount}})"
           }
         },

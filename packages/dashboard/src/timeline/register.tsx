@@ -326,13 +326,14 @@ function actionSentences({ kind, label, amount, fee_kind }: OrderChangeAction): 
   if (kind !== 'update_discount' && kind !== 'update_fee') return [kind]
 
   const sentences: string[] = []
+  const kindChanged = kind === 'update_fee' && !!fee_kind
+  // An applied change always names its row, renamed or not, so beside another
+  // change the sentence says what the row became rather than that it was renamed.
   if (label && amount) sentences.push(kind)
-  else if (label && !fee_kind) sentences.push(`${kind}_label`)
+  else if (label && kindChanged) return ['update_fee_kind_named']
+  else if (label) sentences.push(`${kind}_label`)
   else if (amount) sentences.push(`${kind}_amount`)
-  if (kind === 'update_fee' && fee_kind) {
-    // A change not yet applied may not name the fee.
-    sentences.push(label ? 'update_fee_kind_named' : 'update_fee_kind')
-  }
+  if (kindChanged) sentences.push('update_fee_kind')
   return sentences
 }
 

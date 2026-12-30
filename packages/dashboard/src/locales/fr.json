@@ -3771,7 +3771,7 @@
             "update_fee_label": "Frais renommés en « {{label}} »",
             "update_fee_amount": "Frais modifiés à {{amount}}",
             "update_fee_kind": "Type de frais modifié en {{fee_kind}}",
-            "update_fee_kind_named": "Type des frais « {{label}} » modifié en {{fee_kind}}",
+            "update_fee_kind_named": "Frais modifiés en « {{label}} », {{fee_kind}}",
             "remove_fee": "Frais « {{label}} » ({{amount}}) retirés"
           }
         },
