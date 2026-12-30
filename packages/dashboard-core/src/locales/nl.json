@@ -2210,16 +2210,16 @@
       },
       "promotion_action": {
         "create_adjustment": {
-          "name": "Correctie op de hele bestelling aanmaken",
-          "description": "Maakt een promotiekorting aan op de bestelling"
+          "name": "Korting op de hele bestelling",
+          "description": "Haalt een percentage, bedrag of staffelkorting van de bestelling af"
         },
         "create_item_adjustments": {
-          "name": "Correctie per bestelregel aanmaken",
-          "description": "Maakt een promotiekorting aan op een bestelregel"
+          "name": "Korting op elk artikel",
+          "description": "Haalt een percentage of bedrag af van elk artikel dat in aanmerking komt"
         },
         "create_line_items": {
-          "name": "Bestelregels aanmaken",
-          "description": "Voegt het opgegeven aantal van een variant gratis toe aan de winkelwagen"
+          "name": "Gratis artikel",
+          "description": "Voegt gratis een product toe aan de winkelwagen"
         },
         "free_shipping": {
           "name": "Gratis verzending",
@@ -2229,59 +2229,63 @@
       "promotion_rule": {
         "category": {
           "name": "Categorieën",
-          "description": "Bestelling bevat producten in opgegeven categorieën"
+          "description": "Hangt af van de categorieën van de bestelde producten."
         },
         "channel": {
-          "name": "Kanaal/kanalen",
-          "description": "Beperken tot bestellingen die via specifieke verkoopkanalen zijn geplaatst"
+          "name": "Verkoopkanalen",
+          "description": "Alleen bestellingen via de verkoopkanalen die je kiest."
         },
         "country": {
-          "name": "Land",
-          "description": "Beperken tot bestellingen met een verzendadres in een specifiek land"
+          "name": "Verzendlanden",
+          "description": "Alleen bestellingen die naar de gekozen landen gaan."
         },
         "currency": {
           "name": "Valuta",
-          "description": "Beperken tot bestellingen in een specifieke valuta"
+          "description": "Alleen bestellingen in de valuta die je kiest."
         },
         "customer": {
           "name": "Klanten",
-          "description": "Alleen beschikbaar voor de opgegeven klanten"
+          "description": "Alleen de klanten die je kiest."
         },
         "customer_group": {
-          "name": "Klantgroep(en)",
-          "description": "Alleen beschikbaar voor klanten in de opgegeven klantgroep(en)"
+          "name": "Klantgroepen",
+          "description": "Alleen klanten in de groepen die je kiest."
         },
         "customer_logged_in": {
-          "name": "Alleen ingelogde klanten",
-          "description": "Alleen beschikbaar voor ingelogde klanten"
+          "name": "Ingelogde klanten",
+          "description": "Alleen klanten die zijn ingelogd op hun account."
         },
         "first_order": {
           "name": "Eerste bestelling",
-          "description": "Moet de eerste bestelling van de klant zijn"
+          "description": "Alleen op de eerste bestelling van een klant."
         },
         "item_total": {
           "name": "Artikeltotaal",
-          "description": "Besteltotaal voldoet aan deze criteria"
+          "description": "De artikelen moeten uitkomen op een bedrag dat je instelt."
         },
         "market": {
-          "name": "Markt(en)",
-          "description": "Beperken tot bestellingen uit specifieke markten"
+          "name": "Markten",
+          "description": "Alleen bestellingen uit de markten die je kiest."
         },
         "one_use_per_user": {
-          "name": "Eenmalig gebruik per gebruiker",
-          "description": "Slechts eenmaal te gebruiken per gebruiker"
+          "name": "Eén keer per klant",
+          "description": "Elke klant kan de promotie één keer gebruiken."
         },
         "option_value": {
-          "name": "Optiewaarde(n)",
-          "description": "Bestelling bevat producten met overeenkomende optiewaarde(n)"
+          "name": "Productopties",
+          "description": "Hangt af van de gekochte opties, zoals een maat of kleur."
         },
         "product": {
-          "name": "Product(en)",
-          "description": "Bestelling bevat opgegeven product(en)"
+          "name": "Producten",
+          "description": "Hangt af van de producten in de bestelling."
         },
         "collection": {
           "name": "Collecties",
-          "description": "Bestelling bevat producten in opgegeven collecties"
+          "description": "Hangt af van de collecties van de bestelde producten."
+        },
+        "tag": {
+          "name": "Producttags",
+          "description": "Hangt af van de tags van de bestelde producten."
         }
       },
       "seller_requirement": {
@@ -2381,8 +2385,6 @@
     "order_documents": {
       "download_file": "{{name}} downloaden",
       "request_load_failed": "Het factuurverzoek van de koper kon niet worden geladen.",
-      "title": "Documenten",
-      "invoices": "Facturen",
       "upload_invoice": "Factuur uploaden",
       "upload_document": "Document uploaden",
       "upload": "Uploaden",
@@ -2393,8 +2395,6 @@
       "more_details": "Meer details",
       "more_details_help": "De uitgiftedatum is vandaag in de tijdzone van de winkel, en de leverdatum is de dag waarop de bestelling is geplaatst. De totalen van een factuur of bon komen uit de bestelling. Wijzig ze hier, bijvoorbeeld voor een factuur die op een eerdere dag is uitgegeven of die een deel van een bestelling dekt. Als je het totaal wijzigt, vul dan ook het nettototaal en de belasting in.",
       "more_details_help_no_order": "De uitgiftedatum is vandaag in de tijdzone van de winkel. Wijzig deze hier, bijvoorbeeld voor een factuur die op een eerdere dag is uitgegeven.",
-      "no_invoices": "Nog geen facturen.",
-      "no_documents": "Geen andere documenten.",
       "request_open": "De klant heeft om een factuur gevraagd",
       "request_no_details": "Geen bedrijfsgegevens opgegeven.",
       "generated": "Gegenereerd",
@@ -2455,7 +2455,8 @@
         "message": "De klant krijgt een e-mail met de factuur als pdf-bijlage.",
         "title": "Factuur {{number}} naar {{email}} sturen?",
         "title_to_customer": "Factuur {{number}} naar de klant sturen?"
-      }
+      },
+      "heading": "Facturen en documenten"
     }
   }
 }

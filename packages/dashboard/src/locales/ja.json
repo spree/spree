@@ -729,16 +729,7 @@
         "api_key": "API キー",
         "unnamed": "名前なし"
       },
-      "adjustment_action_editor": {
-        "calculator_label": "計算方法",
-        "loading_calculators": "計算方法を読み込み中…",
-        "no_extra_settings": "この計算方法には追加の設定はありません。",
-        "select_calculator": "計算方法を選ぶ",
-        "settings_label": "計算方法の設定"
-      },
       "create_line_items_action_editor": {
-        "description": "プロモーションの条件を満たすと、これらの品目が無料でカートに追加されます。",
-        "empty": "バリアントはまだありません。下で検索して追加してください。",
         "search_placeholder": "名前か SKU でバリアントを検索…",
         "variant_label": "バリアントを追加"
       },
@@ -1200,11 +1191,8 @@
     },
     "digital_links": {
       "columns": {
-        "file": "ファイル",
-        "item": "品目",
         "downloads": "ダウンロード回数",
-        "expires": "有効期限",
-        "status": "状態"
+        "expires": "有効期限"
       },
       "never_expires": "期限なし",
       "resend_email": "メールを再送",
@@ -2412,7 +2400,7 @@
           "placeholder": "VIP"
         },
         "description": {
-          "placeholder": "社内用の説明（任意）"
+          "placeholder": "任意。ストアフロントで顧客に表示されることがあります。"
         },
         "expires_at": {
           "placeholder": "期限なし"
@@ -3505,11 +3493,6 @@
           "add_fee": "手数料を追加",
           "add_fee_description": "追加料金・取扱手数料・ギフト包装などの手数料を作成します。",
           "amount_field": "金額",
-          "column_amount": "金額",
-          "column_code": "コード",
-          "column_kind": "種類",
-          "column_label": "説明",
-          "column_source": "出どころ",
           "delete_discount_message": "この注文から割引「{{label}}」を削除しますか？合計は再計算されます。",
           "delete_discount_title": "割引を削除",
           "delete_fee_message": "この注文から手数料「{{label}}」を削除しますか？合計は再計算されます。",
@@ -3567,10 +3550,7 @@
         },
         "commission_lines": {
           "column_fee": "手数料",
-          "column_rate": "率",
-          "column_subject": "品目",
           "column_tax": "税",
-          "column_total": "合計",
           "delivery": "配送",
           "empty": "この注文には手数料はかかっていません。",
           "line_item_fallback": "明細",
@@ -3581,7 +3561,6 @@
           "title": "手数料",
           "total": "合計"
         },
-        "completed_prefix": "完了",
         "confirm": {
           "approve_message": "この注文を承認しますか？",
           "authorize_message": "保存済みのカードでこの支払いをオーソリしますか？金額は確定されるまでカードで保留されます。",
@@ -3615,7 +3594,6 @@
           "cancel_shipment": "発送をキャンセル",
           "complete_order": "注文を完了",
           "edit_quantity": "数量を編集",
-          "preview_order": "注文をプレビュー",
           "resend_confirmation": "確認メールを再送",
           "void_payment": "支払いを無効にする"
         },
@@ -3746,9 +3724,8 @@
           "voided": "支払いを無効にしました"
         },
         "no_customer": "顧客の情報はありません",
-        "order_group_help": "この注文は、1 回のチェックアウトでほかの注文と一緒に行われました。",
         "order_group_part_of": "大きな購入の一部",
-        "order_group_view_all": "この購入のすべての注文を見る",
+        "order_group_view_all": "すべての注文を見る",
         "order_changes": {
           "unknown_item": "カタログにない商品",
           "actions": {
@@ -3819,7 +3796,6 @@
         },
         "section_customer_note": "特記事項",
         "section_internal_note": "社内メモ",
-        "section_seller": "販売者",
         "summary": {
           "adjustments": "調整",
           "approved_by": "承認者",
@@ -3958,10 +3934,7 @@
           "title": "発行済みギフトカード",
           "never_expires": "無期限",
           "columns": {
-            "code": "コード",
-            "amount": "金額",
-            "expires": "有効期限",
-            "recipient": "受取人"
+            "expires": "有効期限"
           }
         },
         "refund_form": {
@@ -3984,7 +3957,22 @@
           "verified_help": "エージェントはこのカートを作成した呼び出しに署名しており、署名は有効です。",
           "unverified_help": "このカートを開始したエージェントの呼び出しは署名されていないか、署名を検証できませんでした。そのため名前はエージェントの自己申告です。",
           "handed_off": "購入者がエージェントのチェックアウトリンクからこのカートを引き継ぎました。"
-        }
+        },
+        "title": "注文 {{number}}",
+        "placed_prefix": "注文日時:",
+        "details": {
+          "title": "注文の詳細"
+        },
+        "extras": {
+          "title": "この注文に追加",
+          "customer_note": "特記事項",
+          "internal_note": "社内メモ",
+          "tags": "タグ",
+          "purchase_order": "発注書"
+        },
+        "guest_customer": "ゲスト",
+        "customer_orders_one": "注文 {{count}} 件",
+        "customer_orders_other": "注文 {{count}} 件"
       },
       "edit": {
         "action_label": "注文を編集",
@@ -5701,7 +5689,8 @@
       "amount_min": "商品合計の最低額",
       "amount_min_description": "条件を満たすには、注文の商品合計がこの金額に達する必要があります。",
       "amount_max": "商品合計の最高額",
-      "amount_max_description": "任意の上限です。上限を設けない場合は空欄にします。"
+      "amount_max_description": "任意の上限です。上限を設けない場合は空欄にします。",
+      "apply_only_on_full_priced_items": "通常価格の商品のみ"
     },
     "product_types": {
       "add_cta": "商品タイプを追加",
@@ -5930,23 +5919,18 @@
     },
     "promotions": {
       "action_edit": {
-        "description": "アクションのパラメーターを設定します。",
-        "no_options": "このアクションには設定項目がありません。"
-      },
-      "action_picker": {
-        "description": "プロモーションの条件を満たしたときに行うことを選んでください。",
-        "title": "アクションを追加"
-      },
-      "action_summary": {
-        "variant_count": "バリアント {{count}} 件"
+        "description": "お客様が受け取る特典を設定します。",
+        "title": "割引を編集"
       },
       "actions_card": {
-        "add_action": "アクションを追加",
-        "description": "プロモーションの条件を満たしたときに行うことです。",
-        "empty": "アクションはまだありません。アクションのないプロモーションは、適用しても何も起きません。"
+        "add_action": "割引を追加",
+        "title": "お客様が受け取る特典",
+        "more_options": "その他の割引タイプ",
+        "remove": "割引を削除"
       },
       "basics_card": {
-        "title": "基本"
+        "title": "基本",
+        "name_help": "この名前は割引の横に表示され、お客様にも見えます。"
       },
       "code": {
         "automatic": "自動",
@@ -6001,28 +5985,43 @@
       },
       "remove_action_confirm": {
         "message": "プロモーションを保存したときに削除されます。",
-        "title": "アクションを削除しますか？"
+        "title": "この割引を削除しますか？"
       },
       "remove_rule_confirm": {
         "message": "プロモーションを保存したときに削除されます。",
         "title": "ルールを削除しますか？"
       },
       "rule_edit": {
-        "description": "ルールのパラメーターを調整します。",
-        "no_options": "このルールには設定項目がありません — 追加するだけで条件が適用されます。"
+        "description": "このルールの対象を設定します。",
+        "no_options": "このルールに設定項目はありません。"
       },
       "rule_picker": {
-        "description": "設定するルールの種類を選んでください。",
-        "title": "ルールを追加"
+        "description": "プロモーションの条件を選んでください。",
+        "title": "ルールを追加",
+        "groups": {
+          "customers": "顧客",
+          "products": "商品",
+          "order": "注文",
+          "location": "購入場所",
+          "other": "その他"
+        }
       },
       "rule_summary": {
-        "category_count": "カテゴリ {{count}} 件",
-        "collection_count": "{{count}} 件のコレクション",
-        "customer_count": "顧客 {{count}} 人",
-        "product_count": "商品 {{count}} 件"
+        "category_count_one": "カテゴリ {{count}} 件",
+        "category_count_other": "カテゴリ {{count}} 件",
+        "collection_count_one": "{{count}} 件のコレクション",
+        "collection_count_other": "{{count}} 件のコレクション",
+        "customer_count_one": "顧客 {{count}} 人",
+        "customer_count_other": "顧客 {{count}} 人",
+        "product_count_one": "商品 {{count}} 件",
+        "product_count_other": "商品 {{count}} 件",
+        "total_over": "{{amount}} 超",
+        "total_from": "{{amount}} 以上",
+        "total_under": "{{amount}} 未満",
+        "total_up_to": "{{amount}} 以下"
       },
       "rule_types_all_used": "使えるルールの種類はすべてこのプロモーションに追加済みです。",
-      "rule_types_empty": "登録されたルールの種類はありません。",
+      "rule_types_empty": "利用できるルールはありません。",
       "rules": {
         "category": {
           "empty": "一致するカテゴリはありません",
@@ -6128,12 +6127,11 @@
       },
       "rules_card": {
         "add_rule": "ルールを追加",
-        "description": "プロモーションを適用するかどうかを決める条件です。",
-        "empty": "ルールはありません。ルールがなければ、プロモーションは常に適用されます（スケジュールと利用回数の上限には従います）。",
+        "empty": "すべてのお客様のすべての注文が対象です。顧客、商品、注文合計、販売チャネルで制限するにはルールを追加します。",
         "title": "ルール"
       },
       "schedule_card": {
-        "title": "スケジュールと上限"
+        "title": "実施期間"
       },
       "table": {
         "empty": "プロモーションはまだありません",
@@ -6141,10 +6139,10 @@
         "search_placeholder": "名前で検索…"
       },
       "trigger_card": {
-        "title": "適用のきっかけ"
+        "title": "受け取り方法"
       },
       "trigger_summary": {
-        "locked_help": "適用のきっかけの設定は作成後に変えられません。変えるには新しいプロモーションを作ってください。",
+        "locked_help": "作成後は変更できません。変更するには新しいプロモーションを作成してください。",
         "multi_code": "複数コードのクーポン（{{count}} 件）",
         "multi_code_with_prefix": "複数コードのクーポン（接頭辞「{{prefix}}」で {{count}} 件）",
         "show_codes": "コードを表示",
@@ -6154,7 +6152,79 @@
         "code_required": "コードは必須です（または「作る」をクリック）",
         "expiry_after_start": "有効期限は開始日より後にしてください",
         "number_of_codes_required": "作るコードの数を選んでください",
-        "prefix_required": "複数コードの一括作成では接頭辞が必須です"
+        "prefix_required": "複数コードの一括作成では接頭辞が必須です",
+        "offer_value_required": "割引の値を入力してください。",
+        "offer_items_required": "商品を 1 つ以上選んでください。"
+      },
+      "kind_help": {
+        "coupon_code": "お客様がコードを入力します。",
+        "automatic": "注文が条件を満たすと適用されます。"
+      },
+      "offer_card": {
+        "applies_to": "適用対象",
+        "set_up": "設定",
+        "tiers": "段階: {{number}}",
+        "items": "商品: {{number}}",
+        "first_item": "1 点目",
+        "additional_item": "2 点目以降",
+        "max_items": "最大点数"
+      },
+      "offer_kinds": {
+        "percent": {
+          "label": "割合で割引",
+          "description": "例: 20% オフ"
+        },
+        "amount": {
+          "label": "金額で割引",
+          "description": "一定の金額を割り引きます。"
+        },
+        "free_shipping": {
+          "label": "送料無料",
+          "description": "注文の配送料がかかりません。"
+        },
+        "free_item": {
+          "label": "無料の商品",
+          "description": "商品を無料でカートに追加します。"
+        },
+        "tiered_percent": {
+          "label": "段階別の割合",
+          "description": "割引率は注文合計によって変わります。"
+        },
+        "tiered_amount": {
+          "label": "段階別の金額",
+          "description": "割引額は注文合計によって変わります。"
+        },
+        "by_quantity": {
+          "label": "商品ごとの金額",
+          "description": "1 点目と 2 点目以降で異なる金額を割り引きます。"
+        }
+      },
+      "offer_scopes": {
+        "order": {
+          "label": "注文全体",
+          "description": "注文の商品から一度だけ割り引きます。"
+        },
+        "item": {
+          "label": "対象の商品ごと",
+          "description": "ルールに合う明細ごとに割り引きます。"
+        }
+      },
+      "summary_card": {
+        "title": "概要",
+        "no_offer": "お客様が受け取る特典を選択してください。",
+        "off_order": "注文全体から {{value}} 割引",
+        "off_item": "対象の商品ごとに {{value}} 割引",
+        "automatic": "自動的に適用",
+        "with_code": "コード {{code}} を使用",
+        "with_any_code": "クーポンコードを使用",
+        "unique_codes": "1回限りのコードを使用",
+        "everyone": "すべてのお客様、すべての注文",
+        "starts_now": "すぐに開始",
+        "starts": "{{date}} に開始",
+        "no_end": "終了日なし",
+        "ends": "{{date}} に終了",
+        "no_usage_limit": "利用回数の上限なし",
+        "usage_limit": "利用回数の上限: {{limit}}"
       }
     },
     "reasons": {

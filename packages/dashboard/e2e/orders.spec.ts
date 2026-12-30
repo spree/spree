@@ -48,6 +48,13 @@ async function gotoOrdersIndex(page: Page, path: string) {
   await expect(page.getByRole('link', { name: CTA })).toBeVisible({ timeout: 15_000 })
 }
 
+/** The purchase order part of the customer card. */
+function purchaseOrderSection(page: Page) {
+  return page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { level: 3, name: /^purchase order$/i }) })
+}
+
 test.describe('orders', () => {
   test('lists completed orders with the New Order CTA', async ({ page }) => {
     const creds = await login(page)
@@ -227,11 +234,9 @@ test.describe('new order', () => {
       timeout: 15_000,
     })
 
-    const poCard = page
-      .locator('[data-slot="card"]')
-      .filter({ has: page.locator('[data-slot="card-title"]', { hasText: /^Purchase order$/ }) })
-    await expect(poCard.getByText(poNumber)).toBeVisible({ timeout: 15_000 })
-    await expect(poCard.getByRole('button', { name: /test-image\.png/i })).toBeVisible()
+    const poSection = purchaseOrderSection(page)
+    await expect(poSection.getByText(poNumber)).toBeVisible({ timeout: 15_000 })
+    await expect(poSection.getByRole('button', { name: /test-image\.png/i })).toBeVisible()
   })
 
   test('asks before resending the order confirmation, naming the address', async ({ page }) => {
@@ -258,15 +263,17 @@ test.describe('new order', () => {
     const order = await createPlacedOrder(page, creds.accessToken, { ship: false })
     await page.goto(`/${creds.store_id}/orders/${order.id}`)
 
-    const poCard = page
-      .locator('[data-slot="card"]')
-      .filter({ has: page.locator('[data-slot="card-title"]', { hasText: /^Purchase order$/ }) })
-    await poCard.getByRole('button', { name: /^edit$/i }).click()
+    const poSection = purchaseOrderSection(page)
+    await page.getByRole('button', { name: /^purchase order$/i }).click()
+    const browse = poSection.getByText(/browse files/i)
+    await browse.scrollIntoViewIfNeeded()
+    const scrollTop = () => page.locator('main').evaluate((main) => main.scrollTop)
+    const before = await scrollTop()
     const chooser = page.waitForEvent('filechooser')
-    await poCard.getByText(/browse files/i).click()
+    await browse.click()
     await chooser
 
-    expect(await page.locator('main').evaluate((main) => main.scrollTop)).toBe(0)
+    expect(await scrollTop()).toBe(before)
   })
 
   // A division buys for itself but ships to the sites it inherits, so the
@@ -314,6 +321,8 @@ test.describe('new order', () => {
       timeout: 15_000,
     })
     await expect(page.getByText(street)).toBeVisible({ timeout: 15_000 })
+    // The customer card names the company that is buying.
+    await expect(page.getByRole('link', { name: divisionName, exact: true })).toBeVisible()
   })
 
   test('newly-created draft shows up in the drafts list', async ({ page }) => {
@@ -574,7 +583,7 @@ async function expectOnlyKeptLine(page: Page, kept: string, removed: string) {
   await expect(page.getByText(kept)).toBeVisible({ timeout: 15_000 })
   await expect(page.getByText(removed)).toHaveCount(0)
 
-  const summary = section(page, /^summary$/i)
+  const summary = page.getByTestId('order-totals')
   await expect(summary.getByText(/^subtotal$/i).locator('..')).toContainText('$49.00')
   await expect(summary.getByText(/^total$/i).locator('..')).toContainText('$49.00')
 }
@@ -1391,7 +1400,8 @@ test.describe('order customer', () => {
     expect(withCredit.amount_due).not.toBe(withCredit.total)
 
     await page.goto(`${ORDERS_PATH(creds.store_id)}/${order.id}`)
-    const outstanding = section(page, /^summary$/i)
+    const outstanding = page
+      .getByTestId('order-totals')
       .getByText(/^outstanding balance$/i)
       .locator('..')
     await expect(outstanding).toContainText(formatMoney(withCredit.amount_due, 'USD', 'en'), {
@@ -1472,11 +1482,8 @@ test.describe('order discounts and credit', () => {
     const order = await createPlacedOrder(page, creds.accessToken, { quantity: 1, ship: false })
 
     await page.goto(`${ORDERS_PATH(creds.store_id)}/${order.id}`)
-    const discountsCard = page.locator('[data-slot="card"]').filter({
-      has: page.locator('[data-slot="card-title"]', { hasText: /^discounts & credit$/i }),
-    })
-    await expect(discountsCard.getByText(/^gift card$/i)).toBeVisible({ timeout: 15_000 })
-    await expect(discountsCard.getByRole('button', { name: /^apply$/i })).toHaveCount(0)
+    await expect(page.getByTestId('order-totals')).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('button', { name: /^apply$/i })).toHaveCount(0)
   })
 })
 
@@ -1503,9 +1510,7 @@ test.describe('order tags', () => {
     const tagName = `e2e-order-tag-${suffix}`
 
     await createDraft(page, creds.store_id, `e2e-order-tag-a-${suffix}@example.com`)
-    await tagsCard(page)
-      .getByRole('button', { name: /^edit$/i })
-      .click()
+    await page.getByRole('button', { name: /^tags$/i }).click()
     const input = tagsCard(page).getByPlaceholder(/type to add tags/i)
     await input.fill(tagName)
     await input.press('Enter')
@@ -1518,9 +1523,7 @@ test.describe('order tags', () => {
     await expect(tagsCard(page).getByPlaceholder(/type to add tags/i)).toHaveCount(0)
 
     await createDraft(page, creds.store_id, `e2e-order-tag-b-${suffix}@example.com`)
-    await tagsCard(page)
-      .getByRole('button', { name: /^edit$/i })
-      .click()
+    await page.getByRole('button', { name: /^tags$/i }).click()
     await tagsCard(page)
       .getByPlaceholder(/type to add tags/i)
       .fill(tagName)

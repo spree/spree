@@ -1,17 +1,6 @@
 import type { CommissionLine, Order } from '@spree/admin-sdk'
-import { Money } from '@spree/dashboard-core'
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@spree/dashboard-ui'
+import { Money, RecordItem, RecordItems } from '@spree/dashboard-core'
+import { Card, CardContent, CardHeader, CardTitle } from '@spree/dashboard-ui'
 import { PercentIcon } from '@spree/dashboard-ui/icons'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
@@ -67,42 +56,26 @@ export function CommissionLinesCard({ order }: { order: Order }) {
         </CardTitle>
       </CardHeader>
 
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>{t('admin.orders.detail.commission_lines.column_subject')}</TableHead>
-            <TableHead>{t('admin.orders.detail.commission_lines.column_rate')}</TableHead>
-            <TableHead className="text-right">
-              {t('admin.orders.detail.commission_lines.column_fee')}
-            </TableHead>
-            <TableHead className="text-right">
-              {t('admin.orders.detail.commission_lines.column_tax')}
-            </TableHead>
-            <TableHead className="text-right">
-              {t('admin.orders.detail.commission_lines.column_total')}
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {lines.map((line) => (
-            <TableRow key={line.id}>
-              <TableCell>{commissionSubjectLabel(line, order, t)}</TableCell>
-              <TableCell className="text-muted-foreground">
-                {commissionRateLabel(line, order, t)}
-              </TableCell>
-              <TableCell className="text-right tabular-nums">
+      <RecordItems>
+        {lines.map((line) => (
+          <RecordItem
+            key={line.id}
+            title={commissionSubjectLabel(line, order, t)}
+            details={[
+              commissionRateLabel(line, order, t),
+              <span key="fee">
+                {t('admin.orders.detail.commission_lines.column_fee')}{' '}
                 <Money amount={line.amount} currency={line.currency} />
-              </TableCell>
-              <TableCell className="text-right tabular-nums">
+              </span>,
+              <span key="tax">
+                {t('admin.orders.detail.commission_lines.column_tax')}{' '}
                 <Money amount={line.tax_amount} currency={line.currency} />
-              </TableCell>
-              <TableCell className="text-right tabular-nums">
-                <Money amount={line.total} currency={line.currency} />
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+              </span>,
+            ]}
+            amount={<Money amount={line.total} currency={line.currency} />}
+          />
+        ))}
+      </RecordItems>
     </Card>
   )
 }

@@ -28,13 +28,14 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
   Field,
   FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
-  FileDownload,
   hasExternalReferences,
   hasMetadata,
   Input,
@@ -63,14 +64,7 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
-  StatusBadge,
   Switch,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
   useConfirm,
 } from '@spree/dashboard-ui'
 import {
@@ -108,9 +102,12 @@ import {
   useUpdateOrderDocument,
 } from '../hooks/use-order-paperwork'
 import { mapSpreeErrorsToForm } from '../lib/form-errors'
+import { formatStoreDate } from '../lib/formatters'
+import { useOptionalStore } from '../providers/store-provider'
 import { FileUploadField } from './file-upload-field'
 import { InvoiceKindBadge, invoiceKindLabel } from './invoice-kind-badge'
 import { Money } from './money'
+import { RecordItem, RecordItems } from './record-item'
 import { useMetadataSheet } from './record-metadata'
 import { StoreDatePicker } from './store-date-picker'
 
@@ -125,9 +122,8 @@ const ORIGINAL_KINDS: Partial<Record<InvoiceKind, InvoiceKind[]>> = {
 /**
  * An order's paperwork (docs/plans/6.1-invoices-and-receipts.md): its
  * invoices, receipts and credit notes, with any open request from the buyer,
- * above the other documents. Each is a section with one table, like the
- * order's fees and taxes. Shared by the admin and the seller panel, each
- * registering `orderPaperwork` on its API client.
+ * and the other documents, in one list. Shared by the admin and the seller
+ * panel, each registering `orderPaperwork` on its API client.
  */
 export function OrderDocumentsCard({
   orderId,
@@ -147,7 +143,7 @@ export function OrderDocumentsCard({
    * own sales. Only read by a panel whose client can generate at all.
    */
   canGenerate?: boolean
-  /** Shown at the top of the Invoices card, such as what invoicing still needs. */
+  /** Shown above the list, such as what invoicing still needs. */
   notice?: ReactNode
 }) {
   const { t } = useTranslation()
@@ -163,6 +159,8 @@ export function OrderDocumentsCard({
     return () => clearTimeout(timer)
   }, [awaitingSent])
   const invoicesQuery = useOrderInvoices(orderId, awaitingSent)
+  const documentsQuery = useOrderDocuments(orderId)
+  const requestsQuery = useOrderInvoiceRequests(orderId)
   const createInvoice = useCreateOrderInvoice(orderId)
   const generateInvoice = useGenerateOrderInvoice(orderId)
   const invoices = invoicesQuery.data?.data ?? []
@@ -175,78 +173,87 @@ export function OrderDocumentsCard({
     else generateInvoice.mutateAsync({ kind }).catch(() => undefined)
   }
 
+  const documents = documentsQuery.data?.data ?? []
+  const isError = invoicesQuery.isError || documentsQuery.isError
+  const isLoading = invoicesQuery.isLoading || documentsQuery.isLoading
+  const hasRows = invoices.length > 0 || documents.length > 0
+  const requested =
+    requestsQuery.isError ||
+    !!requestsQuery.data?.data.some((request: InvoiceRequest) => request.status === 'open')
+
   return (
     <>
       <Section>
         <SectionHeader>
           <SectionTitle>
             <FileTextIcon className="size-4" />
-            {t('admin.order_documents.invoices')}
-          </SectionTitle>
-          {canEdit && (
-            <SectionActions className="flex-wrap justify-end">
-              {showGenerate && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button size="sm" variant="outline" disabled={generateInvoice.isPending}>
-                      <PlusIcon className="size-4" />
-                      {t('admin.actions.generate')}
-                      <ChevronDownIcon className="size-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    {INVOICE_KINDS.map((kind) => (
-                      <DropdownMenuItem key={kind} onClick={() => handleGenerate(kind)}>
-                        {invoiceKindLabel(kind)}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
-              <Button size="sm" variant="outline" onClick={() => setInvoiceOpen(true)}>
-                <UploadIcon className="size-4" />
-                {t('admin.order_documents.upload_invoice')}
-              </Button>
-            </SectionActions>
-          )}
-        </SectionHeader>
-        <Card>
-          {notice && (
-            <CardContent role="status" className="border-b border-border-subtle text-base">
-              {notice}
-            </CardContent>
-          )}
-          <OpenInvoiceRequest orderId={orderId} />
-          <InvoiceTable
-            orderId={orderId}
-            invoices={invoices}
-            isLoading={invoicesQuery.isLoading}
-            isError={invoicesQuery.isError}
-            canEdit={canEdit}
-            customerEmail={customerEmail}
-            onResent={setAwaitingSent}
-          />
-        </Card>
-      </Section>
-
-      <Section>
-        <SectionHeader>
-          <SectionTitle>
-            <PaperclipIcon className="size-4" />
-            {t('admin.order_documents.title')}
+            {t('admin.order_documents.heading')}
           </SectionTitle>
           {canEdit && (
             <SectionActions>
-              <Button size="sm" variant="outline" onClick={() => setDocumentOpen(true)}>
-                <UploadIcon className="size-4" />
-                {t('admin.order_documents.upload_document')}
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="sm" variant="outline" disabled={generateInvoice.isPending}>
+                    <PlusIcon className="size-4" />
+                    {t('admin.actions.add')}
+                    <ChevronDownIcon className="size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-auto min-w-48">
+                  {showGenerate && (
+                    <>
+                      <DropdownMenuLabel>{t('admin.actions.generate')}</DropdownMenuLabel>
+                      {INVOICE_KINDS.map((kind) => (
+                        <DropdownMenuItem key={kind} onClick={() => handleGenerate(kind)}>
+                          <FileTextIcon className="size-4" />
+                          {invoiceKindLabel(kind)}
+                        </DropdownMenuItem>
+                      ))}
+                      <DropdownMenuSeparator />
+                    </>
+                  )}
+                  <DropdownMenuItem onClick={() => setInvoiceOpen(true)}>
+                    <UploadIcon className="size-4" />
+                    {t('admin.order_documents.upload_invoice')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setDocumentOpen(true)}>
+                    <UploadIcon className="size-4" />
+                    {t('admin.order_documents.upload_document')}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </SectionActions>
           )}
         </SectionHeader>
-        <Card>
-          <DocumentTable orderId={orderId} canEdit={canEdit} />
-        </Card>
+        {/* An order with no paperwork shows only the heading and its menu. */}
+        {(hasRows || isError || isLoading || requested || notice) && (
+          <Card>
+            {notice && (
+              <CardContent role="status" className="border-b border-border-subtle text-base">
+                {notice}
+              </CardContent>
+            )}
+            <OpenInvoiceRequest orderId={orderId} />
+            {isError && <LoadFailedNotice />}
+            {!hasRows && isLoading && (
+              <CardContent className="text-base text-muted-foreground">
+                {t('admin.common.loading')}
+              </CardContent>
+            )}
+            {hasRows && (
+              <RecordItems>
+                <InvoiceRows
+                  orderId={orderId}
+                  invoices={invoices}
+                  canEdit={canEdit}
+                  customerEmail={customerEmail}
+                  onResent={setAwaitingSent}
+                />
+                <DocumentRows orderId={orderId} documents={documents} canEdit={canEdit} />
+              </RecordItems>
+            )}
+          </Card>
+        )}
       </Section>
 
       {invoiceOpen && (
@@ -306,8 +313,8 @@ function OpenInvoiceRequest({ orderId }: { orderId: string }) {
   )
 }
 
-/** Shown above rows a refresh failed to replace, so they are not taken as current. */
-function StaleNotice() {
+/** Shown when either list failed to load, so what is listed is not taken as complete. */
+function LoadFailedNotice() {
   const { t } = useTranslation()
   return (
     <CardContent role="alert" className="border-b border-border-subtle text-base text-destructive">
@@ -316,45 +323,32 @@ function StaleNotice() {
   )
 }
 
-/** Loading, a failed load or nothing yet, in the card's body. */
-function TableMessage({
-  isLoading,
-  isError,
-  empty,
-}: {
-  isLoading: boolean
-  isError: boolean
-  empty: string
-}) {
+/** A file's name, which downloads it. */
+function DownloadTitle({ title, onDownload }: { title: string; onDownload?: () => void }) {
   const { t } = useTranslation()
+  if (!onDownload) return <span>{title}</span>
+
   return (
-    <CardContent>
-      {isError ? (
-        <p className="text-base text-destructive" role="alert">
-          {t('admin.errors.failed_to_load')}
-        </p>
-      ) : (
-        <p className="text-base text-muted-foreground">
-          {isLoading ? t('admin.common.loading') : empty}
-        </p>
-      )}
-    </CardContent>
+    <button
+      type="button"
+      onClick={onDownload}
+      aria-label={t('admin.order_documents.download_file', { name: title })}
+      className="cursor-pointer rounded-sm text-left outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+    >
+      {title}
+    </button>
   )
 }
 
-function InvoiceTable({
+function InvoiceRows({
   orderId,
   invoices,
-  isLoading,
-  isError,
   canEdit,
   customerEmail,
   onResent,
 }: {
   orderId: string
   invoices: Invoice[]
-  isLoading: boolean
-  isError: boolean
   canEdit: boolean
   customerEmail?: string | null
   onResent: (id: string) => void
@@ -384,16 +378,6 @@ function InvoiceTable({
       .catch(() => undefined)
   }
 
-  if (invoices.length === 0) {
-    return (
-      <TableMessage
-        isLoading={isLoading}
-        isError={isError}
-        empty={t('admin.order_documents.no_invoices')}
-      />
-    )
-  }
-
   async function handleDelete(invoice: Invoice) {
     const ok = await confirm({
       title: t('admin.order_documents.delete_invoice_title'),
@@ -408,131 +392,97 @@ function InvoiceTable({
 
   return (
     <>
-      {isError && <StaleNotice />}
-      <Table roundedTop={!isError}>
-        <TableHeader>
-          <TableRow>
-            <TableHead>{t('admin.order_documents.fields.number')}</TableHead>
-            <TableHead>{t('admin.order_documents.fields.kind')}</TableHead>
-            <TableHead>{t('admin.order_documents.fields.issued_on')}</TableHead>
-            <TableHead className="text-right">{t('admin.order_documents.fields.total')}</TableHead>
-            <TableHead className="w-10" />
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {invoices.map((invoice) => {
-            const corrects = invoice.original_invoice_id && numbers.get(invoice.original_invoice_id)
-            const details = [
+      {invoices.map((invoice) => {
+        const corrects = invoice.original_invoice_id && numbers.get(invoice.original_invoice_id)
+        return (
+          <RecordItem
+            key={invoice.id}
+            media={<FileTextIcon className="size-4" />}
+            title={
+              <DownloadTitle
+                title={invoice.number}
+                onDownload={
+                  invoice.download_url
+                    ? () => download(invoice.download_url, invoice.file_filename)
+                    : undefined
+                }
+              />
+            }
+            status={<InvoiceKindBadge kind={invoice.kind} />}
+            details={[
+              formatStoreDate(`${invoice.issued_on}T00:00:00Z`, 'UTC'),
               invoice.issuer_name,
+              invoice.source === 'generated' && t('admin.order_documents.generated'),
               invoice.sent_at
                 ? t('admin.order_documents.sent')
                 : t('admin.order_documents.not_sent'),
               corrects && `${t('admin.order_documents.fields.original_invoice')} ${corrects}`,
-            ].filter(Boolean)
-
-            return (
-              <TableRow key={invoice.id}>
-                <TableCell>
-                  <div className="flex min-w-0 flex-col items-start gap-1">
-                    <FileDownload
-                      filename={invoice.file_filename}
-                      contentType={invoice.file_content_type}
-                      byteSize={invoice.file_byte_size}
-                      title={invoice.number}
-                      downloadLabel={t('admin.order_documents.download_file', {
-                        name: invoice.number,
-                      })}
-                      onDownload={() => download(invoice.download_url, invoice.file_filename)}
-                    />
-                    <span className="text-muted-foreground text-xs">{details.join(' · ')}</span>
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <div className="flex flex-wrap items-center gap-1">
-                    <InvoiceKindBadge kind={invoice.kind} />
-                    {invoice.source === 'generated' && (
-                      <Badge variant="outline">{t('admin.order_documents.generated')}</Badge>
-                    )}
-                  </div>
-                </TableCell>
-                <TableCell className="text-muted-foreground tabular-nums">
-                  {invoice.issued_on}
-                </TableCell>
-                <TableCell className="text-right tabular-nums">
-                  <Money amount={invoice.total} currency={invoice.currency} />
-                </TableCell>
-                <TableCell className="w-10 text-right">
-                  <RowActions
-                    actions={[
-                      {
-                        key: 'download',
-                        label: t('admin.order_documents.download'),
-                        icon: <DownloadIcon className="size-4" />,
-                        visible: !!invoice.download_url,
-                        onSelect: () => download(invoice.download_url, invoice.file_filename),
-                      },
-                      {
-                        key: 'metadata',
-                        label: t('admin.components.metadata_card.view'),
-                        icon: <BracesIcon className="size-4" />,
-                        // The seller panel's invoices carry no external references.
-                        visible:
-                          hasMetadata(invoice.metadata) ||
-                          hasExternalReferences(invoice.external_references),
-                        onSelect: () =>
-                          metadataSheet.show(
-                            invoice.metadata,
-                            undefined,
-                            invoice.external_references,
-                          ),
-                      },
-                      {
-                        key: 'resend',
-                        label: invoice.sent_at
-                          ? t('admin.order_documents.send_again')
-                          : t('admin.actions.send'),
-                        icon: <SendIcon className="size-4" />,
-                        visible: canEdit && !!invoice.can_be_resent,
-                        disabled: resend.isPending,
-                        onSelect: () => handleSend(invoice),
-                      },
-                      {
-                        key: 'delete',
-                        visible: canEdit && !!invoice.can_be_deleted,
-                        destructive: true,
-                        onSelect: () => handleDelete(invoice),
-                      },
-                    ]}
-                  />
-                </TableCell>
-              </TableRow>
-            )
-          })}
-        </TableBody>
-      </Table>
+            ]}
+            amount={<Money amount={invoice.total} currency={invoice.currency} />}
+            actions={
+              <RowActions
+                actions={[
+                  {
+                    key: 'download',
+                    label: t('admin.order_documents.download'),
+                    icon: <DownloadIcon className="size-4" />,
+                    visible: !!invoice.download_url,
+                    onSelect: () => download(invoice.download_url, invoice.file_filename),
+                  },
+                  {
+                    key: 'metadata',
+                    label: t('admin.components.metadata_card.view'),
+                    icon: <BracesIcon className="size-4" />,
+                    // The seller panel's invoices carry no external references.
+                    visible:
+                      hasMetadata(invoice.metadata) ||
+                      hasExternalReferences(invoice.external_references),
+                    onSelect: () =>
+                      metadataSheet.show(invoice.metadata, undefined, invoice.external_references),
+                  },
+                  {
+                    key: 'resend',
+                    label: invoice.sent_at
+                      ? t('admin.order_documents.send_again')
+                      : t('admin.actions.send'),
+                    icon: <SendIcon className="size-4" />,
+                    visible: canEdit && !!invoice.can_be_resent,
+                    disabled: resend.isPending,
+                    onSelect: () => handleSend(invoice),
+                  },
+                  {
+                    key: 'delete',
+                    visible: canEdit && !!invoice.can_be_deleted,
+                    destructive: true,
+                    onSelect: () => handleDelete(invoice),
+                  },
+                ]}
+              />
+            }
+          />
+        )
+      })}
       {metadataSheet.sheet}
     </>
   )
 }
 
-function DocumentTable({ orderId, canEdit }: { orderId: string; canEdit: boolean }) {
+function DocumentRows({
+  orderId,
+  documents,
+  canEdit,
+}: {
+  orderId: string
+  documents: OrderDocument[]
+  canEdit: boolean
+}) {
   const { t } = useTranslation()
   const confirm = useConfirm()
   const download = useDownload()
-  const { data, isLoading, isError } = useOrderDocuments(orderId)
+  // The seller panel mounts no store.
+  const timezone = useOptionalStore()?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
   const update = useUpdateOrderDocument(orderId)
   const remove = useDeleteOrderDocument(orderId)
-  const documents = data?.data ?? []
-
-  if (documents.length === 0) {
-    return (
-      <TableMessage
-        isLoading={isLoading}
-        isError={isError}
-        empty={t('admin.order_documents.no_documents')}
-      />
-    )
-  }
 
   async function handleDelete(document: OrderDocument) {
     const ok = await confirm({
@@ -546,98 +496,73 @@ function DocumentTable({ orderId, canEdit }: { orderId: string; canEdit: boolean
 
   return (
     <>
-      {isError && <StaleNotice />}
-      <Table roundedTop={!isError}>
-        <TableHeader>
-          <TableRow>
-            <TableHead>{t('admin.order_documents.fields.label')}</TableHead>
-            <TableHead>{t('admin.order_documents.visibility')}</TableHead>
-            <TableHead className="w-10" />
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {documents.map((document) => (
-            <TableRow key={document.id}>
-              <TableCell>
-                <div className="flex min-w-0 flex-col items-start gap-1.5">
-                  <span className="flex flex-wrap items-center gap-2">
-                    {document.label}
-                    {document.uploaded_by_customer && (
-                      <Badge variant="outline">{t('admin.order_documents.from_customer')}</Badge>
-                    )}
-                  </span>
-                  {document.file_filename && (
-                    <FileDownload
-                      filename={document.file_filename}
-                      contentType={document.file_content_type}
-                      byteSize={document.file_byte_size}
-                      downloadLabel={t('admin.order_documents.download_file', {
-                        name: document.file_filename,
-                      })}
-                      onDownload={() => download(document.download_url, document.file_filename)}
-                    />
-                  )}
-                </div>
-              </TableCell>
-              <TableCell>
-                {document.customer_visible ? (
-                  <StatusBadge
-                    status="visible"
-                    tone="success"
-                    label={t('admin.order_documents.visible')}
-                  />
-                ) : (
-                  <StatusBadge
-                    status="internal"
-                    tone="neutral"
-                    label={t('admin.order_documents.internal')}
-                  />
-                )}
-              </TableCell>
-              <TableCell className="w-10 text-right">
-                <RowActions
-                  actions={[
-                    {
-                      key: 'download',
-                      label: t('admin.order_documents.download'),
-                      icon: <DownloadIcon className="size-4" />,
-                      visible: !!document.download_url,
-                      onSelect: () => download(document.download_url, document.file_filename),
-                    },
-                    {
-                      key: 'visibility',
-                      label: document.customer_visible
-                        ? t('admin.order_documents.hide_from_customer')
-                        : t('admin.order_documents.show_to_customer'),
-                      icon: document.customer_visible ? (
-                        <EyeOffIcon className="size-4" />
-                      ) : (
-                        <EyeIcon className="size-4" />
-                      ),
-                      visible: canEdit && document.can_be_changed && !document.uploaded_by_customer,
-                      disabled: update.isPending,
-                      onSelect: () =>
-                        update
-                          .mutateAsync({
-                            id: document.id,
-                            params: { customer_visible: !document.customer_visible },
-                          })
-                          .catch(() => undefined),
-                    },
-                    {
-                      key: 'delete',
-                      // A seller changes only what their own team uploaded.
-                      visible: canEdit && document.can_be_changed,
-                      destructive: true,
-                      onSelect: () => handleDelete(document),
-                    },
-                  ]}
-                />
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      {documents.map((document) => (
+        <RecordItem
+          key={document.id}
+          media={<PaperclipIcon className="size-4" />}
+          title={
+            <DownloadTitle
+              title={document.label}
+              onDownload={
+                document.download_url
+                  ? () => download(document.download_url, document.file_filename)
+                  : undefined
+              }
+            />
+          }
+          status={
+            document.uploaded_by_customer && (
+              <Badge variant="outline">{t('admin.order_documents.from_customer')}</Badge>
+            )
+          }
+          details={[
+            formatStoreDate(document.created_at, timezone),
+            document.customer_visible
+              ? t('admin.order_documents.visible')
+              : t('admin.order_documents.internal'),
+          ]}
+          actions={
+            <RowActions
+              actions={[
+                {
+                  key: 'download',
+                  label: t('admin.order_documents.download'),
+                  icon: <DownloadIcon className="size-4" />,
+                  visible: !!document.download_url,
+                  onSelect: () => download(document.download_url, document.file_filename),
+                },
+                {
+                  key: 'visibility',
+                  label: document.customer_visible
+                    ? t('admin.order_documents.hide_from_customer')
+                    : t('admin.order_documents.show_to_customer'),
+                  icon: document.customer_visible ? (
+                    <EyeOffIcon className="size-4" />
+                  ) : (
+                    <EyeIcon className="size-4" />
+                  ),
+                  visible: canEdit && document.can_be_changed && !document.uploaded_by_customer,
+                  disabled: update.isPending,
+                  onSelect: () =>
+                    update
+                      .mutateAsync({
+                        id: document.id,
+                        params: { customer_visible: !document.customer_visible },
+                      })
+                      .catch(() => undefined),
+                },
+                {
+                  key: 'delete',
+                  // A seller changes only what their own team uploaded.
+                  visible: canEdit && document.can_be_changed,
+                  destructive: true,
+                  onSelect: () => handleDelete(document),
+                },
+              ]}
+            />
+          }
+        />
+      ))}
     </>
   )
 }

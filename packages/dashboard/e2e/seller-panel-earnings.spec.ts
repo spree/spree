@@ -18,19 +18,27 @@ async function openSection(page: Page, link: RegExp, heading: RegExp) {
   })
 }
 
+// Opens the seeded order from the list. Other specs give this seller orders of
+// their own, so its number is read from the $120.00 sale it earned.
+async function openSeededOrder(page: Page) {
+  await openSection(page, /^earnings$/i, /^earnings$/i)
+  const sale = page.getByRole('row').filter({ hasText: /sale/i }).filter({ hasText: '$120.00' })
+  const link = sale.first().getByRole('link', { name: /^R\d+$/ })
+  await expect(link).toBeVisible({ timeout: 15_000 })
+  const number = ((await link.textContent()) ?? '').trim()
+
+  await openSection(page, /^orders$/i, /^orders$/i)
+  await page.getByRole('button', { name: number }).first().click({ timeout: 15_000 })
+  await expect(page.getByRole('heading', { name: number, level: 1 })).toBeVisible({
+    timeout: 15_000,
+  })
+}
+
 test.describe('seller panel — orders and earnings', () => {
   test('lists the seller’s order and opens it with what it earned', async ({ page }) => {
     await sellerLogin(page)
-    await openSection(page, /^orders$/i, /^orders$/i)
+    await openSeededOrder(page)
 
-    const order = page.getByRole('button', { name: /^R\d+/ }).first()
-    await expect(order).toBeVisible({ timeout: 15_000 })
-    const number = ((await order.textContent()) ?? '').match(/R\d+/)?.[0] ?? ''
-    await order.click()
-
-    await expect(page.getByRole('heading', { name: number, level: 1 })).toBeVisible({
-      timeout: 15_000,
-    })
     const earnings = page
       .locator('[data-slot="card"]')
       .filter({ has: page.getByText(/^what you earned$/i) })
@@ -40,8 +48,7 @@ test.describe('seller panel — orders and earnings', () => {
 
   test('shows what the buyer filled in at checkout, and nothing admin-only', async ({ page }) => {
     await sellerLogin(page)
-    await openSection(page, /^orders$/i, /^orders$/i)
-    await page.getByRole('button', { name: /^R\d+/ }).first().click()
+    await openSeededOrder(page)
 
     const details = page
       .locator('[data-slot="card"]')
@@ -55,8 +62,7 @@ test.describe('seller panel — orders and earnings', () => {
 
   test('shows what the buyer wrote on a line under it, read-only', async ({ page }) => {
     await sellerLogin(page)
-    await openSection(page, /^orders$/i, /^orders$/i)
-    await page.getByRole('button', { name: /^R\d+/ }).first().click()
+    await openSeededOrder(page)
 
     const parcel = page
       .locator('[data-slot="card"]')

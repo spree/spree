@@ -729,16 +729,7 @@
         "api_key": "Clé API",
         "unnamed": "Sans nom"
       },
-      "adjustment_action_editor": {
-        "calculator_label": "Calculateur",
-        "loading_calculators": "Chargement des calculateurs…",
-        "no_extra_settings": "Ce calculateur n'a aucun paramètre supplémentaire.",
-        "select_calculator": "Sélectionner un calculateur",
-        "settings_label": "Paramètres du calculateur"
-      },
       "create_line_items_action_editor": {
-        "description": "Lorsque la promotion est éligible, ces articles sont ajoutés gratuitement au panier.",
-        "empty": "Aucune variante pour l'instant. Recherchez ci-dessous pour en ajouter une.",
         "search_placeholder": "Rechercher des variantes par nom ou SKU…",
         "variant_label": "Ajouter une variante"
       },
@@ -1200,11 +1191,8 @@
     },
     "digital_links": {
       "columns": {
-        "file": "Fichier",
-        "item": "Article",
         "downloads": "Téléchargements utilisés",
-        "expires": "Expire le",
-        "status": "Statut"
+        "expires": "Expire le"
       },
       "never_expires": "Pas d'expiration",
       "resend_email": "Renvoyer l'e-mail",
@@ -2412,7 +2400,7 @@
           "placeholder": "VIP"
         },
         "description": {
-          "placeholder": "Description interne (facultatif)"
+          "placeholder": "Facultatif. Votre boutique peut l'afficher aux clients."
         },
         "expires_at": {
           "placeholder": "Aucune expiration"
@@ -3508,11 +3496,6 @@
           "add_fee": "Ajouter des frais",
           "add_fee_description": "Crée des frais tels que supplément, manutention ou emballage cadeau.",
           "amount_field": "Montant",
-          "column_amount": "Montant",
-          "column_code": "Code",
-          "column_kind": "Type",
-          "column_label": "Description",
-          "column_source": "Source",
           "delete_discount_message": "Retirer la remise « {{label}} » de cette commande ? Les totaux seront recalculés.",
           "delete_discount_title": "Supprimer la remise",
           "delete_fee_message": "Retirer les frais « {{label}} » de cette commande ? Les totaux seront recalculés.",
@@ -3570,10 +3553,7 @@
         },
         "commission_lines": {
           "column_fee": "Commission",
-          "column_rate": "Taux",
-          "column_subject": "Article",
           "column_tax": "Taxe",
-          "column_total": "Total",
           "delivery": "Livraison",
           "empty": "Aucune commission n'a été facturée sur cette commande.",
           "line_item_fallback": "Ligne",
@@ -3584,7 +3564,6 @@
           "title": "Commission",
           "total": "Total"
         },
-        "completed_prefix": "Terminée",
         "confirm": {
           "approve_message": "Approuver cette commande ?",
           "authorize_message": "Autoriser ce paiement sur la carte enregistrée ? Le montant est bloqué sur la carte jusqu’à sa capture.",
@@ -3618,7 +3597,6 @@
           "cancel_shipment": "Annuler l'envoi",
           "complete_order": "Finaliser la commande",
           "edit_quantity": "Modifier la quantité",
-          "preview_order": "Aperçu de la commande",
           "resend_confirmation": "Renvoyer la confirmation",
           "void_payment": "Annuler le paiement"
         },
@@ -3749,9 +3727,8 @@
           "voided": "Paiement annulé"
         },
         "no_customer": "Aucune information client",
-        "order_group_help": "Cette commande a été passée avec d’autres lors d’un même paiement.",
         "order_group_part_of": "Fait partie d'un achat plus large",
-        "order_group_view_all": "Voir toutes les commandes de cet achat",
+        "order_group_view_all": "Voir toutes les commandes",
         "order_changes": {
           "unknown_item": "Un article qui n’est plus au catalogue",
           "actions": {
@@ -3822,7 +3799,6 @@
         },
         "section_customer_note": "Instructions spéciales",
         "section_internal_note": "Note interne",
-        "section_seller": "Vendeur",
         "summary": {
           "adjustments": "Ajustements",
           "approved_by": "Approuvé par",
@@ -3961,10 +3937,7 @@
           "title": "Cartes cadeaux émises",
           "never_expires": "Jamais",
           "columns": {
-            "code": "Code",
-            "amount": "Montant",
-            "expires": "Expire",
-            "recipient": "Destinataire"
+            "expires": "Expire"
           }
         },
         "refund_form": {
@@ -3987,7 +3960,22 @@
           "verified_help": "L'agent a signé l'appel qui a créé ce panier, et la signature est valide.",
           "unverified_help": "L'appel de l'agent qui a créé ce panier n'était pas signé, ou sa signature n'a pas pu être vérifiée : son nom est donc celui qu'il se donne.",
           "handed_off": "L'acheteur a repris ce panier depuis le lien de paiement de l'agent."
-        }
+        },
+        "title": "Commande {{number}}",
+        "placed_prefix": "Passée",
+        "details": {
+          "title": "Détails de la commande"
+        },
+        "extras": {
+          "title": "Ajouter à cette commande",
+          "customer_note": "Instructions spéciales",
+          "internal_note": "Note interne",
+          "tags": "Tags",
+          "purchase_order": "Bon de commande"
+        },
+        "guest_customer": "Invité",
+        "customer_orders_one": "{{count}} commande",
+        "customer_orders_other": "{{count}} commandes"
       },
       "edit": {
         "action_label": "Modifier la commande",
@@ -5705,7 +5693,8 @@
       "amount_min": "Montant minimum des articles",
       "amount_min_description": "Le montant des articles de la commande doit atteindre ce seuil pour remplir la condition.",
       "amount_max": "Montant maximum des articles",
-      "amount_max_description": "Limite supérieure facultative. Laissez vide pour ne pas fixer de maximum."
+      "amount_max_description": "Limite supérieure facultative. Laissez vide pour ne pas fixer de maximum.",
+      "apply_only_on_full_priced_items": "Uniquement sur les articles à prix plein"
     },
     "product_types": {
       "add_cta": "Ajouter un type de produit",
@@ -5934,23 +5923,18 @@
     },
     "promotions": {
       "action_edit": {
-        "description": "Configurez les paramètres de l'action.",
-        "no_options": "Cette action n'a aucune option configurable."
-      },
-      "action_picker": {
-        "description": "Choisissez ce qui doit se passer lorsque la promotion s'applique.",
-        "title": "Ajouter une action"
-      },
-      "action_summary": {
-        "variant_count": "{{count}} variantes"
+        "description": "Définissez ce que les clients obtiennent.",
+        "title": "Modifier la remise"
       },
       "actions_card": {
-        "add_action": "Ajouter une action",
-        "description": "Ce qui se passe lorsque la promotion s'applique.",
-        "empty": "Aucune action pour l'instant. Une promotion sans actions n'a aucun effet lorsqu'elle est appliquée."
+        "add_action": "Ajouter une remise",
+        "title": "Ce que les clients obtiennent",
+        "more_options": "Autres types de réduction",
+        "remove": "Supprimer la réduction"
       },
       "basics_card": {
-        "title": "Informations de base"
+        "title": "Informations de base",
+        "name_help": "Les clients voient ce nom à côté de la réduction."
       },
       "code": {
         "automatic": "Automatique",
@@ -6005,28 +5989,43 @@
       },
       "remove_action_confirm": {
         "message": "Supprimée lorsque vous enregistrez la promotion.",
-        "title": "Supprimer l'action ?"
+        "title": "Supprimer cette réduction ?"
       },
       "remove_rule_confirm": {
         "message": "Supprimée lorsque vous enregistrez la promotion.",
         "title": "Supprimer la règle ?"
       },
       "rule_edit": {
-        "description": "Ajustez les paramètres de la règle.",
-        "no_options": "Cette règle n'a aucune option configurable — sa seule présence applique la contrainte."
+        "description": "Définissez à qui ou à quoi cette règle s'applique.",
+        "no_options": "Cette règle n'a aucun réglage."
       },
       "rule_picker": {
-        "description": "Choisissez un type de règle à configurer.",
-        "title": "Ajouter une règle"
+        "description": "Choisissez ce dont dépend la promotion.",
+        "title": "Ajouter une règle",
+        "groups": {
+          "customers": "Clients",
+          "products": "Produits",
+          "order": "Commande",
+          "location": "Lieu d'achat",
+          "other": "Autres"
+        }
       },
       "rule_summary": {
-        "category_count": "{{count}} catégories",
-        "collection_count": "{{count}} collections",
-        "customer_count": "{{count}} clients",
-        "product_count": "{{count}} produits"
+        "category_count_one": "{{count}} catégorie",
+        "category_count_other": "{{count}} catégories",
+        "collection_count_one": "{{count}} collection",
+        "collection_count_other": "{{count}} collections",
+        "customer_count_one": "{{count}} client",
+        "customer_count_other": "{{count}} clients",
+        "product_count_one": "{{count}} produit",
+        "product_count_other": "{{count}} produits",
+        "total_over": "Plus de {{amount}}",
+        "total_from": "{{amount}} ou plus",
+        "total_under": "Moins de {{amount}}",
+        "total_up_to": "Jusqu'à {{amount}}"
       },
       "rule_types_all_used": "Tous les types de règle disponibles sont déjà appliqués à cette promotion.",
-      "rule_types_empty": "Aucun type de règle enregistré.",
+      "rule_types_empty": "Aucune règle disponible.",
       "rules": {
         "category": {
           "empty": "Aucune catégorie ne correspond",
@@ -6132,12 +6131,11 @@
       },
       "rules_card": {
         "add_rule": "Ajouter une règle",
-        "description": "Conditions qui déterminent si la promotion s'applique.",
-        "empty": "Aucune règle. Sans règle, la promotion s'applique toujours (sous réserve de la planification et de la limite d'utilisation).",
+        "empty": "Tout le monde, sur toute commande. Ajoutez une règle pour limiter par client, produit, total de commande ou canal de vente.",
         "title": "Règles"
       },
       "schedule_card": {
-        "title": "Planification et limites"
+        "title": "Quand elle est active"
       },
       "table": {
         "empty": "Aucune promotion pour le moment",
@@ -6145,10 +6143,10 @@
         "search_placeholder": "Rechercher par nom…"
       },
       "trigger_card": {
-        "title": "Déclencheur"
+        "title": "Comment ils l'obtiennent"
       },
       "trigger_summary": {
-        "locked_help": "Les paramètres de déclenchement ne peuvent pas être modifiés après la création. Créez une nouvelle promotion pour les changer.",
+        "locked_help": "Ceci ne peut pas être modifié après la création. Créez une nouvelle promotion pour le changer.",
         "multi_code": "Coupon multi-codes ({{count}} codes)",
         "multi_code_with_prefix": "Coupon multi-codes ({{count}} codes avec le préfixe « {{prefix}} »)",
         "show_codes": "Afficher les codes",
@@ -6158,7 +6156,79 @@
         "code_required": "Le code est requis (ou cliquez sur Générer)",
         "expiry_after_start": "La date d'expiration doit être postérieure à la date de début",
         "number_of_codes_required": "Choisissez le nombre de codes à générer",
-        "prefix_required": "Le préfixe est requis pour les lots de plusieurs codes"
+        "prefix_required": "Le préfixe est requis pour les lots de plusieurs codes",
+        "offer_value_required": "Indiquez le montant de la remise.",
+        "offer_items_required": "Choisissez au moins un article."
+      },
+      "kind_help": {
+        "coupon_code": "Les clients saisissent un code.",
+        "automatic": "Appliquée lorsqu'une commande remplit les conditions."
+      },
+      "offer_card": {
+        "applies_to": "S'applique à",
+        "set_up": "Configurer",
+        "tiers": "Paliers : {{number}}",
+        "items": "Articles : {{number}}",
+        "first_item": "Premier article",
+        "additional_item": "Chaque article supplémentaire",
+        "max_items": "Nombre maximal d'articles"
+      },
+      "offer_kinds": {
+        "percent": {
+          "label": "Pourcentage de réduction",
+          "description": "Par exemple, 20 % de réduction."
+        },
+        "amount": {
+          "label": "Montant de réduction",
+          "description": "Un montant fixe est déduit."
+        },
+        "free_shipping": {
+          "label": "Livraison gratuite",
+          "description": "Aucuns frais de livraison sur la commande."
+        },
+        "free_item": {
+          "label": "Article offert",
+          "description": "Ajoute un produit au panier sans frais."
+        },
+        "tiered_percent": {
+          "label": "Pourcentage par paliers",
+          "description": "Le pourcentage dépend du total de la commande."
+        },
+        "tiered_amount": {
+          "label": "Montant par paliers",
+          "description": "Le montant dépend du total de la commande."
+        },
+        "by_quantity": {
+          "label": "Montant par article",
+          "description": "Un montant pour le premier article, un autre pour chacun des suivants."
+        }
+      },
+      "offer_scopes": {
+        "order": {
+          "label": "Toute la commande",
+          "description": "Déduit une fois des articles de la commande."
+        },
+        "item": {
+          "label": "Chaque article éligible",
+          "description": "Déduit de chaque ligne autorisée par les règles."
+        }
+      },
+      "summary_card": {
+        "title": "Résumé",
+        "no_offer": "Choisissez ce que les clients obtiennent.",
+        "off_order": "{{value}} de réduction sur toute la commande",
+        "off_item": "{{value}} de réduction sur chaque article éligible",
+        "automatic": "Appliquée automatiquement",
+        "with_code": "Avec le code {{code}}",
+        "with_any_code": "Avec un code de réduction",
+        "unique_codes": "Avec des codes à usage unique",
+        "everyone": "Tout le monde, sur toute commande",
+        "starts_now": "Commence immédiatement",
+        "starts": "Commence le {{date}}",
+        "no_end": "Sans date de fin",
+        "ends": "Se termine le {{date}}",
+        "no_usage_limit": "Sans limite d'utilisation",
+        "usage_limit": "Limite d'utilisation : {{limit}}"
       }
     },
     "reasons": {

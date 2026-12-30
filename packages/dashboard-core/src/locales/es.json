@@ -1532,16 +1532,16 @@
       },
       "promotion_action": {
         "create_adjustment": {
-          "name": "Crear ajuste del pedido completo",
-          "description": "Crea un ajuste de crédito promocional en el pedido"
+          "name": "Descuento en todo el pedido",
+          "description": "Descuenta un porcentaje, un monto o un descuento escalonado del pedido"
         },
         "create_item_adjustments": {
-          "name": "Crear ajuste por línea",
-          "description": "Crea un ajuste de crédito promocional en una línea de pedido"
+          "name": "Descuento en cada artículo",
+          "description": "Descuenta un porcentaje o un monto de cada artículo elegible"
         },
         "create_line_items": {
-          "name": "Crear líneas de pedido",
-          "description": "Agrega al carrito la cantidad especificada de la variante de forma gratuita"
+          "name": "Artículo gratis",
+          "description": "Agrega un producto al carrito sin cargo"
         },
         "free_shipping": {
           "name": "Envío gratis",
@@ -1551,59 +1551,63 @@
       "promotion_rule": {
         "category": {
           "name": "Categorías",
-          "description": "El pedido incluye productos de las categorías especificadas"
+          "description": "Depende de las categorías de los productos del pedido."
         },
         "channel": {
-          "name": "Canal(es)",
-          "description": "Limitar a pedidos realizados a través de canales de venta específicos"
+          "name": "Canales de venta",
+          "description": "Solo pedidos de los canales de venta que elijas."
         },
         "country": {
-          "name": "País",
-          "description": "Limitar a pedidos con dirección de envío en un país específico"
+          "name": "Países de envío",
+          "description": "Solo pedidos enviados a los países que elijas."
         },
         "currency": {
           "name": "Moneda",
-          "description": "Limitar a pedidos en una moneda específica"
+          "description": "Solo pedidos en la moneda que elijas."
         },
         "customer": {
           "name": "Clientes",
-          "description": "Disponible solo para los clientes especificados"
+          "description": "Solo los clientes que elijas."
         },
         "customer_group": {
-          "name": "Grupo(s) de clientes",
-          "description": "Disponible solo para clientes de los grupos especificados"
+          "name": "Grupos de clientes",
+          "description": "Solo clientes de los grupos que elijas."
         },
         "customer_logged_in": {
-          "name": "Solo clientes con sesión iniciada",
-          "description": "Disponible solo para clientes con sesión iniciada"
+          "name": "Clientes con sesión iniciada",
+          "description": "Solo clientes que iniciaron sesión en su cuenta."
         },
         "first_order": {
           "name": "Primer pedido",
-          "description": "Debe ser el primer pedido del cliente"
+          "description": "Solo en el primer pedido de un cliente."
         },
         "item_total": {
           "name": "Total de artículos",
-          "description": "El total del pedido cumple estos criterios"
+          "description": "Los artículos deben sumar el importe que indiques."
         },
         "market": {
-          "name": "Mercado(s)",
-          "description": "Limitar a pedidos de mercados específicos"
+          "name": "Mercados",
+          "description": "Solo pedidos de los mercados que elijas."
         },
         "one_use_per_user": {
-          "name": "Un solo uso por usuario",
-          "description": "Solo un uso por usuario"
+          "name": "Un uso por cliente",
+          "description": "Cada cliente puede usarla una vez."
         },
         "option_value": {
-          "name": "Valor(es) de opción",
-          "description": "El pedido incluye productos con valores de opción que coinciden"
+          "name": "Opciones de producto",
+          "description": "Depende de las opciones compradas, como la talla o el color."
         },
         "product": {
-          "name": "Producto(s)",
-          "description": "El pedido incluye los productos especificados"
+          "name": "Productos",
+          "description": "Depende de los productos del pedido."
         },
         "collection": {
           "name": "Colecciones",
-          "description": "El pedido incluye productos de colecciones concretas"
+          "description": "Depende de las colecciones de los productos del pedido."
+        },
+        "tag": {
+          "name": "Etiquetas de producto",
+          "description": "Depende de las etiquetas de los productos del pedido."
         }
       },
       "seller_requirement": {
@@ -2382,8 +2386,6 @@
     "order_documents": {
       "download_file": "Descargar {{name}}",
       "request_load_failed": "No se pudo cargar la solicitud de factura del comprador.",
-      "title": "Documentos",
-      "invoices": "Facturas",
       "upload_invoice": "Subir factura",
       "upload_document": "Subir documento",
       "upload": "Subir",
@@ -2394,8 +2396,6 @@
       "more_details": "Más detalles",
       "more_details_help": "La fecha de emisión es la de hoy en la zona horaria de la tienda, y la fecha de entrega es el día en que se realizó el pedido. Los totales de una factura o un recibo se toman del pedido. Cámbialos aquí, por ejemplo para una factura emitida un día anterior o que cubre parte de un pedido. Si cambias el total, introduce también el total neto y los impuestos.",
       "more_details_help_no_order": "La fecha de emisión es la de hoy en la zona horaria de la tienda. Cámbiala aquí, por ejemplo para una factura emitida un día anterior.",
-      "no_invoices": "Aún no hay facturas.",
-      "no_documents": "No hay otros documentos.",
       "request_open": "El cliente ha solicitado una factura",
       "request_no_details": "No ha indicado datos de empresa.",
       "generated": "Generada",
@@ -2456,7 +2456,8 @@
         "message": "El cliente recibe un correo con la factura en PDF adjunta.",
         "title": "¿Enviar la factura {{number}} a {{email}}?",
         "title_to_customer": "¿Enviar la factura {{number}} al cliente?"
-      }
+      },
+      "heading": "Facturas y documentos"
     }
   }
 }

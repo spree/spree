@@ -730,16 +730,7 @@
         "api_key": "API-sleutel",
         "unnamed": "Naamloos"
       },
-      "adjustment_action_editor": {
-        "calculator_label": "Calculator",
-        "loading_calculators": "Calculators laden…",
-        "no_extra_settings": "Deze calculator heeft geen extra instellingen.",
-        "select_calculator": "Selecteer een calculator",
-        "settings_label": "Calculatorinstellingen"
-      },
       "create_line_items_action_editor": {
-        "description": "Wanneer de promotie van toepassing is, worden deze artikelen gratis aan de winkelwagen toegevoegd.",
-        "empty": "Nog geen varianten. Zoek hieronder om er een toe te voegen.",
         "search_placeholder": "Varianten zoeken op naam of SKU…",
         "variant_label": "Variant toevoegen"
       },
@@ -1200,11 +1191,8 @@
     },
     "digital_links": {
       "columns": {
-        "file": "Bestand",
-        "item": "Artikel",
         "downloads": "Gebruikte downloads",
-        "expires": "Verloopt",
-        "status": "Status"
+        "expires": "Verloopt"
       },
       "never_expires": "Verloopt niet",
       "resend_email": "E-mail opnieuw verzenden",
@@ -2412,7 +2400,7 @@
           "placeholder": "VIP"
         },
         "description": {
-          "placeholder": "Interne beschrijving (optioneel)"
+          "placeholder": "Optioneel. Je winkel kan dit aan klanten tonen."
         },
         "expires_at": {
           "placeholder": "Verloopt niet"
@@ -3506,11 +3494,6 @@
           "add_fee": "Toeslag toevoegen",
           "add_fee_description": "Maakt een toeslag aan, zoals een opslag, verwerkingskosten of kosten voor cadeauverpakking.",
           "amount_field": "Bedrag",
-          "column_amount": "Bedrag",
-          "column_code": "Code",
-          "column_kind": "Soort",
-          "column_label": "Omschrijving",
-          "column_source": "Bron",
           "delete_discount_message": "De korting \"{{label}}\" van deze bestelling verwijderen? De totalen worden opnieuw berekend.",
           "delete_discount_title": "Korting verwijderen",
           "delete_fee_message": "De toeslag \"{{label}}\" van deze bestelling verwijderen? De totalen worden opnieuw berekend.",
@@ -3568,10 +3551,7 @@
         },
         "commission_lines": {
           "column_fee": "Kosten",
-          "column_rate": "Tarief",
-          "column_subject": "Artikel",
           "column_tax": "Belasting",
-          "column_total": "Totaal",
           "delivery": "Levering",
           "empty": "Er is geen commissie berekend over deze bestelling.",
           "line_item_fallback": "Bestelregel",
@@ -3582,7 +3562,6 @@
           "title": "Commissie",
           "total": "Totaal"
         },
-        "completed_prefix": "Voltooid",
         "confirm": {
           "approve_message": "Deze bestelling goedkeuren?",
           "authorize_message": "Deze betaling autoriseren op de opgeslagen kaart? Het bedrag wordt op de kaart gereserveerd totdat het wordt vastgelegd.",
@@ -3616,7 +3595,6 @@
           "cancel_shipment": "Zending annuleren",
           "complete_order": "Bestelling voltooien",
           "edit_quantity": "Aantal bewerken",
-          "preview_order": "Voorbeeld van bestelling",
           "resend_confirmation": "Bevestiging opnieuw verzenden",
           "void_payment": "Betaling annuleren"
         },
@@ -3747,9 +3725,8 @@
           "voided": "Betaling geannuleerd"
         },
         "no_customer": "Geen klantgegevens",
-        "order_group_help": "Deze bestelling is samen met andere geplaatst in één checkout.",
         "order_group_part_of": "Onderdeel van een grotere aankoop",
-        "order_group_view_all": "Alle bestellingen in deze aankoop bekijken",
+        "order_group_view_all": "Alle bestellingen bekijken",
         "order_changes": {
           "unknown_item": "Een artikel dat niet meer in de catalogus staat",
           "actions": {
@@ -3820,7 +3797,6 @@
         },
         "section_customer_note": "Speciale instructies",
         "section_internal_note": "Interne notitie",
-        "section_seller": "Verkoper",
         "summary": {
           "adjustments": "Aanpassingen",
           "approved_by": "Goedgekeurd door",
@@ -3959,10 +3935,7 @@
           "title": "Uitgegeven cadeaukaarten",
           "never_expires": "Nooit",
           "columns": {
-            "code": "Code",
-            "amount": "Bedrag",
-            "expires": "Verloopt",
-            "recipient": "Ontvanger"
+            "expires": "Verloopt"
           }
         },
         "refund_form": {
@@ -3985,7 +3958,22 @@
           "verified_help": "De agent heeft de aanroep ondertekend waarmee deze winkelwagen begon, en de handtekening klopt.",
           "unverified_help": "De aanroep van de agent die deze winkelwagen startte was niet ondertekend, of de handtekening kon niet worden gecontroleerd. De naam is dus wat de agent over zichzelf zegt.",
           "handed_off": "De koper heeft deze winkelwagen overgenomen via de afrekenlink van de agent."
-        }
+        },
+        "title": "Bestelling {{number}}",
+        "placed_prefix": "Geplaatst",
+        "details": {
+          "title": "Bestelgegevens"
+        },
+        "extras": {
+          "title": "Toevoegen aan deze bestelling",
+          "customer_note": "Speciale instructies",
+          "internal_note": "Interne notitie",
+          "tags": "Tags",
+          "purchase_order": "Inkooporder"
+        },
+        "guest_customer": "Gast",
+        "customer_orders_one": "{{count}} bestelling",
+        "customer_orders_other": "{{count}} bestellingen"
       },
       "edit": {
         "action_label": "Bestelling bewerken",
@@ -5702,7 +5690,8 @@
       "amount_min": "Minimaal artikeltotaal",
       "amount_min_description": "Het artikeltotaal van de bestelling moet dit bedrag bereiken om in aanmerking te komen.",
       "amount_max": "Maximaal artikeltotaal",
-      "amount_max_description": "Optionele bovengrens. Laat leeg voor geen maximum."
+      "amount_max_description": "Optionele bovengrens. Laat leeg voor geen maximum.",
+      "apply_only_on_full_priced_items": "Alleen op artikelen zonder afprijzing"
     },
     "product_types": {
       "add_cta": "Producttype toevoegen",
@@ -5931,23 +5920,18 @@
     },
     "promotions": {
       "action_edit": {
-        "description": "Configureer de parameters van de actie.",
-        "no_options": "Deze actie heeft geen configureerbare opties."
-      },
-      "action_picker": {
-        "description": "Kies wat er moet gebeuren wanneer aan de voorwaarden van de promotie is voldaan.",
-        "title": "Actie toevoegen"
-      },
-      "action_summary": {
-        "variant_count": "{{count}} varianten"
+        "description": "Stel in wat klanten krijgen.",
+        "title": "Korting bewerken"
       },
       "actions_card": {
-        "add_action": "Actie toevoegen",
-        "description": "Wat er gebeurt wanneer aan de voorwaarden van de promotie is voldaan.",
-        "empty": "Nog geen acties. Een promotie zonder acties doet niets wanneer deze wordt toegepast."
+        "add_action": "Korting toevoegen",
+        "title": "Wat klanten krijgen",
+        "more_options": "Meer soorten korting",
+        "remove": "Korting verwijderen"
       },
       "basics_card": {
-        "title": "Basisgegevens"
+        "title": "Basisgegevens",
+        "name_help": "Klanten zien deze naam naast de korting."
       },
       "code": {
         "automatic": "Automatisch",
@@ -6002,28 +5986,43 @@
       },
       "remove_action_confirm": {
         "message": "Wordt verwijderd wanneer je de promotie opslaat.",
-        "title": "Actie verwijderen?"
+        "title": "Deze korting verwijderen?"
       },
       "remove_rule_confirm": {
         "message": "Wordt verwijderd wanneer je de promotie opslaat.",
         "title": "Regel verwijderen?"
       },
       "rule_edit": {
-        "description": "Stel de parameters van de regel af.",
-        "no_options": "Deze regel heeft geen configureerbare opties — alleen al de aanwezigheid ervan past de beperking toe."
+        "description": "Stel in voor wie of wat deze regel geldt.",
+        "no_options": "Voor deze regel valt niets in te stellen."
       },
       "rule_picker": {
-        "description": "Kies een regeltype om te configureren.",
-        "title": "Regel toevoegen"
+        "description": "Kies waar de promotie van afhangt.",
+        "title": "Regel toevoegen",
+        "groups": {
+          "customers": "Klanten",
+          "products": "Producten",
+          "order": "Bestelling",
+          "location": "Waar ze kopen",
+          "other": "Overig"
+        }
       },
       "rule_summary": {
-        "category_count": "{{count}} categorieën",
-        "collection_count": "{{count}} collecties",
-        "customer_count": "{{count}} klanten",
-        "product_count": "{{count}} producten"
+        "category_count_one": "{{count}} categorie",
+        "category_count_other": "{{count}} categorieën",
+        "collection_count_one": "{{count}} collectie",
+        "collection_count_other": "{{count}} collecties",
+        "customer_count_one": "{{count}} klant",
+        "customer_count_other": "{{count}} klanten",
+        "product_count_one": "{{count}} product",
+        "product_count_other": "{{count}} producten",
+        "total_over": "Meer dan {{amount}}",
+        "total_from": "{{amount}} of meer",
+        "total_under": "Minder dan {{amount}}",
+        "total_up_to": "Tot en met {{amount}}"
       },
       "rule_types_all_used": "Alle beschikbare regeltypes zijn al aan deze promotie toegevoegd.",
-      "rule_types_empty": "Geen regeltypes geregistreerd.",
+      "rule_types_empty": "Geen regels beschikbaar.",
       "rules": {
         "category": {
           "empty": "Geen overeenkomende categorieën",
@@ -6129,12 +6128,11 @@
       },
       "rules_card": {
         "add_rule": "Regel toevoegen",
-        "description": "Voorwaarden die bepalen of de promotie van toepassing is.",
-        "empty": "Geen regels. Zonder regels is de promotie altijd van toepassing (afhankelijk van planning en gebruikslimiet).",
+        "empty": "Iedereen, op elke bestelling. Voeg een regel toe om te beperken op klant, product, bestelbedrag of verkoopkanaal.",
         "title": "Regels"
       },
       "schedule_card": {
-        "title": "Planning en limieten"
+        "title": "Wanneer het loopt"
       },
       "table": {
         "empty": "Nog geen promoties",
@@ -6142,10 +6140,10 @@
         "search_placeholder": "Zoek op naam…"
       },
       "trigger_card": {
-        "title": "Trigger"
+        "title": "Hoe ze het krijgen"
       },
       "trigger_summary": {
-        "locked_help": "Triggerinstellingen kunnen na het aanmaken niet worden gewijzigd. Maak een nieuwe promotie aan om ze te wijzigen.",
+        "locked_help": "Dit kan na het aanmaken niet worden gewijzigd. Maak een nieuwe promotie om het te wijzigen.",
         "multi_code": "Kortingsbon met meerdere codes ({{count}} codes)",
         "multi_code_with_prefix": "Kortingsbon met meerdere codes ({{count}} codes met voorvoegsel \"{{prefix}}\")",
         "show_codes": "Codes weergeven",
@@ -6155,7 +6153,79 @@
         "code_required": "Code is verplicht (of klik op Genereren)",
         "expiry_after_start": "De vervaldatum moet na de startdatum liggen",
         "number_of_codes_required": "Kies hoeveel codes je wilt genereren",
-        "prefix_required": "Voorvoegsel is verplicht voor batches met meerdere codes"
+        "prefix_required": "Voorvoegsel is verplicht voor batches met meerdere codes",
+        "offer_value_required": "Vul in hoeveel korting je geeft.",
+        "offer_items_required": "Kies minstens één artikel."
+      },
+      "kind_help": {
+        "coupon_code": "Klanten voeren een code in.",
+        "automatic": "Toegepast wanneer een bestelling voldoet."
+      },
+      "offer_card": {
+        "applies_to": "Van toepassing op",
+        "set_up": "Instellen",
+        "tiers": "Staffels: {{number}}",
+        "items": "Artikelen: {{number}}",
+        "first_item": "Eerste artikel",
+        "additional_item": "Elk volgend artikel",
+        "max_items": "Maximumaantal artikelen"
+      },
+      "offer_kinds": {
+        "percent": {
+          "label": "Percentage korting",
+          "description": "Bijvoorbeeld 20% korting."
+        },
+        "amount": {
+          "label": "Vast bedrag korting",
+          "description": "Er gaat een vast bedrag af."
+        },
+        "free_shipping": {
+          "label": "Gratis verzending",
+          "description": "Geen verzendkosten op de bestelling."
+        },
+        "free_item": {
+          "label": "Gratis artikel",
+          "description": "Voegt gratis een product toe aan de winkelwagen."
+        },
+        "tiered_percent": {
+          "label": "Gestaffeld percentage",
+          "description": "Het percentage hangt af van het bestelbedrag."
+        },
+        "tiered_amount": {
+          "label": "Gestaffeld bedrag",
+          "description": "Het bedrag hangt af van het bestelbedrag."
+        },
+        "by_quantity": {
+          "label": "Bedrag per artikel",
+          "description": "Eén bedrag voor het eerste artikel, een ander voor elk volgend artikel."
+        }
+      },
+      "offer_scopes": {
+        "order": {
+          "label": "De hele bestelling",
+          "description": "Gaat één keer af van de artikelen in de bestelling."
+        },
+        "item": {
+          "label": "Elk artikel dat in aanmerking komt",
+          "description": "Gaat af van elke regel die aan de voorwaarden voldoet."
+        }
+      },
+      "summary_card": {
+        "title": "Samenvatting",
+        "no_offer": "Kies wat klanten krijgen.",
+        "off_order": "{{value}} korting op de hele bestelling",
+        "off_item": "{{value}} korting op elk artikel dat in aanmerking komt",
+        "automatic": "Automatisch toegepast",
+        "with_code": "Met code {{code}}",
+        "with_any_code": "Met een kortingscode",
+        "unique_codes": "Met codes voor eenmalig gebruik",
+        "everyone": "Iedereen, op elke bestelling",
+        "starts_now": "Begint direct",
+        "starts": "Begint op {{date}}",
+        "no_end": "Geen einddatum",
+        "ends": "Eindigt op {{date}}",
+        "no_usage_limit": "Geen gebruikslimiet",
+        "usage_limit": "Gebruikslimiet: {{limit}}"
       }
     },
     "reasons": {

@@ -1,7 +1,6 @@
 import type { Order } from '@spree/admin-sdk'
 import { adminClient, TagCombobox } from '@spree/dashboard-core'
 import {
-  Badge,
   Button,
   Card,
   CardAction,
@@ -12,6 +11,7 @@ import {
   NoteHtml,
   NoteText,
   RichTextEditor,
+  TagList,
   Textarea,
 } from '@spree/dashboard-ui'
 import { PencilIcon } from '@spree/dashboard-ui/icons'
@@ -23,14 +23,17 @@ import { useOrderMutation } from '../../../hooks/use-order'
 export function SpecialInstructionsCard({
   order,
   readOnly = false,
+  initialEditing = false,
+  onOpen,
+  onClose,
 }: {
   order: Pick<Order, 'id' | 'customer_note'>
   readOnly?: boolean
-}) {
+} & OnDemandCardProps) {
   const { t } = useTranslation()
   const orderId = order.id
 
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState(initialEditing)
   const [note, setNote] = useState(order.customer_note ?? '')
   const serverNote = order.customer_note ?? ''
 
@@ -52,12 +55,22 @@ export function SpecialInstructionsCard({
       onEditingChange={(next) => {
         if (!next) setNote(serverNote)
         setEditing(next)
+        if (next) onOpen?.()
+        else onClose?.()
       }}
       editor={<Textarea value={note} onChange={(event) => setNote(event.target.value)} />}
       pending={mutation.isPending}
       readOnly={readOnly}
       onSave={() =>
-        mutation.mutate({ customer_note: note }, { onSuccess: () => setEditing(false) })
+        mutation.mutate(
+          { customer_note: note },
+          {
+            onSuccess: () => {
+              setEditing(false)
+              onClose?.()
+            },
+          },
+        )
       }
     >
       {serverNote ? <NoteText value={serverNote} /> : null}
@@ -65,10 +78,27 @@ export function SpecialInstructionsCard({
   )
 }
 
-export function TagsCard({ order }: { order: Order }) {
+/** Lets a card that is only shown on demand open for editing and say when it closed. */
+export interface OnDemandCardProps {
+  initialEditing?: boolean
+  /** Editing began, so the card has to stay until it closes, whatever a refetch brings. */
+  onOpen?: () => void
+  onClose?: () => void
+}
+
+export function TagsCard({
+  order,
+  initialEditing = false,
+  onOpen,
+  onClose,
+}: { order: Order } & OnDemandCardProps) {
   const { t } = useTranslation()
   const orderId = order.id
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState(initialEditing)
+  const close = () => {
+    setEditing(false)
+    onClose?.()
+  }
   const [tags, setTags] = useState<string[]>(order.tags ?? [])
 
   const mutation = useOrderMutation(orderId, (params: { tags: string[] }) =>
@@ -85,7 +115,12 @@ export function TagsCard({ order }: { order: Order }) {
             size="icon-sm"
             onClick={() => {
               setTags(order.tags ?? [])
-              setEditing(!editing)
+              if (editing) {
+                close()
+              } else {
+                setEditing(true)
+                onOpen?.()
+              }
             }}
             aria-label={t('admin.actions.edit')}
           >
@@ -98,25 +133,21 @@ export function TagsCard({ order }: { order: Order }) {
           <div className="flex flex-col gap-3">
             <TagCombobox taggableType="order" value={tags} onChange={setTags} />
             <div className="flex justify-end gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setEditing(false)}>
+              <Button type="button" variant="outline" size="sm" onClick={close}>
                 {t('admin.actions.cancel')}
               </Button>
               <Button
                 type="button"
                 size="sm"
                 disabled={mutation.isPending}
-                onClick={() => mutation.mutate({ tags }, { onSuccess: () => setEditing(false) })}
+                onClick={() => mutation.mutate({ tags }, { onSuccess: close })}
               >
                 {mutation.isPending ? t('admin.actions.saving') : t('admin.actions.save')}
               </Button>
             </div>
           </div>
         ) : order.tags?.length ? (
-          <div className="flex flex-wrap gap-1">
-            {order.tags.map((tag) => (
-              <Badge key={tag}>{tag}</Badge>
-            ))}
-          </div>
+          <TagList tags={order.tags} max={order.tags.length} />
         ) : (
           <p className="text-base text-muted-foreground">{t('admin.common.none')}</p>
         )}
@@ -125,11 +156,16 @@ export function TagsCard({ order }: { order: Order }) {
   )
 }
 
-export function InternalNoteCard({ order }: { order: Order }) {
+export function InternalNoteCard({
+  order,
+  initialEditing = false,
+  onOpen,
+  onClose,
+}: { order: Order } & OnDemandCardProps) {
   const { t } = useTranslation()
   const orderId = order.id
 
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState(initialEditing)
   // Edit the HTML, not the plain-text projection: `internal_note` has its
   // markup stripped, so round-tripping it through the `internal_note_html`
   // write would flatten an existing note on a save that changed nothing.
@@ -153,11 +189,21 @@ export function InternalNoteCard({ order }: { order: Order }) {
       onEditingChange={(next) => {
         if (!next) setNote(serverNote)
         setEditing(next)
+        if (next) onOpen?.()
+        else onClose?.()
       }}
       editor={<RichTextEditor ariaLabel={title} value={note} onChange={setNote} />}
       pending={mutation.isPending}
       onSave={() =>
-        mutation.mutate({ internal_note: note }, { onSuccess: () => setEditing(false) })
+        mutation.mutate(
+          { internal_note: note },
+          {
+            onSuccess: () => {
+              setEditing(false)
+              onClose?.()
+            },
+          },
+        )
       }
     >
       {serverNote ? <NoteHtml html={serverNote} /> : null}

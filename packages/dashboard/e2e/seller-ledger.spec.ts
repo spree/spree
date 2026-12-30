@@ -109,6 +109,36 @@ test.describe('seller ledger', () => {
     await expect(dialog).toHaveCount(0)
   })
 
+  test('order details name the seller and link to the rest of the purchase', async ({ page }) => {
+    const creds = await login(page)
+    const order = await createShippedOrder(page, creds.accessToken, 1)
+    const { sellerId, groupId } = JSON.parse(
+      runRailsBootstrap(
+        `
+      order = Spree::Order.find_by!(number: '${order.number}')
+      seller = Spree::Seller.find_by!(name: '${FIXTURE_LEDGER_SELLER}')
+      group = Spree::OrderGroup.create!(store: order.store, currency: order.currency, email: order.email)
+      order.update_columns(seller_id: seller.id, order_group_id: group.id)
+      puts JSON.generate(sellerId: seller.prefixed_id, groupId: group.prefixed_id)
+      `,
+        railsEnv,
+      ),
+    ) as { sellerId: string; groupId: string }
+
+    await page.goto(`/${creds.store_id}/orders/${order.id}`)
+    const details = page.locator('[data-slot="card"]').filter({ hasText: /^Order details/i })
+    await expect(details.getByRole('link', { name: FIXTURE_LEDGER_SELLER })).toHaveAttribute(
+      'href',
+      new RegExp(`/sellers/${sellerId}$`),
+      { timeout: 15_000 },
+    )
+    await expect(details.getByText('Part of a larger purchase')).toBeVisible()
+
+    await details.getByRole('link', { name: 'View all orders' }).click()
+    await expect(page).toHaveURL(new RegExp(groupId))
+    await expect(page.getByRole('link', { name: order.number })).toBeVisible({ timeout: 15_000 })
+  })
+
   // The marketplace gave the customer their money back as store credit, so
   // the seller gives back what those goods earned. The ledger row is never
   // rewritten, so the credit it answers for stays as it was issued.
@@ -133,7 +163,7 @@ test.describe('seller ledger', () => {
       .locator('[data-slot="section"]')
       .filter({ has: page.getByRole('heading', { name: /^claims/i }) })
       .first()
-    await claims.getByRole('button', { name: /new claim/i }).click({ timeout: 15_000 })
+    await page.getByRole('button', { name: /^new claim$/i }).click({ timeout: 15_000 })
     const dialog = page.getByRole('dialog')
     await dialog.getByRole('spinbutton', { name: new RegExp(FIXTURE_PROMO_PRODUCT) }).fill('1')
     await dialog.locator('#reason-claim-reasons').click()

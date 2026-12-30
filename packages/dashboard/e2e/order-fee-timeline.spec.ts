@@ -21,7 +21,7 @@ test.describe('order fees and discounts on the timeline', () => {
     await expect(changes.getByText(`Added the fee “${label}” ($3.50)`)).toBeVisible()
 
     await page
-      .getByRole('row')
+      .getByTestId('record-item')
       .filter({ hasText: label })
       .getByRole('button', { name: /actions/i })
       .click()
