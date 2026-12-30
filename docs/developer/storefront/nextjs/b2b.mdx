@@ -12,7 +12,7 @@ Business customers buy in the same storefront as everyone else. They use the sam
 | `/account/confirm-email` | A customer confirms their email address from the link in the email |
 | `/account/company` | The company area: status, members, addresses and orders |
 | `/account/quick-order` | Company buyers order many items at once by SKU |
-| Product, cart and checkout pages | Prices or the reason they are hidden, minimum quantities, and the company the purchase is for |
+| Product, cart and checkout pages | Prices or the reason they are hidden, price breaks, order minimums, and the company the purchase is for |
 
 This page needs Spree 6.2. To set up companies, catalogs and order terms on the backend, follow [Build a B2B Store](/developer/how-to/build-a-b2b-store).
 
@@ -24,7 +24,7 @@ While the setting is off, those links are hidden and the registration pages say 
 
 The form asks for the [custom fields](/developer/core-concepts/custom-fields#fields-shoppers-fill-in) you define for customers and companies, such as a tax number or an industry.
 
-Spree creates the account first and the company second. If the company is refused, the customer is already signed in and only the company part of the form stays open. If your store [requires customers to confirm their email](/developer/core-concepts/customers#confirming-the-email-address) before they sign in, the storefront remembers the company details in that browser for two days, and fills them in once the customer has confirmed and signed in.
+The account and the company are created together, or neither is. If something about the company is refused, the message shows beside its field and the customer can correct the form and send it again. This also works if your store [requires customers to confirm their email](/developer/core-concepts/customers#confirming-the-email-address) before they sign in: the company is registered at once and waits for that confirmation.
 
 ## Status and email confirmation
 
@@ -73,11 +73,26 @@ On a **Login required** channel, Spree also refuses guests the store policies an
 
 Product data is cached separately for each signed-in customer, and all guests share one copy. A price for one customer never appears for another.
 
+## Price breaks
+
+If a company's [catalog or price list](/developer/how-to/build-a-b2b-store#set-negotiated-and-volume-pricing) makes larger quantities cheaper, buyers see it before they add to the cart:
+
+- **The product page** lists the breaks of the selected variant under its price, such as "24+ · $18.00 each". It marks the row the buyer will be charged, counting the units already on that line of the cart.
+- **Quick order** shows them in one line under the SKU.
+
+With a minimum quantity, the list starts at the first quantity the buyer can order: with a minimum of 36, a break at 24 reads "36+".
+
+Spree decides [who sees price breaks](/developer/core-concepts/pricing#showing-price-breaks): only customers who buy for one active company. Guests, customers without a company and members of several companies don't see them. They are also left out when the cart is for another company than the customer's own, such as one of its divisions, because that cart may be charged other prices. The cart charges the right price for the quantity in every case.
+
+Product listings and the Markdown versions of product pages don't show price breaks.
+
 ## Minimum quantities
 
 If a [catalog or variant](/developer/how-to/build-a-b2b-store#set-how-much-a-buyer-must-order) sets a minimum quantity or an order multiple, the product page and the cart state the rule, and the quantity buttons move only between quantities Spree accepts. A typed quantity that isn't allowed is corrected, with a message. Items already in the cart count too.
 
 For a customer who can [choose between companies](#choosing-the-company), the cart may not be able to show the rule in advance. Spree still checks every change, and the cart explains a quantity it refuses.
+
+A catalog can also set an [order minimum](/developer/how-to/build-a-b2b-store#set-how-much-a-buyer-must-order), the least a whole order must come to. While the cart is below it, the cart page and the cart drawer say how much is missing, such as "Add $60.00 more to reach the $100.00 order minimum." The buyer can still open checkout, but can't place the order until the minimum is met.
 
 ## Choosing the company
 
