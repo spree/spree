@@ -61,10 +61,7 @@ module Spree
       load_company(company)
       # They changed their address while the job waited: the email goes out
       # once they confirm the new one.
-      if @company.awaiting_email_confirmation?
-        @company.update_columns(approval_email_postponed_at: Time.current)
-        return message.perform_deliveries = false
-      end
+      return message.perform_deliveries = false if postponed_until_confirmed?
 
       # Whoever registered it may have left before staff brought it back. The
       # policy and not the status alone: an approved company under a suspended
@@ -81,6 +78,16 @@ module Spree
     end
 
     private
+
+    # Decided under the lock that confirming takes: either they have confirmed
+    # by now, or their confirmation finds the time set here.
+    def postponed_until_confirmed?
+      return false unless @company.awaiting_email_confirmation?
+
+      @company.registered_by.with_lock do
+        @company.reload.awaiting_email_confirmation? && @company.update_columns(approval_email_postponed_at: Time.current)
+      end
+    end
 
     def load_company(company)
       @company = company.respond_to?(:id) ? company : Spree::Company.find(company)

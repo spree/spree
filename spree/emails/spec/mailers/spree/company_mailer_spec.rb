@@ -121,6 +121,16 @@ describe Spree::CompanyMailer, type: :mailer do
       expect(company.reload.approval_email_postponed_at).to be_present
     end
 
+    it 'goes out when they confirm just as it was about to wait' do
+      founder.update!(email: 'new@example.com')
+      allow(company).to receive(:awaiting_email_confirmation?).and_wrap_original do |original|
+        original.call.tap { Spree.customer_class.find(founder.id).update!(email_confirmed_at: Time.current) }
+      end
+
+      expect { described_class.approved_email(company).deliver_now }.to change { ActionMailer::Base.deliveries.count }.by(1)
+      expect(company.reload.approval_email_postponed_at).to be_nil
+    end
+
     it 'sends nothing when the company was suspended before the job ran' do
       company.update!(status: 'suspended')
 
