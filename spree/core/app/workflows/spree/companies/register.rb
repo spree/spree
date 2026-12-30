@@ -4,9 +4,10 @@ module Spree
     # (docs/plans/6.2-b2b-company-self-registration.md): a customer, signed in
     # or just registering ({Spree::Customers::Create}), creates a root company
     # and becomes its first member, holding its Admin role. Refused unless the
-    # store turned +company_registration+ on. The company waits as +pending+ for staff, or is active at once when the store
-    # turned +auto_approve_companies+ on. Either way it can't trade until the
-    # founder has confirmed their email address.
+    # store turned +company_registration+ on. The company waits as +pending+ for
+    # staff, or is active at once when the store turned +auto_approve_companies+
+    # on. Either way it can't trade until the founder has confirmed their email
+    # address.
     #
     # The `validate` hook is the screening point (domain rules, fraud
     # checks); it fires only here — joining an existing company through
