@@ -122,13 +122,13 @@ RSpec.describe 'cart quantity rule enforcement' do
     end
 
     # Terms can change under a buyer between the add and the checkout.
-    it 'refuses a line the rules no longer admit' do
+    it 'names a line the rules no longer admit, before completion and once at it' do
       variant.update!(minimum_order_quantity: 100, order_multiple: 100)
 
-      violation = requirements.detect { |r| r[:code] == 'quantity_rule_violated' }
-
-      expect(violation).to be_present
-      expect(violation[:message]).to include('100')
+      expect(described_class.new(cart.reload).call).to include(
+        a_hash_including(code: 'quantity_rule_violated', message: include('100'), line_item_id: cart.line_items.first.prefixed_id)
+      )
+      expect(requirements.pluck(:code).count('quantity_rule_violated')).to eq(1)
     end
 
     # The two exemptions are deliberately different widths: quantity terms

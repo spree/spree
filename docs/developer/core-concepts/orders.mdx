@@ -257,7 +257,16 @@ carry `add_discount` (`label`, `value`, optional `value_type` and
 `amount`) and `remove_discount` (`discount_id`); discounts apply after the item
 edits, so an order-level discount is spread over the lines the change leaves.
 The [order discounts endpoints](/api-reference/admin-api/introduction) do the same on a placed
-order, one discount per change. Discounts from promotions are read-only.
+order, one discount per change. A removed discount's `label` and `amount` stay on
+its action. Discounts from promotions are read-only.
+
+[Fees](/developer/core-concepts/fees) work the same way: `add_fee` (`label`,
+`amount`, optional `fee_kind`, and `line_item_id` or `fulfillment_id` when the
+fee is for one item or parcel), `update_fee` (`fee_id` with a new `label`,
+`amount` or `fee_kind`) and `remove_fee` (`fee_id`). The order fees endpoints
+make one change per fee on a placed order, so a fee waits while another change
+is open. The fee for a balance an exchange leaves owed is written by the exchange
+itself, not by an order change.
 
 Updating a placed order's `items` through `PATCH /api/v3/admin/orders/{id}` is
 an order change as well: each item becomes an `add_item`, `update_item` or

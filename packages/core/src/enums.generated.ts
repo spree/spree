@@ -288,6 +288,9 @@ export const ORDER_CHANGE_ACTION_KINDS = [
   'add_discount',
   'update_discount',
   'remove_discount',
+  'add_fee',
+  'update_fee',
+  'remove_fee',
 ] as const
 export type OrderChangeActionKind = (typeof ORDER_CHANGE_ACTION_KINDS)[number] | (string & {})
 

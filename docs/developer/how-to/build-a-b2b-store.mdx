@@ -483,7 +483,7 @@ The cart carries `order_minimum`, `order_minimum_shortfall` and `below_order_min
 Spree enforces the terms on the server:
 
 - **Adding to the cart** refuses a quantity that breaks a rule, and the error names the nearest valid quantities. Spree never rounds a quantity silently.
-- **Completing checkout** checks every line again, because an agreement can change while a cart is open. A failing line reports `quantity_rule_violated`.
+- **An open cart** is checked again on every read, because an agreement can change and a buyer can switch company. A failing line shows a `quantity_rule_violated` requirement naming its `line_item_id`, and the cart cannot be completed until the quantity is changed.
 - **An order below its minimum** shows an `order_minimum_not_met` requirement on the cart and cannot be completed.
 
 Staff are exempt when keying in a draft order. An admin records what the buyer actually negotiated, and the rules must not block an agreed exception.

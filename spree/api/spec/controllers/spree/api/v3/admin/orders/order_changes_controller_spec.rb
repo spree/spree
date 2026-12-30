@@ -123,6 +123,32 @@ RSpec.describe Spree::Api::V3::Admin::Orders::OrderChangesController, type: :con
       expect(json_response['actions'].first['discount_id']).to eq(discount.prefixed_id)
     end
 
+    it 'applies fees with the edit and still names one it removed' do
+      fee = order.fees.create!(label: 'Handling', kind: 'handling', amount: 5)
+      fulfillment = order.fulfillments.first
+
+      post :create, params: {
+        order_id: order.prefixed_id, confirm: true,
+        actions: [{ kind: 'add_fee', label: 'Crate', amount: '2.00', fee_kind: 'surcharge', fulfillment_id: fulfillment.prefixed_id },
+                  { kind: 'remove_fee', fee_id: fee.prefixed_id }]
+      }, as: :json
+
+      expect(response).to have_http_status(:created)
+      added = order.reload.fees.sole
+      expect(added.fulfillment).to eq(fulfillment)
+      expect(json_response['actions'].first).to include('kind' => 'add_fee', 'fee_id' => added.prefixed_id, 'amount' => '2.00')
+      expect(json_response['actions'].second).to include('fee_id' => fee.prefixed_id, 'label' => 'Handling', 'amount' => '5.00',
+                                                         'fee_kind' => 'handling')
+    end
+
+    it 'refuses a fee from another order' do
+      foreign = spree_orders(:placed).fees.create!(label: 'Theirs', kind: 'handling', amount: 1)
+
+      post :create, params: { order_id: order.prefixed_id, actions: [{ kind: 'remove_fee', fee_id: foreign.prefixed_id }] }, as: :json
+
+      expect(response).to have_http_status(:not_found)
+    end
+
     it 'refuses a discount value that is not a decimal string' do
       post :create, params: {
         order_id: order.prefixed_id, actions: [{ kind: 'add_discount', label: 'Goodwill', value: 'ten' }]

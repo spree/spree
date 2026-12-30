@@ -1,8 +1,8 @@
 module Spree
   module Customers
-    # Asks for the email that lets a customer confirm their address, when the
-    # store requires it before they sign in or before a company they registered
-    # may trade. Anyone else gets nothing.
+    # Asks for the email that lets a customer confirm their address, when a
+    # company they registered waits for it or the store requires it before they
+    # sign in. Anyone else gets nothing.
     class RequestEmailConfirmation < Spree::Workflow
       EVENT = 'customer.email_confirmation_requested'.freeze
 

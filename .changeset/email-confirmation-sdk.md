@@ -2,7 +2,7 @@
 "@spree/sdk": patch
 ---
 
-A store can require customers to confirm their email address before they sign in, and before a company they register gets prices or orders. It is off by default.
+A customer who registers a company has to confirm their email address before it gets prices or orders. A store can also require it before new customers sign in, which is off by default.
 
 - `customers.create()` returns the new `CustomerRegistration` type: `token` and `refresh_token` are `null` when the store requires confirmation, so check `token` before starting a session.
 - `auth.login()` fails with `email_confirmation_required` until the customer has confirmed.

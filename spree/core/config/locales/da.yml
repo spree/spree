@@ -648,6 +648,8 @@ da:
     or: eller
     order: Ordre
     order_canceled: Ordren er blevet annulleret
+    order_change_fee_gone: Gebyret, varen eller leveringen, som denne ændring angiver, findes ikke længere på ordren. Annuller ændringen, og lav den igen.
+    order_change_update_fee_empty: Giv gebyret et nyt navn, beløb eller en ny type.
     order_routing:
       strategies:
         legacy: Ældre

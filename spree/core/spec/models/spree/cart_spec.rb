@@ -911,6 +911,47 @@ describe Spree::Cart, type: :model do
         expect(fulfillment.cost).to eq(15)
       end
 
+      # Stock on hand and a backorder ship as two parcels from one location.
+      context 'with two parcels from one location' do
+        let(:line_item) { cart.line_items.first }
+        let(:points) { %w[locker-1 locker-2].map { |id| { 'external_id' => id, 'name' => id } } }
+
+        before do
+          line_item.variant.stock_levels.each { |level| level.update!(backorderable: true) && level.set_count_on_hand(1) }
+          line_item.update!(quantity: 2)
+          cart.rebuild_fulfillments!
+          expect(cart.fulfillments.map(&:stock_location_id).tally.values).to eq([2])
+        end
+
+        def choose_points(points)
+          cart.fulfillments.sort_by(&:id).zip(points) { |fulfillment, point| fulfillment.update_columns(pickup_point_data: point) }
+        end
+
+        def chosen_points = cart.fulfillments.sort_by(&:id).map(&:pickup_point_data)
+
+        it 'keeps each parcel its own pickup point' do
+          choose_points(points)
+
+          expect { cart.rebuild_fulfillments! }.not_to(change { chosen_points })
+        end
+
+        it 'keeps a point with its parcel when the other has none' do
+          choose_points([nil, points.last])
+
+          expect { cart.rebuild_fulfillments! }.not_to(change { chosen_points })
+        end
+
+        it 'keeps the chosen point when a single parcel is left' do
+          choose_points([nil, points.last])
+          line_item.update!(quantity: 1)
+          cart.reload
+
+          cart.rebuild_fulfillments!
+
+          expect(chosen_points).to eq([points.last])
+        end
+      end
+
       it 'falls back to the default when the chosen method is no longer offered' do
         express
         cart.rebuild_fulfillments!

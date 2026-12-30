@@ -708,6 +708,8 @@ cs:
     or: nebo
     order: Objednávka
     order_canceled: Objednávka zrušena
+    order_change_fee_gone: Poplatek, položka nebo zásilka uvedená v této změně už v objednávce není. Zrušte změnu a vytvořte ji znovu.
+    order_change_update_fee_empty: Zadejte nový název, částku nebo druh poplatku.
     order_routing:
       strategies:
         legacy: Starší

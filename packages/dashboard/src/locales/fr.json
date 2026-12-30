@@ -2845,7 +2845,7 @@
         },
         "company_registration": {
           "label": "Enregistrement d'entreprises",
-          "help": "Permet aux clients connectés d'enregistrer une entreprise sur votre boutique. Vous pouvez toujours ajouter des entreprises vous-même, et les entreprises peuvent toujours inviter des personnes."
+          "help": "Permet aux clients connectés d'enregistrer une entreprise sur votre boutique. Vous pouvez toujours ajouter des entreprises vous-même, et les entreprises peuvent toujours inviter des personnes. Une entreprise qu’ils enregistrent ne peut commander qu’une fois leur adresse e-mail confirmée : votre boutique en ligne doit donc avoir une page de confirmation d’e-mail, et les e-mails aux clients doivent être activés."
         },
         "auto_approve_companies": {
           "label": "Approuver automatiquement les nouvelles entreprises",
@@ -2853,7 +2853,7 @@
         },
         "require_customer_email_confirmation": {
           "label": "Exiger que les clients confirment leur e-mail",
-          "help": "Si cette option est activée, les nouveaux clients ne peuvent se connecter avec un mot de passe qu’après avoir confirmé leur adresse e-mail, et une entreprise qu’ils enregistrent ne peut pas commander avant. Spree leur envoie le lien. Les comptes et entreprises existants ne sont pas concernés. Votre boutique en ligne doit avoir une page de confirmation d’e-mail, et les e-mails aux clients doivent être activés."
+          "help": "Si cette option est activée, les nouveaux clients ne peuvent se connecter avec un mot de passe qu’après avoir confirmé leur adresse e-mail. Spree leur envoie le lien. Les comptes existants ne sont pas concernés. Votre boutique en ligne doit avoir une page de confirmation d’e-mail, et les e-mails aux clients doivent être activés."
         }
       },
       "store_credit": {
@@ -3741,7 +3741,15 @@
             "update_discount": "Remise modifiée en « {{label}} », {{amount}}",
             "update_discount_label": "Remise renommée en « {{label}} »",
             "update_discount_amount": "Remise modifiée à {{amount}}",
-            "remove_discount": "Remise « {{label}} » retirée"
+            "remove_discount": "Remise « {{label}} » retirée",
+            "remove_discount_amount": "Remise « {{label}} » ({{amount}}) retirée",
+            "add_fee": "Frais « {{label}} » ({{amount}}) ajoutés",
+            "update_fee": "Frais modifiés en « {{label}} », {{amount}}",
+            "update_fee_label": "Frais renommés en « {{label}} »",
+            "update_fee_amount": "Frais modifiés à {{amount}}",
+            "update_fee_kind": "Type de frais modifié en {{fee_kind}}",
+            "update_fee_kind_named": "Frais modifiés en « {{label}} », {{fee_kind}}",
+            "remove_fee": "Frais « {{label}} » ({{amount}}) retirés"
           }
         },
         "timeline": {

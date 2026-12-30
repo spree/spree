@@ -376,7 +376,48 @@ RSpec.describe 'Spree::OrderChanges workflows' do
 
       removed = apply({ kind: 'remove_discount', discount: discount })
       expect(order.reload.discounts.manual).to be_empty
-      expect(removed.value.actions.sole.label).to eq('Smaller')
+      expect(removed.value.actions.sole).to have_attributes(label: 'Smaller', amount: -0.5)
+    end
+
+    it 'keeps what the removed discount said, not what the caller sent' do
+      removed = apply({ kind: 'remove_discount', discount: manual_discount, label: 'Other', amount: -9 })
+
+      expect(removed.value.actions.sole).to have_attributes(label: 'Goodwill', amount: -1)
+    end
+
+    it 'records the discount it removed, not a fee the caller also named' do
+      fee = order.fees.create!(label: 'Handling', kind: 'handling', amount: 5)
+
+      removed = apply({ kind: 'remove_discount', discount: manual_discount, fee: fee })
+
+      expect(removed.value.actions.sole).to have_attributes(label: 'Goodwill', amount: -1, fee_kind: nil)
+    end
+
+    it 'names the discount a change of amount is about' do
+      result = apply({ kind: 'update_discount', discount: manual_discount, amount: -0.5 })
+
+      expect(result.value.actions.sole).to have_attributes(label: 'Goodwill', amount: -0.5)
+    end
+
+    it 'records a removed discount as an earlier action of the change left it' do
+      discount = manual_discount
+
+      result = apply({ kind: 'update_discount', discount: discount, label: 'Smaller', amount: -0.5 },
+                     { kind: 'remove_discount', discount: discount })
+
+      expect(result.value.actions.find_by(kind: 'remove_discount')).to have_attributes(label: 'Smaller', amount: -0.5)
+    end
+
+    it 'refuses to change or remove a discount the same change has already removed' do
+      discount = manual_discount
+
+      %w[update_discount remove_discount].each do |kind|
+        result = apply({ kind: 'remove_discount', discount: discount }, { kind: kind, discount: discount, amount: -0.5 })
+
+        expect(result.error.value).to eq(:order_change_line_item_gone)
+        expect(order.reload.discounts.manual.sole.amount).to eq(-1)
+        discount.reload
+      end
     end
 
     it 'refuses a promotion discount, which recalculation owns' do
@@ -418,6 +459,124 @@ RSpec.describe 'Spree::OrderChanges workflows' do
       expect(result.value.balance_delta).to eq(-3)
       expect(order.reload.discounts).to be_empty
       expect(order.total).to eq(previous_total)
+    end
+  end
+
+  describe 'fee actions' do
+    def apply(*actions)
+      Spree::OrderChanges::Apply.call(order: order, actions: actions, requested_by: admin)
+    end
+
+    let(:fulfillment) { order.fulfillments.first }
+    let(:fee) { order.fees.create!(label: 'Handling', kind: 'handling', amount: 5) }
+
+    it 'adds a fee to the order, a line or a parcel, and says which fee it made' do
+      previous_total = order.total
+
+      result = apply({ kind: 'add_fee', label: 'Rush', amount: '2.00' },
+                     { kind: 'add_fee', label: 'Gift wrap', amount: '3.50', fee_kind: 'gift_wrap', line_item: line_item },
+                     { kind: 'add_fee', label: 'Crate', amount: '1.00', fee_kind: 'handling', fulfillment: fulfillment })
+
+      expect(result).to be_success
+      expect(order.reload.fees.map { |row| [row.label, row.kind, row.amount, row.adjustable] }).to contain_exactly(
+        ['Rush', 'surcharge', 2, nil], ['Gift wrap', 'gift_wrap', 3.5, line_item], ['Crate', 'handling', 1, fulfillment]
+      )
+      expect(order.total).to eq(previous_total + 6.5)
+      expect(result.value.actions.map(&:fee)).to match_array(order.fees)
+    end
+
+    it 'changes and removes a fee, keeping what the removed one said' do
+      apply({ kind: 'update_fee', fee: fee, amount: 8, label: 'Careful handling' })
+      expect(fee.reload).to have_attributes(amount: 8, label: 'Careful handling', kind: 'handling')
+
+      removed = apply({ kind: 'remove_fee', fee: fee, label: 'Something else', amount: 1 })
+      expect(order.reload.fees).to be_empty
+      expect(removed.value.actions.reload.sole).to have_attributes(label: 'Careful handling', amount: 8, fee_kind: 'handling', fee_id: fee.id)
+    end
+
+    it 'refuses a fee or parcel from another order' do
+      other = spree_orders(:placed)
+      foreign = other.fees.create!(label: 'Theirs', kind: 'handling', amount: 1)
+
+      expect(apply({ kind: 'remove_fee', fee: foreign })).to be_failure
+      expect(apply({ kind: 'add_fee', label: 'Crate', amount: 1, fulfillment: other.fulfillments.first })).to be_failure
+      expect(foreign.reload).to be_persisted
+      expect(order.reload.fees).to be_empty
+    end
+
+    # An extension may require its own attribute, so it has to be there when the fee is saved.
+    it 'saves the fee with the attributes an extension adds' do
+      apply({ kind: 'add_fee', label: 'Crate', amount: 1, extension_attributes: { 'metadata' => { 'cost_center' => 'A1' } } })
+
+      expect(order.reload.fees.sole.metadata).to eq({ 'cost_center' => 'A1' })
+    end
+
+    it 'refuses a fee on both a line and a parcel' do
+      result = apply({ kind: 'add_fee', label: 'Crate', amount: 1, line_item: line_item, fulfillment: fulfillment })
+
+      expect(result.error.value.of_kind?(:fulfillment, :present)).to be(true)
+      expect(order.reload.fees).to be_empty
+    end
+
+    it 'refuses a fee on a line the same change removes' do
+      result = apply({ kind: 'remove_item', line_item: line_item },
+                     { kind: 'add_fee', label: 'Gift wrap', amount: 1, line_item: line_item })
+
+      expect(result.error.value).to eq(:order_change_fee_gone)
+      expect(order.reload.line_items).to include(line_item)
+    end
+
+    it 'refuses to change or remove a fee the same change has already removed' do
+      %w[update_fee remove_fee].each do |kind|
+        result = apply({ kind: 'remove_fee', fee: fee }, { kind: kind, fee: fee, amount: 1 })
+
+        expect(result.error.value).to eq(:order_change_fee_gone)
+        expect(order.reload.fees.sole.amount).to eq(5)
+        fee.reload
+      end
+    end
+
+    it 'names the fee a change of kind is about' do
+      result = apply({ kind: 'update_fee', fee: fee, fee_kind: 'duty' })
+
+      expect(result.value.actions.sole).to have_attributes(label: fee.label, amount: nil, fee_kind: 'duty')
+    end
+
+    it 'records a removed fee as an earlier action of the change left it' do
+      result = apply({ kind: 'update_fee', fee: fee, label: 'Rush', amount: 8 }, { kind: 'remove_fee', fee: fee })
+
+      expect(result.value.actions.find_by(kind: 'remove_fee')).to have_attributes(label: 'Rush', amount: 8, fee_kind: fee.kind)
+    end
+
+    it 'removes a fee whose kind is no longer registered' do
+      fee.update_column(:kind, 'retired')
+
+      expect(apply({ kind: 'remove_fee', fee: fee })).to be_success
+      expect(order.reload.fees).to be_empty
+    end
+
+    it 'refuses a waiting change whose fee is gone when it is confirmed' do
+      waiting = Spree::OrderChanges::Apply.call(order: order, confirm: false, actions: [{ kind: 'update_fee', fee: fee, amount: 1 }]).value
+      fee.destroy!
+
+      result = Spree::OrderChanges::Confirm.call(order_change: Spree::OrderChange.find(waiting.id))
+
+      expect(result.error.value).to eq(:order_change_fee_gone)
+      expect(waiting.reload).to be_requested
+    end
+
+    it 'refuses a negative fee, an unknown kind and an update that changes nothing' do
+      expect(apply({ kind: 'add_fee', label: 'Credit', amount: -1 })).to be_failure
+      expect(apply({ kind: 'add_fee', label: 'Mystery', amount: 1, fee_kind: 'nonsense' })).to be_failure
+      expect(apply({ kind: 'update_fee', fee: fee })).to be_failure
+      expect(order.reload.order_changes).to be_empty
+    end
+
+    it 'previews a fee without keeping it' do
+      result = Spree::OrderChanges::Preview.call(order: order, actions: [{ kind: 'add_fee', label: 'Rush', amount: 3 }])
+
+      expect(result.value.balance_delta).to eq(3)
+      expect(order.reload.fees).to be_empty
     end
   end
 

@@ -2845,7 +2845,7 @@
         },
         "company_registration": {
           "label": "Bedrijfsregistratie",
-          "help": "Laat ingelogde klanten een bedrijf registreren in je winkel. Je kunt zelf nog steeds bedrijven toevoegen, en bedrijven kunnen nog steeds mensen uitnodigen."
+          "help": "Laat ingelogde klanten een bedrijf registreren in je winkel. Je kunt zelf nog steeds bedrijven toevoegen, en bedrijven kunnen nog steeds mensen uitnodigen. Een bedrijf dat ze registreren kan pas bestellen nadat ze hun e-mailadres hebben bevestigd. Je webwinkel heeft daarom een pagina nodig om het e-mailadres te bevestigen, en e-mails aan klanten moeten aanstaan."
         },
         "auto_approve_companies": {
           "label": "Nieuwe bedrijven automatisch goedkeuren",
@@ -2853,7 +2853,7 @@
         },
         "require_customer_email_confirmation": {
           "label": "Klanten hun e-mailadres laten bevestigen",
-          "help": "Als dit aanstaat, kunnen nieuwe klanten pas met een wachtwoord inloggen nadat ze hun e-mailadres hebben bevestigd, en kan een bedrijf dat ze registreren tot dan niet bestellen. Spree stuurt de link per e-mail. Bestaande accounts en bedrijven merken hier niets van. Je webwinkel heeft een pagina nodig om het e-mailadres te bevestigen, en e-mails aan klanten moeten aanstaan."
+          "help": "Als dit aanstaat, kunnen nieuwe klanten pas met een wachtwoord inloggen nadat ze hun e-mailadres hebben bevestigd. Spree stuurt de link per e-mail. Bestaande accounts merken hier niets van. Je webwinkel heeft een pagina nodig om het e-mailadres te bevestigen, en e-mails aan klanten moeten aanstaan."
         }
       },
       "store_credit": {
@@ -3739,7 +3739,15 @@
             "update_discount": "Korting gewijzigd naar “{{label}}”, {{amount}}",
             "update_discount_label": "Korting hernoemd naar “{{label}}”",
             "update_discount_amount": "Korting gewijzigd naar {{amount}}",
-            "remove_discount": "Korting “{{label}}” verwijderd"
+            "remove_discount": "Korting “{{label}}” verwijderd",
+            "remove_discount_amount": "Korting “{{label}}” ({{amount}}) verwijderd",
+            "add_fee": "Toeslag “{{label}}” ({{amount}}) toegevoegd",
+            "update_fee": "Toeslag gewijzigd naar “{{label}}”, {{amount}}",
+            "update_fee_label": "Toeslag hernoemd naar “{{label}}”",
+            "update_fee_amount": "Toeslag gewijzigd naar {{amount}}",
+            "update_fee_kind": "Soort toeslag gewijzigd naar {{fee_kind}}",
+            "update_fee_kind_named": "Toeslag gewijzigd naar “{{label}}”, {{fee_kind}}",
+            "remove_fee": "Toeslag “{{label}}” ({{amount}}) verwijderd"
           }
         },
         "timeline": {

@@ -157,8 +157,8 @@ module Spree
     # away. When off it waits as +pending+ until staff approve it.
     preference :auto_approve_companies, :boolean, default: false
     # Whether customers have to confirm their email address before they can
-    # sign in, and before a company they register may trade. Applies to the
-    # accounts and companies created since it was turned on.
+    # sign in. Applies to the accounts created since it was turned on. A
+    # company a customer registers needs a confirmed address whatever this says.
     preference :require_customer_email_confirmation, :boolean, default: false
     # When it was turned on. Written by the store itself, never by the API.
     preference :customer_email_confirmation_required_since, :string
@@ -554,17 +554,17 @@ module Spree
       Spree::Store.default&.supported_locales_list || []
     end
 
-    # Whether the store asks for a confirmed email address before this account
-    # or company may be used. Those older than the setting are left alone, so
+    # Whether the store asks this customer to confirm their email address
+    # before they sign in. Accounts older than the setting are left alone, so
     # turning it on locks nobody out.
     #
-    # @param record [Spree.customer_class, Spree::Company]
+    # @param customer [Spree.customer_class]
     # @return [Boolean]
-    def requires_email_confirmation_for?(record)
+    def requires_email_confirmation_for?(customer)
       return false unless preferred_require_customer_email_confirmation
 
       since = preferred_customer_email_confirmation_required_since
-      since.blank? || record.created_at.nil? || record.created_at >= Time.iso8601(since)
+      since.blank? || customer.created_at.nil? || customer.created_at >= Time.iso8601(since)
     end
 
     # Resolves the store's default channel via the +default+ boolean column

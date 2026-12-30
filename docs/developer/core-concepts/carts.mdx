@@ -243,6 +243,8 @@ These checks run on every cart read:
 | `delivery_method_required` | `delivery` | A delivery method hasn't been chosen |
 | `delivery_unavailable` | `delivery` | Part of an item cannot be delivered to the shipping address |
 | `not_available_in_market` | `cart` | An item's product is [not sold in the cart's market](/developer/core-concepts/markets#product-availability-by-market), for example after the customer switched country |
+| `not_orderable` | `cart` | An item is not in the buyer's [catalogs](/developer/core-concepts/catalogs), for example after the cart switched to another company |
+| `quantity_rule_violated` | `cart` | An item's quantity breaks the buyer's negotiated rules. The message names the nearest valid quantities |
 | `payment_required` | `payment` | The total isn't covered by payments |
 | `gift_card_paid_with_balance` | `payment` | The cart buys a gift card, and a gift card or store credit is applied to it |
 | `po_number_required` | `address` | A company requires a purchase-order number |
@@ -253,9 +255,7 @@ These checks run on every cart read:
 <Warning>
   **An empty `requirements` array does not guarantee completion will succeed.** What a
   cart reports is the *advisory* set. Completing one additionally checks stock
-  (`out_of_stock`, `discontinued`), negotiated quantity rules
-  (`quantity_rule_violated`), whether each product is still in the buyer's
-  [catalogs](/developer/core-concepts/catalogs) (`not_orderable`), the guest-checkout policy
+  (`out_of_stock`, `discontinued`), the guest-checkout policy
   (`guest_checkout_not_allowed`) and, on a
   [`company_required` channel](/developer/core-concepts/channels#storefront-access-gating),
   the buyer's company (`company_activation_required`, `company_selection_required`).

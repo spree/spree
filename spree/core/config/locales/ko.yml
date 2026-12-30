@@ -497,6 +497,8 @@ ko:
     options: 옵션
     or: 또는
     order: 주문
+    order_change_fee_gone: 이 변경에서 지정한 수수료, 상품 또는 배송이 더 이상 주문에 없습니다. 변경을 취소하고 다시 만드세요.
+    order_change_update_fee_empty: 수수료의 새 이름, 금액 또는 종류를 입력하세요.
     order_routing:
       strategies:
         legacy: 레거시

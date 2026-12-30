@@ -77,6 +77,22 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         expect(numbers).to eq([wholesale_cart.number])
       end
 
+      # The N+1 guard fails this if either check runs once per cart.
+      it "checks a company's carts against its catalog and quantity rules together" do
+        company = Spree::Company.create!(name: 'Acme', store: store)
+        Spree::CompanyMembership.create!(company: company, customer: user)
+        catalog = Spree::Catalog.create!(store: store, name: 'Acme', active: true, minimum_order_quantity: 50)
+        Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
+        Spree::CatalogProduct.create!(catalog: catalog, product: spree_products(:belt))
+        carts = [spree_carts(:filled), spree_carts(:other_filled)]
+        carts.each { |cart| cart.update!(customer: user, channel: store.default_channel, company: company) }
+
+        get :index
+
+        codes = json_response['data'].to_h { |cart| [cart['id'], cart['requirements'].pluck('code')] }
+        expect(codes.values_at(*carts.map(&:prefixed_id))).to all(include('not_orderable', 'quantity_rule_violated'))
+      end
+
       it 'returns carts ordered by updated_at desc' do
         user_cart1.update_column(:updated_at, 1.hour.ago)
         user_cart2.update_column(:updated_at, Time.current)
@@ -930,6 +946,83 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
 
     before do
       request.headers['Authorization'] = "Bearer #{jwt_token}"
+    end
+
+    describe 'changing the company the cart is for' do
+      let(:company) { Spree::Company.create!(name: 'Acme', store: store) }
+
+      before do
+        Spree::CompanyMembership.create!(company: company, customer: user)
+        catalog = Spree::Catalog.create!(store: store, name: 'Acme', active: true)
+        Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
+        price_list = Spree::PriceList.create!(store: store, catalog: catalog, name: 'Acme', status: 'active')
+        Spree::Price.create!(variant: order.line_items.first.variant, price_list: price_list, currency: 'USD', amount: 7)
+      end
+
+      def choose_company
+        patch :update, params: { id: order.prefixed_id, company_id: company.prefixed_id }, as: :json
+      end
+
+      it "answers with the company's prices and totals" do
+        choose_company
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['company_id']).to eq(company.prefixed_id)
+        expect(json_response['items'].pluck('price')).to eq(['7.00'])
+        expect(json_response['item_total']).to eq('7.00')
+      end
+
+      it 'says at once which items the company cannot buy as they stand, until the buyer switches back' do
+        # A buyer with one company always buys for it.
+        Spree::CompanyMembership.create!(company: Spree::Company.create!(name: 'Globex', store: store), customer: user)
+        item = order.line_items.first
+        catalog = company.reload.catalogs.first
+        catalog.update!(minimum_order_quantity: 10)
+        Spree::CatalogProduct.create!(catalog: catalog, product: spree_products(:belt))
+        requirements = -> { json_response['requirements'].select { |entry| entry['line_item_id'] == item.prefixed_id }.pluck('code') }
+
+        choose_company
+        expect(requirements.call).to contain_exactly('not_orderable', 'quantity_rule_violated')
+
+        patch :update, params: { id: order.prefixed_id, company_id: nil }, as: :json
+        expect(requirements.call).to be_empty
+      end
+
+      # The request holds the cart's lock in a transaction of its own, so
+      # these prove the refused change does not commit with it.
+      it 'keeps the company and prices when tax cannot be calculated' do
+        provider = instance_double(Spree::TaxProvider::Internal)
+        allow(provider).to receive(:estimate).and_raise(Spree::Tax::ProviderUnavailable.new('outage'))
+        allow_any_instance_of(Spree::Cart).to receive(:tax_provider).and_return(provider)
+
+        expect { choose_company }.not_to change { [order.reload.company_id, order.total, order.line_items.pluck(:price)] }
+
+        expect(response).to have_http_status(:service_unavailable)
+        expect(json_response['error']['code']).to eq('tax_provider_unavailable')
+      end
+
+      it 'answers a pricing outage with 503 so the client retries' do
+        provider = Class.new(Spree::PricingProvider::Base) do
+          def self.key = 'company_contract'
+          def price_for(_context) = raise(Timeout::Error)
+        end
+        allow_any_instance_of(Spree::Store).to receive(:pricing_provider_instance).and_return(provider.new)
+
+        expect { choose_company }.not_to change { [order.reload.company_id, order.total, order.line_items.pluck(:price)] }
+
+        expect(response).to have_http_status(:service_unavailable)
+        expect(json_response['error']['code']).to eq('provider_unavailable')
+      end
+
+      it 'keeps the company and prices when stock cannot be reserved' do
+        order.update!(email: user.email)
+        allow_any_instance_of(Spree::StockReservations::Reserve).to receive(:build_targets).
+          and_raise(Spree::StockReservations::InsufficientStockError.new(nil, 'Stock cannot be reserved'))
+
+        expect { choose_company }.not_to change { [order.reload.company_id, order.total, order.line_items.pluck(:price)] }
+
+        expect(response).to have_http_status(:unprocessable_content)
+      end
     end
 
     # Once a customer holds the cart its token no longer opens it: whoever

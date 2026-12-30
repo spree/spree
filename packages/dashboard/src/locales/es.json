@@ -2798,7 +2798,7 @@
         },
         "company_registration": {
           "label": "Registro de empresas",
-          "help": "Permite que los clientes que han iniciado sesión registren una empresa en tu tienda. Puedes seguir añadiendo empresas tú mismo, y las empresas pueden seguir invitando a personas."
+          "help": "Permite que los clientes que han iniciado sesión registren una empresa en tu tienda. Puedes seguir añadiendo empresas tú mismo, y las empresas pueden seguir invitando a personas. Una empresa que registren solo puede hacer pedidos después de que confirmen su correo electrónico, así que tu tienda online necesita una página de confirmación de correo y los correos a clientes deben estar activados."
         },
         "auto_approve_companies": {
           "label": "Aprobar empresas nuevas automáticamente",
@@ -2806,7 +2806,7 @@
         },
         "require_customer_email_confirmation": {
           "label": "Exigir que los clientes confirmen su correo",
-          "help": "Si está activado, los clientes nuevos solo pueden iniciar sesión con contraseña después de confirmar su correo electrónico, y una empresa que registren no puede hacer pedidos hasta entonces. Spree les envía el enlace. Las cuentas y empresas existentes no se ven afectadas. Tu tienda online necesita una página de confirmación de correo, y los correos a clientes deben estar activados."
+          "help": "Si está activado, los clientes nuevos solo pueden iniciar sesión con contraseña después de confirmar su correo electrónico. Spree les envía el enlace. Las cuentas existentes no se ven afectadas. Tu tienda online necesita una página de confirmación de correo, y los correos a clientes deben estar activados."
         }
       },
       "store_credit": {
@@ -3334,7 +3334,15 @@
             "update_discount": "Se cambió un descuento a «{{label}}», {{amount}}",
             "update_discount_label": "Se renombró un descuento a «{{label}}»",
             "update_discount_amount": "Se cambió un descuento a {{amount}}",
-            "remove_discount": "Se eliminó el descuento «{{label}}»"
+            "remove_discount": "Se eliminó el descuento «{{label}}»",
+            "remove_discount_amount": "Se eliminó el descuento «{{label}}» ({{amount}})",
+            "add_fee": "Se añadió el cargo «{{label}}» ({{amount}})",
+            "update_fee": "Se cambió un cargo a «{{label}}», {{amount}}",
+            "update_fee_label": "Se renombró un cargo a «{{label}}»",
+            "update_fee_amount": "Se cambió un cargo a {{amount}}",
+            "update_fee_kind": "Se cambió el tipo de un cargo a {{fee_kind}}",
+            "update_fee_kind_named": "Se cambió un cargo a «{{label}}», {{fee_kind}}",
+            "remove_fee": "Se eliminó el cargo «{{label}}» ({{amount}})"
           }
         },
         "timeline": {

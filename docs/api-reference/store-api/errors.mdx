@@ -65,7 +65,7 @@ Validation errors include an additional `details` field with per-field error mes
 | `invalid_token` | 401 | API key or JWT token is invalid or expired. The message says so when the key is a secret key (`sk_`), or was sent in the `Authorization` header instead of `X-Spree-Api-Key`. |
 | `invalid_provider` | 400 | OAuth provider not recognized |
 | `access_denied` | 403 | User doesn't have permission for this action |
-| `email_confirmation_required` | 403 | The customer has to [confirm their email address](/developer/core-concepts/customers#confirming-the-email-address) first. Returned when the right password is used while the store requires a confirmed address. Offer to send the link again. |
+| `email_confirmation_required` | 403 | The customer has to [confirm their email address](/developer/core-concepts/customers#confirming-the-email-address) first. Returned when the right password is used while the store requires a confirmed address. Also returned with `422` when a customer who registered a company invites a member before [confirming](/developer/core-concepts/companies#confirming-the-email-address), in every store. Offer to send the link again. |
 | `email_confirmation_token_invalid` | 422 | The confirmation link was used, has expired or belongs to an earlier address. Offer to send a new one. |
 
 ### Resource Errors
@@ -106,6 +106,7 @@ Validation errors include an additional `details` field with per-field error mes
 | `cart_cannot_transition` | 422 | Internal state machine transition failed (e.g., completing a cart that isn't ready) |
 | `cart_empty` | 422 | Cart has no line items |
 | `cart_invalid_state` | 422 | Cart is in an invalid state for this operation |
+| `provider_unavailable` | 503 | The store's pricing provider couldn't confirm a price, so the cart was left as it was. Try again shortly. |
 | `cart_already_updated` | 409 | Cart was modified by another request (optimistic locking conflict) |
 
 ### Order Errors

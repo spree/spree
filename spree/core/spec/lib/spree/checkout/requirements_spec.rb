@@ -271,7 +271,6 @@ RSpec.describe Spree::Checkout::Requirements do
     end
 
     it 'asks a buyer who registered the company to confirm their email' do
-      stub_store_preferences(require_customer_email_confirmation: true)
       company = Spree::Company.create!(name: 'Acme Corp 25', store: store, registered_by: customer)
       Spree::CompanyMembership.create!(company: company, customer: customer)
       cart.reload
@@ -557,12 +556,43 @@ RSpec.describe Spree::Checkout::Requirements do
 
     # A guest cart claimed after sign-in carries lines no add ever checked
     # against this buyer's catalogs.
-    it "refuses a line outside the buyer's catalogs at completion" do
-      Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, order: nil, variant: hidden.default_variant)
+    it "names a line outside the buyer's catalogs before completion, and once at it" do
+      line_item = Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, order: nil, variant: hidden.default_variant)
 
-      expect(described_class.new(cart.reload).call(completion: true)).to include(
-        a_hash_including(step: 'cart', field: 'line_items', code: 'not_orderable', message: include('Gravel Bike'))
+      expect(described_class.new(cart.reload).call).to include(
+        a_hash_including(step: 'cart', field: 'line_items', code: 'not_orderable', message: include('Gravel Bike'),
+                         line_item_id: line_item.prefixed_id)
       )
+      expect(described_class.new(cart).call(completion: true).pluck(:code).count('not_orderable')).to eq(1)
+    end
+
+    it 'checks every line against the catalogs and quantity rules at the cost of one' do
+      catalog.update!(minimum_order_quantity: 5)
+      query_count = lambda do
+        count = 0
+        counter = ->(*, payload) { count += 1 unless payload[:name].to_s.match?(/SCHEMA|TRANSACTION/) || payload[:cached] }
+        # Lines come with their products, as when a cart is rendered.
+        fresh = Spree::Cart.includes(line_items: { variant: :product }).find(cart.id)
+        # Each run resolves the catalogs itself, as a new request does.
+        Spree::Current.reset_catalog_memos
+        Spree::Current.set(store: store) do
+          ActiveRecord::Base.uncached do
+            ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { described_class.new(fresh).call }
+          end
+        end
+        count
+      end
+      Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, order: nil, variant: spree_products(:belt).default_variant)
+      query_count.call
+      with_one = query_count.call
+      %i[shirt lamp].each do |name|
+        product = spree_products(name)
+        Spree::CatalogProduct.create!(catalog: catalog, product: product)
+        Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, order: nil, variant: product.default_variant)
+      end
+
+      expect(query_count.call).to eq(with_one)
+      expect(described_class.new(cart.reload).call.pluck(:code).count('quantity_rule_violated')).to eq(3)
     end
 
     it 'accepts a line inside them' do
@@ -570,6 +600,43 @@ RSpec.describe Spree::Checkout::Requirements do
       Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, order: nil, variant: hidden.default_variant)
 
       expect(described_class.new(cart.reload).call(completion: true)).not_to include(a_hash_including(code: 'not_orderable'))
+    end
+
+    it 'answers each listed cart for its own buyer, and again after a reload' do
+      other_cart = Spree::Cart.create!(currency: 'USD', store: store)
+      [cart, other_cart].each { |owner| Spree::LineItem.create!(quantity: 1, price: 10, cart: owner, order: nil, variant: hidden.default_variant) }
+      listed = Spree::Cart.where(id: [cart.id, other_cart.id]).preload_associations_lazily.to_a
+      refused = -> { listed.select { |entry| described_class.new(entry).call.pluck(:code).include?('not_orderable') } }
+
+      expect(refused.call).to eq([cart])
+
+      Spree::CatalogProduct.create!(catalog: catalog, product: hidden)
+      listed.each(&:reload)
+      expect(refused.call).to be_empty
+    end
+
+    # Each buyer's check reads their own carts' variants, never the whole list's.
+    it 'reads the terms and memberships of listed carts for their own buyers only' do
+      carts = %i[belt cap shirt].map.with_index do |name, index|
+        buyer = create_customer(email: "listed-#{index}@example.com", store: store)
+        node = Spree::Company.create!(name: "Listed #{index}", store: store)
+        Spree::CompanyMembership.create!(company: node, customer: buyer)
+        Spree::CatalogAssignment.create!(catalog: Spree::Catalog.create!(name: node.name, active: true, store: store), assignable: node)
+        Array.new(2) do
+          Spree::Cart.create!(currency: 'USD', store: store, customer: buyer, company: node).tap do |entry|
+            Spree::LineItem.create!(quantity: 1, price: 10, cart: entry, order: nil, variant: spree_products(name).default_variant)
+          end
+        end
+      end
+      preloaded = []
+      allow_any_instance_of(Spree::Catalogs::ResolveQuantityRules).to receive(:preload) { |_resolver, ids| preloaded << ids.uniq }
+      listed = Spree::Cart.where(id: carts.flatten.map(&:id)).preload_associations_lazily.to_a
+
+      Spree::Current.set(store: store) { listed.each { |entry| described_class.new(entry).call } }
+
+      expect(preloaded.uniq).to match_array(carts.map { |pair| [pair.first.line_items.first.variant_id] })
+      listed.each { |entry| allow(entry).to receive(:resolved_company).and_raise('looked up a listed cart\'s company') }
+      expect(listed.first.listed_carts_of_same_buyer).to match_array(carts.find { |pair| pair.include?(listed.first) })
     end
 
     it 'reports a discontinued line once' do

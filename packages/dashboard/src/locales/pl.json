@@ -2863,7 +2863,7 @@
         },
         "company_registration": {
           "label": "Rejestracja firm",
-          "help": "Pozwala zalogowanym klientom zarejestrować firmę w Twoim sklepie. Nadal możesz samodzielnie dodawać firmy, a firmy mogą nadal zapraszać osoby."
+          "help": "Pozwala zalogowanym klientom zarejestrować firmę w Twoim sklepie. Nadal możesz samodzielnie dodawać firmy, a firmy mogą nadal zapraszać osoby. Zarejestrowana przez nich firma może zamawiać dopiero po potwierdzeniu adresu e-mail, dlatego sklep internetowy musi mieć stronę potwierdzenia adresu e-mail, a wiadomości do klientów muszą być włączone."
         },
         "auto_approve_companies": {
           "label": "Zatwierdzaj nowe firmy automatycznie",
@@ -2871,7 +2871,7 @@
         },
         "require_customer_email_confirmation": {
           "label": "Wymagaj od klientów potwierdzenia adresu e-mail",
-          "help": "Gdy włączone, nowi klienci mogą się zalogować hasłem dopiero po potwierdzeniu adresu e-mail, a zarejestrowana przez nich firma nie może do tego czasu zamawiać. Spree wysyła im link. Nie dotyczy to istniejących kont i firm. Sklep internetowy musi mieć stronę potwierdzenia adresu e-mail, a wiadomości do klientów muszą być włączone."
+          "help": "Gdy włączone, nowi klienci mogą się zalogować hasłem dopiero po potwierdzeniu adresu e-mail. Spree wysyła im link. Nie dotyczy to istniejących kont. Sklep internetowy musi mieć stronę potwierdzenia adresu e-mail, a wiadomości do klientów muszą być włączone."
         }
       },
       "store_credit": {
@@ -3770,7 +3770,15 @@
             "update_discount": "Zmieniono rabat na „{{label}}”, {{amount}}",
             "update_discount_label": "Zmieniono nazwę rabatu na „{{label}}”",
             "update_discount_amount": "Zmieniono rabat na {{amount}}",
-            "remove_discount": "Usunięto rabat „{{label}}”"
+            "remove_discount": "Usunięto rabat „{{label}}”",
+            "remove_discount_amount": "Usunięto rabat „{{label}}” ({{amount}})",
+            "add_fee": "Dodano opłatę „{{label}}” ({{amount}})",
+            "update_fee": "Zmieniono opłatę na „{{label}}”, {{amount}}",
+            "update_fee_label": "Zmieniono nazwę opłaty na „{{label}}”",
+            "update_fee_amount": "Zmieniono opłatę na {{amount}}",
+            "update_fee_kind": "Zmieniono rodzaj opłaty na {{fee_kind}}",
+            "update_fee_kind_named": "Zmieniono opłatę na „{{label}}”, {{fee_kind}}",
+            "remove_fee": "Usunięto opłatę „{{label}}” ({{amount}})"
           }
         },
         "timeline": {

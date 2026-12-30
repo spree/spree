@@ -114,7 +114,6 @@ RSpec.describe Spree::Api::V3::Store::CompaniesController, type: :controller do
       let(:company) { Spree::Company.create!(store: store, name: 'Acme Industrial', status: 'active', registered_by: registrant) }
 
       before do
-        stub_store_preferences(require_customer_email_confirmation: true)
         Spree::CompanyMembership.create!(company: company, customer: registrant, role: company.admin_role)
       end
 

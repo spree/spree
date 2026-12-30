@@ -631,6 +631,8 @@ fi:
     options: Valinnat
     or: tai
     order: Tilaus
+    order_change_fee_gone: Maksu, tuote tai toimitus, johon tämä muutos viittaa, ei ole enää tilauksessa. Peruuta muutos ja tee se uudelleen.
+    order_change_update_fee_empty: Anna maksulle uusi nimi, summa tai tyyppi.
     order_routing:
       strategies:
         legacy: Perinteinen

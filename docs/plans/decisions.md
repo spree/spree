@@ -1,3 +1,31 @@
+## 2026-12-30: Fees on a placed order are order change actions
+
+**Context:** A fee added, changed or removed on a placed order was written straight through `orders/:id/fees`. The order's total moved, but its timeline and change history said nothing. The 2026-11-04 entry made discounts order changes and named fees as next.
+
+**Decision:** `add_fee`, `update_fee` and `remove_fee` are order change kinds, applied through the existing fee services after item edits and discounts. The order fees endpoints apply a one-action change set on a placed order and keep their responses; drafts keep writing rows directly. A removed fee's label, amount and kind are kept on the action, and a removed discount's amount now is too. An update of either records the row's name and what changed.
+
+**Why:** One record of what changed on an order, with the same rules for every edit, and a preview that covers fees.
+
+**Rejected:** Publishing events for fees and recording them on the timeline directly, which would leave a second kind of record beside order changes. Recording the balance fee of an exchange as a change, because the exchange is already on the timeline. Making up records for fees written before this.
+
+**Consequences:** A fee is refused while another change to the order is open, and on a canceled order. A fee sends `order_change.requested` and `order_change.confirmed`, and an order Spree invoiced is credited and invoiced again when a fee moves its total. The edit screen does not yet stage fees with item edits.
+
+**Plan amended:** `6.1-order-change-substrate.md` (Key Decisions, kinds, Phase 4c).
+
+## 2026-12-30: A registered company always needs a confirmed email, and the setting is about signing in only
+
+**Context:** With one setting for customers and companies, off by default, a customer with a made-up address could register a company and have the store email invitations to strangers before staff had looked at it. With automatic approval they also saw prices at once.
+
+**Decision:** Every store holds a registered company back until its registrant has confirmed their email. There is no setting for it. `require_customer_email_confirmation` stays off by default and decides only whether new customers confirm before they sign in with a password. An approval given before the confirmation emails the registrant once they confirm.
+
+**Why:** No store that sells to businesses wants companies from unproven addresses, so a setting would only be a way to get it wrong. A consumer store may well want to sign customers in at once.
+
+**Rejected:** A second setting for companies. Blocking invitations until staff approve, which leaves stores with automatic approval open.
+
+**Consequences:** A store has to have the confirmation page on its storefront, and send the email, before it turns `company_registration` on. No released version recorded who registered a company, so no company that trades today is stopped.
+
+**Plans amended:** `6.2-b2b-company-self-registration.md`. Supersedes the part about companies in the next entry.
+
 ## 2026-12-30: One setting requires a confirmed email, for signing in and for companies
 
 **Context:** The store setting `require_company_email_confirmation` covered only companies registered on the storefront. A consumer store that wants only customers with a working address had nothing, and a second setting for them would have overlapped with the first.
@@ -22,7 +50,7 @@
 
 **Rejected:** Using the company status `pending`, which means waiting for staff. Confirming on a `GET`, because mail scanners open links. Signing the person in on confirmation, because someone else may have created the account. Marking existing customers as confirmed, which nobody has proved. Emailing a new address by itself after a change, which would let an account send mail to strangers.
 
-**Consequences:** Password reset tokens now carry the address, so links sent before the upgrade stop working. An existing customer added by typed email gets an invitation until they have confirmed. An approval given before the confirmation sends the buyer no email. A company registered while the setting was on, and never confirmed, sends staff no email after it is turned off; it is in the list as pending.
+**Consequences:** Password reset tokens now carry the address, so links sent before the upgrade stop working. An existing customer added by typed email gets an invitation until they have confirmed. A company registered while the setting was on, and never confirmed, sends staff no email after it is turned off; it is in the list as pending.
 
 **Plans amended:** `6.2-b2b-company-self-registration.md`.
 
@@ -8180,3 +8208,13 @@ Rejected: keeping roles Enterprise-only (the open-source portal could not restra
 **Consequences:** Existing columns stay without constraints: adding them needs rows that point at nothing cleaned up first. A cascade in the database runs no callbacks and sends no events, so a model that needs either keeps `dependent: :destroy`. The schema check compares the constraints of the covered tables with the TypeScript models.
 
 **Plans:** `6.2-typescript-models.md` ("Keeping the models in step with Rails"). Earlier plans that say a reference has no foreign key keep that decision.
+
+## 2026-12-30 — An open cart reports items its buyer cannot order
+
+**Context:** A cart switched to another company can hold items outside that company's catalogs, or in quantities its terms refuse. The 2026-10-01 decision reported both only at completion, to keep reading a cart cheap, so the cart looked fine until the buyer tried to place the order.
+
+**Decision:** `not_orderable` and `quantity_rule_violated` are advisory requirements, reported on every cart read with their `line_item_id`, as `not_available_in_market` is. The item stays in the cart, because switching back makes it orderable again and a quantity can be corrected. Only an item with no price for the new buyer is removed, with a `line_item_removed` warning, because no correct total can be shown for it.
+
+**Consequences:** A cart read costs one query for the catalogs and one for the quantity terms, whatever the number of items. This replaces the completion-only part of "A buyer can buy only what their catalogs show them" (2026-10-01).
+
+**Plans amended:** `6.0-b2b-companies-and-catalogs.md`, `6.0-b2b-quantity-rules.md`.

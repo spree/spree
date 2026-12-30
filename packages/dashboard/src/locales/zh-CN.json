@@ -2840,7 +2840,7 @@
         },
         "company_registration": {
           "label": "公司注册",
-          "help": "允许已登录的客户在您的店面注册公司。您仍可自行添加公司，公司也仍可邀请成员。"
+          "help": "允许已登录的客户在您的店面注册公司。您仍可自行添加公司，公司也仍可邀请成员。他们注册的公司只有在其确认电子邮箱地址后才能下单，因此您的店面需要有电子邮箱确认页面，并且必须开启客户邮件。"
         },
         "auto_approve_companies": {
           "label": "自动批准新公司",
@@ -2848,7 +2848,7 @@
         },
         "require_customer_email_confirmation": {
           "label": "要求客户确认电子邮箱",
-          "help": "开启后，新客户只有在确认电子邮箱地址后才能使用密码登录，他们注册的公司在此之前也无法下单。Spree 会通过邮件向其发送链接。现有账户和公司不受影响。您的店面需要有电子邮箱确认页面，并且必须开启客户邮件。"
+          "help": "开启后，新客户只有在确认电子邮箱地址后才能使用密码登录。Spree 会通过邮件向其发送链接。现有账户不受影响。您的店面需要有电子邮箱确认页面，并且必须开启客户邮件。"
         }
       },
       "store_credit": {
@@ -3730,7 +3730,15 @@
             "update_discount": "将折扣改为“{{label}}”，{{amount}}",
             "update_discount_label": "将折扣重命名为“{{label}}”",
             "update_discount_amount": "将折扣改为 {{amount}}",
-            "remove_discount": "移除了折扣“{{label}}”"
+            "remove_discount": "移除了折扣“{{label}}”",
+            "remove_discount_amount": "移除了折扣“{{label}}”（{{amount}}）",
+            "add_fee": "添加了费用“{{label}}”（{{amount}}）",
+            "update_fee": "将费用改为“{{label}}”，{{amount}}",
+            "update_fee_label": "将费用重命名为“{{label}}”",
+            "update_fee_amount": "将费用改为 {{amount}}",
+            "update_fee_kind": "将费用类型改为{{fee_kind}}",
+            "update_fee_kind_named": "将费用改为“{{label}}”，{{fee_kind}}",
+            "remove_fee": "移除了费用“{{label}}”（{{amount}}）"
           }
         },
         "timeline": {

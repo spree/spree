@@ -555,6 +555,8 @@ et:
     options: Variatsioonid
     or: või
     order: Tellimus
+    order_change_fee_gone: Tasu, toode või saadetis, millele see muudatus viitab, ei ole enam tellimuses. Tühistage muudatus ja tehke see uuesti.
+    order_change_update_fee_empty: Andke tasule uus nimetus, summa või liik.
     order_routing:
       strategies:
         legacy: Pärand

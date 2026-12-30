@@ -587,6 +587,8 @@ ca:
     options: Opcions
     or: o
     order: Demanat
+    order_change_fee_gone: El càrrec, l'article o l'enviament que indica aquest canvi ja no és a la comanda. Cancel·leu el canvi i torneu-lo a fer.
+    order_change_update_fee_empty: Doneu al càrrec una etiqueta, un import o un tipus nou.
     order_routing:
       strategies:
         legacy: Antic

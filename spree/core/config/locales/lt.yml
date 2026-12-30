@@ -676,6 +676,8 @@ lt:
     or: arba
     order: Užsakymas
     order_canceled: Užsakymas atšauktas
+    order_change_fee_gone: Mokesčio, prekės arba siuntos, nurodytos šiame pakeitime, užsakyme nebėra. Atšaukite pakeitimą ir sukurkite jį iš naujo.
+    order_change_update_fee_empty: Nurodykite naują mokesčio pavadinimą, sumą arba rūšį.
     order_routing:
       strategies:
         legacy: Senoji

@@ -49,11 +49,20 @@ RSpec.describe Spree::Customers::RequestEmailConfirmation do
     expect(customer).not_to have_received(:publish_event)
   end
 
-  it 'asks for nothing when the store does not require it' do
-    register_company
-    stub_store_preferences(require_customer_email_confirmation: false)
-    request
+  context 'when the store does not require it to sign in' do
+    before { stub_store_preferences(require_customer_email_confirmation: false) }
 
-    expect(customer).not_to have_received(:publish_event)
+    it 'asks for nothing' do
+      request
+
+      expect(customer).not_to have_received(:publish_event)
+    end
+
+    it 'still asks a customer who registered a company' do
+      register_company
+      request
+
+      expect(customer).to have_received(:publish_event).with('customer.email_confirmation_requested', anything)
+    end
   end
 end
