@@ -65,6 +65,8 @@ Validation errors include an additional `details` field with per-field error mes
 | `invalid_token` | 401 | API key or JWT token is invalid or expired. The message says so when the key is a secret key (`sk_`), or was sent in the `Authorization` header instead of `X-Spree-Api-Key`. |
 | `invalid_provider` | 400 | OAuth provider not recognized |
 | `access_denied` | 403 | User doesn't have permission for this action |
+| `email_confirmation_required` | 403 | The customer has to [confirm their email address](/developer/core-concepts/customers#confirming-the-email-address) first. Returned when the right password is used while the store requires a confirmed address. Offer to send the link again. |
+| `email_confirmation_token_invalid` | 422 | The confirmation link was used, has expired or belongs to an earlier address. Offer to send a new one. |
 
 ### Resource Errors
 
