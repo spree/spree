@@ -70,7 +70,8 @@ module Spree
             def destroy
               with_order_lock do
                 if @parent.completed?
-                  result = apply_change(kind: 'remove_fee', fee: @resource)
+                  # Read again under the lock, so the change keeps what the fee last said.
+                  result = apply_change(kind: 'remove_fee', fee: @resource.reload)
                   next result.success? ? head(:no_content) : render_change_error(result)
                 end
 
@@ -110,18 +111,17 @@ module Spree
               return render_validation_error(fee.errors) if fee.invalid?
 
               result = apply_change(kind: 'add_fee', label: fee.label, amount: fee.amount, fee_kind: fee.kind,
-                                    line_item: fee.line_item, fulfillment: fee.fulfillment)
+                                    line_item: fee.line_item, fulfillment: fee.fulfillment, fee_attributes: extension_attributes)
               return render_change_error(result) if result.failure?
 
-              created = result.value.actions.sole.fee
-              created.update!(extension_attributes)
-              render json: serialize_resource(created), status: :created
+              render json: serialize_resource(result.value.actions.sole.fee), status: :created
             end
 
             # Records only what the request changes; one that changes nothing
-            # answers the fee as it stands.
+            # answers the fee as it stands. Compared with the fee as it is under
+            # the lock, not as it was before waiting for another request.
             def update_placed_order_fee
-              @resource.assign_attributes(permitted_params)
+              @resource.reload.assign_attributes(permitted_params)
               return render_validation_error(@resource.errors) if @resource.invalid?
 
               changes = @resource.slice(@resource.changed & CHANGE_ATTRIBUTES).symbolize_keys
@@ -129,17 +129,18 @@ module Spree
               @resource.restore_attributes
 
               if changes.any?
-                result = apply_change(kind: 'update_fee', fee: @resource, **changes)
+                result = apply_change(kind: 'update_fee', fee: @resource, fee_attributes: extension_attributes, **changes)
                 return render_change_error(result) if result.failure?
+              else
+                @resource.update!(extension_attributes)
               end
 
-              @resource.reload.update!(extension_attributes)
-              render json: serialize_resource(@resource)
+              render json: serialize_resource(@resource.reload)
             end
 
-            # What an extension permits on a fee, which an order change does not carry.
+            # What an extension permits on a fee, which an order change does not record.
             def extension_attributes
-              permitted_params.except(*CHANGE_ATTRIBUTES)
+              permitted_params.except(*CHANGE_ATTRIBUTES).to_h
             end
 
             def apply_change(**action)

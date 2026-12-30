@@ -123,6 +123,44 @@ RSpec.describe Spree::Api::V3::Admin::Orders::FeesController, type: :controller 
       expect(order.order_changes).to be_empty
     end
 
+    it 'compares and records the fee as it is once the order is locked' do
+      fee = Spree::Fee.create!(order: order, amount: 5, label: 'Handling', kind: 'handling')
+      # Another request changes the fee after this one loaded it.
+      allow(controller).to receive(:with_order_lock).and_wrap_original do |original, &block|
+        Spree::Fee.where(id: fee.id).update_all(amount: 8)
+        original.call(&block)
+      end
+
+      patch :update, params: { order_id: order.prefixed_id, id: fee.prefixed_id, amount: '5.00' }, as: :json
+      expect(fee.reload.amount).to eq(5)
+
+      delete :destroy, params: { order_id: order.prefixed_id, id: fee.prefixed_id }, as: :json
+      removal = order.order_changes.order(:id).last.actions.sole
+      expect([removal.kind, removal.amount]).to eq(['remove_fee', 8])
+    end
+
+    context 'when an extension permits its own fee attribute' do
+      around do |example|
+        permitted = Spree::Fee.additional_permitted_attributes
+        Spree::Fee.additional_permitted_attributes += [{ metadata: {} }]
+        example.run
+      ensure
+        Spree::Fee.additional_permitted_attributes = permitted
+      end
+
+      it 'writes it on create and on update' do
+        post :create, params: { order_id: order.prefixed_id, label: 'Crate', amount: '2.00', metadata: { cost_center: 'A1' } }, as: :json
+        fee = order.fees.sole
+        expect(fee.metadata).to eq({ 'cost_center' => 'A1' })
+
+        patch :update, params: { order_id: order.prefixed_id, id: fee.prefixed_id, amount: '3.00', metadata: { cost_center: 'B2' } }, as: :json
+        expect([fee.reload.amount, fee.metadata]).to eq([3, { 'cost_center' => 'B2' }])
+
+        patch :update, params: { order_id: order.prefixed_id, id: fee.prefixed_id, metadata: { cost_center: 'C3' } }, as: :json
+        expect(fee.reload.metadata).to eq({ 'cost_center' => 'C3' })
+      end
+    end
+
     it 'leaves a draft order without a change record' do
       draft = spree_orders(:draft)
 

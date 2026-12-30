@@ -21,6 +21,7 @@ module Spree
       # @param discount [Spree::Discount, nil] the manual row to update or remove
       # @param fee [Spree::Fee, nil] the row to update or remove
       # @param fee_kind [String, nil] one of Spree::Fee::KINDS
+      # @param fee_attributes [Hash] an extension's own fee attributes, not kept on the action
       # @param label [String, nil] a discount's or fee's name
       # @param value [Numeric, String, nil] what a new discount takes off: money for `flat`, a rate for `percent`
       # @param value_type [String, nil] 'flat' or 'percent'
@@ -28,7 +29,7 @@ module Spree
       # @param metadata [Hash]
       def perform(order_change:, kind:, line_item: nil, variant: nil, quantity: nil, fulfillment: nil,
                   delivery_method: nil, discount: nil, label: nil, value: nil, value_type: nil, amount: nil,
-                  fee: nil, fee_kind: nil, metadata: {})
+                  fee: nil, fee_kind: nil, fee_attributes: {}, metadata: {})
         super
 
         failure(order_change, :order_change_not_pending) unless order_change.pending?
@@ -58,6 +59,7 @@ module Spree
           delivery_method: delivery_method,
           discount: discount,
           fee: fee,
+          fee_attributes: fee_attributes,
           # A removed row is destroyed, so the action keeps what it said. A
           # fee's own values win: what the caller sent would be a false record.
           label: removed_fee&.label || label || (discount&.label if kind.to_s == 'remove_discount'),

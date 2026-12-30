@@ -135,9 +135,15 @@ module Spree
         # takes its fees with it.
         failure(order_change, :order_change_fee_gone) if fee_records_gone?(actions)
 
+        removed_fee_ids = []
         actions.sort_by(&:position).each do |action|
+          # A fee this change has already removed cannot be changed or removed again.
+          failure(order_change, :order_change_fee_gone) if removed_fee_ids.include?(action.fee_id)
+
           result = apply_fee_action(action)
           return result if result.failure?
+
+          removed_fee_ids << action.fee_id if action.kind == 'remove_fee'
         end
         nil
       end
@@ -153,18 +159,20 @@ module Spree
         when 'add_fee'
           result = Spree.order_fee_create_service.call(
             order: order,
-            attributes: { label: action.label, amount: action.amount, kind: action.fee_kind,
-                          line_item: action.line_item, fulfillment: action.fulfillment }.compact
+            attributes: { **fee_attributes(action), line_item: action.line_item, fulfillment: action.fulfillment }.compact
           )
           # So the set says which fee it created.
           action.update!(fee: result.value) if result.success?
           result
         when 'update_fee'
-          Spree.order_fee_update_service.call(order: order, fee: action.fee,
-                                              attributes: { label: action.label, amount: action.amount, kind: action.fee_kind }.compact)
+          Spree.order_fee_update_service.call(order: order, fee: action.fee, attributes: fee_attributes(action))
         when 'remove_fee'
           Spree.order_fee_destroy_service.call(order: order, fee: action.fee)
         end
+      end
+
+      def fee_attributes(action)
+        action.fee_attributes.to_h.symbolize_keys.merge({ label: action.label, amount: action.amount, kind: action.fee_kind }.compact)
       end
 
       # Puts resellable goods back on the shelf at the location the return or

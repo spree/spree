@@ -37,6 +37,10 @@ module Spree
     belongs_to :fee, class_name: 'Spree::Fee', optional: true
     belongs_to :delivery_method, class_name: 'Spree::DeliveryMethod', optional: true
 
+    # What an extension adds to a fee, written with it. Not a column, so only a
+    # change confirmed in the same call carries it, as the fees endpoints do.
+    attr_accessor :fee_attributes
+
     validates :kind, inclusion: { in: KINDS }
     validates :quantity, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
     validates :variant, presence: true, if: -> { kind.in?(%w[add_item receive_item add_fulfillment]) }
@@ -50,13 +54,15 @@ module Spree
     validates :amount, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true, if: :changes_fee?
     validates :amount, presence: true, if: -> { kind == 'add_fee' }
     validates :fee_kind, presence: true, if: -> { kind == 'add_fee' }
-    validates :fee_kind, inclusion: { in: ->(_action) { Spree::Fee::KINDS } }, allow_blank: true
+    # A removal copies the fee's kind, which an extension since uninstalled may have registered.
+    validates :fee_kind, inclusion: { in: ->(_action) { Spree::Fee::KINDS } }, allow_blank: true, unless: -> { kind == 'remove_fee' }
     validates :fee, presence: true, if: -> { kind.in?(%w[update_fee remove_fee]) }
     validate :update_discount_changes_something
     validate :update_fee_changes_something
     validate :line_item_belongs_to_order
     validate :fulfillment_belongs_to_order
     validate :fee_belongs_to_order
+    validate :fee_has_one_target
     validate :discount_is_manual_on_order
     validate :stock_kind_has_post_sale_record
 
@@ -97,6 +103,11 @@ module Spree
       return if fee.order_id == order_change.order_id
 
       errors.add(:fee, :invalid)
+    end
+
+    # A fee on both would count in the line's total and in the parcel's.
+    def fee_has_one_target
+      errors.add(:fulfillment, :present) if kind == 'add_fee' && line_item && fulfillment
     end
 
     def update_fee_changes_something

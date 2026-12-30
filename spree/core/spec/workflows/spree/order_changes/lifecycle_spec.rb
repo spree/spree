@@ -463,12 +463,43 @@ RSpec.describe 'Spree::OrderChanges workflows' do
       expect(order.reload.fees).to be_empty
     end
 
+    # An extension may require its own attribute, so it has to be there when the fee is saved.
+    it 'saves the fee with the attributes an extension adds' do
+      apply({ kind: 'add_fee', label: 'Crate', amount: 1, fee_attributes: { 'metadata' => { 'cost_center' => 'A1' } } })
+
+      expect(order.reload.fees.sole.metadata).to eq({ 'cost_center' => 'A1' })
+    end
+
+    it 'refuses a fee on both a line and a parcel' do
+      result = apply({ kind: 'add_fee', label: 'Crate', amount: 1, line_item: line_item, fulfillment: fulfillment })
+
+      expect(result.error.value.of_kind?(:fulfillment, :present)).to be(true)
+      expect(order.reload.fees).to be_empty
+    end
+
     it 'refuses a fee on a line the same change removes' do
       result = apply({ kind: 'remove_item', line_item: line_item },
                      { kind: 'add_fee', label: 'Gift wrap', amount: 1, line_item: line_item })
 
       expect(result.error.value).to eq(:order_change_fee_gone)
       expect(order.reload.line_items).to include(line_item)
+    end
+
+    it 'refuses to change or remove a fee the same change has already removed' do
+      %w[update_fee remove_fee].each do |kind|
+        result = apply({ kind: 'remove_fee', fee: fee }, { kind: kind, fee: fee, amount: 1 })
+
+        expect(result.error.value).to eq(:order_change_fee_gone)
+        expect(order.reload.fees.sole.amount).to eq(5)
+        fee.reload
+      end
+    end
+
+    it 'removes a fee whose kind is no longer registered' do
+      fee.update_column(:kind, 'retired')
+
+      expect(apply({ kind: 'remove_fee', fee: fee })).to be_success
+      expect(order.reload.fees).to be_empty
     end
 
     it 'refuses a waiting change whose fee is gone when it is confirmed' do
