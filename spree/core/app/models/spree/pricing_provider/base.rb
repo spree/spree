@@ -52,6 +52,11 @@ module Spree
       # several quantities cheaply. Quantities that turn out to change nothing
       # are dropped by the caller.
       #
+      # {#handles?} is asked first, with a context that carries no quantity,
+      # and a provider that declines it is not asked here. One that answers
+      # only from some quantity up accepts a context without a quantity too,
+      # or its steps are not shown.
+      #
       # @param context [Spree::Pricing::Context]
       # @return [Array<Integer>] in any order
       def break_quantities(_context)

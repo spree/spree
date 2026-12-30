@@ -17065,8 +17065,9 @@ paths:
           option_types, prior_price, seller, seller.policies). On a marketplace, `seller`
           embeds the seller public profile and `seller.policies` adds their published
           legal documents; `seller_id` is present without either. `variants.price_breaks`
-          and `default_variant.price_breaks` add what a signed-in company buyer pays
-          for larger quantities, and are `null` for everyone else.
+          and `default_variant.price_breaks` add what a buyer pays for larger quantities.
+          They are `null` unless a signed-in customer buys for exactly one active
+          company, and empty when the price does not change with quantity.
         schema:
           type: string
       - name: fields
