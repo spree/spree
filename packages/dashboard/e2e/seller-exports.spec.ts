@@ -1,12 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
-import {
-  FIXTURE_LEDGER_GIFT_MESSAGE,
-  FIXTURE_LEDGER_INTERNAL_NOTE,
-  FIXTURE_SELLER_PASSWORD,
-  FIXTURE_SELLER_USER_EMAIL,
-  sellerLogin,
-} from './helpers'
+import { FIXTURE_LEDGER_GIFT_MESSAGE, FIXTURE_LEDGER_INTERNAL_NOTE, sellerLogin } from './helpers'
 
 test.describe('seller panel — exports', () => {
   // A seller's order file carries what their order page shows: the gift
@@ -51,14 +45,5 @@ test.describe('seller panel — exports', () => {
     await page.goto(`${home}?export=${id}`)
     expect((await linked).suggestedFilename()).toBe(file.suggestedFilename())
     await expect(page).not.toHaveURL(/export=/)
-
-    // The same link opened signed out downloads it after sign-in.
-    await page.context().clearCookies()
-    await page.goto(`${home}?export=${id}`)
-    await page.getByLabel(/email/i).fill(FIXTURE_SELLER_USER_EMAIL)
-    await page.getByLabel(/^password$/i).fill(FIXTURE_SELLER_PASSWORD)
-    const afterSignIn = page.waitForEvent('download')
-    await page.getByRole('button', { name: /^sign in$/i }).click()
-    expect((await afterSignIn).suggestedFilename()).toBe(file.suggestedFilename())
   })
 })

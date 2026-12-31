@@ -38,15 +38,27 @@ export function rememberPendingExport(pathname: string, search: Record<string, u
   }
 }
 
+function readPendingExport(): { tenantId: string; id: string } | null {
+  try {
+    return JSON.parse(window.sessionStorage.getItem(STORAGE_KEY) ?? 'null')
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The store or seller whose export is kept, for the landing page to open.
+ * Check that the person has access to it first: it comes from the URL.
+ */
+export function pendingExportTenant(): string | undefined {
+  return readPendingExport()?.tenantId
+}
+
 /** The export kept for this store or seller, once. */
 export function takePendingExport(tenantId: string): string | undefined {
-  try {
-    const pending = JSON.parse(window.sessionStorage.getItem(STORAGE_KEY) ?? 'null')
-    if (pending?.tenantId !== tenantId) return undefined
+  const pending = readPendingExport()
+  if (pending?.tenantId !== tenantId) return undefined
 
-    window.sessionStorage.removeItem(STORAGE_KEY)
-    return pending.id
-  } catch {
-    return undefined
-  }
+  window.sessionStorage.removeItem(STORAGE_KEY)
+  return pending.id
 }

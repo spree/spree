@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { rememberPendingExport, takePendingExport } from './export-link'
+import { pendingExportTenant, rememberPendingExport, takePendingExport } from './export-link'
 
 describe('an export link kept during sign-in', () => {
   beforeEach(() => {
@@ -24,6 +24,7 @@ describe('an export link kept during sign-in', () => {
   it('waits for the seller it belongs to', () => {
     rememberPendingExport('/sel_1', { export: 'exp_1' })
     expect(takePendingExport('sel_2')).toBeUndefined()
+    expect(pendingExportTenant()).toBe('sel_1')
     expect(takePendingExport('sel_1')).toBe('exp_1')
   })
 
