@@ -716,6 +716,8 @@ ca:
     tags: Etiquetes
     tax: Imposats
     tax_category: Categoria fiscal
+    tax_exemption_certificate_limit_reached: Aquesta empresa ja té %{limit} certificats pendents de revisió. Retireu-ne un o espereu la decisió de la botiga.
+    tax_exemption_certificate_not_withdrawable: Aquest certificat ja no es pot retirar.
     tax_identifier_kinds:
       au_abn: Número d'empresa australià (ABN)
       ch_vat: IVA suís

@@ -7,6 +7,19 @@ sv:
         heading: Ditt företag är godkänt
         instructions: "%{company} kan nu beställa hos %{store}. Logga in för att se dina priser och lägga en beställning."
         subject: "%{company} är godkänt hos %{store}"
+      certificate_revoked_email:
+        heading: Ditt intyg om skattebefrielse gäller inte
+        instructions: "%{store} godkänner inte intyget om skattebefrielse %{number} för %{company}, så det befriar inga nya beställningar. Kontakta butiken om du har frågor."
+        subject: 'Intyg om skattebefrielse inte godkänt: %{company}'
+      certificate_submitted_email:
+        action: Granska intyg
+        heading: Nytt intyg om skattebefrielse att granska
+        instructions: "%{company} har skickat intyget om skattebefrielse %{number} hos %{store}. Det befriar inte från något förrän du godkänner det."
+        subject: 'Nytt intyg om skattebefrielse att granska: %{company}'
+      certificate_verified_email:
+        heading: Ditt intyg om skattebefrielse är godkänt
+        instructions: "%{store} har godkänt intyget om skattebefrielse %{number} för %{company}. Beställningar som det omfattar beskattas inte längre."
+        subject: 'Intyg om skattebefrielse godkänt: %{company}'
       invitation_email:
         action: Acceptera inbjudan
         expiry_notice: Den här inbjudningslänken går ut om 30 dagar.

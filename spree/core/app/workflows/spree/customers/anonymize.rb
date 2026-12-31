@@ -451,6 +451,8 @@ module Spree
         # their own company reference, so the tax trail is unaffected.
         customer.company_memberships.destroy_all
         customer.registered_companies.update_all(registered_by_id: nil, updated_at: Time.current)
+        # The certificate is the company's evidence and stays with it.
+        customer.submitted_tax_exemption_certificates.update_all(submitted_by_id: nil, updated_at: Time.current)
 
         # The balance is money and survives, but the note beside it is free
         # text a staff member wrote about this person — the same reasoning

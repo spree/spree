@@ -7109,6 +7109,13 @@
       }
     },
     "tax_exemption_certificates": {
+      "sent_by_customer": "أرسلها العميل",
+      "to_review_count": "للمراجعة: {{count}}",
+      "to_review": {
+        "label": "شهادات للمراجعة",
+        "true": "في انتظار المراجعة",
+        "false": "لا شيء في الانتظار"
+      },
       "add_cta": "إضافة شهادة",
       "add_title": "إضافة شهادة إعفاء",
       "delete_confirm": {
@@ -7817,6 +7824,8 @@
         "customer_mailer_data_request_confirmation_email": "تأكيد طلب البيانات",
         "newsletter_mailer_email_confirmation": "تأكيد النشرة البريدية",
         "company_mailer_approved_email": "تمت الموافقة على الشركة",
+        "company_mailer_certificate_verified_email": "تم قبول الشهادة",
+        "company_mailer_certificate_revoked_email": "لم يتم قبول الشهادة",
         "company_mailer_invitation_email": "دعوة إلى شركة",
         "spree_base_mailer": "تخطيط الرسائل",
         "shared_line_item": "منتج",
@@ -7907,6 +7916,7 @@
         "overwrite": "حفظ نسختي فوق نسخته"
       },
       "variables": {
+        "certificate": "شهادة الإعفاء التي يخصها القرار",
         "title": "المتغيرات",
         "description": "البيانات التي يمكن أن تعرضها هذه الرسالة. ابدأ بكتابة متغير في الشيفرة لرؤية جميع حقوله.",
         "order": "الطلب مع منتجاته وعناوينه وإجمالياته.",

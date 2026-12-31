@@ -70,6 +70,19 @@ defineTable<Company>('companies', {
       ),
     },
     {
+      key: 'with_certificates_awaiting_review',
+      label: i18n.t('admin.tax_exemption_certificates.to_review.label'),
+      ransackAttribute: 'with_certificates_awaiting_review',
+      ransackScope: true,
+      filterable: true,
+      filterType: 'boolean',
+      booleanLabels: {
+        true: i18n.t('admin.tax_exemption_certificates.to_review.true'),
+        false: i18n.t('admin.tax_exemption_certificates.to_review.false'),
+      },
+      displayable: false,
+    },
+    {
       key: 'members_count',
       label: i18n.t('admin.companies.members_column'),
       default: true,

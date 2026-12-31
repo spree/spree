@@ -777,6 +777,8 @@ ku:
     tags: Etîket
     tax: Tax
     tax_category: Tax Category
+    tax_exemption_certificate_limit_reached: Jixwe %{limit} bawernameyên vê şirketê li benda nirxandinê ne. Yekê vekişînin an li benda biryara firoşgehê bimînin.
+    tax_exemption_certificate_not_withdrawable: Ev bawername êdî nayê vekişandin.
     tax_identifier_kinds:
       au_abn: Hejmara Karsaziyê ya Awustralyayê (ABN)
       ch_vat: KDV ya Swîsreyê

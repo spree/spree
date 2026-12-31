@@ -351,6 +351,8 @@ es-CL:
       unable_to_void: 'No se puede anular el código: %{auth_code}'
     tax: Impuesto
     tax_category: Categoría impuesto
+    tax_exemption_certificate_limit_reached: Esta empresa ya tiene %{limit} certificados pendientes de revisión. Retire uno o espere la decisión de la tienda.
+    tax_exemption_certificate_not_withdrawable: Este certificado ya no se puede retirar.
     tax_identifier_kinds:
       au_abn: Número comercial australiano (ABN)
       ch_vat: IVA suizo

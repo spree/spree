@@ -7,6 +7,19 @@ ca:
         heading: La teva empresa està aprovada
         instructions: "%{company} ja pot fer comandes a %{store}. Inicia la sessió per veure els teus preus i fer una comanda."
         subject: "%{company} està aprovada a %{store}"
+      certificate_revoked_email:
+        heading: El vostre certificat d'exempció no s'aplica
+        instructions: "%{store} no accepta el certificat d'exempció %{number} de %{company}, de manera que no eximeix cap comanda nova. Contacteu amb la botiga si teniu preguntes."
+        subject: 'Certificat d''exempció no acceptat: %{company}'
+      certificate_submitted_email:
+        action: Revisa el certificat
+        heading: Nou certificat d'exempció per revisar
+        instructions: "%{company} ha enviat el certificat d'exempció %{number} a %{store}. No eximeix de res fins que l'accepteu."
+        subject: 'Nou certificat d''exempció per revisar: %{company}'
+      certificate_verified_email:
+        heading: El vostre certificat d'exempció s'ha acceptat
+        instructions: "%{store} ha acceptat el certificat d'exempció %{number} de %{company}. Les comandes que cobreix ja no porten impostos."
+        subject: 'Certificat d''exempció acceptat: %{company}'
       store_owner_notification_email:
         action: Revisa l'empresa
         answers: Respostes del registre

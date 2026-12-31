@@ -852,6 +852,8 @@ es:
     tags: Etiquetas
     tax: Impuestos
     tax_category: Categoría Fiscal
+    tax_exemption_certificate_limit_reached: Esta empresa ya tiene %{limit} certificados pendientes de revisión. Retire uno o espere la decisión de la tienda.
+    tax_exemption_certificate_not_withdrawable: Este certificado ya no se puede retirar.
     tax_identifier_kinds:
       au_abn: Número de empresa australiano (ABN)
       ch_vat: IVA suizo

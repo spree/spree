@@ -710,6 +710,8 @@ sk:
     tags: Štítky
     tax: Daň
     tax_category: Kategória daní
+    tax_exemption_certificate_limit_reached: Táto spoločnosť už má %{limit} osvedčení čakajúcich na kontrolu. Stiahnite jedno alebo počkajte na rozhodnutie obchodu.
+    tax_exemption_certificate_not_withdrawable: Toto osvedčenie už nie je možné stiahnuť.
     tax_identifier_kinds:
       au_abn: Austrálske obchodné číslo (ABN)
       ch_vat: Švajčiarska DPH

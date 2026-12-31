@@ -7,6 +7,19 @@ de:
         heading: Ihr Unternehmen ist freigegeben
         instructions: "%{company} kann jetzt bei %{store} bestellen. Melden Sie sich an, um Ihre Preise zu sehen und zu bestellen."
         subject: "%{company} ist bei %{store} freigegeben"
+      certificate_revoked_email:
+        heading: Ihre Befreiungsbescheinigung gilt nicht
+        instructions: "%{store} nimmt die Befreiungsbescheinigung %{number} von %{company} nicht an. Sie befreit deshalb keine neuen Bestellungen. Wenden Sie sich bei Fragen an den Shop."
+        subject: 'Befreiungsbescheinigung nicht angenommen: %{company}'
+      certificate_submitted_email:
+        action: Bescheinigung prüfen
+        heading: Neue Befreiungsbescheinigung zur Prüfung
+        instructions: "%{company} hat die Befreiungsbescheinigung %{number} bei %{store} eingereicht. Sie befreit von nichts, bis Sie sie annehmen."
+        subject: 'Neue Befreiungsbescheinigung zur Prüfung: %{company}'
+      certificate_verified_email:
+        heading: Ihre Befreiungsbescheinigung ist angenommen
+        instructions: "%{store} hat die Befreiungsbescheinigung %{number} von %{company} angenommen. Bestellungen, für die sie gilt, werden nicht mehr besteuert."
+        subject: 'Befreiungsbescheinigung angenommen: %{company}'
       store_owner_notification_email:
         action: Unternehmen prüfen
         answers: Angaben zur Registrierung

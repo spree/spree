@@ -27,6 +27,7 @@ Spree::Core::Engine.add_routes do
         resources :currencies, only: [:index]
         resources :locales, only: [:index]
         resources :tax_identifier_kinds, only: [:index]
+        resources :tax_exemption_reasons, only: [:index]
 
         # Current channel context (never a list — see Store::ChannelController)
         resource :channel, only: [:show], controller: 'channel'
@@ -181,6 +182,12 @@ Spree::Core::Engine.add_routes do
           # The company's tax numbers, addressed by kind like the customer's.
           resources :tax_identifiers, only: [:index], controller: 'companies/tax_identifiers'
           resource :tax_identifier, only: [:show, :update, :destroy], controller: 'companies/tax_identifiers'
+          # Sent by members, decided by staff. DELETE takes one back.
+          resources :tax_exemption_certificates, only: [:index, :show, :create, :destroy],
+                                                 controller: 'companies/tax_exemption_certificates' do
+            collection { post :upload }
+            member { get :download }
+          end
           # The roles a member manager may give, read only.
           resources :roles, only: [:index], controller: 'companies/roles'
           # DELETE revokes the invitation rather than erasing the record.

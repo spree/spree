@@ -845,6 +845,8 @@ nb:
     tags: Etiketter
     tax: Avgift
     tax_category: Avgiftsklasse
+    tax_exemption_certificate_limit_reached: Denne bedriften har allerede %{limit} sertifikater som venter på gjennomgang. Trekk tilbake ett eller vent på butikkens avgjørelse.
+    tax_exemption_certificate_not_withdrawable: Dette sertifikatet kan ikke lenger trekkes tilbake.
     tax_identifier_kinds:
       au_abn: Australsk bedriftsnummer (ABN)
       ch_vat: Sveitsisk mva.

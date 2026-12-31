@@ -7,6 +7,19 @@ id:
         heading: Perusahaan Anda telah disetujui
         instructions: "%{company} kini dapat memesan di %{store}. Masuk untuk melihat harga Anda dan membuat pesanan."
         subject: "%{company} telah disetujui di %{store}"
+      certificate_revoked_email:
+        heading: Sertifikat pembebasan Anda tidak berlaku
+        instructions: "%{store} tidak menerima sertifikat pembebasan %{number} milik %{company}, sehingga tidak ada pesanan baru yang dibebaskan. Hubungi toko jika Anda memiliki pertanyaan."
+        subject: 'Sertifikat pembebasan tidak diterima: %{company}'
+      certificate_submitted_email:
+        action: Tinjau sertifikat
+        heading: Sertifikat pembebasan baru untuk ditinjau
+        instructions: "%{company} mengirim sertifikat pembebasan %{number} di %{store}. Sertifikat ini tidak membebaskan apa pun sampai Anda menerimanya."
+        subject: 'Sertifikat pembebasan baru untuk ditinjau: %{company}'
+      certificate_verified_email:
+        heading: Sertifikat pembebasan Anda diterima
+        instructions: "%{store} menerima sertifikat pembebasan %{number} milik %{company}. Pesanan yang dicakupnya tidak lagi dikenai pajak."
+        subject: 'Sertifikat pembebasan diterima: %{company}'
       store_owner_notification_email:
         action: Tinjau perusahaan
         answers: Jawaban pendaftaran

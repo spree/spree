@@ -7,6 +7,19 @@ nl:
         heading: Je bedrijf is goedgekeurd
         instructions: "%{company} kan nu bestellen bij %{store}. Log in om je prijzen te bekijken en een bestelling te plaatsen."
         subject: "%{company} is goedgekeurd bij %{store}"
+      certificate_revoked_email:
+        heading: Uw vrijstellingscertificaat geldt niet
+        instructions: "%{store} accepteert het vrijstellingscertificaat %{number} van %{company} niet. Nieuwe bestellingen worden dus niet vrijgesteld. Neem contact op met de winkel als u vragen heeft."
+        subject: 'Vrijstellingscertificaat niet geaccepteerd: %{company}'
+      certificate_submitted_email:
+        action: Certificaat beoordelen
+        heading: Nieuw vrijstellingscertificaat om te beoordelen
+        instructions: "%{company} heeft het vrijstellingscertificaat %{number} ingestuurd bij %{store}. Het geeft geen vrijstelling totdat u het accepteert."
+        subject: 'Nieuw vrijstellingscertificaat om te beoordelen: %{company}'
+      certificate_verified_email:
+        heading: Uw vrijstellingscertificaat is geaccepteerd
+        instructions: "%{store} heeft het vrijstellingscertificaat %{number} van %{company} geaccepteerd. Over bestellingen waarvoor het geldt, wordt geen belasting meer berekend."
+        subject: 'Vrijstellingscertificaat geaccepteerd: %{company}'
       invitation_email:
         action: Uitnodiging accepteren
         expiry_notice: Deze uitnodigingslink verloopt over 30 dagen.

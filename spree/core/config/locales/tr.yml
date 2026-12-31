@@ -801,6 +801,8 @@ tr:
     tags: Etiketler
     tax: Vergi
     tax_category: Vergi Sınıfı
+    tax_exemption_certificate_limit_reached: Bu şirketin zaten incelenmeyi bekleyen %{limit} belgesi var. Birini geri çekin veya mağazanın kararını bekleyin.
+    tax_exemption_certificate_not_withdrawable: Bu belge artık geri çekilemez.
     tax_identifier_kinds:
       au_abn: Avustralya İşletme Numarası (ABN)
       ch_vat: İsviçre KDV

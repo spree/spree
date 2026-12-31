@@ -609,6 +609,8 @@ ko:
     tags: 태그
     tax: 세금
     tax_category: 세금 분류
+    tax_exemption_certificate_limit_reached: 이 회사에는 이미 검토를 기다리는 증명서가 %{limit}개 있습니다. 하나를 철회하거나 스토어의 결정을 기다리세요.
+    tax_exemption_certificate_not_withdrawable: 이 증명서는 더 이상 철회할 수 없습니다.
     tax_identifier_kinds:
       au_abn: 호주 사업자 번호 (ABN)
       ch_vat: 스위스 VAT

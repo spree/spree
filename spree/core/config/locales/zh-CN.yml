@@ -810,6 +810,8 @@ zh-CN:
     tags: 标签
     tax: 税
     tax_category: 缴税分类
+    tax_exemption_certificate_limit_reached: 该公司已有 %{limit} 份证书等待审核。请撤回一份或等待商店的决定。
+    tax_exemption_certificate_not_withdrawable: 此证书已无法撤回。
     tax_identifier_kinds:
       au_abn: 澳大利亚商业号码 (ABN)
       ch_vat: 瑞士增值税

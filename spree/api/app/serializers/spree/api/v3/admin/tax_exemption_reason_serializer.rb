@@ -2,8 +2,7 @@ module Spree
   module Api
     module V3
       module Admin
-        # Admin-only: exemption reasons are recorded on certificates, which are
-        # back-office evidence with no storefront surface.
+        # With the code, which the store's own serializer leaves out.
         class TaxExemptionReasonSerializer < V3::BaseSerializer
           typelize name: :string, code: :string, active: :boolean, can_be_deleted: :boolean,
                    metadata: 'Record<string, unknown> | null'

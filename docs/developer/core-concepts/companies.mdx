@@ -191,7 +191,7 @@ Each role is a list of **permission keys**, stored on the role. The Admin and Bu
 
 | Key | Lets a member |
 |---|---|
-| `read_company_profile` / `write_company_profile` | See / edit the company's name and custom fields |
+| `read_company_profile` / `write_company_profile` | See / edit the company's name, custom fields, tax numbers and exemption certificates |
 | `read_company_addresses` / `write_company_addresses` | See / manage the address book |
 | `write_company_carts` | Buy for the company, with its addresses, prices and catalogs |
 | `read_company_orders` | See every order placed for the company, not only their own, with its invoices and the documents your staff shared |
@@ -533,7 +533,41 @@ curl -X PUT 'https://api.mystore.com/api/v3/store/companies/comp_xxx/tax_identif
 - **Open carts** of the company are taxed with the new number no later than when the buyer pays. If that moves the total, creating or updating a payment session fails once with `cart_changed`: show the new total and ask again.
 - **A cart that has been paid for** through a payment session keeps the number it was paid with, and so does its order.
 
+### Exemption certificates
+
 Exemption certificates hang off a legal entity and are scoped to the country or state that issued them. Check whether a certificate is `active` rather than reading its status — a verified certificate stops exempting once it expires, and `active` accounts for that.
+
+Members can send their company's certificates themselves. Each one waits for your staff, and exempts nothing until they accept it.
+
+```typescript Store SDK
+const { data: reasons } = await client.taxExemptionReasons.list({ token: '<token>' })
+
+const upload = await client.companies.taxExemptionCertificates.upload('comp_xxx', file, {}, { token: '<token>' })
+
+const certificate = await client.companies.taxExemptionCertificates.create(
+  'comp_xxx',
+  {
+    certificate_number: 'RS-44-1901',
+    tax_exemption_reason_id: reasons[0].id,
+    country_code: 'US',
+    state_code: 'CA',
+    expires_at: '2027-12-31', // through the end of that day
+    document_signed_id: upload.signed_id, // optional
+  },
+  { token: '<token>' },
+)
+
+// Only while it waits for review.
+await client.companies.taxExemptionCertificates.withdraw('comp_xxx', certificate.id, { token: '<token>' })
+```
+
+- **Who may do what.** Reading the list needs `read_company_profile`. Sending, withdrawing and downloading a document need `write_company_profile`, because the form can carry signatures and personal details. A file your staff attached is never shown to members.
+- **No editing.** A member withdraws a waiting certificate and sends another. One your staff decided on stays on file as it is.
+- **The document** is a PDF, JPEG, PNG, HEIC or WebP file of up to 10 MB, in private storage.
+- **Limits.** A company can have five certificates waiting at once, and send ten an hour.
+- **Divisions and company status** work as for tax numbers: a division shows its company's certificates and refuses new ones, and a denied or closed company can only read them.
+
+In the dashboard, filter **Companies** by **Certificates to review** to find the ones waiting. If your store has a new order notifications address, Spree emails it about each one. Whoever sent the certificate gets an email when your staff accept or revoke it. The events are `tax_exemption_certificate.submitted`, `tax_exemption_certificate.verified` and `tax_exemption_certificate.revoked`.
 
 See [Taxes](/developer/core-concepts/taxes) for how these reach the tax calculation.
 

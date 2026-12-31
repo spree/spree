@@ -77,7 +77,66 @@ module Spree
       end
     end
 
+    # Tells the store that a company sent an exemption certificate.
+    #
+    # @param certificate [Spree::TaxExemptionCertificate, Integer]
+    def certificate_submitted_email(certificate)
+      # Taken back while the job waited: there is nothing left to review.
+      return message.perform_deliveries = false unless load_certificate(certificate)
+      return message.perform_deliveries = false unless @certificate.pending? && current_store.new_order_notifications_email.present?
+
+      with_store_locale(current_store, staff_locale(nil, current_store)) do
+        mail_template(
+          certificate_data.merge(
+            review_url: "#{Spree::Stores::DashboardUrl.call(store: current_store)}/#{current_store.prefixed_id}/companies/#{@company.prefixed_id}"
+          ),
+          to: current_store.new_order_notifications_email, store_url: current_store.formatted_url
+        )
+      end
+    end
+
+    # Tells the member who sent a certificate that it was accepted.
+    #
+    # @param certificate [Spree::TaxExemptionCertificate, Integer]
+    def certificate_verified_email(certificate)
+      certificate_decision_email(certificate, :verified?)
+    end
+
+    # Tells the member who sent a certificate that it was turned down, or no
+    # longer counts.
+    #
+    # @param certificate [Spree::TaxExemptionCertificate, Integer]
+    def certificate_revoked_email(certificate)
+      certificate_decision_email(certificate, :revoked?)
+    end
+
     private
+
+    def certificate_decision_email(certificate, decision)
+      return message.perform_deliveries = false unless load_certificate(certificate)
+
+      # Whoever left the company, or lost sight of its details, hears no more.
+      policy = Spree.storefront_access_policy_class.new(user: @certificate.submitted_by, store: current_store)
+      return message.perform_deliveries = false unless @certificate.public_send(decision) &&
+                                                       policy.permitted?('read_company_profile', on: @company)
+
+      with_store_locale(current_store) do
+        mail_template(certificate_data, to: @certificate.submitted_by.email, store_url: current_store.storefront_url)
+      end
+    end
+
+    def load_certificate(certificate)
+      @certificate = certificate.respond_to?(:id) ? certificate : Spree::TaxExemptionCertificate.find_by(id: certificate)
+      load_company(@certificate.company) if @certificate
+      @certificate
+    end
+
+    def certificate_data
+      {
+        company: email_data(@company, Spree.api.company_serializer),
+        certificate: email_data(@certificate, Spree.api.tax_exemption_certificate_serializer)
+      }
+    end
 
     # Decided under the lock that confirming takes: either they have confirmed
     # by now, or their confirmation finds the time set here.

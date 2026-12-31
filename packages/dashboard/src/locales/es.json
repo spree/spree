@@ -6099,6 +6099,13 @@
       "carts": "Carritos"
     },
     "tax_exemption_certificates": {
+      "sent_by_customer": "Enviado por el cliente",
+      "to_review_count": "{{count}} por revisar",
+      "to_review": {
+        "label": "Certificados por revisar",
+        "true": "Pendientes de revisión",
+        "false": "Ninguno pendiente"
+      },
       "add_cta": "Agregar certificado",
       "add_title": "Agregar certificado de exención",
       "delete_confirm": {
@@ -7748,6 +7755,8 @@
         "customer_mailer_data_request_confirmation_email": "Confirmación de solicitud de datos",
         "newsletter_mailer_email_confirmation": "Confirmación del boletín",
         "company_mailer_approved_email": "Empresa aprobada",
+        "company_mailer_certificate_verified_email": "Certificado aceptado",
+        "company_mailer_certificate_revoked_email": "Certificado no aceptado",
         "company_mailer_invitation_email": "Invitación de empresa",
         "spree_base_mailer": "Diseño del correo",
         "shared_line_item": "Artículo",
@@ -7838,6 +7847,7 @@
         "overwrite": "Guardar la mía encima"
       },
       "variables": {
+        "certificate": "El certificado de exención sobre el que se ha decidido",
         "title": "Variables",
         "description": "Datos que puede mostrar este correo. Empieza a escribir una variable en el código para ver todos sus campos.",
         "order": "El pedido, con sus artículos, direcciones y totales.",

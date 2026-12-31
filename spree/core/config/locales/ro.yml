@@ -775,6 +775,8 @@ ro:
     tags: Etichete
     tax: Taxe
     tax_category: Categorie Taxe
+    tax_exemption_certificate_limit_reached: Această companie are deja %{limit} certificate în așteptarea verificării. Retrageți unul sau așteptați decizia magazinului.
+    tax_exemption_certificate_not_withdrawable: Acest certificat nu mai poate fi retras.
     tax_identifier_kinds:
       au_abn: Număr de afaceri australian (ABN)
       ch_vat: TVA elvețian

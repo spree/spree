@@ -733,6 +733,8 @@ fa:
     tags: برچسب‌ها
     tax: مالیات
     tax_category: دسته بندی مالیات
+    tax_exemption_certificate_limit_reached: این شرکت هم‌اکنون %{limit} گواهی در انتظار بررسی دارد. یکی را پس بگیرید یا منتظر تصمیم فروشگاه بمانید.
+    tax_exemption_certificate_not_withdrawable: این گواهی دیگر قابل پس گرفتن نیست.
     tax_identifier_kinds:
       au_abn: شماره کسب‌وکار استرالیا (ABN)
       ch_vat: مالیات بر ارزش افزوده سوئیس

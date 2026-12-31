@@ -1,6 +1,7 @@
 import { resolve } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 import {
+  addListFilter,
   FIXTURE_PROMO_CUSTOMER_EMAIL,
   FIXTURE_PROMO_CUSTOMER_FULL_NAME,
   fillAddressForm,
@@ -467,6 +468,48 @@ test.describe('companies', () => {
     await expect(page.getByText(/^pending$/i)).toBeVisible({ timeout: 15_000 })
     await chooseStatusAction(page, /^deny$/i)
     await expect(page.getByText(/^denied$/i)).toBeVisible({ timeout: 15_000 })
+  })
+
+  test('finds a certificate a customer sent and accepts it', async ({ page }) => {
+    test.setTimeout(120_000)
+    const stamp = Date.now()
+    const name = `E2E Exempt ${stamp}`
+    const number = `EX-${stamp}`
+    const { company } = JSON.parse(
+      runRailsBootstrap(
+        `
+        store = Spree::Store.default
+        customer = store.customers.create!(email: 'exempt-${stamp}@example.com', password: 'password123', password_confirmation: 'password123')
+        company = store.companies.create!(name: '${name}', kind: 'company', status: 'active')
+        reason = store.tax_exemption_reasons.active.first || store.tax_exemption_reasons.create!(name: 'E2E Resale ${stamp}', code: 'e2e-${stamp}')
+        result = Spree::TaxExemptionCertificates::Submit.call(
+          company: company, customer: customer,
+          attributes: { certificate_number: '${number}', tax_exemption_reason: reason }
+        )
+        raise result.error.to_s unless result.success?
+        puts({ company: company.prefixed_id }.to_json)
+      `,
+        {
+          ...process.env,
+          RAILS_ENV: 'test',
+          DATABASE_URL: `sqlite3:${resolve(API_GEM_DIR, 'spec/dummy/db/spree_test_e2e.sqlite3')}`,
+        },
+      ),
+    )
+    const creds = await login(page)
+    await gotoIndex(page, COMPANIES_PATH(creds.store_id), CTA)
+    await addListFilter(page, /certificates to review/i, /waiting for review/i)
+    await rowButton(page, name).click()
+    await expect(page).toHaveURL(new RegExp(company), { timeout: 15_000 })
+
+    const certificates = section(page, /exemption certificates/i)
+    await expect(certificates.getByText('1 to review')).toBeVisible({ timeout: 15_000 })
+    const row = certificates.getByRole('row').filter({ hasText: number })
+    await expect(row.getByText(/sent by the customer/i)).toBeVisible()
+    await openRowMenu(page, number)
+    await page.getByRole('menuitem', { name: /^accept$/i }).click()
+    await expect(certificates.getByText('1 to review')).toHaveCount(0, { timeout: 15_000 })
+    await expect(row.getByText(/awaiting review/i)).toHaveCount(0)
   })
 
   test('suspends, reactivates and closes a company', async ({ page }) => {

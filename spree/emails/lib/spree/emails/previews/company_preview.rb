@@ -22,6 +22,18 @@ class Spree::CompanyPreview < ActionMailer::Preview
     Spree::CompanyMailer.approved_email(in_preview_locale(company))
   end
 
+  def certificate_submitted_email
+    Spree::CompanyMailer.certificate_submitted_email(Spree::TaxExemptionCertificate.awaiting_review.last)
+  end
+
+  def certificate_verified_email
+    Spree::CompanyMailer.certificate_verified_email(Spree::TaxExemptionCertificate.verified.where.not(submitted_by: nil).last)
+  end
+
+  def certificate_revoked_email
+    Spree::CompanyMailer.certificate_revoked_email(Spree::TaxExemptionCertificate.revoked.where.not(submitted_by: nil).last)
+  end
+
   private
 
   # Overridden in memory when the preview toolbar requests a locale (the change

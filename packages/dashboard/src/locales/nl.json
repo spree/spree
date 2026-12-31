@@ -7040,6 +7040,13 @@
       }
     },
     "tax_exemption_certificates": {
+      "sent_by_customer": "Ingestuurd door de klant",
+      "to_review_count": "{{count}} te beoordelen",
+      "to_review": {
+        "label": "Certificaten te beoordelen",
+        "true": "Wacht op beoordeling",
+        "false": "Geen wachtend"
+      },
       "add_cta": "Certificaat toevoegen",
       "add_title": "Vrijstellingscertificaat toevoegen",
       "delete_confirm": {
@@ -7745,6 +7752,8 @@
         "customer_mailer_data_request_confirmation_email": "Bevestiging van gegevensverzoek",
         "newsletter_mailer_email_confirmation": "Nieuwsbriefbevestiging",
         "company_mailer_approved_email": "Bedrijf goedgekeurd",
+        "company_mailer_certificate_verified_email": "Certificaat geaccepteerd",
+        "company_mailer_certificate_revoked_email": "Certificaat niet geaccepteerd",
         "company_mailer_invitation_email": "Bedrijfsuitnodiging",
         "spree_base_mailer": "E-maillay-out",
         "shared_line_item": "Artikel",
@@ -7835,6 +7844,7 @@
         "overwrite": "Hun versie overschrijven met de mijne"
       },
       "variables": {
+        "certificate": "Het vrijstellingscertificaat waarover is besloten",
         "title": "Variabelen",
         "description": "Gegevens die deze e-mail kan tonen. Begin een variabele te typen in de code om alle velden ervan te zien.",
         "order": "De bestelling, met artikelen, adressen en totalen.",

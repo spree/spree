@@ -672,6 +672,8 @@ et:
     tags: Sildid
     tax: Maksud
     tax_category: Maksukategooria
+    tax_exemption_certificate_limit_reached: Sellel ettevõttel on juba %{limit} tõendit ülevaatamise ootel. Võtke üks tagasi või oodake poe otsust.
+    tax_exemption_certificate_not_withdrawable: Seda tõendit ei saa enam tagasi võtta.
     tax_identifier_kinds:
       au_abn: Austraalia ettevõtte number (ABN)
       ch_vat: Šveitsi käibemaks

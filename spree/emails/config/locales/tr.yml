@@ -7,6 +7,19 @@ tr:
         heading: Şirketiniz onaylandı
         instructions: "%{company} artık %{store} mağazasından sipariş verebilir. Fiyatlarınızı görmek ve sipariş vermek için giriş yapın."
         subject: "%{company}, %{store} mağazasında onaylandı"
+      certificate_revoked_email:
+        heading: Muafiyet belgeniz geçerli değil
+        instructions: "%{store}, %{company} şirketinin %{number} numaralı muafiyet belgesini kabul etmiyor. Bu nedenle yeni siparişler vergiden muaf tutulmaz. Sorularınız varsa mağazayla iletişime geçin."
+        subject: 'Muafiyet belgesi kabul edilmedi: %{company}'
+      certificate_submitted_email:
+        action: Belgeyi incele
+        heading: İncelenecek yeni muafiyet belgesi
+        instructions: "%{company}, %{store} mağazasında %{number} numaralı muafiyet belgesini gönderdi. Siz kabul edene kadar hiçbir muafiyet sağlamaz."
+        subject: 'İncelenecek yeni muafiyet belgesi: %{company}'
+      certificate_verified_email:
+        heading: Muafiyet belgeniz kabul edildi
+        instructions: "%{store}, %{company} şirketinin %{number} numaralı muafiyet belgesini kabul etti. Kapsadığı siparişlerden artık vergi alınmaz."
+        subject: 'Muafiyet belgesi kabul edildi: %{company}'
       store_owner_notification_email:
         action: Şirketi incele
         answers: Kayıt yanıtları

@@ -7,6 +7,19 @@ bg:
         heading: Вашата фирма е одобрена
         instructions: "%{company} вече може да поръчва в %{store}. Влезте, за да видите цените си и да направите поръчка."
         subject: "%{company} е одобрена в %{store}"
+      certificate_revoked_email:
+        heading: Вашият сертификат за освобождаване не важи
+        instructions: "%{store} не приема сертификата за освобождаване %{number} на %{company}, затова той не освобождава нови поръчки. Свържете се с магазина, ако имате въпроси."
+        subject: 'Неприет сертификат за освобождаване: %{company}'
+      certificate_submitted_email:
+        action: Преглед на сертификата
+        heading: Нов сертификат за освобождаване за преглед
+        instructions: "%{company} изпрати сертификата за освобождаване %{number} в %{store}. Той не освобождава от данък, докато не го приемете."
+        subject: 'Нов сертификат за освобождаване за преглед: %{company}'
+      certificate_verified_email:
+        heading: Вашият сертификат за освобождаване е приет
+        instructions: "%{store} прие сертификата за освобождаване %{number} на %{company}. Поръчките, които той обхваща, вече не се облагат с данък."
+        subject: 'Приет сертификат за освобождаване: %{company}'
       store_owner_notification_email:
         action: Преглед на фирмата
         answers: Отговори при регистрацията

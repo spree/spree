@@ -184,7 +184,10 @@ module Spree
         commissions_calculate_line_service: 'Spree::Commissions::CalculateLine',
         commissions_commission_order_service: 'Spree::Commissions::CommissionOrder',
 
+        tax_exemption_certificate_submit_workflow: 'Spree::TaxExemptionCertificates::Submit',
+        tax_exemption_certificate_withdraw_workflow: 'Spree::TaxExemptionCertificates::Withdraw',
         tax_exemption_certificate_verify_workflow: 'Spree::TaxExemptionCertificates::Verify',
+        tax_exemption_certificate_revoke_workflow: 'Spree::TaxExemptionCertificates::Revoke',
 
         # invoices (docs/plans/6.1-invoices-and-receipts.md)
         invoice_create_workflow: 'Spree::Invoices::Create',

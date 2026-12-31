@@ -2222,6 +2222,8 @@ sv:
         description: Skattesatser för county, stad och distrikt tillämpas inte — endast de skattesatser som har konfigurerats per land eller delstat. Vid försäljning till amerikanska delstater som tar ut lokal skatt tas för lite skatt ut.
         label: Lokal skatt i USA
     tax_category: Skattekategori
+    tax_exemption_certificate_limit_reached: Det här företaget har redan %{limit} intyg som väntar på granskning. Dra tillbaka ett eller vänta på butikens beslut.
+    tax_exemption_certificate_not_withdrawable: Det här intyget kan inte längre dras tillbaka.
     tax_identifier_kinds:
       au_abn: Australiskt företagsnummer (ABN)
       ch_vat: Schweizisk moms

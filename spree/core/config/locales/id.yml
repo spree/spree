@@ -781,6 +781,8 @@ id:
     tags: Tag
     tax: Pajak
     tax_category: Kategori Pajak
+    tax_exemption_certificate_limit_reached: Perusahaan ini sudah memiliki %{limit} sertifikat yang menunggu tinjauan. Tarik salah satu atau tunggu keputusan toko.
+    tax_exemption_certificate_not_withdrawable: Sertifikat ini tidak dapat ditarik lagi.
     tax_identifier_kinds:
       au_abn: Nomor Bisnis Australia (ABN)
       ch_vat: PPN Swiss

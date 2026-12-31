@@ -7,6 +7,19 @@ it:
         heading: La tua azienda è stata approvata
         instructions: "%{company} ora può ordinare su %{store}. Accedi per vedere i tuoi prezzi ed effettuare un ordine."
         subject: "%{company} è stata approvata su %{store}"
+      certificate_revoked_email:
+        heading: Il tuo certificato di esenzione non si applica
+        instructions: "%{store} non accetta il certificato di esenzione %{number} di %{company}, quindi non esenta nessun nuovo ordine. Contatta il negozio se hai domande."
+        subject: 'Certificato di esenzione non accettato: %{company}'
+      certificate_submitted_email:
+        action: Verifica certificato
+        heading: Nuovo certificato di esenzione da verificare
+        instructions: "%{company} ha inviato il certificato di esenzione %{number} su %{store}. Non esenta da nulla finché non lo accetti."
+        subject: 'Nuovo certificato di esenzione da verificare: %{company}'
+      certificate_verified_email:
+        heading: Il tuo certificato di esenzione è stato accettato
+        instructions: "%{store} ha accettato il certificato di esenzione %{number} di %{company}. Gli ordini che copre non sono più tassati."
+        subject: 'Certificato di esenzione accettato: %{company}'
       store_owner_notification_email:
         action: Esamina l'azienda
         answers: Risposte della registrazione

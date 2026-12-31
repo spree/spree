@@ -775,6 +775,8 @@ hu:
     tags: Címkék
     tax: Tax
     tax_category: Tax Category
+    tax_exemption_certificate_limit_reached: Ennek a cégnek már %{limit} igazolása vár ellenőrzésre. Vonjon vissza egyet, vagy várja meg az üzlet döntését.
+    tax_exemption_certificate_not_withdrawable: Ez az igazolás már nem vonható vissza.
     tax_identifier_kinds:
       au_abn: Ausztrál cégszám (ABN)
       ch_vat: Svájci áfa

@@ -121,6 +121,8 @@ export { StoreSchema, type Store } from './Store';
 export { StoreCreditSchema, type StoreCredit } from './StoreCredit';
 export { StoreCreditEventSchema, type StoreCreditEvent } from './StoreCreditEvent';
 export { SupplierEventSchema, type SupplierEvent } from './SupplierEvent';
+export { TaxExemptionCertificateSchema, type TaxExemptionCertificate } from './TaxExemptionCertificate';
+export { TaxExemptionReasonSchema, type TaxExemptionReason } from './TaxExemptionReason';
 export { TaxIdentifierSchema, type TaxIdentifier } from './TaxIdentifier';
 export { TaxIdentifierKindSchema, type TaxIdentifierKind } from './TaxIdentifierKind';
 export { TaxLineSchema, type TaxLine } from './TaxLine';

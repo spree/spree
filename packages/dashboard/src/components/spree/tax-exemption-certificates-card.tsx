@@ -91,6 +91,10 @@ function StoreDate({ iso }: { iso: string }) {
   return <>{formatInTimeZone(parseISO(iso), timezone, 'PP')}</>
 }
 
+function isToReview(certificate: TaxExemptionCertificate) {
+  return certificate.submitted_by_customer && certificate.status === 'pending'
+}
+
 /** One selectable exemption reason. */
 interface ReasonOption {
   value: string
@@ -118,7 +122,12 @@ export function TaxExemptionCertificatesCard({
   const deleteMutation = useDeleteTaxExemptionCertificate(companyId)
   const [addOpen, setAddOpen] = useState(false)
 
-  const certificates = data?.data ?? []
+  // Those the customer sent and nobody decided on come first.
+  const certificates = useMemo(
+    () => [...(data?.data ?? [])].sort((a, b) => Number(isToReview(b)) - Number(isToReview(a))),
+    [data],
+  )
+  const toReview = certificates.filter(isToReview).length
 
   async function handleRevoke(certificate: TaxExemptionCertificate) {
     const ok = await confirm({
@@ -164,6 +173,12 @@ export function TaxExemptionCertificatesCard({
           <ShieldCheckIcon />
           {t('admin.tax_exemption_certificates.title')}
           {certificates.length > 0 && <Badge variant="outline">{certificates.length}</Badge>}
+          {toReview > 0 && (
+            <StatusBadge
+              status="pending"
+              label={t('admin.tax_exemption_certificates.to_review_count', { count: toReview })}
+            />
+          )}
         </SectionTitle>
         {canEdit && (
           <SectionActions>
@@ -228,6 +243,8 @@ export function TaxExemptionCertificatesCard({
                         stateCode={certificate.state_code}
                       />
                       {certificate.issuing_authority && ` · ${certificate.issuing_authority}`}
+                      {certificate.submitted_by_customer &&
+                        ` · ${t('admin.tax_exemption_certificates.sent_by_customer')}`}
                     </div>
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-muted-foreground">

@@ -7,6 +7,19 @@ sl-SI:
         heading: Vaše podjetje je odobreno
         instructions: "%{company} lahko zdaj naroča v trgovini %{store}. Prijavite se, da vidite svoje cene in oddate naročilo."
         subject: "%{company} je odobreno v trgovini %{store}"
+      certificate_revoked_email:
+        heading: Vaše potrdilo o oprostitvi ne velja
+        instructions: "%{store} ne sprejema potrdila o oprostitvi %{number} podjetja %{company}, zato ne oprošča novih naročil. Če imate vprašanja, se obrnite na trgovino."
+        subject: 'Potrdilo o oprostitvi ni sprejeto: %{company}'
+      certificate_submitted_email:
+        action: Preglej potrdilo
+        heading: Novo potrdilo o oprostitvi za pregled
+        instructions: "%{company} je v trgovini %{store} poslala potrdilo o oprostitvi %{number}. Dokler ga ne sprejmete, ne oprošča ničesar."
+        subject: 'Novo potrdilo o oprostitvi za pregled: %{company}'
+      certificate_verified_email:
+        heading: Vaše potrdilo o oprostitvi je sprejeto
+        instructions: "%{store} je sprejel potrdilo o oprostitvi %{number} podjetja %{company}. Naročila, ki jih zajema, niso več obdavčena."
+        subject: 'Potrdilo o oprostitvi sprejeto: %{company}'
       store_owner_notification_email:
         action: Preglej podjetje
         answers: Odgovori ob registraciji

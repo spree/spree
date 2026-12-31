@@ -7,6 +7,19 @@ zh-TW:
         heading: 你的公司已通過核准
         instructions: "%{company} 現在可以在 %{store} 下單。登入即可查看你的價格並下單。"
         subject: "%{company} 已在 %{store} 通過核准"
+      certificate_revoked_email:
+        heading: 您的免稅證書不適用
+        instructions: "%{store} 不接受 %{company} 的免稅證書 %{number}，因此新訂單不會免稅。如有疑問，請聯絡商店。"
+        subject: 免稅證書未被接受：%{company}
+      certificate_submitted_email:
+        action: 審核證書
+        heading: 有新的免稅證書待審核
+        instructions: "%{company} 在 %{store} 提交了免稅證書 %{number}。在您接受之前，它不會免除任何稅款。"
+        subject: 有新的免稅證書待審核：%{company}
+      certificate_verified_email:
+        heading: 您的免稅證書已被接受
+        instructions: "%{store} 已接受 %{company} 的免稅證書 %{number}。其涵蓋的訂單不再課稅。"
+        subject: 免稅證書已接受：%{company}
       invitation_email:
         action: 接受邀請
         expiry_notice: 此邀請連結將在 30 天後過期。

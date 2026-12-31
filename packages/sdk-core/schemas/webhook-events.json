@@ -1195,7 +1195,16 @@
     "payload": "SupplierEvent"
   },
   {
-    "name": "tax_exemption_certificate.verified"
+    "name": "tax_exemption_certificate.revoked",
+    "payload": "TaxExemptionCertificate"
+  },
+  {
+    "name": "tax_exemption_certificate.submitted",
+    "payload": "TaxExemptionCertificate"
+  },
+  {
+    "name": "tax_exemption_certificate.verified",
+    "payload": "TaxExemptionCertificate"
   },
   {
     "name": "tax_identifier.number_changed",

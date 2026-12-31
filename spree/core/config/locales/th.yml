@@ -769,6 +769,8 @@ th:
     tags: แท็ก
     tax: ภาษี
     tax_category: ประเภทภาษี
+    tax_exemption_certificate_limit_reached: บริษัทนี้มีหนังสือรับรอง %{limit} ฉบับที่รอการตรวจสอบอยู่แล้ว โปรดถอนหนึ่งฉบับหรือรอการตัดสินใจของร้านค้า
+    tax_exemption_certificate_not_withdrawable: ไม่สามารถถอนหนังสือรับรองนี้ได้อีก
     tax_identifier_kinds:
       au_abn: หมายเลขธุรกิจออสเตรเลีย (ABN)
       ch_vat: VAT สวิตเซอร์แลนด์

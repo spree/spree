@@ -585,6 +585,8 @@ pt-BR:
     success: Sucesso
     tags: Tags
     tax_category: Categoria de imposto
+    tax_exemption_certificate_limit_reached: Esta empresa já tem %{limit} certificados aguardando análise. Retire um ou aguarde a decisão da loja.
+    tax_exemption_certificate_not_withdrawable: Este certificado não pode mais ser retirado.
     tax_identifier_kinds:
       au_abn: Número comercial australiano (ABN)
       ch_vat: IVA suíço

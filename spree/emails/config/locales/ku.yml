@@ -7,6 +7,19 @@ ku:
         heading: Şirketa te hat pejirandin
         instructions: "%{company} êdî dikare li %{store} siparîş bide. Têkeve da ku bihayên xwe bibînî û siparîş bidî."
         subject: "%{company} li %{store} hat pejirandin"
+      certificate_revoked_email:
+        heading: Bawernameya bexşîna bacê ya we derbas nabe
+        instructions: "%{store} bawernameya bexşîna bacê %{number} ya %{company} qebûl nake, ji ber vê yekê ew tu fermanên nû ji bacê naparêze. Heke pirsên we hebin bi firoşgehê re têkilî daynin."
+        subject: 'Bawernameya bexşîna bacê nehate qebûlkirin: %{company}'
+      certificate_submitted_email:
+        action: Bawernameyê binirxîne
+        heading: Bawernameya bexşîna bacê ya nû ji bo nirxandinê
+        instructions: "%{company} bawernameya bexşîna bacê %{number} li %{store} şand. Heta ku hûn qebûl nekin ew ji bacê naparêze."
+        subject: 'Bawernameya bexşîna bacê ya nû ji bo nirxandinê: %{company}'
+      certificate_verified_email:
+        heading: Bawernameya bexşîna bacê ya we hate qebûlkirin
+        instructions: "%{store} bawernameya bexşîna bacê %{number} ya %{company} qebûl kir. Ji fermanên ku ew digire nav xwe êdî bac nayê standin."
+        subject: 'Bawernameya bexşîna bacê hate qebûlkirin: %{company}'
       store_owner_notification_email:
         action: Şirketê binirxîne
         answers: Bersivên qeydkirinê

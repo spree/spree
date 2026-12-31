@@ -7,6 +7,19 @@ ja:
         heading: 会社が承認されました
         instructions: "%{company}は%{store}で注文できるようになりました。ログインすると、価格の確認と注文ができます。"
         subject: "%{company}が%{store}で承認されました"
+      certificate_revoked_email:
+        heading: 免税証明書は適用されません
+        instructions: "%{store}は%{company}の免税証明書%{number}を承認していないため、新しい注文は免税になりません。ご不明な点はストアにお問い合わせください。"
+        subject: '免税証明書は承認されませんでした: %{company}'
+      certificate_submitted_email:
+        action: 証明書を確認
+        heading: 確認が必要な新しい免税証明書
+        instructions: "%{company}が%{store}で免税証明書%{number}を送信しました。承認するまで免税は適用されません。"
+        subject: '確認が必要な新しい免税証明書: %{company}'
+      certificate_verified_email:
+        heading: 免税証明書が承認されました
+        instructions: "%{store}は%{company}の免税証明書%{number}を承認しました。対象の注文には今後税金がかかりません。"
+        subject: '免税証明書が承認されました: %{company}'
       store_owner_notification_email:
         action: 会社を確認
         answers: 登録時の回答

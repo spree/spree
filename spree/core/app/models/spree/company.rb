@@ -103,6 +103,18 @@ module Spree
 
     scope :roots, -> { where(parent_id: nil) }
 
+    # Companies with an exemption certificate members sent and staff have not
+    # decided on.
+    scope :with_certificates_awaiting_review, lambda { |*values|
+      waiting = Spree::TaxExemptionCertificate.awaiting_review.select(:company_id)
+
+      case Spree::Base.ransack_flag(*values)
+      when true then where(id: waiting)
+      when false then where.not(id: waiting)
+      else all
+      end
+    }
+
     # The subtree rooted at the given node(s) — the node itself plus every
     # descendant. A recursive CTE, bounded in practice by MAX_DEPTH, that works
     # on PostgreSQL, MySQL 8 and SQLite.
@@ -132,6 +144,8 @@ module Spree
     self.whitelisted_ransackable_attributes = %w[name kind status parent_id po_number_required]
     search_by :name
     self.whitelisted_ransackable_associations = %w[parent children memberships external_references]
+    self.whitelisted_ransackable_scopes = %w[with_certificates_awaiting_review]
+    self.private_ransackable_scopes = { store: %w[with_certificates_awaiting_review] }
 
     # A registration reports what is wrong with a tax number under its place in
     # the request (`tax_identifiers[0].value`), which is no attribute.
@@ -332,6 +346,15 @@ module Spree
     # @return [Boolean]
     def tax_details_open_to_members?
       !denied? && !closed?
+    end
+
+    # Why members may not change this node's tax details, if they may not.
+    #
+    # @return [Symbol, nil] `:company_not_legal_entity`, `:company_closed` or nil
+    def tax_details_refusal
+      return :company_not_legal_entity unless legal_entity?
+
+      :company_closed unless tax_details_open_to_members?
     end
 
     # @return [Boolean] whether this node is an organizational unit

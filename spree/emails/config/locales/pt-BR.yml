@@ -7,6 +7,19 @@ pt-BR:
         heading: Sua empresa foi aprovada
         instructions: "%{company} já pode fazer pedidos em %{store}. Entre na sua conta para ver seus preços e fazer um pedido."
         subject: "%{company} foi aprovada em %{store}"
+      certificate_revoked_email:
+        heading: Seu certificado de isenção não se aplica
+        instructions: "%{store} não aceita o certificado de isenção %{number} de %{company}, portanto ele não isenta novos pedidos. Entre em contato com a loja se tiver dúvidas."
+        subject: 'Certificado de isenção não aceito: %{company}'
+      certificate_submitted_email:
+        action: Analisar certificado
+        heading: Novo certificado de isenção para analisar
+        instructions: "%{company} enviou o certificado de isenção %{number} em %{store}. Ele não isenta nada até que você o aceite."
+        subject: 'Novo certificado de isenção para analisar: %{company}'
+      certificate_verified_email:
+        heading: Seu certificado de isenção foi aceito
+        instructions: "%{store} aceitou o certificado de isenção %{number} de %{company}. Os pedidos cobertos por ele não são mais tributados."
+        subject: 'Certificado de isenção aceito: %{company}'
       store_owner_notification_email:
         action: Analisar empresa
         answers: Respostas do cadastro

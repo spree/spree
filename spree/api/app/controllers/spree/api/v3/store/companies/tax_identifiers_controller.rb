@@ -73,17 +73,11 @@ module Spree
             # are not overtaken.
             def change_tax_details
               @parent.with_lock do
-                refusal = tax_details_refusal
+                refusal = @parent.tax_details_refusal
                 next yield if refusal.nil?
 
                 render_error(code: ERROR_CODES[refusal], message: I18n.t("spree.#{refusal}"), status: :unprocessable_content)
               end
-            end
-
-            def tax_details_refusal
-              return :company_not_legal_entity unless @parent.legal_entity?
-
-              :company_closed unless @parent.tax_details_open_to_members?
             end
 
             def tax_identifiers

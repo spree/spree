@@ -7039,6 +7039,13 @@
       }
     },
     "tax_exemption_certificates": {
+      "sent_by_customer": "お客様が送信",
+      "to_review_count": "確認待ち{{count}}件",
+      "to_review": {
+        "label": "確認が必要な証明書",
+        "true": "確認待ちあり",
+        "false": "確認待ちなし"
+      },
       "add_cta": "証明書を追加",
       "add_title": "免税証明書を追加",
       "delete_confirm": {
@@ -7744,6 +7751,8 @@
         "customer_mailer_data_request_confirmation_email": "データの請求の確認",
         "newsletter_mailer_email_confirmation": "ニュースレターの確認",
         "company_mailer_approved_email": "会社の承認",
+        "company_mailer_certificate_verified_email": "証明書の承認",
+        "company_mailer_certificate_revoked_email": "証明書の不承認",
         "company_mailer_invitation_email": "会社への招待",
         "spree_base_mailer": "メールのレイアウト",
         "shared_line_item": "品目",
@@ -7834,6 +7843,7 @@
         "overwrite": "自分の版で上書きする"
       },
       "variables": {
+        "certificate": "判断の対象となった免税証明書",
         "title": "変数",
         "description": "このメールで表示できるデータです。コードで変数を入力し始めると、すべてのフィールドが表示されます。",
         "order": "品目・住所・合計を含む注文です。",

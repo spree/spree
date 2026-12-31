@@ -854,6 +854,8 @@ fr:
     tags: Mots clés
     tax: TVA
     tax_category: Catégorie de taxe
+    tax_exemption_certificate_limit_reached: Cette entreprise a déjà %{limit} certificats en attente de vérification. Retirez-en un ou attendez la décision de la boutique.
+    tax_exemption_certificate_not_withdrawable: Ce certificat ne peut plus être retiré.
     tax_identifier_kinds:
       au_abn: Numéro d'entreprise australien (ABN)
       ch_vat: TVA suisse

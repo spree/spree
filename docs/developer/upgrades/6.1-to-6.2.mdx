@@ -342,6 +342,10 @@ Creating or updating a payment session for a company's cart now recalculates the
 
 A payment session also records the tax number its amount was worked out with. Once it is paid, the cart and its order keep that number, even if the company's changes in the meantime.
 
+### Exemption certificate events carry the certificate
+
+The `tax_exemption_certificate.verified` event used to carry only the certificate's `id`. It now carries the whole certificate, as the Store API returns it. Two new events, `tax_exemption_certificate.submitted` and `tax_exemption_certificate.revoked`, do the same. Revoking a certificate now runs the `tax_exemption_certificate_revoke_workflow`, which you can replace or hook into like the one for verifying.
+
 ### Checkout requirement messages are translations
 
 `Spree::Checkout::Registry.add_requirement` no longer needs `message:`, and passing one logs a deprecation warning. A message given there was the same text in every language. It keeps working until 6.5.

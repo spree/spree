@@ -7,6 +7,19 @@ nb:
         heading: Bedriften din er godkjent
         instructions: "%{company} kan nå bestille hos %{store}. Logg inn for å se prisene dine og legge inn en bestilling."
         subject: "%{company} er godkjent hos %{store}"
+      certificate_revoked_email:
+        heading: Fritakssertifikatet ditt gjelder ikke
+        instructions: "%{store} godtar ikke fritakssertifikatet %{number} for %{company}, så det gir ikke fritak for nye bestillinger. Kontakt butikken hvis du har spørsmål."
+        subject: 'Fritakssertifikat ikke godtatt: %{company}'
+      certificate_submitted_email:
+        action: Se gjennom sertifikat
+        heading: Nytt fritakssertifikat til gjennomgang
+        instructions: "%{company} har sendt fritakssertifikatet %{number} hos %{store}. Det gir ikke fritak før du godtar det."
+        subject: 'Nytt fritakssertifikat til gjennomgang: %{company}'
+      certificate_verified_email:
+        heading: Fritakssertifikatet ditt er godtatt
+        instructions: "%{store} har godtatt fritakssertifikatet %{number} for %{company}. Bestillinger det dekker, blir ikke lenger avgiftsbelagt."
+        subject: 'Fritakssertifikat godtatt: %{company}'
       store_owner_notification_email:
         action: Vurder bedriften
         answers: Svar fra registreringen

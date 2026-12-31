@@ -22,8 +22,10 @@ module Spree
       # @param content_types [Array<String>] accepted types, decided from the bytes
       # @param max_size [Integer] bytes
       # @param required [Boolean] whether the record is invalid without a file
+      # @param content_types_if [Symbol, nil] a predicate on the record; the
+      #   types are only checked when it holds
       # @return [void]
-      def has_private_document(slot, content_types:, max_size:, required: false)
+      def has_private_document(slot, content_types:, max_size:, required: false, content_types_if: nil)
         has_one_attached slot, service: Spree.private_storage_service_name
         signed_id_attachments slot
         # An abandoned direct upload leaves a blob without its bytes, and
@@ -41,7 +43,7 @@ module Spree
         validates slot, size: { less_than_or_equal_to: max_size }, if: -> { public_send(slot).attached? }
         validates_with Spree::AttachmentContentTypeValidator,
                        attributes: [slot], in: content_types,
-                       if: -> { public_send(slot).attached? }
+                       if: -> { public_send(slot).attached? && (content_types_if.nil? || public_send(content_types_if)) }
         # Only when a file arrives: the check downloads up to the cap, which an
         # edit to the record's other fields has no reason to pay for.
         validate(if: -> { attachment_changes[slot.to_s].present? }) do

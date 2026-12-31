@@ -7,6 +7,19 @@ hu:
         heading: Cégét jóváhagytuk
         instructions: "%{company} mostantól rendelhet itt: %{store}. Jelentkezzen be az árai megtekintéséhez és a rendeléshez."
         subject: "%{company} jóváhagyva itt: %{store}"
+      certificate_revoked_email:
+        heading: Adómentességi igazolása nem érvényes
+        instructions: A(z) %{store} nem fogadja el a(z) %{company} %{number} számú adómentességi igazolását, ezért az új rendeléseket nem mentesíti. Kérdés esetén forduljon az üzlethez.
+        subject: 'Adómentességi igazolás elutasítva: %{company}'
+      certificate_submitted_email:
+        action: Igazolás ellenőrzése
+        heading: Új adómentességi igazolás vár ellenőrzésre
+        instructions: 'A(z) %{company} elküldte a(z) %{number} számú adómentességi igazolást itt: %{store}. Amíg el nem fogadja, semmi alól nem mentesít.'
+        subject: 'Új adómentességi igazolás vár ellenőrzésre: %{company}'
+      certificate_verified_email:
+        heading: Adómentességi igazolását elfogadták
+        instructions: A(z) %{store} elfogadta a(z) %{company} %{number} számú adómentességi igazolását. A hatálya alá tartozó rendelések többé nem adókötelesek.
+        subject: 'Adómentességi igazolás elfogadva: %{company}'
       store_owner_notification_email:
         action: Cég áttekintése
         answers: Regisztrációs válaszok

@@ -7,6 +7,19 @@ vi:
         heading: Công ty của bạn đã được phê duyệt
         instructions: "%{company} hiện có thể đặt hàng tại %{store}. Hãy đăng nhập để xem giá của bạn và đặt hàng."
         subject: "%{company} đã được phê duyệt tại %{store}"
+      certificate_revoked_email:
+        heading: Chứng nhận miễn thuế của bạn không được áp dụng
+        instructions: "%{store} không chấp nhận chứng nhận miễn thuế %{number} của %{company}, vì vậy đơn hàng mới không được miễn thuế. Hãy liên hệ với cửa hàng nếu bạn có thắc mắc."
+        subject: 'Không chấp nhận chứng nhận miễn thuế: %{company}'
+      certificate_submitted_email:
+        action: Xem xét chứng nhận
+        heading: Chứng nhận miễn thuế mới cần xem xét
+        instructions: "%{company} đã gửi chứng nhận miễn thuế %{number} tại %{store}. Chứng nhận chưa miễn thuế cho đến khi bạn chấp nhận."
+        subject: 'Chứng nhận miễn thuế mới cần xem xét: %{company}'
+      certificate_verified_email:
+        heading: Chứng nhận miễn thuế của bạn đã được chấp nhận
+        instructions: "%{store} đã chấp nhận chứng nhận miễn thuế %{number} của %{company}. Các đơn hàng thuộc phạm vi chứng nhận không còn bị tính thuế."
+        subject: 'Đã chấp nhận chứng nhận miễn thuế: %{company}'
       store_owner_notification_email:
         action: Xem xét công ty
         answers: Câu trả lời khi đăng ký

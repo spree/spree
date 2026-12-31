@@ -7025,6 +7025,13 @@
       }
     },
     "tax_exemption_certificates": {
+      "sent_by_customer": "由客户提交",
+      "to_review_count": "{{count}} 份待审核",
+      "to_review": {
+        "label": "待审核的证书",
+        "true": "等待审核",
+        "false": "无待审核"
+      },
       "add_cta": "添加证明",
       "add_title": "添加免税证明",
       "delete_confirm": {
@@ -7729,6 +7736,8 @@
         "customer_mailer_data_request_confirmation_email": "数据请求确认",
         "newsletter_mailer_email_confirmation": "订阅确认",
         "company_mailer_approved_email": "公司已获批准",
+        "company_mailer_certificate_verified_email": "证书已接受",
+        "company_mailer_certificate_revoked_email": "证书未被接受",
         "company_mailer_invitation_email": "公司邀请",
         "spree_base_mailer": "邮件布局",
         "shared_line_item": "商品",
@@ -7819,6 +7828,7 @@
         "overwrite": "用我的版本覆盖"
       },
       "variables": {
+        "certificate": "该决定所涉及的免税证书",
         "title": "变量",
         "description": "此邮件可以显示的数据。在代码中开始输入变量即可看到它的所有字段。",
         "order": "订单，包括商品、地址和合计。",

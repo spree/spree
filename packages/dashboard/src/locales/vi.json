@@ -7040,6 +7040,13 @@
       }
     },
     "tax_exemption_certificates": {
+      "sent_by_customer": "Do khách hàng gửi",
+      "to_review_count": "{{count}} cần xem xét",
+      "to_review": {
+        "label": "Chứng nhận cần xem xét",
+        "true": "Đang chờ xem xét",
+        "false": "Không có chứng nhận chờ"
+      },
       "add_cta": "Thêm chứng chỉ",
       "add_title": "Thêm giấy chứng nhận miễn trừ",
       "delete_confirm": {
@@ -7745,6 +7752,8 @@
         "customer_mailer_data_request_confirmation_email": "Xác nhận yêu cầu dữ liệu",
         "newsletter_mailer_email_confirmation": "Xác nhận bản tin",
         "company_mailer_approved_email": "Công ty được phê duyệt",
+        "company_mailer_certificate_verified_email": "Chứng nhận được chấp nhận",
+        "company_mailer_certificate_revoked_email": "Chứng nhận không được chấp nhận",
         "company_mailer_invitation_email": "Lời mời của công ty",
         "spree_base_mailer": "Bố cục email",
         "shared_line_item": "Mục",
@@ -7835,6 +7844,7 @@
         "overwrite": "Ghi đè bằng bản của tôi"
       },
       "variables": {
+        "certificate": "Chứng nhận miễn thuế được quyết định",
         "title": "Biến",
         "description": "Dữ liệu email này có thể hiển thị. Bắt đầu nhập một biến trong mã để xem tất cả các trường của nó.",
         "order": "Đơn đặt hàng, với các mục, địa chỉ và tổng số.",

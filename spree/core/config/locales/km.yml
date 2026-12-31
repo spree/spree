@@ -783,6 +783,8 @@ km:
     tags: ស្លាក
     tax: ពន្ធ
     tax_category: ប្រភេទពន្ធ
+    tax_exemption_certificate_limit_reached: ក្រុមហ៊ុននេះមានវិញ្ញាបនបត្រ %{limit} កំពុងរង់ចាំការពិនិត្យរួចហើយ។ សូមដកមួយចេញ ឬរង់ចាំការសម្រេចរបស់ហាង។
+    tax_exemption_certificate_not_withdrawable: វិញ្ញាបនបត្រនេះមិនអាចដកវិញបានទៀតទេ។
     tax_identifier_kinds:
       au_abn: លេខអាជីវកម្មអូស្ត្រាលី (ABN)
       ch_vat: អាករលើតម្លៃបន្ថែមស្វីស
