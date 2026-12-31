@@ -590,7 +590,7 @@ curl -X PATCH 'https://api.mystore.com/api/v3/store/carts/cart_xxx' \
 
 </CodeGroup>
 
-A buyer can only name a company they have standing on, and a guest cart can never name one. A company ID is not a secret, so this rule stops anyone from claiming another business's prices or tax exemptions.
+A buyer can only name a company they have standing on, and a guest cart can never name one. A company ID is not a secret, so this rule stops anyone from claiming another business's prices or tax exemptions. Any other company answers `404`, the same as one that doesn't exist.
 
 The company is **frozen onto the order** when it is placed, like the addresses and prices. Reorganize the tree next year and last year's order still explains itself.
 
