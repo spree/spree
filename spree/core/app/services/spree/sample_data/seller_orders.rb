@@ -144,13 +144,19 @@ module Spree
         done!(Spree.seller_payout_complete_workflow.call(seller_payout: payout, reference: reference)) if reference
       end
 
-      # Nil when the store's own return window refuses it.
+      # Nil when the store's own return policy refuses it, such as its return window.
       def open_return(order)
         result = Spree.return_create_workflow.call(
           order: order, items: [{ fulfillment_item: order.fulfillment_items.first, quantity: 1 }],
           stock_location: seller.stock_locations.first, reason: store.return_reasons.first, memo: 'Sample return'
         )
-        result.value if result.success?
+        done!(result) unless refused_by_policy?(result)
+      end
+
+      # A policy answers with errors on the workflow. Anything else went wrong.
+      def refused_by_policy?(result)
+        errors = result.error&.value
+        errors.is_a?(ActiveModel::Errors) && errors.any? { |error| error.base.is_a?(Spree::Workflow) }
       end
 
       def refund_a_return(order)

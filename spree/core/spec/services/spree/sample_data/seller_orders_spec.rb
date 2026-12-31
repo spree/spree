@@ -59,4 +59,20 @@ RSpec.describe Spree::SampleData::SellerOrders do
     expect(Spree::Order.where(seller_id: seller.id)).to be_empty
     expect(Spree::Product.where(seller_id: seller.id)).to be_empty
   end
+
+  it 'goes without a return the store would refuse' do
+    store.default_market.update!(preferred_return_window_days: 1)
+
+    orders = Spree::Events.disable { described_class.call(seller: seller).value }
+
+    expect(Spree::Return.where(order: orders)).to be_empty
+    expect(Spree::Claim.where(order: orders).count).to eq(1)
+  end
+
+  it 'fails when a return cannot be opened for any other reason' do
+    allow_any_instance_of(Spree::Return).to receive(:calculate_tax!).and_raise(Spree::Tax::ProviderError, 'offline')
+
+    expect { Spree::Events.disable { described_class.call(seller: seller) } }.to raise_error(/sample data/)
+    expect(Spree::Return.joins(:order).where(spree_orders: { seller_id: seller.id })).to be_empty
+  end
 end

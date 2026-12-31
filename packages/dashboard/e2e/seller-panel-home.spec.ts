@@ -99,12 +99,14 @@ test.describe('seller panel — sales and what needs attention', () => {
     test.slow()
     const creds = await login(page)
     const order = await createPlacedOrder(page, creds.accessToken, { ship: false })
-    // A seller's order only comes out of a split checkout, so this one is
-    // handed to the fixture seller.
+    const older = await createPlacedOrder(page, creds.accessToken, { ship: false })
+    // A seller's order only comes out of a split checkout, so these are handed
+    // to the fixture seller. One is too old for the last seven days.
     runRailsBootstrap(
       `
       seller = Spree::Seller.find_by!(name: '${FIXTURE_LEDGER_SELLER}')
       Spree::Order.find_by!(number: '${order.number}').update_columns(seller_id: seller.id)
+      Spree::Order.find_by!(number: '${older.number}').update_columns(seller_id: seller.id, completed_at: 20.days.ago)
       puts JSON.generate(ok: true)
       `,
       {
@@ -120,11 +122,15 @@ test.describe('seller panel — sales and what needs attention', () => {
 
     // Another period reads again, and keeps the figure picked for the chart.
     const orders = page.getByRole('button', { name: /^orders/i })
+    const orderCount = async () => Number(await orders.locator('.tabular-nums').textContent())
+    const inThirtyDays = await orderCount()
     await orders.click()
     await page.getByRole('button', { name: /last 30 days/i }).click()
     await page.getByRole('button', { name: /last 7 days/i }).click()
     await expect(page.getByRole('button', { name: /last 30 days/i })).toHaveCount(0)
     await expect(page.locator('[aria-busy=true]')).toHaveCount(0)
+    await expect.poll(orderCount).toBeLessThan(inThirtyDays)
+    expect(await orderCount()).toBeGreaterThan(0)
     await expect(orders).toHaveAttribute('aria-pressed', 'true')
 
     await page.getByRole('link', { name: /^orders to fulfill/i }).click()
