@@ -67,7 +67,7 @@ RSpec.describe 'Admin Storefront API', type: :request, swagger_doc: 'api-referen
                              'sync_error' => nil, 'secret_key' => nil,
                              'storefront_access' => 'public', 'guest_checkout' => true,
                              'company_registration' => false, 'auto_approve_companies' => false,
-                             'require_customer_email_confirmation' => false,
+                             'require_customer_email_confirmation' => false, 'seller_pages' => false,
                              'always_include_confirm_step' => false, 'company_field_enabled' => false,
                              'address_requires_phone' => false)
         end
@@ -248,8 +248,8 @@ RSpec.describe 'Admin Storefront API', type: :request, swagger_doc: 'api-referen
   describe 'updating the settings the storefront follows' do
     let(:settings) do
       { storefront_access: 'prices_hidden', guest_checkout: false, company_registration: true,
-        auto_approve_companies: true, require_customer_email_confirmation: true, always_include_confirm_step: true,
-        company_field_enabled: true, address_requires_phone: true }
+        auto_approve_companies: true, require_customer_email_confirmation: true, seller_pages: true,
+        always_include_confirm_step: true, company_field_enabled: true, address_requires_phone: true }
     end
 
     def update_storefront(params, key = scoped_key('write_settings'))

@@ -23,6 +23,10 @@ module Spree
                     description: 'Whether customers have to confirm their email address before they can sign in with a password. ' \
                                  'Off by default. Accounts created before it was turned on are not asked. A company a customer ' \
                                  'registers has no prices or orders until they confirm their address, whatever this says.'
+          attribute :seller_pages, :boolean,
+                    description: 'Whether the storefront shows sellers: a directory, seller profiles and "Sold by" links. Off by ' \
+                                 'default. It only decides what the storefront displays: sellers, their orders and payouts, and ' \
+                                 'the Store API seller endpoints work either way.'
           attribute :always_include_confirm_step, :boolean,
                     description: 'Always show a confirmation step in checkout, even when no payment method requires one.'
           attribute :company_field_enabled, :boolean, description: 'Shows a company field on address forms.'

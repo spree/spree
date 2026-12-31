@@ -30,6 +30,12 @@ export type StorefrontUpdateParams = {
    * registers has no prices or orders until they confirm their address, whatever this says.
    */
   require_customer_email_confirmation?: boolean
+  /**
+   * Whether the storefront shows sellers: a directory, seller profiles and "Sold by" links. Off by
+   * default. It only decides what the storefront displays: sellers, their orders and payouts, and
+   * the Store API seller endpoints work either way.
+   */
+  seller_pages?: boolean
   /** Always show a confirmation step in checkout, even when no payment method requires one. */
   always_include_confirm_step?: boolean
   /** Shows a company field on address forms. */

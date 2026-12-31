@@ -6,7 +6,7 @@ module Spree
     # answered.
     class Storefront
       delegate :storefront_access, :guest_checkout, :company_registration, :auto_approve_companies,
-               :require_customer_email_confirmation,
+               :require_customer_email_confirmation, :seller_pages,
                :always_include_confirm_step, :company_field_enabled, :address_requires_phone, to: :@store
 
       # Where the Spree Next.js storefront receives webhooks, on its own origin.

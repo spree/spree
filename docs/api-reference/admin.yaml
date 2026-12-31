@@ -61457,6 +61457,7 @@ paths:
                 company_registration: false
                 auto_approve_companies: false
                 require_customer_email_confirmation: false
+                seller_pages: false
                 always_include_confirm_step: false
                 company_field_enabled: false
                 address_requires_phone: false
@@ -61549,6 +61550,7 @@ paths:
                 company_registration: false
                 auto_approve_companies: false
                 require_customer_email_confirmation: false
+                seller_pages: false
                 always_include_confirm_step: false
                 company_field_enabled: false
                 address_requires_phone: false
@@ -61637,6 +61639,7 @@ paths:
                 company_registration: false
                 auto_approve_companies: false
                 require_customer_email_confirmation: false
+                seller_pages: false
                 always_include_confirm_step: false
                 company_field_enabled: false
                 address_requires_phone: false
@@ -61727,6 +61730,7 @@ paths:
                 company_registration: false
                 auto_approve_companies: false
                 require_customer_email_confirmation: false
+                seller_pages: false
                 always_include_confirm_step: false
                 company_field_enabled: false
                 address_requires_phone: false
@@ -95225,6 +95229,8 @@ components:
           type: boolean
         require_customer_email_confirmation:
           type: boolean
+        seller_pages:
+          type: boolean
         always_include_confirm_step:
           type: boolean
         company_field_enabled:
@@ -95250,6 +95256,7 @@ components:
       - company_registration
       - auto_approve_companies
       - require_customer_email_confirmation
+      - seller_pages
       - always_include_confirm_step
       - company_field_enabled
       - address_requires_phone
@@ -108152,6 +108159,12 @@ components:
             they can sign in with a password. Off by default. Accounts created before
             it was turned on are not asked. A company a customer registers has no
             prices or orders until they confirm their address, whatever this says.
+        seller_pages:
+          type: boolean
+          description: 'Whether the storefront shows sellers: a directory, seller
+            profiles and "Sold by" links. Off by default. It only decides what the
+            storefront displays: sellers, their orders and payouts, and the Store
+            API seller endpoints work either way.'
         always_include_confirm_step:
           type: boolean
           description: Always show a confirmation step in checkout, even when no payment
