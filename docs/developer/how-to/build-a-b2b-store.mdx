@@ -860,7 +860,7 @@ await adminClient.orders.payments.capture('or_xxx', payment.id)
 Drafts live under **Orders → Draft Orders** in the dashboard. There the unit price is editable on each line, and a negotiated line shows a marker and a reset action. The dashboard's **Complete** action takes payment as usual. Placing an order with payment still pending is done through the Admin API.
 
 <Note>
-Payment terms such as net 30, credit limits and deposits are not part of open-source Spree. Partial payments are available. See [Payments](/developer/core-concepts/payments).
+Payment terms such as net 30, credit limits and deposits are not part of open-source Spree. Payment terms are part of [Spree Enterprise](https://spreecommerce.org/enterprise/). Partial payments are available in open-source Spree. See [Payments](/developer/core-concepts/payments).
 </Note>
 
 **Read more:** [Draft orders (operator guide)](/user/orders/draft-orders), [Orders](/developer/core-concepts/orders).
@@ -1093,7 +1093,7 @@ Open-source Spree gives every company two roles, Admin and Buyer. That is the ri
   Custom company roles that a company's own Admins create from the same permission keys, order approvals with an `approval_required` checkout response, spending limits per member or per node, governance audit history, and business verification with a review queue. They work through the same endpoints and data, so a storefront built against open source keeps working when governance is switched on.
 </Card>
 
-Payment terms and net invoicing, quotes, and a packaged buyer portal are on the Enterprise roadmap. See [Company governance](/developer/core-concepts/companies#company-governance).
+Payment terms and net invoicing, quotes, and a packaged buyer portal are also included in the [Spree Enterprise](https://spreecommerce.org/enterprise/) edition. See [Company governance](/developer/core-concepts/companies#company-governance).
 
 ## Related
 
