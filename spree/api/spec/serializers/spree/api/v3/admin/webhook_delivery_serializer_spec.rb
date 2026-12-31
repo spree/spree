@@ -12,6 +12,12 @@ RSpec.describe Spree::Api::V3::Admin::WebhookDeliverySerializer do
     )
   end
 
+  it 'removes a credential of the payload from a response body saved with it' do
+    delivery.update_columns(payload: { 'name' => 'gift_card.issued', 'data' => { 'code' => 'live-code' } }, response_body: 'Got live-code')
+
+    expect(described_class.new(delivery).to_h['response_body']).to eq('Got [REDACTED]')
+  end
+
   # The payload holds the event body, so reading it means reading the record
   # the event is about. Whoever renders this serializer has to say the caller
   # may do that; a reader that says nothing is a reader that did not check.

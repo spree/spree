@@ -119,7 +119,7 @@ module Spree
         @delivery.complete!(
           response_code: response.code.to_i,
           execution_time: execution_time,
-          response_body: Spree::WebhookPayloadRedaction.scrub(response.body.to_s, @delivery.payload_secrets).truncate(10_000)
+          response_body: Spree::WebhookPayloadRedaction.scrub(response.body.to_s, sent_secrets).truncate(10_000)
         )
       rescue StandardError => e
         report(e)
@@ -133,6 +133,12 @@ module Spree
         else
           @delivery.complete!(response_code: response.code.to_i, execution_time: execution_time)
         end
+      end
+
+      # Read from what was sent: a delivery written before redaction shipped, or
+      # sent again from one, has its secrets in the payload.
+      def sent_secrets
+        Spree::WebhookPayloadRedaction.split(@delivery.deliverable_payload).last
       end
 
       def record_failure(payload, error, start_time, error_type:)

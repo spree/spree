@@ -84,6 +84,25 @@ module Spree
           end
         end
 
+        context 'when an old payload still holds its credential' do
+          let(:delivery) do
+            Spree::WebhookDelivery.create!(
+              webhook_endpoint: webhook_endpoint,
+              event_name: 'gift_card.issued',
+              payload: { 'name' => 'gift_card.issued', 'data' => { 'code' => 'live-code', 'currency' => 'USD' } }
+            )
+          end
+
+          it 'removes it from an answer that repeats the request' do
+            stub_request(:post, delivery.url).to_return { |request| { status: 200, body: request.body } }
+
+            described_class.call(delivery: delivery, secret_key: secret_key)
+
+            expect(delivery.reload.response_body).to include('USD')
+            expect(delivery.response_body).not_to include('live-code')
+          end
+        end
+
         context 'with successful response' do
           before do
             stub_request(:post, delivery.url)
