@@ -86,7 +86,13 @@ branch_slug() {
 db_name() { echo "spree_dev_$(branch_slug | tr '-' '_')"; }
 test_db_name() { echo "spree_test_$(branch_slug | tr '-' '_')"; }
 
-db_exists() { psql "${PG_ARGS[@]}" -lqt | cut -d'|' -f1 | tr -d ' ' | grep -qx "$1"; }
+# Reads the whole list before matching: grep -q closes a pipe at the first match,
+# which pipefail turns into "missing" when there are many databases.
+db_exists() {
+  local databases
+  databases=$(psql "${PG_ARGS[@]}" -lqt | cut -d'|' -f1 | tr -d ' ') || return 1
+  grep -qx "$1" <<<"$databases"
+}
 
 # portless serves https on 443 when its proxy could bind it, otherwise on the
 # fallback port recorded in ~/.portless/proxy.port — derive URLs dynamically so
