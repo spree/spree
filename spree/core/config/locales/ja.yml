@@ -753,6 +753,9 @@ ja:
     tags: タグ
     tax: 税金
     tax_category: 税金カテゴリー
+    tax_exemption_certificate_document_locked: は会社が送信したもののため変更できません。新しい証明書を追加してください
+    tax_exemption_certificate_limit_reached: この会社にはすでに確認待ちの証明書が%{limit}件あります。1件を取り下げるか、ストアの判断をお待ちください。
+    tax_exemption_certificate_not_withdrawable: この証明書はもう取り下げられません。
     tax_identifier_kinds:
       au_abn: オーストラリア事業者番号 (ABN)
       ch_vat: スイス VAT

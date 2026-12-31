@@ -1,3 +1,17 @@
+## 2026-12-31: Buyers send exemption certificates, staff decide
+
+**Context:** Only staff could add a company's exemption certificates, so buyers sent them by email. The 6.0 plan left this for later because staff had no way to find the certificates waiting for them.
+
+**Decision:** Members with `write_company_profile` send a certificate, with an optional document, to their legal entity. It is always `pending`. They withdraw it while it waits, which removes it, and never edit one. Everyone with `read_company_profile` sees the list. Downloading the document needs `write_company_profile`, and works only under the certificate's own company, so a role on a division alone doesn't open it. Members never see a file staff attached, and staff can't replace a file a member sent. A company may have five waiting and send ten an hour. Signed-in customers read the store's active reasons by name, without the code. Staff filter the companies list by certificates to review, see them first on the company page and get an email about each. Whoever sent one hears when it is accepted or revoked. Verifying, revoking and withdrawing decide under the certificate's lock.
+
+**Why:** Ordinary buyers hold `read_company_profile`, and the scanned form carries signatures and sometimes a tax ID of a person. Staff attached their files believing only staff see them. A certificate that can be edited after review would no longer be what staff accepted. The limits exist because each one is an email to staff.
+
+**Rejected:** A `withdrawn` status, which would keep files nobody relied on. A new permission key for certificates, because the people who keep the company's legal details are the same. A queue page for all waiting certificates, since the filter leads staff to the company, where they decide with the rest of its details in view. Applying the buyer's file type rules to staff, who can attach any file today.
+
+**Consequences:** Accepting or revoking a certificate changes the tax of the company's open carts, which are recalculated when payment starts. The webhook payload of `tax_exemption_certificate.verified` grows from the ID to the whole certificate. A certificate records who sent it until that customer is erased; that the company sent it stays on record.
+
+**Plan amended:** `6.0-b2b-companies-and-catalogs.md` (Store API).
+
 ## 2026-12-31: Companies manage their own tax numbers, and a paid cart keeps the number it was paid with
 
 **Context:** A company's tax numbers could only be entered by staff. Buyers put them in registration answers or custom fields, where they never reached tax or the invoice. Nothing recalculated a colleague's open cart when a number changed, and completing a cart read the number live, so tax could move after payment.

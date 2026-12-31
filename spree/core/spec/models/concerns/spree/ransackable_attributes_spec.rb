@@ -122,6 +122,15 @@ RSpec.describe Spree::RansackableAttributes do
     end
   end
 
+  describe '.ransack_path_to_one?' do
+    it 'holds only where every association on the way leads to one record' do
+      expect(Spree::Order.ransack_path_to_one?('customer_email')).to be(true)
+      expect(Spree::StockReservation.ransack_path_to_one?('order_customer_email')).to be(true)
+      expect(Spree::Order.ransack_path_to_one?('email')).to be(false)
+      expect(Spree::Product.ransack_path_to_one?('variants_sku')).to be(false)
+    end
+  end
+
   describe '.search_by' do
     let(:store) { @default_store }
 

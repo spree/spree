@@ -175,6 +175,12 @@ Documents indexed by 6.1 name no seller, so a seller's page lists no products un
 
 If your application sets its own `search_product_presenter` and does not inherit `SpreeMeilisearch::ProductPresenter`'s document, add `seller_id` to the document first: the seller's prefixed id, or `nil` for the store's own products. Then reindex.
 
+### Sorting by several fields applies every field
+
+A list request with several sort fields, such as `sort=-total_spent,email`, used only the first field and always sorted it ascending. Every field now applies, each in its own direction, on the Store, Admin and Seller APIs. A request with one sort field returns the same order as before.
+
+Sorting a list by a field of a record each row belongs to, such as `sort=customer_email` on orders, returned a server error on PostgreSQL. It now sorts the list.
+
 ### Newest and Oldest sort by publication date
 
 The `-available_on` (Newest) and `available_on` (Oldest) product sorts read the legacy `available_on` column, which is empty for products published on a channel. Both sorts gave the same order. They now sort by the product's publication date on the current channel, then its `available_on`, then when it was created, so the two directions are always opposite.
@@ -349,6 +355,10 @@ A customer confirms their address by accepting an invitation, by resetting their
 Creating or updating a payment session, or creating a payment that needs none, for a company's cart now recalculates the cart first, because a colleague or your staff may have changed the company's tax number since. If the total moved, the request fails with `422` and the code `cart_changed`, and the cart holds the new total. Show it and ask for payment again. Carts that are not for a company are unaffected.
 
 A payment session also records the tax number its amount was worked out with. Once it is paid, the cart and its order keep that number, even if the company's changes in the meantime.
+
+### Exemption certificate events carry the certificate
+
+The `tax_exemption_certificate.verified` event used to carry only the certificate's `id`. It now carries the whole certificate, as the Store API returns it. Two new events, `tax_exemption_certificate.submitted` and `tax_exemption_certificate.revoked`, do the same. Revoking a certificate now runs the `tax_exemption_certificate_revoke_workflow`, which you can replace or hook into like the one for verifying.
 
 ### Checkout requirement messages are translations
 

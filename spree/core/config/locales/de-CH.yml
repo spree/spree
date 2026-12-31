@@ -300,6 +300,9 @@ de-CH:
       unable_to_find_for_action: Store-Guthaben für Auth-Code %{auth_code} für Aktion %{action} konnte nicht gefunden werden
       unable_to_void: 'Code kann nicht storniert werden: %{auth_code}'
     tax: MwSt.
+    tax_exemption_certificate_document_locked: wurde von der Firma eingereicht und kann nicht geändert werden. Fügen Sie stattdessen eine neue Bescheinigung hinzu
+    tax_exemption_certificate_limit_reached: Für dieses Unternehmen warten bereits %{limit} Bescheinigungen auf Prüfung. Ziehen Sie eine zurück oder warten Sie auf die Entscheidung des Shops.
+    tax_exemption_certificate_not_withdrawable: Diese Bescheinigung kann nicht mehr zurückgezogen werden.
     tax_identifier_kinds:
       au_abn: Australische Unternehmensnummer (ABN)
       ch_vat: Schweizer MWST

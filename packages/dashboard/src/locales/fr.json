@@ -6988,6 +6988,13 @@
       }
     },
     "tax_exemption_certificates": {
+      "sent_by_customer": "Envoyé par le client",
+      "to_review_count": "{{count}} à vérifier",
+      "to_review": {
+        "label": "Certificats à vérifier",
+        "true": "En attente de vérification",
+        "false": "Aucun en attente"
+      },
       "add_cta": "Ajouter une attestation",
       "add_title": "Ajouter une attestation d'exonération",
       "delete_confirm": {
@@ -7693,6 +7700,8 @@
         "customer_mailer_data_request_confirmation_email": "Confirmation de demande de données",
         "newsletter_mailer_email_confirmation": "Confirmation de la newsletter",
         "company_mailer_approved_email": "Entreprise approuvée",
+        "company_mailer_certificate_verified_email": "Certificat accepté",
+        "company_mailer_certificate_revoked_email": "Certificat refusé ou révoqué",
         "company_mailer_invitation_email": "Invitation d'entreprise",
         "spree_base_mailer": "Mise en page des e-mails",
         "shared_line_item": "Article",
@@ -7783,6 +7792,7 @@
         "overwrite": "Enregistrer ma version par-dessus"
       },
       "variables": {
+        "certificate": "Le certificat d'exonération concerné par la décision",
         "title": "Variables",
         "description": "Les données que cet e-mail peut afficher. Commencez à saisir une variable dans le code pour voir tous ses champs.",
         "order": "La commande, avec ses articles, adresses et totaux.",

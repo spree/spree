@@ -7,6 +7,19 @@ fr:
         heading: Votre entreprise est approuvée
         instructions: "%{company} peut maintenant commander sur %{store}. Connectez-vous pour voir vos prix et passer commande."
         subject: "%{company} est approuvée sur %{store}"
+      certificate_revoked_email:
+        heading: Votre certificat d'exonération ne s'applique pas
+        instructions: "%{store} n'accepte pas le certificat d'exonération %{number} de %{company}. Il n'exonère donc aucune nouvelle commande. Contactez la boutique si vous avez des questions."
+        subject: 'Votre certificat d''exonération ne s''applique pas : %{company}'
+      certificate_submitted_email:
+        action: Vérifier le certificat
+        heading: Nouveau certificat d'exonération à vérifier
+        instructions: "%{company} a envoyé le certificat d'exonération %{number} sur %{store}. Il n'exonère de rien tant que vous ne l'avez pas accepté."
+        subject: 'Nouveau certificat d''exonération à vérifier : %{company}'
+      certificate_verified_email:
+        heading: Votre certificat d'exonération est accepté
+        instructions: "%{store} a accepté le certificat d'exonération %{number} de %{company}. Les commandes qu'il couvre ne sont plus taxées."
+        subject: 'Certificat d''exonération accepté : %{company}'
       store_owner_notification_email:
         action: Examiner l'entreprise
         answers: Réponses à l'inscription

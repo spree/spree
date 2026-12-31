@@ -134,6 +134,8 @@ module Spree
       has_many :companies, through: :company_memberships, class_name: 'Spree::Company'
       has_many :registered_companies, class_name: 'Spree::Company', foreign_key: :registered_by_id,
                                       dependent: :nullify, inverse_of: :registered_by
+      has_many :submitted_tax_exemption_certificates, class_name: 'Spree::TaxExemptionCertificate', foreign_key: :submitted_by_id,
+                                                      dependent: :nullify, inverse_of: :submitted_by
       belongs_to :ship_address, class_name: 'Spree::Address', optional: true
       belongs_to :bill_address, class_name: 'Spree::Address', optional: true
 

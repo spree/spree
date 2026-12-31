@@ -835,6 +835,9 @@ ar:
     tags: الوسوم
     tax: الضريبة
     tax_category: فئة الضريبة
+    tax_exemption_certificate_document_locked: أرسلته الشركة ولا يمكن تغييره. أضف شهادة جديدة بدلاً من ذلك
+    tax_exemption_certificate_limit_reached: لدى هذه الشركة بالفعل %{limit} شهادات في انتظار المراجعة. اسحب واحدة أو انتظر قرار المتجر.
+    tax_exemption_certificate_not_withdrawable: لم يعد من الممكن سحب هذه الشهادة.
     tax_identifier_kinds:
       au_abn: رقم الأعمال الأسترالي (ABN)
       ch_vat: ضريبة القيمة المضافة السويسرية

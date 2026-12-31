@@ -47,6 +47,18 @@ RSpec.describe Spree::Api::V3::Admin::Companies::TaxExemptionCertificatesControl
       expect(row['can_be_deleted']).to be(false)
     end
 
+    it 'sorts by every field given, each in its own direction' do
+      [['STAFF', 'pending', false], ['ACCEPTED', 'verified', true], ['WAITING', 'pending', true]].each do |number, status, sent|
+        Spree::TaxExemptionCertificate.create!(
+          company: company, certificate_number: number, status: status, submitted_by_customer: sent, tax_exemption_reason: resale
+        )
+      end
+
+      get :index, params: { company_id: company.prefixed_id, sort: '-submitted_by_customer,status' }, as: :json
+
+      expect(json_response['data'].pluck('certificate_number')).to eq(%w[WAITING ACCEPTED STAFF])
+    end
+
     # The status alone cannot answer this — a verified certificate stops
     # counting once its date passes.
     it 'reports a lapsed certificate as inactive' do
@@ -198,6 +210,19 @@ RSpec.describe Spree::Api::V3::Admin::Companies::TaxExemptionCertificatesControl
 
       expect(response).to have_http_status(:unprocessable_content)
     end
+  end
+
+  # Members can open the document of a certificate they sent.
+  it 'keeps staff from putting another document on a certificate a member sent' do
+    sent = company.tax_exemption_certificates.create!(certificate_number: 'TX-1', tax_exemption_reason: resale, submitted_by_customer: true)
+
+    patch :update, params: { company_id: company.prefixed_id, id: sent.prefixed_id, document_signed_id: pdf_blob.signed_id }, as: :json
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(sent.reload.document).not_to be_attached
+
+    unrelated = { issuing_authority: 'Comptroller', document_signed_id: nil }
+    patch :update, params: { company_id: company.prefixed_id, id: sent.prefixed_id, **unrelated }, as: :json
+    expect(response).to have_http_status(:ok)
   end
 
   describe 'PATCH #verify' do

@@ -796,6 +796,9 @@ da:
     tags: Tags
     tax: Moms
     tax_category: Momskategori
+    tax_exemption_certificate_document_locked: er sendt af virksomheden og kan ikke ændres. Tilføj et nyt certifikat i stedet
+    tax_exemption_certificate_limit_reached: Denne virksomhed har allerede %{limit} certifikater, der venter på gennemgang. Træk et tilbage, eller vent på butikkens afgørelse.
+    tax_exemption_certificate_not_withdrawable: Dette certifikat kan ikke længere trækkes tilbage.
     tax_identifier_kinds:
       au_abn: Australsk virksomhedsnummer (ABN)
       ch_vat: Schweizisk moms

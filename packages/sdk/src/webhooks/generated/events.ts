@@ -60,6 +60,7 @@ import type {
   Store,
   StoreCredit,
   SupplierEvent,
+  TaxExemptionCertificate,
   TaxIdentifier,
   Variant,
   Wishlist,
@@ -393,7 +394,9 @@ export interface WebhookEventMap {
   'supplier.created': SupplierEvent
   'supplier.deleted': SupplierEvent
   'supplier.updated': SupplierEvent
-  'tax_exemption_certificate.verified': WebhookRecordReference
+  'tax_exemption_certificate.revoked': TaxExemptionCertificate
+  'tax_exemption_certificate.submitted': TaxExemptionCertificate
+  'tax_exemption_certificate.verified': TaxExemptionCertificate
   'tax_identifier.number_changed': TaxIdentifier
   'user.created': Customer
   'user.deleted': Customer

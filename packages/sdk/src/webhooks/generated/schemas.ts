@@ -61,6 +61,7 @@ import {
   StoreSchema,
   StoreCreditSchema,
   SupplierEventSchema,
+  TaxExemptionCertificateSchema,
   TaxIdentifierSchema,
   VariantSchema,
   WishlistSchema,
@@ -375,6 +376,8 @@ type WebhookEventName =
   | 'supplier.created'
   | 'supplier.deleted'
   | 'supplier.updated'
+  | 'tax_exemption_certificate.revoked'
+  | 'tax_exemption_certificate.submitted'
   | 'tax_exemption_certificate.verified'
   | 'tax_identifier.number_changed'
   | 'user.created'
@@ -696,7 +699,9 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'supplier.created': SupplierEventSchema,
   'supplier.deleted': SupplierEventSchema,
   'supplier.updated': SupplierEventSchema,
-  'tax_exemption_certificate.verified': WebhookRecordReferenceSchema,
+  'tax_exemption_certificate.revoked': TaxExemptionCertificateSchema,
+  'tax_exemption_certificate.submitted': TaxExemptionCertificateSchema,
+  'tax_exemption_certificate.verified': TaxExemptionCertificateSchema,
   'tax_identifier.number_changed': TaxIdentifierSchema,
   'user.created': CustomerSchema,
   'user.deleted': CustomerSchema,

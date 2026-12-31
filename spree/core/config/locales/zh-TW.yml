@@ -855,6 +855,9 @@ zh-TW:
     tags: 標籤
     tax: 稅金
     tax_category: 稅金類別
+    tax_exemption_certificate_document_locked: 由公司提交，無法變更。請新增證明
+    tax_exemption_certificate_limit_reached: 該公司已有 %{limit} 份證書等待審核。請撤回一份或等待商店的決定。
+    tax_exemption_certificate_not_withdrawable: 此證書已無法撤回。
     tax_identifier_kinds:
       au_abn: 澳洲商業號碼 (ABN)
       ch_vat: 瑞士增值稅

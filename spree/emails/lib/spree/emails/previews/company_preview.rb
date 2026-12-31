@@ -22,7 +22,26 @@ class Spree::CompanyPreview < ActionMailer::Preview
     Spree::CompanyMailer.approved_email(in_preview_locale(company))
   end
 
+  def certificate_submitted_email
+    Spree::CompanyMailer.certificate_submitted_email(certificate_in_preview_locale(Spree::TaxExemptionCertificate.awaiting_review.last))
+  end
+
+  def certificate_verified_email
+    sent = Spree::TaxExemptionCertificate.where.not(submitted_by: nil)
+    Spree::CompanyMailer.certificate_verified_email(certificate_in_preview_locale(sent.verified.last))
+  end
+
+  def certificate_revoked_email
+    sent = Spree::TaxExemptionCertificate.where.not(submitted_by: nil)
+    Spree::CompanyMailer.certificate_revoked_email(certificate_in_preview_locale(sent.revoked.last))
+  end
+
   private
+
+  def certificate_in_preview_locale(certificate)
+    in_preview_locale(certificate&.company)
+    certificate
+  end
 
   # Overridden in memory when the preview toolbar requests a locale (the change
   # is never saved). Email to staff follows the store's admin language.

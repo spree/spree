@@ -844,6 +844,9 @@ ne:
     tags: ट्यागहरू
     tax: कर
     tax_category: कर कोटि
+    tax_exemption_certificate_document_locked: कम्पनीले पठाएको हो र परिवर्तन गर्न सकिँदैन। नयाँ प्रमाणपत्र थप्नुहोस्
+    tax_exemption_certificate_limit_reached: यस कम्पनीका %{limit} वटा प्रमाणपत्र पहिले नै समीक्षाको प्रतीक्षामा छन्। एउटा फिर्ता लिनुहोस् वा पसलको निर्णय पर्खनुहोस्।
+    tax_exemption_certificate_not_withdrawable: यो प्रमाणपत्र अब फिर्ता लिन सकिँदैन।
     tax_identifier_kinds:
       au_abn: अस्ट्रेलियाली व्यवसाय नम्बर (ABN)
       ch_vat: स्विस VAT

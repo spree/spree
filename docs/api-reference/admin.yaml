@@ -12157,10 +12157,11 @@ paths:
           | `expires_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `status` | One of `pending`, `verified`, `expired`, `revoked` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `submitted_by_customer` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
           | `tax_exemption_reason_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
 
-          **Sort by:** `certificate_number`, `created_at`, `expires_at`, `id`, `status`, `tax_exemption_reason_id`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `certificate_number`, `created_at`, `expires_at`, `id`, `status`, `submitted_by_customer`, `tax_exemption_reason_id`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: TaxExemptionCertificate
         sortable:
@@ -12169,6 +12170,7 @@ paths:
         - expires_at
         - id
         - status
+        - submitted_by_customer
         - tax_exemption_reason_id
         - updated_at
       responses:
@@ -12190,10 +12192,12 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                   company_id: comp_UkLWZg9DAJ
                   tax_exemption_reason_id: txr_UkLWZg9DAJ
+                  submitted_by_id:
                   country_code:
                   state_code:
                   active: false
                   lapsed: false
+                  submitted_by_customer: false
                   can_be_deleted: true
                   document_filename:
                   document_byte_size:
@@ -12279,10 +12283,12 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 company_id: comp_UkLWZg9DAJ
                 tax_exemption_reason_id: txr_UkLWZg9DAJ
+                submitted_by_id:
                 country_code: DE
                 state_code:
                 active: false
                 lapsed: false
+                submitted_by_customer: false
                 can_be_deleted: true
                 document_filename: resale.pdf
                 document_byte_size: 20
@@ -12382,10 +12388,12 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 company_id: comp_UkLWZg9DAJ
                 tax_exemption_reason_id: txr_UkLWZg9DAJ
+                submitted_by_id:
                 country_code:
                 state_code:
                 active: false
                 lapsed: false
+                submitted_by_customer: false
                 can_be_deleted: true
                 document_filename:
                 document_byte_size:
@@ -12475,10 +12483,12 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 company_id: comp_UkLWZg9DAJ
                 tax_exemption_reason_id: txr_UkLWZg9DAJ
+                submitted_by_id:
                 country_code:
                 state_code:
                 active: true
                 lapsed: false
+                submitted_by_customer: false
                 can_be_deleted: false
                 document_filename:
                 document_byte_size:
@@ -12558,10 +12568,12 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 company_id: comp_UkLWZg9DAJ
                 tax_exemption_reason_id: txr_UkLWZg9DAJ
+                submitted_by_id:
                 country_code:
                 state_code:
                 active: false
                 lapsed: false
+                submitted_by_customer: false
                 can_be_deleted: true
                 document_filename:
                 document_byte_size:
@@ -12801,11 +12813,11 @@ paths:
           // A business registration outranks the buyer's own when the sale is for that business.
           const registration = await client.companies.taxIdentifiers.create('comp_UkLWZg9DAJ', {
             kind: 'eu_vat',
-            value: 'DE123456789',
+            value: 'DE123456788',
           })
       - lang: bash
         label: Spree CLI
-        source: spree api post /companies/{company_id}/tax_identifiers -d '{"kind":"eu_vat","value":"DE123456789"}'
+        source: spree api post /companies/{company_id}/tax_identifiers -d '{"kind":"eu_vat","value":"DE123456788"}'
       x-spree-sdk-call: client.companies.taxIdentifiers.create
       parameters: []
       responses:
@@ -12965,6 +12977,12 @@ paths:
         schema:
           type: string
         description: Matches any of name (partial, case-insensitive).
+      - name: q[with_certificates_awaiting_review]
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: Set to `true` to apply `with_certificates_awaiting_review`.
       - name: q
         in: query
         required: false
@@ -15162,6 +15180,7 @@ paths:
                 custom_fields: []
                 companies: []
                 registered_companies: []
+                submitted_tax_exemption_certificates: []
                 tax_identifiers: []
                 exported_at: '2026-01-15T12:00:00Z'
               schema:
@@ -17559,11 +17578,11 @@ paths:
           const registration = await client.customers.taxIdentifiers.update(
             'cus_UkLWZg9DAJ',
             'txi_UkLWZg9DAJ',
-            { value: 'DE123456789' },
+            { value: 'DE123456788' },
           )
       - lang: bash
         label: Spree CLI
-        source: spree api patch /customers/{customer_id}/tax_identifiers/{id} -d '{"value":"DE123456789"}'
+        source: spree api patch /customers/{customer_id}/tax_identifiers/{id} -d '{"value":"DE123456788"}'
       x-spree-sdk-call: client.customers.taxIdentifiers.update
       parameters:
       - name: x-spree-api-key
@@ -72924,6 +72943,18 @@ paths:
                   credential: false
                   deprecated: false
                   replaced_by:
+                - name: tax_exemption_certificate.revoked
+                  group: tax_exemption_certificate
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: tax_exemption_certificate.submitted
+                  group: tax_exemption_certificate
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
                 - name: tax_exemption_certificate.verified
                   group: tax_exemption_certificate
                   credential_permission:
@@ -73028,12 +73059,12 @@ paths:
                   replaced_by:
                 meta:
                   page: 1
-                  limit: 318
-                  count: 318
+                  limit: 320
+                  count: 320
                   pages: 1
                   from: 1
-                  to: 318
-                  in: 318
+                  to: 320
+                  in: 320
                   previous:
                   next:
               schema:
@@ -94969,6 +95000,10 @@ components:
           type: string
         tax_exemption_reason_id:
           type: string
+        submitted_by_id:
+          type: string
+          nullable: true
+          description: The customer who sent it.
         tax_exemption_reason:
           "$ref": "#/components/schemas/TaxExemptionReason"
         country_code:
@@ -95222,6 +95257,9 @@ components:
           type: boolean
         lapsed:
           type: boolean
+        submitted_by_customer:
+          type: boolean
+          description: Whether a member of the company sent it from the storefront.
         can_be_deleted:
           type: boolean
         document_filename:
@@ -95246,10 +95284,12 @@ components:
       - updated_at
       - company_id
       - tax_exemption_reason_id
+      - submitted_by_id
       - country_code
       - state_code
       - active
       - lapsed
+      - submitted_by_customer
       - can_be_deleted
       - document_filename
       - document_byte_size
@@ -108346,6 +108386,7 @@ components:
         parent: Company
       scopes:
         search: text
+        with_certificates_awaiting_review: boolean
     CompanyInvitation:
       attributes:
         created_at: datetime
@@ -109757,6 +109798,7 @@ components:
           - verified
           - expired
           - revoked
+        submitted_by_customer: boolean
         tax_exemption_reason_id: id
         updated_at: datetime
       associations: {}

@@ -164,6 +164,7 @@ If you're self-hosting Spree, set the limits with environment variables or in an
 | `rate_limit_password_reset` | `SPREE_RATE_LIMIT_PASSWORD_RESET` | 3 | Password resets and data requests, per client IP |
 | `rate_limit_email_confirmation` | `SPREE_RATE_LIMIT_EMAIL_CONFIRMATION` | 3 | Email confirmations and requests for the email, per client IP |
 | `rate_limit_email_confirmation_per_address` | `SPREE_RATE_LIMIT_EMAIL_CONFIRMATION_PER_ADDRESS` | 5 | Requests for the confirmation email, per email address and hour |
+| `rate_limit_tax_exemption_certificates` | `SPREE_RATE_LIMIT_TAX_EXEMPTION_CERTIFICATES` | 10 | Exemption certificates sent, and document uploads for them, each per company and hour |
 | `rate_limit_window` | `SPREE_RATE_LIMIT_WINDOW` | 60 | Window length in seconds |
 
 ```ruby

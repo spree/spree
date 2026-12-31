@@ -712,6 +712,9 @@ lv:
     tags: Birkas
     tax: Nodokļi
     tax_category: Nodokļu kategorija
+    tax_exemption_certificate_document_locked: nosūtīja uzņēmums, un to nevar mainīt. Pievienojiet jaunu apliecību
+    tax_exemption_certificate_limit_reached: Šim uzņēmumam pārskatīšanu jau gaida apliecības (%{limit}). Atsauciet vienu vai gaidiet veikala lēmumu.
+    tax_exemption_certificate_not_withdrawable: Šo apliecību vairs nevar atsaukt.
     tax_identifier_kinds:
       au_abn: Austrālijas uzņēmuma numurs (ABN)
       ch_vat: Šveices PVN

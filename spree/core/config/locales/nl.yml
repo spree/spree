@@ -2146,6 +2146,9 @@ nl:
         description: County-, stads- en districtstarieven worden niet toegepast — alleen de tarieven die per land of staat zijn ingesteld. Bij verkoop naar Amerikaanse staten met lokale belasting wordt te weinig geïnd.
         label: Lokale belasting VS
     tax_category: Belastingcategorie
+    tax_exemption_certificate_document_locked: is door het bedrijf verstuurd en kan niet worden gewijzigd. Voeg een nieuw certificaat toe
+    tax_exemption_certificate_limit_reached: Dit bedrijf heeft al %{limit} certificaten die op beoordeling wachten. Trek er een in of wacht op de beslissing van de winkel.
+    tax_exemption_certificate_not_withdrawable: Dit certificaat kan niet meer worden ingetrokken.
     tax_identifier_kinds:
       au_abn: Australian Business Number
       ch_vat: Zwitserse btw

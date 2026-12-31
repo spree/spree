@@ -318,6 +318,10 @@ export function useTaxExemptionCertificates(companyId: string | undefined) {
     queryFn: () =>
       adminClient.companies.taxExemptionCertificates.list(companyId as string, {
         expand: ['tax_exemption_reason'],
+        // The card shows one page. `pending` sorts ahead of the statuses staff
+        // set, so those to review are always on it.
+        sort: '-submitted_by_customer,status',
+        limit: 100,
       }),
     enabled: !!companyId,
   })
@@ -336,7 +340,8 @@ export function useCreateTaxExemptionCertificate(companyId: string) {
 export function useVerifyTaxExemptionCertificate(companyId: string) {
   return useResourceMutation<TaxExemptionCertificate, Error, string>({
     mutationFn: (id) => adminClient.companies.taxExemptionCertificates.verify(companyId, id),
-    invalidate: [['companies', companyId, 'tax-exemption-certificates']],
+    // The list too: its filter depends on what still waits for review.
+    invalidate: [['companies']],
     successMessage: i18n.t('admin.tax_exemption_certificates.messages.verified'),
     errorMessage: i18n.t('admin.errors.failed_to_update'),
   })
@@ -345,7 +350,7 @@ export function useVerifyTaxExemptionCertificate(companyId: string) {
 export function useRevokeTaxExemptionCertificate(companyId: string) {
   return useResourceMutation<TaxExemptionCertificate, Error, string>({
     mutationFn: (id) => adminClient.companies.taxExemptionCertificates.revoke(companyId, id),
-    invalidate: [['companies', companyId, 'tax-exemption-certificates']],
+    invalidate: [['companies']],
     successMessage: i18n.t('admin.tax_exemption_certificates.messages.revoked'),
     errorMessage: i18n.t('admin.errors.failed_to_update'),
   })
@@ -354,7 +359,7 @@ export function useRevokeTaxExemptionCertificate(companyId: string) {
 export function useDeleteTaxExemptionCertificate(companyId: string) {
   return useResourceMutation<void, Error, string>({
     mutationFn: (id) => adminClient.companies.taxExemptionCertificates.delete(companyId, id),
-    invalidate: [['companies', companyId, 'tax-exemption-certificates']],
+    invalidate: [['companies']],
     successMessage: i18n.t('admin.tax_exemption_certificates.messages.deleted'),
     errorMessage: i18n.t('admin.errors.failed_to_delete'),
   })

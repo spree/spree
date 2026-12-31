@@ -7,6 +7,19 @@ es-EC:
         heading: Tu empresa está aprobada
         instructions: "%{company} ya puede hacer pedidos en %{store}. Inicia sesión para ver tus precios y hacer un pedido."
         subject: "%{company} está aprobada en %{store}"
+      certificate_revoked_email:
+        heading: Su certificado de exención no se aplica
+        instructions: "%{store} no acepta el certificado de exención %{number} de %{company}, por lo que no exime ningún pedido nuevo. Contacte con la tienda si tiene preguntas."
+        subject: 'Su certificado de exención no se aplica: %{company}'
+      certificate_submitted_email:
+        action: Revisar certificado
+        heading: Nuevo certificado de exención por revisar
+        instructions: "%{company} ha enviado el certificado de exención %{number} en %{store}. No exime de nada hasta que lo acepte."
+        subject: 'Nuevo certificado de exención por revisar: %{company}'
+      certificate_verified_email:
+        heading: Su certificado de exención ha sido aceptado
+        instructions: "%{store} ha aceptado el certificado de exención %{number} de %{company}. Los pedidos que cubre ya no llevan impuestos."
+        subject: 'Certificado de exención aceptado: %{company}'
       store_owner_notification_email:
         action: Revisar empresa
         answers: Respuestas del registro

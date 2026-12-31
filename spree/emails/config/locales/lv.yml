@@ -7,6 +7,19 @@ lv:
         heading: Jūsu uzņēmums ir apstiprināts
         instructions: "%{company} tagad var pasūtīt veikalā %{store}. Pierakstieties, lai redzētu savas cenas un veiktu pasūtījumu."
         subject: "%{company} ir apstiprināts veikalā %{store}"
+      certificate_revoked_email:
+        heading: Jūsu nodokļa atbrīvojuma apliecība netiek piemērota
+        instructions: "%{store} nepieņem uzņēmuma %{company} nodokļa atbrīvojuma apliecību %{number}, tāpēc tā neatbrīvo jaunus pasūtījumus. Ja jums ir jautājumi, sazinieties ar veikalu."
+        subject: 'Jūsu nodokļa atbrīvojuma apliecība netiek piemērota: %{company}'
+      certificate_submitted_email:
+        action: Pārskatīt apliecību
+        heading: Jauna nodokļa atbrīvojuma apliecība pārskatīšanai
+        instructions: "%{company} veikalā %{store} iesniedza nodokļa atbrīvojuma apliecību %{number}. Kamēr to nepieņemat, tā ne no kā neatbrīvo."
+        subject: 'Jauna nodokļa atbrīvojuma apliecība pārskatīšanai: %{company}'
+      certificate_verified_email:
+        heading: Jūsu nodokļa atbrīvojuma apliecība ir pieņemta
+        instructions: "%{store} pieņēma uzņēmuma %{company} nodokļa atbrīvojuma apliecību %{number}. Pasūtījumiem, uz kuriem tā attiecas, nodoklis vairs netiek piemērots."
+        subject: 'Nodokļa atbrīvojuma apliecība pieņemta: %{company}'
       store_owner_notification_email:
         action: Pārskatīt uzņēmumu
         answers: Reģistrācijas atbildes

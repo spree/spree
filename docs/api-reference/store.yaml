@@ -7699,7 +7699,7 @@ paths:
           // Adds the company's number of this kind, or replaces it.
           const vat = await client.companies.taxIdentifiers.set(
             'comp_86Rf07xd4z',
-            { kind: 'eu_vat', value: 'DE123456789' },
+            { kind: 'eu_vat', value: 'DE123456788' },
             { token: '<token>' },
           )
       x-spree-sdk-call: client.companies.taxIdentifiers.set
@@ -9153,6 +9153,527 @@ paths:
             schema:
               "$ref": "#/components/schemas/AcceptCompanyInvitationParams"
         required: true
+  "/api/v3/store/tax_exemption_reasons":
+    get:
+      summary: List tax exemption reasons
+      operationId: tax_exemption_reasons_list
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |
+        The reasons a company can give when it sends an exemption certificate, for signed-in
+        customers. A reason the store retires leaves this list; certificates that record it keep it.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          const { data: reasons } = await client.taxExemptionReasons.list({ token: '<token>' })
+      x-spree-sdk-call: client.taxExemptionReasons.list
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: reasons listed
+          content:
+            application/json:
+              example:
+                data:
+                - id: txr_UkLWZg9DAJ
+                  name: Resale
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/TaxExemptionReason"
+                required:
+                - data
+  "/api/v3/store/companies/{company_id}/tax_exemption_certificates":
+    parameters:
+    - name: company_id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: List company exemption certificates
+      operationId: companies_tax_exemption_certificates_list
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |
+        The company's exemption certificates, those its members sent and those the store added.
+        `active` tells whether one exempts orders now; the status alone does not, because an
+        accepted certificate stops counting once it expires. A division answers with those of the
+        company it belongs to. Needs the `read_company_profile` permission on the node.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          const { data: certificates } = await client.companies.taxExemptionCertificates.list(
+            'comp_86Rf07xd4z',
+            {},
+            { token: '<token>' },
+          )
+
+          // `active`, not `status`, tells whether one exempts orders now.
+          const applying = certificates.filter((certificate) => certificate.active)
+      x-spree-sdk-call: client.companies.taxExemptionCertificates.list
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[certificate_number_cont]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/store-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `certificate_number` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `expires_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `status` | One of `pending`, `verified`, `expired`, `revoked` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `submitted_by_customer` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
+          | `tax_exemption_reason_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `certificate_number`, `created_at`, `expires_at`, `id`, `status`, `submitted_by_customer`, `tax_exemption_reason_id`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: TaxExemptionCertificate
+        sortable:
+        - certificate_number
+        - created_at
+        - expires_at
+        - id
+        - status
+        - submitted_by_customer
+        - tax_exemption_reason_id
+        - updated_at
+      responses:
+        '200':
+          description: certificates listed
+          content:
+            application/json:
+              example:
+                data:
+                - id: cert_UkLWZg9DAJ
+                  certificate_number: TX-RESALE-0042
+                  status: pending
+                  country_code: US
+                  state_code: TX
+                  issuing_authority: Texas Comptroller
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                  company_id: comp_UkLWZg9DAJ
+                  tax_exemption_reason_id: txr_UkLWZg9DAJ
+                  issued_at:
+                  expires_at: '2030-01-01T00:00:00Z'
+                  active: false
+                  lapsed: false
+                  withdrawable: true
+                  submitted_by_customer: true
+                  tax_exemption_reason_name: Resale
+                  document_filename: resale-certificate.pdf
+                  document_url: "/api/v3/store/companies/comp_UkLWZg9DAJ/tax_exemption_certificates/cert_UkLWZg9DAJ/download"
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/TaxExemptionCertificate"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
+    post:
+      summary: Send a company exemption certificate
+      operationId: companies_tax_exemption_certificates_create
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |
+        Sends a certificate to the store for review. It is always `pending` and exempts nothing
+        until staff accept it. It can't be edited: withdraw it and send another. Needs the
+        `write_company_profile` permission on the node.
+
+        To add the document, upload it first and pass its `signed_id` as `document_signed_id`.
+
+        A company may send certificates while it waits for approval or is suspended. Refused with
+        `company_not_legal_entity` for a division, with `company_closed` for a denied or closed
+        company, and with `tax_exemption_certificate_limit_reached` when five already wait for
+        review. A company can send ten an hour; more answer `429`.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          declare const file: Blob
+
+          const upload = await client.companies.taxExemptionCertificates.upload(
+            'comp_86Rf07xd4z',
+            file,
+            {},
+            { token: '<token>' },
+          )
+
+          // Waits for the store's review, and exempts nothing until then.
+          const certificate = await client.companies.taxExemptionCertificates.create(
+            'comp_86Rf07xd4z',
+            {
+              certificate_number: 'TX-RESALE-0042',
+              tax_exemption_reason_id: 'txr_86Rf07xd4z',
+              country_code: 'US',
+              state_code: 'TX',
+              document_signed_id: upload.signed_id,
+            },
+            { token: '<token>' },
+          )
+      x-spree-sdk-call: client.companies.taxExemptionCertificates.upload
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '201':
+          description: certificate sent
+          content:
+            application/json:
+              example:
+                id: cert_UkLWZg9DAJ
+                certificate_number: TX-RESALE-0042
+                status: pending
+                country_code: US
+                state_code: TX
+                issuing_authority: Texas Comptroller
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+                company_id: comp_UkLWZg9DAJ
+                tax_exemption_reason_id: txr_UkLWZg9DAJ
+                issued_at:
+                expires_at: '2030-01-01T00:00:00Z'
+                active: false
+                lapsed: false
+                withdrawable: true
+                submitted_by_customer: true
+                tax_exemption_reason_name: Resale
+                document_filename:
+                document_url:
+              schema:
+                "$ref": "#/components/schemas/TaxExemptionCertificate"
+        '422':
+          description: invalid certificate, or a node that takes none
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: Certificate number can't be blank
+                  details:
+                    certificate_number:
+                    - can't be blank
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/CreateTaxExemptionCertificateParams"
+        required: true
+  "/api/v3/store/companies/{company_id}/tax_exemption_certificates/upload":
+    parameters:
+    - name: company_id
+      in: path
+      required: true
+      schema:
+        type: string
+    post:
+      summary: Prepare a certificate document upload
+      operationId: companies_tax_exemption_certificates_upload
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |
+        Prepares a private upload for a certificate's document. Send the file's metadata, `PUT` the
+        bytes to `upload.url` with exactly `upload.headers`, then send the certificate with the
+        returned `signed_id`. Takes a PDF, JPEG, PNG, HEIC or WebP file of up to 10 MB. Needs the
+        `write_company_profile` permission on the node.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '201':
+          description: upload target created
+          content:
+            application/json:
+              example:
+                signed_id: eyJfcmFpbHMiOnsiZGF0YSI6MSwiZXhwIjoiMjAyNi0wMS0xNlQxMjowMDowMC4wMDBaIiwicHVyIjoiYmxvYl9pZCJ9fQ==--0468b7e2435909651c9d949339d3259311ccc43b
+                filename: resale-certificate.pdf
+                content_type: application/pdf
+                byte_size: 48210
+                visibility: private
+                expires_at: '2026-01-16T12:00:00.000Z'
+                upload:
+                  method: PUT
+                  url: http://www.example.com/rails/active_storage/disk/eyJfcmFpbHMiOnsiZGF0YSI6eyJrZXkiOiJwc2JzZDd6cXYzcWF2bXB2Mzd4dXQ1cThhNTg0IiwiY29udGVudF90eXBlIjoiYXBwbGljYXRpb24vcGRmIiwiY29udGVudF9sZW5ndGgiOjQ4MjEwLCJjaGVja3N1bSI6Im5kVGtZU2FNZ0RUMXlGWk9GVnhucGc9PSIsInNlcnZpY2VfbmFtZSI6InRlc3QifSwiZXhwIjoiMjAyNi0wMS0xNVQxMjowNTowMC4wMDBaIiwicHVyIjoiYmxvYl90b2tlbiJ9fQ==--05b9a7e985ad2f9858f6165c75ef3da307374538
+                  headers:
+                    Content-Type: application/pdf
+              schema:
+                "$ref": "#/components/schemas/FileUpload"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/CreateTaxExemptionCertificateUploadParams"
+        required: true
+  "/api/v3/store/companies/{company_id}/tax_exemption_certificates/{id}":
+    parameters:
+    - name: company_id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Get a company exemption certificate
+      operationId: companies_tax_exemption_certificates_get
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: One certificate of the company. Needs the `read_company_profile`
+        permission on the node.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: certificate found
+          content:
+            application/json:
+              example:
+                id: cert_UkLWZg9DAJ
+                certificate_number: TX-RESALE-0042
+                status: pending
+                country_code: US
+                state_code: TX
+                issuing_authority: Texas Comptroller
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+                company_id: comp_UkLWZg9DAJ
+                tax_exemption_reason_id: txr_UkLWZg9DAJ
+                issued_at:
+                expires_at: '2030-01-01T00:00:00Z'
+                active: false
+                lapsed: false
+                withdrawable: true
+                submitted_by_customer: true
+                tax_exemption_reason_name: Resale
+                document_filename: resale-certificate.pdf
+                document_url: "/api/v3/store/companies/comp_UkLWZg9DAJ/tax_exemption_certificates/cert_UkLWZg9DAJ/download"
+              schema:
+                "$ref": "#/components/schemas/TaxExemptionCertificate"
+    delete:
+      summary: Withdraw a company exemption certificate
+      operationId: companies_tax_exemption_certificates_delete
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |
+        Takes back a certificate a member sent, with its document, while it waits for review.
+        Refused with `tax_exemption_certificate_not_withdrawable` once staff decided on it, and for
+        one the store added. `withdrawable` on the certificate tells which. Needs the
+        `write_company_profile` permission on the node.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          await client.companies.taxExemptionCertificates.withdraw('comp_86Rf07xd4z', 'cert_86Rf07xd4z', {
+            token: '<token>',
+          })
+      x-spree-sdk-call: client.companies.taxExemptionCertificates.withdraw
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: certificate withdrawn
+        '422':
+          description: staff already decided
+          content:
+            application/json:
+              example:
+                error:
+                  code: tax_exemption_certificate_not_withdrawable
+                  message: This certificate can no longer be withdrawn.
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v3/store/companies/{company_id}/tax_exemption_certificates/{id}/download":
+    parameters:
+    - name: company_id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Download a certificate document
+      operationId: companies_tax_exemption_certificates_download
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |
+        Streams the document a member sent with the certificate. This is its `document_url`. The
+        form can carry signatures and personal details, so it needs `write_company_profile`:
+        members who only read the company's details get a `403`. A file staff attached is not
+        available here.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: the file
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '403':
+          description: a member who may only read the company details
+          content:
+            application/json:
+              example:
+                error:
+                  code: access_denied
+                  message: You are not authorized to access this page.
   "/api/v3/store/custom_field_definitions":
     get:
       summary: List the custom fields shoppers fill in
@@ -31041,6 +31562,348 @@ components:
       - created_at
       - updated_at
       x-typelizer: true
+    TaxExemptionCertificate:
+      type: object
+      properties:
+        id:
+          type: string
+        certificate_number:
+          type: string
+        status:
+          anyOf:
+          - type: string
+            enum:
+            - pending
+            - verified
+            - expired
+            - revoked
+          - type: string
+          description: The values listed are the built-in ones; extensions may add
+            more.
+        country_code:
+          type: string
+          nullable: true
+          enum:
+          - AD
+          - AE
+          - AF
+          - AG
+          - AI
+          - AL
+          - AM
+          - AO
+          - AR
+          - AS
+          - AT
+          - AU
+          - AW
+          - AZ
+          - BA
+          - BB
+          - BD
+          - BE
+          - BF
+          - BG
+          - BH
+          - BI
+          - BJ
+          - BL
+          - BM
+          - BN
+          - BO
+          - BQ
+          - BR
+          - BS
+          - BT
+          - BW
+          - BY
+          - BZ
+          - CA
+          - CC
+          - CD
+          - CF
+          - CG
+          - CH
+          - CI
+          - CK
+          - CL
+          - CM
+          - CN
+          - CO
+          - CR
+          - CU
+          - CV
+          - CW
+          - CX
+          - CY
+          - CZ
+          - DE
+          - DJ
+          - DK
+          - DM
+          - DO
+          - DZ
+          - EC
+          - EE
+          - EG
+          - ER
+          - ES
+          - ET
+          - FI
+          - FJ
+          - FK
+          - FM
+          - FO
+          - FR
+          - GA
+          - GB
+          - GD
+          - GE
+          - GF
+          - GG
+          - GH
+          - GI
+          - GL
+          - GM
+          - GN
+          - GP
+          - GQ
+          - GR
+          - GT
+          - GU
+          - GW
+          - GY
+          - HK
+          - HN
+          - HR
+          - HT
+          - HU
+          - ID
+          - IE
+          - IL
+          - IM
+          - IN
+          - IQ
+          - IR
+          - IS
+          - IT
+          - JE
+          - JM
+          - JO
+          - JP
+          - KE
+          - KG
+          - KH
+          - KI
+          - KM
+          - KN
+          - KP
+          - KR
+          - KW
+          - KY
+          - KZ
+          - LA
+          - LB
+          - LC
+          - LI
+          - LK
+          - LR
+          - LS
+          - LT
+          - LU
+          - LV
+          - LY
+          - MA
+          - MC
+          - MD
+          - ME
+          - MF
+          - MG
+          - MH
+          - MK
+          - ML
+          - MM
+          - MN
+          - MO
+          - MP
+          - MQ
+          - MR
+          - MS
+          - MT
+          - MU
+          - MV
+          - MW
+          - MX
+          - MY
+          - MZ
+          - NA
+          - NC
+          - NE
+          - NF
+          - NG
+          - NI
+          - NL
+          - 'NO'
+          - NP
+          - NR
+          - NU
+          - NZ
+          - OM
+          - PA
+          - PE
+          - PF
+          - PG
+          - PH
+          - PK
+          - PL
+          - PM
+          - PN
+          - PR
+          - PS
+          - PT
+          - PW
+          - PY
+          - QA
+          - RE
+          - RO
+          - RS
+          - RU
+          - RW
+          - SA
+          - SB
+          - SC
+          - SD
+          - SE
+          - SG
+          - SH
+          - SI
+          - SJ
+          - SK
+          - SL
+          - SM
+          - SN
+          - SO
+          - SR
+          - SS
+          - ST
+          - SV
+          - SX
+          - SY
+          - SZ
+          - TC
+          - TD
+          - TG
+          - TH
+          - TJ
+          - TK
+          - TL
+          - TM
+          - TN
+          - TO
+          - TR
+          - TT
+          - TV
+          - TW
+          - TZ
+          - UA
+          - UG
+          - US
+          - UY
+          - UZ
+          - VA
+          - VC
+          - VE
+          - VG
+          - VI
+          - VN
+          - VU
+          - WF
+          - WS
+          - YE
+          - YT
+          - ZA
+          - ZM
+          - ZW
+        state_code:
+          type: string
+          nullable: true
+        issuing_authority:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+        updated_at:
+          type: string
+        company_id:
+          type: string
+        tax_exemption_reason_id:
+          type: string
+          nullable: true
+        issued_at:
+          type: string
+          nullable: true
+          description: In the store's time zone.
+        expires_at:
+          type: string
+          nullable: true
+          description: In the store's time zone, so its date is the last day the certificate
+            holds.
+        active:
+          type: boolean
+          description: 'Whether it exempts orders now: accepted and not past its expiry.'
+        lapsed:
+          type: boolean
+          description: Whether its expiry has passed.
+        withdrawable:
+          type: boolean
+          description: Whether members can still take it back.
+        submitted_by_customer:
+          type: boolean
+          description: Whether a member sent it. False for one the store added.
+        tax_exemption_reason_name:
+          type: string
+          nullable: true
+        document_filename:
+          type: string
+          nullable: true
+          description: The file a member sent with it.
+        document_url:
+          type: string
+          nullable: true
+          description: Where members who may change the company's details download
+            it.
+      required:
+      - id
+      - certificate_number
+      - status
+      - country_code
+      - state_code
+      - issuing_authority
+      - created_at
+      - updated_at
+      - company_id
+      - tax_exemption_reason_id
+      - issued_at
+      - expires_at
+      - active
+      - lapsed
+      - withdrawable
+      - submitted_by_customer
+      - tax_exemption_reason_name
+      - document_filename
+      - document_url
+      x-typelizer: true
+    TaxExemptionReason:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+      required:
+      - id
+      - name
+      x-typelizer: true
     TaxIdentifierKind:
       type: object
       properties:
@@ -32408,7 +33271,7 @@ components:
                 example: eu_vat
               value:
                 type: string
-                example: DE123456789
+                example: DE123456788
             required:
             - kind
             - value
@@ -32749,6 +33612,69 @@ components:
           type: string
       required:
       - items
+    CreateTaxExemptionCertificateParams:
+      type: object
+      properties:
+        certificate_number:
+          type: string
+          example: TX-RESALE-0042
+        tax_exemption_reason_id:
+          type: string
+          description: One of the reasons listed by `GET /store/tax_exemption_reasons`.
+        issuing_authority:
+          type: string
+          example: Texas Comptroller
+          nullable: true
+        issued_at:
+          type: string
+          format: date-time
+          example: '2026-01-15'
+          nullable: true
+        expires_at:
+          type: string
+          format: date-time
+          description: A date alone holds through the end of that day in the store's
+            time zone.
+          example: '2027-12-31'
+          nullable: true
+        country_code:
+          allOf:
+          - "$ref": "#/components/schemas/CountryCode"
+          description: Where the certificate holds. Omit it and `state_code` for one
+            valid everywhere.
+          nullable: true
+        state_code:
+          type: string
+          example: TX
+          nullable: true
+        document_signed_id:
+          type: string
+          description: A `signed_id` from this company's `upload` endpoint. PDF, JPEG,
+            PNG, HEIC or WebP, up to 10 MB.
+          nullable: true
+      required:
+      - certificate_number
+      - tax_exemption_reason_id
+    CreateTaxExemptionCertificateUploadParams:
+      type: object
+      properties:
+        filename:
+          type: string
+          example: resale-certificate.pdf
+        content_type:
+          type: string
+          example: application/pdf
+        byte_size:
+          type: integer
+        checksum:
+          type: string
+          description: Base64-encoded MD5 digest of the file; the storage service
+            checks the bytes against it.
+      required:
+      - filename
+      - content_type
+      - byte_size
+      - checksum
     CreateWishlistItemParams:
       type: object
       properties:
@@ -32911,7 +33837,7 @@ components:
                 example: eu_vat
               value:
                 type: string
-                example: DE123456789
+                example: DE123456788
             required:
             - kind
             - value
@@ -33033,7 +33959,7 @@ components:
           example: eu_vat
         value:
           type: string
-          example: DE123456789
+          example: DE123456788
       required:
       - kind
       - value
@@ -33719,6 +34645,23 @@ components:
         created_at: datetime
         id: id
         name: text
+        updated_at: datetime
+      associations: {}
+      scopes: {}
+    TaxExemptionCertificate:
+      attributes:
+        certificate_number: text
+        created_at: datetime
+        expires_at: datetime
+        id: id
+        status:
+          enum:
+          - pending
+          - verified
+          - expired
+          - revoked
+        submitted_by_customer: boolean
+        tax_exemption_reason_id: id
         updated_at: datetime
       associations: {}
       scopes: {}

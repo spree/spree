@@ -88,6 +88,16 @@ RSpec.describe Spree::Api::V3::Admin::StockReservationsController, type: :contro
     context 'with a key that may read stock and orders' do
       let(:scopes) { %w[read_stock read_orders] }
 
+      # PostgreSQL refuses to order a DISTINCT list by a column it does not select.
+      it 'sorts by a field of the order, alone or after another' do
+        %w[-order_email quantity,-order_email].each do |sort|
+          get :index, params: { sort: sort }, as: :json
+
+          expect(response).to have_http_status(:ok), sort
+          expect(json_response['data'].pluck('id')).to eq([bob_reservation.prefixed_id, reservation.prefixed_id]), sort
+        end
+      end
+
       it 'applies the condition' do
         get :index, params: { q: { order_email_start: 'a' } }, as: :json
 

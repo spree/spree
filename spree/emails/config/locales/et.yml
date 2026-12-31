@@ -7,6 +7,19 @@ et:
         heading: Teie ettevõte on kinnitatud
         instructions: "%{company} saab nüüd poes %{store} tellida. Logige sisse, et näha oma hindu ja esitada tellimus."
         subject: "%{company} on poes %{store} kinnitatud"
+      certificate_revoked_email:
+        heading: Teie maksuvabastuse tõend ei kehti
+        instructions: "%{store} ei aktsepteeri ettevõtte %{company} maksuvabastuse tõendit %{number}, seega ei vabasta see uusi tellimusi maksust. Küsimuste korral võtke poega ühendust."
+        subject: 'Teie maksuvabastuse tõend ei kehti: %{company}'
+      certificate_submitted_email:
+        action: Vaata tõend üle
+        heading: Uus maksuvabastuse tõend ülevaatamiseks
+        instructions: "%{company} saatis poes %{store} maksuvabastuse tõendi %{number}. See ei vabasta maksust enne, kui olete selle vastu võtnud."
+        subject: 'Uus maksuvabastuse tõend ülevaatamiseks: %{company}'
+      certificate_verified_email:
+        heading: Teie maksuvabastuse tõend on vastu võetud
+        instructions: "%{store} võttis vastu ettevõtte %{company} maksuvabastuse tõendi %{number}. Selle alla kuuluvaid tellimusi enam ei maksustata."
+        subject: 'Maksuvabastuse tõend vastu võetud: %{company}'
       store_owner_notification_email:
         action: Vaata ettevõte üle
         answers: Registreerimisel antud vastused

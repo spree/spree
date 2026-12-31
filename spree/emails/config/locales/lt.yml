@@ -7,6 +7,19 @@ lt:
         heading: Jūsų įmonė patvirtinta
         instructions: "%{company} jau gali užsakyti parduotuvėje %{store}. Prisijunkite, kad matytumėte savo kainas ir pateiktumėte užsakymą."
         subject: "%{company} patvirtinta parduotuvėje %{store}"
+      certificate_revoked_email:
+        heading: Jūsų atleidimo nuo mokesčio pažymėjimas netaikomas
+        instructions: "%{store} nepriima įmonės %{company} atleidimo nuo mokesčio pažymėjimo %{number}, todėl naujų užsakymų jis neatleidžia. Jei turite klausimų, susisiekite su parduotuve."
+        subject: 'Jūsų atleidimo nuo mokesčio pažymėjimas netaikomas: %{company}'
+      certificate_submitted_email:
+        action: Peržiūrėti pažymėjimą
+        heading: Naujas atleidimo nuo mokesčio pažymėjimas peržiūrai
+        instructions: "%{company} parduotuvėje %{store} pateikė atleidimo nuo mokesčio pažymėjimą %{number}. Kol jo nepriimsite, jis nuo nieko neatleidžia."
+        subject: 'Naujas atleidimo nuo mokesčio pažymėjimas peržiūrai: %{company}'
+      certificate_verified_email:
+        heading: Jūsų atleidimo nuo mokesčio pažymėjimas priimtas
+        instructions: "%{store} priėmė įmonės %{company} atleidimo nuo mokesčio pažymėjimą %{number}. Užsakymai, kuriems jis galioja, nebeapmokestinami."
+        subject: 'Atleidimo nuo mokesčio pažymėjimas priimtas: %{company}'
       store_owner_notification_email:
         action: Peržiūrėti įmonę
         answers: Registracijos atsakymai

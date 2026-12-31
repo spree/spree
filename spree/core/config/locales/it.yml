@@ -854,6 +854,9 @@ it:
     tags: Tag
     tax: Tassazione
     tax_category: Categoria di Tassazione
+    tax_exemption_certificate_document_locked: è stato inviato dall'azienda e non può essere modificato. Aggiungi un nuovo certificato
+    tax_exemption_certificate_limit_reached: Questa azienda ha già %{limit} certificati in attesa di verifica. Ritirane uno o attendi la decisione del negozio.
+    tax_exemption_certificate_not_withdrawable: Questo certificato non può più essere ritirato.
     tax_identifier_kinds:
       au_abn: Numero aziendale australiano (ABN)
       ch_vat: IVA svizzera

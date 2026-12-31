@@ -35,7 +35,9 @@ module Spree
           'spree/customer_mailer/data_request_confirmation_email' => 'Spree::Emails::Samples::DataRequestConfirmation',
           'spree/newsletter_mailer/email_confirmation' => 'Spree::Emails::Samples::NewsletterConfirmation',
           'spree/company_mailer/invitation_email' => 'Spree::Emails::Samples::CompanyInvitation',
-          'spree/company_mailer/approved_email' => 'Spree::Emails::Samples::CompanyApproved'
+          'spree/company_mailer/approved_email' => 'Spree::Emails::Samples::CompanyApproved',
+          'spree/company_mailer/certificate_verified_email' => 'Spree::Emails::Samples::CompanyCertificate',
+          'spree/company_mailer/certificate_revoked_email' => 'Spree::Emails::Samples::CompanyCertificate'
         }.each { |key, sample| Spree.editable_email_templates.register(key, kind: :email, sample: sample) }
 
         Spree.editable_email_templates.register('layouts/spree/base_mailer', kind: :layout)
@@ -58,6 +60,7 @@ module Spree
           Spree::DataRequestEmailSubscriber,
           Spree::DataRequestConfirmationEmailSubscriber,
           Spree::CompanyEmailSubscriber,
+          Spree::TaxExemptionCertificateEmailSubscriber,
           Spree::DigitalAssetEmailSubscriber,
           Spree::GiftCardEmailSubscriber,
           Spree::SellerEmailSubscriber

@@ -48,6 +48,7 @@ import type {
   CreatePaymentSessionParams,
   CreatePaymentSetupSessionParams,
   CreateReturnParams,
+  CreateTaxExemptionCertificateParams,
   CreateWishlistItemParams,
   CreateWishlistParams,
   CreditCard,
@@ -104,6 +105,8 @@ import type {
   StockLocation,
   Store,
   StoreCredit,
+  TaxExemptionCertificate,
+  TaxExemptionReason,
   TaxIdentifier,
   TaxIdentifierKind,
   TaxIdentifierParams,
@@ -143,6 +146,8 @@ import type {
   SellerSort,
   StoreCreditFilters,
   StoreCreditSort,
+  TaxExemptionCertificateFilters,
+  TaxExemptionCertificateSort,
   WishlistFilters,
   WishlistSort,
 } from './types/filters.generated'
@@ -583,6 +588,22 @@ export class StoreClient {
      */
     list: (options?: RequestOptions): Promise<ListResponse<TaxIdentifierKind>> =>
       this.request<ListResponse<TaxIdentifierKind>>('GET', '/tax_identifier_kinds', options),
+  }
+
+  /** Why a company buys without tax, for the certificate form. */
+  readonly taxExemptionReasons = {
+    /**
+     * Lists the reasons the store takes on an exemption certificate. For
+     * signed-in customers.
+     *
+     * @example
+     * ```ts
+     * const { data: reasons } = await client.taxExemptionReasons.list({ token: '<token>' })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/list-tax-exemption-reasons | API reference}
+     */
+    list: (options?: RequestOptions): Promise<ListResponse<TaxExemptionReason>> =>
+      this.request<ListResponse<TaxExemptionReason>>('GET', '/tax_exemption_reasons', options),
   }
 
   readonly locales = {
@@ -2854,7 +2875,7 @@ export class StoreClient {
        * // Adds the company's number of this kind, or replaces it.
        * const vat = await client.companies.taxIdentifiers.set(
        *   'comp_86Rf07xd4z',
-       *   { kind: 'eu_vat', value: 'DE123456789' },
+       *   { kind: 'eu_vat', value: 'DE123456788' },
        *   { token: '<token>' },
        * )
        * ```
@@ -2884,6 +2905,138 @@ export class StoreClient {
           ...options,
           params: { kind },
         }),
+    },
+
+    /**
+     * The company's exemption certificates. Members send one and may take it
+     * back until the store decides; they can't edit one.
+     */
+    taxExemptionCertificates: {
+      /**
+       * @example
+       * ```ts
+       * const { data: certificates } = await client.companies.taxExemptionCertificates.list(
+       *   'comp_86Rf07xd4z',
+       *   {},
+       *   { token: '<token>' },
+       * )
+       *
+       * // `active`, not `status`, tells whether one exempts orders now.
+       * const applying = certificates.filter((certificate) => certificate.active)
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/list-company-exemption-certificates | API reference}
+       */
+      list: (
+        companyId: string,
+        params?: ListParams<TaxExemptionCertificateFilters, TaxExemptionCertificateSort>,
+        options?: RequestOptions,
+      ): Promise<PaginatedResponse<TaxExemptionCertificate>> =>
+        this.request<PaginatedResponse<TaxExemptionCertificate>>(
+          'GET',
+          `/companies/${companyId}/tax_exemption_certificates`,
+          { ...options, params: transformListParams({ ...params }) },
+        ),
+
+      /**
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/get-a-company-exemption-certificate | API reference}
+       */
+      get: (
+        companyId: string,
+        id: string,
+        options?: RequestOptions,
+      ): Promise<TaxExemptionCertificate> =>
+        this.request<TaxExemptionCertificate>(
+          'GET',
+          `/companies/${companyId}/tax_exemption_certificates/${id}`,
+          options,
+        ),
+
+      /**
+       * Uploads the document to send with a certificate: a PDF, JPEG, PNG,
+       * HEIC or WebP file of up to 10 MB. Pass the returned `signed_id` to
+       * `create` as `document_signed_id`.
+       *
+       * @example
+       * ```ts
+       * declare const file: Blob
+       *
+       * const upload = await client.companies.taxExemptionCertificates.upload(
+       *   'comp_86Rf07xd4z',
+       *   file,
+       *   {},
+       *   { token: '<token>' },
+       * )
+       *
+       * // Waits for the store's review, and exempts nothing until then.
+       * const certificate = await client.companies.taxExemptionCertificates.create(
+       *   'comp_86Rf07xd4z',
+       *   {
+       *     certificate_number: 'TX-RESALE-0042',
+       *     tax_exemption_reason_id: 'txr_86Rf07xd4z',
+       *     country_code: 'US',
+       *     state_code: 'TX',
+       *     document_signed_id: upload.signed_id,
+       *   },
+       *   { token: '<token>' },
+       * )
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/prepare-a-certificate-document-upload | API reference}
+       */
+      upload: (
+        companyId: string,
+        file: Blob,
+        uploadOptions?: Omit<UploadFileOptions, 'visibility' | 'method'>,
+        options?: RequestOptions,
+      ): Promise<FileUpload> =>
+        uploadFile<FileUpload>(
+          (body) =>
+            this.request<FileUpload>(
+              'POST',
+              `/companies/${companyId}/tax_exemption_certificates/upload`,
+              { ...options, body: body as FileUploadCreateParams },
+            ),
+          file,
+          { ...uploadOptions, visibility: 'private' },
+        ),
+
+      /**
+       * Sends a certificate to the store for review. Needs the
+       * `write_company_profile` permission. Fails with
+       * `company_not_legal_entity` for a division, `company_closed` for a
+       * denied or closed company, and
+       * `tax_exemption_certificate_limit_reached` when five already wait.
+       *
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/send-a-company-exemption-certificate | API reference}
+       */
+      create: (
+        companyId: string,
+        params: CreateTaxExemptionCertificateParams,
+        options?: RequestOptions,
+      ): Promise<TaxExemptionCertificate> =>
+        this.request<TaxExemptionCertificate>(
+          'POST',
+          `/companies/${companyId}/tax_exemption_certificates`,
+          { ...options, body: params },
+        ),
+
+      /**
+       * Takes back a certificate that still waits for review. Fails with
+       * `tax_exemption_certificate_not_withdrawable` for any other.
+       *
+       * @example
+       * ```ts
+       * await client.companies.taxExemptionCertificates.withdraw('comp_86Rf07xd4z', 'cert_86Rf07xd4z', {
+       *   token: '<token>',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/withdraw-a-company-exemption-certificate | API reference}
+       */
+      withdraw: (companyId: string, id: string, options?: RequestOptions): Promise<void> =>
+        this.request<void>(
+          'DELETE',
+          `/companies/${companyId}/tax_exemption_certificates/${id}`,
+          options,
+        ),
     },
 
     members: {

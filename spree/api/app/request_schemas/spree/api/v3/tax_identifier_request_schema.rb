@@ -11,7 +11,7 @@ module Spree
                            'Built-in: `eu_vat`. Extensions may register more.'.freeze
 
         attribute :kind, :string, required: true, example: 'eu_vat', description: KIND_DESCRIPTION
-        attribute :value, :string, required: true, example: 'DE123456789'
+        attribute :value, :string, required: true, example: 'DE123456788'
       end
     end
   end

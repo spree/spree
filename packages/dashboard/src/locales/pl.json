@@ -7064,6 +7064,13 @@
       }
     },
     "tax_exemption_certificates": {
+      "sent_by_customer": "Przesłane przez klienta",
+      "to_review_count": "Do sprawdzenia: {{count}}",
+      "to_review": {
+        "label": "Zaświadczenia do sprawdzenia",
+        "true": "Czekają na sprawdzenie",
+        "false": "Brak oczekujących"
+      },
       "add_cta": "Dodaj certyfikat",
       "add_title": "Dodaj certyfikat zwolnienia",
       "delete_confirm": {
@@ -7771,6 +7778,8 @@
         "customer_mailer_data_request_confirmation_email": "Potwierdzenie wniosku o dane",
         "newsletter_mailer_email_confirmation": "Potwierdzenie newslettera",
         "company_mailer_approved_email": "Firma zatwierdzona",
+        "company_mailer_certificate_verified_email": "Zaświadczenie zaakceptowane",
+        "company_mailer_certificate_revoked_email": "Zaświadczenie odrzucone lub unieważnione",
         "company_mailer_invitation_email": "Zaproszenie do firmy",
         "spree_base_mailer": "Układ e-maili",
         "shared_line_item": "Produkt",
@@ -7861,6 +7870,7 @@
         "overwrite": "Zapisz moją wersję zamiast jego"
       },
       "variables": {
+        "certificate": "Zaświadczenie o zwolnieniu, którego dotyczy decyzja",
         "title": "Zmienne",
         "description": "Dane, które ten e-mail może pokazać. Zacznij wpisywać zmienną w kodzie, aby zobaczyć wszystkie jej pola.",
         "order": "Zamówienie z produktami, adresami i sumami.",

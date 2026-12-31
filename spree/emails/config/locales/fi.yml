@@ -7,6 +7,19 @@ fi:
         heading: Yrityksesi on hyväksytty
         instructions: "%{company} voi nyt tilata kaupasta %{store}. Kirjaudu sisään, niin näet hintasi ja voit tehdä tilauksen."
         subject: "%{company} on hyväksytty kaupassa %{store}"
+      certificate_revoked_email:
+        heading: Verovapaustodistuksesi ei ole voimassa
+        instructions: "%{store} ei hyväksy yrityksen %{company} verovapaustodistusta %{number}, joten se ei vapauta uusia tilauksia verosta. Ota yhteyttä kauppaan, jos sinulla on kysyttävää."
+        subject: 'Verovapaustodistuksesi ei ole voimassa: %{company}'
+      certificate_submitted_email:
+        action: Tarkista todistus
+        heading: Uusi verovapaustodistus tarkistettavaksi
+        instructions: "%{company} lähetti verovapaustodistuksen %{number} kaupassa %{store}. Se ei vapauta verosta ennen kuin hyväksyt sen."
+        subject: 'Uusi verovapaustodistus tarkistettavaksi: %{company}'
+      certificate_verified_email:
+        heading: Verovapaustodistuksesi on hyväksytty
+        instructions: "%{store} hyväksyi yrityksen %{company} verovapaustodistuksen %{number}. Sen kattamia tilauksia ei enää veroteta."
+        subject: 'Verovapaustodistus hyväksytty: %{company}'
       store_owner_notification_email:
         action: Tarkista yritys
         answers: Rekisteröinnin vastaukset

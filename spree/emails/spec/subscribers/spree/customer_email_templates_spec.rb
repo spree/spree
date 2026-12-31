@@ -202,8 +202,27 @@ RSpec.describe 'Customer email templates taken over by an integration' do
           company = Spree::Company.create!(name: 'Acme Trading', store: store, registered_by: spree_customers(:jane))
           Spree::CompanyEmailSubscriber.new.send(:send_approved_email, event('id' => company.prefixed_id))
         }
+      },
+      'spree/company_mailer/certificate_verified_email' => {
+        'tax_exemption_certificate.verified' => lambda {
+          certificate = certificate_sent_by(spree_customers(:jane))
+          Spree::TaxExemptionCertificateEmailSubscriber.new.send(:send_verified_email, event('id' => certificate.prefixed_id))
+        }
+      },
+      'spree/company_mailer/certificate_revoked_email' => {
+        'tax_exemption_certificate.revoked' => lambda {
+          certificate = certificate_sent_by(spree_customers(:jane))
+          Spree::TaxExemptionCertificateEmailSubscriber.new.send(:send_revoked_email, event('id' => certificate.prefixed_id))
+        }
       }
     }
+  end
+
+  def certificate_sent_by(customer)
+    reason = store.tax_exemption_reasons.find_or_create_by!(code: 'RESALE') { |record| record.name = 'Resale' }
+    Spree::Company.create!(name: 'Acme Trading', store: store).tax_exemption_certificates.create!(
+      certificate_number: 'TX-1', tax_exemption_reason: reason, submitted_by: customer
+    )
   end
 
   let(:registered_keys) { Spree.editable_email_templates.emails.map(&:key) - UNSENT_CUSTOMER_EMAILS }

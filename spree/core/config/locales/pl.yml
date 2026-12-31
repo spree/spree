@@ -856,6 +856,9 @@ pl:
     tags: Tags
     tax: Podatek
     tax_category: Kategoria podatkowa
+    tax_exemption_certificate_document_locked: został przesłany przez firmę i nie można go zmienić. Dodaj nowy certyfikat
+    tax_exemption_certificate_limit_reached: Liczba zaświadczeń tej firmy czekających na sprawdzenie osiągnęła limit (%{limit}). Wycofaj jedno z nich lub poczekaj na decyzję sklepu.
+    tax_exemption_certificate_not_withdrawable: Tego zaświadczenia nie można już wycofać.
     tax_identifier_kinds:
       au_abn: Australijski numer firmy (ABN)
       ch_vat: VAT szwajcarski

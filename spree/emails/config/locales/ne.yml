@@ -7,6 +7,19 @@ ne:
         heading: तपाईंको कम्पनी स्वीकृत भयो
         instructions: "%{company} ले अब %{store} मा अर्डर गर्न सक्छ। आफ्नो मूल्य हेर्न र अर्डर गर्न साइन इन गर्नुहोस्।"
         subject: "%{company} %{store} मा स्वीकृत भयो"
+      certificate_revoked_email:
+        heading: तपाईंको कर छुट प्रमाणपत्र लागू हुँदैन
+        instructions: "%{store} ले %{company} को कर छुट प्रमाणपत्र %{number} स्वीकार गर्दैन, त्यसैले यसले कुनै नयाँ अर्डरमा छुट दिँदैन। प्रश्न भए पसललाई सम्पर्क गर्नुहोस्।"
+        subject: 'तपाईंको कर छुट प्रमाणपत्र लागू हुँदैन: %{company}'
+      certificate_submitted_email:
+        action: प्रमाणपत्र समीक्षा गर्नुहोस्
+        heading: समीक्षाका लागि नयाँ कर छुट प्रमाणपत्र
+        instructions: "%{company} ले %{store} मा कर छुट प्रमाणपत्र %{number} पठाएको छ। तपाईंले स्वीकार नगरेसम्म यसले कुनै छुट दिँदैन।"
+        subject: 'समीक्षाका लागि नयाँ कर छुट प्रमाणपत्र: %{company}'
+      certificate_verified_email:
+        heading: तपाईंको कर छुट प्रमाणपत्र स्वीकार गरियो
+        instructions: "%{store} ले %{company} को कर छुट प्रमाणपत्र %{number} स्वीकार गर्‍यो। यसले समेट्ने अर्डरहरूमा अब कर लाग्दैन।"
+        subject: 'कर छुट प्रमाणपत्र स्वीकार गरियो: %{company}'
       store_owner_notification_email:
         action: कम्पनी समीक्षा गर्नुहोस्
         answers: दर्ताका जवाफहरू

@@ -6985,6 +6985,13 @@
       }
     },
     "tax_exemption_certificates": {
+      "sent_by_customer": "Vom Kunden eingereicht",
+      "to_review_count": "{{count}} zu prüfen",
+      "to_review": {
+        "label": "Bescheinigungen zu prüfen",
+        "true": "Warten auf Prüfung",
+        "false": "Keine offen"
+      },
       "add_cta": "Bescheinigung hinzufügen",
       "add_title": "Freistellungsbescheinigung hinzufügen",
       "delete_confirm": {
@@ -7690,6 +7697,8 @@
         "customer_mailer_data_request_confirmation_email": "Bestätigung der Datenanfrage",
         "newsletter_mailer_email_confirmation": "Newsletter-Bestätigung",
         "company_mailer_approved_email": "Unternehmen freigegeben",
+        "company_mailer_certificate_verified_email": "Bescheinigung angenommen",
+        "company_mailer_certificate_revoked_email": "Bescheinigung abgelehnt oder widerrufen",
         "company_mailer_invitation_email": "Firmeneinladung",
         "spree_base_mailer": "E-Mail-Layout",
         "shared_line_item": "Artikel",
@@ -7780,6 +7789,7 @@
         "overwrite": "Meine Version darüber speichern"
       },
       "variables": {
+        "certificate": "Die Befreiungsbescheinigung, um die es geht",
         "title": "Variablen",
         "description": "Daten, die diese E-Mail anzeigen kann. Beginnen Sie im Code eine Variable zu tippen, um alle ihre Felder zu sehen.",
         "order": "Die Bestellung mit Artikeln, Adressen und Summen.",

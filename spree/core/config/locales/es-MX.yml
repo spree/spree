@@ -376,6 +376,9 @@ es-MX:
       unable_to_find: No se pudo encontrar el crédito de tienda
       unable_to_find_for_action: 'No se pudo encontrar el crédito de tienda para el código de autorización: %{auth_code} para la acción: %{action}'
     tax_category: Categoría de impuestos
+    tax_exemption_certificate_document_locked: lo envió la empresa y no se puede cambiar. Agregue un certificado nuevo
+    tax_exemption_certificate_limit_reached: Esta empresa ya tiene %{limit} certificados pendientes de revisión. Retire uno o espere la decisión de la tienda.
+    tax_exemption_certificate_not_withdrawable: Este certificado ya no se puede retirar.
     tax_identifier_kinds:
       au_abn: Número comercial australiano (ABN)
       ch_vat: IVA suizo

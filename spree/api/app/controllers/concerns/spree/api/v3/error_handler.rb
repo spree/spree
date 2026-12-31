@@ -39,6 +39,11 @@ module Spree
           company_not_legal_entity: 'company_not_legal_entity',
           company_closed: 'company_closed',
 
+          # The company has as many certificates waiting as it may, or this one
+          # can no longer be taken back
+          tax_exemption_certificate_limit_reached: 'tax_exemption_certificate_limit_reached',
+          tax_exemption_certificate_not_withdrawable: 'tax_exemption_certificate_not_withdrawable',
+
           # The store does not let customers register companies
           company_registration_disabled: 'company_registration_disabled',
 

@@ -45,6 +45,7 @@ module Spree
           custom_fields: custom_fields,
           companies: companies,
           registered_companies: registered_companies,
+          submitted_tax_exemption_certificates: submitted_tax_exemption_certificates,
           tax_identifiers: tax_identifiers,
           exported_at: Time.current.iso8601
         }
@@ -353,6 +354,16 @@ module Spree
       def registered_companies
         customer.registered_companies.map do |company|
           { company: company.name, created_at: company.created_at&.iso8601 }
+        end
+      end
+
+      def submitted_tax_exemption_certificates
+        customer.submitted_tax_exemption_certificates.includes(:company).map do |certificate|
+          {
+            company: certificate.company.name,
+            certificate_number: certificate.certificate_number,
+            created_at: certificate.created_at&.iso8601
+          }
         end
       end
 

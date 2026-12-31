@@ -7,6 +7,19 @@ zh-CN:
         heading: 您的公司已获批准
         instructions: "%{company} 现在可以在 %{store} 下单。登录即可查看您的价格并下单。"
         subject: "%{company} 已在 %{store} 获批准"
+      certificate_revoked_email:
+        heading: 您的免税证书不适用
+        instructions: "%{store} 不接受 %{company} 的免税证书 %{number}，因此该证书不会为新订单免税。如有疑问，请联系商店。"
+        subject: 您的免税证书不适用：%{company}
+      certificate_submitted_email:
+        action: 审核证书
+        heading: 有新的免税证书待审核
+        instructions: "%{company} 在 %{store} 提交了免税证书 %{number}。在您接受之前，它不会免除任何税款。"
+        subject: 有新的免税证书待审核：%{company}
+      certificate_verified_email:
+        heading: 您的免税证书已被接受
+        instructions: "%{store} 已接受 %{company} 的免税证书 %{number}。其涵盖的订单不再征税。"
+        subject: 免税证书已接受：%{company}
       store_owner_notification_email:
         action: 审核公司
         answers: 注册时的回答
