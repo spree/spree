@@ -1,11 +1,13 @@
 import { CAPTURE_METHODS, ID_PREFIXES } from '@spree/core'
 import { boolean, index, integer, snakeCase, text, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
-import { metadata, prefixedId, softDelete, timestamps, typeName } from '../../db/columns'
-import { type PreferencesByType, preferences } from '../../db/preferences'
 import {
-  PAYMENT_METHOD_RULE_PREFERENCES,
-  type PaymentMethodRulePreferencesMap,
-} from './preferences.generated'
+  metadata,
+  preferences,
+  prefixedId,
+  softDelete,
+  timestamps,
+  typeName,
+} from '../../db/columns'
 
 const PAYMENT_METHOD_TYPES = [
   'bogus',
@@ -58,10 +60,7 @@ export const paymentMethodRules = snakeCase.table(
     id: prefixedId(ID_PREFIXES.payment_method_rule).primaryKey(),
     type: typeName(PAYMENT_METHOD_RULE_TYPES, { module: 'Spree::PaymentMethodRules' }).notNull(),
     paymentMethodId: prefixedId(ID_PREFIXES.payment_method).notNull(),
-    preferences: preferences<PreferencesByType<PaymentMethodRulePreferencesMap>>(
-      PAYMENT_METHOD_RULE_PREFERENCES,
-      'type',
-    ),
+    preferences: preferences(),
     ...timestamps,
   },
   (t) => [index().on(t.paymentMethodId), uniqueIndex().on(t.paymentMethodId, t.type)],

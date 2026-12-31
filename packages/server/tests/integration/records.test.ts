@@ -3,6 +3,7 @@ import { and, type Column, defineRelationsPart, eq, getTableName, sql } from 'dr
 import { alias, snakeCase, varchar } from 'drizzle-orm/pg-core'
 import { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 import {
   cartFilters,
   createReadOnlyDb,
@@ -15,7 +16,6 @@ import {
   schema,
   translated,
 } from '../../src/db'
-import { preferencesSource } from '../../src/db/preferences'
 import { relations } from '../../src/db/relations'
 import {
   camelize,
@@ -113,6 +113,15 @@ const plainSettings = (settings: unknown): unknown =>
     typeof value === 'string' && /^\d+\.\d+$/.test(value) ? withoutZeros(value) : value,
   )
 
+/** The settings of a record, read with the schema for its type. */
+function settingsOf(table: string, row: Row = {}) {
+  let found = (schema as Row)[`${camelize(railsTables[table]?.model ?? '')}Preferences`]
+  for (const type of [row.calculableType, row.type]) {
+    if (!(found instanceof z.ZodType) && type) found = (found as Row)[type as string]
+  }
+  return (found as z.ZodType).parse(row.preferences ?? {})
+}
+
 beforeAll(() => {
   Object.assign(process.env, expected.encryption_keys, { DATABASE_NAME: expected.database })
   db = createReadOnlyDb()
@@ -129,13 +138,13 @@ describe.each(expected.records.map((record, index) => ({ ...record, index })))(
       const row = await find(key, attributes)
 
       for (const [field, column] of Object.entries(columnsOf(key))) {
-        if (preferencesSource(column)) {
+        if (column.name === 'preferences') {
           const inRails = Object.entries(attributes[column.name] as Row)
-          expect(row?.[field]).not.toHaveProperty('signingPrivateKey')
-          expect(plainSettings(row?.[field]), field).toMatchObject(
+          expect(row?.[field] ?? {}).not.toHaveProperty('signingPrivateKey')
+          expect(plainSettings(settingsOf(table, row)), field).toEqual(
             plainSettings(
               Object.fromEntries(inRails.map(([name, value]) => [camelize(name), value])),
-            ) as Row,
+            ),
           )
           continue
         }

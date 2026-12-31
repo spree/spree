@@ -1,11 +1,8 @@
 import { ID_PREFIXES } from '@spree/core'
 import { boolean, index, snakeCase, varchar } from 'drizzle-orm/pg-core'
-import { metadata, prefixedId, timestamps } from '../../db/columns'
-import { preferences } from '../../db/preferences'
-import {
-  BUSINESS_ENTITY_PREFERENCES,
-  type BusinessEntityPreferences,
-} from './preferences.generated'
+import type { z } from 'zod'
+import { metadata, preferences, prefixedId, timestamps } from '../../db/columns'
+import type { businessEntityPreferences } from './preferences.generated'
 
 export const businessEntities = snakeCase.table(
   'spree_business_entities',
@@ -16,7 +13,7 @@ export const businessEntities = snakeCase.table(
     addressId: prefixedId(ID_PREFIXES.address),
     registrationNumber: varchar(),
     default: boolean().notNull(),
-    preferences: preferences<BusinessEntityPreferences>(BUSINESS_ENTITY_PREFERENCES),
+    preferences: preferences<z.input<typeof businessEntityPreferences>>(),
     metadata: metadata(),
     ...timestamps,
   },

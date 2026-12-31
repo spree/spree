@@ -1,49 +1,46 @@
 // This file is auto-generated from Spree's preference declarations by `pnpm generate:sdk-types`. Do not edit directly.
-import type { Declarations, SettingsByType } from '../../db/preferences'
+import { z } from 'zod'
+import { boolean, decimal, id, integer, orNull } from '../../db/stored-values'
 
-export const COMMISSION_RULE_PREFERENCES = {
-  category_rule: {
-    categoryIds: { type: 'id', prefix: 'ctg', list: true, default: [] },
-  },
-  item_total_rule: {
-    minAmount: { type: 'decimal', nullable: true },
-    maxAmount: { type: 'decimal', nullable: true },
-  },
-  product_rule: {},
-  seller_rule: {
-    sellerIds: { type: 'id', prefix: 'sel', list: true, default: [] },
-  },
-} as const satisfies Declarations
+/** The settings of each commission rule, by its `type`. */
+export const commissionRulePreferences = {
+  category_rule: z.object({
+    categoryIds: z.array(id('ctg')).default([]),
+  }),
+  item_total_rule: z.object({
+    minAmount: orNull(decimal()).default(null),
+    maxAmount: orNull(decimal()).default(null),
+  }),
+  product_rule: z.object({}),
+  seller_rule: z.object({
+    sellerIds: z.array(id('sel')).default([]),
+  }),
+}
 
-/** The settings of each commission rule, by its `type`. Add your own by declaration merging. */
-export interface CommissionRulePreferencesMap extends SettingsByType<typeof COMMISSION_RULE_PREFERENCES> {}
-
-export const SELLER_REQUIREMENT_PREFERENCES = {
-  accept_terms: {
-    termsBody: { type: 'string', nullable: true },
-    termsEffectiveFrom: { type: 'string', nullable: true },
-    termsUrl: { type: 'string', nullable: true },
-  },
-  attestation: {},
-  billing_address: {},
-  complete_profile: {
-    requireAbout: { type: 'boolean', default: true },
-    requireLogo: { type: 'boolean', default: true },
-    requireCoverPhoto: { type: 'boolean', default: false },
-    requireContactEmail: { type: 'boolean', default: false },
-  },
-  delivery_method: {},
-  document: {},
-  minimum_products: {
-    minimumCount: { type: 'integer', default: 1 },
-  },
-  operator_review: {},
-  package_type: {},
-  payout_account: {},
-  policy: {},
-  required_custom_fields: {},
-  returns_address: {},
-} as const satisfies Declarations
-
-/** The settings of each seller requirement, by its `type`. Add your own by declaration merging. */
-export interface SellerRequirementPreferencesMap extends SettingsByType<typeof SELLER_REQUIREMENT_PREFERENCES> {}
+/** The settings of each seller requirement, by its `type`. */
+export const sellerRequirementPreferences = {
+  accept_terms: z.object({
+    termsBody: z.string().nullable().default(null),
+    termsEffectiveFrom: z.string().nullable().default(null),
+    termsUrl: z.string().nullable().default(null),
+  }),
+  attestation: z.object({}),
+  billing_address: z.object({}),
+  complete_profile: z.object({
+    requireAbout: boolean().default(true),
+    requireLogo: boolean().default(true),
+    requireCoverPhoto: boolean().default(false),
+    requireContactEmail: boolean().default(false),
+  }),
+  delivery_method: z.object({}),
+  document: z.object({}),
+  minimum_products: z.object({
+    minimumCount: integer().default(1),
+  }),
+  operator_review: z.object({}),
+  package_type: z.object({}),
+  payout_account: z.object({}),
+  policy: z.object({}),
+  required_custom_fields: z.object({}),
+  returns_address: z.object({}),
+}

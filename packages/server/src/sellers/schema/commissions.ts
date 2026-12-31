@@ -9,12 +9,15 @@ import {
   uniqueIndex,
   varchar,
 } from 'drizzle-orm/pg-core'
-import { metadata, money, prefixedId, softDelete, timestamps, typeName } from '../../db/columns'
-import { type PreferencesByType, preferences } from '../../db/preferences'
 import {
-  COMMISSION_RULE_PREFERENCES,
-  type CommissionRulePreferencesMap,
-} from './preferences.generated'
+  metadata,
+  money,
+  preferences,
+  prefixedId,
+  softDelete,
+  timestamps,
+  typeName,
+} from '../../db/columns'
 
 /** What the marketplace keeps of a seller's sale. */
 export const commissionRates = snakeCase.table(
@@ -83,10 +86,7 @@ export const commissionRules = snakeCase.table(
     id: prefixedId(ID_PREFIXES.commission_rule).primaryKey(),
     type: typeName(COMMISSION_RULE_TYPES, { module: 'Spree::CommissionRules' }).notNull(),
     commissionRateId: prefixedId(ID_PREFIXES.commission_rate).notNull(),
-    preferences: preferences<PreferencesByType<CommissionRulePreferencesMap>>(
-      COMMISSION_RULE_PREFERENCES,
-      'type',
-    ),
+    preferences: preferences(),
     ...timestamps,
     ...softDelete,
   },

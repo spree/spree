@@ -13,12 +13,7 @@ import {
   uniqueIndex,
   varchar,
 } from 'drizzle-orm/pg-core'
-import { metadata, prefixedId, timestamps, typeName } from '../../db/columns'
-import { type PreferencesByType, preferences } from '../../db/preferences'
-import {
-  SELLER_REQUIREMENT_PREFERENCES,
-  type SellerRequirementPreferencesMap,
-} from './preferences.generated'
+import { metadata, preferences, prefixedId, timestamps, typeName } from '../../db/columns'
 
 const SELLER_REQUIREMENT_TYPES = [
   'accept_terms',
@@ -48,10 +43,7 @@ export const sellerRequirements = snakeCase.table(
     position: integer().notNull(),
     active: boolean().notNull(),
     required: boolean().notNull(),
-    preferences: preferences<PreferencesByType<SellerRequirementPreferencesMap>>(
-      SELLER_REQUIREMENT_PREFERENCES,
-      'type',
-    ),
+    preferences: preferences(),
     metadata: metadata(),
     ...timestamps,
   },

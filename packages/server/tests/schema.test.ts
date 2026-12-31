@@ -3,7 +3,6 @@ import { type Column, getTableName, is, type Relation, type SQL, Table } from 'd
 import { getTableConfig, PgDialect } from 'drizzle-orm/pg-core'
 import { describe, expect, it } from 'vitest'
 import { polymorphicPrefixes, typeNamesOf } from '../src/db/columns'
-import { preferencesSource } from '../src/db/preferences'
 import { relations } from '../src/db/relations'
 import * as schema from '../src/db/schema'
 import { leftOut } from './left-out'
@@ -46,13 +45,19 @@ const plainCondition = (condition: SQL) =>
 const railsAction = (action = 'no action') =>
   action === 'no action' ? undefined : action === 'set null' ? 'nullify' : action
 
+/** The settings Rails keeps encrypted elsewhere, of every type a record can have. */
+const secretNames = (settings: object = {}): string[] =>
+  Object.entries(settings).flatMap(([name, setting]) => {
+    if (typeof setting !== 'object' || setting === null) return []
+    return 'x-spree-secret' in setting ? [name] : secretNames(setting)
+  })
+
 function describeColumn(column: Column): RailsColumn {
   const sqlType = column.getSQLType().replace(/\(.*/, '')
   const facts: RailsColumn = {
     name: column.name,
     type: SQL_TYPES[sqlType] ?? sqlType,
-    // Settings are never null once they are read.
-    null: !column.notNull || preferencesSource(column) !== undefined,
+    null: !column.notNull,
   }
   if (column.enumValues) facts.values = [...column.enumValues]
   if (sqlType === 'bigint' && column.columnType === 'PgCustomColumn') {
@@ -195,11 +200,16 @@ describe.each(Object.entries(railsTables))('%s', (tableName, facts) => {
     }
   })
 
-  it('reads the settings Rails declares', () => {
-    const column = columnNamed(key, 'preferences')
-    const isCovered = facts.preferences && !('preferences' in columnsLeftOut)
-    expect(column !== undefined && preferencesSource(column) !== undefined).toBe(isCovered ?? false)
-  })
+  it.runIf(facts.preferences && !('preferences' in columnsLeftOut))(
+    'has a schema for its settings, and never returns a secret one',
+    () => {
+      expect(schema).toHaveProperty(`${camelize(facts.model)}Preferences`)
+
+      const secrets = secretNames(facts.preferences)
+      const stored = Object.fromEntries(secrets.map((name) => [name, 'sample']))
+      expect(columnNamed(key, 'preferences').mapFromDriverValue(stored)).toEqual({})
+    },
+  )
 
   it.runIf(facts.id_prefix)('reads its id with the prefix the API uses', () => {
     const { id } = columnsOf(key)

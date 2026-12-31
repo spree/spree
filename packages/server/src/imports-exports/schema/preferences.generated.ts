@@ -1,82 +1,79 @@
 // This file is auto-generated from Spree's preference declarations by `pnpm generate:sdk-types`. Do not edit directly.
-import type { Declarations, SettingsByType } from '../../db/preferences'
+import { z } from 'zod'
+import { boolean, id, orNull } from '../../db/stored-values'
 
-export const EXPORT_PREFERENCES = {
-  carts: {
-    resultsUrl: { type: 'string', nullable: true },
-  },
-  coupon_codes: {
-    resultsUrl: { type: 'string', nullable: true },
-  },
-  customers: {
-    resultsUrl: { type: 'string', nullable: true },
-  },
-  gift_cards: {
-    resultsUrl: { type: 'string', nullable: true },
-  },
-  invoices: {
-    resultsUrl: { type: 'string', nullable: true },
-    includesCommissionInvoices: { type: 'boolean', default: false },
-  },
-  newsletter_subscribers: {
-    resultsUrl: { type: 'string', nullable: true },
-  },
-  orders: {
-    resultsUrl: { type: 'string', nullable: true },
-  },
-  price_list_prices: {
-    resultsUrl: { type: 'string', nullable: true },
-  },
-  product_translations: {
-    resultsUrl: { type: 'string', nullable: true },
-  },
-  products: {
-    resultsUrl: { type: 'string', nullable: true },
-  },
-  purchase_orders: {
-    resultsUrl: { type: 'string', nullable: true },
-  },
-  report: {
-    resultsUrl: { type: 'string', nullable: true },
-  },
-} as const satisfies Declarations
+/** The settings of each export, by its `type`. */
+export const exportPreferences = {
+  carts: z.object({
+    resultsUrl: z.string().nullable().default(null),
+  }),
+  coupon_codes: z.object({
+    resultsUrl: z.string().nullable().default(null),
+  }),
+  customers: z.object({
+    resultsUrl: z.string().nullable().default(null),
+  }),
+  gift_cards: z.object({
+    resultsUrl: z.string().nullable().default(null),
+  }),
+  invoices: z.object({
+    resultsUrl: z.string().nullable().default(null),
+    includesCommissionInvoices: boolean().default(false),
+  }),
+  newsletter_subscribers: z.object({
+    resultsUrl: z.string().nullable().default(null),
+  }),
+  orders: z.object({
+    resultsUrl: z.string().nullable().default(null),
+  }),
+  price_list_prices: z.object({
+    resultsUrl: z.string().nullable().default(null),
+  }),
+  product_translations: z.object({
+    resultsUrl: z.string().nullable().default(null),
+  }),
+  products: z.object({
+    resultsUrl: z.string().nullable().default(null),
+  }),
+  purchase_orders: z.object({
+    resultsUrl: z.string().nullable().default(null),
+  }),
+  report: z.object({
+    resultsUrl: z.string().nullable().default(null),
+  }),
+}
 
-/** The settings of each export, by its `type`. Add your own by declaration merging. */
-export interface ExportPreferencesMap extends SettingsByType<typeof EXPORT_PREFERENCES> {}
-
-export const IMPORT_PREFERENCES = {
-  customers: {
-    delimiter: { type: 'string', default: ',' },
-    inline: { type: 'boolean', default: false },
-    skipEvents: { type: 'boolean', default: false },
-    resultsUrl: { type: 'string', nullable: true },
-  },
-  price_list_prices: {
-    delimiter: { type: 'string', default: ',' },
-    inline: { type: 'boolean', default: false },
-    skipEvents: { type: 'boolean', default: false },
-    resultsUrl: { type: 'string', nullable: true },
-    priceListId: { type: 'id', prefix: 'pl', nullable: true },
-  },
-  product_translations: {
-    delimiter: { type: 'string', default: ',' },
-    inline: { type: 'boolean', default: false },
-    skipEvents: { type: 'boolean', default: false },
-    resultsUrl: { type: 'string', nullable: true },
-  },
-  products: {
-    delimiter: { type: 'string', default: ',' },
-    inline: { type: 'boolean', default: false },
-    skipEvents: { type: 'boolean', default: false },
-    resultsUrl: { type: 'string', nullable: true },
-  },
-  purchase_orders: {
-    delimiter: { type: 'string', default: ',' },
-    inline: { type: 'boolean', default: false },
-    skipEvents: { type: 'boolean', default: false },
-    resultsUrl: { type: 'string', nullable: true },
-  },
-} as const satisfies Declarations
-
-/** The settings of each import, by its `type`. Add your own by declaration merging. */
-export interface ImportPreferencesMap extends SettingsByType<typeof IMPORT_PREFERENCES> {}
+/** The settings of each import, by its `type`. */
+export const importPreferences = {
+  customers: z.object({
+    delimiter: z.string().default(','),
+    inline: boolean().default(false),
+    skipEvents: boolean().default(false),
+    resultsUrl: z.string().nullable().default(null),
+  }),
+  price_list_prices: z.object({
+    delimiter: z.string().default(','),
+    inline: boolean().default(false),
+    skipEvents: boolean().default(false),
+    resultsUrl: z.string().nullable().default(null),
+    priceListId: orNull(id('pl')).default(null),
+  }),
+  product_translations: z.object({
+    delimiter: z.string().default(','),
+    inline: boolean().default(false),
+    skipEvents: boolean().default(false),
+    resultsUrl: z.string().nullable().default(null),
+  }),
+  products: z.object({
+    delimiter: z.string().default(','),
+    inline: boolean().default(false),
+    skipEvents: boolean().default(false),
+    resultsUrl: z.string().nullable().default(null),
+  }),
+  purchase_orders: z.object({
+    delimiter: z.string().default(','),
+    inline: boolean().default(false),
+    skipEvents: boolean().default(false),
+    resultsUrl: z.string().nullable().default(null),
+  }),
+}

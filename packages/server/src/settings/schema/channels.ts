@@ -1,9 +1,9 @@
 import { ID_PREFIXES } from '@spree/core'
 import { sql } from 'drizzle-orm'
 import { boolean, index, snakeCase, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
-import { prefixedId, timestamps } from '../../db/columns'
-import { preferences } from '../../db/preferences'
-import { CHANNEL_PREFERENCES, type ChannelPreferences } from './preferences.generated'
+import type { z } from 'zod'
+import { preferences, prefixedId, timestamps } from '../../db/columns'
+import type { channelPreferences } from './preferences.generated'
 
 export const channels = snakeCase.table(
   'spree_channels',
@@ -15,7 +15,7 @@ export const channels = snakeCase.table(
     defaultCatalogId: prefixedId(ID_PREFIXES.catalog),
     active: boolean().notNull(),
     default: boolean().notNull(),
-    preferences: preferences<ChannelPreferences>(CHANNEL_PREFERENCES),
+    preferences: preferences<z.input<typeof channelPreferences>>(),
     ...timestamps,
   },
   (t) => [

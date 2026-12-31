@@ -12,7 +12,6 @@ import {
   type Tables,
 } from './merge-relations'
 import { prefixPolymorphicIds } from './polymorphic-ids'
-import { readPreferences } from './preferences'
 import { relationsBetween } from './relations'
 import type { AdminUsersTable, CustomersTable, ReplacedTable } from './replaced-tables'
 import * as spreeSchema from './schema'
@@ -184,7 +183,6 @@ export function createReadOnlyDb<
   }
   decryptStrings(db as unknown as NodePgDatabase)
   prefixPolymorphicIds(db as unknown as NodePgDatabase)
-  readPreferences(db as unknown as NodePgDatabase)
 
   const transaction = db.transaction.bind(db)
   db.transaction = (run, config) => transaction(run, { ...config, accessMode: 'read only' })

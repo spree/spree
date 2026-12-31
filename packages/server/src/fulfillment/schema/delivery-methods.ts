@@ -8,12 +8,15 @@ import {
   uniqueIndex,
   varchar,
 } from 'drizzle-orm/pg-core'
-import { metadata, money, prefixedId, softDelete, timestamps, typeName } from '../../db/columns'
-import { type PreferencesByType, preferences } from '../../db/preferences'
 import {
-  DELIVERY_METHOD_RULE_PREFERENCES,
-  type DeliveryMethodRulePreferencesMap,
-} from './preferences.generated'
+  metadata,
+  money,
+  preferences,
+  prefixedId,
+  softDelete,
+  timestamps,
+  typeName,
+} from '../../db/columns'
 
 const FULFILLMENT_PROVIDERS = ['digital', 'manual', 'pickup', 'pickup_point'] as const
 const RATE_PROVIDERS = ['freight', 'internal'] as const
@@ -82,10 +85,7 @@ export const deliveryMethodRules = snakeCase.table(
     type: typeName(DELIVERY_METHOD_RULE_TYPES, { module: 'Spree::DeliveryMethodRules' }).notNull(),
     deliveryMethodId: prefixedId(ID_PREFIXES.delivery_method).notNull(),
     active: boolean(),
-    preferences: preferences<PreferencesByType<DeliveryMethodRulePreferencesMap>>(
-      DELIVERY_METHOD_RULE_PREFERENCES,
-      'type',
-    ),
+    preferences: preferences(),
     ...timestamps,
   },
   (t) => [index().on(t.deliveryMethodId), uniqueIndex().on(t.deliveryMethodId, t.type)],

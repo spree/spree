@@ -7,6 +7,7 @@ export {
   money,
   notDeleted,
   polymorphicId,
+  preferences,
   prefixedId,
   softDelete,
   timestamps,
@@ -14,7 +15,6 @@ export {
   typeName,
 } from './columns'
 export { createReadOnlyDb, type ReadOnlyDb, type ReadOnlyDbOptions } from './connection'
-export { hasType, preferences } from './preferences'
 export type { AdminUsersTable, CustomersTable, ReplacedTable } from './replaced-tables'
 export * from './schema'
 export * as schema from './schema'

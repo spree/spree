@@ -111,12 +111,11 @@ test('writes the settings of a server model in camelCase, with their defaults', 
   const source = renderServerPreferences(tables)['src/settings/schema/preferences.generated.ts']
 
   assert.ok(
-    source.includes(`export const STORE_PREFERENCES = {
-  marketIds: { type: 'id', prefix: 'mkt', list: true, default: [] },
-  currency: { type: 'currency', nullable: true },
-  rate: { type: 'decimal', default: '0' },
-  signingKey: { type: 'secret' },
-} as const satisfies Declarations
+    source.includes(`export const storePreferences = z.object({
+  marketIds: z.array(id('mkt')).default([]),
+  currency: orNull(code<CurrencyCode>()).default(null),
+  rate: decimal().default('0'),
+})
 `),
   )
 })

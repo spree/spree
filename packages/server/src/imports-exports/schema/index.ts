@@ -1,3 +1,3 @@
 export * from './exports'
 export * from './imports'
-export type * from './preferences.generated'
+export * from './preferences.generated'

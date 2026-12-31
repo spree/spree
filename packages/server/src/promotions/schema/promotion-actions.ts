@@ -1,8 +1,13 @@
 import { ID_PREFIXES } from '@spree/core'
 import { index, integer, snakeCase, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
-import { polymorphicId, prefixedId, softDelete, timestamps, typeName } from '../../db/columns'
-import { type PreferencesByType, preferences } from '../../db/preferences'
-import { CALCULATOR_PREFERENCES, type CalculatorPreferencesMap } from './preferences.generated'
+import {
+  polymorphicId,
+  preferences,
+  prefixedId,
+  softDelete,
+  timestamps,
+  typeName,
+} from '../../db/columns'
 
 const PROMOTION_ACTION_TYPES = [
   'create_adjustment',
@@ -78,11 +83,7 @@ export const calculators = snakeCase.table(
     }),
     calculableType: typeName<'delivery_method' | 'promotion_action'>(),
     calculableId: polymorphicId(['delivery_method', 'promotion_action']),
-    preferences: preferences<PreferencesByType<CalculatorPreferencesMap>>(
-      CALCULATOR_PREFERENCES,
-      'calculable_type',
-      'type',
-    ),
+    preferences: preferences(),
     ...timestamps,
     ...softDelete,
   },

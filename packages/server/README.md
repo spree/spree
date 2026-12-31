@@ -9,7 +9,7 @@ It runs on Node.js 20.19 or later (22.12 or later on version 22), with PostgreSQ
 ## Install
 
 ```bash
-npm install @spree/server drizzle-orm@1.0.0-rc.6
+npm install @spree/server drizzle-orm@1.0.0-rc.6 zod
 ```
 
 Drizzle 1.0 is a release candidate, so the version is exact.
@@ -63,38 +63,53 @@ Things to know:
   ```
 
 - **`viewableId`, `ownerId` and other keys that can point at several tables need their type.** Select `viewableType` as well, and `viewableId` is the whole ID, such as `prod_UkLWZg9DAJ`. Alone it has no prefix. In a filter, give both: `{ viewableType: 'product', viewableId: productId }`. The relations that load the record (`viewableProduct`, `ownerCustomer`) also return a deleted one.
-- **`preferences` has every setting, with its default where nobody changed it.** Names are camelCase and IDs are prefixed: `store.preferences.timezone`, `channel.preferences.guestCheckout`. See [Settings](#settings).
+- **`preferences` holds only the settings that were saved.** Read them with their Zod schema, which adds the defaults: `storePreferences.parse(store.preferences ?? {})`. See [Settings](#settings).
 
 ## Settings
 
-A store, a channel, a market and a business entity each have one set of `preferences`. On a rule, a calculator, an import and the like, the settings depend on the record's `type`. `hasType` checks the type and tells TypeScript which settings the record has:
+Spree saves only some of a record's settings, so `preferences` alone is incomplete. Read it with the [Zod](https://zod.dev) schema of the model. The schema fills in Spree's defaults, adds the prefix to IDs and gives each setting its type:
 
 ```ts
-import { hasType } from '@spree/server/db'
+import { storePreferences } from '@spree/server/db'
+
+const store = await db.query.stores.findFirst()
+const settings = storePreferences.parse(store?.preferences ?? {})
+
+settings.weightUnit // 'g' | 'kg' | 'lb' | 'oz'
+settings.guestCheckout // true, unless someone turned it off
+```
+
+There is one for channels, markets and business entities too: `channelPreferences`, `marketPreferences`, `businessEntityPreferences`.
+
+The settings of a rule, an import, an export or a seller requirement depend on its `type`, so there is a schema for each:
+
+```ts
+import { promotionRulePreferences } from '@spree/server/db'
 
 for (const rule of promotion.promotionRules) {
-  if (hasType(rule, 'item_total')) console.log(rule.preferences.amountMin)
+  if (rule.type === 'item_total') {
+    const { amountMin } = promotionRulePreferences.item_total.parse(rule.preferences ?? {})
+  }
 }
 ```
 
-- **Select the type with the settings.** A query for `preferences` without `type` returns only what is stored, with no defaults. A calculator needs `calculableType` too, because promotions and delivery methods each have a `flat_rate` with its own settings. `'amounts' in calculator.preferences` tells the two apart.
-- **In a left join, select the record's `id` too.** `preferences` is then `null` when there is no record. Without the `id`, a missing record reads as one with the default settings.
+Promotions and delivery methods each have calculators of their own, some with the same name: `calculatorPreferences.promotion_action.flat_rate` and `calculatorPreferences.delivery_method.flat_rate`.
+
+Things to know:
+
+- **`parse` throws when a stored value does not fit the setting.** Use `safeParse` to handle that yourself.
 - **A calculator's `currency` can be `null`.** Spree then uses the store's default currency.
 - **A store's `timezone` is the one saved with the store.** Spree saves it when it creates a store. A row you inserted yourself without one reads as `UTC`, whatever `config.time_zone` says in Rails.
 - **A filter in SQL uses the stored name and value:** `` sql`${stores.preferences} ->> 'guest_checkout' = 'true'` ``. A setting that is not stored is `NULL` there, not its default.
-- **Settings your app adds have the values Ruby stores,** without defaults. Add them to the type, under the camelCase name:
+- **Add your app's own settings with `extend`.** `parse` leaves out a setting the schema does not have:
 
-```ts
-declare module '@spree/server/db' {
-  interface StorePreferences {
-    loyaltyProgramEnabled?: boolean
-  }
+  ```ts
+  import { z } from 'zod'
 
-  interface PromotionRulePreferencesMap {
-    loyalty_tier: { tier?: string }
-  }
-}
-```
+  const ownPreferences = storePreferences.extend({
+    loyaltyProgramEnabled: z.boolean().default(false),
+  })
+  ```
 
 Settings that hold a secret, and those of payment methods and integrations, are left out.
 

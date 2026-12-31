@@ -1,25 +1,24 @@
 // This file is auto-generated from Spree's preference declarations by `pnpm generate:sdk-types`. Do not edit directly.
-import type { Declarations, SettingsByType } from '../../db/preferences'
+import { z } from 'zod'
+import { amounts, boolean, id } from '../../db/stored-values'
 
-export const PAYMENT_METHOD_RULE_PREFERENCES = {
-  channel_rule: {
-    channelIds: { type: 'id', prefix: 'ch', list: true, default: [] },
-  },
-  company_rule: {
-    companyIds: { type: 'id', prefix: 'comp', list: true, default: [] },
-    companyOrdersOnly: { type: 'boolean', default: true },
-  },
-  customer_group_rule: {
-    customerGroupIds: { type: 'id', prefix: 'cg', list: true, default: [] },
-  },
-  market_rule: {
-    marketIds: { type: 'id', prefix: 'mkt', list: true, default: [] },
-  },
-  order_total_rule: {
-    minTotals: { type: 'amounts', default: {} },
-    maxTotals: { type: 'amounts', default: {} },
-  },
-} as const satisfies Declarations
-
-/** The settings of each payment method rule, by its `type`. Add your own by declaration merging. */
-export interface PaymentMethodRulePreferencesMap extends SettingsByType<typeof PAYMENT_METHOD_RULE_PREFERENCES> {}
+/** The settings of each payment method rule, by its `type`. */
+export const paymentMethodRulePreferences = {
+  channel_rule: z.object({
+    channelIds: z.array(id('ch')).default([]),
+  }),
+  company_rule: z.object({
+    companyIds: z.array(id('comp')).default([]),
+    companyOrdersOnly: boolean().default(true),
+  }),
+  customer_group_rule: z.object({
+    customerGroupIds: z.array(id('cg')).default([]),
+  }),
+  market_rule: z.object({
+    marketIds: z.array(id('mkt')).default([]),
+  }),
+  order_total_rule: z.object({
+    minTotals: amounts().default({}),
+    maxTotals: amounts().default({}),
+  }),
+}

@@ -11,9 +11,7 @@ import {
   uniqueIndex,
   varchar,
 } from 'drizzle-orm/pg-core'
-import { prefixedId, softDelete, timestamps, typeName } from '../../db/columns'
-import { type PreferencesByType, preferences } from '../../db/preferences'
-import { PRICE_RULE_PREFERENCES, type PriceRulePreferencesMap } from './preferences.generated'
+import { preferences, prefixedId, softDelete, timestamps, typeName } from '../../db/columns'
 
 export const priceLists = snakeCase.table(
   'spree_price_lists',
@@ -63,10 +61,7 @@ export const priceRules = snakeCase.table(
     id: prefixedId(ID_PREFIXES.price_rule).primaryKey(),
     type: typeName(PRICE_RULE_TYPES, { module: 'Spree::PriceRules' }).notNull(),
     priceListId: prefixedId(ID_PREFIXES.price_list).notNull(),
-    preferences: preferences<PreferencesByType<PriceRulePreferencesMap>>(
-      PRICE_RULE_PREFERENCES,
-      'type',
-    ),
+    preferences: preferences(),
     ...timestamps,
   },
   (t) => [index().on(t.priceListId), uniqueIndex().on(t.priceListId, t.type), index().on(t.type)],

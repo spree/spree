@@ -1,11 +1,6 @@
 import { ID_PREFIXES } from '@spree/core'
 import { index, snakeCase, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
-import { prefixedId, timestamps, typeName } from '../../db/columns'
-import { type PreferencesByType, preferences } from '../../db/preferences'
-import {
-  PROMOTION_RULE_PREFERENCES,
-  type PromotionRulePreferencesMap,
-} from './preferences.generated'
+import { preferences, prefixedId, timestamps, typeName } from '../../db/columns'
 
 const PROMOTION_RULE_TYPES = [
   'category',
@@ -37,10 +32,7 @@ export const promotionRules = snakeCase.table(
       },
     }),
     promotionId: prefixedId(ID_PREFIXES.promotion),
-    preferences: preferences<PreferencesByType<PromotionRulePreferencesMap>>(
-      PROMOTION_RULE_PREFERENCES,
-      'type',
-    ),
+    preferences: preferences(),
     ...timestamps,
   },
   (t) => [index().on(t.promotionId), uniqueIndex().on(t.promotionId, t.type)],

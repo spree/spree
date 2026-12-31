@@ -1,11 +1,6 @@
 import { ID_PREFIXES } from '@spree/core'
 import { boolean, index, integer, snakeCase, uniqueIndex } from 'drizzle-orm/pg-core'
-import { prefixedId, timestamps, typeName } from '../../db/columns'
-import { type PreferencesByType, preferences } from '../../db/preferences'
-import {
-  ORDER_ROUTING_RULE_PREFERENCES,
-  type OrderRoutingRulePreferencesMap,
-} from './preferences.generated'
+import { preferences, prefixedId, timestamps, typeName } from '../../db/columns'
 
 const ORDER_ROUTING_RULE_TYPES = [
   'default_location',
@@ -22,10 +17,7 @@ export const orderRoutingRules = snakeCase.table(
     channelId: prefixedId(ID_PREFIXES.channel).notNull(),
     position: integer().notNull(),
     active: boolean().notNull(),
-    preferences: preferences<PreferencesByType<OrderRoutingRulePreferencesMap>>(
-      ORDER_ROUTING_RULE_PREFERENCES,
-      'type',
-    ),
+    preferences: preferences(),
     ...timestamps,
   },
   (t) => [

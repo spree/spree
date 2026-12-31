@@ -169,6 +169,28 @@ export const money = () => numeric({ precision: 19, scale: 4 })
 
 export const metadata = () => jsonb().$type<Record<string, unknown>>()
 
+/**
+ * The settings of a record as they are stored, under camelCase names. The Zod schema
+ * for them, such as `storePreferences`, converts the values and fills in the defaults.
+ * `secrets` names the settings that an old row can still hold as plain text; they are
+ * left out.
+ */
+export function preferences<Data = Record<string, unknown>>(secrets: readonly string[] = []) {
+  return customType<{ data: Data; driverData: unknown }>({
+    dataType: () => 'jsonb',
+    toDriver: (settings) => JSON.stringify(settings),
+    fromDriver: (stored) =>
+      Object.fromEntries(
+        Object.entries(stored as object)
+          .filter(([name]) => !secrets.includes(name))
+          .map(([name, value]) => [
+            name.replace(/_([a-z0-9])/g, (_, char) => char.toUpperCase()),
+            value,
+          ]),
+      ) as Data,
+  })()
+}
+
 export const timestamps = {
   createdAt: timestamp().notNull(),
   updatedAt: timestamp().notNull(),
