@@ -26,6 +26,7 @@ Spree::Core::Engine.add_routes do
         resources :countries, only: [:index, :show]
         resources :currencies, only: [:index]
         resources :locales, only: [:index]
+        resources :tax_identifier_kinds, only: [:index]
 
         # Current channel context (never a list — see Store::ChannelController)
         resource :channel, only: [:show], controller: 'channel'
@@ -177,6 +178,9 @@ Spree::Core::Engine.add_routes do
           # POST takes customer_email — a membership for an existing customer,
           # an invitation otherwise.
           resources :members, only: [:index, :create, :update, :destroy], controller: 'companies/members'
+          # The company's tax numbers, addressed by kind like the customer's.
+          resources :tax_identifiers, only: [:index], controller: 'companies/tax_identifiers'
+          resource :tax_identifier, only: [:show, :update, :destroy], controller: 'companies/tax_identifiers'
           # The roles a member manager may give, read only.
           resources :roles, only: [:index], controller: 'companies/roles'
           # DELETE revokes the invitation rather than erasing the record.

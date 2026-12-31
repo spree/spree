@@ -7099,6 +7099,7 @@
       "add_cta": "إضافة رقم",
       "add_title": "إضافة رقم ضريبي",
       "checked_prefix": "تم التحقق",
+      "customer_changed_prefix": "أدخله العميل",
       "delete_confirm": {
         "message": "ستتم إزالة {{value}}. تحتفظ الطلبات المكتملة بالرقم الذي فُوترت به.",
         "title": "حذف هذا الرقم؟"

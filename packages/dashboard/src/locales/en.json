@@ -7030,6 +7030,7 @@
       "add_cta": "Add registration",
       "add_title": "Add tax registration",
       "checked_prefix": "Checked",
+      "customer_changed_prefix": "Entered by the customer",
       "delete_confirm": {
         "message": "{{value}} will be removed. Orders already placed keep the number they were invoiced with.",
         "title": "Delete this registration?"

@@ -491,6 +491,7 @@ de:
       delivery_unavailable: "%{li_name} kann nicht an die ausgewählte Adresse geliefert werden"
       discontinued: "%{li_name} wurde entfernt, da der Artikel ausgelaufen ist"
       out_of_stock: "%{li_name} wurde entfernt, da der Artikel ausverkauft ist"
+    cart_total_changed: Der Gesamtbetrag Ihres Warenkorbs hat sich geändert. Prüfen Sie ihn vor dem Bezahlen.
     categories: Kategorien
     category: Kategorie
     channel: Kanal
@@ -509,6 +510,7 @@ de:
     city: Ort
     color_code: Farbcode
     company: Firma
+    company_closed: Dieses Unternehmen kann seine Steuerangaben in diesem Shop nicht mehr ändern.
     company_invitation_accepted: Diese Einladung wurde bereits angenommen. Melden Sie sich in Ihrem Konto an, um fortzufahren.
     company_invitation_account_exists: hat bereits ein Konto. Melden Sie sich damit an oder setzen Sie das Passwort zurück, um diese Einladung anzunehmen
     company_invitation_expired: Diese Einladung ist abgelaufen. Bitten Sie um eine neue.
@@ -517,6 +519,7 @@ de:
     company_member_last_manager: Dieses Mitglied ist das letzte, das die Mitglieder des Unternehmens verwalten kann. Geben Sie zuerst jemand anderem diese Rolle.
     company_member_not_permitted: Sie können dieses Mitglied nicht mehr ändern.
     company_member_tree_changed: Das Unternehmen wurde verschoben, während diese Änderung gespeichert wurde. Versuchen Sie es erneut.
+    company_not_legal_entity: Eine Abteilung hat keine eigenen Steuerangaben. Es gelten die des Unternehmens, zu dem sie gehört.
     company_registration:
       already_registered: Sie haben in diesem Shop bereits ein Unternehmen registriert
       disabled: Dieser Shop nimmt keine Unternehmensregistrierungen an
@@ -853,6 +856,12 @@ de:
     tags: Tags
     tax: Steuer
     tax_category: Steuerkategorie
+    tax_identifier_kinds:
+      au_abn: Australische Unternehmensnummer (ABN)
+      ch_vat: Schweizer MWST
+      eu_vat: EU-USt-IdNr.
+      gb_vat: Britische USt-IdNr.
+      us_ein: US-EIN
     terms_of_service: Nutzungsbedingungen
     there_are_no_items_for_this_order: Die Bestellung enthält keine Artikel. Bitte fügen Sie der Bestellung Artikel hinzu um fortfahren zu können.
     tiered_flat_rate: Staffelungspauschale

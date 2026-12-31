@@ -6,6 +6,7 @@ module Spree
           class PaymentSessionsController < Store::BaseController
             include Spree::Api::V3::CartResolvable
             include Spree::Api::V3::OrderLock
+            include Spree::Api::V3::Store::CompanyTaxRefresh
 
             before_action :find_cart!
             before_action :set_payment_session, only: [:show, :update, :complete]
@@ -30,7 +31,7 @@ module Spree
 
             # POST /api/v3/store/carts/:cart_id/payment_sessions
             def create
-              with_order_lock do
+              with_payment_lock do
                 payment_method = current_store.payment_methods.active.storefront_visible.
                                  find_by_prefix_id!(permitted_params[:payment_method_id])
 
@@ -40,6 +41,8 @@ module Spree
                 refusal_code = company_refusal_code
                 return render_company_refused(refusal_code) if refusal_code
 
+                return unless company_tax_refreshed?
+
                 @payment_session = payment_method.create_payment_session(
                   order: @cart,
                   amount: permitted_params[:amount],
@@ -47,6 +50,7 @@ module Spree
                 )
 
                 if @payment_session.persisted?
+                  record_tax_identifier
                   render json: serialize_resource(@payment_session), status: :created
                 else
                   render_errors(@payment_session.errors)
@@ -61,7 +65,7 @@ module Spree
 
             # PATCH /api/v3/store/carts/:cart_id/payment_sessions/:id
             def update
-              with_order_lock do
+              with_payment_lock do
                 @payment_session.reload
                 # The cart may have changed since the session was created, and
                 # a new amount must still be one the rules allow.
@@ -72,6 +76,9 @@ module Spree
                 # Its provider-side payment is in the old currency, and the cart cancels it.
                 return render_currency_changed unless @payment_session.currency.to_s.casecmp?(@cart.currency.to_s)
 
+                return unless company_tax_refreshed?
+
+                amount_before = @payment_session.amount
                 @payment_session.payment_method.update_payment_session(
                   payment_session: @payment_session,
                   amount: permitted_params[:amount],
@@ -79,6 +86,8 @@ module Spree
                 )
 
                 if @payment_session.errors.empty?
+                  amount_kept = permitted_params[:amount].blank? && @payment_session.amount == amount_before
+                  record_tax_identifier(amount_kept: amount_kept)
                   render json: serialize_resource(@payment_session.reload)
                 else
                   render_errors(@payment_session.errors)
@@ -139,6 +148,30 @@ module Spree
             def set_payment_session
               @payment_session = @cart.payment_sessions.find_by_prefix_id(params[:id]) ||
                                  @cart.payment_sessions.find_by!(external_id: params[:id])
+            end
+
+            # The cart's lock, with one company and tax number for the whole request: the one
+            # the total is worked out with is the one recorded, whatever a
+            # colleague saves while the gateway answers.
+            def with_payment_lock(&block)
+              with_order_lock { @cart.holding_resolved_company { @cart.holding_tax_identifier(&block) } }
+            end
+
+            # The number the amount asked for was taxed with, which the sale
+            # keeps once it is paid. Only a company's can change behind the
+            # buyer's back, so a cart that is no longer for one drops it. A
+            # session that keeps its amount keeps the number behind it, unless
+            # the cart is for another company by now, or the number was the
+            # buyer's own, which the cart itself holds for as long as it applies.
+            def record_tax_identifier(amount_kept: false)
+              recorded = @payment_session.tax_identifier_snapshot
+              legal_entity = @cart.company_legal_entity
+              return if legal_entity.nil? && recorded.nil?
+              return if amount_kept && legal_entity && recorded &&
+                        recorded['company_id'] == legal_entity.id && recorded['source'] != 'override'
+
+              snapshot = { **@cart.resolved_tax_identifier&.to_snapshot.to_h, 'company_id' => legal_entity.id } if legal_entity
+              @payment_session.update_columns(tax_identifier_snapshot: snapshot)
             end
 
             def serialize_resource(resource)

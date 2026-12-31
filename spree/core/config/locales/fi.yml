@@ -453,6 +453,7 @@ fi:
       delivery_unavailable: Tuotetta %{li_name} ei voi toimittaa valittuun osoitteeseen
       discontinued: "%{li_name} poistettiin, koska se poistettiin käytöstä"
       out_of_stock: "%{li_name} poistettiin, koska se on loppuunmyyty"
+    cart_total_changed: Ostoskorisi loppusumma muuttui. Tarkista se ennen maksamista.
     categories: Kategoriat
     category: Kategoria
     channel: Myyntikanava
@@ -471,6 +472,7 @@ fi:
     city: Postitoimipaikka
     color_code: Värikoodi
     company: Yritys
+    company_closed: Tämä yritys ei voi enää muuttaa verotietojaan tässä kaupassa.
     company_invitation_accepted: Tämä kutsu on jo hyväksytty. Jatka kirjautumalla tilillesi.
     company_invitation_account_exists: on jo käytössä tilillä. Hyväksy kutsu kirjautumalla tilille tai palauttamalla sen salasana
     company_invitation_expired: Tämä kutsu on vanhentunut. Pyydä uusi kutsu.
@@ -479,6 +481,7 @@ fi:
     company_member_last_manager: Tämä jäsen on viimeinen, joka voi hallita yrityksen jäseniä. Anna rooli ensin jollekulle toiselle.
     company_member_not_permitted: Et voi enää muuttaa tätä jäsentä.
     company_member_tree_changed: Yritys siirrettiin, kun tätä muutosta tallennettiin. Yritä uudelleen.
+    company_not_legal_entity: Osastolla ei ole omia verotietoja. Sen yrityksen tiedot, johon se kuuluu, ovat voimassa.
     company_registration:
       already_registered: Olet jo rekisteröinyt yrityksen tähän kauppaan
       disabled: Tämä kauppa ei ota vastaan yritysrekisteröintejä
@@ -791,6 +794,12 @@ fi:
     tags: Tunnisteet
     tax: Vero
     tax_category: Verokategoria
+    tax_identifier_kinds:
+      au_abn: Australialainen yritystunnus (ABN)
+      ch_vat: Sveitsin arvonlisävero
+      eu_vat: EU:n arvonlisävero
+      gb_vat: Ison-Britannian arvonlisävero
+      us_ein: Yhdysvaltain EIN
     terms_of_service: Käyttöehdot
     there_are_no_items_for_this_order: Tilaus ei sisällä yhtään tuotetta. Lisää tuote jatkaaksesi tästä eteenpäin.
     total: Yhteensä

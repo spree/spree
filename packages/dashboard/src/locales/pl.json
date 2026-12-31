@@ -7109,6 +7109,7 @@
       "add_cta": "Dodaj numer",
       "add_title": "Dodaj numer podatkowy",
       "checked_prefix": "Sprawdzono",
+      "customer_changed_prefix": "Podany przez klienta",
       "delete_confirm": {
         "message": "{{value}} zostanie usunięty. Złożone już zamówienia zachowują numer, którym je zafakturowano.",
         "title": "Usunąć ten numer?"

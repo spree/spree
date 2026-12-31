@@ -10,6 +10,7 @@ export const TaxIdentifierSchema = z.object({
   validation_evidence: z.record(z.string(), z.unknown()).nullable(),
   source: z.enum(TAX_IDENTIFIER_SOURCES).nullable(),
   validated_at: z.string().nullable(),
+  customer_changed_at: z.string().nullable(),
   created_at: z.string(),
   updated_at: z.string(),
   validatable: z.boolean(),

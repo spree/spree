@@ -491,6 +491,7 @@ pl:
       delivery_unavailable: Produkt %{li_name} nie może zostać dostarczony pod wybrany adres
       discontinued: "%{li_name} został usunięty, ponieważ został wycofany"
       out_of_stock: "%{li_name} został usunięty, ponieważ został wyprzedany"
+    cart_total_changed: Suma koszyka się zmieniła. Sprawdź ją przed zapłaceniem.
     categories: Kategorie
     category: Kategoria
     channel: Kanał
@@ -509,6 +510,7 @@ pl:
     city: Miasto
     color_code: Kod koloru
     company: Firma
+    company_closed: Ta firma nie może już zmieniać swoich danych podatkowych w tym sklepie.
     company_invitation_accepted: To zaproszenie zostało już przyjęte. Zaloguj się na swoje konto, aby kontynuować.
     company_invitation_account_exists: ma już konto. Zaloguj się na nie lub zresetuj hasło, aby przyjąć to zaproszenie
     company_invitation_expired: To zaproszenie wygasło. Poproś o nowe.
@@ -517,6 +519,7 @@ pl:
     company_member_last_manager: Ten członek jako ostatni może zarządzać członkami firmy. Najpierw nadaj tę rolę komuś innemu.
     company_member_not_permitted: Nie możesz już zmienić tego członka.
     company_member_tree_changed: Firma została przeniesiona podczas zapisywania tej zmiany. Spróbuj ponownie.
+    company_not_legal_entity: Oddział nie ma własnych danych podatkowych. Obowiązują dane firmy, do której należy.
     company_registration:
       already_registered: Masz już zarejestrowaną firmę w tym sklepie
       disabled: Ten sklep nie przyjmuje rejestracji firm
@@ -853,6 +856,12 @@ pl:
     tags: Tags
     tax: Podatek
     tax_category: Kategoria podatkowa
+    tax_identifier_kinds:
+      au_abn: Australijski numer firmy (ABN)
+      ch_vat: VAT szwajcarski
+      eu_vat: VAT UE
+      gb_vat: VAT brytyjski
+      us_ein: EIN (USA)
     terms_of_service: Regulamin
     there_are_no_items_for_this_order: W zamówieniu brak pozycji. Aby kontynuować, dodaj towar.
     tiered_flat_rate: Poziomowa stawka ryczałtowa

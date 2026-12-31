@@ -794,6 +794,7 @@ nl:
       quantity_rule_violated: "%{li_name} kan niet in dat aantal worden besteld. Probeer %{quantities}."
       recipient_not_allowed: Een ontvanger kan alleen worden opgegeven voor een cadeaukaart.
       tax_unavailable: De belasting kon niet worden berekend. Probeer het opnieuw.
+    cart_total_changed: Het totaal van je winkelwagen is gewijzigd. Controleer het voordat je betaalt.
     catalogs:
       no_price_list_to_import: Deze catalogus heeft geen prijslijst om producten uit te importeren.
       product_not_in_store: Een van die producten hoort bij een andere winkel.
@@ -867,6 +868,7 @@ nl:
         description: Rekent dit tarief alleen als de verkoper een van de geselecteerde verkopers is
         name: Verkoper
     company: Bedrijf
+    company_closed: Dit bedrijf kan zijn belastinggegevens in deze winkel niet meer wijzigen.
     company_invitation_accepted: Deze uitnodiging is al geaccepteerd. Log in op uw account om verder te gaan.
     company_invitation_account_exists: heeft al een account. Log daarop in, of stel het wachtwoord opnieuw in, om deze uitnodiging te accepteren
     company_invitation_expired: Deze uitnodiging is verlopen. Vraag om een nieuwe.
@@ -877,6 +879,7 @@ nl:
     company_member_last_manager: Dit lid is het laatste dat de leden van het bedrijf kan beheren. Geef eerst iemand anders die rol.
     company_member_not_permitted: U kunt dit lid niet meer wijzigen.
     company_member_tree_changed: Het bedrijf is verplaatst terwijl deze wijziging werd opgeslagen. Probeer het opnieuw.
+    company_not_legal_entity: Een afdeling heeft geen eigen belastinggegevens. Die van het bedrijf waartoe zij behoort, gelden.
     company_registration:
       already_registered: U hebt al een bedrijf geregistreerd in deze winkel
       disabled: Deze winkel accepteert geen bedrijfsregistraties

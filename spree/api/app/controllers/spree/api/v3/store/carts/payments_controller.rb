@@ -5,6 +5,8 @@ module Spree
         module Carts
           class PaymentsController < Store::BaseController
             include Spree::Api::V3::CartResolvable
+            include Spree::Api::V3::OrderLock
+            include Spree::Api::V3::Store::CompanyTaxRefresh
 
             before_action :find_cart!
 
@@ -46,6 +48,14 @@ module Spree
                 )
               end
 
+              return create_payment(payment_method) unless @cart.company_legal_entity
+
+              with_order_lock { create_payment(payment_method) if company_tax_refreshed? }
+            end
+
+            private
+
+            def create_payment(payment_method)
               amount = params[:amount].presence || @cart.total_minus_store_credits
 
               # The gateway's refusals are Spree's to record, never the shopper's.

@@ -59,6 +59,8 @@ export interface TaxIdentifier {
   validation_status?: string | null
   validated_at?: string | null
   validatable?: boolean
+  /** When a member of the company last entered it from the storefront. */
+  customer_changed_at?: string | null
 }
 
 export interface TaxIdentifierParams {
@@ -218,6 +220,14 @@ export function TaxIdentifiersCard({
                         <RelativeTime
                           iso={identifier.validated_at}
                           prefix={t('admin.tax_identifiers.checked_prefix')}
+                        />
+                      </div>
+                    )}
+                    {identifier.customer_changed_at && (
+                      <div className="text-muted-foreground text-xs">
+                        <RelativeTime
+                          iso={identifier.customer_changed_at}
+                          prefix={t('admin.tax_identifiers.customer_changed_prefix')}
                         />
                       </div>
                     )}

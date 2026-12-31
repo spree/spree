@@ -470,6 +470,7 @@ da:
       delivery_unavailable: "%{li_name} kan ikke leveres til den valgte adresse"
       discontinued: "%{li_name} blev fjernet, fordi den er udgået"
       out_of_stock: "%{li_name} blev fjernet, fordi den var udsolgt"
+    cart_total_changed: Totalen for din kurv er ændret. Kontrollér den, før du betaler.
     categories: Kategorier
     category: Kategori
     channel: Salgskanal
@@ -488,6 +489,7 @@ da:
     city: By
     color_code: Farvekode
     company: Firma
+    company_closed: Denne virksomhed kan ikke længere ændre sine skatteoplysninger i denne butik.
     company_invitation_accepted: Denne invitation er allerede accepteret. Log ind på din konto for at fortsætte.
     company_invitation_account_exists: har allerede en konto. Log ind på den, eller nulstil adgangskoden, for at acceptere denne invitation
     company_invitation_expired: Denne invitation er udløbet. Bed om en ny.
@@ -496,6 +498,7 @@ da:
     company_member_last_manager: Dette medlem er det sidste, der kan administrere virksomhedens medlemmer. Giv først en anden den rolle.
     company_member_not_permitted: Du kan ikke længere ændre dette medlem.
     company_member_tree_changed: Virksomheden blev flyttet, mens denne ændring blev gemt. Prøv igen.
+    company_not_legal_entity: En afdeling har ingen egne skatteoplysninger. Oplysningerne for den virksomhed, den hører til, gælder.
     company_registration:
       already_registered: Du har allerede registreret et firma i denne butik
       disabled: Denne butik tager ikke imod firmaregistreringer
@@ -793,6 +796,12 @@ da:
     tags: Tags
     tax: Moms
     tax_category: Momskategori
+    tax_identifier_kinds:
+      au_abn: Australsk virksomhedsnummer (ABN)
+      ch_vat: Schweizisk moms
+      eu_vat: EU-moms
+      gb_vat: Britisk moms
+      us_ein: EIN (USA)
     terms_of_service: Servicevilkår
     total: Total
     tracking: Sporing

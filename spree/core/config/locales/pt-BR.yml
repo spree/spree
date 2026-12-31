@@ -341,6 +341,7 @@ pt-BR:
     cart: Carrinho
     cart_line_item:
       out_of_stock: "%{li_name} foi removido porque foi esgotado"
+    cart_total_changed: O total do seu carrinho mudou. Confira antes de pagar.
     checkout: Finalizar Compra
     checkout_requirements:
       company_activation_required: É necessária uma conta de empresa ativa para fazer pedidos nesta loja
@@ -353,6 +354,7 @@ pt-BR:
       ship_address_required: O endereço de entrega é obrigatório
     color_code: Código da cor
     company: Empresa
+    company_closed: Esta empresa não pode mais alterar seus dados fiscais nesta loja.
     company_invitation_accepted: Este convite já foi aceito. Entre na sua conta para continuar.
     company_invitation_account_exists: já tem uma conta. Entre nessa conta, ou redefina a senha, para aceitar este convite
     company_invitation_expired: Este convite expirou. Peça um novo.
@@ -361,6 +363,7 @@ pt-BR:
     company_member_last_manager: Este membro é o último que pode gerenciar os membros da empresa. Atribua essa função a outra pessoa primeiro.
     company_member_not_permitted: Você não pode mais alterar este membro.
     company_member_tree_changed: A empresa foi movida enquanto esta alteração era salva. Tente novamente.
+    company_not_legal_entity: Uma divisão não tem dados fiscais próprios. Valem os da empresa à qual ela pertence.
     company_registration:
       already_registered: Você já registrou uma empresa nesta loja
       disabled: Esta loja não aceita cadastros de empresas
@@ -582,6 +585,12 @@ pt-BR:
     success: Sucesso
     tags: Tags
     tax_category: Categoria de imposto
+    tax_identifier_kinds:
+      au_abn: Número comercial australiano (ABN)
+      ch_vat: IVA suíço
+      eu_vat: IVA da UE
+      gb_vat: IVA do Reino Unido
+      us_ein: EIN dos EUA
     terms_of_service: Termos de serviço
     there_are_no_items_for_this_order: Não existem itens para esse pedido. Por favor adicione um item ao pedido para continuar.
     tiered_flat_rate: Taxa fixa nivelada

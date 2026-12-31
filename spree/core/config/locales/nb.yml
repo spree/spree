@@ -483,6 +483,7 @@ nb:
       delivery_unavailable: "%{li_name} kan ikke leveres til den valgte adressen"
       discontinued: "%{li_name} ble fjernet fordi den er utgått"
       out_of_stock: "%{li_name} ble fjernet fordi den er utsolgt"
+    cart_total_changed: Totalsummen for handlekurven er endret. Kontroller den før du betaler.
     categories: Kategorier
     category: Kategori
     channel: Kanal
@@ -501,6 +502,7 @@ nb:
     city: Sted
     color_code: Fargekode
     company: Firma
+    company_closed: Dette firmaet kan ikke lenger endre skatteopplysningene sine i denne butikken.
     company_invitation_accepted: Denne invitasjonen er allerede godtatt. Logg inn på kontoen din for å fortsette.
     company_invitation_account_exists: har allerede en konto. Logg inn på den, eller tilbakestill passordet, for å godta denne invitasjonen
     company_invitation_expired: Denne invitasjonen er utløpt. Be om en ny.
@@ -509,6 +511,7 @@ nb:
     company_member_last_manager: Dette medlemmet er det siste som kan administrere firmaets medlemmer. Gi først noen andre den rollen.
     company_member_not_permitted: Du kan ikke lenger endre dette medlemmet.
     company_member_tree_changed: Firmaet ble flyttet mens denne endringen ble lagret. Prøv igjen.
+    company_not_legal_entity: En avdeling har ingen egne skatteopplysninger. Opplysningene til firmaet den tilhører, gjelder.
     company_registration:
       already_registered: Du har allerede registrert et firma i denne butikken
       disabled: Denne butikken tar ikke imot firmaregistreringer
@@ -842,6 +845,12 @@ nb:
     tags: Etiketter
     tax: Avgift
     tax_category: Avgiftsklasse
+    tax_identifier_kinds:
+      au_abn: Australsk bedriftsnummer (ABN)
+      ch_vat: Sveitsisk mva.
+      eu_vat: EU-mva.
+      gb_vat: Britisk mva.
+      us_ein: EIN (USA)
     terms_of_service: Vilkår for bruk
     there_are_no_items_for_this_order: Det er ingen enheter for denne ordren
     tiered_flat_rate: Trinnvis fast pris

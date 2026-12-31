@@ -213,6 +213,7 @@ es-MX:
       delivery_unavailable: "%{li_name} no se puede entregar en la dirección seleccionada"
       discontinued: "%{li_name} fue eliminado porque se descontinuó"
       out_of_stock: "%{li_name} fue eliminado porque se agotó"
+    cart_total_changed: El total de tu carrito cambió. Revísalo antes de pagar.
     channel: Canal de venta
     checkout: Pagar
     checkout_requirements:
@@ -225,6 +226,7 @@ es-MX:
       line_items_required: Agrega al menos un artículo a tu carrito
       payment_required: Agrega un método de pago
     company: Compañía
+    company_closed: Esta empresa ya no puede cambiar sus datos fiscales en esta tienda.
     company_invitation_accepted: Esta invitación ya se ha aceptado. Inicie sesión en su cuenta para continuar.
     company_invitation_account_exists: ya tiene una cuenta. Inicie sesión en ella, o restablezca su contraseña, para aceptar esta invitación
     company_invitation_expired: Esta invitación ha caducado. Solicite una nueva.
@@ -233,6 +235,7 @@ es-MX:
     company_member_last_manager: Este miembro es el último que puede gestionar los miembros de la empresa. Asigne antes ese rol a otra persona.
     company_member_not_permitted: Ya no puede modificar este miembro.
     company_member_tree_changed: La empresa se movió mientras se guardaba este cambio. Inténtelo de nuevo.
+    company_not_legal_entity: Una división no tiene datos fiscales propios. Se aplican los de la empresa a la que pertenece.
     company_registration:
       already_registered: Ya ha registrado una empresa en esta tienda
       disabled: Esta tienda no acepta registros de empresas
@@ -373,6 +376,12 @@ es-MX:
       unable_to_find: No se pudo encontrar el crédito de tienda
       unable_to_find_for_action: 'No se pudo encontrar el crédito de tienda para el código de autorización: %{auth_code} para la acción: %{action}'
     tax_category: Categoría de impuestos
+    tax_identifier_kinds:
+      au_abn: Número comercial australiano (ABN)
+      ch_vat: IVA suizo
+      eu_vat: IVA de la UE
+      gb_vat: IVA del Reino Unido
+      us_ein: EIN de EE. UU.
     track_inventory: Seguimiento de Inventario
     tracking: Seguimiento
     tracking_number: Número de Rastreo

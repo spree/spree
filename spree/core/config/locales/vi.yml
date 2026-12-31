@@ -479,6 +479,7 @@ vi:
       delivery_unavailable: "%{li_name} không thể giao đến địa chỉ đã chọn"
       discontinued: "%{li_name} đã bị xóa vì đã ngừng kinh doanh"
       out_of_stock: "%{li_name} đã bị xóa vì đã hết hàng"
+    cart_total_changed: Tổng giỏ hàng của bạn đã thay đổi. Hãy kiểm tra trước khi thanh toán.
     categories: Loại mặt hàng
     category: Loại mặt hàng
     channel: Kênh bán hàng
@@ -497,6 +498,7 @@ vi:
     city: Thành phố
     color_code: Mã màu
     company: Công ty
+    company_closed: Công ty này không thể thay đổi thông tin thuế tại cửa hàng này nữa.
     company_invitation_accepted: Lời mời này đã được chấp nhận. Hãy đăng nhập vào tài khoản của bạn để tiếp tục.
     company_invitation_account_exists: đã có tài khoản. Hãy đăng nhập vào tài khoản đó hoặc đặt lại mật khẩu để chấp nhận lời mời này
     company_invitation_expired: Lời mời này đã hết hạn. Hãy yêu cầu lời mời mới.
@@ -505,6 +507,7 @@ vi:
     company_member_last_manager: Thành viên này là người cuối cùng có thể quản lý thành viên của công ty. Trước tiên hãy trao vai trò đó cho người khác.
     company_member_not_permitted: Bạn không thể thay đổi thành viên này nữa.
     company_member_tree_changed: Công ty đã được di chuyển trong khi thay đổi này được lưu. Hãy thử lại.
+    company_not_legal_entity: Bộ phận không có thông tin thuế riêng. Thông tin của công ty mà bộ phận trực thuộc sẽ được áp dụng.
     company_registration:
       already_registered: Bạn đã đăng ký một công ty tại cửa hàng này
       disabled: Cửa hàng này không nhận đăng ký công ty
@@ -790,6 +793,12 @@ vi:
     tags: Thẻ
     tax: Thuế
     tax_category: Biểu thuế
+    tax_identifier_kinds:
+      au_abn: Mã số doanh nghiệp Úc (ABN)
+      ch_vat: VAT Thụy Sĩ
+      eu_vat: VAT EU
+      gb_vat: VAT Vương quốc Anh
+      us_ein: EIN Hoa Kỳ
     terms_of_service: Điều khoản dịch vụ
     total: Giá trị
     tracking: Theo dõi

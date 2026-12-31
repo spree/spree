@@ -449,6 +449,7 @@ ja:
       delivery_unavailable: "%{li_name} は選択された住所へお届けできません"
       discontinued: "%{li_name}は販売終了のため削除されました"
       out_of_stock: "%{li_name}は売り切れのため削除されました"
+    cart_total_changed: カートの合計金額が変わりました。お支払いの前にご確認ください。
     categories: カテゴリー
     category: カテゴリー
     channel: 販売チャネル
@@ -466,6 +467,7 @@ ja:
       ship_address_required: 配送先住所は必須です
     city: 市区町村
     color_code: カラーコード
+    company_closed: この会社は、このストアで税務情報を変更できなくなりました。
     company_invitation_accepted: この招待はすでに承諾されています。続行するには、アカウントにログインしてください。
     company_invitation_account_exists: はすでにアカウントに登録されています。この招待を承諾するには、そのアカウントにログインするか、パスワードを再設定してください
     company_invitation_expired: この招待は有効期限が切れています。新しい招待を依頼してください。
@@ -474,6 +476,7 @@ ja:
     company_member_last_manager: このメンバーは、会社のメンバーを管理できる最後の人です。先に別の人にその役割を割り当ててください。
     company_member_not_permitted: このメンバーを変更できなくなりました。
     company_member_tree_changed: この変更の保存中に会社が移動されました。もう一度お試しください。
+    company_not_legal_entity: 部門には独自の税務情報がありません。所属する会社の情報が適用されます。
     company_registration:
       already_registered: このストアにはすでに会社を登録しています
       disabled: このストアでは会社の登録を受け付けていません
@@ -750,6 +753,12 @@ ja:
     tags: タグ
     tax: 税金
     tax_category: 税金カテゴリー
+    tax_identifier_kinds:
+      au_abn: オーストラリア事業者番号 (ABN)
+      ch_vat: スイス VAT
+      eu_vat: EU VAT
+      gb_vat: 英国 VAT
+      us_ein: 米国 EIN
     terms_of_service: 利用規約
     total: 合計
     tracking: トラッキング

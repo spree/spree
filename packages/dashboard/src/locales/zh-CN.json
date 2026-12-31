@@ -7015,6 +7015,7 @@
       "add_cta": "添加登记号",
       "add_title": "添加税务登记号",
       "checked_prefix": "核验于",
+      "customer_changed_prefix": "客户填写于",
       "delete_confirm": {
         "message": "将移除 {{value}}。已完成的订单仍保留开票时使用的号码。",
         "title": "删除该登记号？"

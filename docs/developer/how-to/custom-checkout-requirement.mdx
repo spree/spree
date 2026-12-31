@@ -15,7 +15,7 @@ Find what you want to do, and the files it changes:
 | You want to | Files you change |
 |---|---|
 | [Always ask for a value](#always-ask-for-a-value), such as a delivery date | None: create a required custom field |
-| [Ask only some shoppers](#ask-only-when-a-rule-applies), such as companies for a VAT number | `server/config/initializers/spree.rb` |
+| [Ask only some shoppers](#ask-only-when-a-rule-applies), such as companies for a cost center | `server/config/initializers/spree.rb` |
 | [Check the answer](#check-the-answer), such as a delivery date that is too soon | `server/config/initializers/spree.rb`<br />`server/config/locales/en.yml` |
 | [Add a step](#add-a-step), such as an age check | `server/config/initializers/spree.rb`<br />`server/config/locales/en.yml` |
 | [Give the step its own section](#give-the-step-its-own-section) on the checkout page | [OrderFieldsSection.tsx](https://github.com/spree/storefront/blob/main/src/components/checkout/OrderFieldsSection.tsx)<br />[CheckoutPageContent.tsx](https://github.com/spree/storefront/blob/main/src/app/%5Bcountry%5D/%5Blocale%5D/%28checkout%29/checkout/%5Bid%5D/CheckoutPageContent.tsx)<br />The [messages](https://github.com/spree/storefront/tree/main/messages) files |
@@ -105,7 +105,7 @@ To build the form in your own storefront, see [Fields shoppers fill in](/develop
 
 ## Ask only when a rule applies
 
-A required field applies to every shopper. To require it only sometimes, leave the field optional and add a rule that checks it. This example requires a VAT number when a company is buying.
+A required field applies to every shopper. To require it only sometimes, leave the field optional and add a rule that checks it. This example requires a cost center when a company is buying.
 
 <Steps>
   <Step title="Create the field, without marking it required">
@@ -115,9 +115,9 @@ A required field applies to every shopper. To require it only sometimes, leave t
 
         | Setting | Value |
         |---|---|
-        | **Label** | VAT number |
+        | **Label** | Cost center |
         | **Namespace** | `checkout` |
-        | **Key** | `vat_number` |
+        | **Key** | `cost_center` |
         | **Applies to** | Orders |
         | **Type** | Short text |
         | **Visible on storefront** | On |
@@ -131,8 +131,8 @@ A required field applies to every shopper. To require it only sometimes, leave t
         await adminClient.customFieldDefinitions.create({
           resource_type: 'order',
           namespace: 'checkout',
-          key: 'vat_number',
-          label: 'VAT number',
+          key: 'cost_center',
+          label: 'Cost center',
           field_type: 'short_text',
           storefront_visible: true,
           storefront_writable: true,
@@ -147,8 +147,8 @@ A required field applies to every shopper. To require it only sometimes, leave t
           -d '{
             "resource_type": "order",
             "namespace": "checkout",
-            "key": "vat_number",
-            "label": "VAT number",
+            "key": "cost_center",
+            "label": "Cost center",
             "field_type": "short_text",
             "storefront_visible": true,
             "storefront_writable": true
@@ -163,10 +163,10 @@ A required field applies to every shopper. To require it only sometimes, leave t
     ```ruby server/config/initializers/spree.rb
     Spree::Checkout::Registry.add_requirement(
       step: :address,
-      field: 'checkout.vat_number',
+      field: 'checkout.cost_center',
       code: 'custom_field_required',
       applicable: ->(cart) { cart.b2b? },
-      satisfied: ->(cart) { cart.has_custom_field?('checkout.vat_number') }
+      satisfied: ->(cart) { cart.has_custom_field?('checkout.cost_center') }
     )
     ```
 
@@ -209,9 +209,9 @@ A required field applies to every shopper. To require it only sometimes, leave t
       "requirements": [
         {
           "step": "address",
-          "field": "checkout.vat_number",
+          "field": "checkout.cost_center",
           "code": "custom_field_required",
-          "message": "VAT number is required"
+          "message": "Cost center is required"
         }
       ]
     }
@@ -224,7 +224,7 @@ A required field applies to every shopper. To require it only sometimes, leave t
       <Tab title="Store SDK">
         ```typescript
         await client.carts.update(cart.id, {
-          custom_fields: [{ key: 'checkout.vat_number', value: 'DE123456789' }],
+          custom_fields: [{ key: 'checkout.cost_center', value: 'CC-4100' }],
         }, { spreeToken: cart.token })
         ```
       </Tab>
@@ -234,7 +234,7 @@ A required field applies to every shopper. To require it only sometimes, leave t
           -H 'X-Spree-API-Key: pk_xxx' \
           -H 'X-Spree-Token: <cart token>' \
           -H 'Content-Type: application/json' \
-          -d '{ "custom_fields": [{ "key": "checkout.vat_number", "value": "DE123456789" }] }'
+          -d '{ "custom_fields": [{ "key": "checkout.cost_center", "value": "CC-4100" }] }'
         ```
       </Tab>
     </Tabs>
@@ -244,6 +244,10 @@ A required field applies to every shopper. To require it only sometimes, leave t
 </Steps>
 
 In the Next.js storefront, every shopper sees the input, marked optional, including those the rule does not apply to. If that matters, add a step with [its own section](#give-the-step-its-own-section) instead.
+
+<Note>
+  Don't keep a VAT number in a custom field: it never reaches tax or the invoice. A company gives its real number at sign-up or on its account, and a cart can carry one of its own. To require it before a company's order, use a rule whose `satisfied:` is `->(cart) { cart.resolved_tax_identifier.present? }`. See [Tax numbers from buyers](/developer/core-concepts/companies#tax-numbers-from-buyers).
+</Note>
 
 ## Check the answer
 
@@ -388,7 +392,7 @@ A step is a stage of checkout with its own requirements. This example asks shopp
     ```
   </Step>
   <Step title="Check it through the API">
-    Read a cart that holds a tagged product, with the same request as for the [VAT number](#ask-only-when-a-rule-applies). It now reports the step:
+    Read a cart that holds a tagged product, with the same request as for the [cost center](#ask-only-when-a-rule-applies). It now reports the step:
 
     ```json Response
     {

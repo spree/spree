@@ -451,6 +451,7 @@ hu:
       delivery_unavailable: A(z) %{li_name} nem szállítható ki a kiválasztott címre
       discontinued: "%{li_name} eltávolításra került, mert kivonták a forgalomból"
       out_of_stock: "%{li_name} eltávolításra került, mert elfogyott"
+    cart_total_changed: A kosara végösszege megváltozott. Fizetés előtt ellenőrizze.
     categories: Kategóriák
     category: Kategória
     channel: Értékesítési csatorna
@@ -469,6 +470,7 @@ hu:
     city: Város / Város
     color_code: Színkód
     company: Cég
+    company_closed: Ez a cég már nem módosíthatja az adóadatait ebben az áruházban.
     company_invitation_accepted: Ezt a meghívót már elfogadták. A folytatáshoz jelentkezzen be a fiókjába.
     company_invitation_account_exists: címhez már tartozik fiók. A meghívó elfogadásához jelentkezzen be, vagy állítsa vissza a fiók jelszavát
     company_invitation_expired: Ez a meghívó lejárt. Kérjen újat.
@@ -477,6 +479,7 @@ hu:
     company_member_last_manager: Ez a tag az utolsó, aki kezelheti a cég tagjait. Előbb adja át ezt a szerepkört valaki másnak.
     company_member_not_permitted: Ezt a tagot már nem módosíthatja.
     company_member_tree_changed: A céget áthelyezték a módosítás mentése közben. Próbálja újra.
+    company_not_legal_entity: Egy részlegnek nincsenek saját adóadatai. Annak a cégnek az adatai érvényesek, amelyhez tartozik.
     company_registration:
       already_registered: Ebben az áruházban már regisztrált egy céget
       disabled: Ez az áruház nem fogad cégregisztrációt
@@ -772,6 +775,12 @@ hu:
     tags: Címkék
     tax: Tax
     tax_category: Tax Category
+    tax_identifier_kinds:
+      au_abn: Ausztrál cégszám (ABN)
+      ch_vat: Svájci áfa
+      eu_vat: Uniós áfa
+      gb_vat: Brit áfa
+      us_ein: USA EIN
     terms_of_service: Felhasználási feltételek
     there_are_no_items_for_this_order: There are no items for this order. Please add an item to the order to continue.
     total: Total

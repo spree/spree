@@ -10,6 +10,21 @@ RSpec.describe Spree::Customers::Anonymize do
 
   subject(:result) { described_class.call(customer: customer, store: store) }
 
+  it "clears the buyer's tax number from the payment sessions of their carts and orders" do
+    cart = spree_carts(:filled).tap { |filled| filled.update!(customer: customer) }
+    order = spree_orders(:placed).tap { |placed| placed.update_columns(customer_id: customer.id) }
+    payment_method = Spree::Gateway::Bogus.create!(name: 'Card')
+    sessions = [{ cart: cart }, { order: order }].each_with_index.map do |owner, index|
+      Spree::PaymentSessions::Bogus.create!(
+        **owner, external_id: "bogus_#{index}", status: 'pending', currency: 'USD', amount: 10,
+                 payment_method: payment_method, tax_identifier_snapshot: { 'kind' => 'gb_vat', 'value' => 'GB1' }
+      )
+    end
+
+    expect(result).to be_success
+    expect(sessions.map { |session| session.reload.tax_identifier_snapshot }).to all(be_nil)
+  end
+
   describe 'the account' do
     it 'replaces the identifying fields and keeps the row' do
       result

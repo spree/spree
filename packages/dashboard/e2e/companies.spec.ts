@@ -423,7 +423,8 @@ test.describe('companies', () => {
         store.preferred_company_registration = true
         register = lambda do |name, email|
           customer = store.customers.create!(email: email, password: 'password123', password_confirmation: 'password123')
-          Spree::Companies::Register.call(store: store, customer: customer, name: name).value.prefixed_id
+          tax_identifiers = [{ kind: 'gb_vat', value: 'GB123456789' }]
+          Spree::Companies::Register.call(store: store, customer: customer, name: name, tax_identifiers: tax_identifiers).value.prefixed_id
         end
         puts({
           approved: register.call('E2E Waiting ${stamp}', 'waiting-${stamp}@example.com'),
@@ -441,6 +442,10 @@ test.describe('companies', () => {
 
     await page.goto(`${COMPANIES_PATH(creds.store_id)}/${approved}`)
     await expect(page.getByText(/^pending$/i)).toBeVisible({ timeout: 15_000 })
+    // The number the business gave when it registered, marked as its own.
+    const registrations = section(page, /^tax registration/i)
+    await expect(registrations.getByText('GB123456789')).toBeVisible({ timeout: 15_000 })
+    await expect(registrations.getByText(/entered by the customer/i)).toBeVisible()
     // Nobody has opened the confirmation link; staff can approve all the same.
     const unconfirmed = page.getByText(/hasn.t confirmed their email address/i)
     await expect(unconfirmed).toBeVisible()

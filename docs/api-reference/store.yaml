@@ -7539,6 +7539,265 @@ paths:
       responses:
         '204':
           description: address book entry removed
+  "/api/v3/store/companies/{company_id}/tax_identifiers":
+    parameters:
+    - name: company_id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: List company tax numbers
+      operationId: companies_tax_identifiers_list
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |
+        The company's tax numbers, one per kind. A division answers with those of the company
+        it belongs to: the nearest node of kind `company` in its `ancestors`. A company never
+        answers with the numbers of a company above it. Needs the `read_company_profile`
+        permission on the node.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          // A division answers with the numbers of the company it belongs to.
+          const { data: taxNumbers } = await client.companies.taxIdentifiers.list('comp_86Rf07xd4z', {
+            token: '<token>',
+          })
+      x-spree-sdk-call: client.companies.taxIdentifiers.list
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: tax numbers listed
+          content:
+            application/json:
+              example:
+                data:
+                - id: txi_UkLWZg9DAJ
+                  kind: eu_vat
+                  value: DE100000008
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/TaxIdentifier"
+                required:
+                - data
+  "/api/v3/store/companies/{company_id}/tax_identifier":
+    parameters:
+    - name: company_id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Get a company tax number
+      operationId: companies_tax_identifier_get
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: The tax number of one kind. A division answers with that of the
+        company it belongs to.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          const vat = await client.companies.taxIdentifiers.get('comp_86Rf07xd4z', 'eu_vat', {
+            token: '<token>',
+          })
+      x-spree-sdk-call: client.companies.taxIdentifiers.get
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: kind
+        in: query
+        required: true
+        description: The kind of number, such as `eu_vat`.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: tax number found
+          content:
+            application/json:
+              example:
+                id: txi_UkLWZg9DAJ
+                kind: eu_vat
+                value: DE100000008
+              schema:
+                "$ref": "#/components/schemas/TaxIdentifier"
+    put:
+      summary: Set a company tax number
+      operationId: companies_tax_identifier_update
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |
+        Adds the company's number of a kind, or replaces it. Needs the `write_company_profile`
+        permission on the node. A changed number loses its verification until it is checked again,
+        and staff see that a member changed it. Returns 201 when the company had no number of
+        this kind, 200 when it replaced one.
+
+        Open carts of the company are taxed with the new number no later than when payment is
+        asked for. A cart whose payment was already taken keeps the number it was paid with.
+
+        A company may set its numbers while it waits for approval or is suspended. Refused with
+        `company_not_legal_entity` for a division, and with `company_closed` for a denied or
+        closed company.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          // Adds the company's number of this kind, or replaces it.
+          const vat = await client.companies.taxIdentifiers.set(
+            'comp_86Rf07xd4z',
+            { kind: 'eu_vat', value: 'DE123456789' },
+            { token: '<token>' },
+          )
+      x-spree-sdk-call: client.companies.taxIdentifiers.set
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '201':
+          description: tax number set
+          content:
+            application/json:
+              example:
+                id: txi_UkLWZg9DAJ
+                kind: eu_vat
+                value: DE100000008
+              schema:
+                "$ref": "#/components/schemas/TaxIdentifier"
+        '200':
+          description: tax number replaced
+          content:
+            application/json:
+              example:
+                id: txi_UkLWZg9DAJ
+                kind: eu_vat
+                value: DE100000008
+              schema:
+                "$ref": "#/components/schemas/TaxIdentifier"
+        '422':
+          description: malformed number, or a node that holds none
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: Number does not look like a valid EU VAT registration
+                  details:
+                    value:
+                    - does not look like a valid EU VAT registration
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/TaxIdentifierParams"
+        required: true
+    delete:
+      summary: Remove a company tax number
+      operationId: companies_tax_identifier_delete
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |
+        Removes the company's number of one kind. Placed orders keep the number they were taxed
+        with. Refused in the same cases as setting one.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          await client.companies.taxIdentifiers.delete('comp_86Rf07xd4z', 'eu_vat', { token: '<token>' })
+      x-spree-sdk-call: client.companies.taxIdentifiers.delete
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: kind
+        in: query
+        required: true
+        description: The kind of number, such as `eu_vat`.
+        schema:
+          type: string
+      responses:
+        '204':
+          description: tax number removed
   "/api/v3/store/companies/{company_id}/invitations/{id}":
     parameters:
     - name: company_id
@@ -17944,6 +18203,64 @@ paths:
                   message: Valid API key required
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v3/store/tax_identifier_kinds":
+    get:
+      summary: List tax number kinds
+      operationId: tax_identifier_kinds_list
+      tags:
+      - Store
+      security:
+      - api_key: []
+      description: |
+        The kinds of tax number a form can offer, with their names in the language of the
+        request: those Spree has names for, and any an extension checks. Guests can read them on
+        every channel, because the business sign-up form needs them.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          // The kinds a form can offer, named in the language of the request.
+          const { data: kinds } = await client.taxIdentifierKinds.list({ locale: 'de' })
+      x-spree-sdk-call: client.taxIdentifierKinds.list
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: kinds listed
+          content:
+            application/json:
+              example:
+                data:
+                - kind: eu_vat
+                  name: EU VAT
+                - kind: gb_vat
+                  name: UK VAT
+                - kind: ch_vat
+                  name: Swiss VAT
+                - kind: au_abn
+                  name: Australian Business Number
+                - kind: us_ein
+                  name: US EIN
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/TaxIdentifierKind"
+                required:
+                - data
   "/api/v3/store/wishlists":
     get:
       summary: List wishlists
@@ -30724,6 +31041,20 @@ components:
       - created_at
       - updated_at
       x-typelizer: true
+    TaxIdentifierKind:
+      type: object
+      properties:
+        kind:
+          type: string
+          description: What to send as the `kind` of a tax number. Extensions may
+            add more.
+        name:
+          type: string
+          description: The kind's name in the language of the request.
+      required:
+      - kind
+      - name
+      x-typelizer: true
     TaxIdentifier:
       type: object
       properties:
@@ -32064,6 +32395,26 @@ components:
             /store/custom_field_definitions?q[resource_type_eq]=company`. Each is
             checked against its field's rules; an unknown key is refused, and a required
             field cannot be left out.
+        tax_identifiers:
+          type: array
+          items:
+            type: object
+            properties:
+              kind:
+                type: string
+                description: 'The registration the number belongs to, such as `eu_vat`
+                  or `gb_vat`. Any kind is accepted; one with a registered validator
+                  is checked by it. Built-in: `eu_vat`. Extensions may register more.'
+                example: eu_vat
+              value:
+                type: string
+                example: DE123456789
+            required:
+            - kind
+            - value
+          description: The company's tax numbers, one per kind. The kinds to offer
+            are listed by `GET /store/tax_identifier_kinds`. A number its kind does
+            not allow refuses the whole registration.
       required:
       - name
     CompletePaymentSessionParams:
@@ -32547,6 +32898,26 @@ components:
             /store/custom_field_definitions?q[resource_type_eq]=company`. Each is
             checked against its field's rules; an unknown key is refused, and a required
             field cannot be left out.
+        tax_identifiers:
+          type: array
+          items:
+            type: object
+            properties:
+              kind:
+                type: string
+                description: 'The registration the number belongs to, such as `eu_vat`
+                  or `gb_vat`. Any kind is accepted; one with a registered validator
+                  is checked by it. Built-in: `eu_vat`. Extensions may register more.'
+                example: eu_vat
+              value:
+                type: string
+                example: DE123456789
+            required:
+            - kind
+            - value
+          description: The company's tax numbers, one per kind. The kinds to offer
+            are listed by `GET /store/tax_identifier_kinds`. A number its kind does
+            not allow refuses the whole registration.
       required:
       - name
     RegisterParams:

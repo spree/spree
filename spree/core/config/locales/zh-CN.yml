@@ -474,6 +474,7 @@ zh-CN:
       delivery_unavailable: "%{li_name} 无法配送至所选地址"
       discontinued: "%{li_name} 因已停售而被移除"
       out_of_stock: "%{li_name} 因已售罄而被移除"
+    cart_total_changed: 您的购物车总额已变更。请在付款前确认。
     categories: 分类
     category: 分类
     channel: 销售渠道
@@ -492,6 +493,7 @@ zh-CN:
     city: 城市
     color_code: 颜色代码
     company: 公司
+    company_closed: 该公司无法再在此商店更改其税务信息。
     company_invitation_accepted: 此邀请已被接受。请登录您的账户以继续。
     company_invitation_account_exists: 已有账户。请登录该账户或重置其密码，以接受此邀请
     company_invitation_expired: 此邀请已过期。请索取新的邀请。
@@ -500,6 +502,7 @@ zh-CN:
     company_member_last_manager: 该成员是最后一个可以管理公司成员的人。请先将该角色授予其他人。
     company_member_not_permitted: 您无法再更改该成员。
     company_member_tree_changed: 保存此更改时公司已被移动。请重试。
+    company_not_legal_entity: 部门没有自己的税务信息，适用其所属公司的信息。
     company_registration:
       already_registered: 您已在本商店注册过公司
       disabled: 本商店不接受公司注册
@@ -807,6 +810,12 @@ zh-CN:
     tags: 标签
     tax: 税
     tax_category: 缴税分类
+    tax_identifier_kinds:
+      au_abn: 澳大利亚商业号码 (ABN)
+      ch_vat: 瑞士增值税
+      eu_vat: 欧盟增值税
+      gb_vat: 英国增值税
+      us_ein: 美国 EIN
     terms_of_service: 服务条款
     total: 总计
     track_inventory: 追踪库存

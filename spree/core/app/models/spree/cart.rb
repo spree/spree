@@ -380,6 +380,22 @@ module Spree
                       payments.scope.pluck(:status, :response_code, :payment_method_id))
     end
 
+    # The tax number recorded on the payment session whose money this cart
+    # holds, the latest when there are several.
+    #
+    # @return [Hash, nil] without a +value+ when it was paid without a number, nil when
+    #   nothing was paid or nobody recorded it
+    def tax_identifier_snapshot_at_payment
+      return unless persisted?
+
+      recorded = payment_sessions.scope.where.not(tax_identifier_snapshot: nil).order(id: :desc).
+                 pluck(:status, :external_id, :payment_method_id, :tax_identifier_snapshot)
+      return if recorded.empty?
+
+      paid = payments.scope.pluck(:status, :response_code, :payment_method_id)
+      recorded.find { |*session, _snapshot| accepted_money?([session], paid) }&.last
+    end
+
     # The same answer from the loaded payments and sessions, for showing it:
     # a list of carts then reads them once for the whole list.
     #

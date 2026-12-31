@@ -431,6 +431,7 @@ lv:
       delivery_unavailable: "%{li_name} nevar piegādāt uz norādīto adresi"
       discontinued: "%{li_name} tika noņemts, jo tā ražošana ir pārtraukta"
       out_of_stock: "%{li_name} tika noņemts, jo tas ir izpārdots"
+    cart_total_changed: Jūsu groza kopsumma ir mainījusies. Pārbaudiet to pirms maksāšanas.
     categories: Kategorijas
     category: Kategorija
     channel: Tirdzniecības kanāls
@@ -448,6 +449,7 @@ lv:
       ship_address_required: Nepieciešama piegādes adrese
     city: Pilsēta
     color_code: Krāsas kods
+    company_closed: Šis uzņēmums vairs nevar mainīt savus nodokļu datus šajā veikalā.
     company_invitation_accepted: Šis ielūgums jau ir pieņemts. Lai turpinātu, pierakstieties savā kontā.
     company_invitation_account_exists: jau ir konts. Lai pieņemtu šo ielūgumu, pierakstieties tajā vai atiestatiet tā paroli
     company_invitation_expired: Šī ielūguma derīguma termiņš ir beidzies. Palūdziet jaunu.
@@ -456,6 +458,7 @@ lv:
     company_member_last_manager: Šis dalībnieks ir pēdējais, kas var pārvaldīt uzņēmuma dalībniekus. Vispirms piešķiriet šo lomu kādam citam.
     company_member_not_permitted: Jūs vairs nevarat mainīt šo dalībnieku.
     company_member_tree_changed: Uzņēmums tika pārvietots, kamēr šīs izmaiņas tika saglabātas. Mēģiniet vēlreiz.
+    company_not_legal_entity: Nodaļai nav savu nodokļu datu. Tiek piemēroti tā uzņēmuma dati, kuram tā pieder.
     company_registration:
       already_registered: Jūs jau esat reģistrējis uzņēmumu šajā veikalā
       disabled: Šis veikals nepieņem uzņēmumu reģistrācijas
@@ -709,6 +712,12 @@ lv:
     tags: Birkas
     tax: Nodokļi
     tax_category: Nodokļu kategorija
+    tax_identifier_kinds:
+      au_abn: Austrālijas uzņēmuma numurs (ABN)
+      ch_vat: Šveices PVN
+      eu_vat: ES PVN
+      gb_vat: Apvienotās Karalistes PVN
+      us_ein: ASV EIN
     terms_of_service: Pakalpojumu noteikumi
     total: Kopā
     tracking: Tracking

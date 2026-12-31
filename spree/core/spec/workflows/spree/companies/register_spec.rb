@@ -50,6 +50,39 @@ RSpec.describe Spree::Companies::Register do
     )
   end
 
+  describe 'with tax numbers' do
+    it 'saves them with the company' do
+      result = register(tax_identifiers: [{ kind: 'eu_vat', value: eu_vat_number(0) }, { kind: 'gb_vat', value: 'gb 123456789' }])
+
+      expect(result.value.tax_identifiers.reload.pluck(:kind, :value)).to contain_exactly(
+        ['eu_vat', eu_vat_number(0)], %w[gb_vat GB123456789]
+      )
+      expect(result.value.tax_identifiers.map(&:customer_changed_at)).to all(be_present)
+    end
+
+    it 'founds nothing when one is malformed, and names it' do
+      result = register(tax_identifiers: [{ kind: 'gb_vat', value: 'GB123456789' }, { kind: 'eu_vat', value: 'nonsense' }])
+
+      expect(result).to be_failure
+      expect(result.error.value.attribute_names).to eq([:'tax_identifiers[1].value'])
+      expect(result.error.value.full_messages.sole).to start_with('Number ')
+      expect(store.companies.where(name: 'Acme Trading')).to be_empty
+      expect(Spree::TaxIdentifier.where(value: 'GB123456789')).to be_empty
+    end
+
+    it 'refuses two of one kind' do
+      result = register(tax_identifiers: [{ kind: 'gb_vat', value: 'GB1' }, { kind: 'gb_vat', value: 'GB2' }])
+
+      expect(result.error.value.attribute_names).to eq([:'tax_identifiers[1].kind'])
+    end
+
+    it 'refuses more than a form would send' do
+      result = register(tax_identifiers: Array.new(described_class::MAX_TAX_IDENTIFIERS + 1) { |i| { kind: "kind_#{i}", value: '1' } })
+
+      expect(result.error.value.attribute_names).to eq([:tax_identifiers])
+    end
+  end
+
   it 'keeps registration answers beside other metadata' do
     result = register(metadata: { source: 'campaign' }, registration: { trade: 'tools' })
 

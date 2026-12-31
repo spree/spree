@@ -443,9 +443,9 @@ module Spree
         resolved = cart.resolved_tax_identifier
         return if resolved.nil?
 
-        attributes = resolved.attributes.except('id', 'owner_type', 'owner_id',
+        attributes = resolved.attributes.except('id', 'owner_type', 'owner_id', 'customer_changed_at',
                                                 'created_at', 'updated_at')
-        order.create_tax_identifier!(attributes.merge('source' => source_of(resolved)))
+        order.create_tax_identifier!(attributes.merge('source' => resolved.source || source_of(resolved)))
       end
 
       # Freezes the exemption evidence the sale was priced with, beside the

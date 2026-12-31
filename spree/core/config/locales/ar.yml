@@ -473,6 +473,7 @@ ar:
       delivery_unavailable: لا يمكن توصيل %{li_name} إلى العنوان المحدد
       discontinued: تمت إزالة %{li_name} لأنه تم إيقافه
       out_of_stock: تمت إزالة %{li_name} لأنه نفد من المخزون
+    cart_total_changed: تغيّر إجمالي سلتك. راجعه قبل الدفع.
     categories: " الفئات "
     category: " الفئة "
     channel: قناة المبيعات
@@ -491,6 +492,7 @@ ar:
     city: " المدينة "
     color_code: كود اللون
     company: " شركة "
+    company_closed: لم يعد بإمكان هذه الشركة تغيير بياناتها الضريبية في هذا المتجر.
     company_invitation_accepted: تم قبول هذه الدعوة بالفعل. سجّل الدخول إلى حسابك للمتابعة.
     company_invitation_account_exists: لديه حساب بالفعل. سجّل الدخول إليه أو أعد تعيين كلمة مروره لقبول هذه الدعوة
     company_invitation_expired: انتهت صلاحية هذه الدعوة. اطلب دعوة جديدة.
@@ -499,6 +501,7 @@ ar:
     company_member_last_manager: هذا العضو هو آخر من يمكنه إدارة أعضاء الشركة. امنح هذا الدور لشخص آخر أولاً.
     company_member_not_permitted: لم يعد بإمكانك تغيير هذا العضو.
     company_member_tree_changed: نُقلت الشركة أثناء حفظ هذا التغيير. حاول مرة أخرى.
+    company_not_legal_entity: ليس للقسم بيانات ضريبية خاصة به. تُطبَّق بيانات الشركة التي يتبعها.
     company_registration:
       already_registered: لقد سجّلت شركة بالفعل في هذا المتجر
       disabled: هذا المتجر لا يقبل تسجيل الشركات
@@ -832,6 +835,12 @@ ar:
     tags: الوسوم
     tax: الضريبة
     tax_category: فئة الضريبة
+    tax_identifier_kinds:
+      au_abn: رقم الأعمال الأسترالي (ABN)
+      ch_vat: ضريبة القيمة المضافة السويسرية
+      eu_vat: ضريبة القيمة المضافة في الاتحاد الأوروبي
+      gb_vat: ضريبة القيمة المضافة في المملكة المتحدة
+      us_ein: رقم EIN الأمريكي
     terms_of_service: شروط الخدمة
     there_are_no_items_for_this_order: " لا توجد عناصر لهذا الطلب. يرجى إضافة عنصر إلى الطلب للمتابعة "
     total: الإجمالي

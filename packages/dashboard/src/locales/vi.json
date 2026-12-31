@@ -7030,6 +7030,7 @@
       "add_cta": "Thêm đăng ký",
       "add_title": "Thêm đăng ký thuế",
       "checked_prefix": "Đã kiểm tra",
+      "customer_changed_prefix": "Khách hàng đã nhập",
       "delete_confirm": {
         "message": "{{value}} sẽ bị xóa. Các đơn đặt hàng đã được đặt giữ nguyên số lượng mà chúng đã được lập hóa đơn.",
         "title": "Xóa đăng ký này?"

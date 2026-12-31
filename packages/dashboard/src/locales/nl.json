@@ -7030,6 +7030,7 @@
       "add_cta": "Registratie toevoegen",
       "add_title": "Belastingregistratie toevoegen",
       "checked_prefix": "Gecontroleerd",
+      "customer_changed_prefix": "Ingevuld door de klant",
       "delete_confirm": {
         "message": "{{value}} wordt verwijderd. Bestellingen die al zijn geplaatst, behouden het nummer waarmee ze zijn gefactureerd.",
         "title": "Deze registratie verwijderen?"

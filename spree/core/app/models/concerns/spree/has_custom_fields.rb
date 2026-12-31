@@ -113,6 +113,13 @@ module Spree
       end
     end
 
+    # A custom field error is reported under a name that is no attribute
+    # (`custom_fields.checkout.gift_message`, `custom_fields[0].value`), so
+    # there is no value for its message to read.
+    def read_attribute_for_validation(attribute)
+      attribute.to_s.start_with?('custom_fields.', 'custom_fields[') ? nil : super
+    end
+
     included do
       # The explicit inverse lets a custom field built on an unsaved owner find that owner when
       # it is saved. Rails cannot infer it for a scoped association, so without it the row is
@@ -188,13 +195,6 @@ module Spree
       #   record, known once a shopper write has been checked
       def storefront_custom_field_label(key)
         @storefront_custom_field_labels&.[](key)
-      end
-
-      # A custom field error is reported under a name that is no attribute
-      # (`custom_fields.checkout.gift_message`, `custom_fields[0].value`), so
-      # there is no value for its message to read.
-      def read_attribute_for_validation(attribute)
-        attribute.to_s.start_with?('custom_fields.', 'custom_fields[') ? nil : super
       end
 
       validate :storefront_custom_field_values_must_be_writable, unless: -> { @storefront_custom_field_entries.nil? }

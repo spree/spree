@@ -176,6 +176,7 @@ de-CH:
     cart_line_item:
       delivery_unavailable: "%{li_name} kann nicht an die gewählte Adresse geliefert werden"
       discontinued: "%{li_name} wurde entfernt, da der Artikel ausläuft"
+    cart_total_changed: Der Gesamtbetrag Ihres Warenkorbs hat sich geändert. Prüfen Sie ihn vor dem Bezahlen.
     channel: Vertriebskanal
     checkout_requirements:
       company_activation_required: Für Bestellungen in diesem Shop ist ein aktives Firmenkonto erforderlich
@@ -185,6 +186,7 @@ de-CH:
       email_confirmation_required: Bestätigen Sie Ihre E-Mail-Adresse, um fortzufahren
       payment_required: Fügen Sie eine Zahlungsart hinzu
     city: Stadt
+    company_closed: Diese Firma kann ihre Steuerangaben in diesem Shop nicht mehr ändern.
     company_invitation_accepted: Diese Einladung wurde bereits angenommen. Melden Sie sich in Ihrem Konto an, um fortzufahren.
     company_invitation_account_exists: hat bereits ein Konto. Melden Sie sich damit an oder setzen Sie das Passwort zurück, um diese Einladung anzunehmen
     company_invitation_expired: Diese Einladung ist abgelaufen. Bitten Sie um eine neue.
@@ -193,6 +195,7 @@ de-CH:
     company_member_last_manager: Dieses Mitglied ist das letzte, das die Mitglieder des Unternehmens verwalten kann. Geben Sie zuerst jemand anderem diese Rolle.
     company_member_not_permitted: Sie können dieses Mitglied nicht mehr ändern.
     company_member_tree_changed: Das Unternehmen wurde verschoben, während diese Änderung gespeichert wurde. Versuchen Sie es erneut.
+    company_not_legal_entity: Eine Abteilung hat keine eigenen Steuerangaben. Es gelten die der Firma, zu der sie gehört.
     company_registration:
       already_registered: Sie haben in diesem Shop bereits ein Unternehmen registriert
       disabled: Dieser Shop nimmt keine Unternehmensregistrierungen an
@@ -297,6 +300,12 @@ de-CH:
       unable_to_find_for_action: Store-Guthaben für Auth-Code %{auth_code} für Aktion %{action} konnte nicht gefunden werden
       unable_to_void: 'Code kann nicht storniert werden: %{auth_code}'
     tax: MwSt.
+    tax_identifier_kinds:
+      au_abn: Australische Unternehmensnummer (ABN)
+      ch_vat: Schweizer MWST
+      eu_vat: EU-MwSt.
+      gb_vat: Britische MwSt.
+      us_ein: US-EIN
     variant: Variant
     webhook_mailer:
       endpoint_disabled:

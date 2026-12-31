@@ -488,6 +488,7 @@ es:
       delivery_unavailable: "%{li_name} no se puede enviar a la dirección seleccionada"
       discontinued: "%{li_name} se eliminó porque se descatalogó"
       out_of_stock: "%{li_name} se eliminó porque se agotó"
+    cart_total_changed: El total de tu cesta ha cambiado. Compruébalo antes de pagar.
     categories: Categorías
     category: Categoría
     channel: Canal
@@ -506,6 +507,7 @@ es:
     city: Ciudad
     color_code: Código de color
     company: Empresa
+    company_closed: Esta empresa ya no puede cambiar sus datos fiscales en esta tienda.
     company_invitation_accepted: Esta invitación ya se ha aceptado. Inicie sesión en su cuenta para continuar.
     company_invitation_account_exists: ya tiene una cuenta. Inicie sesión en ella, o restablezca su contraseña, para aceptar esta invitación
     company_invitation_expired: Esta invitación ha caducado. Solicite una nueva.
@@ -514,6 +516,7 @@ es:
     company_member_last_manager: Este miembro es el último que puede gestionar los miembros de la empresa. Asigne antes ese rol a otra persona.
     company_member_not_permitted: Ya no puede modificar este miembro.
     company_member_tree_changed: La empresa se movió mientras se guardaba este cambio. Inténtelo de nuevo.
+    company_not_legal_entity: Una división no tiene datos fiscales propios. Se aplican los de la empresa a la que pertenece.
     company_registration:
       already_registered: Ya ha registrado una empresa en esta tienda
       disabled: Esta tienda no acepta registros de empresas
@@ -849,6 +852,12 @@ es:
     tags: Etiquetas
     tax: Impuestos
     tax_category: Categoría Fiscal
+    tax_identifier_kinds:
+      au_abn: Número de empresa australiano (ABN)
+      ch_vat: IVA suizo
+      eu_vat: IVA de la UE
+      gb_vat: IVA del Reino Unido
+      us_ein: EIN de EE. UU.
     terms_of_service: Términos del servicio
     there_are_no_items_for_this_order: El pedido no contiene artículos. Por favor, añade un artículo al pedido para continuar.
     tiered_flat_rate: Taza plana por niveles
