@@ -330,6 +330,9 @@ test('refuses storefront commits that only a local tag or a deleted remote branc
   // A published tag that is only named after the commit does not contain it.
   const tagged = inStorefront('rev-parse', 'v1^{commit}').trim()
   inStorefront('push', '-q', 'origin', `main:refs/tags/${tagged}`)
+  // Settings that make every fetch delete local tags.
+  inStorefront('config', 'fetch.prune', 'true')
+  inStorefront('config', 'fetch.pruneTags', 'true')
   refused(cleanup(), /not pushed/)
   inStorefront('push', '-q', 'origin', 'v1')
 

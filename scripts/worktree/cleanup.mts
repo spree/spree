@@ -133,30 +133,37 @@ function storefrontLooseEnds(storefront: string): string[] {
   // Starting the storefront always rewrites its lockfile.
   const changes = run(storefront, 'git', 'status', '--porcelain', '--', '.', ':!pnpm-lock.yaml')
   if (changes.trim()) found.push(`${storefront} has uncommitted changes`)
-  // Without the refresh, a branch deleted on GitHub would still count as pushed.
-  // One by one, because --all leaves out remotes set to skipFetchAll.
-  const remotes = lines(run(storefront, 'git', 'remote'))
-  if (
-    !remotes.every((remote) => succeeds(storefront, 'git', 'fetch', '--quiet', '--prune', remote))
-  )
-    found.push(`${storefront} could not be compared with its remotes`)
-  else if (hasUnpushedCommits(storefront))
-    found.push(`${storefront} has commits that are not pushed`)
+  const unpushed = unpushedCommits(storefront)
+  if (!unpushed) found.push(`${storefront} could not be compared with its remotes`)
+  else if (unpushed.length > 0) found.push(`${storefront} has commits that are not pushed`)
   if (run(storefront, 'git', 'stash', 'list').trim())
     found.push(`${storefront} has stashed changes`)
   return found
 }
 
-function hasUnpushedCommits(repo: string): boolean {
+// Compared with the branches and tags that each remote lists now: a tracking ref
+// can outlive its branch. Git's settings can make a fetch delete or move local
+// branches and tags, so it does not prune, and the commits are read before it.
+function unpushedCommits(repo: string): string[] | undefined {
   const tips = lines(run(repo, 'git', 'rev-list', '--no-walk', 'HEAD', '--branches', '--tags'))
-  const unpushed = tips.filter((tip) =>
-    run(repo, 'git', 'rev-list', '--max-count=1', tip, '--not', '--remotes').trim(),
-  )
-  if (unpushed.length === 0) return false
-  const published = run(repo, 'git', 'ls-remote', '--tags', 'origin')
-  return unpushed.some(
-    (tip) => !published.includes(`${tip}\t`) && !isInMergedPullRequest(repo, tip),
-  )
+  const published: string[] = []
+  for (const remote of lines(run(repo, 'git', 'remote'))) {
+    if (!succeeds(repo, 'git', 'fetch', '--quiet', '--no-prune', remote)) return undefined
+    const refs = lines(run(repo, 'git', 'ls-remote', '--heads', '--tags', remote))
+    published.push(...refs.map((ref) => ref.split('\t')[0]))
+  }
+  const isPublished = (tip: string) =>
+    !run(
+      repo,
+      'git',
+      'rev-list',
+      '--ignore-missing',
+      '--max-count=1',
+      tip,
+      '--not',
+      ...published,
+    ).trim()
+  return tips.filter((tip) => !isPublished(tip) && !isInMergedPullRequest(repo, tip))
 }
 
 // A squash merge followed by deleting the branch leaves its commits on no remote

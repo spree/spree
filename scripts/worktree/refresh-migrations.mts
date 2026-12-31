@@ -9,10 +9,16 @@ const installed = 'server/db/migrate'
 const magicComments =
   /^(?:#(?:.*\b(?:en)?coding:\s*\S+|\s*frozen_string_literal:\s*(?:true|false)).*\n)*/
 
+// Rails drops the underscores before numbers from the names of installed files.
+const key = (version: string, title: string) => `${version} ${title.replaceAll('_', '')}`
+
 const sources = new Map(
   fs
     .globSync('spree/**/db/migrate/*.rb', { exclude: ['**/spec/**', '**/node_modules/**'] })
-    .map((file) => [path.basename(file), file]),
+    .map((file) => {
+      const [version, ...title] = path.basename(file, '.rb').split('_')
+      return [key(version, title.join('_')), file]
+    }),
 )
 
 for (const name of fs.existsSync(installed) ? fs.readdirSync(installed) : []) {
@@ -22,8 +28,8 @@ for (const name of fs.existsSync(installed) ? fs.readdirSync(installed) : []) {
   const copy = fs.readFileSync(file, 'utf8')
   const [origin, version] =
     copy.match(/^# This migration comes from \S+ \(originally (\d+)\)\n/m) ?? []
-  const source = sources.get(`${version}_${title}.rb`)
-  if (!origin || !source) continue
+  const source = origin && sources.get(key(version, title))
+  if (!source) continue
 
   const [magic] = fs.readFileSync(source, 'utf8').match(magicComments) ?? ['']
   const body = fs.readFileSync(source, 'utf8').slice(magic.length)

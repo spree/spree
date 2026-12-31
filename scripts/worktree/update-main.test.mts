@@ -39,7 +39,11 @@ function setup(t: TestContext, merged: string) {
   return { git, before, update, record, isPulled }
 }
 
-for (const source of [migration, 'spree/core/lib/spree/upgrades/6_2_to_6_3/manifest.yml']) {
+for (const source of [
+  migration,
+  'spree/core/lib/spree/upgrades/6_2_to_6_3/manifest.yml',
+  'spree/core/app/services/spree/stores/provision_defaults.rb',
+]) {
   test(`pulls main and rebuilds the template when a merge added ${source}`, (t) => {
     const { before, update, record, isPulled } = setup(t, source)
     record(before)

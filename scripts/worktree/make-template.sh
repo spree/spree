@@ -35,8 +35,9 @@ if [ "$resolved" != "$TEMPLATE_DB" ]; then
 fi
 
 # A template built from uncommitted files matches no commit, so none is recorded.
+changes=$(git status --porcelain -- "${TEMPLATE_SOURCES[@]}")
 commit=""
-[ -n "$(git status --porcelain -- "${TEMPLATE_SOURCES[@]}")" ] || commit=$(git rev-parse HEAD)
+[ -n "$changes" ] || commit=$(git rev-parse HEAD)
 
 # spree:install:migrations skips a migration that is already installed, even
 # when the gem's file has changed since.

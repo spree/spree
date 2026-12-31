@@ -211,6 +211,7 @@ warn_unless_mailpit() {
 TEMPLATE_SOURCES=(
   ':(glob)spree/**/db/**'
   spree/core/app/services/spree/seeds
+  spree/core/app/services/spree/stores/provision_defaults.rb
   spree/core/lib/spree/upgrades
 )
 
