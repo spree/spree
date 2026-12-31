@@ -42,21 +42,41 @@ describe Spree::TaxExemptionCertificateEmailSubscriber do
     expect(deliveries).to be_empty
   end
 
-  it 'tells staff once that registrant confirms, when the company is already approved' do
-    company.update_columns(registered_by_id: sender.id, status: 'active')
-    confirm = lambda {
+  describe 'once that registrant confirms' do
+    def confirm
       perform_enqueued_jobs do
         described_class.new.call(instance_double(Spree::Event, name: 'customer.email_confirmed', payload: { 'id' => sender.prefixed_id }))
       end
-    }
+    end
 
-    confirm.call
-    expect(deliveries.sole.to).to eq(['owner@example.com'])
+    before { company.update_columns(registered_by_id: sender.id, status: 'active') }
 
-    deliveries.clear
-    company.update_columns(status: 'pending')
-    confirm.call
-    expect(deliveries).to be_empty
+    it 'tells staff, and only once however often an address is confirmed' do
+      2.times { confirm }
+
+      expect(deliveries.sole.to).to eq(['owner@example.com'])
+    end
+
+    it 'leaves it to the email about a company waiting for approval, unless that one went out before' do
+      company.update_columns(status: 'pending', review_notified_at: nil)
+      confirm
+      company.update_columns(review_notified_at: 1.minute.from_now)
+      confirm
+      expect(deliveries).to be_empty
+
+      company.update_columns(review_notified_at: 1.day.ago)
+      confirm
+      expect(deliveries.sole.to).to eq(['owner@example.com'])
+    end
+
+    it 'says nothing about a company that was denied or closed' do
+      %w[denied closed].each do |status|
+        company.update_columns(status: status)
+        confirm
+      end
+
+      expect(deliveries).to be_empty
+    end
   end
 
   it 'tells whoever sent it about the decision' do

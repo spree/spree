@@ -18,15 +18,24 @@ module Spree
       notify_store_owner(find_certificate(event))
     end
 
-    # A company waiting for approval has its own email to staff at this moment,
-    # which leads them to its certificates. One already approved has none.
     def send_postponed_submitted_emails(event)
       customer = Spree.customer_class.find_by_prefix_id(event.payload['id'])
       return unless customer
 
-      Spree::TaxExemptionCertificate.awaiting_review.
-        where(company: customer.registered_companies.where.not(status: 'pending')).
-        find_each { |certificate| notify_store_owner(certificate) }
+      Spree::TaxExemptionCertificate.awaiting_review.where(company: customer.registered_companies).
+        includes(:company).find_each do |certificate|
+          notify_store_owner(certificate) unless covered_by_company_email?(certificate)
+        end
+    end
+
+    # A company waiting for approval has its own email to staff, which leads
+    # them to the certificates it had by then. It is sent once, so it says
+    # nothing about a certificate sent later.
+    def covered_by_company_email?(certificate)
+      company = certificate.company
+      return false unless company.pending?
+
+      company.review_notified_at.nil? || company.review_notified_at >= certificate.created_at
     end
 
     # Held back until the company's registrant has confirmed their address, so
@@ -34,9 +43,21 @@ module Spree
     def notify_store_owner(certificate)
       return unless certificate&.pending?
       return if certificate.store.new_order_notifications_email.blank?
-      return if certificate.company.awaiting_email_confirmation?
+      return if certificate.company.awaiting_email_confirmation? || !certificate.company.tax_details_open_to_members?
+      # An address can be confirmed again after a change: whoever sets the time
+      # sends the one email.
+      return if Spree::TaxExemptionCertificate.where(id: certificate.id, review_notified_at: nil).
+                update_all(review_notified_at: Time.current).zero?
 
-      CompanyMailer.certificate_submitted_email(certificate.id).deliver_later
+      begin
+        # Rails answers false, and raises nothing, when the queue refuses a job.
+        CompanyMailer.certificate_submitted_email(certificate.id).deliver_later ||
+          raise(ActiveJob::EnqueueError, 'The email was not queued')
+      rescue StandardError
+        # Nothing was queued, so the retry of this job has to find it unsent.
+        Spree::TaxExemptionCertificate.where(id: certificate.id).update_all(review_notified_at: nil)
+        raise
+      end
     end
 
     def send_verified_email(event)

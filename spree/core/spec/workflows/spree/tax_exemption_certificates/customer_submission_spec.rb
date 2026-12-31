@@ -65,7 +65,7 @@ RSpec.describe 'an exemption certificate a member sent' do
   end
 
   it 'is refused with a date that does not exist, instead of never expiring' do
-    { issued_at: 'soon', expires_at: '2027-02-30' }.each do |name, value|
+    [[:issued_at, 'soon'], [:issued_at, 'monday'], [:expires_at, '2027-02-30'], [:expires_at, '2027-02-30T00:00:00Z']].each do |name, value|
       sent = Spree::TaxExemptionCertificates::Submit.call(
         company: company, customer: spree_customers(:jane),
         attributes: { certificate_number: 'TX-2', tax_exemption_reason: reason, name => value }

@@ -208,7 +208,8 @@ RSpec.describe Spree::Api::V3::Admin::Companies::TaxExemptionCertificatesControl
     expect(response).to have_http_status(:unprocessable_content)
     expect(sent.reload.document).not_to be_attached
 
-    patch :update, params: { company_id: company.prefixed_id, id: sent.prefixed_id, issuing_authority: 'Comptroller' }, as: :json
+    unrelated = { issuing_authority: 'Comptroller', document_signed_id: nil }
+    patch :update, params: { company_id: company.prefixed_id, id: sent.prefixed_id, **unrelated }, as: :json
     expect(response).to have_http_status(:ok)
   end
 

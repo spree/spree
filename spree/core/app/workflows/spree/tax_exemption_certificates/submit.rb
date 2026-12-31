@@ -80,11 +80,12 @@ module Spree
       end
 
       # A date that can't be read is cast to nil, and a certificate without an
-      # expiry never lapses. A day past the month's end rolls into the next.
+      # expiry never lapses. A day past the month's end rolls into the next,
+      # and a missing part is filled in from today.
       def ensure_dates_understood
         sent = attributes.to_h.symbolize_keys
         unread = %i[issued_at expires_at].select do |name|
-          sent[name].present? && (certificate.public_send(name).nil? || no_such_day?(sent[name]))
+          sent[name].present? && (certificate.public_send(name).nil? || !names_a_day?(sent[name]))
         end
         return if unread.empty?
 
@@ -96,8 +97,13 @@ module Spree
         value.is_a?(String) && value.match?(/\A\d{4}-\d{2}-\d{2}\z/)
       end
 
-      def no_such_day?(value)
-        day?(value) && !Date.valid_date?(*value.split('-').map(&:to_i))
+      def names_a_day?(value)
+        return true unless value.is_a?(String)
+
+        year, month, day = Date._parse(value).values_at(:year, :mon, :mday)
+        [year, month, day].all? && Date.valid_date?(year, month, day)
+      rescue ArgumentError
+        false
       end
 
       # Every link Active Storage makes carries a signed id, a product

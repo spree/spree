@@ -129,7 +129,10 @@ module Spree
     end
 
     def sent_document_unchanged
-      return if attachment_changes['document'].nil?
+      change = attachment_changes['document']
+      return if change.nil?
+      # Clearing a document that was never sent changes nothing.
+      return if change.is_a?(ActiveStorage::Attached::Changes::DeleteOne) && document_attachment.nil?
 
       errors.add(:document, :document_locked, message: I18n.t('spree.tax_exemption_certificate_document_locked'))
     end
