@@ -263,6 +263,35 @@ RSpec.describe 'Store API company tax numbers', type: :request do
       expect(session.reload.tax_identifier_snapshot['value']).to eq(eu_vat_number(1))
     end
 
+    it 'records the number of the company the cart is for by then, though the amount stays' do
+      ask_for_payment
+      session = cart.payment_sessions.sole
+      other = Spree::Company.create!(name: 'Other', store: store)
+      other.tax_identifiers.create!(kind: 'eu_vat', value: eu_vat_number(2))
+      Spree::CompanyMembership.create!(company: other, customer: user, role: other.admin_role)
+      cart.reload.update!(company: other)
+
+      patch "/api/v3/store/carts/#{cart.prefixed_id}/payment_sessions/#{session.prefixed_id}", params: {}, headers: headers, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(session.reload.tax_identifier_snapshot['value']).to eq(eu_vat_number(2))
+    end
+
+    it 'records the company\'s number once the buyer took their own off the cart, though the amount stays' do
+      override = { kind: 'eu_vat', value: eu_vat_number(2) }
+      put "/api/v3/store/carts/#{cart.prefixed_id}/tax_identifier", params: override, headers: headers, as: :json
+      ask_for_payment
+      session = cart.payment_sessions.sole
+      expect(session.tax_identifier_snapshot['source']).to eq('override')
+      delete "/api/v3/store/carts/#{cart.prefixed_id}/tax_identifier", headers: headers
+
+      patch "/api/v3/store/carts/#{cart.prefixed_id}/payment_sessions/#{session.prefixed_id}", params: {}, headers: headers, as: :json
+      session.update_columns(status: 'completed')
+      set_number(eu_vat_number(1))
+
+      expect(Spree::Cart.find(cart.id).resolved_tax_identifier.value).to eq(eu_vat_number(0))
+    end
+
     it 'shows the new total before a payment that needs no session' do
       transfer = Spree::PaymentMethod::Check.create!(name: 'Bank transfer', store: store)
       set_number(eu_vat_number(1))

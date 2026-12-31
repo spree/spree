@@ -129,7 +129,7 @@ module Spree
     # @param snapshot [Hash]
     # @return [Spree::TaxIdentifier, nil] an unsaved copy under the original's id, nil for a sale that had no number
     def self.from_snapshot(snapshot)
-      new(snapshot.slice(*SNAPSHOT_ATTRIBUTES, 'source')) if snapshot.present?
+      new(snapshot.slice(*SNAPSHOT_ATTRIBUTES, 'source')) if snapshot['value'].present?
     end
 
     # An order-owned row is a completion snapshot: immutable once written, so
