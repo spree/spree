@@ -18,6 +18,7 @@ module Spree
 
     include Spree::SingleStoreResource
     include Spree::NumberIdentifier
+    include Spree::HasResultsPage
 
     has_spree_number prefix: 'EF'
 
@@ -72,15 +73,6 @@ module Spree
     scope :for_seller, ->(seller) { where(seller_id: seller) }
     # The operator's own, as opposed to those their sellers ran.
     scope :first_party, -> { where(seller_id: nil) }
-
-    #
-    # Preferences
-    #
-    # Absolute URL of the admin view for this export, captured at create by
-    # the caller (legacy admin passes its export page; see the import
-    # counterpart for the dashboard mechanics) — the export-done email links
-    # back to it. No URL, no button.
-    preference :results_url, :string, default: nil
 
     #
     # Attachments
@@ -391,16 +383,6 @@ module Spree
       @export_tmp_file_path ||= Rails.root.join('tmp', "#{SecureRandom.hex(8)}-#{export_file_name}")
     end
 
-    # Public API name for the +results_url+ preference (read/write symmetry).
-    # String preferences round-trip nil as "" — normalize blank to nil.
-    def results_url
-      preferred_results_url.presence
-    end
-
-    def results_url=(value)
-      self.preferred_results_url = value
-    end
-
     def send_export_done_email
       return if user.blank? # App-created exports (secret API key) have no user to email.
 
@@ -446,6 +428,11 @@ module Spree
     end
 
     private
+
+    # Every panel page downloads the export its URL names, so the home page does.
+    def default_results_url
+      panel_root_url
+    end
 
     # Runs the block reading translated columns the way a request for this
     # store's own language does. The job otherwise runs in the locale of

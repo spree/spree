@@ -1,4 +1,5 @@
 import {
+  pendingExportTenant,
   Slot,
   STORE_SELECTION_SLOT,
   type StoreSelectionSlotContext,
@@ -18,6 +19,7 @@ export const Route = createFileRoute('/_authenticated/')({
 function StoreSelection() {
   const { user, logout } = useAuth()
   const [pending] = useState(pendingAuthorization)
+  const [exportStoreId] = useState(pendingExportTenant)
   useEffect(forgetAuthorization, [])
   if (!user) return null
 
@@ -33,6 +35,10 @@ function StoreSelection() {
     ) : (
       <Navigate to="/connect" search={request.data} replace />
     )
+  }
+
+  if (exportStoreId && user.stores.some((store) => store.id === exportStoreId)) {
+    return <Navigate to="/$storeId" params={{ storeId: exportStoreId }} replace />
   }
 
   const context = { user, signOut: logout }

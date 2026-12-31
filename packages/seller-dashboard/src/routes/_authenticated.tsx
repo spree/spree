@@ -1,5 +1,6 @@
-import { useAuth } from '@spree/dashboard-core'
-import { createFileRoute, Navigate, Outlet } from '@tanstack/react-router'
+import { rememberPendingExport, useAuth } from '@spree/dashboard-core'
+import { createFileRoute, Navigate, Outlet, useRouter } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
 
 export const Route = createFileRoute('/_authenticated')({
   component: AuthenticatedLayout,
@@ -8,6 +9,19 @@ export const Route = createFileRoute('/_authenticated')({
 function AuthenticatedLayout() {
   const { isInitializing, isAuthenticated } = useAuth()
   if (isInitializing) return null
-  if (!isAuthenticated) return <Navigate to="/login" replace />
+  if (!isAuthenticated) return <SignInRedirect />
   return <Outlet />
+}
+
+function SignInRedirect() {
+  const router = useRouter()
+  // Read once, without subscribing: `Navigate` redirects again on every
+  // render, so following the address here would never settle.
+  const [location] = useState(() => router.state.location)
+
+  useEffect(() => {
+    rememberPendingExport(location.pathname, location.search)
+  }, [location])
+
+  return <Navigate to="/login" replace />
 }
