@@ -101,8 +101,17 @@ function StorefrontSettingsForm({ store }: { store: Store }) {
   )
 
   async function onSubmit(values: StorefrontSettingsFormValues) {
+    // Only what was changed here: someone else may have saved another setting
+    // since this page loaded.
+    const loaded: Partial<StorefrontSettingsFormValues> = form.formState.defaultValues ?? {}
+    const changes = Object.fromEntries(
+      Object.entries(values).filter(
+        ([name, value]) => value !== loaded[name as keyof StorefrontSettingsFormValues],
+      ),
+    ) as Partial<StorefrontSettingsFormValues>
+
     try {
-      await updateMutation.mutateAsync(values)
+      await updateMutation.mutateAsync(changes)
       form.reset(values)
       toastManager.add({ type: 'success', title: t('admin.messages.store_settings_updated') })
     } catch (err) {

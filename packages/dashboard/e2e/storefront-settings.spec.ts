@@ -82,6 +82,32 @@ test.describe('storefront & checkout settings', () => {
     }
   })
 
+  test('keeps a setting someone else changed while the page was open', async ({ page }) => {
+    const creds = await login(page)
+    const original = await adminRequest<StorefrontSettings>(page, creds, 'get', '/store')
+
+    try {
+      await adminRequest(page, creds, 'patch', '/store', { seller_pages: false })
+      await page.goto(STOREFRONT_PATH(creds.store_id))
+      const companyField = page.getByRole('switch', { name: /^company field/i })
+      await expect(companyField).toBeVisible({ timeout: 15_000 })
+
+      await adminRequest(page, creds, 'patch', '/store', { seller_pages: true })
+      await companyField.click()
+      await page.getByRole('button', { name: /^save$/i }).click()
+      await expect(page.getByText(/store settings updated/i)).toBeVisible({ timeout: 15_000 })
+
+      const saved = await adminRequest<StorefrontSettings>(page, creds, 'get', '/store')
+      expect(saved.seller_pages).toBe(true)
+      expect(saved.company_field_enabled).toBe(!original.company_field_enabled)
+    } finally {
+      await adminRequest(page, creds, 'patch', '/store', {
+        seller_pages: original.seller_pages,
+        company_field_enabled: original.company_field_enabled,
+      })
+    }
+  })
+
   // The URL is set through the connect sheet, which also allows its origin, so
   // the page only shows it and opens that sheet.
   test('shows the storefront URL and opens the connect sheet', async ({ page }) => {
