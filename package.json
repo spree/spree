@@ -64,8 +64,8 @@
     "@spree/cli": "workspace:*",
     "@types/node": "catalog:",
     "@typescript/typescript6": "catalog:",
-    "semver": "^7.8.5",
-    "turbo": "^2.11.9",
+    "semver": "^7.8.6",
+    "turbo": "^2.11.18",
     "typescript": "catalog:",
     "yaml": "catalog:"
   },

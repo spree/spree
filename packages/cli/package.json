@@ -55,7 +55,7 @@
   "dependencies": {
     "@clack/prompts": "catalog:",
     "commander": "catalog:",
-    "console-table-printer": "^2.15.0",
+    "console-table-printer": "^2.16.4",
     "execa": "catalog:",
     "picocolors": "catalog:"
   },
