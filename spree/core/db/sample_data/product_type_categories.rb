@@ -12,7 +12,11 @@ store = Spree::Current.store
   product_type = store.product_types.find_by(name: name)
   next if product_type.nil?
 
-  category = store.categories.where(parent: nil).with_matching_name(name).first
+  # Found by name, then permalink, in the store's language, as the import does.
+  category = I18n.with_locale(store.default_locale) do
+    departments = store.categories.where(parent: nil)
+    departments.with_matching_name(name).first || departments.find_by(permalink: name.to_url)
+  end
   next if category.nil? || product_type.categories.include?(category)
 
   product_type.categories << category

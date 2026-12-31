@@ -40,11 +40,14 @@ image_base_url = 'https://spree.sh/rails/active_storage/blobs/proxy'
     'eyJfcmFpbHMiOnsiZGF0YSI6Mzg2MDIxLCJwdXIiOiJibG9iX2lkIn19--cee783365a9be89fb9abacbc8ac2a7f7f3e520df/categories-kids-and-baby.jpg'
   ]
 }.each do |name, (description, image_path)|
-  category = store.categories.where(parent: nil).with_matching_name(name).first
-  next if category.nil?
-
-  category.update!(description: description) if category.description.blank?
-  next if category.image.attached?
+  # Found by name, then permalink, in the store's language, as the import does.
+  category = I18n.with_locale(store.default_locale) do
+    departments = store.categories.where(parent: nil)
+    department = departments.with_matching_name(name).first || departments.find_by(permalink: name.to_url)
+    department.update!(description: description) if department && department.description.blank?
+    department
+  end
+  next if category.nil? || category.image.attached?
 
   Spree::SampleData::CategoryImageJob.perform_later(category.id, 'Spree::Category', "#{image_base_url}/#{image_path}")
 end
