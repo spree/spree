@@ -258,6 +258,8 @@ Two details worth knowing:
 <Warning>
 A storefront must handle the possibility of an order group. Completing a cart may yield one order or several, and a customer's order history should show the group as one purchase rather than confronting them with three orders they don't remember placing separately.
 
+Whether a storefront also shows *who* sells each product is the store's `seller_pages` setting, off by default. It changes nothing about how a checkout splits. See [Running a Marketplace](/developer/storefront/nextjs/marketplace).
+
 A back office must handle it too: an order raised from the admin divides the same way, so completing one may answer with a group instead of an order.
 </Warning>
 
