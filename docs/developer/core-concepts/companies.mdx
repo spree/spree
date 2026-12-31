@@ -363,6 +363,8 @@ The rule for who may name a company is the cart's: the customer must be allowed 
 | `company_not_permitted` | 403 | The customer may not buy for this company, or it doesn't exist. The answer is the same for both |
 | `company_not_active` | 403 | The customer may buy for it, but it or a company above it can't trade now |
 
+Sorting and filtering by price, and the range of the price filter, go by base prices for every buyer. They don't follow a price list, a company's included.
+
 **A cart ignores the header** and keeps following its own `company_id`. Send the same company in both places, so the prices a buyer sees while browsing are the ones the cart charges.
 
 <Accordion title="Honouring the company in your own endpoint">

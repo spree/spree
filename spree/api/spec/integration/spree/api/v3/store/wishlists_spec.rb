@@ -67,6 +67,7 @@ RSpec.describe 'Wishlists API', type: :request, swagger_doc: 'api-reference/stor
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: 'Authorization', in: :header, type: :string, required: true
+      buying_company_parameter
       request_body_for
 
       response '201', 'wishlist created' do
@@ -143,6 +144,7 @@ RSpec.describe 'Wishlists API', type: :request, swagger_doc: 'api-reference/stor
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: 'Authorization', in: :header, type: :string, required: true
+      buying_company_parameter
       parameter name: :id, in: :path, type: :string, required: true
       request_body_for
 
@@ -169,6 +171,7 @@ RSpec.describe 'Wishlists API', type: :request, swagger_doc: 'api-reference/stor
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: 'Authorization', in: :header, type: :string, required: true
+      buying_company_parameter
       parameter name: :id, in: :path, type: :string, required: true
 
       response '204', 'wishlist deleted' do
@@ -250,6 +253,7 @@ RSpec.describe 'Wishlists API', type: :request, swagger_doc: 'api-reference/stor
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: 'Authorization', in: :header, type: :string, required: true
+      buying_company_parameter
       parameter name: :wishlist_id, in: :path, type: :string, required: true
       parameter name: :id, in: :path, type: :string, required: true
 

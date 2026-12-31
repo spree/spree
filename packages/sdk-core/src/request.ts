@@ -79,6 +79,14 @@ export type RequestFn = <T>(
   options?: InternalRequestOptions,
 ) => Promise<T>
 
+/** Sets a header in place of one the caller sent in another case, which fetch would join to it. */
+function setHeader(headers: Record<string, string>, name: string, value: string): void {
+  for (const key of Object.keys(headers)) {
+    if (key.toLowerCase() === name) delete headers[key]
+  }
+  headers[name] = value
+}
+
 function calculateDelay(attempt: number, config: Required<RetryConfig>): number {
   const exponentialDelay = config.baseDelay * 2 ** attempt
   const jitter = Math.random() * config.baseDelay
@@ -269,27 +277,27 @@ export function createRequestFn(
     }
 
     if (spreeToken) {
-      requestHeaders['x-spree-token'] = spreeToken
+      setHeader(requestHeaders, 'x-spree-token', spreeToken)
     }
 
     if (locale) {
-      requestHeaders['x-spree-locale'] = locale
+      setHeader(requestHeaders, 'x-spree-locale', locale)
     }
 
     if (currency) {
-      requestHeaders['x-spree-currency'] = currency
+      setHeader(requestHeaders, 'x-spree-currency', currency)
     }
 
     if (country) {
-      requestHeaders['x-spree-country'] = country
+      setHeader(requestHeaders, 'x-spree-country', country)
     }
 
     if (channel) {
-      requestHeaders['x-spree-channel'] = channel
+      setHeader(requestHeaders, 'x-spree-channel', channel)
     }
 
     if (company) {
-      requestHeaders['x-spree-company'] = company
+      setHeader(requestHeaders, 'x-spree-company', company)
     }
 
     // Auto-generate idempotency key for mutating requests when retries are enabled (Stripe-style).

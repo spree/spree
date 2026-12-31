@@ -388,9 +388,11 @@ describe('createClient', () => {
     client.setCompany('comp_2')
     await client.products.list()
     await client.products.list({}, { company: 'comp_1' })
+    // Not joined with a header of the caller's own in another case.
+    await client.products.list({}, { headers: { 'X-Spree-Company': 'comp_1' } })
     client.setCompany(undefined)
     await client.products.list()
 
-    expect(sent).toEqual([undefined, 'comp_1', 'comp_2', 'comp_1', undefined])
+    expect(sent).toEqual([undefined, 'comp_1', 'comp_2', 'comp_1', 'comp_2', undefined])
   })
 })

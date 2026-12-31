@@ -206,16 +206,21 @@ RSpec.describe 'Store API reads for a company', type: :request do
       expect(read('products/filters')['total_count']).to eq(1)
     end
 
-    it 'does not replay an answer stored for another company' do
+    it 'does not replay an answer stored for another company', :aggregate_failures do
       allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
-      wishlist = Spree::Wishlist.create!(customer: user, store: store, name: 'Later')
       Spree::Catalog.find_by!(name: 'Globex').add_products([shirt.id])
-      [acme, globex].each do |company|
-        post "/api/v3/store/wishlists/#{wishlist.prefixed_id}/items",
-             params: { variant_id: shirt.default_variant.prefixed_id }, as: :json,
-             headers: headers.merge('X-Spree-Company' => company.prefixed_id, 'Idempotency-Key' => 'same')
+      wishlist = Spree::Wishlist.create!(customer: user, store: store, name: 'Later')
+      item = wishlist.wishlist_items.create!(variant: shirt.default_variant, quantity: 1)
+      prices = [acme, globex].map do |company|
+        patch "/api/v3/store/wishlists/#{wishlist.prefixed_id}/items/#{item.prefixed_id}",
+              params: { quantity: 2 }, as: :json,
+              headers: headers.merge('X-Spree-Company' => company.prefixed_id, 'Idempotency-Key' => 'same')
+        expect(response).to have_http_status(:ok)
         expect(response.headers['Idempotent-Replayed']).to be_nil
+        json_response.dig('variant', 'price', 'amount')
       end
+      expect(prices.first).to eq('8.00')
+      expect(prices.last).not_to eq('8.00')
     end
 
     it 'runs a retry again once the company may trade' do
