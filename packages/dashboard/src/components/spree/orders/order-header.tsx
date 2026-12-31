@@ -49,7 +49,7 @@ export function headerHasPrimaryAction(order: Order): boolean {
 export function OrderHeader({ order }: { order: Order }) {
   const { t } = useTranslation()
   const orderId = order.id
-  const { storeId } = useStore()
+  const { storeId, timezone } = useStore()
   const confirm = useConfirm()
   const navigate = useNavigate()
   const [cancelOpen, setCancelOpen] = useState(false)
@@ -185,7 +185,11 @@ export function OrderHeader({ order }: { order: Order }) {
   )
 
   const subtitle = order.completed_at ? (
-    <RelativeTime iso={order.completed_at} prefix={t('admin.orders.detail.placed_prefix')} />
+    <RelativeTime
+      iso={order.completed_at}
+      prefix={t('admin.orders.detail.placed_prefix')}
+      timezone={timezone}
+    />
   ) : undefined
 
   const dropdownItems = (

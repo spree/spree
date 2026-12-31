@@ -2,6 +2,7 @@ import type { Order } from '@spree/admin-sdk'
 import type { CurrencyCode, LocaleCode } from '@spree/core'
 import {
   ActorLabel,
+  formatStoreDateTime,
   LocaleLabel,
   OrderTotalsRows,
   SummaryRow,
@@ -20,22 +21,10 @@ import {
 } from '@spree/dashboard-ui'
 import { ReceiptTextIcon } from '@spree/dashboard-ui/icons'
 import { Link } from '@tanstack/react-router'
-import i18n from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { useSeller } from '../../../hooks/use-sellers'
 import { orderGroupSearch } from '../../../lib/order-group-search'
 import { OrderTaxNote } from './order-adjustments-cards'
-
-export function formatDate(iso: string | null) {
-  if (!iso) return '—'
-  return new Date(iso).toLocaleDateString(i18n.language, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
-}
 
 /** The order's totals, as the payments card and `OrderSummaryCard` show them. */
 export function OrderTotals({ order }: { order: Order }) {
@@ -51,6 +40,7 @@ export function OrderTotals({ order }: { order: Order }) {
 /** Who created, approved or canceled the order and when. */
 function OrderHistoryRows({ order }: { order: Order }) {
   const { t } = useTranslation()
+  const { timezone } = useStore()
 
   return (
     <>
@@ -62,7 +52,7 @@ function OrderHistoryRows({ order }: { order: Order }) {
         <>
           <SummaryRow
             label={t('admin.orders.detail.summary.canceled_at')}
-            value={formatDate(order.canceled_at)}
+            value={formatStoreDateTime(order.canceled_at, timezone)}
           />
           {order.canceler && (
             <SummaryRow
@@ -92,11 +82,14 @@ function OrderHistoryRows({ order }: { order: Order }) {
           value={<ActorLabel actor={order.created_by} />}
         />
       )}
-      <SummaryRow label={t('admin.fields.created_at.label')} value={formatDate(order.created_at)} />
+      <SummaryRow
+        label={t('admin.fields.created_at.label')}
+        value={formatStoreDateTime(order.created_at, timezone)}
+      />
       {order.completed_at && (
         <SummaryRow
           label={t('admin.fields.completed_at.label')}
-          value={formatDate(order.completed_at)}
+          value={formatStoreDateTime(order.completed_at, timezone)}
         />
       )}
       {order.approved_at && order.approver && (

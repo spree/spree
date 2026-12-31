@@ -411,6 +411,7 @@
       "shipping_title": "Chỉnh sửa địa chỉ giao hàng"
     },
     "billing_address": "Địa chỉ thanh toán",
+    "billing_same_as_shipping": "Giống như địa chỉ giao hàng",
     "checkout_details": {
       "title": "Thông tin khi thanh toán"
     },

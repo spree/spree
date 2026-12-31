@@ -102,6 +102,26 @@ module Spree
             current_store.products.accessible_by(current_ability, :show)
           end
 
+          # The parent's members in their hand-set order, joined through an
+          # aliased membership table. A filter scope joining the same
+          # association (`in_collection`, `in_categories`) gets a join of its
+          # own instead of sharing this one, where a single membership row had
+          # to match both parents and a product in a sibling was dropped.
+          #
+          # @param membership_class [Class] e.g. Spree::ProductCollection
+          # @param parent_key [Symbol] the membership column naming the parent
+          # @param parent_id [Integer]
+          # @return [ActiveRecord::Relation<Spree::Product>]
+          def positioned_members(membership_class, parent_key, parent_id)
+            products = Spree::Product.arel_table
+            membership = membership_class.arel_table.alias("parent_#{membership_class.table_name}")
+            join = products.join(membership).
+                   on(membership[:product_id].eq(products[:id]).and(membership[parent_key].eq(parent_id))).
+                   join_sources
+
+            product_scope.joins(join).order(membership[:position].asc)
+          end
+
           private
 
           # Resolves the request's `product_ids` against the given relation.

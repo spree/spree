@@ -411,6 +411,7 @@
       "shipping_title": "Edit Shipping Address"
     },
     "billing_address": "Billing address",
+    "billing_same_as_shipping": "Same as shipping address",
     "checkout_details": {
       "title": "Checkout details"
     },

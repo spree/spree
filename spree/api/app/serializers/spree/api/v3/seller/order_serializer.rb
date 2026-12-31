@@ -22,7 +22,7 @@ module Spree
         # off it, and it is not needed to pack, post or invoice.
         class OrderSerializer < V3::BaseSerializer
           typelize number: :string, customer_note: [:string, nullable: true], currency: [:string, enum: Spree::Money::Rounding::CURRENCY_CODES, enum_type_name: 'CurrencyCode'],
-                   total_quantity: :number,
+                   total_quantity: :number, shipping_eq_billing_address: :boolean,
                    fulfillment_status: [:string, nullable: true, enum: Spree::Order::FULFILLMENT_STATUSES, enum_type_name: 'OrderFulfillmentStatus'],
                    payment_status: [:string, nullable: true, enum: Spree::Order::PAYMENT_STATUSES, enum_type_name: 'OrderPaymentStatus'],
                    status: [:string, enum: Spree::Order::STATUSES, enum_type_name: 'OrderStatus'], canceled_at: [:string, nullable: true],
@@ -91,6 +91,7 @@ module Spree
           many :fulfillments, resource: proc { Spree.api.seller_fulfillment_serializer }
           one :shipping_address, resource: proc { Spree.api.seller_address_serializer }
           one :billing_address, resource: proc { Spree.api.seller_address_serializer }
+          attribute :shipping_eq_billing_address, &:shipping_eq_billing_address?
           # What the shopper filled in at checkout (a delivery date, a gift
           # message), which the seller needs to ship. Admin-only fields stay
           # the operator's.

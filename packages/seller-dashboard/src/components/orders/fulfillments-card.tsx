@@ -172,6 +172,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
             <RelativeTime
               iso={fulfillment.fulfilled_at}
               prefix={t('orders.fulfillments.fulfilled_prefix')}
+              timezone={timezone}
             />
           </span>
         )

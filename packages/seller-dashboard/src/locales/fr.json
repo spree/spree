@@ -411,6 +411,7 @@
       "shipping_title": "Modifier l’adresse de livraison"
     },
     "billing_address": "Adresse de facturation",
+    "billing_same_as_shipping": "Identique à l'adresse de livraison",
     "checkout_details": {
       "title": "Informations de commande"
     },

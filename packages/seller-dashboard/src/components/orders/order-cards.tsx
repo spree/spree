@@ -123,7 +123,12 @@ export function OrderCustomerCard({ order }: { order: Order }) {
             title={t('orders.billing_address')}
             action={editButton('billing_address', t('orders.address_edit.billing_title'))}
           >
-            <AddressBlock address={order.billing_address} />
+            <AddressBlock
+              address={order.shipping_eq_billing_address ? null : order.billing_address}
+              emptyText={
+                order.shipping_eq_billing_address ? t('orders.billing_same_as_shipping') : undefined
+              }
+            />
           </CardSection>
         </CardSections>
       </Card>

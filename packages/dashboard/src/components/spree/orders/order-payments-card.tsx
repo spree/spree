@@ -10,6 +10,7 @@ import {
   toastMutationError,
   useMoneyLocale,
   usePermissions,
+  useStore,
 } from '@spree/dashboard-core'
 import {
   Badge,
@@ -375,6 +376,7 @@ function PaymentItem({
   onAuthorize: () => void
 }) {
   const { t } = useTranslation()
+  const { timezone } = useStore()
   const paidWith = paymentSourceLabel(payment, t)
   const method = payment.payment_method?.name
   // Only while it is why the payment failed: the reason Spree recorded, else
@@ -413,7 +415,7 @@ function PaymentItem({
           <ItemDescription className="line-clamp-1 flex flex-wrap gap-x-3">
             <span>{payment.number}</span>
             {method && method !== paidWith && <span>{method}</span>}
-            <RelativeTime iso={payment.created_at} />
+            <RelativeTime iso={payment.created_at} timezone={timezone} />
           </ItemDescription>
           {refusal && (
             <p className="flex items-start gap-1.5 text-danger text-base">

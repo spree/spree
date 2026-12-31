@@ -35,6 +35,7 @@ import {
   FIXTURE_LEDGER_PRODUCT_IN_REVIEW,
   FIXTURE_LEDGER_RETURNS_LOCATION,
   FIXTURE_LEDGER_SELLER,
+  FIXTURE_LEDGER_STREET,
   FIXTURE_PANEL_SELLER,
   FIXTURE_POSTAL_ONLY_ORDER_EMAIL,
   FIXTURE_PROMO_CUSTOMER_EMAIL,
@@ -167,6 +168,7 @@ const BOOTSTRAP_RUBY = [
   `ledger_payout = ledger_seller.seller_payouts.where(amount: ${FIXTURE_LEDGER_PAYOUT_AMOUNT}).first_or_create!(store: s, currency: s.default_currency, provider: Spree::PayoutProvider::System.provider_key, status: 'pending')`,
   `ledger_seller.seller_payouts.where(amount: ${FIXTURE_LEDGER_OWED_AMOUNT}).first_or_create!(store: s, currency: s.default_currency, provider: Spree::PayoutProvider::System.provider_key, status: 'pending')`,
   `ledger_order = s.orders.where(seller: ledger_seller).first || Spree::Order.create!(store: s, seller: ledger_seller, currency: s.default_currency, email: 'e2e-ledger@example.com', status: 'placed', completed_at: Time.current)`,
+  `ledger_order.ship_address || Spree::Address.create!(firstname: 'Ada', lastname: 'Ledger', address1: '${FIXTURE_LEDGER_STREET}', city: 'Albany', zipcode: '12207', country_code: 'US', state_code: 'NY', phone: '5555555555').tap { |a| ledger_order.update_columns(ship_address_id: a.id, bill_address_id: a.id) }`,
   // What the buyer filled in at checkout, which the seller reads on the
   // order, beside an admin-only field the seller must not see.
   `gift_message = s.custom_field_definitions.where(resource_type: 'Spree::Order', namespace: 'e2e_checkout', key: 'gift_message').first_or_create!(label: 'Gift message', storefront_visible: true, storefront_writable: true)`,

@@ -20859,6 +20859,7 @@ paths:
                     is_default_billing: false
                     is_default_shipping: false
                     state_name: New York
+                  shipping_eq_billing_address: false
                 meta:
                   page: 1
                   limit: 25
@@ -21058,6 +21059,7 @@ paths:
                   is_default_billing: false
                   is_default_shipping: false
                   state_name: New York
+                shipping_eq_billing_address: false
               schema:
                 "$ref": "#/components/schemas/Order"
         '404':
@@ -21257,6 +21259,7 @@ paths:
                   is_default_billing: false
                   is_default_shipping: false
                   state_name: New York
+                shipping_eq_billing_address: false
               schema:
                 "$ref": "#/components/schemas/Order"
       requestBody:
@@ -21446,6 +21449,7 @@ paths:
                   is_default_billing: false
                   is_default_shipping: false
                   state_name: New York
+                shipping_eq_billing_address: false
               schema:
                 "$ref": "#/components/schemas/Order"
         '422':
@@ -21642,6 +21646,7 @@ paths:
                   is_default_billing: false
                   is_default_shipping: false
                   state_name: New York
+                shipping_eq_billing_address: false
               schema:
                 "$ref": "#/components/schemas/Order"
     patch:
@@ -21815,6 +21820,7 @@ paths:
                   is_default_billing: false
                   is_default_shipping: false
                   state_name: New York
+                shipping_eq_billing_address: false
               schema:
                 "$ref": "#/components/schemas/Order"
         '422':
@@ -31493,6 +31499,8 @@ components:
           "$ref": "#/components/schemas/Address"
         billing_address:
           "$ref": "#/components/schemas/Address"
+        shipping_eq_billing_address:
+          type: boolean
         custom_fields:
           type: array
           items:
@@ -31531,6 +31539,7 @@ components:
       - fulfillments
       - shipping_address
       - billing_address
+      - shipping_eq_billing_address
       x-typelizer: true
     PackageType:
       type: object
