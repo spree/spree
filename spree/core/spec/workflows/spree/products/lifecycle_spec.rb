@@ -228,6 +228,20 @@ module Spree
         expect(pending_change).to eq(%w[Original Renamed])
       end
 
+      # Two writes giving the same slug at once both pass the uniqueness
+      # validation; the later one meets the unique index.
+      it 'answers a slug another write took first as taken, not a crash' do
+        other = Product.create!(name: 'Other', store: store, slug: 'race-slug')
+        allow(product).to receive(:valid?).and_return(true)
+
+        result = described_class.call(product: product, attributes: { name: 'Renamed', slug: other.slug })
+
+        expect(result).to be_failure
+        expect(product.errors.of_kind?(:slug, :taken)).to be(true)
+        expect(product.reload.slug).not_to eq('race-slug')
+        expect(product.name).to eq('Original')
+      end
+
       it 'leaves the record untouched when a handler rejects' do
         Spree.hooks.register('products.update.validate') { |flow| flow.reject!('locked for editing') }
 
