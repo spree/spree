@@ -3,6 +3,7 @@ import { type Column, getTableName, is, type Relation, type SQL, Table } from 'd
 import { getTableConfig, PgDialect } from 'drizzle-orm/pg-core'
 import { describe, expect, it } from 'vitest'
 import { polymorphicPrefixes, typeNamesOf } from '../src/db/columns'
+import { preferencesSource } from '../src/db/preferences'
 import { relations } from '../src/db/relations'
 import * as schema from '../src/db/schema'
 import { leftOut } from './left-out'
@@ -50,7 +51,8 @@ function describeColumn(column: Column): RailsColumn {
   const facts: RailsColumn = {
     name: column.name,
     type: SQL_TYPES[sqlType] ?? sqlType,
-    null: !column.notNull,
+    // Settings are never null once they are read.
+    null: !column.notNull || preferencesSource(column) !== undefined,
   }
   if (column.enumValues) facts.values = [...column.enumValues]
   if (sqlType === 'bigint' && column.columnType === 'PgCustomColumn') {
@@ -191,6 +193,12 @@ describe.each(Object.entries(railsTables))('%s', (tableName, facts) => {
         expect(column.mapFromDriverValue(number)).toBe(short)
       }
     }
+  })
+
+  it('reads the settings Rails declares', () => {
+    const column = columnNamed(key, 'preferences')
+    const isCovered = facts.preferences && !('preferences' in columnsLeftOut)
+    expect(column !== undefined && preferencesSource(column) !== undefined).toBe(isCovered ?? false)
   })
 
   it.runIf(facts.id_prefix)('reads its id with the prefix the API uses', () => {

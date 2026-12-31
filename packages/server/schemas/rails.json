@@ -1215,7 +1215,37 @@
           }
         ]
       }
-    ]
+    ],
+    "preferences": {
+      "invoice_number_format": {
+        "type": "string",
+        "default": "INV-{year}-{number}"
+      },
+      "receipt_number_format": {
+        "type": "string",
+        "default": "REC-{year}-{number}"
+      },
+      "credit_note_number_format": {
+        "type": "string",
+        "default": "CN-{year}-{number}"
+      },
+      "consumer_document": {
+        "type": "string",
+        "default": "receipt"
+      },
+      "invoice_title": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "invoice_footer": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    }
   },
   "spree_calculators": {
     "model": "calculator",
@@ -1311,7 +1341,312 @@
           "spree_promotion_actions"
         ]
       }
-    ]
+    ],
+    "preferences": {
+      "promotion_action": {
+        "flat_percent_item_total": {
+          "flat_percent": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "default": "0"
+          }
+        },
+        "flat_rate": {
+          "amount": {
+            "type": "string",
+            "format": "money",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "default": "0"
+          },
+          "currency": {
+            "type": "string",
+            "format": "currency",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "apply_only_on_full_priced_items": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "flexi_rate": {
+          "first_item": {
+            "type": "string",
+            "format": "money",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "default": "0"
+          },
+          "additional_item": {
+            "type": "string",
+            "format": "money",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "default": "0"
+          },
+          "max_items": {
+            "type": "integer",
+            "default": 0
+          },
+          "currency": {
+            "type": "string",
+            "format": "currency",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "apply_only_on_full_priced_items": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "percent_on_line_item": {
+          "percent": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "default": "0"
+          },
+          "apply_only_on_full_priced_items": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "price_sack": {
+          "minimal_amount": {
+            "type": "string",
+            "format": "money",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "default": "0"
+          },
+          "normal_amount": {
+            "type": "string",
+            "format": "money",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "default": "0"
+          },
+          "discount_amount": {
+            "type": "string",
+            "format": "money",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "default": "0"
+          },
+          "currency": {
+            "type": "string",
+            "format": "currency",
+            "pattern": "^[A-Z]{3}$"
+          }
+        },
+        "tiered_flat_rate": {
+          "tiers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "threshold": {
+                  "type": "string",
+                  "format": "money",
+                  "pattern": "^-?\\d+(\\.\\d+)?$"
+                },
+                "value": {
+                  "type": "string",
+                  "pattern": "^-?\\d+(\\.\\d+)?$"
+                }
+              },
+              "required": [
+                "threshold",
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "default": []
+          },
+          "base_amount": {
+            "type": "string",
+            "format": "money",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "default": "0"
+          },
+          "currency": {
+            "type": "string",
+            "format": "currency",
+            "pattern": "^[A-Z]{3}$"
+          }
+        },
+        "tiered_percent": {
+          "tiers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "threshold": {
+                  "type": "string",
+                  "format": "money",
+                  "pattern": "^-?\\d+(\\.\\d+)?$"
+                },
+                "value": {
+                  "type": "string",
+                  "pattern": "^-?\\d+(\\.\\d+)?$"
+                }
+              },
+              "required": [
+                "threshold",
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "default": []
+          },
+          "base_percent": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "default": "0"
+          }
+        }
+      },
+      "delivery_method": {
+        "digital_delivery": {
+          "amounts": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "format": "currency",
+              "pattern": "^[A-Z]{3}$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "format": "money",
+              "pattern": "^-?\\d+(\\.\\d+)?$"
+            },
+            "default": {}
+          },
+          "amount": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "money",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "default": "0"
+          },
+          "currency": {
+            "type": "string",
+            "format": "currency",
+            "pattern": "^[A-Z]{3}$"
+          }
+        },
+        "flat_percent_item_total": {
+          "flat_percent": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "default": "0"
+          }
+        },
+        "flat_rate": {
+          "amounts": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "format": "currency",
+              "pattern": "^[A-Z]{3}$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "format": "money",
+              "pattern": "^-?\\d+(\\.\\d+)?$"
+            },
+            "default": {}
+          },
+          "amount": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "money",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "default": "0"
+          },
+          "currency": {
+            "type": "string",
+            "format": "currency",
+            "pattern": "^[A-Z]{3}$"
+          }
+        },
+        "flexi_rate": {
+          "first_item": {
+            "type": "string",
+            "format": "money",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "default": "0"
+          },
+          "additional_item": {
+            "type": "string",
+            "format": "money",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "default": "0"
+          },
+          "max_items": {
+            "type": "integer",
+            "default": 0
+          },
+          "currency": {
+            "type": "string",
+            "format": "currency",
+            "pattern": "^[A-Z]{3}$"
+          }
+        },
+        "per_item": {
+          "amounts": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "format": "currency",
+              "pattern": "^[A-Z]{3}$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "format": "money",
+              "pattern": "^-?\\d+(\\.\\d+)?$"
+            },
+            "default": {}
+          },
+          "amount": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "money",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "default": "0"
+          },
+          "currency": {
+            "type": "string",
+            "format": "currency",
+            "pattern": "^[A-Z]{3}$"
+          }
+        },
+        "price_sack": {
+          "minimal_amount": {
+            "type": "string",
+            "format": "money",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "default": "0"
+          },
+          "normal_amount": {
+            "type": "string",
+            "format": "money",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "default": "0"
+          },
+          "discount_amount": {
+            "type": "string",
+            "format": "money",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "default": "0"
+          },
+          "currency": {
+            "type": "string",
+            "format": "currency",
+            "pattern": "^[A-Z]{3}$"
+          }
+        },
+        "shipping_calculator": {}
+      }
+    }
   },
   "spree_carts": {
     "model": "cart",
@@ -3071,7 +3406,35 @@
           }
         ]
       }
-    ]
+    ],
+    "preferences": {
+      "storefront_access": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "enum": [
+          "public",
+          "prices_hidden",
+          "login_required",
+          "company_required",
+          null
+        ]
+      },
+      "guest_checkout": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "order_routing_strategy": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "x-spree-class-family": "Strategy"
+      }
+    }
   },
   "spree_claim_line_items": {
     "model": "claim_line_item",
@@ -3811,7 +4174,47 @@
         "foreign_key": "collection_id",
         "conditions": []
       }
-    ]
+    ],
+    "preferences": {
+      "available_on": {},
+      "category": {
+        "include_descendants": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "custom_field": {
+        "custom_field_definition_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "prefixed-id",
+          "x-spree-prefix": "cfdef"
+        }
+      },
+      "in_stock": {},
+      "price": {
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "product_type": {},
+      "sale": {
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "seller": {},
+      "tag": {},
+      "title": {}
+    }
   },
   "spree_collection_translations": {
     "model": "translation",
@@ -4797,7 +5200,52 @@
           "spree_commission_rule_products.deleted_at"
         ]
       }
-    ]
+    ],
+    "preferences": {
+      "category_rule": {
+        "category_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "prefixed-id",
+            "pattern": "^ctg_[A-Za-z0-9]+$",
+            "x-spree-prefix": "ctg"
+          },
+          "default": []
+        }
+      },
+      "item_total_rule": {
+        "min_amount": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "money",
+          "pattern": "^-?\\d+(\\.\\d+)?$"
+        },
+        "max_amount": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "money",
+          "pattern": "^-?\\d+(\\.\\d+)?$"
+        }
+      },
+      "product_rule": {},
+      "seller_rule": {
+        "seller_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "prefixed-id",
+            "pattern": "^sel_[A-Za-z0-9]+$",
+            "x-spree-prefix": "sel"
+          },
+          "default": []
+        }
+      }
+    }
   },
   "spree_companies": {
     "model": "company",
@@ -7925,7 +8373,78 @@
           }
         ]
       }
-    ]
+    ],
+    "preferences": {
+      "channel_rule": {
+        "channel_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "prefixed-id",
+            "pattern": "^ch_[A-Za-z0-9]+$",
+            "x-spree-prefix": "ch"
+          },
+          "default": []
+        }
+      },
+      "company_rule": {
+        "company_orders_only": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "excluded_products_rule": {},
+      "item_total_rule": {
+        "minimum_amount": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "money",
+          "pattern": "^-?\\d+(\\.\\d+)?$"
+        },
+        "maximum_amount": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "money",
+          "pattern": "^-?\\d+(\\.\\d+)?$"
+        }
+      },
+      "volume_rule": {
+        "minimum_volume": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^-?\\d+(\\.\\d+)?$"
+        },
+        "maximum_volume": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^-?\\d+(\\.\\d+)?$"
+        }
+      },
+      "weight_rule": {
+        "minimum_weight": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^-?\\d+(\\.\\d+)?$"
+        },
+        "maximum_weight": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^-?\\d+(\\.\\d+)?$"
+        }
+      }
+    }
   },
   "spree_delivery_method_services": {
     "model": "delivery_method_service",
@@ -10436,6 +10955,108 @@
         "conditions": []
       }
     ],
+    "preferences": {
+      "carts": {
+        "results_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "coupon_codes": {
+        "results_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "customers": {
+        "results_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "gift_cards": {
+        "results_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "invoices": {
+        "results_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "includes_commission_invoices": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "newsletter_subscribers": {
+        "results_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "orders": {
+        "results_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "price_list_prices": {
+        "results_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "product_translations": {
+        "results_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "products": {
+        "results_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "purchase_orders": {
+        "results_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "report": {
+        "results_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
     "files": {
       "attachment": {
         "private_document": false
@@ -12120,6 +12741,116 @@
         "conditions": []
       }
     ],
+    "preferences": {
+      "customers": {
+        "delimiter": {
+          "type": "string",
+          "default": ","
+        },
+        "inline": {
+          "type": "boolean",
+          "default": false
+        },
+        "skip_events": {
+          "type": "boolean",
+          "default": false
+        },
+        "results_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "price_list_prices": {
+        "delimiter": {
+          "type": "string",
+          "default": ","
+        },
+        "inline": {
+          "type": "boolean",
+          "default": false
+        },
+        "skip_events": {
+          "type": "boolean",
+          "default": false
+        },
+        "results_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "price_list_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "prefixed-id",
+          "x-spree-prefix": "pl"
+        }
+      },
+      "product_translations": {
+        "delimiter": {
+          "type": "string",
+          "default": ","
+        },
+        "inline": {
+          "type": "boolean",
+          "default": false
+        },
+        "skip_events": {
+          "type": "boolean",
+          "default": false
+        },
+        "results_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "products": {
+        "delimiter": {
+          "type": "string",
+          "default": ","
+        },
+        "inline": {
+          "type": "boolean",
+          "default": false
+        },
+        "skip_events": {
+          "type": "boolean",
+          "default": false
+        },
+        "results_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "purchase_orders": {
+        "delimiter": {
+          "type": "string",
+          "default": ","
+        },
+        "inline": {
+          "type": "boolean",
+          "default": false
+        },
+        "skip_events": {
+          "type": "boolean",
+          "default": false
+        },
+        "results_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
     "files": {
       "attachment": {
         "private_document": false
@@ -13531,7 +14262,23 @@
           }
         ]
       }
-    ]
+    ],
+    "preferences": {
+      "return_window_days": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "default": 30
+      },
+      "withdrawal_period_days": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "default": 14
+      }
+    }
   },
   "spree_media": {
     "model": "media",
@@ -15721,7 +16468,12 @@
           }
         ]
       }
-    ]
+    ],
+    "preferences": {
+      "default_location": {},
+      "minimize_splits": {},
+      "preferred_location": {}
+    }
   },
   "spree_orders": {
     "model": "order",
@@ -17052,7 +17804,91 @@
           }
         ]
       }
-    ]
+    ],
+    "preferences": {
+      "channel_rule": {
+        "channel_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "prefixed-id",
+            "pattern": "^ch_[A-Za-z0-9]+$",
+            "x-spree-prefix": "ch"
+          },
+          "default": []
+        }
+      },
+      "company_rule": {
+        "company_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "prefixed-id",
+            "pattern": "^comp_[A-Za-z0-9]+$",
+            "x-spree-prefix": "comp"
+          },
+          "default": []
+        },
+        "company_orders_only": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "customer_group_rule": {
+        "customer_group_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "prefixed-id",
+            "pattern": "^cg_[A-Za-z0-9]+$",
+            "x-spree-prefix": "cg"
+          },
+          "default": []
+        }
+      },
+      "market_rule": {
+        "market_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "prefixed-id",
+            "pattern": "^mkt_[A-Za-z0-9]+$",
+            "x-spree-prefix": "mkt"
+          },
+          "default": []
+        }
+      },
+      "order_total_rule": {
+        "min_totals": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "format": "currency",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "format": "money",
+            "pattern": "^-?\\d+(\\.\\d+)?$"
+          },
+          "default": {}
+        },
+        "max_totals": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "format": "currency",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "format": "money",
+            "pattern": "^-?\\d+(\\.\\d+)?$"
+          },
+          "default": {}
+        }
+      }
+    }
   },
   "spree_payment_methods": {
     "model": "payment_method",
@@ -17282,7 +18118,26 @@
           "type: HomogeneousIn"
         ]
       }
-    ]
+    ],
+    "preferences": {
+      "bogus": {
+        "dummy_key": {
+          "type": "string",
+          "default": "PUBLICKEY123"
+        },
+        "dummy_secret_key": {
+          "x-spree-secret": true
+        },
+        "requested_mode": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "check": {},
+      "custom_payment_source_method": {},
+      "gateway": {},
+      "store_credit": {}
+    }
   },
   "spree_payment_sessions": {
     "model": "payment_session",
@@ -18835,7 +19690,70 @@
           }
         ]
       }
-    ]
+    ],
+    "preferences": {
+      "channel_rule": {
+        "channel_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "prefixed-id",
+            "pattern": "^ch_[A-Za-z0-9]+$",
+            "x-spree-prefix": "ch"
+          },
+          "default": []
+        }
+      },
+      "customer_group_rule": {
+        "customer_group_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "prefixed-id",
+            "pattern": "^cg_[A-Za-z0-9]+$",
+            "x-spree-prefix": "cg"
+          },
+          "default": []
+        }
+      },
+      "market_rule": {
+        "market_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "prefixed-id",
+            "pattern": "^mkt_[A-Za-z0-9]+$",
+            "x-spree-prefix": "mkt"
+          },
+          "default": []
+        }
+      },
+      "user_rule": {
+        "user_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "prefixed-id",
+            "pattern": "^cust_[A-Za-z0-9]+$",
+            "x-spree-prefix": "cust"
+          },
+          "default": []
+        }
+      },
+      "volume_rule": {
+        "min_quantity": {
+          "type": "integer",
+          "default": 1
+        },
+        "max_quantity": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "zone_rule": {}
+    }
   },
   "spree_prices": {
     "model": "price",
@@ -21270,7 +22188,178 @@
         "foreign_key": "promotion_rule_id",
         "conditions": []
       }
-    ]
+    ],
+    "preferences": {
+      "category": {
+        "match_policy": {
+          "type": "string",
+          "enum": [
+            "any",
+            "all",
+            "none"
+          ],
+          "default": "any"
+        }
+      },
+      "channel": {
+        "channel_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "prefixed-id",
+            "pattern": "^ch_[A-Za-z0-9]+$",
+            "x-spree-prefix": "ch"
+          },
+          "default": []
+        }
+      },
+      "collection": {
+        "match_policy": {
+          "type": "string",
+          "enum": [
+            "any",
+            "all",
+            "none"
+          ],
+          "default": "any"
+        }
+      },
+      "country": {
+        "country_codes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "iso-country",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "default": []
+        },
+        "country_id": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "country_code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "iso-country",
+          "pattern": "^[A-Z]{2}$"
+        }
+      },
+      "currency": {
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "currency",
+          "pattern": "^[A-Z]{3}$"
+        }
+      },
+      "customer": {},
+      "customer_group": {
+        "customer_group_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "prefixed-id",
+            "pattern": "^cg_[A-Za-z0-9]+$",
+            "x-spree-prefix": "cg"
+          },
+          "default": []
+        }
+      },
+      "customer_logged_in": {},
+      "first_order": {},
+      "item_total": {
+        "amount_min": {
+          "type": "string",
+          "format": "money",
+          "pattern": "^-?\\d+(\\.\\d+)?$",
+          "default": "100"
+        },
+        "operator_min": {
+          "type": "string",
+          "default": ">"
+        },
+        "amount_max": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "money",
+          "pattern": "^-?\\d+(\\.\\d+)?$"
+        },
+        "operator_max": {
+          "type": "string",
+          "default": "<"
+        }
+      },
+      "market": {
+        "market_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "prefixed-id",
+            "pattern": "^mkt_[A-Za-z0-9]+$",
+            "x-spree-prefix": "mkt"
+          },
+          "default": []
+        }
+      },
+      "one_use_per_user": {},
+      "option_value": {
+        "match_policy": {
+          "type": "string",
+          "enum": [
+            "any"
+          ],
+          "default": "any"
+        },
+        "eligible_values": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "prefixed-id",
+            "pattern": "^optval_[A-Za-z0-9]+$",
+            "x-spree-prefix": "optval"
+          },
+          "default": []
+        }
+      },
+      "product": {
+        "match_policy": {
+          "type": "string",
+          "enum": [
+            "any",
+            "all",
+            "none"
+          ],
+          "default": "any"
+        }
+      },
+      "tag": {
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "match_policy": {
+          "type": "string",
+          "enum": [
+            "any",
+            "all",
+            "none"
+          ],
+          "default": "any"
+        }
+      }
+    }
   },
   "spree_promotions": {
     "model": "promotion",
@@ -23598,7 +24687,64 @@
         "foreign_key": "seller_requirement_id",
         "conditions": []
       }
-    ]
+    ],
+    "preferences": {
+      "accept_terms": {
+        "terms_body": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "terms_effective_from": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "terms_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "attestation": {},
+      "billing_address": {},
+      "complete_profile": {
+        "require_about": {
+          "type": "boolean",
+          "default": true
+        },
+        "require_logo": {
+          "type": "boolean",
+          "default": true
+        },
+        "require_cover_photo": {
+          "type": "boolean",
+          "default": false
+        },
+        "require_contact_email": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "delivery_method": {},
+      "document": {},
+      "minimum_products": {
+        "minimum_count": {
+          "type": "integer",
+          "default": 1
+        }
+      },
+      "operator_review": {},
+      "package_type": {},
+      "payout_account": {},
+      "policy": {},
+      "required_custom_fields": {},
+      "returns_address": {}
+    }
   },
   "spree_seller_transfers": {
     "model": "seller_transfer",
@@ -27489,6 +28635,386 @@
         "conditions": []
       }
     ],
+    "preferences": {
+      "email_accent_color": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "color",
+        "pattern": "^#[0-9A-Fa-f]{6}$"
+      },
+      "email_background_color": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "color",
+        "pattern": "^#[0-9A-Fa-f]{6}$"
+      },
+      "email_card_color": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "color",
+        "pattern": "^#[0-9A-Fa-f]{6}$"
+      },
+      "email_text_color": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "color",
+        "pattern": "^#[0-9A-Fa-f]{6}$"
+      },
+      "email_heading_color": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "color",
+        "pattern": "^#[0-9A-Fa-f]{6}$"
+      },
+      "email_font": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "enum": [
+          "inter",
+          "system",
+          "helvetica",
+          "georgia",
+          "roboto",
+          "lato",
+          "merriweather",
+          null
+        ]
+      },
+      "admin_locale": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "locale"
+      },
+      "timezone": {
+        "type": "string",
+        "format": "timezone",
+        "default": "UTC"
+      },
+      "weight_unit": {
+        "type": "string",
+        "enum": [
+          "g",
+          "kg",
+          "lb",
+          "oz"
+        ],
+        "default": "lb"
+      },
+      "unit_system": {
+        "type": "string",
+        "enum": [
+          "metric",
+          "imperial"
+        ],
+        "default": "imperial"
+      },
+      "send_consumer_transactional_emails": {
+        "type": "boolean",
+        "default": true
+      },
+      "send_seller_transactional_emails": {
+        "type": "boolean",
+        "default": true
+      },
+      "invoice_request_window_days": {
+        "type": "integer",
+        "default": 90
+      },
+      "send_invoice_email": {
+        "type": "boolean",
+        "default": true
+      },
+      "auto_issue_invoices": {
+        "type": "boolean",
+        "default": false
+      },
+      "default_commission_tax_rate": {
+        "type": "string",
+        "pattern": "^-?\\d+(\\.\\d+)?$",
+        "default": "0"
+      },
+      "auto_approve_sellers": {
+        "type": "boolean",
+        "default": false
+      },
+      "auto_approve_seller_products": {
+        "type": "boolean",
+        "default": false
+      },
+      "seller_digital_assets_enabled": {
+        "type": "boolean",
+        "default": false
+      },
+      "seller_digital_asset_content_types": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "default": [
+          "application/pdf",
+          "application/epub+zip",
+          "application/zip",
+          "application/x-7z-compressed",
+          "application/gzip",
+          "application/json",
+          "text/plain",
+          "text/csv",
+          "audio/mpeg",
+          "audio/mp4",
+          "audio/aac",
+          "audio/flac",
+          "audio/ogg",
+          "audio/wav",
+          "audio/x-wav",
+          "audio/midi",
+          "video/mp4",
+          "video/webm",
+          "video/quicktime",
+          "image/jpeg",
+          "image/png",
+          "image/gif",
+          "image/webp",
+          "image/tiff"
+        ]
+      },
+      "review_seller_digital_asset_changes": {
+        "type": "boolean",
+        "default": true
+      },
+      "seller_option_additions": {
+        "type": "string",
+        "enum": [
+          "none",
+          "values",
+          "types_and_values"
+        ],
+        "default": "none"
+      },
+      "payout_provider": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "x-spree-class-family": "PayoutProvider"
+      },
+      "default_payouts_schedule_interval": {
+        "type": "string",
+        "enum": [
+          "daily",
+          "weekly",
+          "biweekly",
+          "monthly",
+          "manual"
+        ],
+        "default": "monthly"
+      },
+      "default_minimum_payout_amount": {
+        "type": "string",
+        "format": "money",
+        "pattern": "^-?\\d+(\\.\\d+)?$",
+        "default": "0"
+      },
+      "guest_checkout": {
+        "type": "boolean",
+        "default": true
+      },
+      "storefront_access": {
+        "type": "string",
+        "enum": [
+          "public",
+          "prices_hidden",
+          "login_required",
+          "company_required"
+        ],
+        "default": "public"
+      },
+      "company_registration": {
+        "type": "boolean",
+        "default": false
+      },
+      "auto_approve_companies": {
+        "type": "boolean",
+        "default": false
+      },
+      "require_customer_email_confirmation": {
+        "type": "boolean",
+        "default": false
+      },
+      "customer_email_confirmation_required_since": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "storefront_url": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "uri"
+      },
+      "special_instructions_enabled": {
+        "type": "boolean",
+        "default": false
+      },
+      "always_include_confirm_step": {
+        "type": "boolean",
+        "default": false
+      },
+      "stock_reservation_ttl_minutes": {
+        "type": "integer",
+        "default": 10
+      },
+      "capture_method": {
+        "type": "string",
+        "enum": [
+          "checkout",
+          "on_dispatch",
+          "manual"
+        ],
+        "default": "checkout"
+      },
+      "stock_reservations_enabled": {
+        "type": "boolean",
+        "default": true
+      },
+      "tax_using_ship_address": {
+        "type": "boolean",
+        "default": true
+      },
+      "pricing_provider": {
+        "type": "string",
+        "default": "internal"
+      },
+      "inventory_provider": {
+        "type": "string",
+        "default": "internal"
+      },
+      "pricing_provider_failure_policy": {
+        "type": "string",
+        "enum": [
+          "fallback",
+          "strict"
+        ],
+        "default": "strict"
+      },
+      "inventory_provider_failure_policy": {
+        "type": "string",
+        "enum": [
+          "fallback",
+          "strict"
+        ],
+        "default": "fallback"
+      },
+      "track_inventory_levels": {
+        "type": "boolean",
+        "default": true
+      },
+      "low_stock_threshold": {
+        "type": "integer",
+        "default": 5
+      },
+      "abandoned_cart_after_hours": {
+        "type": "integer",
+        "default": 24
+      },
+      "show_products_without_price": {
+        "type": "boolean",
+        "default": false
+      },
+      "disable_sku_validation": {
+        "type": "boolean",
+        "default": false
+      },
+      "track_price_history": {
+        "type": "boolean",
+        "default": true
+      },
+      "price_history_retention_days": {
+        "type": "integer",
+        "default": 30
+      },
+      "company_field_enabled": {
+        "type": "boolean",
+        "default": false
+      },
+      "address_requires_company": {
+        "type": "boolean",
+        "default": false
+      },
+      "address_requires_phone": {
+        "type": "boolean",
+        "default": false
+      },
+      "limit_digital_download_count": {
+        "type": "boolean",
+        "default": true
+      },
+      "limit_digital_download_days": {
+        "type": "boolean",
+        "default": true
+      },
+      "digital_asset_authorized_clicks": {
+        "type": "integer",
+        "default": 5
+      },
+      "digital_asset_authorized_days": {
+        "type": "integer",
+        "default": 7
+      },
+      "digital_asset_link_expire_time": {
+        "type": "integer",
+        "default": 300
+      },
+      "gift_card_default_validity_days": {
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "order_routing_strategy": {
+        "type": "string",
+        "default": "rules",
+        "x-spree-class-family": "Strategy"
+      },
+      "document_number_format": {
+        "type": "string",
+        "enum": [
+          "sequential",
+          "random"
+        ],
+        "default": "sequential"
+      },
+      "order_number_prefix": {
+        "type": "string",
+        "default": "R"
+      },
+      "order_number_suffix": {
+        "type": "string",
+        "default": ""
+      },
+      "order_number_sequence_start": {
+        "type": "integer",
+        "default": 1001
+      },
+      "signing_private_key": {
+        "x-spree-secret": true
+      }
+    },
     "files": {
       "logo": {
         "private_document": false

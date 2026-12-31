@@ -14,14 +14,12 @@ import {
   uniqueIndex,
   varchar,
 } from 'drizzle-orm/pg-core'
+import { metadata, prefixedId, timestamps, translationColumns, typeName } from '../../db/columns'
+import { type PreferencesByType, preferences } from '../../db/preferences'
 import {
-  metadata,
-  preferences,
-  prefixedId,
-  timestamps,
-  translationColumns,
-  typeName,
-} from '../../db/columns'
+  COLLECTION_RULE_PREFERENCES,
+  type CollectionRulePreferencesMap,
+} from './preferences.generated'
 
 export const collections = snakeCase.table(
   'spree_collections',
@@ -109,7 +107,10 @@ export const collectionRules = snakeCase.table(
     collectionId: prefixedId(ID_PREFIXES.collection).notNull(),
     value: varchar(),
     matchPolicy: varchar().notNull(),
-    preferences: preferences(),
+    preferences: preferences<PreferencesByType<CollectionRulePreferencesMap>>(
+      COLLECTION_RULE_PREFERENCES,
+      'type',
+    ),
     ...timestamps,
   },
   (t) => [index().on(t.collectionId), index().on(t.collectionId, t.type)],

@@ -30,6 +30,8 @@ function decode(id: string, prefix?: string): number {
   return number
 }
 
+export const idWithPrefix = (prefix: string, id: string | number) => `${prefix}_${encode(id)}`
+
 /**
  * A primary or foreign key: an integer in the database, the prefixed id the API
  * shows (`prod_86Rf07xd4z`) in TypeScript. The prefix of a Spree model comes from
@@ -95,6 +97,18 @@ const camelize = (name: string) =>
 const underscore = (name: string) =>
   name.replace(/([A-Z]+)(?=[A-Z][a-z])|([a-z\d])(?=[A-Z])/g, '$1$2_').toLowerCase()
 
+/**
+ * The short name of a Ruby class: `Spree::Variant` is `variant`. A class with the name
+ * of its `family` has that of the module around it, or with `fullPath` of all of them.
+ */
+export function shortClassName(className: string, family?: string, fullPath = false): string {
+  const modules = className.split('::')
+  const leaf = modules.pop() ?? ''
+  const path = fullPath ? modules.join('/') : (modules.at(-1) ?? '')
+  const provider = leaf === family && path.replace(/^(Spree\/)?(Spree)?/, '')
+  return underscore(provider || leaf)
+}
+
 const typeNames = new WeakMap<object, readonly string[]>()
 
 /**
@@ -124,13 +138,8 @@ export function typeName<Name extends string>(
   }
   typeNames.set(toDriver, names)
 
-  const fromDriver = (className: string) => {
-    const modules = className.split('::')
-    const leaf = modules.pop() ?? ''
-    const path = fullPath ? modules.join('/') : (modules.at(-1) ?? '')
-    const provider = leaf === family && path.replace(/^(Spree\/)?(Spree)?/, '')
-    return toName.get(className) ?? underscore(provider || leaf)
-  }
+  const fromDriver = (className: string) =>
+    toName.get(className) ?? shortClassName(className, family, fullPath)
 
   return customType<{ data: Name | (string & {}); driverData: string }>({
     dataType: () => 'varchar',
@@ -159,13 +168,6 @@ export const isTypeName = (column: Column): boolean => typeNamesOf(column) !== u
 export const money = () => numeric({ precision: 19, scale: 4 })
 
 export const metadata = () => jsonb().$type<Record<string, unknown>>()
-
-/**
- * The settings of a record as Ruby stores them: an id in them is the raw number,
- * and a class has its Ruby name. A setting that Spree added after the record was
- * last saved is missing; Rails then uses its default.
- */
-export const preferences = () => jsonb().$type<Record<string, unknown>>()
 
 export const timestamps = {
   createdAt: timestamp().notNull(),

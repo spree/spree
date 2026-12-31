@@ -2,7 +2,16 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { renderEnums } from './enums.mts'
 import { renderPreferences } from './preferences.mts'
+import { type RailsTables, renderServerPreferences } from './server-preferences.mts'
 import { renderWebhookEventSchemas, renderWebhookEventTypes } from './webhook-events.mts'
+
+const SETTINGS = {
+  market_ids: { type: 'array', items: { type: 'string', 'x-spree-prefix': 'mkt' }, default: [] },
+  // Its default is computed, so it is not declared.
+  currency: { type: 'string', format: 'currency' },
+  rate: { type: 'string', pattern: '^\\d+$', default: '0' },
+  signing_key: { 'x-spree-secret': true },
+}
 
 test('types an open list as open, and a closed one as closed', () => {
   const source = renderEnums([
@@ -90,4 +99,31 @@ test('types a nested family without importing a resource for it', () => {
   assert.ok(!source.includes('import '))
   assert.ok(source.includes('export interface DeliveryCalculatorPreferencesMap {}\n'))
   assert.ok(source.includes('[Type in keyof DeliveryCalculatorPreferencesMap]: {\n'))
+})
+
+test('writes the settings of a server model in camelCase, with their defaults', () => {
+  const tables = new Proxy({} as RailsTables, {
+    get: (_, table: string) => ({
+      model: table.replace(/^spree_/, '').replace(/s$/, ''),
+      preferences: table === 'spree_stores' ? SETTINGS : {},
+    }),
+  })
+  const source = renderServerPreferences(tables)['src/settings/schema/preferences.generated.ts']
+
+  assert.ok(
+    source.includes(`export const STORE_PREFERENCES = {
+  marketIds: { type: 'id', prefix: 'mkt', list: true, default: [] },
+  currency: { type: 'currency', nullable: true },
+  rate: { type: 'decimal', default: '0' },
+  signingKey: { type: 'secret' },
+} as const satisfies Declarations
+`),
+  )
+})
+
+test('refuses a setting of a type no reader knows', () => {
+  const tables = new Proxy({} as RailsTables, {
+    get: () => ({ model: 'store', preferences: { any: { ratio: { type: 'number' } } } }),
+  })
+  assert.throws(() => renderServerPreferences(tables), /ratio/)
 })

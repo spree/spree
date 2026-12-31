@@ -23,6 +23,12 @@ module TypescriptModels
     # Named in Rails by a scope, in TypeScript by a filter.
     SCOPES = { 'Spree::Order' => %i[complete incomplete], 'Spree::Cart' => %i[complete incomplete] }.freeze
 
+    # As older versions wrote them, with a key that is a secret since.
+    OLD_SETTINGS = {
+      'default_commission_tax_rate' => 7.5, 'low_stock_threshold' => '12', 'gift_card_default_validity_days' => '',
+      'guest_checkout' => 'false', 'auto_approve_sellers' => '1', 'signing_private_key' => 'sample'
+    }.freeze
+
     CUSTOM_FIELD_VALUES = {
       'short_text' => 'Oak', 'long_text' => "Two\nlines", 'rich_text' => '<p>Oiled <b>oak</b></p>', 'number' => '12.50',
       'boolean' => 'false', 'json' => '{"finish":{"coats":2}}', 'date' => '2026-02-03', 'date_time' => '2026-02-03T04:05:06Z',
@@ -72,8 +78,8 @@ module TypescriptModels
       add(store.package_types.create!(name: "Box #{token}", kind: 'box', default: true))
       add(insert_row(Spree::TaxLine, order_id: @order.id, label: 'VAT', rate: 0.2, amount: 1, included: false))
       add(store.default_channel.order_routing_rules.first)
-      add_deleted_copy(store, code: "gone-#{token}")
-      add_deleted_copy(store.default_market, name: "Gone #{token}")
+      add_deleted_copy(store, code: "gone-#{token}", preferences: @linked.settings(Spree::Store).merge(OLD_SETTINGS))
+      add_deleted_copy(store.default_market, name: "Gone #{token}", preferences: nil)
     end
 
     def add_deleted_copy(record, **changes)
@@ -368,11 +374,26 @@ module TypescriptModels
 
     def api_value(record, column)
       value = stored(record, column[:name])
+      return settings(record, value || {}) if column[:name] == 'preferences' && facts_for(record.class)[:preferences]
       return Spree::ApiTyped.api_type_for(value) if Schema::PROVIDER_COLUMNS.key?("#{record.class.table_name}.#{column[:name]}")
       return record.api_value_for(column[:name], value) if record.respond_to?(:api_value_for)
 
       # A translation, which is not a Spree::Base.
       column[:references] ? record.class.reflect_on_association(:translated_model).klass.prefixed_id_for(value) : value
+    end
+
+    # What the Admin API returns for them. One whose default Rails computes reads as
+    # null in TypeScript when it is not stored.
+    def settings(record, stored)
+      values = record.serialized_preferences.except(*record.class.secret_preference_names.map(&:to_s))
+      Schema::PREFERENCE_CLASSES.fetch(record.class.name, {}).each_key do |name|
+        values[name.to_s] = Spree::ApiTyped.api_type_for(values[name.to_s])
+      end
+      Schema::PREFERENCE_IDS.fetch(record.class.name, {}).each do |name, target|
+        values[name.to_s] = target.constantize.prefixed_id_for(values[name.to_s]) if values[name.to_s]
+      end
+      computed = record.class.preference_definitions.select { |_, definition| definition[:dynamic_default] }.keys.map(&:to_s)
+      values.merge((computed - stored.keys).index_with(nil))
     end
 
     def plain(value)

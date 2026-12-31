@@ -55,6 +55,17 @@ module TypescriptModels
       'spree_store_credit_events.originator' => %w[Spree::GiftCard Spree::Refund]
     }.freeze
 
+    # Settings that hold a record's id, or a class by the family it belongs to. Their
+    # declarations say only that they are strings.
+    PREFERENCE_IDS = {
+      'Spree::CollectionRules::CustomField' => { custom_field_definition_id: 'Spree::CustomFieldDefinition' },
+      'Spree::Imports::PriceListPrices' => { price_list_id: 'Spree::PriceList' }
+    }.freeze
+    PREFERENCE_CLASSES = {
+      'Spree::Channel' => { order_routing_strategy: 'Spree::OrderRouting::Strategy::Base' },
+      'Spree::Store' => { order_routing_strategy: 'Spree::OrderRouting::Strategy::Base', payout_provider: 'Spree::PayoutProvider::Base' }
+    }.freeze
+
     # On an expression in PostgreSQL, `lower(email)`, and on the column in SQLite.
     EXPRESSION_INDEXES = { 'spree_consent_records' => [%w[email]] }.freeze
 
@@ -90,6 +101,11 @@ module TypescriptModels
       registry ? from_core(Spree.public_send(registry).map { |type| type.to_s.constantize }) : []
     end
 
+    # What a calculator belongs to.
+    def calculator_owner(type)
+      type.name.include?('Shipping') ? :delivery_method : :promotion_action
+    end
+
     private
 
     # The prefix of every model in core, covered or not, by API type name. A
@@ -109,8 +125,38 @@ module TypescriptModels
         indexes: indexes(model),
         foreign_keys: foreign_keys(model),
         associations: associations(model),
+        preferences: preferences(model),
         **files(model)
-      }
+      }.reject { |key, value| key == :preferences && value.nil? }
+    end
+
+    # The JSON Schema of each setting. A model with subclasses has them by the
+    # subclass's short name, and calculators by what they calculate for first, as
+    # promotions and delivery methods each have a `flat_rate`.
+    def preferences(model)
+      return if model.connection.columns(model.table_name).none? { |column| column.name == 'preferences' }
+
+      subclasses = from_core(model.descendants).sort_by(&:name)
+      return settings(model).presence if subclasses.empty?
+      return subclasses.to_h { |type| [type.api_type, settings(type)] }.sort.to_h unless model == Spree::Calculator
+
+      subclasses.group_by { |type| calculator_owner(type) }.
+        transform_values { |types| types.to_h { |type| [type.api_type, settings(type)] }.sort.to_h }
+    end
+
+    # A secret an older row may still hold is named, so that no reader returns it.
+    def settings(model)
+      schemas = model.preference_json_schema['properties'].transform_values { |schema| schema.except('x-spree-widget', 'x-spree-choice-labels') }
+      model.secret_preference_names.each { |name| schemas[name.to_s] = { 'x-spree-secret' => true } }
+      PREFERENCE_IDS.fetch(model.name, {}).each do |name, target|
+        schemas.fetch(name.to_s).merge!('format' => 'prefixed-id', 'x-spree-prefix' => target.constantize._prefix_id_prefix)
+      end
+      PREFERENCE_CLASSES.fetch(model.name, {}).each do |name, base|
+        schema = schemas.fetch(name.to_s)
+        schema['x-spree-class-family'] = base.constantize.api_typed_family
+        schema['default'] = Spree::ApiTyped.api_type_for(schema['default']) if schema['default']
+      end
+      schemas
     end
 
     # Read from the database, since a model hides the columns it ignores.

@@ -30,11 +30,13 @@ pre-commit:
       # The generator, or the schemas on their own, changed.
       glob:
         - 'packages/sdk-core/schemas/*.json'
+        - 'packages/server/schemas/*.json'
         - 'scripts/sdk-types/*.mts'
       run: |
         pnpm generate:sdk-types
         git add packages/core/src/enums.generated.ts packages/sdk/src/webhooks/generated/
         git add packages/admin-sdk/src/types/preferences.ts packages/seller-sdk/src/types/preferences.ts
+        git add packages/server/src/*/schema/preferences.generated.ts
     zod:
       # Types regenerated or edited without a serializer change, and changes to
       # the generator itself, still need fresh schemas.

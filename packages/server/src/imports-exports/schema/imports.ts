@@ -1,6 +1,8 @@
 import { ID_PREFIXES, IMPORT_ROW_STATUSES, IMPORT_STATUSES } from '@spree/core'
 import { index, integer, snakeCase, text, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
-import { polymorphicId, preferences, prefixedId, timestamps, typeName } from '../../db/columns'
+import { polymorphicId, prefixedId, timestamps, typeName } from '../../db/columns'
+import { type PreferencesByType, preferences } from '../../db/preferences'
+import { IMPORT_PREFERENCES, type ImportPreferencesMap } from './preferences.generated'
 
 const IMPORT_TYPES = [
   'customers',
@@ -22,7 +24,7 @@ export const imports = snakeCase.table(
     sellerId: prefixedId(ID_PREFIXES.seller),
     processingErrors: text(),
     rowsCount: integer().notNull(),
-    preferences: preferences(),
+    preferences: preferences<PreferencesByType<ImportPreferencesMap>>(IMPORT_PREFERENCES, 'type'),
     ...timestamps,
   },
   (t) => [

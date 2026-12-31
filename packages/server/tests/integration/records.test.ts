@@ -15,8 +15,10 @@ import {
   schema,
   translated,
 } from '../../src/db'
+import { preferencesSource } from '../../src/db/preferences'
 import { relations } from '../../src/db/relations'
 import {
+  camelize,
   columnsOf,
   keyOf,
   railsTables,
@@ -105,6 +107,12 @@ function plain(value: unknown, column: Column): unknown {
 const railsValue = (value: unknown, column: Column) =>
   value !== null && isDecimal(column) ? withoutZeros(value) : value
 
+/** Settings, with every amount in one form: the API writes it in the decimals of its currency. */
+const plainSettings = (settings: unknown): unknown =>
+  JSON.parse(JSON.stringify(settings), (_, value) =>
+    typeof value === 'string' && /^\d+\.\d+$/.test(value) ? withoutZeros(value) : value,
+  )
+
 beforeAll(() => {
   Object.assign(process.env, expected.encryption_keys, { DATABASE_NAME: expected.database })
   db = createReadOnlyDb()
@@ -121,6 +129,15 @@ describe.each(expected.records.map((record, index) => ({ ...record, index })))(
       const row = await find(key, attributes)
 
       for (const [field, column] of Object.entries(columnsOf(key))) {
+        if (preferencesSource(column)) {
+          const inRails = Object.entries(attributes[column.name] as Row)
+          expect(plainSettings(row?.[field]), field).toMatchObject(
+            plainSettings(
+              Object.fromEntries(inRails.map(([name, value]) => [camelize(name), value])),
+            ) as Row,
+          )
+          continue
+        }
         expect(plain(row?.[field], column), field).toEqual(
           railsValue(attributes[column.name], column),
         )

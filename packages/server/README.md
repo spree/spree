@@ -63,7 +63,38 @@ Things to know:
   ```
 
 - **`viewableId`, `ownerId` and other keys that can point at several tables need their type.** Select `viewableType` as well, and `viewableId` is the whole ID, such as `prod_UkLWZg9DAJ`. Alone it has no prefix. In a filter, give both: `{ viewableType: 'product', viewableId: productId }`. The relations that load the record (`viewableProduct`, `ownerCustomer`) also return a deleted one.
-- **`preferences` holds settings as Ruby stores them.** An ID in it is the raw number, not the prefixed ID, and a setting nobody saved yet can be missing. Read settings from the Admin API when you need them exact.
+- **`preferences` has every setting, with its default where nobody changed it.** Names are camelCase and IDs are prefixed: `store.preferences.timezone`, `channel.preferences.guestCheckout`. See [Settings](#settings).
+
+## Settings
+
+A store, a channel, a market and a business entity each have one set of `preferences`. On a rule, a calculator, an import and the like, the settings depend on the record's `type`. `hasType` checks the type and tells TypeScript which settings the record has:
+
+```ts
+import { hasType } from '@spree/server/db'
+
+for (const rule of promotion.promotionRules) {
+  if (hasType(rule, 'item_total')) console.log(rule.preferences.amountMin)
+}
+```
+
+- **Select the type with the settings.** A query for `preferences` without `type` returns only what is stored, with no defaults. A calculator needs `calculableType` too, because promotions and delivery methods each have a `flat_rate` with its own settings. `'amounts' in calculator.preferences` tells the two apart.
+- **A calculator's `currency` can be `null`.** Spree then uses the store's default currency.
+- **A filter in SQL uses the stored name and value:** `` sql`${stores.preferences} ->> 'guest_checkout' = 'true'` ``. A setting that is not stored is `NULL` there, not its default.
+- **Settings your app adds have the values Ruby stores,** without defaults. Add them to the type, under the camelCase name:
+
+```ts
+declare module '@spree/server/db' {
+  interface StorePreferences {
+    loyaltyProgramEnabled?: boolean
+  }
+
+  interface PromotionRulePreferencesMap {
+    loyalty_tier: { tier?: string }
+  }
+}
+```
+
+Settings that hold a secret, and those of payment methods and integrations, are left out.
 
 ## Custom fields
 

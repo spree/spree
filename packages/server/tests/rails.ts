@@ -48,6 +48,8 @@ export interface RailsTable {
     on_update?: string
   }[]
   associations: RailsAssociation[]
+  /** The JSON Schema of each setting, by the record's type where there are several. */
+  preferences?: Record<string, unknown>
   /** The places a file can have on the record. */
   files?: Record<string, { private_document: boolean }>
 }

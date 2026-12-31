@@ -1,6 +1,8 @@
 import { ID_PREFIXES } from '@spree/core'
 import { customType, index, snakeCase, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
-import { integerEnum, preferences, prefixedId, timestamps, typeName } from '../../db/columns'
+import { integerEnum, prefixedId, timestamps, typeName } from '../../db/columns'
+import { type PreferencesByType, preferences } from '../../db/preferences'
+import { EXPORT_PREFERENCES, type ExportPreferencesMap } from './preferences.generated'
 
 const EXPORT_TYPES = [
   'carts',
@@ -42,7 +44,7 @@ export const exports = snakeCase.table(
     /** The filters of the list that was exported. */
     searchParams: searchParams(),
     format: integerEnum({ csv: 0 }).notNull(),
-    preferences: preferences(),
+    preferences: preferences<PreferencesByType<ExportPreferencesMap>>(EXPORT_PREFERENCES, 'type'),
     ...timestamps,
   },
   (t) => [

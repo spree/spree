@@ -1,13 +1,8 @@
 import { ID_PREFIXES } from '@spree/core'
 import { index, snakeCase, text, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
-import {
-  metadata,
-  preferences,
-  prefixedId,
-  softDelete,
-  timestamps,
-  translationColumns,
-} from '../../db/columns'
+import { metadata, prefixedId, softDelete, timestamps, translationColumns } from '../../db/columns'
+import { preferences } from '../../db/preferences'
+import { STORE_PREFERENCES, type StorePreferences } from './preferences.generated'
 
 export const stores = snakeCase.table(
   'spree_stores',
@@ -35,7 +30,7 @@ export const stores = snakeCase.table(
     /** Codes separated by commas. */
     supportedLocales: varchar(),
     defaultCountryCode: varchar(),
-    preferences: preferences(),
+    preferences: preferences<StorePreferences>(STORE_PREFERENCES),
     metadata: metadata(),
     ...timestamps,
     ...softDelete,
