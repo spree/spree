@@ -67,10 +67,22 @@ function findTarget(branch: string): Target {
 function refusals({ branch, worktree }: Target): string[] {
   if (branch === 'main' || branch === 'HEAD') return ['name the feature branch to remove']
   if (worktree === primary) return ['it is checked out in the main checkout, not in a worktree']
+  const rebasing = worktrees.find((other) => !other.branch && rebasedBranch(other.path) === branch)
+  if (rebasing) return [`${rebasing.path} is halfway through rebasing it`]
   // GitHub closes a pull request when the branch it merges into is deleted.
   return pullRequests(`state=open&base=${encodeURIComponent(branch)}`).map(
     (pr) => `an open pull request merges into it: ${pr.html_url}`,
   )
+}
+
+// Git lists a worktree without its branch until the rebase ends.
+function rebasedBranch(worktree: string): string | undefined {
+  if (!fs.existsSync(worktree)) return
+  const gitDir = run(worktree, 'git', 'rev-parse', '--absolute-git-dir').trim()
+  for (const state of ['rebase-merge', 'rebase-apply']) {
+    const file = path.join(gitDir, state, 'head-name')
+    if (fs.existsSync(file)) return fs.readFileSync(file, 'utf8').trim().replace('refs/heads/', '')
+  }
 }
 
 function localSha(branch: string): string | undefined {
@@ -250,8 +262,8 @@ async function remove(target: Target) {
   }
 }
 
-// Git names no branch for a worktree with a detached HEAD, such as one halfway
-// through a rebase, so its branch would be removed without it.
+// Git names no branch for a worktree with a detached HEAD, so the branch it was
+// made for would be removed without it.
 const current = run(process.cwd(), 'git', 'rev-parse', '--show-toplevel').trim()
 if (current !== primary && !worktrees.some(({ path, branch }) => path === current && branch)) {
   console.error(`${current} has no branch checked out. Nothing was removed.`)

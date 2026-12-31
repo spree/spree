@@ -270,6 +270,13 @@ test('refuses to run in a worktree without a branch checked out', (t) => {
   refused(cleanup(['feature']), /has no branch checked out/)
 })
 
+test('refuses a branch that its worktree is halfway through rebasing', (t) => {
+  const { root, git, cleanup, refused } = setup(t)
+  const editor = ['-c', 'sequence.editor=echo break >', '-c', 'user.name=t', '-c', 'user.email=t@e']
+  git('-C', 'tmp/worktree', ...editor, 'rebase', '-q', '-i', 'main')
+  refused(cleanup(['--discard', 'feature'], root), /halfway through rebasing/)
+})
+
 test('--discard removes unmerged and uncommitted work', (t) => {
   const { worktree, answer, cleanup, left } = setup(t)
   answer('pulls', [])
