@@ -43,7 +43,7 @@ export const DELETE = handler
 | --- | --- |
 | `client` | A `@spree/sdk` client, created with `retry: false` and the storefront's server-side publishable key |
 | `getCallerAddress` | Returns the agent's IP address. It is sent as `X-Spree-Buyer-IP` on every Store API call and is the agent's rate limit key |
-| `channel` | Optional. The channel the storefront uses for a guest on its default surface. Never a gated surface's, such as wholesale |
+| `channel` | Optional. The channel the storefront names for a guest. Never a channel that hides its products or prices from guests |
 | `maxBodyBytes` | Optional. The largest request body accepted, in bytes. Set it when your Store API takes less than its default of 100 KB; it cannot be higher |
 | `checkoutPath` | Optional. Returns the path of your page that hands an assistant's cart to the shopper, with the cart's id and token in it, such as ``({ id, token }) => `/cart/resume?${new URLSearchParams({ id, token })}` ``. Your storefront URL setting goes in front of it. Tools read the link from `ctx.checkoutUrl`; without this option there is none |
 | `orderPath` | Optional. Returns the path of your page that shows an order, from the id and token of the cart it came from, such as ``({ id, token }) => `/orders/view?${new URLSearchParams({ id, token })}` ``. The page reads the order with `orders.get(id, {}, { spreeToken: token })`. Agents get the link as the order's `permalink_url`, which UCP requires, and tools read it from `ctx.orderUrl`; without this option there is none |

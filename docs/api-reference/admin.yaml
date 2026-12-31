@@ -36441,7 +36441,7 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |-
-        Creates a fee (surcharge, handling, gift wrap, COD, payment fee). Order-level when no target is given. Works on completed orders.
+        Creates a fee (surcharge, handling, gift wrap, COD, payment fee). Order-level when no target is given. On a placed order it is recorded as an order change, and refused while another change is open.
 
         **Required scope:** `write_orders` (for API-key authentication).
       x-codeSamples:
@@ -36528,7 +36528,7 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |-
-        Edits the label, amount or kind of a fee and re-sums the order totals. Works on completed orders.
+        Edits the label, amount or kind of a fee and re-sums the order totals. On a placed order it is recorded as an order change, and refused while another change is open.
 
         **Required scope:** `write_orders` (for API-key authentication).
       x-codeSamples:
@@ -38197,6 +38197,7 @@ paths:
                     quantity: 2
                     label:
                     value_type:
+                    fee_kind:
                     metadata: {}
                     created_at: '2026-01-15T12:00:00.000Z'
                     updated_at: '2026-01-15T12:00:00.000Z'
@@ -38205,6 +38206,7 @@ paths:
                     line_item_id: li_xijetLmoCp
                     variant_id: variant_m2ZYK2x3nO
                     discount_id:
+                    fee_id:
                     fulfillment_id:
                     delivery_method_id:
                     variant:
@@ -38299,7 +38301,7 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |-
-        Changes the line items of a placed order in one transaction. With `confirm: true` the change is applied at once; otherwise it waits as `requested`. No money moves: the order shows any balance due or credit owed, settled from its payments. Edit a draft order through the order itself instead.
+        Changes the line items, manual discounts and fees of a placed order in one transaction. With `confirm: true` the change is applied at once; otherwise it waits as `requested`. No money moves: the order shows any balance due or credit owed, settled from its payments. Edit a draft order through the order itself instead.
 
         **Required scope:** `write_orders` (for API-key authentication).
       x-codeSamples:
@@ -38374,6 +38376,7 @@ paths:
                   quantity: 2
                   label:
                   value_type:
+                  fee_kind:
                   metadata: {}
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
@@ -38382,6 +38385,7 @@ paths:
                   line_item_id: li_xijetLmoCp
                   variant_id: variant_m2ZYK2x3nO
                   discount_id:
+                  fee_id:
                   fulfillment_id:
                   delivery_method_id:
               schema:
@@ -38562,6 +38566,7 @@ paths:
                   quantity: 2
                   label:
                   value_type:
+                  fee_kind:
                   metadata: {}
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
@@ -38570,6 +38575,7 @@ paths:
                   line_item_id: li_xijetLmoCp
                   variant_id: variant_m2ZYK2x3nO
                   discount_id:
+                  fee_id:
                   fulfillment_id:
                   delivery_method_id:
               schema:
@@ -38659,6 +38665,7 @@ paths:
                   quantity: 2
                   label:
                   value_type:
+                  fee_kind:
                   metadata: {}
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
@@ -38667,6 +38674,7 @@ paths:
                   line_item_id: li_xijetLmoCp
                   variant_id: variant_m2ZYK2x3nO
                   discount_id:
+                  fee_id:
                   fulfillment_id:
                   delivery_method_id:
               schema:
@@ -84583,6 +84591,9 @@ components:
             - add_discount
             - update_discount
             - remove_discount
+            - add_fee
+            - update_fee
+            - remove_fee
           - type: string
           description: What the action does to the order.
         quantity:
@@ -84591,10 +84602,24 @@ components:
         label:
           type: string
           nullable: true
-          description: The discount name, for discount kinds.
+          description: The discount or fee name, for discount and fee kinds.
         value_type:
           type: string
           nullable: true
+        fee_kind:
+          anyOf:
+          - type: string
+            enum:
+            - surcharge
+            - handling
+            - gift_wrap
+            - cod
+            - payment
+            - duty
+            - exchange
+          - type: string
+            nullable: true
+          description: What sort of charge the fee is, for fee kinds.
         metadata:
           type: object
         created_at:
@@ -84609,7 +84634,9 @@ components:
         amount:
           type: string
           nullable: true
-          description: The new amount `update_discount` gives the row.
+          description: The new amount `update_discount` or `update_fee` gives the
+            row, the amount `add_fee` charges, or the amount of the row `remove_discount`
+            or `remove_fee` took off. Null on a discount removed before 6.2.
         line_item_id:
           type: string
           nullable: true
@@ -84619,6 +84646,11 @@ components:
         discount_id:
           type: string
           nullable: true
+        fee_id:
+          type: string
+          nullable: true
+          description: The fee, for fee kinds. Null on `add_fee` until the change
+            is confirmed.
         fulfillment_id:
           type: string
           nullable: true
@@ -84633,6 +84665,7 @@ components:
       - quantity
       - label
       - value_type
+      - fee_kind
       - metadata
       - created_at
       - updated_at
@@ -84641,6 +84674,7 @@ components:
       - line_item_id
       - variant_id
       - discount_id
+      - fee_id
       - fulfillment_id
       - delivery_method_id
       x-typelizer: true
@@ -103644,18 +103678,30 @@ components:
                   - add_discount
                   - update_discount
                   - remove_discount
+                  - add_fee
+                  - update_fee
+                  - remove_fee
                 - type: string
                 description: "`add_item` takes `variant_id` and `quantity`; `update_item`
                   takes `line_item_id` and the new `quantity`; `remove_item` takes
                   `line_item_id`. `add_discount` takes `label` and `value`, with `value_type`
                   and `line_item_id` optional; `update_discount` takes `discount_id`
                   and a new `label` or `amount`; `remove_discount` takes `discount_id`.
-                  The values listed are the built-in ones; extensions may add more."
+                  `add_fee` takes `label` and `amount`, with `fee_kind` and one of
+                  `line_item_id` or `fulfillment_id` optional; `update_fee` takes
+                  `fee_id` and a new `label`, `amount` or `fee_kind`; `remove_fee`
+                  takes `fee_id`. The values listed are the built-in ones; extensions
+                  may add more."
                 example: update_item
               line_item_id:
                 type: string
                 description: A line item of this order. For `add_discount`, the line
                   the discount applies to; omitted, it is spread across the lines.
+                  For `add_fee`, the line the fee is for.
+              fulfillment_id:
+                type: string
+                description: A fulfillment of this order, for `add_fee`. With no line
+                  item or fulfillment, the fee is for the whole order.
               variant_id:
                 type: string
                 description: A variant of this store, for `add_item`.
@@ -103666,9 +103712,29 @@ components:
                 type: string
                 description: A manual discount of this order, for `update_discount`
                   and `remove_discount`.
+              fee_id:
+                type: string
+                description: A fee of this order, for `update_fee` and `remove_fee`.
+              fee_kind:
+                anyOf:
+                - type: string
+                  enum:
+                  - surcharge
+                  - handling
+                  - gift_wrap
+                  - cod
+                  - payment
+                  - duty
+                  - exchange
+                - type: string
+                description: What sort of charge the fee is, for `add_fee` and `update_fee`.
+                  A new fee defaults to `surcharge`. The values listed are the built-in
+                  ones; extensions may add more.
+                example: gift_wrap
               label:
                 type: string
-                description: The discount name, for `add_discount` and `update_discount`.
+                description: The discount or fee name, for `add_discount`, `update_discount`,
+                  `add_fee` and `update_fee`.
                 example: Customer appeasement
               value:
                 type: string
@@ -103687,8 +103753,9 @@ components:
                 type: string
                 format: decimal
                 pattern: "^-?\\d+(\\.\\d+)?$"
-                description: 'For `update_discount`: the row''s new amount in the
-                  order currency, zero or less.'
+                description: 'In the order currency. For `update_discount`: the row''s
+                  new amount, zero or less. For `add_fee` and `update_fee`: what the
+                  fee charges, zero or more.'
                 example: "-5.00"
             required:
             - kind
@@ -103720,18 +103787,30 @@ components:
                   - add_discount
                   - update_discount
                   - remove_discount
+                  - add_fee
+                  - update_fee
+                  - remove_fee
                 - type: string
                 description: "`add_item` takes `variant_id` and `quantity`; `update_item`
                   takes `line_item_id` and the new `quantity`; `remove_item` takes
                   `line_item_id`. `add_discount` takes `label` and `value`, with `value_type`
                   and `line_item_id` optional; `update_discount` takes `discount_id`
                   and a new `label` or `amount`; `remove_discount` takes `discount_id`.
-                  The values listed are the built-in ones; extensions may add more."
+                  `add_fee` takes `label` and `amount`, with `fee_kind` and one of
+                  `line_item_id` or `fulfillment_id` optional; `update_fee` takes
+                  `fee_id` and a new `label`, `amount` or `fee_kind`; `remove_fee`
+                  takes `fee_id`. The values listed are the built-in ones; extensions
+                  may add more."
                 example: update_item
               line_item_id:
                 type: string
                 description: A line item of this order. For `add_discount`, the line
                   the discount applies to; omitted, it is spread across the lines.
+                  For `add_fee`, the line the fee is for.
+              fulfillment_id:
+                type: string
+                description: A fulfillment of this order, for `add_fee`. With no line
+                  item or fulfillment, the fee is for the whole order.
               variant_id:
                 type: string
                 description: A variant of this store, for `add_item`.
@@ -103742,9 +103821,29 @@ components:
                 type: string
                 description: A manual discount of this order, for `update_discount`
                   and `remove_discount`.
+              fee_id:
+                type: string
+                description: A fee of this order, for `update_fee` and `remove_fee`.
+              fee_kind:
+                anyOf:
+                - type: string
+                  enum:
+                  - surcharge
+                  - handling
+                  - gift_wrap
+                  - cod
+                  - payment
+                  - duty
+                  - exchange
+                - type: string
+                description: What sort of charge the fee is, for `add_fee` and `update_fee`.
+                  A new fee defaults to `surcharge`. The values listed are the built-in
+                  ones; extensions may add more.
+                example: gift_wrap
               label:
                 type: string
-                description: The discount name, for `add_discount` and `update_discount`.
+                description: The discount or fee name, for `add_discount`, `update_discount`,
+                  `add_fee` and `update_fee`.
                 example: Customer appeasement
               value:
                 type: string
@@ -103763,8 +103862,9 @@ components:
                 type: string
                 format: decimal
                 pattern: "^-?\\d+(\\.\\d+)?$"
-                description: 'For `update_discount`: the row''s new amount in the
-                  order currency, zero or less.'
+                description: 'In the order currency. For `update_discount`: the row''s
+                  new amount, zero or less. For `add_fee` and `update_fee`: what the
+                  fee charges, zero or more.'
                 example: "-5.00"
             required:
             - kind

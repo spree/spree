@@ -106,6 +106,7 @@ Validation errors include an additional `details` field with per-field error mes
 | `cart_cannot_transition` | 422 | Internal state machine transition failed (e.g., completing a cart that isn't ready) |
 | `cart_empty` | 422 | Cart has no line items |
 | `cart_invalid_state` | 422 | Cart is in an invalid state for this operation |
+| `provider_unavailable` | 503 | The store's pricing provider couldn't confirm a price, so the cart was left as it was. Try again shortly. |
 | `cart_already_updated` | 409 | Cart was modified by another request (optimistic locking conflict) |
 
 ### Order Errors

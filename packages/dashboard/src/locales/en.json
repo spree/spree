@@ -729,16 +729,7 @@
         "api_key": "API key",
         "unnamed": "Unnamed"
       },
-      "adjustment_action_editor": {
-        "calculator_label": "Calculator",
-        "loading_calculators": "Loading calculators…",
-        "no_extra_settings": "This calculator has no extra settings.",
-        "select_calculator": "Select a calculator",
-        "settings_label": "Calculator settings"
-      },
       "create_line_items_action_editor": {
-        "description": "When the promotion qualifies, these items are added to the cart free of charge.",
-        "empty": "No variants yet. Search below to add one.",
         "search_placeholder": "Search variants by name or SKU…",
         "variant_label": "Add variant"
       },
@@ -1200,11 +1191,8 @@
     },
     "digital_links": {
       "columns": {
-        "file": "File",
-        "item": "Item",
         "downloads": "Downloads used",
-        "expires": "Expires",
-        "status": "Status"
+        "expires": "Expires"
       },
       "never_expires": "No expiry",
       "resend_email": "Resend email",
@@ -2412,7 +2400,7 @@
           "placeholder": "VIP"
         },
         "description": {
-          "placeholder": "Internal description (optional)"
+          "placeholder": "Optional. Your storefront can show this to customers."
         },
         "expires_at": {
           "placeholder": "No expiry"
@@ -3506,11 +3494,6 @@
           "add_fee": "Add fee",
           "add_fee_description": "Creates a fee such as a surcharge, handling or gift wrap charge.",
           "amount_field": "Amount",
-          "column_amount": "Amount",
-          "column_code": "Code",
-          "column_kind": "Kind",
-          "column_label": "Description",
-          "column_source": "Source",
           "delete_discount_message": "Remove the discount \"{{label}}\" from this order? Totals will be recalculated.",
           "delete_discount_title": "Delete discount",
           "delete_fee_message": "Remove the fee \"{{label}}\" from this order? Totals will be recalculated.",
@@ -3568,10 +3551,7 @@
         },
         "commission_lines": {
           "column_fee": "Fee",
-          "column_rate": "Rate",
-          "column_subject": "Item",
           "column_tax": "Tax",
-          "column_total": "Total",
           "delivery": "Delivery",
           "empty": "No commission was charged on this order.",
           "line_item_fallback": "Line item",
@@ -3582,7 +3562,6 @@
           "title": "Commission",
           "total": "Total"
         },
-        "completed_prefix": "Completed",
         "confirm": {
           "approve_message": "Approve this order?",
           "authorize_message": "Authorize this payment on the saved card? The amount is held on the card until it is captured.",
@@ -3616,7 +3595,6 @@
           "cancel_shipment": "Cancel Shipment",
           "complete_order": "Complete Order",
           "edit_quantity": "Edit Quantity",
-          "preview_order": "Preview Order",
           "resend_confirmation": "Resend Confirmation",
           "void_payment": "Void Payment"
         },
@@ -3747,9 +3725,8 @@
           "voided": "Payment voided"
         },
         "no_customer": "No customer information",
-        "order_group_help": "This order was placed alongside others in one checkout.",
         "order_group_part_of": "Part of a larger purchase",
-        "order_group_view_all": "View all orders in this purchase",
+        "order_group_view_all": "View all orders",
         "order_changes": {
           "unknown_item": "An item no longer in the catalog",
           "actions": {
@@ -3762,7 +3739,15 @@
             "update_discount": "Changed a discount to “{{label}}”, {{amount}}",
             "update_discount_label": "Renamed a discount to “{{label}}”",
             "update_discount_amount": "Changed a discount to {{amount}}",
-            "remove_discount": "Removed the discount “{{label}}”"
+            "remove_discount": "Removed the discount “{{label}}”",
+            "remove_discount_amount": "Removed the discount “{{label}}” ({{amount}})",
+            "add_fee": "Added the fee “{{label}}” ({{amount}})",
+            "update_fee": "Changed a fee to “{{label}}”, {{amount}}",
+            "update_fee_label": "Renamed a fee to “{{label}}”",
+            "update_fee_amount": "Changed a fee to {{amount}}",
+            "update_fee_kind": "Changed the kind of a fee to {{fee_kind}}",
+            "update_fee_kind_named": "Changed a fee to “{{label}}”, {{fee_kind}}",
+            "remove_fee": "Removed the fee “{{label}}” ({{amount}})"
           }
         },
         "timeline": {
@@ -3812,7 +3797,6 @@
         },
         "section_customer_note": "Special Instructions",
         "section_internal_note": "Internal Note",
-        "section_seller": "Seller",
         "summary": {
           "adjustments": "Adjustments",
           "approved_by": "Approved by",
@@ -3951,10 +3935,7 @@
           "title": "Issued gift cards",
           "never_expires": "Never",
           "columns": {
-            "code": "Code",
-            "amount": "Amount",
-            "expires": "Expires",
-            "recipient": "Recipient"
+            "expires": "Expires"
           }
         },
         "refund_form": {
@@ -3977,7 +3958,22 @@
           "verified_help": "The agent signed the call that started this cart, and the signature checked out.",
           "unverified_help": "The agent's call that started this cart was not signed, or its signature could not be verified, so its name is what it says about itself.",
           "handed_off": "The buyer took this cart over from the agent's checkout link."
-        }
+        },
+        "title": "Order {{number}}",
+        "placed_prefix": "Placed",
+        "details": {
+          "title": "Order details"
+        },
+        "extras": {
+          "title": "Add to this order",
+          "customer_note": "Special instructions",
+          "internal_note": "Internal note",
+          "tags": "Tags",
+          "purchase_order": "Purchase order"
+        },
+        "guest_customer": "Guest",
+        "customer_orders_one": "{{count}} order",
+        "customer_orders_other": "{{count}} orders"
       },
       "edit": {
         "action_label": "Edit order",
@@ -5696,7 +5692,8 @@
       "amount_min": "Minimum item total",
       "amount_min_description": "The order item total must reach this amount to qualify.",
       "amount_max": "Maximum item total",
-      "amount_max_description": "Optional upper limit. Leave blank for no maximum."
+      "amount_max_description": "Optional upper limit. Leave blank for no maximum.",
+      "apply_only_on_full_priced_items": "Only on full-priced items"
     },
     "product_types": {
       "add_cta": "Add product type",
@@ -5925,23 +5922,18 @@
     },
     "promotions": {
       "action_edit": {
-        "description": "Configure the action's parameters.",
-        "no_options": "This action has no configurable options."
-      },
-      "action_picker": {
-        "description": "Pick what should happen when the promotion qualifies.",
-        "title": "Add action"
-      },
-      "action_summary": {
-        "variant_count": "{{count}} variants"
+        "description": "Set what customers get.",
+        "title": "Edit discount"
       },
       "actions_card": {
-        "add_action": "Add action",
-        "description": "What happens when the promotion qualifies.",
-        "empty": "No actions yet. A promotion without actions doesn't do anything when applied."
+        "add_action": "Add discount",
+        "title": "What customers get",
+        "more_options": "More discount types",
+        "remove": "Remove discount"
       },
       "basics_card": {
-        "title": "Basics"
+        "title": "Basics",
+        "name_help": "Customers see this name next to the discount."
       },
       "code": {
         "automatic": "Automatic",
@@ -5996,28 +5988,43 @@
       },
       "remove_action_confirm": {
         "message": "Removed when you save the promotion.",
-        "title": "Remove action?"
+        "title": "Remove this discount?"
       },
       "remove_rule_confirm": {
         "message": "Removed when you save the promotion.",
         "title": "Remove rule?"
       },
       "rule_edit": {
-        "description": "Tune the rule's parameters.",
-        "no_options": "This rule has no configurable options — its presence alone applies the constraint."
+        "description": "Set who or what this rule covers.",
+        "no_options": "There is nothing to set for this rule."
       },
       "rule_picker": {
-        "description": "Pick a rule type to configure.",
-        "title": "Add rule"
+        "description": "Choose what the promotion depends on.",
+        "title": "Add rule",
+        "groups": {
+          "customers": "Customers",
+          "products": "Products",
+          "order": "Order",
+          "location": "Where they buy",
+          "other": "Other"
+        }
       },
       "rule_summary": {
-        "category_count": "{{count}} categories",
-        "collection_count": "{{count}} collections",
-        "customer_count": "{{count}} customers",
-        "product_count": "{{count}} products"
+        "category_count_one": "{{count}} category",
+        "category_count_other": "{{count}} categories",
+        "collection_count_one": "{{count}} collection",
+        "collection_count_other": "{{count}} collections",
+        "customer_count_one": "{{count}} customer",
+        "customer_count_other": "{{count}} customers",
+        "product_count_one": "{{count}} product",
+        "product_count_other": "{{count}} products",
+        "total_over": "Over {{amount}}",
+        "total_from": "{{amount}} or more",
+        "total_under": "Under {{amount}}",
+        "total_up_to": "Up to {{amount}}"
       },
       "rule_types_all_used": "Every available rule type is already on this promotion.",
-      "rule_types_empty": "No rule types registered.",
+      "rule_types_empty": "No rules available.",
       "rules": {
         "category": {
           "empty": "No categories match",
@@ -6123,12 +6130,11 @@
       },
       "rules_card": {
         "add_rule": "Add rule",
-        "description": "Conditions that decide whether the promotion applies.",
-        "empty": "No rules. Without rules, the promotion always qualifies (subject to schedule and usage limit).",
+        "empty": "Everyone, on any order. Add a rule to limit it by customer, product, order total or sales channel.",
         "title": "Rules"
       },
       "schedule_card": {
-        "title": "Schedule & limits"
+        "title": "When it runs"
       },
       "table": {
         "empty": "No promotions yet",
@@ -6136,10 +6142,10 @@
         "search_placeholder": "Search by name…"
       },
       "trigger_card": {
-        "title": "Trigger"
+        "title": "How they get it"
       },
       "trigger_summary": {
-        "locked_help": "Trigger settings can't be changed after creation. Make a new promotion to change them.",
+        "locked_help": "This can't be changed after creation. Make a new promotion to change it.",
         "multi_code": "Multi-code coupon ({{count}} codes)",
         "multi_code_with_prefix": "Multi-code coupon ({{count}} codes with prefix \"{{prefix}}\")",
         "show_codes": "Show codes",
@@ -6149,7 +6155,79 @@
         "code_required": "Code is required (or click Generate)",
         "expiry_after_start": "Expiry must be after the start date",
         "number_of_codes_required": "Pick how many codes to generate",
-        "prefix_required": "Prefix is required for multi-code batches"
+        "prefix_required": "Prefix is required for multi-code batches",
+        "offer_value_required": "Enter how much to take off.",
+        "offer_items_required": "Choose at least one item."
+      },
+      "kind_help": {
+        "coupon_code": "Customers enter a code.",
+        "automatic": "Applied when an order qualifies."
+      },
+      "offer_card": {
+        "applies_to": "Applies to",
+        "set_up": "Set up",
+        "tiers": "Tiers: {{number}}",
+        "items": "Items: {{number}}",
+        "first_item": "First item",
+        "additional_item": "Each additional item",
+        "max_items": "Maximum items"
+      },
+      "offer_kinds": {
+        "percent": {
+          "label": "Percentage off",
+          "description": "For example, 20% off."
+        },
+        "amount": {
+          "label": "Amount off",
+          "description": "A fixed amount off."
+        },
+        "free_shipping": {
+          "label": "Free shipping",
+          "description": "No delivery charge on the order."
+        },
+        "free_item": {
+          "label": "Free item",
+          "description": "Adds a product to the cart at no charge."
+        },
+        "tiered_percent": {
+          "label": "Tiered percentage",
+          "description": "The percentage depends on the order total."
+        },
+        "tiered_amount": {
+          "label": "Tiered amount",
+          "description": "The amount depends on the order total."
+        },
+        "by_quantity": {
+          "label": "Amount per item",
+          "description": "One amount for the first item, another for each one after it."
+        }
+      },
+      "offer_scopes": {
+        "order": {
+          "label": "The whole order",
+          "description": "Taken off once, from the order's items."
+        },
+        "item": {
+          "label": "Each eligible item",
+          "description": "Taken off every line the rules allow."
+        }
+      },
+      "summary_card": {
+        "title": "Summary",
+        "no_offer": "Choose what customers get.",
+        "off_order": "{{value}} off the whole order",
+        "off_item": "{{value}} off each eligible item",
+        "automatic": "Applied automatically",
+        "with_code": "With code {{code}}",
+        "with_any_code": "With a coupon code",
+        "unique_codes": "With single-use codes",
+        "everyone": "Everyone, on any order",
+        "starts_now": "Starts right away",
+        "starts": "Starts {{date}}",
+        "no_end": "No end date",
+        "ends": "Ends {{date}}",
+        "no_usage_limit": "No usage limit",
+        "usage_limit": "Usage limit: {{limit}}"
       }
     },
     "reasons": {

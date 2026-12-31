@@ -739,16 +739,7 @@
         "api_key": "Klucz API",
         "unnamed": "Bez nazwy"
       },
-      "adjustment_action_editor": {
-        "calculator_label": "Kalkulator",
-        "loading_calculators": "Ładowanie kalkulatorów…",
-        "no_extra_settings": "Ten kalkulator nie ma dodatkowych ustawień.",
-        "select_calculator": "Wybierz kalkulator",
-        "settings_label": "Ustawienia kalkulatora"
-      },
       "create_line_items_action_editor": {
-        "description": "Gdy promocja kwalifikuje się, te pozycje są dodawane do koszyka za darmo.",
-        "empty": "Brak wariantów. Wyszukaj poniżej, aby dodać.",
         "search_placeholder": "Szukaj wariantów po nazwie lub SKU…",
         "variant_label": "Dodaj wariant"
       },
@@ -1218,11 +1209,8 @@
     },
     "digital_links": {
       "columns": {
-        "file": "Plik",
-        "item": "Pozycja",
         "downloads": "Wykorzystane pobrania",
-        "expires": "Wygasa",
-        "status": "Status"
+        "expires": "Wygasa"
       },
       "never_expires": "Bez wygaśnięcia",
       "resend_email": "Wyślij e-mail ponownie",
@@ -2430,7 +2418,7 @@
           "placeholder": "VIP"
         },
         "description": {
-          "placeholder": "Opis wewnętrzny (opcjonalnie)"
+          "placeholder": "Opcjonalnie. Sklep może pokazać ten opis klientom."
         },
         "expires_at": {
           "placeholder": "Brak daty wygaśnięcia"
@@ -3533,11 +3521,6 @@
           "add_fee": "Dodaj opłatę",
           "add_fee_description": "Tworzy opłatę, np. dopłatę, koszt obsługi lub pakowanie na prezent.",
           "amount_field": "Kwota",
-          "column_amount": "Kwota",
-          "column_code": "Kod",
-          "column_kind": "Rodzaj",
-          "column_label": "Opis",
-          "column_source": "Źródło",
           "delete_discount_message": "Usunąć rabat „{{label}}” z tego zamówienia? Sumy zostaną przeliczone.",
           "delete_discount_title": "Usuń rabat",
           "delete_fee_message": "Usunąć opłatę „{{label}}” z tego zamówienia? Sumy zostaną przeliczone.",
@@ -3595,10 +3578,7 @@
         },
         "commission_lines": {
           "column_fee": "Prowizja",
-          "column_rate": "Stawka",
-          "column_subject": "Pozycja",
           "column_tax": "Podatek",
-          "column_total": "Razem",
           "delivery": "Dostawa",
           "empty": "Dla tego zamówienia nie naliczono prowizji.",
           "line_item_fallback": "Pozycja",
@@ -3609,7 +3589,6 @@
           "title": "Prowizja",
           "total": "Razem"
         },
-        "completed_prefix": "Zrealizowano",
         "confirm": {
           "approve_message": "Zatwierdzić to zamówienie?",
           "authorize_message": "Autoryzować tę płatność na zapisanej karcie? Kwota zostanie zablokowana na karcie do czasu pobrania.",
@@ -3643,7 +3622,6 @@
           "cancel_shipment": "Anuluj wysyłkę",
           "complete_order": "Sfinalizuj zamówienie",
           "edit_quantity": "Edytuj ilość",
-          "preview_order": "Podgląd zamówienia",
           "resend_confirmation": "Wyślij ponownie potwierdzenie",
           "void_payment": "Unieważnij płatność"
         },
@@ -3778,9 +3756,8 @@
           "voided": "Płatność unieważniona"
         },
         "no_customer": "Brak informacji o kliencie",
-        "order_group_help": "To zamówienie zostało złożone razem z innymi w ramach jednego zakupu.",
         "order_group_part_of": "Część większego zakupu",
-        "order_group_view_all": "Zobacz wszystkie zamówienia z tego zakupu",
+        "order_group_view_all": "Zobacz wszystkie zamówienia",
         "order_changes": {
           "unknown_item": "Produkt, którego nie ma już w katalogu",
           "actions": {
@@ -3793,7 +3770,15 @@
             "update_discount": "Zmieniono rabat na „{{label}}”, {{amount}}",
             "update_discount_label": "Zmieniono nazwę rabatu na „{{label}}”",
             "update_discount_amount": "Zmieniono rabat na {{amount}}",
-            "remove_discount": "Usunięto rabat „{{label}}”"
+            "remove_discount": "Usunięto rabat „{{label}}”",
+            "remove_discount_amount": "Usunięto rabat „{{label}}” ({{amount}})",
+            "add_fee": "Dodano opłatę „{{label}}” ({{amount}})",
+            "update_fee": "Zmieniono opłatę na „{{label}}”, {{amount}}",
+            "update_fee_label": "Zmieniono nazwę opłaty na „{{label}}”",
+            "update_fee_amount": "Zmieniono opłatę na {{amount}}",
+            "update_fee_kind": "Zmieniono rodzaj opłaty na {{fee_kind}}",
+            "update_fee_kind_named": "Zmieniono opłatę na „{{label}}”, {{fee_kind}}",
+            "remove_fee": "Usunięto opłatę „{{label}}” ({{amount}})"
           }
         },
         "timeline": {
@@ -3843,7 +3828,6 @@
         },
         "section_customer_note": "Specjalne instrukcje",
         "section_internal_note": "Notatka wewnętrzna",
-        "section_seller": "Sprzedawca",
         "summary": {
           "adjustments": "Korekty",
           "approved_by": "Zatwierdzone przez",
@@ -3982,10 +3966,7 @@
           "title": "Wystawione karty podarunkowe",
           "never_expires": "Nigdy",
           "columns": {
-            "code": "Kod",
-            "amount": "Kwota",
-            "expires": "Wygasa",
-            "recipient": "Odbiorca"
+            "expires": "Wygasa"
           }
         },
         "refund_form": {
@@ -4008,7 +3989,24 @@
           "verified_help": "Agent podpisał wywołanie, które utworzyło ten koszyk, a podpis jest prawidłowy.",
           "unverified_help": "Wywołanie agenta, które utworzyło ten koszyk, nie było podpisane albo nie udało się zweryfikować podpisu, więc jego nazwa to tylko to, co sam o sobie podaje.",
           "handed_off": "Kupujący przejął ten koszyk z linku do kasy od agenta."
-        }
+        },
+        "title": "Zamówienie {{number}}",
+        "placed_prefix": "Złożone",
+        "details": {
+          "title": "Szczegóły zamówienia"
+        },
+        "extras": {
+          "title": "Dodaj do tego zamówienia",
+          "customer_note": "Specjalne instrukcje",
+          "internal_note": "Notatka wewnętrzna",
+          "tags": "Tagi",
+          "purchase_order": "Zamówienie zakupu"
+        },
+        "guest_customer": "Gość",
+        "customer_orders_one": "{{count}} zamówienie",
+        "customer_orders_few": "{{count}} zamówienia",
+        "customer_orders_many": "{{count}} zamówień",
+        "customer_orders_other": "{{count}} zamówienia"
       },
       "edit": {
         "action_label": "Edytuj zamówienie",
@@ -5753,7 +5751,8 @@
       "amount_min": "Minimalna wartość produktów",
       "amount_min_description": "Wartość produktów w zamówieniu musi osiągnąć tę kwotę, aby spełnić warunek.",
       "amount_max": "Maksymalna wartość produktów",
-      "amount_max_description": "Opcjonalny limit górny. Pozostaw puste, aby nie ustawiać maksimum."
+      "amount_max_description": "Opcjonalny limit górny. Pozostaw puste, aby nie ustawiać maksimum.",
+      "apply_only_on_full_priced_items": "Tylko na produkty w pełnej cenie"
     },
     "product_types": {
       "add_cta": "Dodaj typ produktu",
@@ -5992,23 +5991,18 @@
     },
     "promotions": {
       "action_edit": {
-        "description": "Skonfiguruj parametry akcji.",
-        "no_options": "Ta akcja nie ma konfigurowalnych opcji."
-      },
-      "action_picker": {
-        "description": "Wybierz, co ma się stać, gdy promocja zostanie spełniona.",
-        "title": "Dodaj akcję"
-      },
-      "action_summary": {
-        "variant_count": "{{count}} wariantów"
+        "description": "Ustaw, co otrzymują klienci.",
+        "title": "Edytuj rabat"
       },
       "actions_card": {
-        "add_action": "Dodaj akcję",
-        "description": "Co się dzieje, gdy promocja zostanie spełniona.",
-        "empty": "Brak akcji. Promocja bez akcji nie powoduje żadnego efektu po zastosowaniu."
+        "add_action": "Dodaj rabat",
+        "title": "Co otrzymują klienci",
+        "more_options": "Więcej rodzajów rabatów",
+        "remove": "Usuń rabat"
       },
       "basics_card": {
-        "title": "Podstawowe informacje"
+        "title": "Podstawowe informacje",
+        "name_help": "Klienci widzą tę nazwę obok rabatu."
       },
       "code": {
         "automatic": "Automatyczna",
@@ -6063,28 +6057,51 @@
       },
       "remove_action_confirm": {
         "message": "Zostanie usunięta po zapisaniu promocji.",
-        "title": "Usunąć akcję?"
+        "title": "Usunąć ten rabat?"
       },
       "remove_rule_confirm": {
         "message": "Zostanie usunięta po zapisaniu promocji.",
         "title": "Usunąć regułę?"
       },
       "rule_edit": {
-        "description": "Dostosuj parametry reguły.",
-        "no_options": "Ta reguła nie ma konfigurowalnych opcji — sama jej obecność wymusza ograniczenie."
+        "description": "Ustaw, kogo lub czego dotyczy ta reguła.",
+        "no_options": "Ta reguła nie ma ustawień."
       },
       "rule_picker": {
-        "description": "Wybierz typ reguły do skonfigurowania.",
-        "title": "Dodaj regułę"
+        "description": "Wybierz, od czego zależy promocja.",
+        "title": "Dodaj regułę",
+        "groups": {
+          "customers": "Klienci",
+          "products": "Produkty",
+          "order": "Zamówienie",
+          "location": "Miejsce zakupu",
+          "other": "Inne"
+        }
       },
       "rule_summary": {
-        "category_count": "{{count}} kategorii",
-        "collection_count": "{{count}} kolekcji",
-        "customer_count": "{{count}} klientów",
-        "product_count": "{{count}} produktów"
+        "category_count_few": "{{count}} kategorie",
+        "category_count_many": "{{count}} kategorii",
+        "category_count_one": "{{count}} kategoria",
+        "category_count_other": "{{count}} kategorii",
+        "collection_count_few": "{{count}} kolekcje",
+        "collection_count_many": "{{count}} kolekcji",
+        "collection_count_one": "{{count}} kolekcja",
+        "collection_count_other": "{{count}} kolekcji",
+        "customer_count_few": "{{count}} klientów",
+        "customer_count_many": "{{count}} klientów",
+        "customer_count_one": "{{count}} klient",
+        "customer_count_other": "{{count}} klienta",
+        "product_count_few": "{{count}} produkty",
+        "product_count_many": "{{count}} produktów",
+        "product_count_one": "{{count}} produkt",
+        "product_count_other": "{{count}} produktu",
+        "total_over": "Powyżej {{amount}}",
+        "total_from": "{{amount}} lub więcej",
+        "total_under": "Poniżej {{amount}}",
+        "total_up_to": "Do {{amount}}"
       },
       "rule_types_all_used": "Każdy dostępny typ reguły jest już przypisany do tej promocji.",
-      "rule_types_empty": "Brak zarejestrowanych typów reguł.",
+      "rule_types_empty": "Brak dostępnych reguł.",
       "rules": {
         "category": {
           "empty": "Brak pasujących kategorii",
@@ -6190,12 +6207,11 @@
       },
       "rules_card": {
         "add_rule": "Dodaj regułę",
-        "description": "Warunki decydujące o tym, czy promocja zostanie zastosowana.",
-        "empty": "Brak reguł. Bez reguł promocja zawsze obowiązuje (z zastrzeżeniem harmonogramu i limitu użycia).",
+        "empty": "Wszyscy, przy każdym zamówieniu. Dodaj regułę, aby ograniczyć według klienta, produktu, wartości zamówienia lub kanału sprzedaży.",
         "title": "Reguły"
       },
       "schedule_card": {
-        "title": "Harmonogram i limity"
+        "title": "Kiedy obowiązuje"
       },
       "table": {
         "empty": "Brak promocji",
@@ -6203,10 +6219,10 @@
         "search_placeholder": "Szukaj według nazwy…"
       },
       "trigger_card": {
-        "title": "Wyzwalacz"
+        "title": "Jak to otrzymują"
       },
       "trigger_summary": {
-        "locked_help": "Ustawień wyzwalacza nie można zmienić po utworzeniu. Aby je zmienić, utwórz nową promocję.",
+        "locked_help": "Tego nie można zmienić po utworzeniu. Aby to zmienić, utwórz nową promocję.",
         "multi_code": "Kupon wielokodowy ({{count}} kodów)",
         "multi_code_with_prefix": "Kupon wielokodowy ({{count}} kodów z prefiksem „{{prefix}}”)",
         "show_codes": "Pokaż kody",
@@ -6216,7 +6232,79 @@
         "code_required": "Kod jest wymagany (lub kliknij Wygeneruj)",
         "expiry_after_start": "Data wygaśnięcia musi być późniejsza niż data rozpoczęcia",
         "number_of_codes_required": "Wybierz, ile kodów wygenerować",
-        "prefix_required": "Prefiks jest wymagany dla partii wielu kodów"
+        "prefix_required": "Prefiks jest wymagany dla partii wielu kodów",
+        "offer_value_required": "Podaj wysokość rabatu.",
+        "offer_items_required": "Wybierz co najmniej jeden produkt."
+      },
+      "kind_help": {
+        "coupon_code": "Klienci wpisują kod.",
+        "automatic": "Stosowana, gdy zamówienie spełnia warunki."
+      },
+      "offer_card": {
+        "applies_to": "Dotyczy",
+        "set_up": "Skonfiguruj",
+        "tiers": "Progi: {{number}}",
+        "items": "Produkty: {{number}}",
+        "first_item": "Pierwsza sztuka",
+        "additional_item": "Każda kolejna sztuka",
+        "max_items": "Maksymalna liczba sztuk"
+      },
+      "offer_kinds": {
+        "percent": {
+          "label": "Rabat procentowy",
+          "description": "Na przykład 20% rabatu."
+        },
+        "amount": {
+          "label": "Rabat kwotowy",
+          "description": "Odejmowana jest stała kwota."
+        },
+        "free_shipping": {
+          "label": "Darmowa dostawa",
+          "description": "Bez kosztów dostawy zamówienia."
+        },
+        "free_item": {
+          "label": "Darmowy produkt",
+          "description": "Dodaje produkt do koszyka bez opłat."
+        },
+        "tiered_percent": {
+          "label": "Progowy rabat procentowy",
+          "description": "Procent zależy od wartości zamówienia."
+        },
+        "tiered_amount": {
+          "label": "Progowy rabat kwotowy",
+          "description": "Kwota zależy od wartości zamówienia."
+        },
+        "by_quantity": {
+          "label": "Kwota za sztukę",
+          "description": "Jedna kwota za pierwszą sztukę, inna za każdą kolejną."
+        }
+      },
+      "offer_scopes": {
+        "order": {
+          "label": "Całe zamówienie",
+          "description": "Odejmowany raz od produktów w zamówieniu."
+        },
+        "item": {
+          "label": "Każdy kwalifikujący się produkt",
+          "description": "Odejmowany od każdej pozycji dozwolonej przez reguły."
+        }
+      },
+      "summary_card": {
+        "title": "Podsumowanie",
+        "no_offer": "Wybierz, co otrzymują klienci.",
+        "off_order": "{{value}} rabatu na całe zamówienie",
+        "off_item": "{{value}} rabatu na każdy kwalifikujący się produkt",
+        "automatic": "Stosowana automatycznie",
+        "with_code": "Z kodem {{code}}",
+        "with_any_code": "Z kodem kuponu",
+        "unique_codes": "Z kodami jednorazowymi",
+        "everyone": "Wszyscy, przy każdym zamówieniu",
+        "starts_now": "Zaczyna się od razu",
+        "starts": "Zaczyna się {{date}}",
+        "no_end": "Bez daty zakończenia",
+        "ends": "Kończy się {{date}}",
+        "no_usage_limit": "Bez limitu użyć",
+        "usage_limit": "Limit użyć: {{limit}}"
       }
     },
     "reasons": {

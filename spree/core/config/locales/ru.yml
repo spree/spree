@@ -692,6 +692,8 @@ ru:
     or: или
     order: Заказ
     order_canceled: Заказ отменён
+    order_change_fee_gone: Сбора, товара или отправления, указанных в этом изменении, больше нет в заказе. Отмените изменение и создайте его заново.
+    order_change_update_fee_empty: Укажите новое название, сумму или вид сбора.
     order_routing:
       strategies:
         legacy: Устаревшая

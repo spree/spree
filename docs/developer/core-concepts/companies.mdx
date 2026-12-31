@@ -274,6 +274,11 @@ curl -X PATCH 'https://api.mystore.com/api/v3/store/carts/cart_xxx' \
 
 </CodeGroup>
 
+Choosing, switching or clearing the company (`company_id: null`) reprices the whole cart for the new buyer: every item, discounts, tax and delivery. Two things can need the buyer's attention afterwards:
+
+- An item the new buyer has no price for is removed. The response reports it in `warnings` with the code `line_item_removed`.
+- An item outside the new company's catalog, or in a quantity it doesn't allow, stays in the cart. The response lists it in `requirements` with the code `not_orderable` or `quantity_rule_violated` and its `line_item_id`, and the cart can't be completed until the buyer fixes it or switches back.
+
 Buying needs `write_company_carts`, which both roles hold. A buyer who may buy for exactly one company doesn't need to choose; it resolves on its own. A buyer who may buy for several names the node.
 
 The company is **frozen onto the order** at completion, like the addresses and prices. Reorganize the tree next year and last year's order still explains itself.
@@ -531,7 +536,44 @@ curl -X POST 'https://api.mystore.com/api/v3/store/companies' \
 
 </CodeGroup>
 
-A business that is new to your store needs a customer account first. You can still show one form: create the account with [`client.customers.create`](/developer/core-concepts/customers#registration), then register the company with the `token` it returns. If the company is refused, the customer is already signed in, so keep the form open and send only the company again. If your store [requires customers to confirm their email](/developer/core-concepts/customers#confirming-the-email-address), `token` is `null`: the customer has to confirm their address and sign in before they can register the company, so ask for the company then.
+A business that is new to your store can sign up with one form. Send the company with the [new account](/developer/core-concepts/customers#registration), and Spree creates both or neither:
+
+<CodeGroup>
+
+```typescript Store SDK
+const { token, user, company } = await client.customers.create({
+  email: 'anna@example.com',
+  password: 'password123',
+  password_confirmation: 'password123',
+  first_name: 'Anna',
+  last_name: 'Nowak',
+  company: {
+    name: 'Nowak Tools sp. z o.o.',
+    registration: { vat_number: 'PL1234567890', employees: '50' },
+  },
+})
+```
+
+```bash cURL
+curl -X POST 'https://api.mystore.com/api/v3/store/customers' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "email": "anna@example.com",
+    "password": "password123",
+    "password_confirmation": "password123",
+    "first_name": "Anna",
+    "last_name": "Nowak",
+    "company": {
+      "name": "Nowak Tools sp. z o.o.",
+      "registration": {"vat_number": "PL1234567890", "employees": "50"}
+    }
+  }'
+```
+
+</CodeGroup>
+
+`company` takes the same fields as `client.companies.create`. If something is wrong with it, the error names the field under `company.`, such as `company.name`, so your form can show it in the right place. This works the same in a store that [requires customers to confirm their email](/developer/core-concepts/customers#confirming-the-email-address): `token` is `null`, but the company is registered and waits for the same confirmation.
 
 `registration` holds the answers from your own registration form. They are stored in the company's metadata for staff to review. You can send up to 50 answers with names of up to 100 characters. Each value is text of up to 1,000 characters, a number, `true`, `false` or `null`.
 
@@ -690,6 +732,7 @@ Each row carries `children_count` and `members_count`. `children_count` is the n
 
 ## Related
 
+- [Selling to Businesses](/developer/storefront/nextjs/b2b) — the company pages of the Next.js storefront
 - [Catalogs](/developer/core-concepts/catalogs) — giving a company its own range and prices
 - [Customers](/developer/core-concepts/customers) — the accounts memberships are built on
 - [Taxes](/developer/core-concepts/taxes) — registrations and exemptions

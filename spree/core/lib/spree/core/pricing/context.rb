@@ -30,6 +30,14 @@ module Spree
         @company = company
       end
 
+      # The same question asked for a line of another size.
+      #
+      # @param quantity [Integer, nil] nil for no particular size
+      # @return [Spree::Pricing::Context]
+      def with_quantity(quantity)
+        dup.tap { |context| context.quantity = quantity }
+      end
+
       # The destination as a code. Rules compare against this rather than the
       # country row, so eligibility keeps working once Spree::Country is gone.
       #
@@ -85,6 +93,10 @@ module Spree
           date&.to_i
         ].compact.join('/')
       end
+
+      protected
+
+      attr_writer :quantity
     end
   end
 end

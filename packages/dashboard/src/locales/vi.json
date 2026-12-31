@@ -729,16 +729,7 @@
         "api_key": "Khóa API",
         "unnamed": "Chưa đặt tên"
       },
-      "adjustment_action_editor": {
-        "calculator_label": "Cách tính",
-        "loading_calculators": "Đang tải các cách tính…",
-        "no_extra_settings": "Cách tính này không có cài đặt bổ sung.",
-        "select_calculator": "Chọn một cách tính",
-        "settings_label": "Cài đặt cách tính"
-      },
       "create_line_items_action_editor": {
-        "description": "Khi chương trình khuyến mãi đủ điều kiện, các mặt hàng này sẽ được thêm vào giỏ hàng miễn phí.",
-        "empty": "Chưa có biến thể nào. Tìm kiếm bên dưới để thêm một.",
         "search_placeholder": "Tìm kiếm các biến thể theo tên hoặc SKU…",
         "variant_label": "Thêm biến thể"
       },
@@ -1200,11 +1191,8 @@
     },
     "digital_links": {
       "columns": {
-        "file": "Tập tin",
-        "item": "Mục",
         "downloads": "Tải xuống được sử dụng",
-        "expires": "Hết hạn",
-        "status": "Trạng thái"
+        "expires": "Hết hạn"
       },
       "never_expires": "Không hết hạn",
       "resend_email": "Gửi lại email",
@@ -2412,7 +2400,7 @@
           "placeholder": "VIP"
         },
         "description": {
-          "placeholder": "Mô tả nội bộ (tùy chọn)"
+          "placeholder": "Không bắt buộc. Cửa hàng có thể hiển thị nội dung này cho khách hàng."
         },
         "expires_at": {
           "placeholder": "Không hết hạn"
@@ -3506,11 +3494,6 @@
           "add_fee": "Thêm phí",
           "add_fee_description": "Tạo ra một khoản phí như phụ phí, phí xử lý hoặc phí gói quà.",
           "amount_field": "Số tiền",
-          "column_amount": "Số tiền",
-          "column_code": "Mã",
-          "column_kind": "Loại",
-          "column_label": "Mô tả",
-          "column_source": "Nguồn",
           "delete_discount_message": "Xóa giảm giá \"{{label}}\" khỏi đơn hàng này? Tổng số sẽ được tính toán lại.",
           "delete_discount_title": "Xóa giảm giá",
           "delete_fee_message": "Xóa phí \"{{label}}\" khỏi đơn hàng này? Tổng số sẽ được tính toán lại.",
@@ -3568,10 +3551,7 @@
         },
         "commission_lines": {
           "column_fee": "Phí",
-          "column_rate": "Tỷ lệ",
-          "column_subject": "Mục",
           "column_tax": "Thuế",
-          "column_total": "Tổng cộng",
           "delivery": "Giao hàng tận nơi",
           "empty": "Không có hoa hồng được tính cho đơn đặt hàng này.",
           "line_item_fallback": "Mục hàng",
@@ -3582,7 +3562,6 @@
           "title": "Hoa hồng",
           "total": "Tổng cộng"
         },
-        "completed_prefix": "Đã hoàn thành",
         "confirm": {
           "approve_message": "Phê duyệt đơn đặt hàng này?",
           "authorize_message": "Ủy quyền khoản thanh toán này trên thẻ đã lưu? Số tiền được giữ trên thẻ cho đến khi được thu.",
@@ -3616,7 +3595,6 @@
           "cancel_shipment": "Hủy lô hàng",
           "complete_order": "Hoàn thành đơn hàng",
           "edit_quantity": "Chỉnh sửa số lượng",
-          "preview_order": "Xem trước đơn hàng",
           "resend_confirmation": "Gửi lại xác nhận",
           "void_payment": "Hủy khoản thanh toán"
         },
@@ -3747,9 +3725,8 @@
           "voided": "Thanh toán bị vô hiệu"
         },
         "no_customer": "Không có thông tin khách hàng",
-        "order_group_help": "Đơn hàng này được đặt cùng với những đơn hàng khác trong một lần thanh toán.",
         "order_group_part_of": "Một phần của giao dịch mua lớn hơn",
-        "order_group_view_all": "Xem tất cả các đơn đặt hàng trong giao dịch mua này",
+        "order_group_view_all": "Xem tất cả đơn hàng",
         "order_changes": {
           "unknown_item": "Một sản phẩm không còn trong danh mục",
           "actions": {
@@ -3762,7 +3739,15 @@
             "update_discount": "Đã đổi giảm giá thành “{{label}}”, {{amount}}",
             "update_discount_label": "Đã đổi tên giảm giá thành “{{label}}”",
             "update_discount_amount": "Đã đổi giảm giá thành {{amount}}",
-            "remove_discount": "Đã xóa giảm giá “{{label}}”"
+            "remove_discount": "Đã xóa giảm giá “{{label}}”",
+            "remove_discount_amount": "Đã xóa giảm giá “{{label}}” ({{amount}})",
+            "add_fee": "Đã thêm phí “{{label}}” ({{amount}})",
+            "update_fee": "Đã đổi phí thành “{{label}}”, {{amount}}",
+            "update_fee_label": "Đã đổi tên phí thành “{{label}}”",
+            "update_fee_amount": "Đã đổi phí thành {{amount}}",
+            "update_fee_kind": "Đã đổi loại phí thành {{fee_kind}}",
+            "update_fee_kind_named": "Đã đổi phí thành “{{label}}”, {{fee_kind}}",
+            "remove_fee": "Đã xóa phí “{{label}}” ({{amount}})"
           }
         },
         "timeline": {
@@ -3812,7 +3797,6 @@
         },
         "section_customer_note": "Hướng dẫn đặc biệt",
         "section_internal_note": "Ghi chú nội bộ",
-        "section_seller": "Người bán",
         "summary": {
           "adjustments": "Điều chỉnh",
           "approved_by": "Được phê duyệt bởi",
@@ -3951,10 +3935,7 @@
           "title": "Thẻ quà tặng đã phát hành",
           "never_expires": "Không bao giờ",
           "columns": {
-            "code": "Mã",
-            "amount": "Số tiền",
-            "expires": "Hết hạn",
-            "recipient": "Người nhận"
+            "expires": "Hết hạn"
           }
         },
         "refund_form": {
@@ -3977,7 +3958,22 @@
           "verified_help": "Tác nhân đã ký lệnh gọi tạo giỏ hàng này và chữ ký hợp lệ.",
           "unverified_help": "Lệnh gọi của tác nhân tạo giỏ hàng này không được ký hoặc không xác minh được chữ ký, nên tên chỉ là do tác nhân tự khai.",
           "handed_off": "Người mua đã tiếp quản giỏ hàng này từ liên kết thanh toán của tác nhân."
-        }
+        },
+        "title": "Đơn hàng {{number}}",
+        "placed_prefix": "Đặt hàng",
+        "details": {
+          "title": "Chi tiết đơn hàng"
+        },
+        "extras": {
+          "title": "Thêm vào đơn hàng này",
+          "customer_note": "Hướng dẫn đặc biệt",
+          "internal_note": "Ghi chú nội bộ",
+          "tags": "Thẻ",
+          "purchase_order": "Đơn đặt hàng"
+        },
+        "guest_customer": "Khách vãng lai",
+        "customer_orders_one": "{{count}} đơn hàng",
+        "customer_orders_other": "{{count}} đơn hàng"
       },
       "edit": {
         "action_label": "Chỉnh sửa đơn hàng",
@@ -5696,7 +5692,8 @@
       "amount_min": "Tổng tiền hàng tối thiểu",
       "amount_min_description": "Tổng tiền hàng của đơn phải đạt mức này để đủ điều kiện.",
       "amount_max": "Tổng tiền hàng tối đa",
-      "amount_max_description": "Giới hạn trên, không bắt buộc. Để trống nếu không có mức tối đa."
+      "amount_max_description": "Giới hạn trên, không bắt buộc. Để trống nếu không có mức tối đa.",
+      "apply_only_on_full_priced_items": "Chỉ với sản phẩm nguyên giá"
     },
     "product_types": {
       "add_cta": "Thêm loại sản phẩm",
@@ -5925,23 +5922,18 @@
     },
     "promotions": {
       "action_edit": {
-        "description": "Cấu hình các tham số của hành động.",
-        "no_options": "Hành động này không có tùy chọn cấu hình."
-      },
-      "action_picker": {
-        "description": "Chọn điều gì sẽ xảy ra khi chương trình khuyến mãi đủ điều kiện.",
-        "title": "Thêm hành động"
-      },
-      "action_summary": {
-        "variant_count": "{{count}} biến thể"
+        "description": "Thiết lập những gì khách hàng nhận được.",
+        "title": "Chỉnh sửa giảm giá"
       },
       "actions_card": {
-        "add_action": "Thêm hành động",
-        "description": "Điều gì sẽ xảy ra khi chương trình khuyến mãi đủ điều kiện.",
-        "empty": "Chưa có hành động nào. Khuyến mãi không có hành động sẽ không có tác dụng gì khi áp dụng."
+        "add_action": "Thêm giảm giá",
+        "title": "Khách hàng nhận được gì",
+        "more_options": "Các loại giảm giá khác",
+        "remove": "Xóa giảm giá"
       },
       "basics_card": {
-        "title": "Khái niệm cơ bản"
+        "title": "Khái niệm cơ bản",
+        "name_help": "Khách hàng thấy tên này bên cạnh khoản giảm giá."
       },
       "code": {
         "automatic": "Tự động",
@@ -5996,28 +5988,43 @@
       },
       "remove_action_confirm": {
         "message": "Đã xóa khi bạn lưu khuyến mãi.",
-        "title": "Xóa hành động?"
+        "title": "Xóa giảm giá này?"
       },
       "remove_rule_confirm": {
         "message": "Đã xóa khi bạn lưu khuyến mãi.",
         "title": "Xóa quy tắc?"
       },
       "rule_edit": {
-        "description": "Điều chỉnh các tham số của quy tắc.",
-        "no_options": "Quy tắc này không có tùy chọn có thể định cấu hình - chỉ sự hiện diện của nó cũng áp dụng ràng buộc."
+        "description": "Thiết lập đối tượng áp dụng quy tắc này.",
+        "no_options": "Quy tắc này không có gì để thiết lập."
       },
       "rule_picker": {
-        "description": "Chọn một loại quy tắc để định cấu hình.",
-        "title": "Thêm quy tắc"
+        "description": "Chọn điều kiện của khuyến mãi.",
+        "title": "Thêm quy tắc",
+        "groups": {
+          "customers": "Khách hàng",
+          "products": "Sản phẩm",
+          "order": "Đơn hàng",
+          "location": "Nơi mua hàng",
+          "other": "Khác"
+        }
       },
       "rule_summary": {
-        "category_count": "{{count}} danh mục",
-        "collection_count": "{{count}} bộ sưu tập",
-        "customer_count": "{{count}} khách hàng",
-        "product_count": "{{count}} sản phẩm"
+        "category_count_one": "{{count}} danh mục",
+        "category_count_other": "{{count}} danh mục",
+        "collection_count_one": "{{count}} bộ sưu tập",
+        "collection_count_other": "{{count}} bộ sưu tập",
+        "customer_count_one": "{{count}} khách hàng",
+        "customer_count_other": "{{count}} khách hàng",
+        "product_count_one": "{{count}} sản phẩm",
+        "product_count_other": "{{count}} sản phẩm",
+        "total_over": "Trên {{amount}}",
+        "total_from": "Từ {{amount}} trở lên",
+        "total_under": "Dưới {{amount}}",
+        "total_up_to": "Tối đa {{amount}}"
       },
       "rule_types_all_used": "Mọi loại quy tắc có sẵn đều đã có trong chương trình khuyến mãi này.",
-      "rule_types_empty": "Không có loại quy tắc nào được đăng ký.",
+      "rule_types_empty": "Không có quy tắc nào.",
       "rules": {
         "category": {
           "empty": "Không có danh mục nào phù hợp",
@@ -6123,12 +6130,11 @@
       },
       "rules_card": {
         "add_rule": "Thêm quy tắc",
-        "description": "Điều kiện quyết định xem chương trình khuyến mãi có được áp dụng hay không.",
-        "empty": "Không có quy tắc. Không có quy định, khuyến mãi luôn đủ điều kiện (tùy theo lịch trình và giới hạn sử dụng).",
+        "empty": "Mọi người, với mọi đơn hàng. Thêm quy tắc để giới hạn theo khách hàng, sản phẩm, tổng đơn hàng hoặc kênh bán hàng.",
         "title": "Quy tắc"
       },
       "schedule_card": {
-        "title": "Lịch trình & giới hạn"
+        "title": "Thời gian áp dụng"
       },
       "table": {
         "empty": "Chưa có khuyến mãi nào",
@@ -6136,10 +6142,10 @@
         "search_placeholder": "Tìm kiếm theo tên…"
       },
       "trigger_card": {
-        "title": "Trình kích hoạt"
+        "title": "Cách nhận ưu đãi"
       },
       "trigger_summary": {
-        "locked_help": "Không thể thay đổi cài đặt trình kích hoạt sau khi tạo. Thực hiện một chương trình khuyến mãi mới để thay đổi chúng.",
+        "locked_help": "Không thể thay đổi sau khi tạo. Hãy tạo khuyến mãi mới để thay đổi.",
         "multi_code": "Phiếu giảm giá nhiều mã ({{count}} mã)",
         "multi_code_with_prefix": "Phiếu giảm giá nhiều mã ({{count}} mã có tiền tố \"{{prefix}}\")",
         "show_codes": "Hiển thị mã",
@@ -6149,7 +6155,79 @@
         "code_required": "Cần có mã (hoặc nhấp vào Tạo)",
         "expiry_after_start": "Hết hạn phải sau ngày bắt đầu",
         "number_of_codes_required": "Chọn số lượng mã để tạo",
-        "prefix_required": "Cần có tiền tố cho lô nhiều mã"
+        "prefix_required": "Cần có tiền tố cho lô nhiều mã",
+        "offer_value_required": "Nhập mức giảm giá.",
+        "offer_items_required": "Chọn ít nhất một sản phẩm."
+      },
+      "kind_help": {
+        "coupon_code": "Khách hàng nhập mã.",
+        "automatic": "Áp dụng khi đơn hàng đủ điều kiện."
+      },
+      "offer_card": {
+        "applies_to": "Áp dụng cho",
+        "set_up": "Thiết lập",
+        "tiers": "Bậc: {{number}}",
+        "items": "Sản phẩm: {{number}}",
+        "first_item": "Sản phẩm đầu tiên",
+        "additional_item": "Mỗi sản phẩm tiếp theo",
+        "max_items": "Số sản phẩm tối đa"
+      },
+      "offer_kinds": {
+        "percent": {
+          "label": "Giảm theo phần trăm",
+          "description": "Ví dụ: giảm 20%."
+        },
+        "amount": {
+          "label": "Giảm theo số tiền",
+          "description": "Trừ một số tiền cố định."
+        },
+        "free_shipping": {
+          "label": "Miễn phí vận chuyển",
+          "description": "Đơn hàng không tính phí giao hàng."
+        },
+        "free_item": {
+          "label": "Sản phẩm miễn phí",
+          "description": "Thêm một sản phẩm vào giỏ hàng miễn phí."
+        },
+        "tiered_percent": {
+          "label": "Phần trăm theo bậc",
+          "description": "Phần trăm tùy theo tổng đơn hàng."
+        },
+        "tiered_amount": {
+          "label": "Số tiền theo bậc",
+          "description": "Số tiền tùy theo tổng đơn hàng."
+        },
+        "by_quantity": {
+          "label": "Số tiền theo sản phẩm",
+          "description": "Một mức cho sản phẩm đầu tiên, mức khác cho mỗi sản phẩm tiếp theo."
+        }
+      },
+      "offer_scopes": {
+        "order": {
+          "label": "Toàn bộ đơn hàng",
+          "description": "Trừ một lần vào các sản phẩm của đơn hàng."
+        },
+        "item": {
+          "label": "Mỗi sản phẩm đủ điều kiện",
+          "description": "Trừ vào từng dòng mà quy tắc cho phép."
+        }
+      },
+      "summary_card": {
+        "title": "Tóm tắt",
+        "no_offer": "Chọn những gì khách hàng nhận được.",
+        "off_order": "Giảm {{value}} cho toàn bộ đơn hàng",
+        "off_item": "Giảm {{value}} cho mỗi sản phẩm đủ điều kiện",
+        "automatic": "Áp dụng tự động",
+        "with_code": "Với mã {{code}}",
+        "with_any_code": "Với mã phiếu giảm giá",
+        "unique_codes": "Với mã dùng một lần",
+        "everyone": "Mọi người, với mọi đơn hàng",
+        "starts_now": "Bắt đầu ngay",
+        "starts": "Bắt đầu {{date}}",
+        "no_end": "Không có ngày kết thúc",
+        "ends": "Kết thúc {{date}}",
+        "no_usage_limit": "Không giới hạn lượt sử dụng",
+        "usage_limit": "Giới hạn sử dụng: {{limit}}"
       }
     },
     "reasons": {

@@ -625,6 +625,8 @@ ro:
     options: Opțiuni
     or: sau
     order: Comanda
+    order_change_fee_gone: Taxa, articolul sau livrarea indicată de această modificare nu mai este în comandă. Anulați modificarea și faceți-o din nou.
+    order_change_update_fee_empty: Dați taxei o nouă etichetă, sumă sau un nou tip.
     order_routing:
       strategies:
         legacy: Moștenit

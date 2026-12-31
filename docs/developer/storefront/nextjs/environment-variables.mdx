@@ -77,15 +77,6 @@ The [seller pages](/developer/storefront/nextjs/marketplace) are an opt-in addon
 |----------|-------------|---------|
 | `SPREE_MARKETPLACE_ENABLED` | Set to `true` to enable the `/sellers` directory, `/sellers/[slug]` seller profiles, the "Sold by" link on product pages, seller search suggestions, and the header/footer links. Any other value keeps them off and the seller routes 404 | _(disabled)_ |
 
-## Wholesale B2B portal
-
-The [wholesale portal](/developer/storefront/nextjs/wholesale) is an opt-in addon, off by default.
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `SPREE_WHOLESALE_CHANNEL` | Enable switch — the code of a gated Spree channel to bind the `/wholesale` surface to. Unset means DTC-only: every wholesale entry point is hidden and the routes 404 | _(disabled)_ |
-| `SPREE_WHOLESALE_PUBLISHABLE_KEY` | Channel-scoped publishable key for the wholesale surface. Optional — the channel header selects the channel, so this falls back to `SPREE_PUBLISHABLE_KEY` | _(falls back to `SPREE_PUBLISHABLE_KEY`)_ |
-
 ## Transactional emails
 
 See the [Transactional Emails](/developer/storefront/nextjs/emails) guide for the full setup.

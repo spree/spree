@@ -105,6 +105,8 @@ module Spree
         return [] if staff_initiated? || (is_a?(Spree::Order) && completed?)
 
         ActiveRecord::Associations::Preloader.new(records: line_items.to_a, associations: { variant: :product }).call
+        alike = is_a?(Spree::Cart) ? listed_carts_of_same_buyer : [self]
+        quantity_rules_resolver.preload(alike.flat_map { |purchase| purchase.line_items.map(&:variant_id) })
 
         # A variant's lines are kept apart by what the shopper wrote on them,
         # but its rules count the variant: one answer per variant, on its first line.

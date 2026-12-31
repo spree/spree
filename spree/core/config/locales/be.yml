@@ -708,6 +708,8 @@ be:
     or: ці
     order: Заказ
     order_canceled: Заказ адменены
+    order_change_fee_gone: Збору, тавару або дастаўкі, указаных у гэтай змене, больш няма ў замове. Скасуйце змену і стварыце яе зноў.
+    order_change_update_fee_empty: Укажыце новую назву, суму або тып збору.
     order_routing:
       strategies:
         legacy: Састарэлая

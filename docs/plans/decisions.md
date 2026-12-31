@@ -1,3 +1,45 @@
+## 2026-12-30: One request registers the account and the company
+
+**Context:** The account and the company were two requests, and the second needs a signed-in customer. A store that requires a confirmed email signs nobody in at sign-up, so a business could not register its company there until it had confirmed and signed in. The storefront had to keep what was entered in a cookie in the meantime.
+
+**Decision:** `POST /store/customers` takes an optional `company` and creates both or neither. `Customers::Create` runs `Companies::Register` as the last step of its transaction, and `Companies::Register` publishes its event and asks for the confirmation email once the transaction has committed. Errors about the company are reported under `company.`. `POST /store/companies` is unchanged.
+
+**Why:** A company already waits for its registrant's confirmed email, so nothing is gained by refusing to record it before then. One transaction leaves no account behind without its company.
+
+**Rejected:** A token that lets someone without a session register a company, which is one more credential to protect. A separate endpoint, which would repeat everything registration does.
+
+**Consequences:** The `customers.create` transaction holds both `companies.register` hooks when a company is sent, so a handler must not make slow requests there, and one that refuses undoes the account too.
+
+**Plan amended:** `6.2-b2b-company-self-registration.md`.
+
+## 2026-12-30: Company buyers see their price breaks on the Store API
+
+**Context:** Merchants can set lower prices for larger quantities and the cart charges them, but the Store API did not send them, so a buyer found out only by changing the quantity. The volume pricing plan had left showing them for later.
+
+**Decision:** A Store API variant has `price_breaks`, behind `expand`. Only signed-in customers associated with a company receive them. Everyone else gets `null`, and the API decides this, not the storefront. Each amount comes from the same price resolution the cart uses. A customer who can buy for several companies, whose company is not active or whose role may not buy also gets `null`.
+
+**Why:** Negotiated prices are not for the public. Amounts from a second calculation could differ from the bill. A product read does not say which of several companies the customer buys for, and showing the wrong company's prices is worse than showing none.
+
+**Rejected:** Letting the storefront hide them, which would still send them to everyone. Reading the ladder the Admin API shows, which knows one catalog and no buyer. Asking an external pricing provider for guessed quantities, which would call it many times for each product page.
+
+**Consequences:** An external pricing provider and a custom price rule that reads the quantity show breaks only once they implement `break_quantities`. When product reads can name a company, customers with several will see breaks too.
+
+**Plan amended:** `6.0-volume-pricing.md` (Price breaks on the Store API, Constraints on Current Work).
+
+## 2026-12-30: Fees on a placed order are order change actions
+
+**Context:** A fee added, changed or removed on a placed order was written straight through `orders/:id/fees`. The order's total moved, but its timeline and change history said nothing. The 2026-11-04 entry made discounts order changes and named fees as next.
+
+**Decision:** `add_fee`, `update_fee` and `remove_fee` are order change kinds, applied through the existing fee services after item edits and discounts. The order fees endpoints apply a one-action change set on a placed order and keep their responses; drafts keep writing rows directly. A removed fee's label, amount and kind are kept on the action, and a removed discount's amount now is too. An update of either records the row's name and what changed.
+
+**Why:** One record of what changed on an order, with the same rules for every edit, and a preview that covers fees.
+
+**Rejected:** Publishing events for fees and recording them on the timeline directly, which would leave a second kind of record beside order changes. Recording the balance fee of an exchange as a change, because the exchange is already on the timeline. Making up records for fees written before this.
+
+**Consequences:** A fee is refused while another change to the order is open, and on a canceled order. A fee sends `order_change.requested` and `order_change.confirmed`, and an order Spree invoiced is credited and invoiced again when a fee moves its total. The edit screen does not yet stage fees with item edits.
+
+**Plan amended:** `6.1-order-change-substrate.md` (Key Decisions, kinds, Phase 4c).
+
 ## 2026-12-30: A registered company always needs a confirmed email, and the setting is about signing in only
 
 **Context:** With one setting for customers and companies, off by default, a customer with a made-up address could register a company and have the store email invitations to strangers before staff had looked at it. With automatic approval they also saw prices at once.
@@ -8194,3 +8236,13 @@ Rejected: keeping roles Enterprise-only (the open-source portal could not restra
 **Consequences:** Existing columns stay without constraints: adding them needs rows that point at nothing cleaned up first. A cascade in the database runs no callbacks and sends no events, so a model that needs either keeps `dependent: :destroy`. The schema check compares the constraints of the covered tables with the TypeScript models.
 
 **Plans:** `6.2-typescript-models.md` ("Keeping the models in step with Rails"). Earlier plans that say a reference has no foreign key keep that decision.
+
+## 2026-12-30 — An open cart reports items its buyer cannot order
+
+**Context:** A cart switched to another company can hold items outside that company's catalogs, or in quantities its terms refuse. The 2026-10-01 decision reported both only at completion, to keep reading a cart cheap, so the cart looked fine until the buyer tried to place the order.
+
+**Decision:** `not_orderable` and `quantity_rule_violated` are advisory requirements, reported on every cart read with their `line_item_id`, as `not_available_in_market` is. The item stays in the cart, because switching back makes it orderable again and a quantity can be corrected. Only an item with no price for the new buyer is removed, with a `line_item_removed` warning, because no correct total can be shown for it.
+
+**Consequences:** A cart read costs one query for the catalogs and one for the quantity terms, whatever the number of items. This replaces the completion-only part of "A buyer can buy only what their catalogs show them" (2026-10-01).
+
+**Plans amended:** `6.0-b2b-companies-and-catalogs.md`, `6.0-b2b-quantity-rules.md`.

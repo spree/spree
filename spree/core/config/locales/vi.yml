@@ -664,6 +664,8 @@ vi:
     options: Tùy chọn
     or: hoặc
     order: Đơn hàng
+    order_change_fee_gone: Khoản phí, sản phẩm hoặc lần giao hàng mà thay đổi này nêu không còn trong đơn hàng. Hãy hủy thay đổi và tạo lại.
+    order_change_update_fee_empty: Đặt nhãn, số tiền hoặc loại mới cho khoản phí.
     order_routing:
       strategies:
         legacy: Kế thừa

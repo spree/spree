@@ -2354,7 +2354,7 @@
           "placeholder": "VIP"
         },
         "description": {
-          "placeholder": "Descripción interna (opcional)"
+          "placeholder": "Opcional. Tu tienda puede mostrarla a los clientes."
         },
         "expires_at": {
           "placeholder": "Sin vencimiento"
@@ -3090,11 +3090,6 @@
           "add_fee": "Agregar cargo",
           "add_fee_description": "Crea un cargo como un recargo, un costo de gestión o un envoltorio para regalo.",
           "amount_field": "Monto",
-          "column_amount": "Monto",
-          "column_code": "Código",
-          "column_kind": "Tipo",
-          "column_label": "Descripción",
-          "column_source": "Origen",
           "delete_discount_message": "¿Quitar el descuento «{{label}}» de este pedido? Se recalcularán los totales.",
           "delete_discount_title": "Eliminar descuento",
           "delete_fee_message": "¿Quitar el cargo «{{label}}» de este pedido? Se recalcularán los totales.",
@@ -3152,10 +3147,7 @@
         },
         "commission_lines": {
           "column_fee": "Cargo",
-          "column_rate": "Tasa",
-          "column_subject": "Artículo",
           "column_tax": "Impuesto",
-          "column_total": "Total",
           "delivery": "Envío",
           "empty": "No se cobró comisión en este pedido.",
           "line_item_fallback": "Artículo",
@@ -3166,7 +3158,6 @@
           "title": "Comisión",
           "total": "Total"
         },
-        "completed_prefix": "Completado",
         "confirm": {
           "approve_message": "¿Aprobar este pedido?",
           "authorize_message": "¿Autorizar este pago en la tarjeta guardada? El importe se retiene en la tarjeta hasta que se capture.",
@@ -3200,7 +3191,6 @@
           "cancel_shipment": "Cancelar envío",
           "complete_order": "Completar pedido",
           "edit_quantity": "Editar cantidad",
-          "preview_order": "Vista previa del pedido",
           "resend_confirmation": "Reenviar confirmación",
           "void_payment": "Anular pago"
         },
@@ -3331,9 +3321,8 @@
           "voided": "Pago anulado"
         },
         "no_customer": "Sin información del cliente",
-        "order_group_help": "Este pedido se realizó junto con otros en una misma finalización de compra.",
         "order_group_part_of": "Parte de una compra mayor",
-        "order_group_view_all": "Ver todos los pedidos de esta compra",
+        "order_group_view_all": "Ver todos los pedidos",
         "order_changes": {
           "unknown_item": "Un artículo que ya no está en el catálogo",
           "actions": {
@@ -3346,7 +3335,15 @@
             "update_discount": "Se cambió un descuento a «{{label}}», {{amount}}",
             "update_discount_label": "Se renombró un descuento a «{{label}}»",
             "update_discount_amount": "Se cambió un descuento a {{amount}}",
-            "remove_discount": "Se eliminó el descuento «{{label}}»"
+            "remove_discount": "Se eliminó el descuento «{{label}}»",
+            "remove_discount_amount": "Se eliminó el descuento «{{label}}» ({{amount}})",
+            "add_fee": "Se añadió el cargo «{{label}}» ({{amount}})",
+            "update_fee": "Se cambió un cargo a «{{label}}», {{amount}}",
+            "update_fee_label": "Se renombró un cargo a «{{label}}»",
+            "update_fee_amount": "Se cambió un cargo a {{amount}}",
+            "update_fee_kind": "Se cambió el tipo de un cargo a {{fee_kind}}",
+            "update_fee_kind_named": "Se cambió un cargo a «{{label}}», {{fee_kind}}",
+            "remove_fee": "Se eliminó el cargo «{{label}}» ({{amount}})"
           }
         },
         "timeline": {
@@ -3396,7 +3393,6 @@
         },
         "section_customer_note": "Instrucciones especiales",
         "section_internal_note": "Nota interna",
-        "section_seller": "Vendedor",
         "summary": {
           "adjustments": "Ajustes",
           "approved_by": "Aprobado por",
@@ -3535,10 +3531,7 @@
           "title": "Tarjetas regalo emitidas",
           "never_expires": "Nunca",
           "columns": {
-            "code": "Código",
-            "amount": "Importe",
-            "expires": "Caduca",
-            "recipient": "Destinatario"
+            "expires": "Caduca"
           }
         },
         "refund_form": {
@@ -3561,7 +3554,22 @@
           "verified_help": "El agente firmó la llamada que inició este carrito y la firma es válida.",
           "unverified_help": "La llamada del agente que inició este carrito no estaba firmada o su firma no se pudo verificar, así que su nombre es lo que dice de sí mismo.",
           "handed_off": "El comprador tomó este carrito desde el enlace de pago del agente."
-        }
+        },
+        "title": "Pedido {{number}}",
+        "placed_prefix": "Realizado",
+        "details": {
+          "title": "Detalles del pedido"
+        },
+        "extras": {
+          "title": "Agregar a este pedido",
+          "customer_note": "Instrucciones especiales",
+          "internal_note": "Nota interna",
+          "tags": "Etiquetas",
+          "purchase_order": "Orden de compra"
+        },
+        "guest_customer": "Invitado",
+        "customer_orders_one": "{{count}} pedido",
+        "customer_orders_other": "{{count}} pedidos"
       },
       "edit": {
         "action_label": "Editar pedido",
@@ -4336,23 +4344,18 @@
     },
     "promotions": {
       "action_edit": {
-        "description": "Configurá los parámetros de la acción.",
-        "no_options": "Esta acción no tiene opciones configurables."
-      },
-      "action_picker": {
-        "description": "Elegí qué debería pasar cuando la promoción califica.",
-        "title": "Agregar acción"
-      },
-      "action_summary": {
-        "variant_count": "{{count}} variantes"
+        "description": "Definí qué reciben los clientes.",
+        "title": "Editar descuento"
       },
       "actions_card": {
-        "add_action": "Agregar acción",
-        "description": "Qué pasa cuando la promoción califica.",
-        "empty": "Todavía no hay acciones. Una promoción sin acciones no hace nada al aplicarse."
+        "add_action": "Añadir descuento",
+        "title": "Qué reciben los clientes",
+        "more_options": "Más tipos de descuento",
+        "remove": "Quitar descuento"
       },
       "basics_card": {
-        "title": "Datos básicos"
+        "title": "Datos básicos",
+        "name_help": "Los clientes ven este nombre junto al descuento."
       },
       "code": {
         "automatic": "Automática",
@@ -4407,28 +4410,43 @@
       },
       "remove_action_confirm": {
         "message": "Se quita cuando guardes la promoción.",
-        "title": "¿Quitar acción?"
+        "title": "¿Quitar este descuento?"
       },
       "remove_rule_confirm": {
         "message": "Se quita cuando guardes la promoción.",
         "title": "¿Quitar regla?"
       },
       "rule_edit": {
-        "description": "Ajustá los parámetros de la regla.",
-        "no_options": "Esta regla no tiene opciones configurables: su sola presencia aplica la condición."
+        "description": "Definí a quién o a qué se aplica esta regla.",
+        "no_options": "Esta regla no tiene opciones."
       },
       "rule_picker": {
-        "description": "Elegí un tipo de regla para configurar.",
-        "title": "Agregar regla"
+        "description": "Elige de qué depende la promoción.",
+        "title": "Agregar regla",
+        "groups": {
+          "customers": "Clientes",
+          "products": "Productos",
+          "order": "Pedido",
+          "location": "Dónde compran",
+          "other": "Otras"
+        }
       },
       "rule_summary": {
-        "category_count": "{{count}} categorías",
-        "collection_count": "{{count}} colecciones",
-        "customer_count": "{{count}} clientes",
-        "product_count": "{{count}} productos"
+        "category_count_one": "{{count}} categoría",
+        "category_count_other": "{{count}} categorías",
+        "collection_count_one": "{{count}} colección",
+        "collection_count_other": "{{count}} colecciones",
+        "customer_count_one": "{{count}} cliente",
+        "customer_count_other": "{{count}} clientes",
+        "product_count_one": "{{count}} producto",
+        "product_count_other": "{{count}} productos",
+        "total_over": "Más de {{amount}}",
+        "total_from": "{{amount}} o más",
+        "total_under": "Menos de {{amount}}",
+        "total_up_to": "Hasta {{amount}}"
       },
       "rule_types_all_used": "Todos los tipos de regla disponibles ya están en esta promoción.",
-      "rule_types_empty": "No hay tipos de regla registrados.",
+      "rule_types_empty": "No hay reglas disponibles.",
       "rules": {
         "category": {
           "empty": "No hay categorías que coincidan",
@@ -4534,12 +4552,11 @@
       },
       "rules_card": {
         "add_rule": "Agregar regla",
-        "description": "Condiciones que deciden si la promoción aplica.",
-        "empty": "Sin reglas. Sin reglas, la promoción siempre califica (salvo el programa y el límite de usos).",
+        "empty": "Todos, en cualquier pedido. Agrega una regla para limitarla por cliente, producto, total del pedido o canal de venta.",
         "title": "Reglas"
       },
       "schedule_card": {
-        "title": "Programa y límites"
+        "title": "Cuándo está activa"
       },
       "table": {
         "empty": "Todavía no hay promociones",
@@ -4547,10 +4564,10 @@
         "search_placeholder": "Buscar por nombre…"
       },
       "trigger_card": {
-        "title": "Disparador"
+        "title": "Cómo lo obtienen"
       },
       "trigger_summary": {
-        "locked_help": "La config del disparador no se puede cambiar después de crear. Creá una promoción nueva para cambiarla.",
+        "locked_help": "Esto no se puede cambiar después de crearla. Creá una promoción nueva para cambiarlo.",
         "multi_code": "Cupón de códigos múltiples ({{count}} códigos)",
         "multi_code_with_prefix": "Cupón de códigos múltiples ({{count}} códigos con prefijo «{{prefix}}»)",
         "show_codes": "Mostrar códigos",
@@ -4560,7 +4577,79 @@
         "code_required": "El código es obligatorio (o hacé clic en Generar)",
         "expiry_after_start": "El vencimiento debe ser posterior a la fecha de inicio",
         "number_of_codes_required": "Elegí cuántos códigos generar",
-        "prefix_required": "El prefijo es obligatorio para los lotes de códigos múltiples"
+        "prefix_required": "El prefijo es obligatorio para los lotes de códigos múltiples",
+        "offer_value_required": "Indica cuánto se descuenta.",
+        "offer_items_required": "Elige al menos un artículo."
+      },
+      "kind_help": {
+        "coupon_code": "Los clientes ingresan un código.",
+        "automatic": "Se aplica cuando el pedido cumple las condiciones."
+      },
+      "offer_card": {
+        "applies_to": "Se aplica a",
+        "set_up": "Configurar",
+        "tiers": "Tramos: {{number}}",
+        "items": "Artículos: {{number}}",
+        "first_item": "Primer artículo",
+        "additional_item": "Cada artículo adicional",
+        "max_items": "Máximo de artículos"
+      },
+      "offer_kinds": {
+        "percent": {
+          "label": "Porcentaje de descuento",
+          "description": "Por ejemplo, 20 % de descuento."
+        },
+        "amount": {
+          "label": "Monto de descuento",
+          "description": "Se descuenta un monto fijo."
+        },
+        "free_shipping": {
+          "label": "Envío gratis",
+          "description": "Sin costo de envío en el pedido."
+        },
+        "free_item": {
+          "label": "Artículo gratis",
+          "description": "Agrega un producto al carrito sin cargo."
+        },
+        "tiered_percent": {
+          "label": "Porcentaje por tramos",
+          "description": "El porcentaje depende del total del pedido."
+        },
+        "tiered_amount": {
+          "label": "Monto por tramos",
+          "description": "El monto depende del total del pedido."
+        },
+        "by_quantity": {
+          "label": "Monto por artículo",
+          "description": "Un monto para el primer artículo y otro para cada uno de los siguientes."
+        }
+      },
+      "offer_scopes": {
+        "order": {
+          "label": "Todo el pedido",
+          "description": "Se descuenta una vez de los artículos del pedido."
+        },
+        "item": {
+          "label": "Cada artículo elegible",
+          "description": "Se descuenta de cada línea que permiten las reglas."
+        }
+      },
+      "summary_card": {
+        "title": "Resumen",
+        "no_offer": "Elegí qué reciben los clientes.",
+        "off_order": "{{value}} de descuento en todo el pedido",
+        "off_item": "{{value}} de descuento en cada artículo elegible",
+        "automatic": "Se aplica automáticamente",
+        "with_code": "Con el código {{code}}",
+        "with_any_code": "Con un código de cupón",
+        "unique_codes": "Con códigos de un solo uso",
+        "everyone": "Todos, en cualquier pedido",
+        "starts_now": "Empieza de inmediato",
+        "starts": "Empieza el {{date}}",
+        "no_end": "Sin fecha de fin",
+        "ends": "Termina el {{date}}",
+        "no_usage_limit": "Sin límite de uso",
+        "usage_limit": "Límite de uso: {{limit}}"
       }
     },
     "stock_transfers": {
@@ -5435,7 +5524,8 @@
       "amount_min": "Importe mínimo de productos",
       "amount_min_description": "El importe de los productos del pedido debe alcanzar esta cantidad para cumplir la condición.",
       "amount_max": "Importe máximo de productos",
-      "amount_max_description": "Límite superior opcional. Déjalo en blanco para no establecer un máximo."
+      "amount_max_description": "Límite superior opcional. Déjalo en blanco para no establecer un máximo.",
+      "apply_only_on_full_priced_items": "Solo en artículos a precio completo"
     },
     "categories": {
       "add_cta": "Nueva categoría",
@@ -6652,16 +6742,7 @@
         "api_key": "Clave de API",
         "unnamed": "Sin nombre"
       },
-      "adjustment_action_editor": {
-        "calculator_label": "Calculadora",
-        "loading_calculators": "Cargando calculadoras…",
-        "no_extra_settings": "Esta calculadora no tiene configuración adicional.",
-        "select_calculator": "Seleccionar una calculadora",
-        "settings_label": "Configuración de la calculadora"
-      },
       "create_line_items_action_editor": {
-        "description": "Cuando la promoción califica, estos artículos se agregan al carrito de forma gratuita.",
-        "empty": "Todavía no hay variantes. Buscá abajo para agregar una.",
         "search_placeholder": "Buscar variantes por nombre o SKU…",
         "variant_label": "Agregar variante"
       },
@@ -7113,11 +7194,8 @@
     },
     "digital_links": {
       "columns": {
-        "file": "Archivo",
-        "item": "Artículo",
         "downloads": "Descargas usadas",
-        "expires": "Vence",
-        "status": "Estado"
+        "expires": "Vence"
       },
       "never_expires": "Sin vencimiento",
       "resend_email": "Reenviar email",

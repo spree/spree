@@ -593,6 +593,8 @@ lv:
     or: vai
     order: Pasūtījums
     order_canceled: Pasūtījums atcelts
+    order_change_fee_gone: Maksa, prece vai sūtījums, uz ko attiecas šīs izmaiņas, vairs nav pasūtījumā. Atceliet izmaiņas un izveidojiet tās vēlreiz.
+    order_change_update_fee_empty: Norādiet maksai jaunu nosaukumu, summu vai veidu.
     order_routing:
       strategies:
         legacy: Mantotā

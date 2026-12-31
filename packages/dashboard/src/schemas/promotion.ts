@@ -6,6 +6,7 @@ import type {
   PromotionActionFormDraft,
   PromotionRuleFormDraft,
 } from '../components/spree/promotion-editors/types'
+import { actionForOffer, missingFromOffer } from '../lib/promotion-offer'
 
 export type PromotionKind = 'coupon_code' | 'automatic'
 
@@ -27,6 +28,7 @@ export const PROMOTION_KINDS = [
  *   - `code` is required for single-code coupon promotions
  *   - `number_of_codes` + `code_prefix` are required for multi-code batches
  *   - `expires_at` must be after `starts_at` when both are set
+ *   - a discount must say how much it takes off, or which items are free
  *
  * The shape of `rules` and `actions` is preserved through `z.array(z.any())`
  * because they're complex discriminated drafts owned by their own editor
@@ -82,6 +84,17 @@ export const promotionFormSchema = z
       }
     }
 
+    for (const [index, action] of v.actions.entries()) {
+      const missing = missingFromOffer(action)
+      if (missing) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['actions', index, 'calculator'],
+          message: i18n.t(`admin.promotions.validation.offer_${missing}_required`),
+        })
+      }
+    }
+
     if (v.starts_at && v.expires_at && v.starts_at >= v.expires_at) {
       ctx.addIssue({
         code: 'custom',
@@ -106,5 +119,8 @@ export const PROMOTION_DEFAULTS: PromotionFormValues = {
   usage_limit: undefined,
   match_policy: 'all',
   rules: [],
-  actions: [],
+  // The most common discount, with its value left for the merchant to enter.
+  actions: [
+    actionForOffer({ kind: 'percent', scope: 'order' }, { currency: '', localId: 'draft-default' }),
+  ],
 }

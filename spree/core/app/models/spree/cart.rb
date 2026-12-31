@@ -461,6 +461,7 @@ module Spree
       return if completed?
 
       previous_selections = keep_selection ? fulfillments.selected_rates_by_stock_location : {}
+      pickup_points = keep_selection ? chosen_pickup_points : {}
 
       discounts.for_fulfillments.delete_all
       tax_lines.for_fulfillments.delete_all
@@ -485,6 +486,7 @@ module Spree
         fulfillments << fulfillment
       end
       prune_undeliverable_fulfillments!
+      restore_pickup_points(pickup_points)
       fulfillments.reload
     end
 
@@ -526,13 +528,9 @@ module Spree
     def refresh_stale_delivery_rates!
       return false unless delivery_rates_stale?
 
-      pickup_points = fulfillments.where.not(pickup_point_data: nil).map do |fulfillment|
-        [fulfillment.stock_location_id, fulfillment.delivery_method&.id, fulfillment.pickup_point_data]
-      end
       quoted = [total, chosen_deliveries]
 
       rebuild_fulfillments!
-      restore_pickup_points(pickup_points)
       recalculate_totals!
       return true if [total, chosen_deliveries] == quoted
 
@@ -645,6 +643,37 @@ module Spree
       ).orderable_variants
     end
 
+    # Which of the cart's variants its buyer may order. Carts loaded as a list
+    # are answered together, one read for all that share a buyer, company,
+    # channel and market. Kept until the cart is reloaded.
+    #
+    # @return [Set<Integer>]
+    def orderable_variant_ids
+      buyer = buyer_key
+      variant_ids = line_items.map(&:variant_id)
+      return @orderability[:orderable] if @orderability && @orderability[:buyer] == buyer && @orderability[:checked].superset?(variant_ids.to_set)
+
+      alike = listed_carts_of_same_buyer
+      checked = alike.flat_map { |cart| cart.line_items.map(&:variant_id) }.to_set
+      orderable = orderable_variants.where(id: checked.to_a).pluck(:id).to_set
+      alike.each { |cart| cart.orderability = { buyer: buyer, checked: checked, orderable: orderable } }
+      orderable
+    end
+
+    def reload(*)
+      @orderability = nil
+      super
+    end
+
+    # The carts this one was listed with that share its buyer, company, channel
+    # and market, itself included: the ones a single catalog check can answer.
+    #
+    # @return [Array<Spree::Cart>]
+    def listed_carts_of_same_buyer
+      listed = lazy_preload_context&.records&.grep(Spree::Cart) || []
+      [self] | listed.select { |cart| cart.buyer_key == buyer_key }
+    end
+
     # Removes out-of-stock/discontinued items and populates warnings
     # (mirrors Order#remove_out_of_stock_items!).
     def remove_out_of_stock_items!
@@ -701,6 +730,17 @@ module Spree
       self
     end
 
+    protected
+
+    attr_writer :orderability
+
+    # Everything {#orderable_variants} depends on. The named company, not the
+    # resolved one: the same buyer naming the same company resolves alike, and
+    # comparing a list of carts must not look up memberships.
+    def buyer_key
+      [store_id, channel_id, market_id, customer_id, company_id]
+    end
+
     private
 
     def cancel_payment_sessions_in_other_currencies
@@ -710,15 +750,30 @@ module Spree
       Spree::Payments::CancelUnusedSessionsJob.perform_later(cart_id: id)
     end
 
+    # @return [Hash{Array => Array<Hash, nil>}] each parcel's pickup point, nil
+    #   for a parcel without one, by origin and delivery method
+    def chosen_pickup_points
+      parcels_by_delivery(fulfillments.includes(selected_delivery_rate: :delivery_method).order(:id)).
+        transform_values { |parcels| parcels.map(&:pickup_point_data) }.
+        select { |_delivery, points| points.any? }
+    end
+
     # A pickup point the customer chose stays chosen while the re-quoted
-    # fulfillment from the same origin still selects the same method.
+    # fulfillment from the same origin still selects the same method. One
+    # origin can ship several parcels: each keeps its own point, and when their
+    # number changed the chosen points go to the first ones.
     def restore_pickup_points(pickup_points)
-      pickup_points.each do |stock_location_id, delivery_method_id, pickup_point_data|
-        fulfillment = fulfillments.detect do |candidate|
-          candidate.stock_location_id == stock_location_id && candidate.delivery_method&.id == delivery_method_id
-        end
-        fulfillment&.update_columns(pickup_point_data: pickup_point_data)
+      return if pickup_points.empty?
+
+      parcels_by_delivery(fulfillments.sort_by(&:id)).each do |delivery, parcels|
+        points = pickup_points.fetch(delivery, [])
+        points = points.compact if points.size != parcels.size
+        parcels.zip(points) { |parcel, point| parcel.update_columns(pickup_point_data: point) if point }
       end
+    end
+
+    def parcels_by_delivery(parcels)
+      parcels.group_by { |parcel| [parcel.stock_location_id, parcel.delivery_method&.id] }
     end
 
     # A missing required order field is a checkout requirement, so the

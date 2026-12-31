@@ -61,6 +61,12 @@ describe Spree::Calculator::FlatRate, type: :model do
       context 'when line item does not have compare at price' do
         it_behaves_like 'computing amount correctly'
       end
+
+      it 'does not limit a discount on the whole order' do
+        calculator.preferred_amount = BigDecimal('25')
+        calculator.preferred_currency = 'USD'
+        expect(calculator.compute(Spree::Order.new(currency: 'USD'))).to eq(BigDecimal('25'))
+      end
     end
   end
 end

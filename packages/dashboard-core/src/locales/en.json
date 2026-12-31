@@ -2210,16 +2210,16 @@
       },
       "promotion_action": {
         "create_adjustment": {
-          "name": "Create whole-order adjustment",
-          "description": "Creates a promotion credit adjustment on the order"
+          "name": "Discount on the whole order",
+          "description": "Takes a percentage, an amount or a tiered discount off the order"
         },
         "create_item_adjustments": {
-          "name": "Create per-line-item adjustment",
-          "description": "Creates a promotion credit adjustment on a line item"
+          "name": "Discount on each item",
+          "description": "Takes a percentage or an amount off each eligible item"
         },
         "create_line_items": {
-          "name": "Create line items",
-          "description": "Adds the specified quantity of a variant to the cart free of charge"
+          "name": "Free item",
+          "description": "Adds a product to the cart at no charge"
         },
         "free_shipping": {
           "name": "Free shipping",
@@ -2229,59 +2229,63 @@
       "promotion_rule": {
         "category": {
           "name": "Categories",
-          "description": "Order includes products in specified categories"
+          "description": "Depends on the categories of the products in the order."
         },
         "channel": {
-          "name": "Channel(s)",
-          "description": "Limit to orders placed through specific sales channels"
+          "name": "Sales channels",
+          "description": "Only orders from the sales channels you choose."
         },
         "country": {
-          "name": "Country",
-          "description": "Limit to orders with shipping address in a specific country"
+          "name": "Shipping countries",
+          "description": "Only orders shipped to the countries you choose."
         },
         "currency": {
           "name": "Currency",
-          "description": "Limit to orders in a specific currency"
+          "description": "Only orders in the currency you choose."
         },
         "customer": {
           "name": "Customers",
-          "description": "Available only to the specified customers"
+          "description": "Only the customers you choose."
         },
         "customer_group": {
-          "name": "Customer Group(s)",
-          "description": "Available only to customers in specified customer group(s)"
+          "name": "Customer groups",
+          "description": "Only customers in the groups you choose."
         },
         "customer_logged_in": {
-          "name": "Only logged in customers",
-          "description": "Available only to logged in customers"
+          "name": "Signed-in customers",
+          "description": "Only customers signed in to their account."
         },
         "first_order": {
           "name": "First order",
-          "description": "Must be the customer's first order"
+          "description": "Only on a customer's first order."
         },
         "item_total": {
           "name": "Item total",
-          "description": "Order total meets these criteria"
+          "description": "The items must come to an amount you set."
         },
         "market": {
-          "name": "Market(s)",
-          "description": "Limit to orders from specific markets"
+          "name": "Markets",
+          "description": "Only orders from the markets you choose."
         },
         "one_use_per_user": {
-          "name": "One Use Per User",
-          "description": "Only One Use Per User"
+          "name": "One use per customer",
+          "description": "Each customer can use it once."
         },
         "option_value": {
-          "name": "Option Value(s)",
-          "description": "Order includes products with matching option value(s)"
+          "name": "Product options",
+          "description": "Depends on the options bought, such as a size or color."
         },
         "product": {
-          "name": "Product(s)",
-          "description": "Order includes specified product(s)"
+          "name": "Products",
+          "description": "Depends on the products in the order."
         },
         "collection": {
           "name": "Collections",
-          "description": "Order includes products in specified collections"
+          "description": "Depends on the collections of the products in the order."
+        },
+        "tag": {
+          "name": "Product tags",
+          "description": "Depends on the tags of the products in the order."
         }
       },
       "seller_requirement": {
@@ -2381,8 +2385,6 @@
     "order_documents": {
       "download_file": "Download {{name}}",
       "request_load_failed": "The buyer's invoice request could not be loaded.",
-      "title": "Documents",
-      "invoices": "Invoices",
       "upload_invoice": "Upload invoice",
       "upload_document": "Upload document",
       "upload": "Upload",
@@ -2393,8 +2395,6 @@
       "more_details": "More details",
       "more_details_help": "The issue date is today in the store's time zone, and the supply date is the day the order was placed. The totals of an invoice or receipt come from the order. Change them here, for example for an invoice issued on an earlier day or one that covers part of an order. If you change the total, enter the net total and the tax as well.",
       "more_details_help_no_order": "The issue date is today in the store's time zone. Change it here, for example for an invoice issued on an earlier day.",
-      "no_invoices": "No invoices yet.",
-      "no_documents": "No other documents.",
       "request_open": "The customer asked for an invoice",
       "request_no_details": "No company details given.",
       "generated": "Generated",
@@ -2455,7 +2455,8 @@
         "message": "The customer gets an email with the invoice PDF attached.",
         "title": "Email invoice {{number}} to {{email}}?",
         "title_to_customer": "Email invoice {{number}} to the customer?"
-      }
+      },
+      "heading": "Invoices and documents"
     }
   }
 }

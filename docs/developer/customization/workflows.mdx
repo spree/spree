@@ -516,8 +516,8 @@ failed request when a merchant is editing.
 | `companies.add_member` | `after_add` | lifecycle | After the membership or invitation is saved (in transaction) |
 | `companies.change_member_role` | `validate` | validate | Before a member is given another of their company's roles |
 | `companies.change_member_role` | `after_change` | lifecycle | After the new role is saved (in transaction) |
-| `companies.register` | `validate` | validate | After a customer's company is built, before it is saved. The place to screen registrations, such as those from a blocked email domain. `workflow.company` is the company being registered. Doesn't run when someone joins through an invitation |
-| `companies.register` | `after_register` | lifecycle | After the company and the customer's membership are saved and `company.registered` is published. `workflow.membership` is the new membership |
+| `companies.register` | `validate` | validate | After a customer's company is built, before it is saved. The place to screen registrations, such as those from a blocked email domain. `workflow.company` is the company being registered. Doesn't run when someone joins through an invitation. Runs in a transaction when the customer is registering with the company, so keep slow requests out of it |
+| `companies.register` | `after_register` | lifecycle | After the company and the customer's membership are saved and `company.registered` is published. `workflow.membership` is the new membership. For a customer registering with the company this is in the transaction, before the event, and refusing undoes both, so leave outside effects to a [subscriber](/developer/customization/subscribers) |
 | `companies.approve` | `validate` | validate | Before staff make a company active |
 | `companies.approve` | `after_approve` | lifecycle | After the status is saved and `company.approved` is published |
 | `companies.deny` | `validate` | validate | Before staff deny a pending company |
@@ -531,7 +531,7 @@ failed request when a merchant is editing.
 | `company_invitations.accept` | `validate` | validate | After the invitation is checked as still pending, before a new customer is registered or any membership is created. A new customer then goes through `customers.create`, its hooks included |
 | `company_invitations.accept` | `after_accept` | lifecycle | After the membership is created and the invitation marked accepted (in transaction). `workflow.membership` is the new membership |
 | `customers.confirm_email` | `after_confirm` | lifecycle | After a customer's email address is confirmed and `customer.email_confirmed` is published. Doesn't run when it was confirmed before |
-| `customers.create` | `validate` | validate | After the customer is built, before it is saved — the registration-policy veto (bot screening, B2B approval). Runs in a transaction when the customer registers by accepting a company invitation, so keep slow requests out of it |
+| `customers.create` | `validate` | validate | After the customer is built, before it is saved — the registration-policy veto (bot screening, B2B approval). Runs in a transaction when the customer registers by accepting a company invitation, so keep slow requests out of it. A company sent with the account is in `workflow.company` |
 | `customers.create` | `after_create` | lifecycle | After the customer is created and the newsletter subscriber linked. For a customer registering by accepting a company invitation this is in the transaction, and undone if joining is refused, so leave outside effects to a [subscriber](/developer/customization/subscribers) |
 | `customers.anonymize` | `validate` | validate | Before a customer's personal data is erased — reject for an open dispute, a fraud investigation or a legal hold |
 | `customers.anonymize` | `after_anonymize` | lifecycle | After the data is erased |

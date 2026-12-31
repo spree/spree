@@ -81,6 +81,9 @@ function CartDetailPage() {
           <PurchaseCustomerCard
             customer={cart.customer}
             email={cart.contact_email}
+            company={
+              cart.company_id ? { id: cart.company_id, name: cart.company_name ?? '' } : undefined
+            }
             shippingAddress={cart.shipping_address}
             billingAddress={cart.billing_address}
             billingSameAsShipping={cart.shipping_eq_billing_address}

@@ -688,6 +688,8 @@ fr:
     or: ou
     order: Commande
     order_canceled: Commande annulée
+    order_change_fee_gone: Les frais, l’article ou la livraison visés par cette modification ne sont plus dans la commande. Annulez la modification et recommencez.
+    order_change_update_fee_empty: Donnez aux frais un nouveau libellé, un nouveau montant ou un nouveau type.
     order_routing:
       strategies:
         legacy: Hérité

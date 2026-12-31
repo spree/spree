@@ -26,19 +26,27 @@ export function ChoiceCardPicker<TValue extends string>({
   options,
   value,
   onChange,
+  columns = 1,
 }: {
   label?: string
   /** Explains the field as a whole, above the options. */
   help?: string
   options: readonly ChoiceCardOption<TValue>[]
-  value: TValue
+  /** Null while nothing is chosen. */
+  value: TValue | null
   onChange: (value: TValue) => void
+  /** Two columns for short options, from the small breakpoint up. */
+  columns?: 1 | 2
 }) {
   return (
     <FieldGroup>
       {label ? <FieldLabel>{label}</FieldLabel> : null}
       {help ? <span className="text-xs text-muted-foreground">{help}</span> : null}
-      <RadioGroup value={value} onValueChange={(next) => onChange(next as TValue)}>
+      <RadioGroup
+        value={value}
+        onValueChange={(next) => onChange(next as TValue)}
+        className={columns === 2 ? 'sm:grid-cols-2' : undefined}
+      >
         {options.map((option) => (
           <FieldLabel key={option.value}>
             <Field orientation="horizontal">

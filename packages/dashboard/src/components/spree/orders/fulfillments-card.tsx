@@ -71,6 +71,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useFulfillmentActions } from '../../../hooks/use-fulfillments'
 import { printPackingSlip } from '../../../lib/packing-slip'
+import { translatedLabel } from '../../../lib/translated-label'
 import {
   CustomFieldsMenuItem,
   type CustomFieldsSheet,
@@ -85,6 +86,7 @@ import { FulfillmentLabelUploadDialog } from './fulfillment-label-upload-dialog'
 import { FulfillmentMarkDeliveredDialog } from './fulfillment-mark-delivered-dialog'
 import { OrderLineItemCustomFields } from './line-item-custom-fields'
 import { LineItemPriceSource } from './line-item-price-source'
+import { headerHasPrimaryAction } from './order-header'
 import { ShippingDocuments } from './shipping-documents'
 import { ShippingLabelRow } from './shipping-label-row'
 
@@ -476,6 +478,10 @@ function FulfillmentRow({
     (rate) => rate.id === fulfillment.selected_delivery_rate_id,
   )
   const deliverable = CAN_MARK_DELIVERED.includes(fulfillment.status)
+  // One primary action per page: the header's when it has one, and none of
+  // several fulfillments stands out over the others.
+  const primaryVariant =
+    headerHasPrimaryAction(order) || (order.fulfillments ?? []).length > 1 ? 'outline' : 'default'
   const deliveries = fulfillment.deliveries ?? []
   // At most one label binds a parcel: the workflows refuse a second while one
   // is active, and a refunded one stays as history.
@@ -710,7 +716,12 @@ function FulfillmentRow({
                 </Button>
               )}
 
-              <Button type="button" size="sm" onClick={() => setFulfilling(true)}>
+              <Button
+                type="button"
+                size="sm"
+                variant={primaryVariant}
+                onClick={() => setFulfilling(true)}
+              >
                 <TruckIcon data-icon="inline-start" />
                 {t('admin.orders.fulfill.action')}
               </Button>
@@ -722,7 +733,7 @@ function FulfillmentRow({
               <Button
                 type="button"
                 size="sm"
-                variant={deliveries.length === 0 ? 'outline' : 'default'}
+                variant={deliveries.length === 0 ? 'outline' : primaryVariant}
                 disabled={markDelivered.isPending}
                 onClick={() =>
                   NO_DELIVERED_EMAIL.includes(fulfillment.fulfillment_type)
@@ -737,7 +748,7 @@ function FulfillmentRow({
               <Button
                 type="button"
                 size="sm"
-                variant={deliveries.length === 0 ? 'default' : 'outline'}
+                variant={deliveries.length === 0 ? primaryVariant : 'outline'}
                 onClick={() => {
                   setEditingDelivery(undefined)
                   setDeliveryOpen(true)
@@ -924,7 +935,17 @@ export function FulfillmentsCard({ order }: { order: Order }) {
             {groupCount > 0 && <Badge variant="outline">{groupCount}</Badge>}
           </SectionTitle>
           <SectionActions className="flex items-center gap-2">
-            {order.fulfillment_status && <StatusBadge status={order.fulfillment_status} />}
+            {/* A single fulfillment in the same state already says it on its card. */}
+            {order.fulfillment_status &&
+              !(groupCount === 1 && fulfillments[0]?.status === order.fulfillment_status) && (
+                <StatusBadge
+                  status={order.fulfillment_status}
+                  label={translatedLabel(
+                    'admin.orders.fulfillment_statuses',
+                    order.fulfillment_status,
+                  )}
+                />
+              )}
             {canCreate && (
               <Button size="sm" variant="outline" onClick={() => setCreateOpen(true)}>
                 <PlusIcon data-icon="inline-start" />
@@ -936,7 +957,7 @@ export function FulfillmentsCard({ order }: { order: Order }) {
         {groupCount === 0 ? (
           <Card>
             <CardContent>
-              <p className="text-center text-muted-foreground py-8">
+              <p className="text-base text-muted-foreground">
                 {t('admin.orders.detail.fulfillments.empty')}
               </p>
             </CardContent>

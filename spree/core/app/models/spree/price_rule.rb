@@ -42,6 +42,15 @@ module Spree
       self.class.contextual?
     end
 
+    # The quantities at which this rule's answer changes. A rule that reads
+    # the quantity states them, so company buyers are shown the price breaks
+    # it causes.
+    #
+    # @return [Array<Integer>]
+    def break_quantities
+      []
+    end
+
     # Whether a better mechanism has replaced this rule kind. Superseded
     # kinds are grandfathered — existing rules keep matching indefinitely —
     # but they are flagged in types discovery so pickers stop offering them

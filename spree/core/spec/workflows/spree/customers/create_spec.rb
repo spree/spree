@@ -272,4 +272,80 @@ RSpec.describe Spree::Customers::Create do
       expect(record.ip_address).to eq('203.0.113.9')
     end
   end
+
+  describe 'registering a company with the account' do
+    let(:email) { 'founder@example.com' }
+    let(:company) { { name: 'Acme Trading', registration: { trade: 'tools' }, custom_fields: [] } }
+
+    before { stub_store_preferences(company_registration: true) }
+
+    def register(**arguments)
+      described_class.call(store: store, email: email, password: 'spree12345', company: company, **arguments)
+    end
+
+    it 'makes the new customer the Admin of the new company' do
+      result = register
+
+      expect(result).to be_success
+      founded = result.value.registered_companies.sole
+      expect(founded).to have_attributes(name: 'Acme Trading', status: 'pending', metadata: { 'registration' => { 'trade' => 'tools' } })
+      expect(founded.memberships.sole).to have_attributes(customer: result.value, role: founded.admin_role)
+    end
+
+    it 'publishes the account and the company, and asks once for a confirmed email' do
+      published = []
+      allow(Spree::Events).to receive(:enabled?).and_return(true)
+      allow(Spree::Events).to receive(:publish) { |name, *| published << name }
+
+      register
+
+      expect(published.tally).to include(
+        "#{Spree.customer_class.event_prefix}.created" => 1, 'company.registered' => 1, 'customer.email_confirmation_requested' => 1
+      )
+    end
+
+    it 'subscribes a customer who opted in' do
+      customer = register(accepts_email_marketing: true).value
+
+      expect(Spree::NewsletterSubscriber.find_by!(email: email, store: store)).to have_attributes(customer: customer, verified?: true)
+    end
+
+    it 'leaves no account behind when the company is refused' do
+      company[:name] = ''
+
+      result = register(terms_of_service: true)
+
+      expect(result).to be_failure
+      expect(result.value).to eq(:company)
+      expect(result.error.value).to be_of_kind(:name, :blank)
+      expect(store.customers.lookup_by_email(email)).to be_nil
+      expect(Spree::ConsentRecord.where(email: email)).to be_empty
+    end
+
+    it 'leaves no account behind when the store takes no companies' do
+      stub_store_preferences(company_registration: false)
+
+      expect(register.error.value).to be_of_kind(:base, :company_registration_disabled)
+      expect(store.customers.lookup_by_email(email)).to be_nil
+    end
+
+    it 'leaves neither behind when an after_register handler refuses' do
+      key = 'companies.register.after_register'
+      handler = ->(workflow) { workflow.reject!('Not today') }
+      Spree.hooks.register(key, handler)
+
+      expect(register.value).to eq(:company)
+      expect(store.customers.lookup_by_email(email)).to be_nil
+      expect(store.companies.where(name: 'Acme Trading')).to be_empty
+    ensure
+      Spree.hooks.unregister(key, handler)
+    end
+
+    it 'registers no company when the account is refused' do
+      result = register(password: nil)
+
+      expect(result.value).to be_a(Spree.customer_class)
+      expect(store.companies.where(name: 'Acme Trading')).to be_empty
+    end
+  end
 end

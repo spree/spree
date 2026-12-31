@@ -1336,6 +1336,7 @@ nl:
     order_cannot_be_deleted: Voltooide bestellingen en bestellingen met afgehandelde betalingen kunnen niet worden verwijderd
     order_change_actions_malformed: Elke actie moet een object met een kind zijn.
     order_change_empty: Voeg ten minste één wijziging toe voordat je deze indient.
+    order_change_fee_gone: De toeslag, het artikel of de levering in deze wijziging staat niet meer op de bestelling. Annuleer de wijziging en maak haar opnieuw aan.
     order_change_in_progress: Er loopt al een andere wijziging voor deze bestelling. Bevestig of annuleer die eerst.
     order_change_line_item_gone: Een regel die deze wijziging bewerkt, staat niet meer op de bestelling. Annuleer de wijziging en maak haar opnieuw aan.
     order_change_not_open: Deze wijziging is al bevestigd of geannuleerd.
@@ -1345,6 +1346,7 @@ nl:
     order_change_order_not_placed: Alleen een geplaatste bestelling kan op deze manier worden gewijzigd. Bewerk een conceptbestelling rechtstreeks.
     order_change_requires_post_sale_record: verloopt via retouren, ruilingen en claims, die eerst controleren wat er is teruggekomen en wat er verschuldigd is
     order_change_update_discount_empty: Geef de korting een nieuw label of bedrag.
+    order_change_update_fee_empty: Geef de toeslag een nieuw label, bedrag of soort.
     order_item_quantity_must_be_positive: Aantal moet minimaal 1 zijn (artikel %{position})
     order_line_items_required: Voeg ten minste één artikel toe aan de bestelling
     order_payment_already_covered: De andere betalingen van de bestelling dekken al wat er verschuldigd is, dus deze betaling is niet in rekening gebracht.

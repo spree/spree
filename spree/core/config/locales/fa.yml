@@ -603,6 +603,8 @@ fa:
     or: یا
     order: سفارش
     order_canceled: سفارش لغو شد
+    order_change_fee_gone: هزینه، کالا یا مرسوله‌ای که این تغییر به آن اشاره دارد دیگر در سفارش نیست. تغییر را لغو کنید و دوباره انجام دهید.
+    order_change_update_fee_empty: برای هزینه برچسب، مبلغ یا نوع جدیدی وارد کنید.
     order_routing:
       strategies:
         legacy: قدیمی

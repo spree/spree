@@ -688,6 +688,8 @@ pl:
     or: lub
     order: Zamówienie
     order_canceled: Zamówienie zostało odwołane
+    order_change_fee_gone: Opłaty, produktu lub przesyłki wskazanej w tej zmianie nie ma już w zamówieniu. Anuluj zmianę i utwórz ją ponownie.
+    order_change_update_fee_empty: Podaj nową nazwę, kwotę lub rodzaj opłaty.
     order_routing:
       strategies:
         legacy: Tradycyjna

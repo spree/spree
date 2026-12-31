@@ -736,16 +736,7 @@
         "api_key": "مفتاح API",
         "unnamed": "بدون اسم"
       },
-      "adjustment_action_editor": {
-        "calculator_label": "آلة حاسبة",
-        "loading_calculators": "جارٍ تحميل الآلات الحاسبة…",
-        "no_extra_settings": "هذه الآلة الحاسبة لا تحتوي على إعدادات إضافية.",
-        "select_calculator": "اختر آلة حاسبة",
-        "settings_label": "إعدادات الآلة الحاسبة"
-      },
       "create_line_items_action_editor": {
-        "description": "عند تأهل العرض الترويجي، تُضاف هذه العناصر إلى السلة مجانًا.",
-        "empty": "لا توجد متغيرات بعد. ابحث أدناه لإضافة واحد.",
         "search_placeholder": "ابحث عن المتغيرات بالاسم أو SKU…",
         "variant_label": "إضافة متغير"
       },
@@ -1218,11 +1209,8 @@
     },
     "digital_links": {
       "columns": {
-        "file": "الملف",
-        "item": "العنصر",
         "downloads": "التنزيلات المستخدمة",
-        "expires": "ينتهي في",
-        "status": "الحالة"
+        "expires": "ينتهي في"
       },
       "never_expires": "بلا انتهاء",
       "resend_email": "إعادة إرسال البريد",
@@ -2430,7 +2418,7 @@
           "placeholder": "VIP"
         },
         "description": {
-          "placeholder": "وصف داخلي (اختياري)"
+          "placeholder": "اختياري. يمكن لمتجرك عرض هذا للعملاء."
         },
         "expires_at": {
           "placeholder": "بدون انتهاء"
@@ -3528,11 +3516,6 @@
           "add_fee": "إضافة رسوم",
           "add_fee_description": "ينشئ رسومًا مثل رسوم إضافية أو مناولة أو تغليف هدايا.",
           "amount_field": "المبلغ",
-          "column_amount": "المبلغ",
-          "column_code": "الرمز",
-          "column_kind": "النوع",
-          "column_label": "الوصف",
-          "column_source": "المصدر",
           "delete_discount_message": "إزالة الخصم \"{{label}}\" من هذا الطلب؟ سيُعاد حساب الإجماليات.",
           "delete_discount_title": "حذف الخصم",
           "delete_fee_message": "إزالة الرسوم \"{{label}}\" من هذا الطلب؟ سيُعاد حساب الإجماليات.",
@@ -3590,10 +3573,7 @@
         },
         "commission_lines": {
           "column_fee": "العمولة",
-          "column_rate": "المعدل",
-          "column_subject": "الصنف",
           "column_tax": "الضريبة",
-          "column_total": "الإجمالي",
           "delivery": "التوصيل",
           "empty": "لم تُفرض أي عمولة على هذا الطلب.",
           "line_item_fallback": "بند",
@@ -3604,7 +3584,6 @@
           "title": "العمولة",
           "total": "الإجمالي"
         },
-        "completed_prefix": "مكتمل",
         "confirm": {
           "approve_message": "هل توافق على هذا الطلب؟",
           "authorize_message": "هل تريد تفويض هذه الدفعة على البطاقة المحفوظة؟ يُحجز المبلغ على البطاقة حتى يتم تحصيله.",
@@ -3638,7 +3617,6 @@
           "cancel_shipment": "Cancel Shipment",
           "complete_order": "Complete Order",
           "edit_quantity": "Edit Quantity",
-          "preview_order": "Preview Order",
           "resend_confirmation": "Resend Confirmation",
           "void_payment": "Void Payment"
         },
@@ -3771,9 +3749,8 @@
           "voided": "تم إلغاء الدفع"
         },
         "no_customer": "لا توجد معلومات العميل",
-        "order_group_help": "تم تقديم هذا الطلب مع طلبات أخرى في عملية دفع واحدة.",
         "order_group_part_of": "جزء من عملية شراء أكبر",
-        "order_group_view_all": "عرض كل الطلبات في عملية الشراء هذه",
+        "order_group_view_all": "عرض كل الطلبات",
         "order_changes": {
           "unknown_item": "منتج لم يعد في الكتالوج",
           "actions": {
@@ -3786,7 +3763,15 @@
             "update_discount": "تغيّر خصم إلى «{{label}}»، {{amount}}",
             "update_discount_label": "أُعيدت تسمية خصم إلى «{{label}}»",
             "update_discount_amount": "تغيّر خصم إلى {{amount}}",
-            "remove_discount": "أُزيل الخصم «{{label}}»"
+            "remove_discount": "أُزيل الخصم «{{label}}»",
+            "remove_discount_amount": "أُزيل الخصم «{{label}}» ({{amount}})",
+            "add_fee": "أُضيفت الرسوم «{{label}}» ({{amount}})",
+            "update_fee": "تغيّرت رسوم إلى «{{label}}»، {{amount}}",
+            "update_fee_label": "أُعيدت تسمية رسوم إلى «{{label}}»",
+            "update_fee_amount": "تغيّرت رسوم إلى {{amount}}",
+            "update_fee_kind": "تغيّر نوع رسوم إلى {{fee_kind}}",
+            "update_fee_kind_named": "تغيّرت رسوم إلى «{{label}}»، {{fee_kind}}",
+            "remove_fee": "أُزيلت الرسوم «{{label}}» ({{amount}})"
           }
         },
         "timeline": {
@@ -3836,7 +3821,6 @@
         },
         "section_customer_note": "Special Instructions",
         "section_internal_note": "Internal Note",
-        "section_seller": "البائع",
         "summary": {
           "adjustments": "التعديلات",
           "approved_by": "تمت الموافقة عليه من قبل",
@@ -3975,10 +3959,7 @@
           "title": "بطاقات الهدايا الصادرة",
           "never_expires": "أبدًا",
           "columns": {
-            "code": "الرمز",
-            "amount": "المبلغ",
-            "expires": "تنتهي",
-            "recipient": "المستلم"
+            "expires": "تنتهي"
           }
         },
         "refund_form": {
@@ -4001,7 +3982,26 @@
           "verified_help": "وقّع الوكيل الطلب الذي أنشأ هذه السلة، والتوقيع صالح.",
           "unverified_help": "لم يكن طلب الوكيل الذي أنشأ هذه السلة موقّعًا، أو تعذّر التحقق من توقيعه، لذا فاسمه هو ما يقوله عن نفسه.",
           "handed_off": "تولّى المشتري هذه السلة من رابط الدفع الذي أرسله الوكيل."
-        }
+        },
+        "title": "الطلب {{number}}",
+        "placed_prefix": "تم الطلب",
+        "details": {
+          "title": "تفاصيل الطلب"
+        },
+        "extras": {
+          "title": "أضف إلى هذا الطلب",
+          "customer_note": "تعليمات خاصة",
+          "internal_note": "ملاحظة داخلية",
+          "tags": "الوسوم",
+          "purchase_order": "أمر الشراء"
+        },
+        "guest_customer": "ضيف",
+        "customer_orders_zero": "لا طلبات",
+        "customer_orders_one": "طلب واحد",
+        "customer_orders_two": "طلبان",
+        "customer_orders_few": "{{count}} طلبات",
+        "customer_orders_many": "{{count}} طلبًا",
+        "customer_orders_other": "{{count}} طلب"
       },
       "edit": {
         "action_label": "تعديل الطلب",
@@ -5732,7 +5732,8 @@
       "amount_min": "الحد الأدنى لإجمالي المنتجات",
       "amount_min_description": "يجب أن يصل إجمالي منتجات الطلب إلى هذا المبلغ حتى يستوفي الشرط.",
       "amount_max": "الحد الأقصى لإجمالي المنتجات",
-      "amount_max_description": "حد أعلى اختياري. اتركه فارغًا لعدم تحديد حد أقصى."
+      "amount_max_description": "حد أعلى اختياري. اتركه فارغًا لعدم تحديد حد أقصى.",
+      "apply_only_on_full_priced_items": "فقط على العناصر بالسعر الكامل"
     },
     "product_types": {
       "add_cta": "إضافة نوع منتج",
@@ -5966,23 +5967,18 @@
     },
     "promotions": {
       "action_edit": {
-        "description": "قم بتكوين معلمات الإجراء.",
-        "no_options": "لا يحتوي هذا الإجراء على خيارات قابلة للتكوين."
-      },
-      "action_picker": {
-        "description": "اختر ما يجب أن يحدث عندما يصبح العرض الترويجي مؤهلاً.",
-        "title": "أضف الإجراء"
-      },
-      "action_summary": {
-        "variant_count": "{{count}} متغيرات"
+        "description": "حدد ما يحصل عليه العملاء.",
+        "title": "تعديل الخصم"
       },
       "actions_card": {
-        "add_action": "أضف الإجراء",
-        "description": "ماذا يحدث عندما يصبح العرض الترويجي مؤهلاً؟",
-        "empty": "لا توجد إجراءات حتى الآن. الترويج بدون إجراءات لا يفعل أي شيء عند تطبيقه."
+        "add_action": "إضافة خصم",
+        "title": "ما يحصل عليه العملاء",
+        "more_options": "المزيد من أنواع الخصومات",
+        "remove": "إزالة الخصم"
       },
       "basics_card": {
-        "title": "الأساسيات"
+        "title": "الأساسيات",
+        "name_help": "يرى العملاء هذا الاسم بجانب الخصم."
       },
       "code": {
         "automatic": "تلقائي",
@@ -6037,28 +6033,59 @@
       },
       "remove_action_confirm": {
         "message": "تمت إزالته عند حفظ العرض الترويجي.",
-        "title": "هل تريد إزالة الإجراء؟"
+        "title": "هل تريد إزالة هذا الخصم؟"
       },
       "remove_rule_confirm": {
         "message": "تمت إزالته عند حفظ العرض الترويجي.",
         "title": "هل تريد إزالة القاعدة؟"
       },
       "rule_edit": {
-        "description": "ضبط معلمات القاعدة.",
-        "no_options": "لا تحتوي هذه القاعدة على خيارات قابلة للتكوين، فوجودها وحده يطبق القيد."
+        "description": "حدد من أو ما تشمله هذه القاعدة.",
+        "no_options": "لا توجد إعدادات لهذه القاعدة."
       },
       "rule_picker": {
-        "description": "اختر نوع القاعدة لتكوينه.",
-        "title": "أضف القاعدة"
+        "description": "اختر ما يعتمد عليه العرض الترويجي.",
+        "title": "أضف القاعدة",
+        "groups": {
+          "customers": "العملاء",
+          "products": "المنتجات",
+          "order": "الطلب",
+          "location": "مكان الشراء",
+          "other": "أخرى"
+        }
       },
       "rule_summary": {
-        "category_count": "{{count}} فئات",
-        "collection_count": "{{count}} مجموعات",
-        "customer_count": "{{count}} عملاء",
-        "product_count": "{{count}} منتجات"
+        "category_count_few": "{{count}} فئات",
+        "category_count_many": "{{count}} فئة",
+        "category_count_one": "فئة واحدة",
+        "category_count_other": "{{count}} فئة",
+        "category_count_two": "فئتان",
+        "category_count_zero": "{{count}} فئة",
+        "collection_count_few": "{{count}} مجموعات",
+        "collection_count_many": "{{count}} مجموعة",
+        "collection_count_one": "مجموعة واحدة",
+        "collection_count_other": "{{count}} مجموعة",
+        "collection_count_two": "مجموعتان",
+        "collection_count_zero": "{{count}} مجموعة",
+        "customer_count_few": "{{count}} عملاء",
+        "customer_count_many": "{{count}} عميلًا",
+        "customer_count_one": "عميل واحد",
+        "customer_count_other": "{{count}} عميل",
+        "customer_count_two": "عميلان",
+        "customer_count_zero": "{{count}} عميل",
+        "product_count_few": "{{count}} منتجات",
+        "product_count_many": "{{count}} منتجًا",
+        "product_count_one": "منتج واحد",
+        "product_count_other": "{{count}} منتج",
+        "product_count_two": "منتجان",
+        "product_count_zero": "{{count}} منتج",
+        "total_over": "أكثر من {{amount}}",
+        "total_from": "{{amount}} أو أكثر",
+        "total_under": "أقل من {{amount}}",
+        "total_up_to": "حتى {{amount}}"
       },
       "rule_types_all_used": "كل نوع قاعدة متاح موجود بالفعل في هذا العرض الترويجي.",
-      "rule_types_empty": "لم يتم تسجيل أي أنواع قواعد.",
+      "rule_types_empty": "لا توجد قواعد متاحة.",
       "rules": {
         "category": {
           "empty": "لا توجد فئات متطابقة",
@@ -6164,12 +6191,11 @@
       },
       "rules_card": {
         "add_rule": "أضف القاعدة",
-        "description": "الشروط التي تحدد ما إذا كان سيتم تطبيق العرض الترويجي أم لا.",
-        "empty": "لا توجد قواعد. بدون قواعد، يكون العرض الترويجي مؤهلًا دائمًا (يخضع للجدول الزمني وحد الاستخدام).",
-        "title": "قواعد"
+        "empty": "الجميع، على أي طلب. أضف قاعدة لتقييده حسب العميل أو المنتج أو إجمالي الطلب أو قناة البيع.",
+        "title": "القواعد"
       },
       "schedule_card": {
-        "title": "الجدول الزمني والحدود"
+        "title": "متى يسري"
       },
       "table": {
         "empty": "لا يوجد ترقيات حتى الآن",
@@ -6177,10 +6203,10 @@
         "search_placeholder": "البحث بالاسم…"
       },
       "trigger_card": {
-        "title": "مشغل"
+        "title": "كيف يحصلون عليه"
       },
       "trigger_summary": {
-        "locked_help": "لا يمكن تغيير إعدادات المشغل بعد الإنشاء. قم بإجراء ترقية جديدة لتغييرها.",
+        "locked_help": "لا يمكن تغيير هذا بعد الإنشاء. أنشئ عرضًا ترويجيًا جديدًا لتغييره.",
         "multi_code": "قسيمة متعددة الرموز (أكواد {{count}})",
         "multi_code_with_prefix": "قسيمة متعددة الرموز (أكواد {{count}} مع البادئة \"{{prefix}}\")",
         "show_codes": "إظهار الرموز",
@@ -6190,7 +6216,79 @@
         "code_required": "الرمز مطلوب (أو انقر «إنشاء»)",
         "expiry_after_start": "يجب أن يكون انتهاء الصلاحية بعد تاريخ البدء",
         "number_of_codes_required": "اختر عدد الرموز المراد إنشاؤها",
-        "prefix_required": "البادئة مطلوبة لدفعات الرموز المتعددة"
+        "prefix_required": "البادئة مطلوبة لدفعات الرموز المتعددة",
+        "offer_value_required": "أدخل قيمة الخصم.",
+        "offer_items_required": "اختر عنصرًا واحدًا على الأقل."
+      },
+      "kind_help": {
+        "coupon_code": "يُدخل العملاء رمزًا.",
+        "automatic": "يُطبَّق عندما يستوفي الطلب الشروط."
+      },
+      "offer_card": {
+        "applies_to": "ينطبق على",
+        "set_up": "إعداد",
+        "tiers": "الشرائح: {{number}}",
+        "items": "العناصر: {{number}}",
+        "first_item": "العنصر الأول",
+        "additional_item": "كل عنصر إضافي",
+        "max_items": "الحد الأقصى للعناصر"
+      },
+      "offer_kinds": {
+        "percent": {
+          "label": "خصم بنسبة مئوية",
+          "description": "مثلًا، خصم 20%."
+        },
+        "amount": {
+          "label": "خصم بمبلغ ثابت",
+          "description": "يُخصم مبلغ ثابت."
+        },
+        "free_shipping": {
+          "label": "شحن مجاني",
+          "description": "بدون رسوم توصيل على الطلب."
+        },
+        "free_item": {
+          "label": "عنصر مجاني",
+          "description": "يضيف منتجًا إلى السلة مجانًا."
+        },
+        "tiered_percent": {
+          "label": "نسبة مئوية متدرجة",
+          "description": "تعتمد النسبة على إجمالي الطلب."
+        },
+        "tiered_amount": {
+          "label": "مبلغ متدرج",
+          "description": "يعتمد المبلغ على إجمالي الطلب."
+        },
+        "by_quantity": {
+          "label": "مبلغ لكل عنصر",
+          "description": "مبلغ للعنصر الأول ومبلغ آخر لكل عنصر بعده."
+        }
+      },
+      "offer_scopes": {
+        "order": {
+          "label": "الطلب بالكامل",
+          "description": "يُخصم مرة واحدة من عناصر الطلب."
+        },
+        "item": {
+          "label": "كل عنصر مؤهل",
+          "description": "يُخصم من كل بند تسمح به القواعد."
+        }
+      },
+      "summary_card": {
+        "title": "الملخص",
+        "no_offer": "اختر ما يحصل عليه العملاء.",
+        "off_order": "خصم {{value}} على الطلب بالكامل",
+        "off_item": "خصم {{value}} على كل عنصر مؤهل",
+        "automatic": "يُطبَّق تلقائيًا",
+        "with_code": "بالرمز {{code}}",
+        "with_any_code": "برمز قسيمة",
+        "unique_codes": "برموز تُستخدم مرة واحدة",
+        "everyone": "الجميع، على أي طلب",
+        "starts_now": "يبدأ فورًا",
+        "starts": "يبدأ {{date}}",
+        "no_end": "بلا تاريخ انتهاء",
+        "ends": "ينتهي {{date}}",
+        "no_usage_limit": "بلا حد للاستخدام",
+        "usage_limit": "حد الاستخدام: {{limit}}"
       }
     },
     "reasons": {

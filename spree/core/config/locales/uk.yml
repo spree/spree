@@ -689,6 +689,8 @@ uk:
     or: або
     order: Замовлення
     order_canceled: Замовлення скасовано
+    order_change_fee_gone: Збору, товару або відправлення, указаних у цій зміні, більше немає в замовленні. Скасуйте зміну та створіть її знову.
+    order_change_update_fee_empty: Укажіть нову назву, суму або вид збору.
     order_routing:
       strategies:
         legacy: Застаріла

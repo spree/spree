@@ -9,7 +9,9 @@ module Spree
     end
 
     def compute(object = nil)
-      return 0 if preferred_apply_only_on_full_priced_items && object&.variant&.compare_at_amount_in(object.currency).present?
+      # A whole order has no variant, so the setting does not limit it.
+      variant = object.try(:variant) if preferred_apply_only_on_full_priced_items
+      return 0 if variant&.compare_at_amount_in(object.currency).present?
 
       if object && preferred_currency.casecmp(object.currency.upcase).zero?
         preferred_amount

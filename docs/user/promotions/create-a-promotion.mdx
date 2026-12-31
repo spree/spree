@@ -1,11 +1,11 @@
 ---
 title: "Create a Promotion"
-description: "Learn to how to create and configure promotions in Spree Commerce."
+description: "Learn how to create and configure promotions in Spree Commerce."
 ---
 
-Promotions are a powerful way to drive conversions, reward loyal customers, and support marketing campaigns. Whether you’re offering discounts, free shipping, or bonus products, Spree’s promotion engine gives you fine-grained control over when a promotion applies and what it does.
+Promotions are a powerful way to drive conversions, reward loyal customers, and support marketing campaigns. Whether you’re offering discounts, free shipping, or a free product, you decide what customers get, who gets it and when.
 
-This guide covers how to create and configure a promotion in Spree. Detailed explanations of individual rules and actions are covered in separate articles.
+This guide covers how to create a promotion. Every discount type and every rule is explained in its own article: [<u>Discount Types</u>](/user/promotions/promotion-actions) and [<u>Promotion Rules</u>](/user/promotions/promotion-rules).
 
 ## Create a New Promotion
 
@@ -13,133 +13,97 @@ To create a promotion, navigate to the **Promotions** tab in the admin dashboard
 
 ![The promotions tab in Spree Commerce](/docs/images/user/promotions/create-a-promotion/1-promotions-tab.png)
 
-Click **New Promotion** in the top-right corner, to open the Promotion creation form.
+Click **New Promotion** in the top-right corner. Everything about the promotion is on one page, and nothing is saved until you click **Create promotion**.
 
-![Creating a new promotion in Spree Commerce](/docs/images/user/promotions/create-a-promotion/2-new-promotion.png)
+![The new promotion form, with its cards on the left and the summary on the right](/docs/images/user/promotions/promotion-form/1-new-promotion.png)
 
-Here you can do the following:
+The **Summary** beside the form says in plain words what you have set up so far, so check it before you save.
 
-### Choose a Promotion Type
+### Name It
 
-![Choosing the type of promotion in Spree Commerce](/docs/images/user/promotions/create-a-promotion/3-promotion-kind.png)
+On the **Basics** card, give the promotion a **Name**. Customers see this name next to the discount, so choose one that makes sense to them. The **Description** is optional.
 
-When creating a promotion, you’ll first select how it’s applied:
+### Choose What Customers Get
 
-- **Coupon Code** - The promotion is applied only when a valid code is entered at checkout. You can choose between:
-  - **Single Code** - one shared code (e.g. SUMMER10)
-  - **Generated Codes** - automatically generate unique codes
-    - Optional prefix (e.g. VIP-)
-    - Set how many codes should be generated
-    - Unique codes can be downloaded for easier distribution
-- **Automatic** - The promotion is applied automatically at checkout once its conditions are met. No coupon code required.
-  - This is ideal for sitewide sales, free shipping offers, or first-time customer discounts.
+![The discount types, with Percentage off selected and its settings below](/docs/images/user/promotions/promotion-form/2-what-customers-get.png)
 
-### Configure Promotion Settings
+On the **What customers get** card, pick a discount and fill in its settings right below:
 
-![Configure promotion settings in Spree Commerce](/docs/images/user/promotions/create-a-promotion/4-promotion-settings.png)
+- **Percentage off** - For example, 20% off.
+- **Amount off** - A fixed amount off.
+- **Free shipping** - No delivery charge on the order.
+- **Free item** - Adds a product to the cart at no charge.
 
-Next, configure the promotion’s availability and limits:
+**More discount types** shows three more: **Tiered percentage**, **Tiered amount** and **Amount per item**.
 
-- **Usage Limit** - Maximum number of times the promotion can be used (optional).
-- **Starts At** - Date and time when the promotion becomes active.
-- **Expires At** - Date and time when the promotion is no longer valid.
+To give more than one thing, for example 10% off and free shipping, click **Add discount** and choose the next one. The same discount types are offered there. Each discount is then a row on the card.
 
-Once these fields are set, click **Create**, the form will update, and you can now configure the rules and actions for the promotion.
+![A promotion with two discounts and a customer group rule](/docs/images/user/promotions/promotion-form/3-two-discounts.png)
 
-## Configure Rules & Actions
+See [<u>Discount Types</u>](/user/promotions/promotion-actions) for what each one does and its settings.
 
-![The promotion edit form in Spree Commerce](/docs/images/user/promotions/create-a-promotion/5-promo-edit-form.png)
+### Choose How Customers Get It
 
-After creating the promotion, you’ll be redirected to the main configuration screen. This is where the actual logic of the promotion is defined.
+![The card where you choose between a coupon code and an automatic promotion](/docs/images/user/promotions/promotion-form/4-how-they-get-it.png)
 
-You’ll see two main sections:
+On the **How they get it** card, choose one:
 
-- **Rules** - determine when the promotion applies
-- **Actions** - determine what happens when it applies
+- **Coupon code** - Customers enter a code. You can use:
+  - One shared code (e.g. SUMMER10), typed by you or filled in for you with **Generate**
+  - A batch of unique codes, with a prefix (e.g. VIP-) and the number of codes to create. You can export them once the promotion exists.
+- **Automatic (no code)** - Applied when an order qualifies. This is ideal for sitewide sales, free shipping offers, or first-time customer discounts.
 
-<Warning>When adding a rule or action, changes are saved immediately.</Warning>
+<Warning>This choice can't be changed after the promotion is created. Make a new promotion to change it.</Warning>
 
-There are also two side panels that let you update:
+### Set the Rules
 
-- Promotion details (name, code)
-- Promotion settings (usage limits, start/end dates)
+![The Add rule panel, with rules grouped by customers, products, order and where they buy](/docs/images/user/promotions/promotion-form/5-add-rule.png)
 
-### Promotion Rules (Conditions)
+A promotion with no rules is for everyone, on any order. To limit it, click **Add rule** on the **Rules** card. The rules are grouped by what they depend on:
 
-![Setting promotion rules in Spree Commerce](/docs/images/user/promotions/create-a-promotion/6-promo-rules.png)
+- **Customers** - Chosen customers or customer groups, signed-in customers, a first order, or one use per customer
+- **Products** - Products, categories, collections, product tags or product options
+- **Order** - The item total or the currency
+- **Where they buy** - Sales channels, markets or shipping countries
 
-Rules define eligibility. You can combine multiple rules using:
+With several rules, choose whether they all have to match:
 
-- **Match any** - at least one rule must be satisfied
-- **Match all** - all rules must be satisfied
+- **All rules must match** - An order qualifies only when it meets every rule.
+- **Any rule may match** - One rule is enough.
 
-Available rule types include:
+See [<u>Promotion Rules</u>](/user/promotions/promotion-rules) for each rule in detail.
 
-- **Currency** - Order must be in a specific currency
-- **Country** - Shipping address must be in a specific country
-- **Item Total** - Order total meets defined thresholds
-- **Product(s)** - Order contains specific products
-- **User** - Available only to specific customers
-- **First Order** - Customer’s first purchase only
-- **User Logged In** - Requires the customer to be logged in
-- **One Use Per User** - Limits redemption to once per customer
-- **Taxon(s)** - Order contains products from selected taxons
-- **Option Value(s)** - Order contains products with specific option values
+### Set When It Runs
 
-Rule behavior and configuration details are covered in [<u>Promotion Rules</u>](https://spreecommerce.org/docs/user/promotions/promotion-rules).
+![The card with the start date, end date and usage limit](/docs/images/user/promotions/promotion-form/6-when-it-runs.png)
 
-### Promotion Actions (Effects)
+On the **When it runs** card:
 
-![Setting promotion actions in Spree Commerce](/docs/images/user/promotions/create-a-promotion/7-promo-actions.png)
+- **Starts** - When the promotion becomes active. Leave it blank to start right away.
+- **Expires** - When the promotion ends. Leave it blank for no end date.
+- **Usage limit** - How many times the promotion can be used in total. Leave it blank for no limit.
 
-Actions define what the promotion does once its rules are satisfied.
+Click **Create promotion** when you're done.
 
-Available actions include:
+## Edit a Promotion
 
-- **Create whole-order adjustment** - Applies a discount to the entire order.
-- **Create per-line-item adjustment** - Applies discounts to individual line items.
-- **Create line items** - Automatically adds products (e.g. gifts) to the cart, free of charge.
-- **Free shipping** - Makes all shipments for the order free.
+Open a promotion from the list to change it. The page is laid out like the form you created it with. With more than one discount, each is a row: click it to edit it, or use the bin icon to remove it.
 
-Each action supports one or more calculators (e.g. flat rate, percentage, tiered discounts). These are covered in detail in [<u>Promotion Actions</u>](https://spreecommerce.org/docs/user/promotions/promotion-actions).
+<Note>Changes to the discounts and rules are saved together with the rest of the page, when you click **Save**.</Note>
 
 ## Promotion Ready to Use
 
-Once you’ve added the promotion’s rules and actions, it’s ready to be used by customers.
-
-- **Automatic promotions** will apply at checkout as soon as the conditions are met.
-- **Coupon code promotions** can be redeemed when customers enter the code during checkout.
+- **Automatic promotions** apply in the cart as soon as an order qualifies.
+- **Coupon code promotions** apply when customers enter the code.
 
 How you market, distribute, or communicate the promotion (e.g., email campaigns, banners, social media, influencer codes) is entirely up to you and your team.
 
 ## Common Promotion Examples
 
-**10% Off with a Coupon Code**
-
-- Type: Coupon Code (single code)
-- Rule: None (or minimum order total)
-- Action: Whole-order adjustment → 10% discount
-
-**Free Shipping Over \$50**
-
-- Type: Automatic
-- Rule: Item total ≥ \$50
-- Action: Free shipping
-
-**First-Time Customer Discount**
-
-- Type: Automatic
-- Rules: First order, User logged in
-- Action: Whole-order adjustment → flat or percentage discount
-
-**Buy from a Category, Get a Discount**
-
-- Type: Automatic
-- Rule: Taxon(s)
-- Action: Per-line-item adjustment
-
-**Advanced Example: VIP Coupon for EU Customers**
-
-- Type: Coupon Code (generated unique codes with prefix)
-- Rules: User, One use per user, Currency
-- Action: Whole-order adjustment with tiered percentage calculator
+| **Promotion** | **How they get it** | **What customers get** | **Rules** |
+| :-- | :-- | :-- | :-- |
+| 10% off with a code | Coupon code | Percentage off, the whole order | None |
+| Free shipping over \$50 | Automatic | Free shipping | Item total |
+| First-time customer discount | Automatic | Percentage off or Amount off | First order, Signed-in customers |
+| 20% off one category | Automatic | Percentage off, each eligible item | Categories |
+| VIP codes that grow with the order | Coupon code, a batch of unique codes | Tiered percentage | Customers, One use per customer, Currency |

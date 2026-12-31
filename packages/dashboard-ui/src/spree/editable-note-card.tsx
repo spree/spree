@@ -93,14 +93,14 @@ export function EditableNoteCard({
 
 /** A plain-text note as it reads when not being edited. */
 export function NoteText({ value }: { value: string }) {
-  return <p className="whitespace-pre-wrap text-muted-foreground text-base">{value}</p>
+  return <p className="whitespace-pre-wrap text-base">{value}</p>
 }
 
 /** A rich-text note as it reads when not being edited. */
 export function NoteHtml({ html }: { html: string }) {
   return (
     <div
-      className="prose prose-sm dark:prose-invert max-w-none text-muted-foreground"
+      className="prose prose-sm dark:prose-invert max-w-none text-foreground"
       // biome-ignore lint/security/noDangerouslySetInnerHtml: HTML is sanitized server-side via the rich-text pipeline
       dangerouslySetInnerHTML={{ __html: html }}
     />

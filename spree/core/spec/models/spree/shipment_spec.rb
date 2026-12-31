@@ -738,6 +738,22 @@ describe Spree::Fulfillment, type: :model do
         expect(shipment.reload.selected_shipping_rate.shipping_method_id).to eq(shipping_method2.id)
       end
 
+      it 'keeps the pickup point while its method is still quoted, and drops it with the method' do
+        point = { 'external_id' => 'locker-1' }
+        { shipping_method2 => point, spree_delivery_methods(:dhl) => nil }.each do |chosen, kept|
+          shipment.update_columns(pickup_point_data: point)
+          rates = [shipping_method1, shipping_method2].map.with_index { |method, index| Spree::DeliveryRate.new(delivery_method: method, cost: 5 + index, selected: index.zero?) }
+          allow(Spree::Stock::Estimator).to receive(:new).and_return(double('estimator', delivery_rates: rates))
+          shipment.delivery_rates.delete_all
+          shipment.delivery_rates.create!(delivery_method: chosen, cost: 9, selected: true)
+          shipment.reload
+
+          shipment.refresh_rates
+
+          expect(shipment.reload.pickup_point_data).to eq(kept)
+        end
+      end
+
       it 'handles no shipping_method selection' do
         expect(Spree::Stock::Estimator).to receive(:new).with(shipment.order).and_return(mock_estimator)
         allow(shipment).to receive_messages(delivery_method: nil)

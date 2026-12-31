@@ -672,9 +672,12 @@ module Spree
     end
 
     def selected_shipping_rate_id=(id)
+      previous_delivery_method_id = selected_delivery_rate&.delivery_method_id
       # Explicitly updates the timestamp in order to bust cache dependent on "updated_at"
       delivery_rates.update_all(selected: false, updated_at: Time.current)
-      delivery_rates.update(id, selected: true)
+      rate = delivery_rates.update(id, selected: true)
+      # A pickup point belongs to the delivery method that offered it.
+      self.pickup_point_data = nil if rate.delivery_method_id != previous_delivery_method_id
       save!
       # Reload associations to pick up the new selected shipping rate
       delivery_rates.reset
