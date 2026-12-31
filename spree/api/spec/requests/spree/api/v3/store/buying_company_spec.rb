@@ -217,6 +217,21 @@ RSpec.describe 'Store API reads for a company', type: :request do
         expect(response.headers['Idempotent-Replayed']).to be_nil
       end
     end
+
+    it 'runs a retry again once the company may trade' do
+      allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+      create = lambda do
+        post '/api/v3/store/wishlists', params: { name: 'Later' }, as: :json, headers: headers.merge('Idempotency-Key' => 'same')
+      end
+
+      acme.update_columns(status: 'suspended')
+      create.call
+      expect(json_response['error']['code']).to eq('company_not_active')
+
+      acme.update_columns(status: 'active')
+      create.call
+      expect(response).to have_http_status(:created)
+    end
   end
 
   describe 'a cart' do
