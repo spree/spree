@@ -36,7 +36,7 @@ Click **Add custom field**.
 - **Applies to** - Which kind of record the field belongs to.
 - **Type** - What kind of value it holds. See below.
 - **Visible on storefront** - Whether shoppers see the value. Off unless you turn it on.
-- **Customers fill this in** - Order and customer fields only, and not for JSON or rich text fields. Your storefront asks shoppers for the value: an order field at checkout, a customer field when they register and in their account. Needs **Visible on storefront**. See [Fields customers fill in](#fields-customers-fill-in).
+- **Customers fill this in** - Order, line item, customer and company fields only, and not for JSON or rich text fields. Your storefront asks shoppers for the value: an order field at checkout, a customer field when they register and in their account, and a company field when they register the company and in its profile. Needs **Visible on storefront**. See [Fields customers fill in](#fields-customers-fill-in).
 - **Searchable** - Include values in storefront product text search. Not available for rich text, boolean and JSON fields.
 - **Sortable** - Allow storefront listings to sort by this field. Available for short text, number, date, date and time, and choice fields that allow one value.
 - **Use in collection rules** - Lets automatic collections pick products by this field. Product text, number and yes/no fields only. See the **Custom field** rule in [<u>How to Create an Automatic Collection</u>](/user/products/collections#how-to-create-an-automatic-collection).
@@ -97,7 +97,7 @@ Rules apply when a value is saved. Values saved before you changed a rule stay a
 | **Media** | Copyright holder, or display priority |
 | **Option Types** | A longer description of what the option means |
 | **Option Values** | The hex code behind a colour swatch |
-| **Orders** | An internal comment, or a buyer's purchase order number |
+| **Orders** | An internal comment, or a delivery instruction. A purchase order number has its own field |
 | **Payment Methods** | A risk profile or processor identifier |
 | **Product Types** | The team responsible for products of this type |
 | **Products** | Material, care instructions, sustainability rating |
@@ -134,11 +134,12 @@ The import template generated for your store already ends with one column per cu
 
 ## Fields customers fill in
 
-Some details only the shopper knows, such as a preferred delivery date, a gift message or their date of birth. Turn on **Customers fill this in** on an order or customer field, and your storefront can ask for it.
+Some details only the shopper knows, such as a preferred delivery date, a gift message or their date of birth. Turn on **Customers fill this in** on an order, customer, line item or company field, and your storefront can ask for it.
 
 - **Order fields** are asked at checkout. The answer is saved with the order, and you see it on the order's **Custom fields** card.
 - **Customer fields** are asked when the shopper registers, and they can change them in their account.
 - **Line item fields** are asked when the shopper adds a product to the cart, for products whose [<u>product type</u>](/user/settings/product-types) lists the field. You see the answer under the item on the order, with a pencil button to correct it.
+- **Company fields** are asked when a customer [<u>registers a company</u>](/user/customers/companies#approving-a-company), and its Admins can change them in the company's profile. You see the answers on the company's page.
 
 When the field's validation has **Required** on:
 

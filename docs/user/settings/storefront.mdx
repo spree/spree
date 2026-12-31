@@ -9,7 +9,9 @@ To configure them, navigate to **Settings → Storefront & checkout**, under the
 
 ## Storefront
 
-Where your storefront lives and who can see it before signing in. This is the difference between an open retail shop and a trade store where prices are only shown to approved customers.
+Where your storefront lives and who can see it before signing in. This is the difference between an open retail shop and a trade store where prices are only shown to approved businesses.
+
+![The storefront access and company registration settings](/docs/images/user/settings/storefront/1-access-and-registration.png)
 
 - **Storefront URL** - The address customers shop at. Emails and the dashboard link to it. Click **Connect**, or **Change** once one is set, to open the connect panel: it saves the URL and allows your storefront to call the Store API from that address.
   Shoppers' AI assistants also find your store at this address, and their checkout links open there. See [<u>the store MCP server</u>](/developer/mcp/store#get-your-store-ready).
@@ -43,9 +45,9 @@ When you change the storefront URL, sync moves to the new address and keeps its 
 
 The restricted options do different things, and the difference matters:
 
-- **Prices hidden** is how most wholesale and trade stores work. A visitor can browse the range and see what you sell, but not what it costs, until you have approved their account.
+- **Prices hidden** lets a visitor browse the range and see what you sell, but not what it costs, until they sign in. Anyone can create an account, and nobody approves it, so this does not keep prices from the public.
 - **Login required** goes further and closes the catalogue as well. A visitor sees no products until they sign in, only the sign-in and sign-up pages and your policies, so choose it only when the range itself is confidential.
-- **Company members only** keeps the range visible, but signing in is not enough to see prices or order: the customer has to belong to an active company. If you turn on **Company registration**, customers can register a company themselves from your storefront, and it waits for your approval. If you also turn on **Approve new companies automatically**, anyone who registers a company and confirms their email address gets in.
+- **Company members only** suits most wholesale and trade stores, because it is the only setting where you decide who sees prices. It keeps the range visible, but signing in is not enough to see prices or order: the customer has to belong to an active company. If you turn on **Company registration**, customers can register a company themselves from your storefront, and it waits for your approval. If you also turn on **Approve new companies automatically**, anyone who registers a company and confirms their email address gets in.
 
 **Require customers to confirm their email** is off unless you turn it on. New customers then have to open the link Spree emails them and confirm their address before they can sign in with a password. Customers you already have are not affected. Turning it off lets in everyone who is waiting. A customer who registers a company always has to confirm their address before that company sees prices or orders, whether this is on or off.
 
@@ -71,6 +73,7 @@ Click **Save** at the top of the page. The button is greyed out until something 
 
 ## Further Reading
 
+- [<u>Sell to Businesses</u>](/user/how-to/selling-to-businesses) - Registration, approval and terms for trade buyers, step by step
 - [<u>Sales Channels</u>](/user/settings/sales-channels) - Overriding storefront access and guest checkout per channel
 - [<u>Store Details</u>](/user/settings/store-details) - Name, formats, order numbers and the other store-wide defaults
 - [<u>Payments</u>](/user/settings/payments) - The payment methods offered at checkout

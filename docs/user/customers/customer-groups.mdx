@@ -1,17 +1,19 @@
 ---
-title: "Groups"
+title: "Customer Groups"
 description: "Learn how to sort customers into groups and point a promotion or a catalog at them in Spree Commerce."
 ---
 
 A customer group is a named list of customers that pricing and promotions can point at. It holds a name, a description and its members, and nothing else. There is no price on a group, no discount percentage and no payment terms. The group is only the label, and what it changes is decided wherever that label is used.
 
-Groups suit a set of customers you want to treat differently from everyone else, where the only thing the members have in common is that you decided to treat them that way: a VIP group for your best customers, a Dealers group for the shops that resell your products, a Staff group for your own team. Membership is yours to set, so somebody is in a group because a member of staff put them there.
+Groups suit individual customers you want to treat differently from everyone else, where the only thing the members have in common is that you decided to treat them that way: a VIP group for your best customers, a Dealers group for the shops that resell your products, a Staff group for your own team. Membership is yours to set, so somebody is in a group because a member of staff put them there.
 
-A group is not a company. A company is a business your store sells to, with its own buyers, addresses, tax registrations and purchase order rules, and its members are there because they work for that business. Reach for a company when the account you are serving is an organization whose staff buy on its behalf, such as a hotel chain placing orders from three sites. Reach for a group when the members have nothing to do with each other, such as the fifty customers who spent the most last year. See [<u>Companies</u>](/user/customers/companies).
+A group is not a company. A company is a business your store sells to, with its own buyers, addresses, tax registrations and purchase order rules, and its members are there because they work for that business. Reach for a company when the account you are serving is an organization whose staff buy on its behalf, such as a hotel chain placing orders from three sites, or a trade customer with agreed prices. Reach for a group when the members have nothing to do with each other, such as the fifty customers who spent the most last year. See [<u>Companies</u>](/user/customers/companies).
+
+<Warning>Being in a group is not an approval. On a storefront set to **Company members only**, a group's members still can't see prices or check out. To check trade buyers before they see prices, let them [<u>register a company</u>](/user/customers/companies#approving-a-company).</Warning>
 
 To manage groups, navigate to **Customers → Groups** in the admin dashboard.
 
-<Note>A group sets no price by itself. A discount comes from a promotion that names the group, and a different range or different prices come from a catalog assigned to it. Price lists cannot target a group at all, as their rules work on channel, market and volume.</Note>
+<Note>A group sets no price by itself. A discount comes from a promotion that names the group, and a different range or different prices come from a catalog assigned to it. New price lists cannot target a group, as their rules work on channel, market and quantity. Older price lists that already have a customer group rule keep working.</Note>
 
 ## Reviewing Groups
 
@@ -23,15 +25,14 @@ The list shows one row per group.
 |---|---|
 | **Name** | What the group is called, with its description printed underneath. |
 | **Customers** | How many customers are in the group. |
-| **Created at** and **Updated at** | When the group was made and when it last changed. |
 
-**Search by name** finds a group by what it is called, so typing "Dealer" lists every group with Dealer in its name. **Add filter** narrows the list by when a group was created or updated, **Sort** orders it by any of the four columns, and **Columns** chooses which of them are shown. The **⋮** button at the end of a row opens **Edit** and **Delete**.
+**Search by name** finds a group by what it is called, so typing "Dealer" lists every group with Dealer in its name. **Add filter** narrows the list by when a group was created or updated, **Sort** changes the order, and **Columns** chooses which columns are shown. The **⋮** button at the end of a row opens the group's actions, including **Delete**.
 
 ### Seeing Who Is in a Group
 
-![An open group, showing its name, description and member count](/docs/images/user/customers/customer-groups/2-group-details.png)
+![A group's page, with its members on the left and its name and description on the right](/docs/images/user/customers/customer-groups/2-group-details.png)
 
-Clicking a group's row opens it, showing its name, its description and a count of its members. **View members** opens the Customers list filtered to that group, where the filter chip carries the group's internal ID rather than its name. **Clear all** returns the list to every customer.
+Clicking a group's row opens its page. **Members** lists the customers in it, and **Details** holds its name and description. Change either and click **Save**.
 
 ## How to Create a Group
 
@@ -44,9 +45,15 @@ The group appears in the list with no members. Two groups cannot share a name, a
 
 ## How to Add Customers to a Group
 
-A group is filled from the customer's side rather than its own. Opening a group lets you rename it and see how many members it has, but it has no control for putting anyone in it.
+There are three ways to put customers in a group. Use whichever page you are on.
 
-**For one customer**
+**From the group's page**
+
+1. Open the group and click **Add customer**.
+2. Search for the customer and pick them.
+3. Click **Add customer**.
+
+**From a customer's page**
 
 1. Navigate to **Customers** and click the customer's email address.
 2. On the **Customer groups** card, click **Edit**.
@@ -61,13 +68,14 @@ A group is filled from the customer's side rather than its own. Opening a group 
 2. Tick their rows. A bar appears above the list showing how many are selected.
 3. Click **Add to group…**, pick the groups, and click **Add**.
 
-This second route is the quickest way to build a group of any size. Filtering first is what makes it work, because the filter does the choosing and the ticking only confirms it.
+The last route is the quickest way to build a group of any size. Filtering first is what makes it work, because the filter does the choosing and the ticking only confirms it.
 
 ## How to Remove Customers from a Group
 
-Removing somebody takes the same two routes as adding them, and neither deletes the customer.
+Removing somebody takes the same three routes as adding them, and none of them deletes the customer.
 
-- **For one customer**, open their profile, click **Edit** on the **Customer groups** card, take the group out of the picker, and click **Save**.
+- **From the group's page**, open the menu on the member's row, choose **Remove from group** and confirm.
+- **From a customer's page**, open their profile, click **Edit** on the **Customer groups** card, take the group out of the picker, and click **Save**.
 - **For several at once**, tick their rows on the Customers list and click **Remove from group…**, then pick the groups and click **Remove**.
 
 Whatever the group was giving them stops applying as soon as they are out of it, so a promotion that names the group no longer reaches them and a catalog assigned to it no longer decides what they see.
@@ -86,7 +94,7 @@ Two things in the dashboard can be pointed at a group, and between them they cov
 
 ### How to Give a Group a Discount
 
-![A promotion with a group rule added](/docs/images/user/customers/customer-groups/4-group-promotion.png)
+![The Rules card of a promotion, with a rule for the VIP group](/docs/images/user/customers/customer-groups/4-group-promotion.png)
 
 A promotion carrying a **Customer groups** rule applies only to customers in the groups it names.
 
@@ -99,20 +107,20 @@ A member who signs in sees the discount as a line in their cart. Customers outsi
 
 ### How to Give a Group Its Own Catalog
 
-![The Audience step of the new catalog wizard, with a customer group picked](/docs/images/user/customers/customer-groups/5-catalog-audience.png)
+![The Audience step of the new catalog wizard, with the VIP group assigned](/docs/images/user/customers/customer-groups/5-catalog-audience.png)
 
 A catalog decides what its audience can see and what they pay. A catalog is built in a short wizard that asks who it is for, what is in it, and how it is priced.
 
 1. Navigate to **Products → Catalogs** and click **Add catalog**.
 2. Under **Details**, name the catalog and say what the agreement is for. The description is internal and is never shown to shoppers. Click **Next**.
 3. Under **Audience**, click **Assign**, set **Audience type** to **Customer group**, pick the group and click **Add**. Click **Next**.
-4. Under **Products**, search for what the catalog covers and add the products one at a time. Click **Next**.
+4. Under **Products**, leave the list empty for a percentage off your whole range, or add the products the group may see. Click **Next**.
 5. Under **Pricing**, choose what the group pays: **Normal prices**, **Prices I enter for this catalog**, or **A percentage off base prices**. Click **Next**.
 6. Check the summary and click **Create catalog**.
 
 A new catalog is created inactive, so nothing changes for the group until it is activated from the catalog's own page. Activating needs an audience, so a catalog assigned to nobody cannot go live.
 
-<Warning>Adding products to a catalog narrows its audience to those products alone. A group whose catalog holds six products sees six products in the shop, not the whole range plus six. Leave the products step empty to change what the group pays without changing what they can see.</Warning>
+<Warning>Adding products to a catalog narrows its audience to those products alone. A group whose catalog holds six products sees six products in the shop, not the whole range plus six. Leave the products step empty and choose a percentage to change what the group pays without changing what they can see.</Warning>
 
 <Note>A company's catalog takes priority over a group's. Customer group catalogs reach only buyers whose company, and every company above it, has no catalog. To change what a company's buyers see, assign the catalog to the company or division instead.</Note>
 
