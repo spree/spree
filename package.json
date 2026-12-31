@@ -44,6 +44,8 @@
     "wt:seller": "scripts/worktree/dev-seller.sh",
     "wt:storefront": "scripts/worktree/dev-storefront.sh",
     "wt:e2e": "scripts/worktree/e2e.sh",
+    "wt:cleanup": "node scripts/worktree/cleanup.mts",
+    "wt:update-main": "scripts/worktree/with-template-lock.sh node scripts/worktree/update-main.mts",
     "test:changed": "scripts/test/changed",
     "test:rspec": "scripts/test/rspec",
     "test:typescript-models": "scripts/test/typescript-models",

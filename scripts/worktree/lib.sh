@@ -213,6 +213,32 @@ warn_unless_mailpit() {
   echo "    brew install mailpit && brew services start mailpit"
 }
 
+# What the template database is built from.
+TEMPLATE_SOURCES=(
+  ':(glob)spree/**/db/**'
+  spree/core/app/services/spree/seeds
+  spree/core/app/services/spree/stores/provision_defaults.rb
+  spree/core/lib/spree/upgrades
+)
+
+# Fails when there is no template, its last rebuild did not finish, or it was
+# built from uncommitted files or other sources than the current commit's.
+template_is_current() {
+  local commit
+  commit=$(template_commit)
+  [ -n "$commit" ] && git diff --quiet "$commit" HEAD -- "${TEMPLATE_SOURCES[@]}" 2>/dev/null
+}
+
+# The commit the template database was built from, kept as the database's comment
+# so that dropping it for a rebuild also drops the record.
+template_commit() {
+  psql "${PG_ARGS[@]}" -d postgres -tAc \
+    "SELECT shobj_description(oid, 'pg_database') FROM pg_database WHERE datname = '$TEMPLATE_DB'"
+}
+record_template_commit() {
+  psql "${PG_ARGS[@]}" -d postgres -qc "COMMENT ON DATABASE $TEMPLATE_DB IS '$1'"
+}
+
 # Versions the template database has recorded but the primary checkout has no
 # migration file for. Any output means the two have drifted apart.
 #
