@@ -277,15 +277,17 @@ export function OrderHeader({ order }: { order: Order }) {
         actions={
           <>
             {/* Fully fulfilled means every unit has shipped, so there is
-              nothing left an edit could lawfully change. */}
-            {!GONE_STATUSES.includes(order.fulfillment_status ?? '') && (
-              <Button variant="outline" asChild>
-                <Link to="/$storeId/orders/$orderId/edit" params={{ storeId, orderId }}>
-                  <PencilIcon className="size-4" />
-                  {t('admin.orders.edit.action_label')}
-                </Link>
-              </Button>
-            )}
+              nothing left an edit could lawfully change. A placed order
+              without its fulfillments cannot say which units shipped. */}
+            {!GONE_STATUSES.includes(order.fulfillment_status ?? '') &&
+              (!order.completed_at || order.fulfillments) && (
+                <Button variant="outline" asChild>
+                  <Link to="/$storeId/orders/$orderId/edit" params={{ storeId, orderId }}>
+                    <PencilIcon className="size-4" />
+                    {t('admin.orders.edit.action_label')}
+                  </Link>
+                </Button>
+              )}
 
             {capturable.length === 1 && (
               <Button

@@ -38,8 +38,17 @@ module Spree
             'payment' => 'read_payments',
             'payments' => 'read_payments',
             'payment_splits' => 'read_payments',
+            'fulfillment' => 'read_fulfillments',
+            'fulfillments' => 'read_fulfillments',
+            'shipments' => 'read_fulfillments',
+            'refund' => 'read_refunds',
+            'refunds' => 'read_refunds',
+            'line_item' => 'read_orders',
+            'line_items' => 'read_orders',
             'customer' => 'read_customers',
             'customers' => 'read_customers',
+            # The deprecated name of a gift card's and a price rule's customers.
+            'users' => 'read_customers',
             'gift_card' => 'read_gift_cards',
             'gift_cards' => 'read_gift_cards',
             'store_credit' => 'read_store_credits',
@@ -48,6 +57,11 @@ module Spree
             # payments made through it; a key for customers alone, whose saved
             # cards name one, must not read it through them.
             'payment_method' => %w[read_settings read_payments],
+            'payment_methods' => %w[read_settings read_payments],
+            'promotion' => 'read_promotions',
+            'promotions' => 'read_promotions',
+            'coupon_code' => 'read_promotions',
+            'coupon_codes' => 'read_promotions',
             # A provider's setup, which may call the provider, is settings.
             'agent_payment_requirements' => 'read_settings',
             # The admin user serializer is nested in gift cards, task runs and
@@ -56,12 +70,22 @@ module Spree
             # `staff_records` below.
             'sessions' => 'read_staff',
             'inviter' => 'read_staff',
+            'spree_roles' => 'read_staff',
             # The operator's view of a seller carries billing and payout
             # settings. An order, a product or a stock location names its
             # seller by id, which is all a caller without this key is owed.
             'seller' => 'read_sellers',
             'sellers' => 'read_sellers',
             'added_by_seller' => 'read_sellers'
+          }.freeze
+
+          # Attribute name => the catalog key a filter or a sort on it needs,
+          # on whichever record it is reached through. A variant's purchase
+          # cost is product data, although stock and order lists may filter on
+          # the variant's name and SKU.
+          ATTRIBUTE_PERMISSIONS = {
+            'cost_price' => 'read_products',
+            'cost_currency' => 'read_products'
           }.freeze
 
           # Ransack's auth object for a caller of the Admin API (see
@@ -73,16 +97,22 @@ module Spree
 
             attribute :root
             attribute :permitted
+            attribute :attribute_permitted
 
             def may_filter?(model)
               model.base_class == root.base_class || permitted.call(model)
+            end
+
+            def may_filter_attribute?(_model, name)
+              attribute_permitted.call(name.to_s)
             end
           end
 
           protected
 
           def filter_audience(root = model_class)
-            FilterAudience.new(root: root, permitted: method(:filter_permitted?))
+            FilterAudience.new(root: root, permitted: method(:filter_permitted?),
+                               attribute_permitted: method(:attribute_filter_permitted?))
           end
 
           def expand_list
@@ -92,6 +122,9 @@ module Spree
           def serializer_params
             super.merge(gift_card_codes: holds_permission?('read_gift_cards'),
                         customer_records: holds_permission?('read_customers'),
+                        fulfillment_records: holds_permission?('read_fulfillments'),
+                        payment_records: holds_permission?('read_payments'),
+                        product_records: holds_permission?('read_products'),
                         seller_records: holds_permission?('read_sellers'),
                         staff_records: holds_permission?('read_staff'))
           end
@@ -106,6 +139,11 @@ module Spree
 
             name = model <= Spree.customer_class ? 'customer' : model.base_class.model_name.element
             expansion_permitted?(name) && expansion_permitted?(name.pluralize)
+          end
+
+          def attribute_filter_permitted?(name)
+            key = ATTRIBUTE_PERMISSIONS[name]
+            key.nil? || holds_permission?(key)
           end
 
           def expansion_permitted?(segment)

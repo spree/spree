@@ -44,7 +44,7 @@ import {
   catalogFormSchema,
   catalogValuesToParams,
 } from '../../schemas/catalog'
-import { CatalogAudienceStep } from './catalog-audience'
+import { CatalogAudienceStep, useCanSeeAudience } from './catalog-audience'
 import { CatalogPricingFields } from './catalog-pricing-fields'
 
 const STEP_KEYS = ['details', 'audience', 'products', 'pricing', 'review'] as const
@@ -97,6 +97,11 @@ function CatalogWizard({
   const [step, setStep] = useState<StepKey>('details')
   const [products, setProducts] = useState<Product[]>([])
   const [assigning, setAssigning] = useState(false)
+  // The audience is customer records, so staff who cannot read them skip it.
+  const canSeeAudience = useCanSeeAudience()
+  const stepKeys: readonly StepKey[] = canSeeAudience
+    ? STEP_KEYS
+    : STEP_KEYS.filter((key) => key !== 'audience')
 
   const form = useForm<CatalogFormValues>({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -104,11 +109,11 @@ function CatalogWizard({
     defaultValues: CATALOG_DEFAULTS,
   })
 
-  const stepIndex = STEP_KEYS.indexOf(step)
-  const isLastStep = stepIndex === STEP_KEYS.length - 1
+  const stepIndex = stepKeys.indexOf(step)
+  const isLastStep = stepIndex === stepKeys.length - 1
   const audienceCount = (form.watch('assignments') ?? []).filter((entry) => !entry.removed).length
 
-  const steps = STEP_KEYS.map((key) => ({
+  const steps = stepKeys.map((key) => ({
     key,
     label: t(`admin.catalogs.wizard.steps.${key}`),
   }))
@@ -123,7 +128,7 @@ function CatalogWizard({
     }
 
     form.clearErrors('root')
-    setStep(STEP_KEYS[stepIndex + 1])
+    setStep(stepKeys[stepIndex + 1])
   }
 
   async function handleCreate(values: CatalogFormValues) {
@@ -189,7 +194,7 @@ function CatalogWizard({
           type="button"
           variant="outline"
           disabled={stepIndex === 0}
-          onClick={() => setStep(STEP_KEYS[stepIndex - 1])}
+          onClick={() => setStep(stepKeys[stepIndex - 1])}
         >
           {t('admin.actions.back')}
         </Button>

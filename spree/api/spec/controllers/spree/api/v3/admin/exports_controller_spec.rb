@@ -274,6 +274,17 @@ RSpec.describe Spree::Api::V3::Admin::ExportsController, type: :controller do
       expect { subject }.to change(Spree::Export, :count).by(-1)
       expect(response).to have_http_status(:no_content)
     end
+
+    context 'with a key that may only read products' do
+      let(:headers) { { 'x-spree-api-key' => create_api_key(name: 'Scoped key', store: store, scopes: %w[read_products]).plaintext_token } }
+
+      it 'refuses to delete the export' do
+        product_export
+        expect { subject }.not_to change(Spree::Export, :count)
+        expect(response).to have_http_status(:forbidden)
+        expect(json_response['error']['details']['required_scope']).to eq('write_products')
+      end
+    end
   end
 
   describe 'authentication' do

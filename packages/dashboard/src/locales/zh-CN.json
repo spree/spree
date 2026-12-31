@@ -3994,6 +3994,7 @@
           "unit_price": "单价"
         },
         "empty": "此订单没有商品。",
+        "fulfillments_hidden": "您需要查看履约的权限才能编辑已下单订单的商品。",
         "fully_fulfilled": "此订单已全部履行，无法再编辑。",
         "items_title": "商品",
         "saved_not_reloaded": "已保存，但无法重新加载订单。请刷新页面以查看最新合计。",
@@ -4500,6 +4501,7 @@
           "section_exchanges": "换货",
           "section_fulfillments": "履约单",
           "section_history": "历史记录",
+          "section_items": "商品",
           "section_internal_note": "内部备注",
           "section_payments": "付款",
           "section_returns": "退货",

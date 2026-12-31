@@ -3,11 +3,13 @@ import { type CurrencyCode, RETURN_STATUSES, subsetOf } from '@spree/core'
 import {
   currencyParts,
   formatAmount,
+  holdsPermission,
   isPositiveMoney,
   postSaleItemRow,
   returnAwaitsGoods,
   returnOwesNothing,
   returnRefundSummary,
+  Subject,
   unitsToReceive,
   useMetadataSheet,
   useMoneyLocale,
@@ -94,8 +96,15 @@ export function OrderReturnsCard({
     useReturnActions(orderId)
   // Paying the customer back is the refunds permission's, not the orders
   // one's: the API refuses a refund without it, so the action is not offered.
-  const { permissionKeys } = usePermissions()
+  const { permissions, permissionKeys } = usePermissions()
   const canRefund = permissionKeys.includes('write_refunds')
+  // Return labels are fulfillment records: a return leaves them out for a
+  // caller who may not read those, and changing one needs that permission.
+  const canChangeLabels = holdsPermission(
+    permissionKeys,
+    'write_fulfillments',
+    permissions.can('create', Subject.ShippingLabel),
+  )
 
   const [receiving, setReceiving] = useState<Return | null>(null)
   const [refunding, setRefunding] = useState<Return | null>(null)
@@ -237,14 +246,28 @@ export function OrderReturnsCard({
                   )}
                 </CardHeader>
 
-                <ReturnLabel
-                  returnRecord={returnRecord}
-                  onBuy={() => buyLabel.mutate({ returnId: returnRecord.id })}
-                  onRefund={(labelId) => refundLabel.mutate({ returnId: returnRecord.id, labelId })}
-                  onDelete={(labelId) => deleteLabel.mutate({ returnId: returnRecord.id, labelId })}
-                  isBuying={buyLabel.isPending}
-                  isRefunding={refundLabel.isPending}
-                />
+                {returnRecord.labels && (
+                  <ReturnLabel
+                    returnRecord={returnRecord}
+                    onBuy={
+                      canChangeLabels
+                        ? () => buyLabel.mutate({ returnId: returnRecord.id })
+                        : undefined
+                    }
+                    onRefund={
+                      canChangeLabels
+                        ? (labelId) => refundLabel.mutate({ returnId: returnRecord.id, labelId })
+                        : undefined
+                    }
+                    onDelete={
+                      canChangeLabels
+                        ? (labelId) => deleteLabel.mutate({ returnId: returnRecord.id, labelId })
+                        : undefined
+                    }
+                    isBuying={buyLabel.isPending}
+                    isRefunding={refundLabel.isPending}
+                  />
+                )}
 
                 <FulfillmentItemList
                   productLink={productLink}
@@ -327,9 +350,10 @@ function ReturnLabel({
   isRefunding,
 }: {
   returnRecord: Return
-  onBuy: () => void
-  onRefund: (labelId: string) => void
-  onDelete: (labelId: string) => void
+  /** Left out, with the others, when the caller may not change labels. */
+  onBuy?: () => void
+  onRefund?: (labelId: string) => void
+  onDelete?: (labelId: string) => void
   isBuying: boolean
   isRefunding: boolean
 }) {
@@ -337,7 +361,7 @@ function ReturnLabel({
   const confirm = useConfirm()
 
   const activeLabel = (returnRecord.labels ?? []).find((label) => label.status !== 'refunded')
-  const canBuy = !activeLabel && RETURN_LABEL_STATUSES.includes(returnRecord.status)
+  const canBuy = !activeLabel && !!onBuy && RETURN_LABEL_STATUSES.includes(returnRecord.status)
 
   if (activeLabel) {
     return (
@@ -345,8 +369,8 @@ function ReturnLabel({
         <ShippingLabelRow
           label={activeLabel}
           isRefunding={isRefunding}
-          onRefund={() => onRefund(activeLabel.id)}
-          onDelete={() => onDelete(activeLabel.id)}
+          onRefund={onRefund && (() => onRefund(activeLabel.id))}
+          onDelete={onDelete && (() => onDelete(activeLabel.id))}
         />
         <ShippingDocuments documents={returnRecord.documents} />
       </>
@@ -374,7 +398,7 @@ function ReturnLabel({
               confirmLabel: t('admin.pages.orders.detail.returns.buy_label'),
             })
           ) {
-            onBuy()
+            onBuy?.()
           }
         }}
       >

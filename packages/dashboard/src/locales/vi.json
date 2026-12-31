@@ -4004,6 +4004,7 @@
           "unit_price": "Đơn giá"
         },
         "empty": "Đơn hàng này không có mặt hàng nào.",
+        "fulfillments_hidden": "Bạn cần quyền xem phiếu xử lý đơn hàng để chỉnh sửa sản phẩm của đơn hàng đã đặt.",
         "fully_fulfilled": "Đơn hàng này đã được xử lý xong và không thể chỉnh sửa được nữa.",
         "items_title": "Mặt hàng",
         "saved_not_reloaded": "Đã lưu, nhưng không thể tải lại đơn hàng. Hãy làm mới trang để xem tổng mới nhất.",
@@ -4512,6 +4513,7 @@
           "section_exchanges": "Đổi hàng",
           "section_fulfillments": "Phiếu xử lý đơn hàng",
           "section_history": "Lịch sử",
+          "section_items": "Mặt hàng",
           "section_internal_note": "Ghi chú nội bộ",
           "section_payments": "Thanh toán",
           "section_returns": "Trả lại",

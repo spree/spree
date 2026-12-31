@@ -4004,6 +4004,7 @@
           "unit_price": "Unit price"
         },
         "empty": "This order has no items.",
+        "fulfillments_hidden": "You need permission to view fulfillments to edit the items of a placed order.",
         "fully_fulfilled": "This order is fully fulfilled and can no longer be edited.",
         "items_title": "Items",
         "saved_not_reloaded": "Saved, but the order couldn't be reloaded. Refresh the page to see the latest totals.",
@@ -4512,6 +4513,7 @@
           "section_exchanges": "Exchanges",
           "section_fulfillments": "Fulfillments",
           "section_history": "History",
+          "section_items": "Items",
           "section_internal_note": "Internal note",
           "section_payments": "Payments",
           "section_returns": "Returns",

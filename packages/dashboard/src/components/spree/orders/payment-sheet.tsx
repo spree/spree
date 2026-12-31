@@ -350,6 +350,9 @@ export function PaymentSheet({
   const moneyLocale = useMoneyLocale()
   const captures = payment.capture_events ?? []
   const refunds = payment.refunds ?? []
+  // Left out of the payment for a caller who may not read refunds; saying
+  // there are none would be wrong.
+  const refundsHidden = payment.refunds === undefined
   const refusals = gatewayRefusals(payment)
   // Only while it is why the payment failed: a retried payment keeps its old kind.
   const failure = payment.status === 'failed' ? failureReason(payment, t) : null
@@ -550,7 +553,7 @@ export function PaymentSheet({
                 </Button>
               )}
             </div>
-            {refunds.length === 0 ? (
+            {refundsHidden ? null : refunds.length === 0 ? (
               <p className="text-muted-foreground text-base">
                 {t('admin.orders.detail.payment_details.refunds_empty')}
               </p>

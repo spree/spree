@@ -4006,6 +4006,7 @@
           "unit_price": "Prix unitaire"
         },
         "empty": "Cette commande ne contient aucun article.",
+        "fulfillments_hidden": "Vous devez pouvoir consulter les exécutions des commandes pour modifier les articles d’une commande passée.",
         "fully_fulfilled": "Cette commande est entièrement traitée et ne peut plus être modifiée.",
         "items_title": "Articles",
         "saved_not_reloaded": "Enregistré, mais la commande n'a pas pu être rechargée. Actualisez la page pour voir les derniers totaux.",
@@ -4514,6 +4515,7 @@
           "section_exchanges": "Échanges",
           "section_fulfillments": "Traitements",
           "section_history": "Historique",
+          "section_items": "Articles",
           "section_internal_note": "Note interne",
           "section_payments": "Paiements",
           "section_returns": "Retours",

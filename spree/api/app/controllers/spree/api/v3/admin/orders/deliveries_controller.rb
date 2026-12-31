@@ -13,6 +13,8 @@ module Spree
           class DeliveriesController < BaseController
             include Spree::Api::V3::Orders::DeliveryActions
 
+            scoped_resource :fulfillments
+
             # The permit list itself lives in DeliveryActions, shared with the
             # seller branch; this declaration documents it.
             request_params :delivery do |body|

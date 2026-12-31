@@ -4039,6 +4039,7 @@
           "unit_price": "Cena jednostkowa"
         },
         "empty": "To zamówienie nie zawiera pozycji.",
+        "fulfillments_hidden": "Aby edytować pozycje złożonego zamówienia, potrzebujesz uprawnienia do przeglądania realizacji.",
         "fully_fulfilled": "To zamówienie jest w pełni zrealizowane i nie można go już edytować.",
         "items_title": "Pozycje",
         "saved_not_reloaded": "Zapisano, ale nie udało się ponownie wczytać zamówienia. Odśwież stronę, aby zobaczyć aktualne sumy.",
@@ -4555,6 +4556,7 @@
           "section_exchanges": "Wymiany",
           "section_fulfillments": "Realizacje",
           "section_history": "Historia",
+          "section_items": "Pozycje",
           "section_internal_note": "Notatka wewnętrzna",
           "section_payments": "Płatności",
           "section_returns": "Zwroty",

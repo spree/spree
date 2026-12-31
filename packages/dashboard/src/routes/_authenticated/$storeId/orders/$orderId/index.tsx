@@ -21,7 +21,10 @@ import {
 import { EnterprisePreviewNote } from '../../../../../components/spree/enterprise-upsell'
 import { OrderDigitalLinksCard } from '../../../../../components/spree/order-digital-links-card'
 import { OrderIssuedGiftCardsCard } from '../../../../../components/spree/order-issued-gift-cards-card'
-import { FulfillmentsCard } from '../../../../../components/spree/orders/fulfillments-card'
+import {
+  FulfillmentsCard,
+  OrderItemsCard,
+} from '../../../../../components/spree/orders/fulfillments-card'
 import {
   FeesCard,
   OrderDiscountsCard,
@@ -89,7 +92,13 @@ function OrderDetailPage() {
       header={<OrderHeader order={order} />}
       main={
         <>
-          <FulfillmentsCard order={order} />
+          {/* The order arrives without its fulfillments for a caller that may
+              not read them; the card would show every item as unshipped. */}
+          {order.fulfillments ? (
+            <FulfillmentsCard order={order} />
+          ) : (
+            <OrderItemsCard order={order} />
+          )}
           <OrderDigitalLinksCard order={order} />
           <OrderIssuedGiftCardsCard order={order} />
           <PaymentsCard order={order} />

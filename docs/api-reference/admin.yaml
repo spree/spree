@@ -22441,7 +22441,7 @@ paths:
       description: |-
         Removes the export and purges its attachment.
 
-        **Required scope:** the read scope of the exported resource — `read_products` for product exports, `read_customers` for customer exports, etc. (for API-key authentication).
+        **Required scope:** the write scope of the exported resource — `write_products` for product exports, `write_customers` for customer exports, etc. (for API-key authentication).
       x-codeSamples:
       - lang: javascript
         label: Spree Admin SDK
@@ -37360,7 +37360,7 @@ paths:
       description: |-
         Applies a gift card by code to the order. Returns the gift card.
 
-        **Required scope:** `write_gift_cards` (for API-key authentication).
+        **Required scope:** `write_gift_cards` and `write_orders` (for API-key authentication).
       x-codeSamples:
       - lang: javascript
         label: Spree Admin SDK
@@ -37404,7 +37404,7 @@ paths:
             application/json:
               example:
                 id: gc_UkLWZg9DAJ
-                code: "************F498"
+                code: 02FA29E4B166F498
                 status: active
                 currency: USD
                 amount: '10.00'
@@ -37441,7 +37441,7 @@ paths:
       description: |-
         Removes the gift card from the order.
 
-        **Required scope:** `write_gift_cards` (for API-key authentication).
+        **Required scope:** `write_gift_cards` and `write_orders` (for API-key authentication).
       x-codeSamples:
       - lang: javascript
         label: Spree Admin SDK
@@ -38691,7 +38691,7 @@ paths:
       description: |-
         Applies the order customer's available store credit. When `amount` is omitted, applies up to the order outstanding balance.
 
-        **Required scope:** `write_store_credits` (for API-key authentication).
+        **Required scope:** `write_store_credits` and `write_orders` (for API-key authentication).
       x-codeSamples:
       - lang: javascript
         label: Spree Admin SDK
@@ -38845,7 +38845,7 @@ paths:
       description: |-
         Removes any applied store credit from the order.
 
-        **Required scope:** `write_store_credits` (for API-key authentication).
+        **Required scope:** `write_store_credits` and `write_orders` (for API-key authentication).
       x-codeSamples:
       - lang: javascript
         label: Spree Admin SDK
@@ -41568,7 +41568,7 @@ paths:
       description: |-
         The shipping labels issued for sending one return back to the store.
 
-        **Required scope:** `read_orders` (for API-key authentication).
+        **Required scope:** `read_fulfillments` (for API-key authentication).
       x-codeSamples:
       - lang: javascript
         label: Spree Admin SDK
@@ -41738,7 +41738,7 @@ paths:
       description: |-
         Asks the carrier to refund a purchased return label the customer never used, such as when the return is canceled. An uploaded label has nothing to refund.
 
-        **Required scope:** `write_orders` (for API-key authentication).
+        **Required scope:** `write_fulfillments` (for API-key authentication).
       parameters:
       - name: x-spree-api-key
         in: header
@@ -85446,7 +85446,6 @@ components:
       - total
       - amount_due
       - covered_by_store_credit
-      - payments
       - fulfillment_status
       - payment_status
       - completed_at
@@ -89625,9 +89624,6 @@ components:
       - created_by_type
       - refunded_total
       - refundable_total
-      - documents
-      - labels
-      - deliveries
       x-typelizer: true
     Role:
       type: object
