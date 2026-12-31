@@ -300,7 +300,6 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
               title={product?.name ?? t('products.new_title')}
               backTo="products"
               resource={product}
-              endpoint={product ? `/api/v3/seller/products/${product.id}` : undefined}
               onDelete={
                 product && permissions.can('destroy', Subject.Product)
                   ? () => remove.mutateAsync().catch(() => undefined)

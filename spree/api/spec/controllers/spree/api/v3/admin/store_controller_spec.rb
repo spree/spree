@@ -443,6 +443,16 @@ RSpec.describe Spree::Api::V3::Admin::StoreController, type: :controller do
       end
     end
 
+    context 'with seller_pages' do
+      let(:params) { { seller_pages: true } }
+
+      it 'updates the setting and returns it' do
+        expect { subject }.to change { store.reload.preferred_seller_pages }.from(false).to(true)
+        expect(response).to have_http_status(:ok)
+        expect(json_response['seller_pages']).to eq(true)
+      end
+    end
+
     context 'with a pre-6.0 preferred_ key' do
       let(:params) { { preferred_guest_checkout: false } }
 

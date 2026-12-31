@@ -10,7 +10,11 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
 # at the wrong branch.
 # -F matters: branch names may contain regex metacharacters, and a stray match
 # here would refuse a legitimate cleanup.
-if git worktree list --porcelain | grep -qxF "branch refs/heads/$(branch_name)"; then
+# The list is read whole first: piped into grep -q, which stops at the first
+# match, git can die of a closed pipe, and pipefail then reports the match as
+# "not found" and drops the databases of a live worktree.
+worktrees=$(git worktree list --porcelain)
+if grep -qxF "branch refs/heads/$(branch_name)" <<<"$worktrees"; then
   echo "Branch '$(branch_name)' is still checked out in a worktree — refusing to drop its databases." >&2
   echo "Remove the worktree first (wt remove), or drop them by hand if that is really what you want." >&2
   exit 1

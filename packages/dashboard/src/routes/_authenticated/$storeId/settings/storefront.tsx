@@ -45,6 +45,7 @@ function storeToFormValues(store: Store): StorefrontSettingsFormValues {
     company_registration: store.company_registration ?? false,
     auto_approve_companies: store.auto_approve_companies ?? false,
     require_customer_email_confirmation: store.require_customer_email_confirmation ?? false,
+    seller_pages: store.seller_pages ?? false,
     guest_checkout: store.guest_checkout ?? true,
     always_include_confirm_step: store.always_include_confirm_step ?? false,
     company_field_enabled: store.company_field_enabled ?? false,
@@ -100,8 +101,17 @@ function StorefrontSettingsForm({ store }: { store: Store }) {
   )
 
   async function onSubmit(values: StorefrontSettingsFormValues) {
+    // Only what was changed here: someone else may have saved another setting
+    // since this page loaded.
+    const loaded: Partial<StorefrontSettingsFormValues> = form.formState.defaultValues ?? {}
+    const changes = Object.fromEntries(
+      Object.entries(values).filter(
+        ([name, value]) => value !== loaded[name as keyof StorefrontSettingsFormValues],
+      ),
+    ) as Partial<StorefrontSettingsFormValues>
+
     try {
-      await updateMutation.mutateAsync(values)
+      await updateMutation.mutateAsync(changes)
       form.reset(values)
       toastManager.add({ type: 'success', title: t('admin.messages.store_settings_updated') })
     } catch (err) {
@@ -198,6 +208,13 @@ function StorefrontSettingsForm({ store }: { store: Store }) {
                         control={form.control}
                       />
                     )}
+                    <SettingsSwitchField
+                      id="store-seller-pages"
+                      label={t('admin.fields.store.seller_pages.label')}
+                      help={t('admin.fields.store.seller_pages.help')}
+                      name="seller_pages"
+                      control={form.control}
+                    />
                   </SettingsFieldGroup>
                 </CardContent>
                 <StorefrontSyncCard className="border-border-subtle border-t" />

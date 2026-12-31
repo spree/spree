@@ -327,15 +327,23 @@
   "home": {
     "products": "Produkte",
     "selling_no": "Ihre Produkte sind noch nicht im Verkauf.",
-    "selling_title": "Verkauf",
     "selling_yes": "Ihre Produkte sind im Verkauf.",
     "setup_cta": "Einrichtung fortsetzen",
     "setup_description": "{{done}} von {{total}} erledigt — schließen Sie diese ab, um mit dem Verkauf zu beginnen.",
     "setup_title": "Einrichtung abschließen",
     "status": "Status",
-    "subtitle": "Wie Sie bei diesem Marktplatz stehen.",
+    "subtitle": "Wie Ihre Verkäufe laufen und was Ihre Aufmerksamkeit braucht.",
     "team": "Teammitglieder",
-    "title": "Hallo, {{name}}"
+    "title": "Hallo, {{name}}",
+    "account_title": "Ihr Konto",
+    "sales_failed": "Die Verkaufszahlen konnten nicht geladen werden.",
+    "metrics": {
+      "total_sales": "Gesamtumsatz",
+      "orders": "Bestellungen",
+      "average_order_value": "Durchschnittlicher Bestellwert",
+      "units_sold": "Verkaufte Einheiten",
+      "customers": "Kunden"
+    }
   },
   "login": {
     "email": "E-Mail",

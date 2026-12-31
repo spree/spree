@@ -2849,6 +2849,10 @@
         "require_customer_email_confirmation": {
           "label": "要求客户确认电子邮箱",
           "help": "开启后，新客户只有在确认电子邮箱地址后才能使用密码登录。Spree 会通过邮件向其发送链接。现有账户不受影响。您的店面需要有电子邮箱确认页面，并且必须开启客户邮件。"
+        },
+        "seller_pages": {
+          "label": "卖家页面",
+          "help": "向购物者显示每件商品由谁销售：卖家目录、每个卖家的资料页，以及商品页面上的“卖家”信息。如果您经营多卖家平台，请开启此项。它只改变店面显示的内容：无论开启与否，卖家、其订单和付款都照常运作。"
         }
       },
       "store_credit": {
@@ -4289,61 +4293,6 @@
         "title": "仪表盘",
         "top_products": "热销商品",
         "top_products_description": "您店铺中最畅销的商品。",
-        "legend": {
-          "current": "本期",
-          "previous": "上一期"
-        },
-        "growth": {
-          "vs_previous": "对比上一期"
-        },
-        "operations": {
-          "title": "运营事项",
-          "subtitle": "当前需要您处理的事项。",
-          "failed": "无法加载这些统计。",
-          "empty": "您的角色在此没有可查看的内容。",
-          "counters": {
-            "low_stock_items": {
-              "label": "低库存",
-              "description_zero": "已关闭。请在店铺设置中设定低库存阈值。",
-              "description_one": "所有地点合计仅剩 1 件或更少可售。",
-              "description_other": "所有地点合计仅剩 {{count}} 件或更少可售。",
-              "hint_zero": "已关闭",
-              "hint_one": "≤ {{count}}",
-              "hint_other": "≤ {{count}}"
-            },
-            "open_claims": {
-              "label": "未处理理赔",
-              "description": "尚未解决的理赔。"
-            },
-            "open_exchanges": {
-              "label": "未处理换货",
-              "description": "尚未完成的换货。"
-            },
-            "open_returns": {
-              "label": "未处理退货",
-              "description": "尚未退款的退货。"
-            },
-            "orders_to_fulfill": {
-              "label": "待发货订单",
-              "description": "已下单但尚未发出任何商品。"
-            },
-            "out_of_stock_items": {
-              "label": "缺货",
-              "description": "所有地点均已无可售库存。"
-            },
-            "payments_to_collect": {
-              "label": "待收款订单",
-              "description": "已下单但仍有款项未付。"
-            }
-          },
-          "all_clear": "一切就绪。",
-          "groups": {
-            "orders": "订单",
-            "post_sale": "退货与索赔",
-            "inventory": "库存",
-            "other": "其他"
-          }
-        },
         "rankings": {
           "title": "排行榜",
           "subtitle": "所选时间段内表现最佳。",
@@ -4367,11 +4316,7 @@
         "unavailable": {
           "title": "您的角色无法查看报表",
           "description": "请管理员授予“报表”权限（并可访问订单），以在此查看销售数据。"
-        },
-        "currency": {
-          "search": "搜索货币"
-        },
-        "chart_sparse": "数据不足，暂无法显示趋势"
+        }
       },
       "orders": {
         "detail": {

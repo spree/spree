@@ -327,15 +327,23 @@
   "home": {
     "products": "المنتجات",
     "selling_no": "منتجاتك ليست معروضة للبيع بعد.",
-    "selling_title": "البيع",
     "selling_yes": "منتجاتك معروضة للبيع.",
     "setup_cta": "متابعة الإعداد",
     "setup_description": "أُنجز {{done}} من {{total}} — أكمل هذه الخطوات لتبدأ البيع.",
     "setup_title": "أكمل الإعداد",
     "status": "الحالة",
-    "subtitle": "موقفك مع هذا السوق.",
+    "subtitle": "كيف تسير مبيعاتك وما الذي يحتاج إلى انتباهك.",
     "team": "أعضاء الفريق",
-    "title": "مرحبًا، {{name}}"
+    "title": "مرحبًا، {{name}}",
+    "account_title": "حسابك",
+    "sales_failed": "تعذّر تحميل أرقام المبيعات.",
+    "metrics": {
+      "total_sales": "إجمالي المبيعات",
+      "orders": "الطلبات",
+      "average_order_value": "متوسط قيمة الطلب",
+      "units_sold": "الوحدات المباعة",
+      "customers": "العملاء"
+    }
   },
   "login": {
     "email": "البريد الإلكتروني",

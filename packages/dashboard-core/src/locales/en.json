@@ -1589,6 +1589,71 @@
         "variants_empty": "No variants yet.",
         "variants_one": "{{count}} variant",
         "variants_other": "{{count}} variants"
+      },
+      "home": {
+        "legend": {
+          "current": "This period",
+          "previous": "Previous period"
+        },
+        "growth": {
+          "vs_previous": "vs previous period"
+        },
+        "operations": {
+          "title": "Operations",
+          "subtitle": "What needs your attention right now.",
+          "failed": "Could not load these counts.",
+          "empty": "Nothing here is visible to your role.",
+          "counters": {
+            "low_stock_items": {
+              "label": "Low stock",
+              "description_zero": "Turned off. Set a low stock threshold in store settings to use this.",
+              "description_one": "1 unit or fewer left to sell across all locations.",
+              "description_other": "{{count}} units or fewer left to sell across all locations.",
+              "hint_zero": "Off",
+              "hint_one": "≤ {{count}}",
+              "hint_other": "≤ {{count}}"
+            },
+            "open_claims": {
+              "label": "Open claims",
+              "description": "Claims still open or approved and not yet resolved."
+            },
+            "open_exchanges": {
+              "label": "Open exchanges",
+              "description": "Exchanges not yet fulfilled."
+            },
+            "open_returns": {
+              "label": "Open returns",
+              "description": "Returns not yet refunded."
+            },
+            "orders_to_fulfill": {
+              "label": "Orders to fulfill",
+              "description": "Placed orders with nothing shipped yet."
+            },
+            "out_of_stock_items": {
+              "label": "Out of stock",
+              "description": "Nothing left to sell at any location."
+            },
+            "payments_to_collect": {
+              "label": "Payments to collect",
+              "description": "Placed orders still owed money."
+            },
+            "orders_missing_invoice": {
+              "label": "Orders missing an invoice",
+              "description": "Paid orders with no invoice or receipt yet."
+            }
+          },
+          "all_clear": "You're all caught up.",
+          "groups": {
+            "orders": "Orders",
+            "post_sale": "Returns and claims",
+            "inventory": "Inventory",
+            "other": "Other"
+          }
+        },
+        "currency": {
+          "search": "Search currencies"
+        },
+        "chart_sparse": "Not enough data yet to show a trend"
       }
     },
     "resource_picker": {

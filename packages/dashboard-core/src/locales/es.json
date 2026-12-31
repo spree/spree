@@ -644,6 +644,71 @@
         "variants_empty": "Todavía no hay variantes.",
         "variants_one": "{{count}} variante",
         "variants_other": "{{count}} variantes"
+      },
+      "home": {
+        "legend": {
+          "current": "Este período",
+          "previous": "Período anterior"
+        },
+        "growth": {
+          "vs_previous": "vs período anterior"
+        },
+        "operations": {
+          "title": "Operaciones",
+          "subtitle": "Qué necesita tu atención ahora mismo.",
+          "failed": "No se pudieron cargar estos conteos.",
+          "empty": "Nada acá es visible para tu rol.",
+          "counters": {
+            "low_stock_items": {
+              "label": "Stock bajo",
+              "description_zero": "Desactivado. Definí un umbral de stock bajo en la configuración de la tienda para usarlo.",
+              "description_one": "Queda 1 unidad o menos por vender entre todas las ubicaciones.",
+              "description_other": "Quedan {{count}} unidades o menos por vender entre todas las ubicaciones.",
+              "hint_zero": "Desactivado",
+              "hint_one": "≤ {{count}}",
+              "hint_other": "≤ {{count}}"
+            },
+            "open_claims": {
+              "label": "Reclamos abiertos",
+              "description": "Reclamos aún abiertos o aprobados y todavía no resueltos."
+            },
+            "open_exchanges": {
+              "label": "Cambios abiertos",
+              "description": "Cambios todavía no cumplidos."
+            },
+            "open_returns": {
+              "label": "Devoluciones abiertas",
+              "description": "Devoluciones todavía no reembolsadas."
+            },
+            "orders_to_fulfill": {
+              "label": "Pedidos por cumplir",
+              "description": "Pedidos realizados sin nada enviado todavía."
+            },
+            "out_of_stock_items": {
+              "label": "Sin stock",
+              "description": "No queda nada por vender en ninguna ubicación."
+            },
+            "payments_to_collect": {
+              "label": "Pagos por cobrar",
+              "description": "Pedidos realizados que todavía deben dinero."
+            },
+            "orders_missing_invoice": {
+              "label": "Pedidos sin factura",
+              "description": "Pedidos pagados que aún no tienen factura ni recibo."
+            }
+          },
+          "all_clear": "Todo al día.",
+          "groups": {
+            "orders": "Pedidos",
+            "post_sale": "Devoluciones y reclamaciones",
+            "inventory": "Inventario",
+            "other": "Otros"
+          }
+        },
+        "currency": {
+          "search": "Buscar monedas"
+        },
+        "chart_sparse": "Aún no hay datos suficientes para mostrar una tendencia"
       }
     },
     "fields": {

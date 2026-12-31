@@ -273,6 +273,11 @@ module Spree
         relation.joins(:order).where(status: statuses).merge(Spree::Order.for_channel(channel)).count
       }
 
+      SELLER_PLACED_ORDERS = ->(seller) { seller.orders.complete.not_canceled }
+      SELLER_OPEN_POST_SALE = lambda { |model, seller, statuses|
+        model.where(order_id: seller.orders.not_drafts.select(:id), status: statuses).count
+      }
+
       # The Inventory page's own view of the shelves, so a counter and the list
       # it links to cannot disagree: the same rows, one per variant and
       # location, read through the same scopes the page filters on.
@@ -291,7 +296,7 @@ module Spree
           # `currency` is nil when the question does not involve money — see
           # Query#scope_currency. Counting orders in one currency and calling
           # it "orders" would understate a multi-currency store's trade.
-          base :orders, family: :sales, table: '%{orders}',
+          base :orders, family: :sales, table: '%{orders}', seller_column: '%{orders}.seller_id',
                time_column: '%{orders}.completed_at',
                clock: 'anchored on when the order completed',
                relation: lambda { |store, range, currency|
@@ -299,7 +304,7 @@ module Spree
                  currency ? scope.where(currency: currency) : scope
                }
 
-          base :line_items, family: :sales, table: '%{line_items}',
+          base :line_items, family: :sales, table: '%{line_items}', seller_column: '%{orders}.seller_id',
                reaches: { line_items: nil, orders: :order },
                time_column: '%{orders}.completed_at',
                clock: 'anchored on when the order completed',
@@ -742,6 +747,7 @@ module Spree
           counter :orders_to_fulfill,
                   subject: -> { Spree::Order }, key_scope: 'read_orders', nav: 'orders',
                   count: ->(store, channel:) { PLACED_ORDERS.call(store, channel).ready_to_ship.count },
+                  seller_count: ->(seller) { SELLER_PLACED_ORDERS.call(seller).ready_to_ship.count },
                   # `in` rather than `eq`, though it names one value: the
                   # orders table's Fulfillment control reads `in`, so an `eq`
                   # rule lands beside it as a separate chip and the control
@@ -759,21 +765,31 @@ module Spree
                   link: { resource: 'orders',
                           filters: [{ field: 'payment_status', operator: 'in', value: PAYMENTS_OWED.join(',') }] }
 
+          # What the marketplace asks a seller for, so only a seller is shown it.
+          counter :orders_missing_invoice,
+                  subject: -> { Spree::Order }, key_scope: 'read_orders',
+                  seller_count: ->(seller) { seller.orders.missing_invoice(true).count },
+                  link: { resource: 'orders',
+                          filters: [{ field: 'missing_invoice', operator: 'eq', value: 'true' }] }
+
           counter :open_returns,
                   subject: -> { Spree::Return }, key_scope: 'read_orders', nav: 'returns',
                   count: ->(store, channel:) { OPEN_POST_SALE.call(store.returns, channel, OPEN_RETURN_STATUSES) },
+                  seller_count: ->(seller) { SELLER_OPEN_POST_SALE.call(Spree::Return, seller, OPEN_RETURN_STATUSES) },
                   link: { resource: 'returns',
                           filters: [{ field: 'status', operator: 'in', value: OPEN_RETURN_STATUSES.join(',') }] }
 
           counter :open_exchanges,
                   subject: -> { Spree::Exchange }, key_scope: 'read_orders', nav: 'exchanges',
                   count: ->(store, channel:) { OPEN_POST_SALE.call(store.exchanges, channel, OPEN_EXCHANGE_STATUSES) },
+                  seller_count: ->(seller) { SELLER_OPEN_POST_SALE.call(Spree::Exchange, seller, OPEN_EXCHANGE_STATUSES) },
                   link: { resource: 'exchanges',
                           filters: [{ field: 'status', operator: 'in', value: OPEN_EXCHANGE_STATUSES.join(',') }] }
 
           counter :open_claims,
                   subject: -> { Spree::Claim }, key_scope: 'read_orders', nav: 'claims',
                   count: ->(store, channel:) { OPEN_POST_SALE.call(store.claims, channel, OPEN_CLAIM_STATUSES) },
+                  seller_count: ->(seller) { SELLER_OPEN_POST_SALE.call(Spree::Claim, seller, OPEN_CLAIM_STATUSES) },
                   link: { resource: 'claims',
                           filters: [{ field: 'status', operator: 'in', value: OPEN_CLAIM_STATUSES.join(',') }] }
 

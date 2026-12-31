@@ -26,6 +26,18 @@
 
 **Plan amended:** `6.0-b2b-companies-and-catalogs.md` (Store API).
 
+## 2026-12-31: The store decides whether the storefront shows sellers
+
+**Context:** The Next.js storefront showed its seller directory, profiles and "Sold by" links where its environment had `SPREE_MARKETPLACE_ENABLED=true`. A merchant could not change it, and it took a deployment.
+
+**Decision:** A store setting `seller_pages`, off by default, in Settings → Storefront & checkout. The Store API returns it on the store. It only decides what a storefront displays: sellers, their orders and payouts, and the Store API's seller endpoints work either way. The storefront reads no variable for it.
+
+**Why:** Whether a store presents itself as a marketplace is the merchant's decision, like `company_registration`. Most stores sell only their own products, so it is off.
+
+**Rejected:** Showing sellers as soon as a store has one: some marketplaces keep them private, and a first test seller would open public pages. Closing the seller endpoints while it is off, which would break clients that use them today. Turning it on in the upgrade for stores with sellers: Spree can't know what their storefront showed, and a storefront deployed earlier ignores the setting. The upgrade guide says to turn it on.
+
+**Consequences:** A marketplace turns the setting on before it deploys a storefront that reads it, or its seller pages answer with a 404.
+
 ## 2026-12-31: Guests can read what they need to sign up, also where a sign-in is required
 
 **Context:** A channel with `login_required` access refused guests the store's policies and the definitions of custom fields. Nobody could read the terms they were asked to accept, and where a customer field was required nobody could sign up.

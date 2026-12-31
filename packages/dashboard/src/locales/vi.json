@@ -2854,6 +2854,10 @@
         "require_customer_email_confirmation": {
           "label": "Yêu cầu khách hàng xác nhận email",
           "help": "Khi bật, khách hàng mới chỉ có thể đăng nhập bằng mật khẩu sau khi xác nhận địa chỉ email. Spree gửi liên kết cho họ qua email. Các tài khoản hiện có không bị ảnh hưởng. Cửa hàng trực tuyến của bạn cần có trang xác nhận email, và email gửi cho khách hàng phải được bật."
+        },
+        "seller_pages": {
+          "label": "Trang người bán",
+          "help": "Cho người mua biết ai bán từng sản phẩm: danh sách người bán, hồ sơ của từng người bán và dòng “Bán bởi” trên trang sản phẩm. Hãy bật nếu bạn vận hành sàn thương mại. Cài đặt này chỉ thay đổi những gì cửa hàng trực tuyến hiển thị: người bán, đơn hàng và khoản chi trả của họ vẫn hoạt động như nhau dù bật hay tắt."
         }
       },
       "store_credit": {
@@ -4299,61 +4303,6 @@
         "title": "Trang tổng quan",
         "top_products": "Sản phẩm hàng đầu",
         "top_products_description": "Sản phẩm bán chạy nhất trong cửa hàng của bạn.",
-        "legend": {
-          "current": "Thời kỳ này",
-          "previous": "Kỳ trước"
-        },
-        "growth": {
-          "vs_previous": "so với kỳ trước"
-        },
-        "operations": {
-          "title": "Hoạt động",
-          "subtitle": "Điều bạn cần quan tâm lúc này.",
-          "failed": "Không thể tải số lượng này.",
-          "empty": "Không có gì ở đây hiển thị cho vai trò của bạn.",
-          "counters": {
-            "low_stock_items": {
-              "label": "Ít hàng",
-              "description_zero": "Đã tắt. Đặt ngưỡng tồn kho thấp trong cài đặt cửa hàng để sử dụng điều này.",
-              "description_one": "Còn lại 1 chiếc hoặc ít hơn để bán trên tất cả địa điểm.",
-              "description_other": "Còn lại {{count}} chiếc hoặc ít hơn để bán trên tất cả địa điểm.",
-              "hint_zero": "Tắt",
-              "hint_one": "≤ {{count}}",
-              "hint_other": "≤ {{count}}"
-            },
-            "open_claims": {
-              "label": "Khiếu nại đang mở",
-              "description": "Khiếu nại vẫn mở hoặc được phê duyệt và chưa được giải quyết."
-            },
-            "open_exchanges": {
-              "label": "Yêu cầu đổi hàng đang mở",
-              "description": "Các yêu cầu đổi hàng chưa được xử lý."
-            },
-            "open_returns": {
-              "label": "Yêu cầu trả hàng đang mở",
-              "description": "Trả lại chưa được hoàn trả."
-            },
-            "orders_to_fulfill": {
-              "label": "Đơn hàng cần xử lý",
-              "description": "Đặt hàng mà chưa thấy giao hàng."
-            },
-            "out_of_stock_items": {
-              "label": "Hết hàng",
-              "description": "Không còn gì để bán tại bất kỳ địa điểm nào."
-            },
-            "payments_to_collect": {
-              "label": "Khoản thanh toán cần thu",
-              "description": "Đặt hàng vẫn còn nợ tiền."
-            }
-          },
-          "all_clear": "Bạn đã xử lý hết.",
-          "groups": {
-            "orders": "Đơn hàng",
-            "post_sale": "Trả hàng và khiếu nại",
-            "inventory": "Tồn kho",
-            "other": "Khác"
-          }
-        },
         "rankings": {
           "title": "Xếp hạng",
           "subtitle": "Những người biểu diễn hàng đầu trong khoảng thời gian đã chọn.",
@@ -4379,11 +4328,7 @@
         "unavailable": {
           "title": "Báo cáo không có sẵn cho vai trò của bạn",
           "description": "Hãy yêu cầu quản trị viên cấp quyền “Báo cáo” (có quyền truy cập vào đơn đặt hàng) để xem số liệu bán hàng tại đây."
-        },
-        "currency": {
-          "search": "Tìm kiếm tiền tệ"
-        },
-        "chart_sparse": "Chưa đủ dữ liệu để hiển thị xu hướng"
+        }
       },
       "orders": {
         "detail": {

@@ -71,7 +71,6 @@
     "date-fns-tz": "catalog:",
     "dompurify": "^3.5.0",
     "lucide-react": "catalog:",
-    "recharts": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
