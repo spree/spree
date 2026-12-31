@@ -100,7 +100,6 @@ export function OrderPage() {
               </>
             }
             resource={order}
-            endpoint={`/api/v3/seller/orders/${order.id}`}
             destructiveItems={
               cancelable ? (
                 <DropdownMenuItem variant="destructive" onClick={() => setCanceling(true)}>
