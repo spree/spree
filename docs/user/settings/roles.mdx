@@ -38,6 +38,8 @@ The grid has a row per resource and two tick boxes on each: **View** for being a
 
 Some jobs reach across rows. Adding an item to an order searches the catalog, so a role that creates or edits orders also needs **View** on **Products**. The **Order manager** template includes it. Adding a payment to an order does not need **Settings**: **Manage** on **Payments** is enough to choose from the store's payment methods.
 
+Money and shipping on an order follow their own rows too. Applying or removing a gift card on an order needs **Manage** on **Gift cards**, and paying with store credit needs **Manage** on **Store credits**, as well as **Manage** on **Orders**. Shipping labels and deliveries belong to **Fulfillments**. Without **View** on **Fulfillments**, the order page lists the order's items without anything about shipping them, and the items of a placed order cannot be edited. The **Support** template includes it. Choosing which companies and customer groups a catalog is offered to needs **View** on **Customers**.
+
 Three buttons above the grid set every row at once: **Read only**, **Full access** and **Clear**. Starting from one of these and adjusting is usually faster than working down 28 rows.
 
 ![The permission grid, with View and Manage per resource](/docs/images/user/settings/roles/3-permission-grid.png)
