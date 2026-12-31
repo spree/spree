@@ -27,6 +27,17 @@ defineTable<Policy>('seller-policies', {
       ),
     },
     {
+      key: 'body',
+      label: i18n.t('policies.fields.body'),
+      default: true,
+      // An empty legal page is what a seller most needs to spot.
+      render: (policy) => (
+        <span className="line-clamp-1 text-muted-foreground">
+          {policy.body?.trim() || i18n.t('policies.no_content')}
+        </span>
+      ),
+    },
+    {
       key: 'updated_at',
       label: i18n.t('policies.columns.updated'),
       sortable: true,

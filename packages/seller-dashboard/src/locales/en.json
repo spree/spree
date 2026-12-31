@@ -345,7 +345,8 @@
     "submit": "Sign in",
     "submitting": "Signing in…",
     "subtitle": "Manage your storefront, team and payouts.",
-    "title": "Sign in to your seller panel"
+    "title": "Sign in to your seller panel",
+    "email_placeholder": "you@example.com"
   },
   "nav": {
     "home": "Home",
@@ -365,7 +366,10 @@
     "general": "General",
     "taxes": "Taxes",
     "store": "Store",
-    "invoices": "Invoices"
+    "invoices": "Invoices",
+    "returns": "Returns",
+    "exchanges": "Exchanges",
+    "claims": "Claims"
   },
   "onboarding": {
     "accept_terms": "Accept the terms",
@@ -417,7 +421,8 @@
       "placed": "Placed",
       "quantity": "Quantity",
       "total": "Total",
-      "missing_invoice": "Missing invoice"
+      "missing_invoice": "Missing invoice",
+      "items": "Items"
     },
     "customer": {
       "title": "Customer"
@@ -512,7 +517,9 @@
         "deny_message": "The claim is closed as not upheld. The customer is not emailed, so let them know yourself.",
         "deny_title": "Deny claim {{number}}?",
         "resolve": "Resolve",
-        "title": "Claims"
+        "title": "Claims",
+        "subtitle": "Deliveries that went wrong — damaged, missing or wrong items — and how each was resolved.",
+        "empty": "No claims yet."
       },
       "exchanges": {
         "title": "Exchanges",
@@ -521,7 +528,9 @@
         "balance_due_confirm": "The replacement costs more than what came back. Sending it adds the difference to the order as a balance due. Nothing is charged automatically.",
         "price_difference": "Price difference",
         "cancel_title": "Cancel exchange {{number}}?",
-        "cancel_message": "The exchange is closed. The customer is not emailed, so let them know yourself."
+        "cancel_message": "The exchange is closed. The customer is not emailed, so let them know yourself.",
+        "subtitle": "Purchases swapped for a different size, colour or product.",
+        "empty": "No exchanges yet."
       },
       "reason": "Reason",
       "returns": {
@@ -535,7 +544,9 @@
         "refund_total": "Refund total",
         "refunded": "Refunded",
         "refunded_of": "{{amount}} of {{total}}",
-        "title": "Returns"
+        "title": "Returns",
+        "subtitle": "Goods coming back, from request to refund.",
+        "empty": "No returns yet."
       },
       "statuses": {
         "requested": "Requested",
@@ -547,7 +558,8 @@
         "resolved": "Resolved",
         "denied": "Denied",
         "canceled": "Canceled"
-      }
+      },
+      "search_placeholder": "Search by number…"
     },
     "search_placeholder": "Search by order number…",
     "shipping_address": "Shipping address",
@@ -566,7 +578,8 @@
     "order_title": "Order {{number}}",
     "placed_prefix": "Placed",
     "statuses": {
-      "canceled": "Canceled"
+      "canceled": "Canceled",
+      "placed": "Placed"
     },
     "details": {
       "title": "Order details"
@@ -575,7 +588,10 @@
       "title": "Add to this order",
       "customer_note": "Special instructions",
       "internal_note": "Internal note"
-    }
+    },
+    "subtitle": "Every order customers have placed with you, and where each one stands.",
+    "item_count_one": "{{count}} item",
+    "item_count_other": "{{count}} items"
   },
   "payouts": {
     "columns": {
@@ -639,7 +655,8 @@
       "new_title": "New policy",
       "description": "Shoppers read this on your storefront page."
     },
-    "title": "Policies"
+    "title": "Policies",
+    "no_content": "Nothing written yet"
   },
   "products": {
     "add": "Add product",
@@ -668,7 +685,6 @@
       "submitted": "Submitted {n} products for review"
     },
     "columns": {
-      "name": "Product",
       "price": "Price",
       "status": "Status",
       "inventory": "Inventory"
@@ -743,7 +759,9 @@
     "variants": "Variants",
     "variants_empty": "This product is sold as one item, at the price above. Add a variant to sell it in options such as size or colour.",
     "digital_files_review_notice": "Adding or replacing a file sends this product back to review, and it is off sale until the marketplace approves it again.",
-    "save_first": "Save your changes first. Changing the status does not save the product."
+    "save_first": "Save your changes first. Changing the status does not save the product.",
+    "deleted": "Product deleted",
+    "subtitle": "Everything you sell, with its variants, prices and stock."
   },
   "profile": {
     "add_address": "Add address",
@@ -780,6 +798,15 @@
     "sections": {
       "details": "Details",
       "images": "Images"
+    },
+    "about_help": "Shown to buyers on your profile page.",
+    "images": {
+      "logo_help": "Square works best. Shown beside your name wherever it appears.",
+      "cover_photo_help": "A wide banner across the top of your profile.",
+      "logo_label": "Logo",
+      "square_logo_label": "Square logo",
+      "square_logo_help": "Used where a tight square is needed, such as an avatar.",
+      "cover_photo_label": "Cover photo"
     }
   },
   "reset_password": {
@@ -837,9 +864,15 @@
     "table": {
       "email": "Email",
       "expires": "Expires",
-      "member": "Member"
+      "member": "Member",
+      "last_active": "Last active"
     },
-    "title": "Your team"
+    "title": "Your team",
+    "status": {
+      "active": "Active",
+      "locked": "Locked",
+      "deactivated": "Deactivated"
+    }
   },
   "settings_general": {
     "title": "General",
@@ -870,7 +903,8 @@
       "kind": "Type",
       "issuer": "Issued by",
       "total": "Total",
-      "issued_on": "Issue date"
+      "issued_on": "Issue date",
+      "sent_at": "Sent"
     }
   }
 }

@@ -1130,6 +1130,9 @@
           "label": "内部名称",
           "placeholder": "例如 small"
         }
+      },
+      "tax_category_id": {
+        "label": "税务类别"
       }
     },
     "image_upload": {

@@ -67,6 +67,12 @@ module Spree
     scope :invoices, -> { where(kind: 'invoice') }
     # What counts as an order having been invoiced: an invoice or a receipt.
     scope :sale_documents, -> { where(kind: %w[invoice receipt]) }
+    # The invoices on a seller's orders, and the commission invoices the
+    # marketplace issued them.
+    scope :for_seller, lambda { |seller|
+      where(order_id: Spree::Order.not_drafts.where(seller_id: seller).select(:id)).
+        or(where(seller_payout_id: Spree::SellerPayout.where(seller_id: seller).select(:id)))
+    }
 
     self.whitelisted_ransackable_attributes = %w[kind source number issued_on supplied_on currency total
                                                  order_id seller_payout_id issuer_type issuer_id created_at sent_at]
@@ -182,8 +188,8 @@ module Spree
 
     # @param store [Spree::Store, nil] the exporting store, whose time zone the times are in
     # @return [Array] one CSV row
-    def to_csv(store = nil)
-      Spree::CSV::InvoicePresenter.new(self, store || self.store).call
+    def to_csv(store = nil, omit_headers: [])
+      Spree::CSV::InvoicePresenter.new(self, store || self.store, omit_headers: omit_headers).call
     end
 
     # @return [Boolean]

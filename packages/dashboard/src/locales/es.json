@@ -2844,9 +2844,6 @@
           "typed": "Usar este código"
         }
       },
-      "tax_category_id": {
-        "label": "Categoría de impuestos"
-      },
       "tax_exemption_certificate": {
         "country_code": {
           "help": "Dejalo vacío para un certificado válido en todos lados."

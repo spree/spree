@@ -2908,9 +2908,6 @@
           "typed": "Użyj tego kodu"
         }
       },
-      "tax_category_id": {
-        "label": "Kategoria podatkowa"
-      },
       "tax_exemption_certificate": {
         "country_code": {
           "help": "Zostaw puste, aby certyfikat obowiązywał wszędzie."

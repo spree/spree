@@ -29,6 +29,15 @@ RSpec.describe Spree::Api::V3::Seller::TeamController, type: :controller do
       expect(json_response['data'].pluck('id')).to include(seller_user.prefixed_id)
     end
 
+    it 'says whether each member can sign in, and when they were last active' do
+      seller_user.update!(last_active_at: Time.utc(2026, 12, 1, 9))
+
+      get :index, as: :json
+
+      expect(json_response['data'].find { |member| member['id'] == seller_user.prefixed_id }).
+        to include('status' => 'active', 'last_active_at' => '2026-12-01T09:00:00Z')
+    end
+
     # The whole point of the branch: a seller reads their own team, never
     # another seller's and never the store's staff.
     it "does not list another seller's team" do

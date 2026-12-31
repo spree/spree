@@ -172,6 +172,67 @@ RSpec.describe Spree::Api::V3::Seller::ExportsController, type: :controller do
     end
   end
 
+  describe 'an invoices export' do
+    let(:seller_role) do
+      Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[read_orders read_seller_earnings])
+    end
+
+    let(:marketplace) { Spree::BusinessEntity.create!(name: 'Acme GmbH', store: store) }
+
+    def create_invoice(number, **attributes)
+      Spree::Invoice.create!(
+        number: number, store: store, source: 'uploaded', kind: 'invoice', issued_on: Date.current, currency: 'USD', total: 100,
+        file: { io: StringIO.new("%PDF-1.4\n%%EOF\n"), filename: "#{number}.pdf", content_type: 'application/pdf' },
+        **attributes
+      )
+    end
+
+    def create_commission_invoice(number, for_seller)
+      payout = Spree::SellerPayout.create!(
+        currency: 'USD', amount: 20, provider: 'Spree::PayoutProvider::System', seller: for_seller, store: store
+      )
+      create_invoice(number, seller_payout: payout, issuer: marketplace)
+    end
+
+    def export_invoices
+      post :create, params: { type: 'invoices' }, as: :json
+      expect(response).to have_http_status(:created)
+      Spree::Export.find_by(number: json_response['number']).tap(&:generate).reload
+    end
+
+    before do
+      create_invoice('MINE-1', order: mine, issuer: seller)
+      create_invoice('THEIRS-1', order: theirs, issuer: other_seller)
+      create_commission_invoice('COM-MINE', seller)
+      create_commission_invoice('COM-THEIRS', other_seller)
+    end
+
+    it "holds the seller's own invoices and commission invoices, without the marketplace's references" do
+      rows = CSV.parse(export_invoices.attachment.download, headers: true)
+
+      expect(rows.pluck('Number')).to contain_exactly('MINE-1', 'COM-MINE')
+      expect(rows.headers).to eq(Spree::Exports::Invoices::SELLER_HEADERS)
+      expect(rows.find { |row| row['Number'] == 'COM-MINE' }['Issuer']).to eq('Acme GmbH')
+    end
+
+    it 'leaves commission invoices out for a teammate who may not read earnings' do
+      seller_role.update!(permissions: %w[read_orders])
+
+      expect(CSV.parse(export_invoices.attachment.download, headers: true).pluck('Number')).to eq(['MINE-1'])
+    end
+
+    it 'refuses a file holding commission invoices to a teammate who may not read earnings' do
+      export = export_invoices
+      seller_role.update!(permissions: %w[read_orders])
+      # The first request leaves its permissions memoized on the controller.
+      @controller = described_class.new
+
+      get :download, params: { id: export.prefixed_id }
+
+      expect(response).to have_http_status(:forbidden)
+    end
+  end
+
   describe 'authorization' do
     it 'refuses a seller whose role does not read orders' do
       seller_role.update!(permissions: %w[read_products])

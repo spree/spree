@@ -1136,6 +1136,9 @@
           "label": "Nazwa wewnętrzna",
           "placeholder": "np. mały"
         }
+      },
+      "tax_category_id": {
+        "label": "Kategoria podatkowa"
       }
     },
     "image_upload": {

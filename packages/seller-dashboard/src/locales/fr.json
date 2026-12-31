@@ -345,7 +345,8 @@
     "submit": "Se connecter",
     "submitting": "Connexion…",
     "subtitle": "Gérez votre boutique, votre équipe et vos versements.",
-    "title": "Connectez-vous à votre espace vendeur"
+    "title": "Connectez-vous à votre espace vendeur",
+    "email_placeholder": "you@example.com"
   },
   "nav": {
     "delivery_methods": "Modes de livraison",
@@ -365,7 +366,10 @@
     "general": "Général",
     "taxes": "Taxes",
     "store": "Boutique",
-    "invoices": "Factures"
+    "invoices": "Factures",
+    "returns": "Retours",
+    "exchanges": "Échanges",
+    "claims": "Réclamations"
   },
   "onboarding": {
     "accept_terms": "Accepter les conditions",
@@ -417,7 +421,8 @@
       "placed": "Passée le",
       "quantity": "Quantité",
       "total": "Total",
-      "missing_invoice": "Facture manquante"
+      "missing_invoice": "Facture manquante",
+      "items": "Articles"
     },
     "customer": {
       "title": "Client"
@@ -512,7 +517,9 @@
         "deny_message": "La réclamation est clôturée comme non retenue. Le client ne reçoit pas d’e-mail, prévenez-le vous-même.",
         "deny_title": "Refuser la réclamation {{number}} ?",
         "resolve": "Traiter",
-        "title": "Réclamations"
+        "title": "Réclamations",
+        "subtitle": "Livraisons qui ont mal tourné — articles endommagés, manquants ou erronés — et comment chacune a été résolue.",
+        "empty": "Aucune réclamation pour l’instant."
       },
       "exchanges": {
         "cancel_message": "L’échange est clôturé. Le client ne reçoit pas d’e-mail, prévenez-le vous-même.",
@@ -521,7 +528,9 @@
         "balance_due_confirm": "Le remplacement coûte plus cher que l'article retourné. Son envoi ajoute la différence à la commande comme solde dû. Rien n'est débité automatiquement.",
         "price_difference": "Différence de prix",
         "receive": "Réceptionner",
-        "title": "Échanges"
+        "title": "Échanges",
+        "subtitle": "Achats échangés contre une autre taille, une autre couleur ou un autre produit.",
+        "empty": "Aucun échange pour l’instant."
       },
       "reason": "Motif",
       "returns": {
@@ -535,7 +544,9 @@
         "refund_total": "Total du remboursement",
         "refunded": "Remboursé",
         "refunded_of": "{{amount}} sur {{total}}",
-        "title": "Retours"
+        "title": "Retours",
+        "subtitle": "Marchandises qui reviennent, de la demande au remboursement.",
+        "empty": "Aucun retour pour l’instant."
       },
       "statuses": {
         "approved": "Approuvé",
@@ -547,7 +558,8 @@
         "refunded": "Remboursé",
         "requested": "Demandé",
         "resolved": "Traité"
-      }
+      },
+      "search_placeholder": "Rechercher par numéro…"
     },
     "search_placeholder": "Rechercher par numéro de commande…",
     "shipping_address": "Adresse de livraison",
@@ -566,7 +578,8 @@
     "order_title": "Commande {{number}}",
     "placed_prefix": "Passée",
     "statuses": {
-      "canceled": "Annulée"
+      "canceled": "Annulée",
+      "placed": "Passée"
     },
     "details": {
       "title": "Détails de la commande"
@@ -575,7 +588,10 @@
       "title": "Ajouter à cette commande",
       "customer_note": "Instructions spéciales",
       "internal_note": "Note interne"
-    }
+    },
+    "subtitle": "Toutes les commandes passées chez vous, et où en est chacune.",
+    "item_count_one": "{{count}} article",
+    "item_count_other": "{{count}} articles"
   },
   "payouts": {
     "columns": {
@@ -639,7 +655,8 @@
       "description": "Les acheteurs les lisent sur la page de votre boutique.",
       "new_title": "Nouvelles conditions"
     },
-    "title": "Conditions"
+    "title": "Conditions",
+    "no_content": "Rien de rédigé pour le moment"
   },
   "products": {
     "add": "Ajouter un produit",
@@ -668,7 +685,6 @@
       "submitted": "{n} produits soumis pour examen"
     },
     "columns": {
-      "name": "Produit",
       "price": "Prix",
       "status": "Statut",
       "inventory": "Stock"
@@ -743,7 +759,9 @@
     "variants": "Variantes",
     "variants_empty": "Ce produit est vendu comme un article unique, au prix ci-dessus. Ajoutez une variante pour le vendre en plusieurs options, par exemple la taille ou la couleur.",
     "digital_files_review_notice": "Ajouter ou remplacer un fichier renvoie ce produit en révision ; il n’est plus en vente jusqu’à ce que la place de marché l’approuve de nouveau.",
-    "save_first": "Enregistrez d'abord vos modifications. Changer le statut n'enregistre pas le produit."
+    "save_first": "Enregistrez d'abord vos modifications. Changer le statut n'enregistre pas le produit.",
+    "deleted": "Produit supprimé",
+    "subtitle": "Tout ce que vous vendez, avec ses variantes, ses prix et son stock."
   },
   "profile": {
     "add_address": "Ajouter une adresse",
@@ -780,6 +798,15 @@
     "sections": {
       "details": "Informations",
       "images": "Images"
+    },
+    "about_help": "Affiché aux acheteurs sur votre page de profil.",
+    "images": {
+      "logo_help": "Un format carré convient le mieux. Affiché à côté de votre nom partout où il apparaît.",
+      "cover_photo_help": "Une bannière large en haut de votre profil.",
+      "logo_label": "Logo",
+      "square_logo_label": "Logo carré",
+      "square_logo_help": "Pour les emplacements qui exigent un carré strict, comme un avatar.",
+      "cover_photo_label": "Photo de couverture"
     }
   },
   "reset_password": {
@@ -837,9 +864,15 @@
     "table": {
       "email": "E-mail",
       "expires": "Expire le",
-      "member": "Membre"
+      "member": "Membre",
+      "last_active": "Dernière activité"
     },
-    "title": "Votre équipe"
+    "title": "Votre équipe",
+    "status": {
+      "active": "Actif",
+      "locked": "Verrouillé",
+      "deactivated": "Désactivé"
+    }
   },
   "settings_general": {
     "title": "Général",
@@ -870,7 +903,8 @@
       "kind": "Type",
       "issuer": "Émise par",
       "total": "Total",
-      "issued_on": "Date d'émission"
+      "issued_on": "Date d'émission",
+      "sent_at": "Envoyée"
     }
   }
 }

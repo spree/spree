@@ -1,34 +1,18 @@
 import { ORDER_PAYMENT_STATUSES } from '@spree/core'
-import {
-  defineTable,
-  FILTERABLE_ORDER_FULFILLMENT_STATUSES,
-  formatMoney,
-  formatStoreDateTime,
-} from '@spree/dashboard-core'
-import { ResourceNameCell, StatusBadge } from '@spree/dashboard-ui'
-import { PackageIcon } from '@spree/dashboard-ui/icons'
+import { defineTable, FILTERABLE_ORDER_FULFILLMENT_STATUSES, Money } from '@spree/dashboard-core'
+import { RelativeTime, ResourceNameCell, StatusBadge } from '@spree/dashboard-ui'
+import { ShoppingCartIcon } from '@spree/dashboard-ui/icons'
 import type { Order } from '@spree/seller-sdk'
 import i18n from 'i18next'
-import { useStoreTimezone } from '../hooks/use-store-timezone'
-
-/**
- * An order date in the marketplace's timezone.
- *
- * Its own component because a table definition is module-level and has no
- * access to hooks, while `render` is called inside the table's JSX.
- */
-function OrderDate({ iso }: { iso: string }) {
-  const timezone = useStoreTimezone()
-
-  return <>{formatStoreDateTime(iso, timezone)}</>
-}
 
 defineTable<Order>('seller-orders', {
   title: i18n.t('orders.title'),
+  description: i18n.t('orders.subtitle'),
+  docsPath: 'sellers/seller-panel#orders',
   searchParam: 'number_cont',
   searchPlaceholder: i18n.t('orders.search_placeholder'),
   defaultSort: { field: 'completed_at', direction: 'desc' },
-  emptyIcon: <PackageIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <ShoppingCartIcon className="size-8 text-muted-foreground" />,
   emptyMessage: i18n.t('orders.empty'),
   columns: [
     {
@@ -37,7 +21,7 @@ defineTable<Order>('seller-orders', {
       sortable: true,
       default: true,
       render: (order) => (
-        <ResourceNameCell id={order.id} dataAttr="data-order-id" name={order.number} />
+        <ResourceNameCell id={order.id} dataAttr="data-order-id" name={`#${order.number}`} />
       ),
     },
     {
@@ -48,32 +32,13 @@ defineTable<Order>('seller-orders', {
       filterType: 'date',
       quickFilter: true,
       default: true,
-      render: (order) => (order.completed_at ? <OrderDate iso={order.completed_at} /> : '—'),
-    },
-    {
-      key: 'fulfillment_status',
-      label: i18n.t('orders.columns.fulfillment'),
-      filterable: true,
-      filterType: 'enum',
-      filterOptions: FILTERABLE_ORDER_FULFILLMENT_STATUSES.map((status) => ({
-        value: status,
-        label: i18n.t(`orders.fulfillment_statuses.${status}`),
-      })),
-      quickFilter: true,
-      default: true,
-      render: (order) =>
-        order.fulfillment_status ? (
-          <StatusBadge
-            status={order.fulfillment_status}
-            label={i18n.t(`orders.fulfillment_statuses.${order.fulfillment_status}`)}
-          />
-        ) : (
-          '—'
-        ),
+      className: 'text-base text-muted-foreground whitespace-nowrap',
+      render: (order) => <RelativeTime iso={order.completed_at} />,
     },
     {
       key: 'payment_status',
       label: i18n.t('orders.columns.payment'),
+      sortable: true,
       filterable: true,
       filterType: 'enum',
       filterOptions: ORDER_PAYMENT_STATUSES.map((status) => ({
@@ -93,10 +58,58 @@ defineTable<Order>('seller-orders', {
         ),
     },
     {
+      key: 'fulfillment_status',
+      label: i18n.t('orders.columns.fulfillment'),
+      sortable: true,
+      filterable: true,
+      filterType: 'enum',
+      filterOptions: FILTERABLE_ORDER_FULFILLMENT_STATUSES.map((status) => ({
+        value: status,
+        label: i18n.t(`orders.fulfillment_statuses.${status}`),
+      })),
+      quickFilter: true,
+      default: true,
+      render: (order) =>
+        order.fulfillment_status ? (
+          <StatusBadge
+            status={order.fulfillment_status}
+            label={i18n.t(`orders.fulfillment_statuses.${order.fulfillment_status}`)}
+          />
+        ) : (
+          '—'
+        ),
+    },
+    {
+      key: 'total_quantity',
+      label: i18n.t('orders.columns.items'),
+      sortable: true,
+      default: true,
+      className: 'text-right tabular-nums text-base text-muted-foreground',
+      render: (order) => i18n.t('orders.item_count', { count: order.total_quantity ?? 0 }),
+    },
+    {
       key: 'total',
       label: i18n.t('orders.columns.total'),
+      sortable: true,
+      filterable: true,
+      filterType: 'number',
       default: true,
-      render: (order) => formatMoney(order.total, order.currency, i18n.language),
+      className: 'text-right tabular-nums whitespace-nowrap font-medium',
+      render: (order) => <Money amount={order.total} currency={order.currency} />,
+    },
+    {
+      // Only for finding canceled orders: the other columns say how the rest
+      // are doing, and a draft never reaches a seller.
+      key: 'status',
+      label: i18n.t('admin.fields.status.label'),
+      filterable: true,
+      filterType: 'enum',
+      filterOptions: ['placed', 'canceled'].map((status) => ({
+        value: status,
+        label: i18n.t(`orders.statuses.${status}`),
+      })),
+      quickFilter: true,
+      displayable: false,
     },
     {
       // Paid orders with no invoice or receipt yet: what the marketplace will

@@ -60,12 +60,16 @@ import type {
   Transfer,
 } from './types'
 import type {
+  ClaimFilters,
+  ClaimSort,
   DeliveryMethodFilters,
   DeliveryMethodSort,
   DeliveryProfileFilters,
   DeliveryProfileSort,
   DigitalAssetFilters,
   DigitalAssetSort,
+  ExchangeFilters,
+  ExchangeSort,
   InvoiceFilters,
   InvoiceSort,
   OptionTypeFilters,
@@ -82,6 +86,8 @@ import type {
   ProductSort,
   ProductTypeFilters,
   ProductTypeSort,
+  ReturnFilters,
+  ReturnSort,
   SellerPayoutFilters,
   SellerPayoutSort,
   SellerTransferFilters,
@@ -1531,7 +1537,7 @@ export class SellerClient {
        * ```ts
        * const { data: returns } = await client.orders.returns.list('or_UkLWZg9DAJ')
        * ```
-       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/returns/list-returns | API reference}
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/returns/list-order-returns | API reference}
        */
       list: (orderId: string, options?: RequestOptions): Promise<{ data: Return[] }> =>
         this.request<{ data: Return[] }>('GET', `/orders/${orderId}/returns`, {
@@ -1653,7 +1659,7 @@ export class SellerClient {
        * ```ts
        * const { data: exchanges } = await client.orders.exchanges.list('or_UkLWZg9DAJ')
        * ```
-       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/exchanges/list-exchanges | API reference}
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/exchanges/list-order-exchanges | API reference}
        */
       list: (orderId: string, options?: RequestOptions): Promise<{ data: Exchange[] }> =>
         this.request<{ data: Exchange[] }>('GET', `/orders/${orderId}/exchanges`, {
@@ -1785,7 +1791,7 @@ export class SellerClient {
        * ```ts
        * const { data: claims } = await client.orders.claims.list('or_UkLWZg9DAJ')
        * ```
-       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/claims/list-claims | API reference}
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/claims/list-order-claims | API reference}
        */
       list: (orderId: string, options?: RequestOptions): Promise<{ data: Claim[] }> =>
         this.request<{ data: Claim[] }>('GET', `/orders/${orderId}/claims`, {
@@ -2628,6 +2634,81 @@ export class SellerClient {
      */
     get: (id: string, options?: RequestOptions): Promise<Payout> =>
       this.request<Payout>('GET', `/payouts/${id}`, options),
+  }
+
+  /**
+   * Returns across all of this seller's orders. Each is acted on from the order
+   * it belongs to, through `orders.returns`.
+   */
+  readonly returns = {
+    /**
+     * @example
+     * ```ts
+     * const { data: returns } = await client.returns.list({
+     *   status_eq: 'requested',
+     *   sort: '-created_at',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/returns/list-returns | API reference}
+     */
+    list: (
+      params?: ListParams<ReturnFilters, ReturnSort>,
+      options?: RequestOptions,
+    ): Promise<PaginatedResponse<Return>> =>
+      this.request<PaginatedResponse<Return>>('GET', '/returns', {
+        ...options,
+        params: params ? transformListParams(params) : undefined,
+      }),
+  }
+
+  /**
+   * Exchanges across all of this seller's orders. Each is acted on from the
+   * order it belongs to, through `orders.exchanges`.
+   */
+  readonly exchanges = {
+    /**
+     * @example
+     * ```ts
+     * const { data: exchanges } = await client.exchanges.list({
+     *   status_eq: 'requested',
+     *   sort: '-created_at',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/exchanges/list-exchanges | API reference}
+     */
+    list: (
+      params?: ListParams<ExchangeFilters, ExchangeSort>,
+      options?: RequestOptions,
+    ): Promise<PaginatedResponse<Exchange>> =>
+      this.request<PaginatedResponse<Exchange>>('GET', '/exchanges', {
+        ...options,
+        params: params ? transformListParams(params) : undefined,
+      }),
+  }
+
+  /**
+   * Claims across all of this seller's orders. Each is acted on from the order
+   * it belongs to, through `orders.claims`.
+   */
+  readonly claims = {
+    /**
+     * @example
+     * ```ts
+     * const { data: claims } = await client.claims.list({
+     *   status_eq: 'open',
+     *   sort: '-created_at',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/claims/list-claims | API reference}
+     */
+    list: (
+      params?: ListParams<ClaimFilters, ClaimSort>,
+      options?: RequestOptions,
+    ): Promise<PaginatedResponse<Claim>> =>
+      this.request<PaginatedResponse<Claim>>('GET', '/claims', {
+        ...options,
+        params: params ? transformListParams(params) : undefined,
+      }),
   }
 
   /**

@@ -345,7 +345,8 @@
     "submit": "Inloggen",
     "submitting": "Inloggen…",
     "subtitle": "Beheer je webwinkel, team en uitbetalingen.",
-    "title": "Log in op je verkoperspaneel"
+    "title": "Log in op je verkoperspaneel",
+    "email_placeholder": "you@example.com"
   },
   "nav": {
     "home": "Home",
@@ -365,7 +366,10 @@
     "general": "Algemeen",
     "taxes": "Belastingen",
     "store": "Winkel",
-    "invoices": "Facturen"
+    "invoices": "Facturen",
+    "returns": "Retouren",
+    "exchanges": "Ruilingen",
+    "claims": "Claims"
   },
   "onboarding": {
     "accept_terms": "Accepteer de voorwaarden",
@@ -417,7 +421,8 @@
       "placed": "Geplaatst",
       "quantity": "Aantal",
       "total": "Totaal",
-      "missing_invoice": "Factuur ontbreekt"
+      "missing_invoice": "Factuur ontbreekt",
+      "items": "Artikelen"
     },
     "customer": {
       "title": "Klant"
@@ -512,7 +517,9 @@
         "deny_message": "De claim wordt gesloten als niet toegekend. De klant krijgt geen e-mail, dus laat het de klant zelf weten.",
         "deny_title": "Claim {{number}} afwijzen?",
         "resolve": "Afhandelen",
-        "title": "Claims"
+        "title": "Claims",
+        "subtitle": "Leveringen die misgingen — beschadigde, ontbrekende of verkeerde artikelen — en hoe elk geval is opgelost.",
+        "empty": "Nog geen claims."
       },
       "exchanges": {
         "title": "Ruilingen",
@@ -521,7 +528,9 @@
         "balance_due_confirm": "De vervanging kost meer dan wat er is teruggekomen. Bij verzending wordt het verschil als openstaand saldo aan de bestelling toegevoegd. Er wordt niets automatisch in rekening gebracht.",
         "price_difference": "Prijsverschil",
         "cancel_title": "Ruil {{number}} annuleren?",
-        "cancel_message": "De ruil wordt gesloten. De klant krijgt geen e-mail, dus laat het de klant zelf weten."
+        "cancel_message": "De ruil wordt gesloten. De klant krijgt geen e-mail, dus laat het de klant zelf weten.",
+        "subtitle": "Aankopen die zijn geruild voor een andere maat, kleur of een ander product.",
+        "empty": "Nog geen ruilingen."
       },
       "reason": "Reden",
       "returns": {
@@ -535,7 +544,9 @@
         "refund_total": "Totaal terug te betalen",
         "refunded": "Terugbetaald",
         "refunded_of": "{{amount}} van {{total}}",
-        "title": "Retouren"
+        "title": "Retouren",
+        "subtitle": "Goederen die terugkomen, van aanvraag tot terugbetaling.",
+        "empty": "Nog geen retouren."
       },
       "statuses": {
         "requested": "Aangevraagd",
@@ -547,7 +558,8 @@
         "resolved": "Opgelost",
         "denied": "Afgewezen",
         "canceled": "Geannuleerd"
-      }
+      },
+      "search_placeholder": "Zoeken op nummer…"
     },
     "search_placeholder": "Zoeken op bestelnummer…",
     "shipping_address": "Verzendadres",
@@ -566,7 +578,8 @@
     "order_title": "Bestelling {{number}}",
     "placed_prefix": "Geplaatst",
     "statuses": {
-      "canceled": "Geannuleerd"
+      "canceled": "Geannuleerd",
+      "placed": "Geplaatst"
     },
     "details": {
       "title": "Bestelgegevens"
@@ -575,7 +588,10 @@
       "title": "Toevoegen aan deze bestelling",
       "customer_note": "Speciale instructies",
       "internal_note": "Interne notitie"
-    }
+    },
+    "subtitle": "Elke bestelling die klanten bij je hebben geplaatst, en de stand van zaken.",
+    "item_count_one": "{{count}} artikel",
+    "item_count_other": "{{count}} artikelen"
   },
   "payouts": {
     "columns": {
@@ -639,7 +655,8 @@
       "new_title": "Nieuw beleid",
       "description": "Kopers lezen dit op de pagina van je webwinkel."
     },
-    "title": "Beleid"
+    "title": "Beleid",
+    "no_content": "Nog niets geschreven"
   },
   "products": {
     "add": "Product toevoegen",
@@ -668,7 +685,6 @@
       "submitted": "{n} producten ingediend ter beoordeling"
     },
     "columns": {
-      "name": "Product",
       "price": "Prijs",
       "status": "Status",
       "inventory": "Voorraad"
@@ -743,7 +759,9 @@
     "variants": "Varianten",
     "variants_empty": "Dit product wordt als één artikel verkocht, tegen de prijs hierboven. Voeg een variant toe om het in opties zoals maat of kleur te verkopen.",
     "digital_files_review_notice": "Als je een bestand toevoegt of vervangt, gaat dit product terug naar beoordeling en is het niet te koop totdat de marktplaats het opnieuw goedkeurt.",
-    "save_first": "Sla eerst je wijzigingen op. Een statuswijziging slaat het product niet op."
+    "save_first": "Sla eerst je wijzigingen op. Een statuswijziging slaat het product niet op.",
+    "deleted": "Product verwijderd",
+    "subtitle": "Alles wat je verkoopt, met varianten, prijzen en voorraad."
   },
   "profile": {
     "add_address": "Adres toevoegen",
@@ -780,6 +798,15 @@
     "sections": {
       "details": "Gegevens",
       "images": "Afbeeldingen"
+    },
+    "about_help": "Kopers zien dit op je profielpagina.",
+    "images": {
+      "logo_help": "Vierkant werkt het best. Wordt overal naast je naam getoond.",
+      "cover_photo_help": "Een brede banner bovenaan je profiel.",
+      "logo_label": "Logo",
+      "square_logo_label": "Vierkant logo",
+      "square_logo_help": "Wordt gebruikt waar een klein vierkant nodig is, zoals een avatar.",
+      "cover_photo_label": "Omslagfoto"
     }
   },
   "reset_password": {
@@ -837,9 +864,15 @@
     "table": {
       "email": "E-mail",
       "expires": "Verloopt",
-      "member": "Lid"
+      "member": "Lid",
+      "last_active": "Laatst actief"
     },
-    "title": "Je team"
+    "title": "Je team",
+    "status": {
+      "active": "Actief",
+      "locked": "Vergrendeld",
+      "deactivated": "Gedeactiveerd"
+    }
   },
   "settings_general": {
     "title": "Algemeen",
@@ -870,7 +903,8 @@
       "kind": "Type",
       "issuer": "Uitgegeven door",
       "total": "Totaal",
-      "issued_on": "Factuurdatum"
+      "issued_on": "Factuurdatum",
+      "sent_at": "Verzonden"
     }
   }
 }

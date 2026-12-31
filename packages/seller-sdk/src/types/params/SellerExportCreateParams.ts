@@ -2,7 +2,7 @@
 
 export type SellerExportCreateParams = {
   /** Which dataset to export. */
-  type: 'orders' | 'products'
+  type: 'orders' | 'products' | 'invoices'
   /** `filtered` (default) keeps `search_params`; `all` exports everything this seller owns. */
   record_selection?: 'filtered' | 'all'
   /**

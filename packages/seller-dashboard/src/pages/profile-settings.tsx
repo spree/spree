@@ -168,7 +168,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
                           />
                         )}
                       />
-                      <FieldDescription>{t('admin.fields.seller.about.help')}</FieldDescription>
+                      <FieldDescription>{t('profile.about_help')}</FieldDescription>
                     </Field>
                   </FieldGroup>
                 </CardContent>
@@ -183,7 +183,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
                       onUploadingChange={trackUpload('logo')}
                       serverUrl={profile.logo_url}
                       square
-                      translationNamespace="admin.sellers"
+                      translationNamespace="profile"
                       labelKey="logo_label"
                       helpKey="logo_help"
                     />
@@ -193,7 +193,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
                       onUploadingChange={trackUpload('square_logo')}
                       serverUrl={profile.square_logo_url}
                       square
-                      translationNamespace="admin.sellers"
+                      translationNamespace="profile"
                       labelKey="square_logo_label"
                       helpKey="square_logo_help"
                     />
@@ -202,7 +202,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
                       kind="cover_photo"
                       onUploadingChange={trackUpload('cover_photo')}
                       serverUrl={profile.cover_photo_url}
-                      translationNamespace="admin.sellers"
+                      translationNamespace="profile"
                       labelKey="cover_photo_label"
                       helpKey="cover_photo_help"
                     />

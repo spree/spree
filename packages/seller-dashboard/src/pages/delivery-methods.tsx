@@ -139,7 +139,7 @@ export function DeliveryMethodsPage({ search }: { search: ResourceSearch }) {
           ) : null
         }
         actions={
-          <Button size="sm" onClick={() => setCreating(true)}>
+          <Button onClick={() => setCreating(true)}>
             <PlusIcon className="size-4" />
             {t('delivery_methods.add')}
           </Button>

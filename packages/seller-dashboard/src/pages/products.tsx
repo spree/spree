@@ -11,18 +11,22 @@ import {
   ImportWizardDialog,
   ResourceTable,
   Subject,
+  usePermissions,
+  useResourceMutation,
 } from '@spree/dashboard-core'
 import {
   BulkDialog,
   Button,
   Field,
   FieldLabel,
+  RowActions,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
   toastManager,
+  useConfirm,
   useRowClickBridge,
 } from '@spree/dashboard-ui'
 import { ArchiveIcon, PlusIcon, SendIcon, Trash2Icon } from '@spree/dashboard-ui/icons'
@@ -154,6 +158,9 @@ export function ProductsPage({ search }: { search: ResourceSearch & { import?: s
         queryFn={(params) => sellerClient().products.list(params)}
         searchParams={search}
         bulkActions={bulkActions}
+        rowActions={(product) => (
+          <ProductRowActions product={product} onEdit={() => open(product.id)} />
+        )}
         actions={(ctx) => (
           <>
             <ImportButton
@@ -164,6 +171,8 @@ export function ProductsPage({ search }: { search: ResourceSearch & { import?: s
             />
             <ExportButton type="products" {...ctx} />
             <Button
+              size="sm"
+              className="h-[2.125rem]"
               onClick={() => navigate({ to: '/$sellerId/products/new', params: { sellerId } })}
             >
               <PlusIcon className="size-4" />
@@ -181,6 +190,42 @@ export function ProductsPage({ search }: { search: ResourceSearch & { import?: s
         onViewRecords={() => navigate({ to: '/$sellerId/products', params: { sellerId } })}
       />
     </div>
+  )
+}
+
+function ProductRowActions({ product, onEdit }: { product: Product; onEdit: () => void }) {
+  const { t } = useTranslation()
+  const confirm = useConfirm()
+  const { permissions } = usePermissions()
+  const remove = useResourceMutation({
+    mutationFn: () => sellerClient().products.delete(product.id),
+    invalidate: [['seller-products']],
+    successMessage: t('products.deleted'),
+  })
+
+  async function handleDelete() {
+    const ok = await confirm({
+      title: t('admin.products.delete_label'),
+      message: t('admin.products.delete_confirm', { name: product.name }),
+      confirmLabel: t('common.delete'),
+      variant: 'destructive',
+    })
+    if (ok) await remove.mutateAsync().catch(() => undefined)
+  }
+
+  return (
+    <RowActions
+      actions={[
+        { key: 'edit', onSelect: onEdit },
+        {
+          key: 'delete',
+          destructive: true,
+          visible: permissions.can('destroy', Subject.Product),
+          disabled: remove.isPending,
+          onSelect: handleDelete,
+        },
+      ]}
+    />
   )
 }
 

@@ -16,10 +16,39 @@ RSpec.describe 'Seller Claims API', type: :request, swagger_doc: 'api-reference/
     Spree::Claims::Create.call(order: order, items: [{ line_item: line_item, quantity: 1 }]).value
   end
 
+  path '/api/v3/seller/claims' do
+    get 'List claims' do
+      tags 'Claims'
+      produces 'application/json'
+      security [bearer_auth: []]
+      description 'Problems reported across all of this seller\'s orders. Each one is acted on from the order it belongs to.'
+
+      seller_sdk_example 'claims/list'
+
+      parameter name: 'X-Spree-Seller-Id', in: :header, type: :string, required: true
+      pagination_parameters
+      filter_parameters_for
+
+      response '200', 'claims listed' do
+        let(:Authorization) { "Bearer #{seller_jwt_token}" }
+        let(:'X-Spree-Seller-Id') { seller.prefixed_id }
+
+        before { claim }
+
+        schema SwaggerSchemaHelpers.paginated('Claim')
+
+        run_test! do |response|
+          row = JSON.parse(response.body)['data'].sole
+          expect(row).to include('id' => claim.prefixed_id, 'order_number' => order.number, 'currency' => 'USD')
+        end
+      end
+    end
+  end
+
   path '/api/v3/seller/orders/{order_id}/claims' do
     parameter name: :order_id, in: :path, type: :string, description: 'Prefixed order ID'
 
-    get 'List claims' do
+    get 'List order claims' do
       tags 'Claims'
       produces 'application/json'
       security [bearer_auth: []]

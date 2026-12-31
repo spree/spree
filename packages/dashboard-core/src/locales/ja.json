@@ -1130,6 +1130,9 @@
           "label": "社内用の名前",
           "placeholder": "例: small"
         }
+      },
+      "tax_category_id": {
+        "label": "税区分"
       }
     },
     "image_upload": {

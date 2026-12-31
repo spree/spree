@@ -2890,9 +2890,6 @@
           "typed": "Use this code"
         }
       },
-      "tax_category_id": {
-        "label": "Tax category"
-      },
       "tax_exemption_certificate": {
         "country_code": {
           "help": "Leave empty for a certificate that holds everywhere."

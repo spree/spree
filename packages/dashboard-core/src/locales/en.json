@@ -1130,6 +1130,9 @@
           "label": "Internal name",
           "placeholder": "e.g. small"
         }
+      },
+      "tax_category_id": {
+        "label": "Tax category"
       }
     },
     "image_upload": {

@@ -1130,6 +1130,9 @@
           "label": "Interner Name",
           "placeholder": "z. B. small"
         }
+      },
+      "tax_category_id": {
+        "label": "Steuerkategorie"
       }
     },
     "image_upload": {

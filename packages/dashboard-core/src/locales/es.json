@@ -1154,6 +1154,9 @@
           "label": "Nombre interno",
           "placeholder": "p. ej., pequeno"
         }
+      },
+      "tax_category_id": {
+        "label": "Categoría de impuestos"
       }
     },
     "products": {

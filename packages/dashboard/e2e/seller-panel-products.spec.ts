@@ -608,6 +608,31 @@ test.describe('seller panel — products', () => {
     await expect(page.getByText(/^draft$/i).first()).toBeVisible({ timeout: 15_000 })
   })
 
+  test('deletes a listing from its own page', async ({ page }) => {
+    const home = await sellerLogin(page, FIXTURE_SELLER_WRITER_EMAIL)
+    const name = `E2E Row Menu Mug ${Date.now()}`
+    await listProduct(page, home, name)
+
+    await page.goto(`${home}/products`)
+    await openRowMenu(page, name)
+    await page.getByRole('menuitem', { name: /^edit$/i }).click()
+    await expect(page).toHaveURL(/\/products\/prod_/, { timeout: 15_000 })
+
+    await page
+      .getByRole('button', { name: /more actions|actions/i })
+      .first()
+      .click()
+    await page.getByRole('menuitem', { name: /^delete product$/i }).click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^delete product$/i })
+      .click()
+    await expect(page.getByRole('heading', { name: 'Products', level: 1 })).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(productRow(page, name)).toHaveCount(0, { timeout: 15_000 })
+  })
+
   test('deletes a listing after confirming', async ({ page }) => {
     const home = await sellerLogin(page, FIXTURE_SELLER_WRITER_EMAIL)
     const name = `E2E Chipped Mug ${Date.now()}`

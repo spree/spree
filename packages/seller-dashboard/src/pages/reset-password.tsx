@@ -4,6 +4,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import { AuthHeading, AuthShell } from '../components/auth-shell'
 import { CenteredMessage } from '../components/centered-message'
 
 interface ResetValues {
@@ -46,60 +47,57 @@ export function ResetPasswordPage({ token }: { token?: string }) {
   const { errors, isSubmitting } = form.formState
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
-      <div className="w-full max-w-sm">
-        <h1 className="font-medium text-xl">{t('reset_password.title')}</h1>
-        <p className="mt-1 mb-6 text-muted-foreground text-base">{t('reset_password.subtitle')}</p>
+    <AuthShell>
+      <AuthHeading title={t('reset_password.title')} subtitle={t('reset_password.subtitle')} />
 
-        <form onSubmit={form.handleSubmit(onSubmit)}>
-          <FieldGroup>
-            {error && (
-              <p className="text-destructive text-base" role="alert">
-                {error}
-              </p>
-            )}
+      <form onSubmit={form.handleSubmit(onSubmit)}>
+        <FieldGroup>
+          {error && (
+            <p className="text-destructive text-base" role="alert">
+              {error}
+            </p>
+          )}
 
-            <Field>
-              <FieldLabel htmlFor="password">{t('reset_password.password')}</FieldLabel>
-              <Input
-                id="password"
-                type="password"
-                autoComplete="new-password"
-                autoFocus
-                aria-invalid={!!errors.password || undefined}
-                {...form.register('password', { required: true, minLength: 8 })}
-              />
-              <FieldError errors={[errors.password]} />
-            </Field>
+          <Field>
+            <FieldLabel htmlFor="password">{t('reset_password.password')}</FieldLabel>
+            <Input
+              id="password"
+              type="password"
+              autoComplete="new-password"
+              autoFocus
+              aria-invalid={!!errors.password || undefined}
+              {...form.register('password', { required: true, minLength: 8 })}
+            />
+            <FieldError errors={[errors.password]} />
+          </Field>
 
-            <Field>
-              <FieldLabel htmlFor="password_confirmation">
-                {t('reset_password.password_confirmation')}
-              </FieldLabel>
-              <Input
-                id="password_confirmation"
-                type="password"
-                autoComplete="new-password"
-                aria-invalid={!!errors.password_confirmation || undefined}
-                {...form.register('password_confirmation', {
-                  required: true,
-                  validate: (value, values) =>
-                    value === values.password || t('reset_password.mismatch'),
-                })}
-              />
-              <FieldError errors={[errors.password_confirmation]} />
-            </Field>
+          <Field>
+            <FieldLabel htmlFor="password_confirmation">
+              {t('reset_password.password_confirmation')}
+            </FieldLabel>
+            <Input
+              id="password_confirmation"
+              type="password"
+              autoComplete="new-password"
+              aria-invalid={!!errors.password_confirmation || undefined}
+              {...form.register('password_confirmation', {
+                required: true,
+                validate: (value, values) =>
+                  value === values.password || t('reset_password.mismatch'),
+              })}
+            />
+            <FieldError errors={[errors.password_confirmation]} />
+          </Field>
 
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? t('reset_password.submitting') : t('reset_password.submit')}
-            </Button>
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? t('reset_password.submitting') : t('reset_password.submit')}
+          </Button>
 
-            <Link to="/forgot-password" className="link text-base">
-              {t('reset_password.request_new_link')}
-            </Link>
-          </FieldGroup>
-        </form>
-      </div>
-    </div>
+          <Link to="/forgot-password" className="link text-center text-base">
+            {t('reset_password.request_new_link')}
+          </Link>
+        </FieldGroup>
+      </form>
+    </AuthShell>
   )
 }

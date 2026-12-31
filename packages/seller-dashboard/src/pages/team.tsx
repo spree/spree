@@ -1,13 +1,17 @@
-import { Can, getInitials, PageHeader, Slot, usePermissions } from '@spree/dashboard-core'
+import {
+  Can,
+  getInitials,
+  PageHeader,
+  SettingsSection,
+  Slot,
+  usePermissions,
+} from '@spree/dashboard-core'
 import {
   Avatar,
   AvatarFallback,
   AvatarImage,
   Button,
-  Card,
   CardContent,
-  CardHeader,
-  CardTitle,
   Dialog,
   DialogBody,
   DialogContent,
@@ -27,6 +31,7 @@ import {
   RelativeTime,
   RowActions,
   Skeleton,
+  StatusBadge,
   Table,
   TableBody,
   TableCell,
@@ -44,6 +49,8 @@ import {
   PlusIcon,
   SendIcon,
   UserMinusIcon,
+  UserPlusIcon,
+  UsersIcon,
   UsersRoundIcon,
   XIcon,
 } from '@spree/dashboard-ui/icons'
@@ -97,7 +104,7 @@ export function TeamPage() {
                 `<Can>` the operator's dashboard uses, reading the CanCanCan rules
                 the seller `/me` serializes. */}
             <Can I="update" a="seller_team">
-              <Button size="sm" onClick={() => setInviteOpen(true)}>
+              <Button onClick={() => setInviteOpen(true)}>
                 <PlusIcon className="size-4" />
                 {t('team.invite_cta')}
               </Button>
@@ -127,10 +134,7 @@ function MembersCard({ members, loading }: { members: TeamMember[]; loading: boo
   const { t } = useTranslation()
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('team.members_section')}</CardTitle>
-      </CardHeader>
+    <SettingsSection title={t('team.members_section')} icon={<UsersIcon />}>
       <CardContent className="p-0">
         {loading ? (
           <div className="flex flex-col gap-3 p-4">
@@ -148,10 +152,12 @@ function MembersCard({ members, loading }: { members: TeamMember[]; loading: boo
             </EmptyHeader>
           </Empty>
         ) : (
-          <Table>
+          <Table roundedTop>
             <TableHeader>
               <TableRow>
                 <TableHead>{t('team.table.member')}</TableHead>
+                <TableHead>{t('admin.fields.status.label')}</TableHead>
+                <TableHead>{t('team.table.last_active')}</TableHead>
                 <TableHead className="w-12" />
               </TableRow>
             </TableHeader>
@@ -163,7 +169,7 @@ function MembersCard({ members, loading }: { members: TeamMember[]; loading: boo
           </Table>
         )}
       </CardContent>
-    </Card>
+    </SettingsSection>
   )
 }
 
@@ -216,6 +222,12 @@ function MemberRow({ member, lastOne }: { member: TeamMember; lastOne: boolean }
           </div>
         </div>
       </TableCell>
+      <TableCell>
+        <StatusBadge status={member.status} label={t(`team.status.${member.status}`)} />
+      </TableCell>
+      <TableCell className="text-base text-muted-foreground">
+        <RelativeTime iso={member.last_active_at} />
+      </TableCell>
       <TableCell className="text-right">
         <RowActions
           actions={[
@@ -246,17 +258,14 @@ function PendingInvitationsCard({
   const { t } = useTranslation()
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('team.invitations_section')}</CardTitle>
-      </CardHeader>
+    <SettingsSection title={t('team.invitations_section')} icon={<UserPlusIcon />}>
       <CardContent className="p-0">
         {loading ? (
           <div className="p-4">
             <Skeleton className="h-10 w-full" />
           </div>
         ) : (
-          <Table>
+          <Table roundedTop>
             <TableHeader>
               <TableRow>
                 <TableHead>{t('team.table.email')}</TableHead>
@@ -272,7 +281,7 @@ function PendingInvitationsCard({
           </Table>
         )}
       </CardContent>
-    </Card>
+    </SettingsSection>
   )
 }
 

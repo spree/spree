@@ -25,7 +25,7 @@ module Spree
             # earnings permission guards, not the orders one.
             return on_orders unless holds_permission?('read_seller_earnings')
 
-            on_orders.or(base.where(seller_payout_id: current_seller.seller_payouts.select(:id)))
+            base.for_seller(current_seller)
           end
         end
       end

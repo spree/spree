@@ -345,7 +345,8 @@
     "submit": "Zaloguj się",
     "submitting": "Logowanie…",
     "subtitle": "Zarządzaj swoim sklepem, zespołem i wypłatami.",
-    "title": "Zaloguj się do panelu sprzedawcy"
+    "title": "Zaloguj się do panelu sprzedawcy",
+    "email_placeholder": "you@example.com"
   },
   "nav": {
     "delivery_methods": "Sposoby dostawy",
@@ -365,7 +366,10 @@
     "general": "Ogólne",
     "taxes": "Podatki",
     "store": "Sklep",
-    "invoices": "Faktury"
+    "invoices": "Faktury",
+    "returns": "Zwroty",
+    "exchanges": "Wymiany",
+    "claims": "Reklamacje"
   },
   "onboarding": {
     "accept_terms": "Zaakceptuj regulamin",
@@ -419,7 +423,8 @@
       "placed": "Złożono",
       "quantity": "Ilość",
       "total": "Razem",
-      "missing_invoice": "Brak faktury"
+      "missing_invoice": "Brak faktury",
+      "items": "Pozycje"
     },
     "customer": {
       "title": "Klient"
@@ -514,7 +519,9 @@
         "deny_message": "Reklamacja zostanie zamknięta jako nieuznana. Klient nie dostanie e-maila, więc poinformuj go samodzielnie.",
         "deny_title": "Odrzucić reklamację {{number}}?",
         "resolve": "Rozpatrz",
-        "title": "Reklamacje"
+        "title": "Reklamacje",
+        "subtitle": "Nieudane dostawy — uszkodzone, brakujące lub błędne produkty — i sposób ich rozwiązania.",
+        "empty": "Brak reklamacji."
       },
       "exchanges": {
         "cancel_message": "Wymiana zostanie zamknięta. Klient nie dostanie e-maila, więc poinformuj go samodzielnie.",
@@ -523,7 +530,9 @@
         "balance_due_confirm": "Zamiennik kosztuje więcej niż zwrócony towar. Jego wysłanie doda różnicę do zamówienia jako kwotę do zapłaty. Nic nie zostanie pobrane automatycznie.",
         "price_difference": "Różnica w cenie",
         "receive": "Przyjmij",
-        "title": "Wymiany"
+        "title": "Wymiany",
+        "subtitle": "Zakupy wymieniane na inny rozmiar, kolor lub produkt.",
+        "empty": "Brak wymian."
       },
       "reason": "Powód",
       "returns": {
@@ -537,7 +546,9 @@
         "refund_total": "Kwota zwrotu",
         "refunded": "Zwrócono",
         "refunded_of": "{{amount}} z {{total}}",
-        "title": "Zwroty"
+        "title": "Zwroty",
+        "subtitle": "Towary wracające od klientów, od zgłoszenia do zwrotu pieniędzy.",
+        "empty": "Brak zwrotów."
       },
       "statuses": {
         "approved": "Zatwierdzone",
@@ -549,7 +560,8 @@
         "refunded": "Zwrócone",
         "requested": "Zgłoszone",
         "resolved": "Rozpatrzone"
-      }
+      },
+      "search_placeholder": "Szukaj po numerze…"
     },
     "search_placeholder": "Szukaj po numerze zamówienia…",
     "shipping_address": "Adres dostawy",
@@ -568,7 +580,8 @@
     "order_title": "Zamówienie {{number}}",
     "placed_prefix": "Złożone",
     "statuses": {
-      "canceled": "Anulowane"
+      "canceled": "Anulowane",
+      "placed": "Złożone"
     },
     "details": {
       "title": "Szczegóły zamówienia"
@@ -577,7 +590,12 @@
       "title": "Dodaj do tego zamówienia",
       "customer_note": "Specjalne instrukcje",
       "internal_note": "Notatka wewnętrzna"
-    }
+    },
+    "subtitle": "Wszystkie zamówienia złożone u Ciebie i ich aktualny stan.",
+    "item_count_one": "{{count}} pozycja",
+    "item_count_few": "{{count}} pozycje",
+    "item_count_many": "{{count}} pozycji",
+    "item_count_other": "{{count}} pozycji"
   },
   "payouts": {
     "columns": {
@@ -643,7 +661,8 @@
       "description": "Kupujący czytają to na stronie Twojego sklepu.",
       "new_title": "Nowy regulamin"
     },
-    "title": "Regulaminy"
+    "title": "Regulaminy",
+    "no_content": "Nic jeszcze nie napisano"
   },
   "products": {
     "add": "Dodaj produkt",
@@ -674,7 +693,6 @@
       "submitted": "Wysłano do weryfikacji produkty: {n}"
     },
     "columns": {
-      "name": "Produkt",
       "price": "Cena",
       "status": "Status",
       "inventory": "Stan magazynowy"
@@ -749,7 +767,9 @@
     "variants": "Warianty",
     "variants_empty": "Ten produkt sprzedajesz jako jedną pozycję, w cenie powyżej. Dodaj wariant, aby sprzedawać go w opcjach takich jak rozmiar czy kolor.",
     "digital_files_review_notice": "Dodanie lub zastąpienie pliku wysyła ten produkt ponownie do weryfikacji; do ponownego zatwierdzenia przez marketplace nie jest w sprzedaży.",
-    "save_first": "Najpierw zapisz zmiany. Zmiana statusu nie zapisuje produktu."
+    "save_first": "Najpierw zapisz zmiany. Zmiana statusu nie zapisuje produktu.",
+    "deleted": "Produkt usunięty",
+    "subtitle": "Wszystko, co sprzedajesz, wraz z wariantami, cenami i stanami magazynowymi."
   },
   "profile": {
     "add_address": "Dodaj adres",
@@ -786,6 +806,15 @@
     "sections": {
       "details": "Szczegóły",
       "images": "Obrazy"
+    },
+    "about_help": "Widoczne dla kupujących na stronie Twojego profilu.",
+    "images": {
+      "logo_help": "Najlepiej sprawdza się kwadrat. Widoczne obok Twojej nazwy wszędzie tam, gdzie się pojawia.",
+      "cover_photo_help": "Szeroki baner u góry Twojego profilu.",
+      "logo_label": "Logo",
+      "square_logo_label": "Logo kwadratowe",
+      "square_logo_help": "Do miejsc wymagających ścisłego kwadratu, na przykład awatara.",
+      "cover_photo_label": "Zdjęcie w tle"
     }
   },
   "reset_password": {
@@ -843,9 +872,15 @@
     "table": {
       "email": "E-mail",
       "expires": "Wygasa",
-      "member": "Członek zespołu"
+      "member": "Członek zespołu",
+      "last_active": "Ostatnia aktywność"
     },
-    "title": "Twój zespół"
+    "title": "Twój zespół",
+    "status": {
+      "active": "Aktywny",
+      "locked": "Zablokowany",
+      "deactivated": "Dezaktywowany"
+    }
   },
   "settings_general": {
     "title": "Ogólne",
@@ -876,7 +911,8 @@
       "kind": "Rodzaj",
       "issuer": "Wystawca",
       "total": "Kwota",
-      "issued_on": "Data wystawienia"
+      "issued_on": "Data wystawienia",
+      "sent_at": "Wysłano"
     }
   }
 }
