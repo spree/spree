@@ -69,14 +69,6 @@ Used by the middleware for initial redirects before API data loads, and as build
   Store name, SEO title, meta description and keywords, logo, social accounts and support email are **not** environment variables. The storefront reads them from the Store API, so set them in **Spree Admin → Settings → Store**. This needs Spree 6.0.6 or newer. The `NEXT_PUBLIC_STORE_NAME`, `NEXT_PUBLIC_STORE_DESCRIPTION` and `STORE_*` variables of earlier versions are no longer read — remove them from your environment.
 </Note>
 
-## Marketplace seller pages
-
-The [seller pages](/developer/storefront/nextjs/marketplace) are an opt-in addon for multi-vendor stores, off by default.
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `SPREE_MARKETPLACE_ENABLED` | Set to `true` to enable the `/sellers` directory, `/sellers/[slug]` seller profiles, the "Sold by" link on product pages, seller search suggestions, and the header/footer links. Any other value keeps them off and the seller routes 404 | _(disabled)_ |
-
 ## Transactional emails
 
 See the [Transactional Emails](/developer/storefront/nextjs/emails) guide for the full setup.

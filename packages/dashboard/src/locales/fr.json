@@ -2854,6 +2854,10 @@
         "require_customer_email_confirmation": {
           "label": "Exiger que les clients confirment leur e-mail",
           "help": "Si cette option est activée, les nouveaux clients ne peuvent se connecter avec un mot de passe qu’après avoir confirmé leur adresse e-mail. Spree leur envoie le lien. Les comptes existants ne sont pas concernés. Votre boutique en ligne doit avoir une page de confirmation d’e-mail, et les e-mails aux clients doivent être activés."
+        },
+        "seller_pages": {
+          "label": "Pages des vendeurs",
+          "help": "Montre aux acheteurs qui vend chaque produit : un annuaire des vendeurs, un profil pour chaque vendeur et la mention « Vendu par » sur les pages produit. Activez cette option si vous gérez une marketplace. Elle ne change que l’affichage de votre boutique en ligne : les vendeurs, leurs commandes et leurs versements fonctionnent dans les deux cas."
         }
       },
       "store_credit": {

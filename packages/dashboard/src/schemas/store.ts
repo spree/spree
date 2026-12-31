@@ -92,6 +92,7 @@ export const storefrontSettingsFormSchema = z.object({
   company_registration: z.boolean(),
   auto_approve_companies: z.boolean(),
   require_customer_email_confirmation: z.boolean(),
+  seller_pages: z.boolean(),
   guest_checkout: z.boolean(),
   always_include_confirm_step: z.boolean(),
   company_field_enabled: z.boolean(),

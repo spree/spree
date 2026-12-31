@@ -2749,6 +2749,10 @@
         "require_customer_email_confirmation": {
           "label": "Exigir que los clientes confirmen su correo",
           "help": "Si está activado, los clientes nuevos solo pueden iniciar sesión con contraseña después de confirmar su correo electrónico. Spree les envía el enlace. Las cuentas existentes no se ven afectadas. Tu tienda online necesita una página de confirmación de correo, y los correos a clientes deben estar activados."
+        },
+        "seller_pages": {
+          "label": "Páginas de vendedores",
+          "help": "Muestra a los compradores quién vende cada producto: un directorio de vendedores, un perfil de cada vendedor y «Vendido por» en las páginas de producto. Actívalo si gestionas un marketplace. Solo cambia lo que muestra tu tienda online: los vendedores, sus pedidos y sus pagos funcionan igual en ambos casos."
         }
       },
       "store_credit": {

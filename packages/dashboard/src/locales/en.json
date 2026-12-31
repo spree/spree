@@ -2854,6 +2854,10 @@
         "require_customer_email_confirmation": {
           "label": "Require customers to confirm their email",
           "help": "When on, new customers can sign in with a password only after they confirm their email address. Spree emails them the link. Existing accounts aren’t affected. Your storefront needs an email confirmation page, and customer emails have to be on."
+        },
+        "seller_pages": {
+          "label": "Seller pages",
+          "help": "Shows shoppers who sells each product: a seller directory, a profile for each seller, and “Sold by” on product pages. Turn it on if you run a marketplace. It only changes what your storefront displays: sellers, their orders and their payouts work either way."
         }
       },
       "store_credit": {

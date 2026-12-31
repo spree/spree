@@ -2854,6 +2854,10 @@
         "require_customer_email_confirmation": {
           "label": "Bestätigte E-Mail-Adresse von Kunden verlangen",
           "help": "Wenn aktiviert, können sich neue Kunden erst mit Passwort anmelden, wenn sie ihre E-Mail-Adresse bestätigt haben. Spree sendet ihnen den Link. Bestehende Konten sind nicht betroffen. Ihr Storefront braucht eine Seite zur Bestätigung der E-Mail-Adresse, und Kunden-E-Mails müssen aktiviert sein."
+        },
+        "seller_pages": {
+          "label": "Verkäuferseiten",
+          "help": "Zeigt Käufern, wer ein Produkt verkauft: ein Verkäuferverzeichnis, ein Profil für jeden Verkäufer und „Verkauft von“ auf Produktseiten. Aktivieren Sie dies, wenn Sie einen Marktplatz betreiben. Es ändert nur die Anzeige in Ihrem Storefront: Verkäufer, ihre Bestellungen und ihre Auszahlungen funktionieren in beiden Fällen."
         }
       },
       "store_credit": {

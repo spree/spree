@@ -146,7 +146,7 @@ RSpec.describe Spree::Api::V3::Store::StoreController, type: :controller do
 
       expect(json_response.keys).to match_array(%w[id name seo_title meta_description meta_keywords logo_url
                                                    facebook twitter instagram customer_support_email
-                                                   storefront_url company_registration server_side_key signing_jwk])
+                                                   storefront_url company_registration seller_pages server_side_key signing_jwk])
     end
 
     context 'with a storefront-visible custom field on the store' do
@@ -181,6 +181,7 @@ RSpec.describe Spree::Api::V3::Store::StoreController, type: :controller do
 
           expect(response).to have_http_status(:ok)
           expect(json_response).not_to have_key('custom_fields')
+          expect(json_response).to include('company_registration' => false, 'seller_pages' => false)
         end
 
         it 'returns it to a signed-in customer' do
