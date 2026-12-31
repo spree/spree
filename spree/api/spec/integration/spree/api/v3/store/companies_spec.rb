@@ -695,6 +695,15 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
         run_test! { expect(company.tax_identifiers.sole.value).to eq(TaxIdentifierValidatorHelpers.eu_vat_number(0)) }
       end
 
+      response '200', 'tax number replaced' do
+        let!(:tax_identifier) { company.tax_identifiers.create!(kind: 'eu_vat', value: TaxIdentifierValidatorHelpers.eu_vat_number(1)) }
+        let(:body) { { kind: 'eu_vat', value: TaxIdentifierValidatorHelpers.eu_vat_number(0) } }
+
+        schema '$ref' => '#/components/schemas/TaxIdentifier'
+
+        run_test! { expect(tax_identifier.reload.value).to eq(TaxIdentifierValidatorHelpers.eu_vat_number(0)) }
+      end
+
       response '422', 'malformed number, or a node that holds none' do
         let(:body) { { kind: 'eu_vat', value: 'nonsense' } }
 

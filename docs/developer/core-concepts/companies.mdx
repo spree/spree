@@ -530,7 +530,7 @@ curl -X PUT 'https://api.mystore.com/api/v3/store/companies/comp_xxx/tax_identif
 - **A division** answers with the numbers of the company it belongs to: the nearest node of kind `company` in its `ancestors`. Changing them there is refused with `company_not_legal_entity`; change them on the company.
 - **A company waiting for approval** can give its numbers, so staff can review them. So can a suspended one. A denied or closed company can only read them; changes are refused with `company_closed`.
 - **A changed number** loses its verification until it is checked again. The dashboard shows staff that the customer changed it and when.
-- **Open carts** of the company are taxed with the new number no later than when the buyer pays. If that moves the total, creating or updating a payment session fails once with `cart_changed`: show the new total and ask again.
+- **Open carts** of the company are taxed with the new number no later than when the buyer pays. If that moves the total, asking for payment fails once with `cart_changed`: show the new total and ask again.
 - **A cart that has been paid for** through a payment session keeps the number it was paid with, and so does its order.
 
 ### Exemption certificates

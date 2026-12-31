@@ -20,7 +20,8 @@ module Spree
 
       def recalculate
         total_before = cart.total
-        cart.recalculate_totals!
+        recalculated = cart.recalculate_totals!
+        return recalculated if recalculated.failure?
         return if cart.total == total_before
 
         failure(cart, code: 'cart_changed', message: I18n.t('spree.cart_total_changed'), current_total: cart.total)

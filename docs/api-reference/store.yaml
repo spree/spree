@@ -7725,6 +7725,16 @@ paths:
                 value: DE100000008
               schema:
                 "$ref": "#/components/schemas/TaxIdentifier"
+        '200':
+          description: tax number replaced
+          content:
+            application/json:
+              example:
+                id: txi_UkLWZg9DAJ
+                kind: eu_vat
+                value: DE100000008
+              schema:
+                "$ref": "#/components/schemas/TaxIdentifier"
         '422':
           description: malformed number, or a node that holds none
           content:
