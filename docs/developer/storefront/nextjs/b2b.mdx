@@ -116,7 +116,7 @@ A catalog can also set an [order minimum](/developer/how-to/build-a-b2b-store#se
 
 ## Choosing the company
 
-Anyone who can buy for a company sees **Buying for** and the company's name in the site header, or in the menu on a phone. A customer with one company always buys for it, so the name is plain text. A customer with several chooses the company there, and can change it in the cart and at checkout. Members of several companies can also buy for themselves, unless your store sells only to companies. A member of one company with divisions chooses between the company and its divisions.
+Anyone who can buy for a company sees **Buying for** and the company's name in the site header, or in the menu on smaller screens. A customer with one company always buys for it, so the name is plain text. A customer with several chooses the company there, and can change it in the cart and at checkout. Members of several companies can also buy for themselves, unless your store sells only to companies. A member of one company with divisions chooses between the company and its divisions.
 
 ![A product listing with Buying for Acme Group at the top left of the site header, and the company's prices on each product](/docs/images/developer/storefront/nextjs/b2b/10-choose-company.webp)
 
@@ -132,7 +132,7 @@ The whole store follows the choice: listings, filters, search, product pages, pr
 
 If the customer can no longer buy for the company they chose, for example because it was suspended or they left it, the storefront drops the choice, tells them once, and shows the store as it is without that company.
 
-The storefront sends the company with each request in the [`X-Spree-Company` header](/developer/core-concepts/companies#browsing-for-a-company), and Spree checks it every time. Shared pages such as the sitemap and the Markdown versions of products don't use it.
+The storefront sends the chosen company with each request in the [`X-Spree-Company` header](/developer/core-concepts/companies#browsing-for-a-company), and Spree checks it every time. For a customer with one company it sends nothing, because Spree already uses that company. Shared pages such as the sitemap and the Markdown versions of products don't use it.
 
 ## Quick order and ordering again
 
