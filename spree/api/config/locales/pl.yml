@@ -7,6 +7,8 @@ pl:
       email_confirmation_requested: Jeśli ten adres wymaga jeszcze potwierdzenia, wysłaliśmy wiadomość z linkiem.
       email_confirmation_token_invalid: Ten link potwierdzający jest nieprawidłowy lub wygasł.
       errors:
+        company_not_active: Ta firma nie może teraz kupować.
+        company_not_permitted: Nie możesz kupować dla tej firmy.
         data_feed_busy: Zbyt wiele plików feedów jest teraz pobieranych. Spróbuj ponownie za minutę.
         data_feed_inactive: Ten feed jest wyłączony. Włącz go, aby wygenerować jego pliki.
         data_feed_not_queued: Nie udało się rozpocząć generowania plików. Spróbuj ponownie za kilka minut.

@@ -90,6 +90,29 @@ RSpec.describe Spree::Catalog, '.for_buyer' do
     expect(Spree::Current.standing_company_for(customer)).to eq(company)
   end
 
+  describe 'a request that names one of several companies' do
+    let(:second) { Spree::Company.create!(name: 'Second', store: store) }
+
+    before do
+      Spree::CompanyMembership.create!(company: second, customer: customer)
+      Spree::Current.store = store
+      Spree::Current.buy_for(second, customer: customer)
+    end
+
+    it 'answers for that company, also after the memos are dropped' do
+      expect(Spree::Current.standing_company_for(customer)).to eq(second)
+
+      Spree::Current.reset_catalog_memos
+      expect(Spree::Current.standing_company_for(customer)).to eq(second)
+    end
+
+    it 'answers for no one else and in no other store' do
+      expect(Spree::Current.standing_company_for(spree_customers(:sam))).to be_nil
+
+      Spree::Current.with_store(spree_stores(:other)) { expect(Spree::Current.standing_company_for(customer)).to be_nil }
+    end
+  end
+
   # The same collision one level up: the catalog memo is keyed on an id too,
   # so a non-customer must not reach it in either order.
   it 'keeps a non-customer out of the catalog memo in either order' do

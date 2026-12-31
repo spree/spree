@@ -7,6 +7,8 @@ id:
       email_confirmation_requested: Jika alamat ini masih perlu dikonfirmasi, kami telah mengirim email berisi tautan.
       email_confirmation_token_invalid: Tautan konfirmasi ini tidak valid atau telah kedaluwarsa.
       errors:
+        company_not_active: Perusahaan ini tidak dapat membeli saat ini.
+        company_not_permitted: Anda tidak dapat membeli untuk perusahaan ini.
         data_feed_busy: Terlalu banyak berkas feed yang sedang diunduh saat ini. Coba lagi dalam satu menit.
         data_feed_inactive: Feed ini dinonaktifkan. Aktifkan untuk membuat berkasnya.
         data_feed_not_queued: Pembuatan berkas tidak dapat dimulai. Coba lagi dalam beberapa menit.

@@ -7,6 +7,8 @@ module Spree
             include Spree::Api::V3::Store::SearchProviderSupport
             include Spree::Api::V3::Store::StorefrontProducts
 
+            resolves_buying_company!
+
             def index
               json = Rails.cache.fetch(filters_cache_key, expires_in: 15.minutes) do
                 result = search_provider.filters(

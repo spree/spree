@@ -34,6 +34,11 @@ export interface RequestOptions {
   country?: CodeInput<CountryCode>
   /** Channel code (e.g., 'pos', 'wholesale') sent as X-Spree-Channel — selects which sales channel scopes the request */
   channel?: string
+  /**
+   * Id of the company a signed-in customer buys for (e.g., 'comp_86Rf07xd4z'), sent as X-Spree-Company.
+   * Products, prices, price breaks and quantity rules then follow that company. A cart keeps its own. Store API only.
+   */
+  company?: string
   /** Idempotency key for safe retries of mutating requests (max 255 characters) */
   idempotencyKey?: string
   /** Custom headers */
@@ -220,6 +225,7 @@ export function createRequestFn(
     const currency = options.currency ?? defaults?.currency
     const country = options.country ?? defaults?.country
     const channel = options.channel ?? defaults?.channel
+    const company = options.company ?? defaults?.company
 
     // Build URL with query params.
     // `new URL(path)` throws on a relative path. When baseUrl is empty (browser
@@ -280,6 +286,10 @@ export function createRequestFn(
 
     if (channel) {
       requestHeaders['x-spree-channel'] = channel
+    }
+
+    if (company) {
+      requestHeaders['x-spree-company'] = company
     }
 
     // Auto-generate idempotency key for mutating requests when retries are enabled (Stripe-style).

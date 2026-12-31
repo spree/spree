@@ -3,6 +3,8 @@ module Spree
     module V3
       module Store
         class WishlistsController < ResourceController
+          resolves_buying_company!
+
           prepend_before_action :require_authentication!
 
           request_params 'CreateWishlistParams', action: :create do |body|

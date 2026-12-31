@@ -7,6 +7,8 @@ cs:
       email_confirmation_requested: Pokud je tuto adresu ještě potřeba potvrdit, poslali jsme e-mail s odkazem.
       email_confirmation_token_invalid: Tento potvrzovací odkaz je neplatný nebo vypršela jeho platnost.
       errors:
+        company_not_active: Tato společnost teď nemůže nakupovat.
+        company_not_permitted: Za tuto společnost nemůžete nakupovat.
         data_feed_busy: Právě se stahuje příliš mnoho souborů feedů. Zkuste to znovu za minutu.
         data_feed_inactive: Tento feed je vypnutý. Zapněte ho, aby se vygenerovaly jeho soubory.
         data_feed_not_queued: Generování souborů se nepodařilo spustit. Zkuste to znovu za několik minut.

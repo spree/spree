@@ -22,6 +22,7 @@ RSpec.describe 'Wishlists API', type: :request, swagger_doc: 'api-reference/stor
       sdk_example 'wishlists/list'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      buying_company_parameter
       parameter name: 'Authorization', in: :header, type: :string, required: true
       parameter name: :page, in: :query, type: :integer, required: false
       parameter name: :limit, in: :query, type: :integer, required: false
@@ -103,6 +104,7 @@ RSpec.describe 'Wishlists API', type: :request, swagger_doc: 'api-reference/stor
       sdk_example 'wishlists/get'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      buying_company_parameter
       parameter name: 'Authorization', in: :header, type: :string, required: true
       parameter name: :id, in: :path, type: :string, required: true
       parameter name: :expand, in: :query, type: :string, required: false,
@@ -190,6 +192,7 @@ RSpec.describe 'Wishlists API', type: :request, swagger_doc: 'api-reference/stor
       sdk_example 'wishlists/items-create'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      buying_company_parameter
       parameter name: 'Authorization', in: :header, type: :string, required: true
       parameter name: :wishlist_id, in: :path, type: :string, required: true
       request_body_for
@@ -218,6 +221,7 @@ RSpec.describe 'Wishlists API', type: :request, swagger_doc: 'api-reference/stor
       description 'Changes the quantity of a wishlist item, or moves it to another variant'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      buying_company_parameter
       parameter name: 'Authorization', in: :header, type: :string, required: true
       parameter name: :wishlist_id, in: :path, type: :string, required: true
       parameter name: :id, in: :path, type: :string, required: true

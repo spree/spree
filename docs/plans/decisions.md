@@ -8246,3 +8246,13 @@ Rejected: keeping roles Enterprise-only (the open-source portal could not restra
 **Consequences:** A cart read costs one query for the catalogs and one for the quantity terms, whatever the number of items. This replaces the completion-only part of "A buyer can buy only what their catalogs show them" (2026-10-01).
 
 **Plans amended:** `6.0-b2b-companies-and-catalogs.md`, `6.0-b2b-quantity-rules.md`.
+
+## 2026-12-31 — A catalog read names the company in a header, and a cart ignores it
+
+**Context:** A buyer who belongs to several companies chose one in the cart, but product reads could not name it. Listings, search and product pages showed general prices and products, without price breaks or quantity rules, and the price changed once the item was in the cart.
+
+**Decision:** Store API catalog reads take `X-Spree-Company`, resolved once per request after the channel and before any record is looked up. It is a header, like the channel, because it applies to every catalog read and is not part of what is asked for. `Spree::Current` keeps the company as the customer's standing one, so visibility, search, prices, price breaks and quantity rules follow it without each caller passing it on. Naming a company follows the cart's rule (`Company#purchase_refusal_for`). A refusal is an error, never other prices, and an unknown company gets the same answer as someone else's. Controllers opt in with `resolves_buying_company!`; cart, order and account endpoints ignore the header, so it can neither reprice a cart nor block a customer from signing out or leaving a company they lost.
+
+**Consequences:** A client sends the same company as the cart's `company_id`, or its browsing and cart prices differ. A custom Store API controller that shows prices declares the opt-in. A guest request with the header is refused, and `Vary` lists it, so no shared cache answers one with a guest response.
+
+**Plans amended:** `6.0-b2b-companies-and-catalogs.md`, `6.0-b2b-storefront-purchasing.md`, `6.0-volume-pricing.md`.

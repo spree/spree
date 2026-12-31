@@ -5,6 +5,8 @@ module Spree
         class WishlistItemsController < ResourceController
           include Spree::Api::V3::Store::StorefrontProducts
 
+          resolves_buying_company!
+
           prepend_before_action :require_authentication!
 
           request_params 'CreateWishlistItemParams', action: :create do |body|

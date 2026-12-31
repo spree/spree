@@ -331,6 +331,58 @@ The same rule applies: a colleague's order is found only with `read_company_orde
 - Documents your staff share are listed. Files the buyer uploaded themselves are not, because they may be private.
 - Nothing can be changed. Returns, claims, uploads and invoice requests stay with the customer who placed the order.
 
+### Browsing for a company
+
+Products can depend on the company before there is a cart. A buyer who may buy for several companies names one with the request, and the catalog follows it:
+
+<CodeGroup>
+
+```typescript Store SDK
+const { data: products } = await client.products.list(
+  { expand: ['variants.price_breaks'] },
+  { token, company: 'comp_xxx' },
+)
+```
+
+```bash cURL
+curl 'https://api.mystore.com/api/v3/store/products?expand=variants.price_breaks' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'Authorization: Bearer $CUSTOMER_JWT' \
+  -H 'X-Spree-Company: comp_xxx'
+```
+
+</CodeGroup>
+
+The company decides which products and variants are listed and found, the filters and their counts, prices, [price breaks](/developer/core-concepts/pricing#showing-price-breaks), minimum quantities and multiples. It applies to products, product filters, categories, collections, sellers and wishlists. Without it, a buyer with one company still gets that company's catalog, and a buyer with several gets the catalog for themselves.
+
+The rule for who may name a company is the cart's: the customer must be allowed to buy for it, and it and every company above it must be active. Anything else is refused, never answered with other prices:
+
+| Code | Status | When |
+|---|---|---|
+| `authentication_required` | 401 | Nobody is signed in |
+| `company_not_permitted` | 403 | The customer may not buy for this company, or it doesn't exist. The answer is the same for both |
+| `company_not_active` | 403 | The customer may buy for it, but it or a company above it can't trade now |
+
+**A cart ignores the header** and keeps following its own `company_id`. Send the same company in both places, so the prices a buyer sees while browsing are the ones the cart charges.
+
+<Accordion title="Honouring the company in your own endpoint">
+A custom Store API controller reads the header once it declares `resolves_buying_company!`. Prices, price breaks, quantity rules and `Spree::Products::ForContext` then follow the company:
+
+```ruby app/controllers/spree/api/v3/store/recommendations_controller.rb
+module Spree
+  module Api
+    module V3
+      module Store
+        class RecommendationsController < ResourceController
+          resolves_buying_company!
+        end
+      end
+    end
+  end
+end
+```
+</Accordion>
+
 ## The shared address book
 
 A company keeps its own addresses — ship-to sites, a billing address — separate from any individual's. They're labelled, and one of each kind can be the default.

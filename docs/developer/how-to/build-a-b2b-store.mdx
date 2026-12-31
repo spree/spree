@@ -476,9 +476,9 @@ Read the per-product overrides back from the assortment with `adminClient.catalo
 
 ### How the storefront sees them
 
-The Store API returns each variant's **resolved** `minimum_order_quantity` and `order_multiple` for the signed-in buyer, so a storefront can draw a quantity stepper without knowing where the rule came from. An unrestricted variant reads `1` and `1`.
+The Store API returns each variant's **resolved** `minimum_order_quantity` and `order_multiple` for the signed-in buyer, so a storefront can draw a quantity stepper without knowing where the rule came from. An unrestricted variant reads `1` and `1`. A buyer with several companies [names one with the request](/developer/core-concepts/companies#browsing-for-a-company).
 
-To show the buyer's quantity breaks next to the price, expand `variants.price_breaks`. Only a signed-in customer who buys for one active company receives them, and each amount is what the cart charges for a line of that quantity. See [Showing price breaks](/developer/core-concepts/pricing#showing-price-breaks). The Next.js storefront [shows them](/developer/storefront/nextjs/b2b#price-breaks) on the product page and in quick order.
+To show the buyer's quantity breaks next to the price, expand `variants.price_breaks`. Only a signed-in customer who buys for an active company receives them, and each amount is what the cart charges for a line of that quantity. See [Showing price breaks](/developer/core-concepts/pricing#showing-price-breaks). The Next.js storefront [shows them](/developer/storefront/nextjs/b2b#price-breaks) on the product page and in quick order.
 
 The cart carries `order_minimum`, `order_minimum_shortfall` and `below_order_minimum`, which is enough to show "€180 to go" without any arithmetic. These fields are hidden from guests on a channel that hides prices.
 

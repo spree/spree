@@ -56,6 +56,15 @@ module Spree
           register_filter_tables(endpoint.tables)
         end
 
+        # Documents the header that names the company a catalog read is for.
+        def buying_company_parameter
+          parameter name: 'X-Spree-Company', in: :header, type: :string, required: false,
+                    description: 'ID of the company the signed-in customer buys for (`comp_…`). Products, prices, price breaks and ' \
+                                 "quantity rules then follow that company. Without it, the customer's only company applies. A company " \
+                                 'they may not buy for is refused with `company_not_permitted`, and one that cannot trade now with ' \
+                                 '`company_not_active`.'
+        end
+
         # Documents the page a list returns and how many records it holds.
         def pagination_parameters
           parameter name: :page, in: :query, type: :integer, required: false, description: 'Page number'

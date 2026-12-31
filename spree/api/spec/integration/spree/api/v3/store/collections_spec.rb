@@ -120,6 +120,7 @@ RSpec.describe 'Collections API', type: :request, swagger_doc: 'api-reference/st
       description 'Products in the collection. Defaults to the collection\'s own sort order and accepts the same filters, sort, and pagination as the products endpoint.'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      buying_company_parameter
       parameter name: :collection_id, in: :path, type: :string, required: true,
                 description: 'Collection permalink or prefix ID'
       parameter name: :sort, in: :query, type: :string, required: false,

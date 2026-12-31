@@ -154,13 +154,10 @@ module Spree
       end
 
       def customer_has_standing_over_company
-        return if company.nil?
-        return errors.add(:company, :invalid) unless company.purchasable_by?(customer)
-        # Distinct from :invalid so a storefront can tell "not yours" from
+        # Distinct codes, so a storefront can tell "not yours" from
         # "not active".
-        return if Spree.company_activation_policy.active?(company)
-
-        errors.add(:company, :not_active)
+        refusal = company&.purchase_refusal_for(customer)
+        errors.add(:company, refusal) if refusal
       end
 
       # Deliberately not memoized. An instance variable survives #reload, so a

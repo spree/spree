@@ -148,8 +148,8 @@ module Spree
                                               comment: 'What this buyer pays per unit for larger quantities, smallest quantity first. ' \
                                                        'Empty when there are none to show: the price does not change with quantity, or the ' \
                                                        'pricing provider does not say where it does. Null when the caller may not ' \
-                                                       'see price breaks: only a signed-in customer who buys for one active company may, ' \
-                                                       'and only while prices are not hidden.']
+                                                       'see price breaks: only a signed-in customer who buys for an active company may, their ' \
+                                                       'only one or the one the request names, and only while prices are not hidden.']
 
         attribute :price_breaks,
                   if: proc { expand?('price_breaks') } do |variant|

@@ -13,6 +13,8 @@ zh-TW:
         api_version_removed: API %{version} 已在 Spree 6 中移除。請使用 API v3：店面與應用程式使用 Store API（/api/v3/store），後台使用 Admin API（/api/v3/admin）。詳見 https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2
         channel_inactive: 此 API 金鑰所綁定的通路未啟用。
         channel_mismatch: 所要求的通路與此 API 金鑰所綁定的通路不符。
+        company_not_active: 該公司目前無法購買。
+        company_not_permitted: 您無法為該公司購買。
         data_feed_busy: 目前正在下載的 Feed 檔案過多，請一分鐘後再試。
         data_feed_inactive: 此 Feed 已關閉。請開啟它以產生檔案。
         data_feed_not_queued: 無法開始產生檔案，請幾分鐘後再試。

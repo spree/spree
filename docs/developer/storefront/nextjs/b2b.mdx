@@ -82,7 +82,7 @@ If a company's [catalog or price list](/developer/how-to/build-a-b2b-store#set-n
 
 With a minimum quantity, the list starts at the first quantity the buyer can order: with a minimum of 36, a break at 24 reads "36+".
 
-Spree decides [who sees price breaks](/developer/core-concepts/pricing#showing-price-breaks): only customers who buy for one active company. Guests, customers without a company and members of several companies don't see them. They are also left out when the cart is for another company than the customer's own, such as one of its divisions, because that cart may be charged other prices. The cart charges the right price for the quantity in every case.
+Spree decides [who sees price breaks](/developer/core-concepts/pricing#showing-price-breaks): only customers who buy for an active company. Guests and customers without a company don't see them, and nor does a member of several companies who is buying for themselves. The breaks are those of the [company the customer chose](#choosing-the-company). The cart charges the right price for the quantity in every case.
 
 Product listings and the Markdown versions of product pages don't show price breaks.
 
@@ -90,19 +90,21 @@ Product listings and the Markdown versions of product pages don't show price bre
 
 If a [catalog or variant](/developer/how-to/build-a-b2b-store#set-how-much-a-buyer-must-order) sets a minimum quantity or an order multiple, the product page and the cart state the rule, and the quantity buttons move only between quantities Spree accepts. A typed quantity that isn't allowed is corrected, with a message. Items already in the cart count too.
 
-For a customer who can [choose between companies](#choosing-the-company), the cart may not be able to show the rule in advance. Spree still checks every change, and the cart explains a quantity it refuses.
+The rules are those of the [company the customer chose](#choosing-the-company).
 
 A catalog can also set an [order minimum](/developer/how-to/build-a-b2b-store#set-how-much-a-buyer-must-order), the least a whole order must come to. While the cart is below it, the cart page and the cart drawer say how much is missing, such as "Add $60.00 more to reach the $100.00 order minimum." The buyer can still open checkout, but can't place the order until the minimum is met.
 
 ## Choosing the company
 
-A customer with one company always buys for it, and sees its name in the cart and at checkout. A customer with several chooses the company there. Members of several companies can also buy for themselves, unless your store sells only to companies. A member of one company with divisions chooses between the company and its divisions.
+A customer with one company always buys for it, and sees its name in the cart and at checkout. A customer with several chooses the company in the site header, or in the menu on a phone, and can change it in the cart and at checkout. Members of several companies can also buy for themselves, unless your store sells only to companies. A member of one company with divisions chooses between the company and its divisions.
 
 After a change, the cart shows the new company's prices and totals. Items that company can't order, or can't order in that quantity, are marked, and items it has no price for are removed and named. Checkout offers the company's addresses and asks for a [purchase order number](/developer/how-to/build-a-b2b-store#purchase-order-numbers).
 
-<Note>
-Product pages, listings and the SKU search in quick order don't follow this choice, because the Store API has no company option for them. A member of several companies sees the general products and prices there, and the chosen company's prices in the cart and at checkout. A member of one company sees that company's products and prices everywhere, also when the cart is for one of its divisions.
-</Note>
+The whole store follows the choice: listings, filters, search, product pages, price breaks, minimum quantities, wishlists and quick order show the chosen company's products and prices. The cart's company comes first, so browsing and the cart never disagree. Without a cart, the storefront remembers the choice in a cookie and gives it to the next cart. It forgets the choice when the customer signs out.
+
+If the customer can no longer buy for the company they chose, for example because it was suspended or they left it, the storefront drops the choice, tells them once, and shows the store as it is without that company.
+
+The storefront sends the company with each request in the [`X-Spree-Company` header](/developer/core-concepts/companies#browsing-for-a-company), and Spree checks it every time. Shared pages such as the sitemap and the Markdown versions of products don't use it.
 
 ## Quick order and ordering again
 

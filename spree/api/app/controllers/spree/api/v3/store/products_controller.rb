@@ -8,6 +8,8 @@ module Spree
           include Spree::Api::V3::Store::SearchProviderSupport
           include Spree::Api::V3::Store::StorefrontProducts
 
+          resolves_buying_company!
+
           MAX_IDS = 100
 
           def index

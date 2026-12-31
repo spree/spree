@@ -5,6 +5,8 @@ de-CH:
       email_confirmation_requested: Falls diese Adresse noch bestätigt werden muss, haben wir eine E-Mail mit einem Link gesendet.
       email_confirmation_token_invalid: Dieser Bestätigungslink ist ungültig oder abgelaufen.
       errors:
+        company_not_active: Dieses Unternehmen kann derzeit nicht einkaufen.
+        company_not_permitted: Sie können nicht für dieses Unternehmen einkaufen.
         data_feed_busy: Derzeit werden zu viele Feed-Dateien heruntergeladen. Versuchen Sie es in einer Minute erneut.
         data_feed_inactive: Dieser Feed ist deaktiviert. Aktivieren Sie ihn, um seine Dateien zu erzeugen.
         data_feed_not_queued: Die Erzeugung der Dateien konnte nicht gestartet werden. Versuchen Sie es in einigen Minuten erneut.

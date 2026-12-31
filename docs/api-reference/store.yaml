@@ -16463,6 +16463,16 @@ paths:
         required: true
         schema:
           type: string
+      - name: X-Spree-Company
+        in: header
+        required: false
+        description: ID of the company the signed-in customer buys for (`comp_…`).
+          Products, prices, price breaks and quantity rules then follow that company.
+          Without it, the customer's only company applies. A company they may not
+          buy for is refused with `company_not_permitted`, and one that cannot trade
+          now with `company_not_active`.
+        schema:
+          type: string
       - name: collection_id
         in: path
         required: true
@@ -16745,6 +16755,16 @@ paths:
         in: header
         required: true
         description: Publishable API key
+        schema:
+          type: string
+      - name: X-Spree-Company
+        in: header
+        required: false
+        description: ID of the company the signed-in customer buys for (`comp_…`).
+          Products, prices, price breaks and quantity rules then follow that company.
+          Without it, the customer's only company applies. A company they may not
+          buy for is refused with `company_not_permitted`, and one that cannot trade
+          now with `company_not_active`.
         schema:
           type: string
       - name: q[search]
@@ -17096,6 +17116,16 @@ paths:
         description: Publishable API key
         schema:
           type: string
+      - name: X-Spree-Company
+        in: header
+        required: false
+        description: ID of the company the signed-in customer buys for (`comp_…`).
+          Products, prices, price breaks and quantity rules then follow that company.
+          Without it, the customer's only company applies. A company they may not
+          buy for is refused with `company_not_permitted`, and one that cannot trade
+          now with `company_not_active`.
+        schema:
+          type: string
       - name: id
         in: path
         required: true
@@ -17215,6 +17245,16 @@ paths:
         in: header
         required: true
         description: Publishable API key
+        schema:
+          type: string
+      - name: X-Spree-Company
+        in: header
+        required: false
+        description: ID of the company the signed-in customer buys for (`comp_…`).
+          Products, prices, price breaks and quantity rules then follow that company.
+          Without it, the customer's only company applies. A company they may not
+          buy for is refused with `company_not_permitted`, and one that cannot trade
+          now with `company_not_active`.
         schema:
           type: string
       - name: q[search]
@@ -17871,6 +17911,16 @@ paths:
         required: true
         schema:
           type: string
+      - name: X-Spree-Company
+        in: header
+        required: false
+        description: ID of the company the signed-in customer buys for (`comp_…`).
+          Products, prices, price breaks and quantity rules then follow that company.
+          Without it, the customer's only company applies. A company they may not
+          buy for is refused with `company_not_permitted`, and one that cannot trade
+          now with `company_not_active`.
+        schema:
+          type: string
       - name: Authorization
         in: header
         required: true
@@ -18074,6 +18124,16 @@ paths:
         required: true
         schema:
           type: string
+      - name: X-Spree-Company
+        in: header
+        required: false
+        description: ID of the company the signed-in customer buys for (`comp_…`).
+          Products, prices, price breaks and quantity rules then follow that company.
+          Without it, the customer's only company applies. A company they may not
+          buy for is refused with `company_not_permitted`, and one that cannot trade
+          now with `company_not_active`.
+        schema:
+          type: string
       - name: Authorization
         in: header
         required: true
@@ -18265,6 +18325,16 @@ paths:
         required: true
         schema:
           type: string
+      - name: X-Spree-Company
+        in: header
+        required: false
+        description: ID of the company the signed-in customer buys for (`comp_…`).
+          Products, prices, price breaks and quantity rules then follow that company.
+          Without it, the customer's only company applies. A company they may not
+          buy for is refused with `company_not_permitted`, and one that cannot trade
+          now with `company_not_active`.
+        schema:
+          type: string
       - name: Authorization
         in: header
         required: true
@@ -18348,6 +18418,16 @@ paths:
       - name: x-spree-api-key
         in: header
         required: true
+        schema:
+          type: string
+      - name: X-Spree-Company
+        in: header
+        required: false
+        description: ID of the company the signed-in customer buys for (`comp_…`).
+          Products, prices, price breaks and quantity rules then follow that company.
+          Without it, the customer's only company applies. A company they may not
+          buy for is refused with `company_not_permitted`, and one that cannot trade
+          now with `company_not_active`.
         schema:
           type: string
       - name: Authorization
@@ -30738,7 +30818,8 @@ components:
             quantity first. Empty when there are none to show: the price does not
             change with quantity, or the pricing provider does not say where it does.
             Null when the caller may not see price breaks: only a signed-in customer
-            who buys for one active company may, and only while prices are not hidden.'
+            who buys for an active company may, their only one or the one the request
+            names, and only while prices are not hidden.'
           nullable: true
       required:
       - id

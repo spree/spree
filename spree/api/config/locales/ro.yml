@@ -7,6 +7,8 @@ ro:
       email_confirmation_requested: Dacă această adresă trebuie încă confirmată, am trimis un e-mail cu un link.
       email_confirmation_token_invalid: Acest link de confirmare este invalid sau a expirat.
       errors:
+        company_not_active: Această companie nu poate cumpăra în acest moment.
+        company_not_permitted: Nu puteți cumpăra pentru această companie.
         data_feed_busy: Se descarcă prea multe fișiere de feeduri în acest moment. Încercați din nou într-un minut.
         data_feed_inactive: Acest feed este dezactivat. Activați-l pentru a-i genera fișierele.
         data_feed_not_queued: Generarea fișierelor nu a putut fi pornită. Încercați din nou în câteva minute.

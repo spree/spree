@@ -7,6 +7,8 @@ ca:
       email_confirmation_requested: Si aquesta adreça encara s'ha de confirmar, hem enviat un correu amb un enllaç.
       email_confirmation_token_invalid: Aquest enllaç de confirmació no és vàlid o ha caducat.
       errors:
+        company_not_active: Aquesta empresa no pot comprar en aquest moment.
+        company_not_permitted: No podeu comprar per a aquesta empresa.
         data_feed_busy: Ara mateix s'estan baixant massa fitxers de feeds. Torneu-ho a provar d'aquí a un minut.
         data_feed_inactive: Aquest feed està desactivat. Activeu-lo per generar-ne els fitxers.
         data_feed_not_queued: No s'ha pogut iniciar la generació dels fitxers. Torneu-ho a provar d'aquí a uns minuts.

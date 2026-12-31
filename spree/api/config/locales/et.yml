@@ -7,6 +7,8 @@ et:
       email_confirmation_requested: Kui see aadress vajab veel kinnitamist, saatsime lingiga e-kirja.
       email_confirmation_token_invalid: See kinnituslink on vigane või aegunud.
       errors:
+        company_not_active: See ettevõte ei saa praegu osta.
+        company_not_permitted: Te ei saa selle ettevõtte jaoks osta.
         data_feed_busy: Praegu laaditakse alla liiga palju voogude faile. Proovige minuti pärast uuesti.
         data_feed_inactive: See voog on välja lülitatud. Failide loomiseks lülitage see sisse.
         data_feed_not_queued: Failide loomist ei õnnestunud käivitada. Proovige mõne minuti pärast uuesti.

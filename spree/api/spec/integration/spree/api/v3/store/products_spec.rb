@@ -38,6 +38,7 @@ RSpec.describe 'Products API', type: :request, swagger_doc: 'api-reference/store
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true,
                 description: 'Publishable API key'
+      buying_company_parameter
       parameter name: :page, in: :query, type: :integer, required: false,
                 description: 'Page number (default: 1)'
       parameter name: :limit, in: :query, type: :integer, required: false,
@@ -109,6 +110,7 @@ RSpec.describe 'Products API', type: :request, swagger_doc: 'api-reference/store
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true,
                 description: 'Publishable API key'
+      buying_company_parameter
       parameter name: :id, in: :path, type: :string, required: true,
                 description: 'Product slug (e.g., spree-tote) or prefix ID (e.g., product_abc123)'
       parameter name: :expand, in: :query, type: :string, required: false,
@@ -250,6 +252,7 @@ RSpec.describe 'Products API', type: :request, swagger_doc: 'api-reference/store
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true,
                 description: 'Publishable API key'
+      buying_company_parameter
       parameter name: :category_id, in: :query, type: :string, required: false,
                 description: 'Scope filters to products in this category (prefix ID)'
       filter_parameters_for Spree::Api::V3::Store::ProductsController

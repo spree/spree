@@ -6,6 +6,9 @@ module Spree
   class Current < ::ActiveSupport::CurrentAttributes
     attribute :store, :channel, :market, :currency, :locale, :content_locale, :tax_country, :price_lists, :applicable_catalogs, :applicable_catalog_groups, :quantity_rules_resolvers, :standing_companies, :global_pricing_context, :provider_cache, :integrations
     attribute :storefront_category_ids, :storefront_origin
+    # The customer a request reads the catalog for and the company it names for
+    # them, set together by {#buy_for}.
+    attribute :buying_customer, :buying_company
     # True while a storefront request comes from a guest on a channel that
     # hides prices. Shoppers then may not filter or sort products by price,
     # since which products a filter keeps would tell the prices apart.
@@ -254,7 +257,20 @@ module Spree
       super || (self.quantity_rules_resolvers = {})
     end
 
-    # The company a customer unambiguously buys for in this request. Resolved
+    # Reads the catalog for one of the companies this customer buys for, in
+    # place of the only one they have. The caller has checked that they may
+    # ({Spree::Company#purchase_refusal_for}). A cart keeps its own company.
+    #
+    # @param company [Spree::Company]
+    # @param customer [Object]
+    # @return [void]
+    def buy_for(company, customer:)
+      self.buying_company = company
+      self.buying_customer = customer
+    end
+
+    # The company a customer unambiguously buys for in this request: the one
+    # the request names ({#buy_for}), else the only one they have. Resolved
     # once: catalog resolution asks for it on every entry, and a product
     # listing prices every variant through that path — unmemoized it was two
     # queries per row.
@@ -267,6 +283,7 @@ module Spree
       # id, so an admin and a customer sharing one would otherwise share an
       # entry — whichever resolved first deciding for both.
       return nil unless customer.is_a?(Spree.customer_class)
+      return buying_company if buying_company && buying_customer == customer && buying_company.store_id == store.id
 
       key = [store.id, customer.id]
       return standing_companies[key] if standing_companies.key?(key)

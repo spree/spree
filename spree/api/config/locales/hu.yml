@@ -7,6 +7,8 @@ hu:
       email_confirmation_requested: Ha ezt a címet még meg kell erősíteni, küldtünk egy e-mailt egy linkkel.
       email_confirmation_token_invalid: Ez a megerősítő link érvénytelen vagy lejárt.
       errors:
+        company_not_active: Ez a cég jelenleg nem vásárolhat.
+        company_not_permitted: Nem vásárolhat ennek a cégnek a nevében.
         data_feed_busy: Jelenleg túl sok feedfájl letöltése van folyamatban. Próbálja újra egy perc múlva.
         data_feed_inactive: Ez a feed ki van kapcsolva. Kapcsolja be a fájljai létrehozásához.
         data_feed_not_queued: A fájlok létrehozását nem sikerült elindítani. Próbálja újra néhány perc múlva.
