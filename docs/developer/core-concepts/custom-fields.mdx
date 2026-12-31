@@ -319,6 +319,8 @@ curl 'https://api.mystore.com/api/v3/store/custom_field_definitions?q[resource_t
 
 </CodeGroup>
 
+On a channel with [`login_required` access](/developer/core-concepts/channels#storefront-access-gating), a visitor who hasn't signed in gets the customer fields only, and the company fields if the store takes company registrations: what a sign-up form needs. Signed-in customers get them all.
+
 Values are written by each field's `full_key`, in `custom_fields` on the cart, the registration, the account update, the company registration or the company update:
 
 <CodeGroup>

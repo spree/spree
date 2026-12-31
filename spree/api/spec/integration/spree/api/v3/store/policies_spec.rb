@@ -29,7 +29,8 @@ RSpec.describe 'Policies API', type: :request, swagger_doc: 'api-reference/store
       security [api_key: []]
       description <<~DESC
         Returns all policies for the current store (e.g., return policy, privacy policy, terms of service).
-        Policies are managed in Spree Admin and contain rich text content.
+        Policies are managed in Spree Admin and contain rich text content. Guests can read them on every
+        channel, also one whose storefront access is `login_required`.
       DESC
 
       sdk_example 'policies/list'
@@ -73,7 +74,7 @@ RSpec.describe 'Policies API', type: :request, swagger_doc: 'api-reference/store
       tags 'Policies'
       produces 'application/json'
       security [api_key: []]
-      description 'Returns a single policy by slug or prefixed ID. Includes the full rich text body.'
+      description 'Returns a single policy by slug or prefixed ID. Includes the full rich text body. Open to guests on every channel.'
 
       sdk_example 'policies/get'
 

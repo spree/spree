@@ -6,6 +6,10 @@ module Spree
           include Spree::Api::V3::HttpCaching
           include Spree::Api::V3::Store::PermalinkLookup
 
+          # Legal texts meant for the public: a visitor reads the terms before
+          # agreeing to them on the sign-up form.
+          allow_guest_storefront_access!
+
           protected
 
           def model_class
