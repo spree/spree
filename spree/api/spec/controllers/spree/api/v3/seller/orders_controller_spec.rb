@@ -153,7 +153,7 @@ RSpec.describe Spree::Api::V3::Seller::OrdersController, type: :controller do
       expect(response).to have_http_status(:unprocessable_content)
     end
 
-    it 'corrects the billing address' do
+    it 'corrects the billing address', :aggregate_failures do
       patch :address, params: {
         id: mine.prefixed_id,
         billing_address: { address1: '4 Invoice Street' }
@@ -161,6 +161,7 @@ RSpec.describe Spree::Api::V3::Seller::OrdersController, type: :controller do
 
       expect(response).to have_http_status(:ok)
       expect(mine.reload.bill_address.address1).to eq('4 Invoice Street')
+      expect(json_response['shipping_eq_billing_address']).to be(false)
     end
 
     # Nothing else about the order is the seller's to write, so an attribute
@@ -207,6 +208,14 @@ RSpec.describe Spree::Api::V3::Seller::OrdersController, type: :controller do
       # the buyer and need the billing address to do it — both marketplace
       # platforms we surveyed give a seller the same two addresses.
       expect(json_response).to include('shipping_address', 'billing_address')
+    end
+
+    it 'says when the buyer is billed where the parcel ships' do
+      mine.update!(bill_address: mine.ship_address)
+
+      get :show, params: { id: mine.prefixed_id }, as: :json
+
+      expect(json_response['shipping_eq_billing_address']).to be(true)
     end
 
     # A phone on the shipping address is how a seller reaches a buyer about a

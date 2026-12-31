@@ -2,6 +2,7 @@ import * as path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, type Page, test } from '@playwright/test'
 import { formatMoney, subtractMoney } from '@spree/core'
+import { formatInTimeZone } from 'date-fns-tz'
 import {
   addNewOrderItem,
   adminRequest,
@@ -2102,5 +2103,48 @@ test.describe('order line custom fields', () => {
     } finally {
       await adminRequest(page, creds, 'delete', `/custom_field_definitions/${definition.id}`)
     }
+  })
+})
+
+test.describe('order dates', () => {
+  // The store keeps UTC. Whichever of these zones is on another calendar day
+  // right now makes the browser's own date wrong, at any hour the test runs.
+  test.use({
+    timezoneId: new Date().getUTCHours() >= 11 ? 'Pacific/Kiritimati' : 'Etc/GMT+12',
+  })
+
+  test("shows dates in the store's time zone, not the browser's", async ({ page }) => {
+    const creds = await login(page)
+    const { id } = await createPlacedOrder(page, creds.accessToken, { ship: false })
+    const [order, store] = await Promise.all([
+      adminRequest<{ completed_at: string }>(page, creds, 'get', `/orders/${id}`),
+      adminRequest<{ timezone: string }>(page, creds, 'get', '/store'),
+    ])
+
+    await page.goto(`${ORDERS_PATH(creds.store_id)}/${id}`)
+    const details = page
+      .locator('[data-slot="card"]')
+      .filter({ has: page.getByText(/^order details$/i) })
+    await expect(
+      details.getByText(formatInTimeZone(order.completed_at, store.timezone, 'PPP p')).first(),
+    ).toBeVisible({ timeout: 15_000 })
+
+    await page
+      .locator('time')
+      .filter({ hasText: /^placed/i })
+      .hover()
+    await expect(
+      page.getByText(formatInTimeZone(order.completed_at, store.timezone, 'PPpp')).first(),
+    ).toBeVisible()
+
+    const popup = page.waitForEvent('popup')
+    await section(page, /^fulfillments/i)
+      .getByRole('button', { name: /actions/i })
+      .first()
+      .click()
+    await page.getByRole('menuitem', { name: /packing slip/i }).click()
+    await expect(
+      (await popup).getByText(formatInTimeZone(order.completed_at, store.timezone, 'PPP')),
+    ).toBeVisible()
   })
 })

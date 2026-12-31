@@ -407,6 +407,7 @@
       "shipping_title": "Lieferadresse bearbeiten"
     },
     "billing_address": "Rechnungsadresse",
+    "billing_same_as_shipping": "Wie Lieferadresse",
     "checkout_details": {
       "title": "Angaben beim Checkout"
     },
