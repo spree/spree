@@ -52,6 +52,7 @@ module Spree
         @certificate = company.tax_exemption_certificates.new(
           **whole_days(attributes.to_h.symbolize_keys), status: 'pending', submitted_by_customer: true, submitted_by: customer
         )
+        ensure_dates_understood
 
         if document_signed_id.present?
           unless document_ours_to_attach?
@@ -74,12 +75,29 @@ module Spree
         attributes[:expires_at] = zone.parse(expires_at).end_of_day if day?(expires_at)
         attributes
       rescue ArgumentError
-        # No such day; the model reports it.
+        # No such day; ensure_dates_understood reports it.
         attributes
+      end
+
+      # A date that can't be read is cast to nil, and a certificate without an
+      # expiry never lapses. A day past the month's end rolls into the next.
+      def ensure_dates_understood
+        sent = attributes.to_h.symbolize_keys
+        unread = %i[issued_at expires_at].select do |name|
+          sent[name].present? && (certificate.public_send(name).nil? || no_such_day?(sent[name]))
+        end
+        return if unread.empty?
+
+        unread.each { |name| certificate.errors.add(name, :invalid) }
+        failure(certificate)
       end
 
       def day?(value)
         value.is_a?(String) && value.match?(/\A\d{4}-\d{2}-\d{2}\z/)
+      end
+
+      def no_such_day?(value)
+        day?(value) && !Date.valid_date?(*value.split('-').map(&:to_i))
       end
 
       # Every link Active Storage makes carries a signed id, a product

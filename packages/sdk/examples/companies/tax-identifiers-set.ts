@@ -9,7 +9,7 @@ const client = createClient({
 // Adds the company's number of this kind, or replaces it.
 const vat = await client.companies.taxIdentifiers.set(
   'comp_86Rf07xd4z',
-  { kind: 'eu_vat', value: 'DE123456789' },
+  { kind: 'eu_vat', value: 'DE123456788' },
   { token: '<token>' },
 )
 

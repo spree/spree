@@ -842,6 +842,7 @@ lt:
     tags: Raktažodžiai
     tax: Mokestis
     tax_category: Mokesčių kategorija
+    tax_exemption_certificate_document_locked: atsiuntė įmonė, jo pakeisti negalima. Pridėkite naują pažymą
     tax_exemption_certificate_limit_reached: Šios įmonės peržiūros jau laukia pažymėjimai (%{limit}). Atšaukite vieną arba palaukite parduotuvės sprendimo.
     tax_exemption_certificate_not_withdrawable: Šio pažymėjimo atšaukti nebegalima.
     tax_identifier_kinds:

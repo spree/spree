@@ -64,12 +64,27 @@ RSpec.describe 'an exemption certificate a member sent' do
     expect(sent.issued_at).to eq(Time.utc(2026, 1, 15, 8))
   end
 
+  it 'is refused with a date that does not exist, instead of never expiring' do
+    { issued_at: 'soon', expires_at: '2027-02-30' }.each do |name, value|
+      sent = Spree::TaxExemptionCertificates::Submit.call(
+        company: company, customer: spree_customers(:jane),
+        attributes: { certificate_number: 'TX-2', tax_exemption_reason: reason, name => value }
+      )
+
+      expect(sent).to be_failure
+      expect(sent.error.value).to be_of_kind(name, :invalid)
+    end
+    expect(Spree::TaxExemptionCertificate.where(certificate_number: 'TX-2')).to be_empty
+  end
+
   it 'finds companies with one waiting for review' do
     other = Spree::Company.create!(name: 'Other', store: @default_store)
 
-    expect(Spree::Company.with_certificates_awaiting_review(true)).to include(company)
-    expect(Spree::Company.with_certificates_awaiting_review(false)).to include(other)
-    expect(Spree::Company.with_certificates_awaiting_review(false)).not_to include(company)
+    # As a request asks: Ransack drops a flag it casts to false itself.
+    expect(Spree::Company.ransack(with_certificates_awaiting_review: 'true').result).to contain_exactly(company)
+    without = Spree::Company.ransack(with_certificates_awaiting_review: 'false').result
+    expect(without).to include(other)
+    expect(without).not_to include(company)
   end
 
   it 'leaves staff free to attach any file' do

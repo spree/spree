@@ -540,8 +540,14 @@ failed request when a merchant is editing.
 | `data_requests.fulfill` | `after_fulfill` | lifecycle | After the request is completed |
 | `invitations.accept` | `validate` | validate | After the expiry and invitee checks pass, before any access is granted |
 | `invitations.accept` | `after_accept` | lifecycle | After the role is granted and the invitation marked accepted (in transaction) |
+| `tax_exemption_certificates.revoke` | `validate` | validate | Before staff revoke a certificate or turn one down |
+| `tax_exemption_certificates.revoke` | `after_revoke` | lifecycle | After it is revoked |
+| `tax_exemption_certificates.submit` | `validate` | validate | Before a certificate a member sent is saved |
+| `tax_exemption_certificates.submit` | `after_submit` | lifecycle | After it is saved and waits for review |
 | `tax_exemption_certificates.verify` | `validate` | validate | Before a certificate is accepted as evidence |
 | `tax_exemption_certificates.verify` | `after_verify` | lifecycle | After it is verified |
+| `tax_exemption_certificates.withdraw` | `validate` | validate | Before a member takes back a waiting certificate |
+| `tax_exemption_certificates.withdraw` | `after_withdraw` | lifecycle | After it is removed |
 
 ### Invoices
 

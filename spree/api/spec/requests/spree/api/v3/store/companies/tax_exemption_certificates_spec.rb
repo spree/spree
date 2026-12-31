@@ -61,6 +61,10 @@ RSpec.describe 'Store API company exemption certificates', type: :request do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(body.dig('error', 'details')).to have_key('certificate_number')
+
+      submit(state_code: 'TX')
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(body.dig('error', 'details')).to have_key('country_code')
     end
 
     it 'refuses a reason of another store and one the store retired' do
@@ -137,7 +141,7 @@ RSpec.describe 'Store API company exemption certificates', type: :request do
 
     it 'is never a file somebody else holds' do
       used = stored_file
-      certificate(node: Spree::Company.create!(name: 'Other', store: store)).document.attach(used)
+      certificate(node: Spree::Company.create!(name: 'Other', store: store), document: used)
       public_file = stored_file(service: Spree.public_storage_service_name) if Spree.public_storage_service_name != Spree.private_storage_service_name
       foreign = stored_file(owner: create_store(name: 'Elsewhere', url: 'elsewhere.example.com'))
 
@@ -203,8 +207,7 @@ RSpec.describe 'Store API company exemption certificates', type: :request do
       let(:role) { company.roles.create!(name: 'Reader', permissions: %w[read_company_profile]) }
 
       it 'reads them, and neither sends, withdraws nor downloads' do
-        sent = certificate
-        sent.document.attach(stored_file)
+        sent = certificate(document: stored_file)
 
         get path, headers: headers
         expect(body['data'].size).to eq(1)
@@ -278,6 +281,21 @@ RSpec.describe 'Store API company exemption certificates', type: :request do
     expect(body['data']).to be_empty
   end
 
+  it 'keeps a division\'s own admin from the company\'s document and from withdrawing' do
+    sent = certificate(document: stored_file)
+    division = Spree::Company.create!(name: 'Warehouse', store: store, kind: 'division', parent: company)
+    membership.destroy!
+    Spree::CompanyMembership.create!(company: division, customer: user, role: division.admin_role)
+
+    get path(division), headers: headers
+    expect(body['data'].size).to eq(1)
+    get path(division, id: sent.prefixed_id, action: 'download'), headers: headers
+    expect(response).to have_http_status(:not_found)
+    delete path(division, id: sent.prefixed_id), headers: headers
+    expect(error_code).to eq('company_not_legal_entity')
+    expect(Spree::TaxExemptionCertificate).to exist(sent.id)
+  end
+
   it 'takes them from a pending or suspended company, not from a denied or closed one' do
     %w[pending suspended].each do |status|
       company.update_columns(status: status)
@@ -285,8 +303,11 @@ RSpec.describe 'Store API company exemption certificates', type: :request do
       expect(response).to have_http_status(:created), status
     end
 
+    sent = certificate
     %w[denied closed].each do |status|
       company.update_columns(status: status)
+      delete path(id: sent.prefixed_id), headers: headers
+      expect(error_code).to eq('company_closed'), status
       submit
       expect(error_code).to eq('company_closed'), status
       get path, headers: headers

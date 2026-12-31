@@ -663,6 +663,7 @@ pt:
     tags: Etiquetas
     tax: Imposto
     tax_category: Categoria de Imposto
+    tax_exemption_certificate_document_locked: foi enviado pela empresa e não pode ser alterado. Adicione um novo certificado
     tax_exemption_certificate_limit_reached: Esta empresa já tem %{limit} certificados a aguardar análise. Retire um ou aguarde a decisão da loja.
     tax_exemption_certificate_not_withdrawable: Este certificado já não pode ser retirado.
     tax_identifier_kinds:

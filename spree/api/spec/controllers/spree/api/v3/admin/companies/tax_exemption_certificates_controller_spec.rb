@@ -200,6 +200,18 @@ RSpec.describe Spree::Api::V3::Admin::Companies::TaxExemptionCertificatesControl
     end
   end
 
+  # Members can open the document of a certificate they sent.
+  it 'keeps staff from putting another document on a certificate a member sent' do
+    sent = company.tax_exemption_certificates.create!(certificate_number: 'TX-1', tax_exemption_reason: resale, submitted_by_customer: true)
+
+    patch :update, params: { company_id: company.prefixed_id, id: sent.prefixed_id, document_signed_id: pdf_blob.signed_id }, as: :json
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(sent.reload.document).not_to be_attached
+
+    patch :update, params: { company_id: company.prefixed_id, id: sent.prefixed_id, issuing_authority: 'Comptroller' }, as: :json
+    expect(response).to have_http_status(:ok)
+  end
+
   describe 'PATCH #verify' do
     let!(:certificate) do
       Spree::TaxExemptionCertificate.create!(

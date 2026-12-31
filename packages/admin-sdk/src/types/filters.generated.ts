@@ -932,7 +932,7 @@ export type CompanyFilters = CompanyFields
   & Filter.Prefixed<'parent_', CompanyFields & Filter.Prefixed<'children_', CompanyFields> & Filter.Prefixed<'external_references_', ExternalReferenceFields> & Filter.Prefixed<'memberships_', CompanyMembershipFields> & Filter.Prefixed<'parent_', CompanyFields>>
   & {
     search?: string
-    with_certificates_awaiting_review?: string
+    with_certificates_awaiting_review?: boolean
   }
   & Filter.OrFilters
   & CompanyFilterExtensions

@@ -6,7 +6,7 @@ module Spree
           # The company's exemption certificates. Members send one and may take
           # it back until staff decide; they never change one or its status. A
           # division answers with those of the company it belongs to and
-          # refuses new ones, as it does for tax numbers.
+          # refuses changes, as it does for tax numbers.
           class TaxExemptionCertificatesController < BaseController
             include Spree::Api::V3::StreamsPrivateFile
 
@@ -28,6 +28,8 @@ module Spree
             rate_limit to: Spree::Api::Config[:rate_limit_tax_exemption_certificates], within: SUBMISSION_WINDOW,
                        store: Rails.cache, name: 'upload', only: :upload, by: -> { @parent.id },
                        with: -> { render_submission_limit }
+
+            before_action :ensure_tax_details_open, only: [:upload, :destroy]
 
             request_params 'CreateTaxExemptionCertificateUploadParams', action: :upload do |body|
               body.attribute :filename, :string, required: true, example: 'resale-certificate.pdf'
@@ -65,9 +67,6 @@ module Spree
             # before any storage URL is made; sending the certificate checks
             # the stored bytes again.
             def upload
-              refusal = @parent.tax_details_refusal
-              return render_refusal(refusal, I18n.t("spree.#{refusal}")) if refusal
-
               file_upload = Spree::FileUpload.for_private_document(
                 Spree::TaxExemptionCertificate, :document,
                 store: current_store, **params.permit(*declared_permitted_attributes).to_h.symbolize_keys
@@ -96,8 +95,13 @@ module Spree
             end
 
             # GET .../tax_exemption_certificates/:id/download
+            #
+            # Only under the certificate's own company: the permission was
+            # checked on the company in the URL, and a role on a division says
+            # nothing about the company above it.
             def download
-              raise ActiveRecord::RecordNotFound unless @resource.submitted_by_customer? && @resource.document.attached?
+              own = @resource.company_id == @parent.id
+              raise ActiveRecord::RecordNotFound unless own && @resource.submitted_by_customer? && @resource.document.attached?
 
               super
             end
@@ -125,6 +129,12 @@ module Spree
             end
 
             private
+
+            # Sending one checks this in its workflow, under a lock.
+            def ensure_tax_details_open
+              refusal = @parent.tax_details_refusal
+              render_refusal(refusal, I18n.t("spree.#{refusal}")) if refusal
+            end
 
             # The reason is read through the store, so another store's is a 404.
             def certificate_attributes

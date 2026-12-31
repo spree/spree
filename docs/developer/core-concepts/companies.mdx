@@ -561,11 +561,11 @@ const certificate = await client.companies.taxExemptionCertificates.create(
 await client.companies.taxExemptionCertificates.withdraw('comp_xxx', certificate.id, { token: '<token>' })
 ```
 
-- **Who may do what.** Reading the list needs `read_company_profile`. Sending, withdrawing and downloading a document need `write_company_profile`, because the form can carry signatures and personal details. A file your staff attached is never shown to members.
+- **Who may do what.** Reading the list needs `read_company_profile`. Sending, withdrawing and downloading a document need `write_company_profile`, because the form can carry signatures and personal details. A file your staff attached is never shown to members, and staff can't replace the document of a certificate a member sent.
 - **No editing.** A member withdraws a waiting certificate and sends another. One your staff decided on stays on file as it is.
 - **The document** is a PDF, JPEG, PNG, HEIC or WebP file of up to 10 MB, in private storage.
 - **Limits.** A company can have five certificates waiting at once, and send ten an hour.
-- **Divisions and company status** work as for tax numbers: a division shows its company's certificates and refuses new ones, and a denied or closed company can only read them.
+- **Divisions and company status** work as for tax numbers: a division shows its company's certificates but not their documents, and refuses new ones and withdrawals, and a denied or closed company can only read them.
 
 In the dashboard, filter **Companies** by **Certificates to review** to find the ones waiting. If your store has a new order notifications address, Spree emails it about each one. Whoever sent the certificate gets an email when your staff accept or revoke it. The events are `tax_exemption_certificate.submitted`, `tax_exemption_certificate.verified` and `tax_exemption_certificate.revoked`.
 

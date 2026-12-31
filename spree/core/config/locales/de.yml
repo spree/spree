@@ -856,6 +856,7 @@ de:
     tags: Tags
     tax: Steuer
     tax_category: Steuerkategorie
+    tax_exemption_certificate_document_locked: wurde von der Firma eingereicht und kann nicht geändert werden. Fügen Sie stattdessen eine neue Bescheinigung hinzu
     tax_exemption_certificate_limit_reached: Für dieses Unternehmen warten bereits %{limit} Bescheinigungen auf Prüfung. Ziehen Sie eine zurück oder warten Sie auf die Entscheidung des Shops.
     tax_exemption_certificate_not_withdrawable: Diese Bescheinigung kann nicht mehr zurückgezogen werden.
     tax_identifier_kinds:

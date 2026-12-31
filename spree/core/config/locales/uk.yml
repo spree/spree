@@ -857,6 +857,7 @@ uk:
     tags: Мітки
     tax: Податок
     tax_category: Категорія податку
+    tax_exemption_certificate_document_locked: надіслала компанія, його не можна змінити. Додайте новий сертифікат
     tax_exemption_certificate_limit_reached: Ця компанія вже має сертифікати, що очікують перевірки (%{limit}). Відкличте один або дочекайтеся рішення магазину.
     tax_exemption_certificate_not_withdrawable: Цей сертифікат більше не можна відкликати.
     tax_identifier_kinds:

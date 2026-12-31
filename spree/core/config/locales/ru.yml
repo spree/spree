@@ -857,6 +857,7 @@ ru:
     tags: Тэги
     tax: Налог
     tax_category: Категория налогов
+    tax_exemption_certificate_document_locked: отправлен компанией, изменить его нельзя. Добавьте новый сертификат
     tax_exemption_certificate_limit_reached: У этой компании уже есть сертификаты, ожидающие проверки (%{limit}). Отзовите один или дождитесь решения магазина.
     tax_exemption_certificate_not_withdrawable: Этот сертификат больше нельзя отозвать.
     tax_identifier_kinds:

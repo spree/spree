@@ -752,6 +752,7 @@ bg:
       unable_to_find_for_action: 'Не беше намерен магазинен кредит за код за оторизация: %{auth_code} за действие: %{action}'
       unable_to_void: 'Не може да се анулира код: %{auth_code}'
     tags: Етикети
+    tax_exemption_certificate_document_locked: е изпратен от фирмата и не може да се променя. Добавете нов сертификат
     tax_exemption_certificate_limit_reached: Тази компания вече има %{limit} сертификата, които чакат преглед. Оттеглете един или изчакайте решението на магазина.
     tax_exemption_certificate_not_withdrawable: Този сертификат вече не може да бъде оттеглен.
     tax_identifier_kinds:

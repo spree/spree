@@ -405,7 +405,7 @@ export class SellerClient {
      * ```ts
      * const taxIdentifier = await client.taxIdentifiers.create({
      *   kind: 'eu_vat',
-     *   value: 'DE123456789',
+     *   value: 'DE123456788',
      * })
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/tax-identifiers/add-a-tax-registration | API reference}

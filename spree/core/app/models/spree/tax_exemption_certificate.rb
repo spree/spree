@@ -49,6 +49,10 @@ module Spree
     has_private_document :document, content_types: DOCUMENT_CONTENT_TYPES, max_size: MAX_DOCUMENT_SIZE,
                                     content_types_if: :submitted_by_customer?
 
+    # Members see and download the file they sent. One staff put in its place
+    # would be shown to them, and what they sent would be gone.
+    validate :sent_document_unchanged, on: :update, if: :submitted_by_customer?
+
     validates :certificate_number, :issuing_authority, length: { maximum: 255 }, if: :submitted_by_customer?
 
     # Where the certificate holds, as codes: a blank country_code claims every
@@ -56,6 +60,9 @@ module Spree
     # New writes reject unknown codes; a stored one that stops resolving still
     # narrows the certificate to nothing, never widens it to everywhere.
     has_iso_geography
+    # A state alone is checked against no country's list, and would match the
+    # same code in every country.
+    validates :country_code, presence: true, if: -> { submitted_by_customer? && state_code.present? }
 
     # Expiry is decided here rather than persisted: the date is the fact, and a
     # sweeper writing 'expired' would only restate it. Matches how gift cards
@@ -85,11 +92,11 @@ module Spree
     end
 
     # Whether members may take it back: only one they sent, and only until
-    # staff decide.
+    # staff decide or the company is closed to them.
     #
     # @return [Boolean]
     def withdrawable?
-      submitted_by_customer? && pending?
+      submitted_by_customer? && pending? && company.tax_details_open_to_members?
     end
 
     # Whether it exempts orders now. The status alone can't say: a verified
@@ -119,6 +126,12 @@ module Spree
       return if company.nil? || company.legal_entity?
 
       errors.add(:company, :must_be_legal_entity)
+    end
+
+    def sent_document_unchanged
+      return if attachment_changes['document'].nil?
+
+      errors.add(:document, :document_locked, message: I18n.t('spree.tax_exemption_certificate_document_locked'))
     end
 
     def reason_offered_by_store

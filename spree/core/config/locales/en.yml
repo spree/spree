@@ -2233,6 +2233,7 @@ en:
         description: County, city and district rates are not applied — only the rates configured per country or state. Sales into US states that levy local tax will be under-collected.
         label: US local tax
     tax_category: Tax Category
+    tax_exemption_certificate_document_locked: was sent by the company and can't be changed. Add a new certificate instead
     tax_exemption_certificate_limit_reached: This company already has %{limit} certificates waiting for review. Withdraw one or wait for the store's decision.
     tax_exemption_certificate_not_withdrawable: This certificate can no longer be withdrawn.
     tax_identifier_kinds:

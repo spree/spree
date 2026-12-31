@@ -876,6 +876,7 @@ be:
     tags: Тэгі
     tax: Падатак
     tax_category: Катэгорыя падаткаў
+    tax_exemption_certificate_document_locked: даслала кампанія, яго нельга змяніць. Дадайце новы сертыфікат
     tax_exemption_certificate_limit_reached: У гэтай кампаніі ўжо ёсць сертыфікаты, якія чакаюць праверкі (%{limit}). Адклічце адзін або дачакайцеся рашэння крамы.
     tax_exemption_certificate_not_withdrawable: Гэты сертыфікат больш нельга адклікаць.
     tax_identifier_kinds:

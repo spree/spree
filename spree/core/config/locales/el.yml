@@ -793,6 +793,7 @@ el:
     tags: Ετικέτες
     tax: Φόρος
     tax_category: Κατηγορία Φόρου
+    tax_exemption_certificate_document_locked: στάλθηκε από την εταιρεία και δεν μπορεί να αλλάξει. Προσθέστε νέο πιστοποιητικό
     tax_exemption_certificate_limit_reached: Αυτή η εταιρεία έχει ήδη %{limit} πιστοποιητικά σε αναμονή ελέγχου. Αποσύρετε ένα ή περιμένετε την απόφαση του καταστήματος.
     tax_exemption_certificate_not_withdrawable: Αυτό το πιστοποιητικό δεν μπορεί πλέον να αποσυρθεί.
     tax_identifier_kinds:

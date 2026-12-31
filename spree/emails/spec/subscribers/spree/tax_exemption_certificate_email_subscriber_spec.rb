@@ -42,6 +42,23 @@ describe Spree::TaxExemptionCertificateEmailSubscriber do
     expect(deliveries).to be_empty
   end
 
+  it 'tells staff once that registrant confirms, when the company is already approved' do
+    company.update_columns(registered_by_id: sender.id, status: 'active')
+    confirm = lambda {
+      perform_enqueued_jobs do
+        described_class.new.call(instance_double(Spree::Event, name: 'customer.email_confirmed', payload: { 'id' => sender.prefixed_id }))
+      end
+    }
+
+    confirm.call
+    expect(deliveries.sole.to).to eq(['owner@example.com'])
+
+    deliveries.clear
+    company.update_columns(status: 'pending')
+    confirm.call
+    expect(deliveries).to be_empty
+  end
+
   it 'tells whoever sent it about the decision' do
     certificate.update!(status: 'verified')
     publish('verified')

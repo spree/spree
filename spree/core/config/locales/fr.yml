@@ -854,6 +854,7 @@ fr:
     tags: Mots clés
     tax: TVA
     tax_category: Catégorie de taxe
+    tax_exemption_certificate_document_locked: a été envoyé par l'entreprise et ne peut pas être modifié. Ajoutez plutôt un nouveau certificat
     tax_exemption_certificate_limit_reached: Cette entreprise a déjà %{limit} certificats en attente de vérification. Retirez-en un ou attendez la décision de la boutique.
     tax_exemption_certificate_not_withdrawable: Ce certificat ne peut plus être retiré.
     tax_identifier_kinds:

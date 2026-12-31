@@ -7916,7 +7916,7 @@ export class AdminClient {
        * // A business registration outranks the buyer's own when the sale is for that business.
        * const registration = await client.companies.taxIdentifiers.create('comp_UkLWZg9DAJ', {
        *   kind: 'eu_vat',
-       *   value: 'DE123456789',
+       *   value: 'DE123456788',
        * })
        * ```
        * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/companies/create-a-company-tax-registration | API reference}
@@ -9124,7 +9124,7 @@ export class AdminClient {
        * const registration = await client.customers.taxIdentifiers.update(
        *   'cus_UkLWZg9DAJ',
        *   'txi_UkLWZg9DAJ',
-       *   { value: 'DE123456789' },
+       *   { value: 'DE123456788' },
        * )
        * ```
        * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/customers/update-a-customer-tax-registration | API reference}

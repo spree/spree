@@ -9,7 +9,7 @@ const client = createAdminClient({
 // A business registration outranks the buyer's own when the sale is for that business.
 const registration = await client.companies.taxIdentifiers.create('comp_UkLWZg9DAJ', {
   kind: 'eu_vat',
-  value: 'DE123456789',
+  value: 'DE123456788',
 })
 
 // endregion:example

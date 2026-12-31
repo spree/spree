@@ -627,6 +627,7 @@ sl-SI:
     tags: Oznake
     tax: DDV
     tax_category: Davčna kategorija
+    tax_exemption_certificate_document_locked: je poslalo podjetje in ga ni mogoče spremeniti. Dodajte novo potrdilo
     tax_exemption_certificate_limit_reached: To podjetje ima že %{limit} potrdil, ki čakajo na pregled. Umaknite eno ali počakajte na odločitev trgovine.
     tax_exemption_certificate_not_withdrawable: Tega potrdila ni več mogoče umakniti.
     tax_identifier_kinds:

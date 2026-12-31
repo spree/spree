@@ -876,6 +876,7 @@ cs:
     tags: Štítky
     tax: Daň
     tax_category: Daňová kategorie
+    tax_exemption_certificate_document_locked: zaslala firma a nelze jej změnit. Přidejte nové osvědčení
     tax_exemption_certificate_limit_reached: Tato společnost už má %{limit} osvědčení čekajících na kontrolu. Jedno stáhněte, nebo počkejte na rozhodnutí obchodu.
     tax_exemption_certificate_not_withdrawable: Toto osvědčení už nelze stáhnout.
     tax_identifier_kinds:

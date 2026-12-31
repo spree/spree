@@ -12811,11 +12811,11 @@ paths:
           // A business registration outranks the buyer's own when the sale is for that business.
           const registration = await client.companies.taxIdentifiers.create('comp_UkLWZg9DAJ', {
             kind: 'eu_vat',
-            value: 'DE123456789',
+            value: 'DE123456788',
           })
       - lang: bash
         label: Spree CLI
-        source: spree api post /companies/{company_id}/tax_identifiers -d '{"kind":"eu_vat","value":"DE123456789"}'
+        source: spree api post /companies/{company_id}/tax_identifiers -d '{"kind":"eu_vat","value":"DE123456788"}'
       x-spree-sdk-call: client.companies.taxIdentifiers.create
       parameters: []
       responses:
@@ -12979,8 +12979,8 @@ paths:
         in: query
         required: false
         schema:
-          type: string
-        description: Applies `with_certificates_awaiting_review` to the given value.
+          type: boolean
+        description: Set to `true` to apply `with_certificates_awaiting_review`.
       - name: q
         in: query
         required: false
@@ -17576,11 +17576,11 @@ paths:
           const registration = await client.customers.taxIdentifiers.update(
             'cus_UkLWZg9DAJ',
             'txi_UkLWZg9DAJ',
-            { value: 'DE123456789' },
+            { value: 'DE123456788' },
           )
       - lang: bash
         label: Spree CLI
-        source: spree api patch /customers/{customer_id}/tax_identifiers/{id} -d '{"value":"DE123456789"}'
+        source: spree api patch /customers/{customer_id}/tax_identifiers/{id} -d '{"value":"DE123456788"}'
       x-spree-sdk-call: client.customers.taxIdentifiers.update
       parameters:
       - name: x-spree-api-key
@@ -108370,7 +108370,7 @@ components:
         parent: Company
       scopes:
         search: text
-        with_certificates_awaiting_review: text
+        with_certificates_awaiting_review: boolean
     CompanyInvitation:
       attributes:
         created_at: datetime

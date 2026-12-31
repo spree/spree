@@ -5,7 +5,7 @@ import { createTestClient, TEST_BASE_URL } from './helpers'
 import { server } from './mocks/server'
 
 const PATH = `${TEST_BASE_URL}/api/v3/store/companies/comp_1`
-const number = { id: 'txid_1', kind: 'eu_vat', value: 'DE123456789' }
+const number = { id: 'txid_1', kind: 'eu_vat', value: 'DE123456788' }
 
 describe('companies.taxIdentifiers', () => {
   let client: Client
@@ -22,11 +22,11 @@ describe('companies.taxIdentifiers', () => {
       }),
     )
 
-    const params = { kind: 'eu_vat', value: 'DE123456789' }
+    const params = { kind: 'eu_vat', value: 'DE123456788' }
     const result = await client.companies.taxIdentifiers.set('comp_1', params, { token: 'jwt' })
 
     expect(body).toEqual(params)
-    expect(result.value).toBe('DE123456789')
+    expect(result.value).toBe('DE123456788')
   })
 
   it('names the kind to read and remove', async () => {

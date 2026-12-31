@@ -104,7 +104,8 @@ module Spree
     scope :roots, -> { where(parent_id: nil) }
 
     # Companies with an exemption certificate members sent and staff have not
-    # decided on.
+    # decided on. Two-state scope: see Spree::Base.ransack_flag for why the cast
+    # is done inside the scope.
     scope :with_certificates_awaiting_review, lambda { |*values|
       waiting = Spree::TaxExemptionCertificate.awaiting_review.select(:company_id)
 
@@ -145,7 +146,12 @@ module Spree
     search_by :name
     self.whitelisted_ransackable_associations = %w[parent children memberships external_references]
     self.whitelisted_ransackable_scopes = %w[with_certificates_awaiting_review]
+    self.ransackable_scope_types = { 'with_certificates_awaiting_review' => 'boolean' }
     self.private_ransackable_scopes = { store: %w[with_certificates_awaiting_review] }
+
+    def self.ransackable_scopes_skip_sanitize_args
+      super | %w[with_certificates_awaiting_review]
+    end
 
     # A registration reports what is wrong with a tax number under its place in
     # the request (`tax_identifiers[0].value`), which is no attribute.
