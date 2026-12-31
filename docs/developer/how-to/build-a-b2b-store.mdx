@@ -85,7 +85,7 @@ Spree has two ways to describe a trade buyer. Pick the one that matches how your
 </CardGroup>
 
 <Warning>
-A buyer purchasing for a company never picks up their customer group's catalogs. Once any catalog is assigned to their company, or to a company above it, that is their agreement. Do not model trade tiers as customer groups on top of companies. Assign each tier's catalog to the companies in that tier instead. See [Catalogs](/developer/core-concepts/catalogs#what-a-shopper-ends-up-seeing).
+Once an active catalog is assigned to a buyer's company, or to a company above it, that is their agreement, and their customer groups' catalogs no longer apply. Do not model trade tiers as customer groups on top of companies. Assign each tier's catalog to the companies in that tier instead. See [Catalogs](/developer/core-concepts/catalogs#what-a-shopper-ends-up-seeing).
 </Warning>
 
 ## Model the buying organizations
@@ -198,7 +198,7 @@ await adminClient.companies.addresses.create('comp_xxx', {
   address1: '14 Dock Road',
   city: 'Rotterdam',
   country_code: 'NL',
-  postal_code: '3011',
+  postal_code: '3011 AA',
   default_shipping: true,
 })
 ```
@@ -214,7 +214,7 @@ curl -X POST 'https://api.mystore.com/api/v3/admin/companies/comp_xxx/addresses'
         "address1": "14 Dock Road",
         "city": "Rotterdam",
         "country_code": "NL",
-        "postal_code": "3011",
+        "postal_code": "3011 AA",
         "default_shipping": true
       }'
 ```
@@ -335,7 +335,7 @@ curl -X PATCH 'https://api.mystore.com/api/v3/admin/catalogs/cat_xxx/activate' \
 
 </CodeGroup>
 
-A catalog is assigned to **companies** or **customer groups**. A company assignment covers the node and everything beneath it, so assign a group-wide agreement once at the root. Activation is refused for a catalog nobody is assigned to, because it would reach no buyer.
+A catalog is assigned to **companies** or **customer groups**. A company assignment covers the node and everything beneath it, so assign a group-wide agreement once at the root. Activation is refused for a catalog nobody is assigned to, because it would reach no buyer. A channel's [default catalog](#gate-the-storefront) is the exception: set it on the channel first, then activate it.
 
 **Deactivate** takes the agreement out of effect and keeps everything it holds, so you can switch it on again later. Deleting a catalog also deletes the price list it owns.
 
@@ -343,7 +343,7 @@ A catalog is assigned to **companies** or **customer groups**. A company assignm
 
 <Steps>
   <Step title="Find the catalogs that apply">
-    For a company buyer, that means the catalogs on their node and every node above it. For anyone else, their customer groups' catalogs. If neither applies, the channel's default catalog, if it has one.
+    For a company buyer, that means the catalogs on their node and every node above it. If there are none, or the buyer has no company, their customer groups' catalogs. If neither applies, the channel's default catalog, if it has one.
   </Step>
   <Step title="Combine the assortments">
     The buyer sees everything those catalogs contain, so a division's extra catalog adds to the group's range rather than replacing it. If any one of them is a pricing overlay, nothing is hidden.
@@ -603,7 +603,7 @@ A new business then goes through these steps:
     Spree emails your team once the address is confirmed. The company waits as `pending` until you approve or deny it. You can suspend or close it later.
   </Step>
   <Step title="It buys">
-    Spree emails the buyer when you approve. Until you assign it a catalog, it gets the channel's default catalog, or shop prices if there is none.
+    Spree emails the buyer when you approve. Until you assign it a catalog, its buyers get their customer groups' catalogs, then the channel's default catalog, or shop prices if there is neither.
   </Step>
 </Steps>
 
@@ -865,7 +865,7 @@ Payment terms such as net 30, credit limits and deposits are not part of open-so
 
 ### Send the invoice
 
-Spree can issue the invoice for an order on account. Add your own company under **Settings → Business entities** first, because an invoice must name its seller. Then generate it once the order is placed:
+Spree can issue the invoice for an order on account. Add your own company under **Settings → Business entities** first, with its address and, in the EU, its tax number. Spree refuses to issue an invoice without them. Then generate it once the order is placed:
 
 <CodeGroup>
 
@@ -901,11 +901,12 @@ The lookup stops at the first `company` node, whether or not it holds a registra
 ```typescript Admin SDK
 const vat = await adminClient.companies.taxIdentifiers.create('comp_xxx', {
   kind: 'eu_vat',
-  value: 'NL123456789B01',
+  value: 'NL123456782B12',
 })
 
-// Out of the box this checks format and checksum only. A registry lookup
-// (such as VIES) comes from an extension that registers its own validator.
+// Saving checks the format and checksum. Checking the number against a
+// registry (such as VIES) needs a validator you register yourself. Without
+// one, this call fails with `tax_id_not_validatable`.
 await adminClient.companies.taxIdentifiers.validate('comp_xxx', vat.id)
 ```
 
@@ -913,7 +914,7 @@ await adminClient.companies.taxIdentifiers.validate('comp_xxx', vat.id)
 curl -X POST 'https://api.mystore.com/api/v3/admin/companies/comp_xxx/tax_identifiers' \
   -H 'X-Spree-API-Key: sk_xxx' \
   -H 'Content-Type: application/json' \
-  -d '{ "kind": "eu_vat", "value": "NL123456789B01" }'
+  -d '{ "kind": "eu_vat", "value": "NL123456782B12" }'
 ```
 
 </CodeGroup>
@@ -1004,7 +1005,7 @@ await adminClient.deliveryMethods.create({
   name: 'Pallet freight',
   rate_provider: 'freight',
   rules: [
-    { type: 'volume_rule', preferences: { minimum_volume: 1, maximum_volume: 15 } },
+    { type: 'volume_rule', preferences: { minimum_volume: '1', maximum_volume: '15' } },
     { type: 'company_rule', preferences: { company_orders_only: true } },
   ],
 })
@@ -1018,7 +1019,7 @@ curl -X POST 'https://api.mystore.com/api/v3/admin/delivery_methods' \
         "name": "Pallet freight",
         "rate_provider": "freight",
         "rules": [
-          { "type": "volume_rule", "preferences": { "minimum_volume": 1, "maximum_volume": 15 } },
+          { "type": "volume_rule", "preferences": { "minimum_volume": "1", "maximum_volume": "15" } },
           { "type": "company_rule", "preferences": { "company_orders_only": true } }
         ]
       }'
