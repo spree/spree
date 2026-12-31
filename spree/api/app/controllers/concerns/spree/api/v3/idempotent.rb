@@ -21,10 +21,11 @@ module Spree
 
         # Error codes of the same kind, answered with a status that is stored
         # otherwise: another request, or an earlier payment, held the cart for
-        # the moment, the customer has yet to confirm their email, or the
-        # company they buy for can't trade yet.
+        # the moment, the cart's total moved and the buyer has to see it first,
+        # the customer has yet to confirm their email, or the company they buy
+        # for can't trade yet.
         RETRYABLE_ERROR_CODES = %w[
-          cart_already_updated company_not_active completion_in_progress email_confirmation_required payment_in_progress
+          cart_already_updated cart_changed company_not_active completion_in_progress email_confirmation_required payment_in_progress
         ].freeze
 
         MUTATING_METHODS = %w[POST PUT PATCH DELETE].freeze

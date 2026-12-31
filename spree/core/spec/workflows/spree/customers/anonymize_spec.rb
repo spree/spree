@@ -10,15 +10,19 @@ RSpec.describe Spree::Customers::Anonymize do
 
   subject(:result) { described_class.call(customer: customer, store: store) }
 
-  it "clears the buyer's tax number from the payment sessions of their carts" do
+  it "clears the buyer's tax number from the payment sessions of their carts and orders" do
     cart = spree_carts(:filled).tap { |filled| filled.update!(customer: customer) }
-    session = Spree::PaymentSessions::Bogus.create!(
-      external_id: 'bogus_1', status: 'pending', currency: 'USD', cart: cart, amount: cart.total,
-      payment_method: Spree::Gateway::Bogus.create!(name: 'Card'), tax_identifier_snapshot: { 'kind' => 'gb_vat', 'value' => 'GB1' }
-    )
+    order = spree_orders(:placed).tap { |placed| placed.update_columns(customer_id: customer.id) }
+    payment_method = Spree::Gateway::Bogus.create!(name: 'Card')
+    sessions = [{ cart: cart }, { order: order }].each_with_index.map do |owner, index|
+      Spree::PaymentSessions::Bogus.create!(
+        **owner, external_id: "bogus_#{index}", status: 'pending', currency: 'USD', amount: 10,
+                 payment_method: payment_method, tax_identifier_snapshot: { 'kind' => 'gb_vat', 'value' => 'GB1' }
+      )
+    end
 
     expect(result).to be_success
-    expect(session.reload.tax_identifier_snapshot).to be_nil
+    expect(sessions.map { |session| session.reload.tax_identifier_snapshot }).to all(be_nil)
   end
 
   describe 'the account' do

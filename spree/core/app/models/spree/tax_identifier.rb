@@ -48,6 +48,9 @@ module Spree
     # registered for the kind.
     VALIDATION_STATUSES = %w[pending verified unverified unavailable unsupported].freeze
 
+    # What a payment session keeps of the number its amount was taxed with.
+    SNAPSHOT_ATTRIBUTES = %w[id kind value validation_status validated_at validation_evidence].freeze
+
     # Which link of the resolution chain produced an order's snapshot.
     SOURCES = %w[override company customer].freeze
 
@@ -120,14 +123,13 @@ module Spree
     def to_snapshot
       whose = { 'Spree::Cart' => 'override', 'Spree::Company' => 'company' }.fetch(owner_type, 'customer')
 
-      slice('kind', 'value', 'validation_status', 'validated_at', 'validation_evidence').
-        merge('source' => source || whose).as_json
+      slice(*SNAPSHOT_ATTRIBUTES).merge('source' => source || whose).as_json
     end
 
     # @param snapshot [Hash]
-    # @return [Spree::TaxIdentifier, nil] an unsaved copy, nil for a sale that had no number
+    # @return [Spree::TaxIdentifier, nil] an unsaved copy under the original's id, nil for a sale that had no number
     def self.from_snapshot(snapshot)
-      new(snapshot.slice('kind', 'value', 'validation_status', 'validated_at', 'validation_evidence', 'source')) if snapshot.present?
+      new(snapshot.slice(*SNAPSHOT_ATTRIBUTES, 'source')) if snapshot.present?
     end
 
     # An order-owned row is a completion snapshot: immutable once written, so

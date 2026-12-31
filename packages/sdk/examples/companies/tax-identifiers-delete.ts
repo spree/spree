@@ -7,3 +7,5 @@ const client = createClient({
 
 // region:example
 await client.companies.taxIdentifiers.delete('comp_86Rf07xd4z', 'eu_vat', { token: '<token>' })
+
+// endregion:example

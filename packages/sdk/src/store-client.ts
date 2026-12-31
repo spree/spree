@@ -2872,6 +2872,10 @@ export class StoreClient {
       /**
        * Removes the company's number of a kind. Placed orders keep theirs.
        *
+       * @example
+       * ```ts
+       * await client.companies.taxIdentifiers.delete('comp_86Rf07xd4z', 'eu_vat', { token: '<token>' })
+       * ```
        * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/remove-a-company-tax-number | API reference}
        */
       delete: (companyId: string, kind: string, options?: RequestOptions): Promise<void> =>

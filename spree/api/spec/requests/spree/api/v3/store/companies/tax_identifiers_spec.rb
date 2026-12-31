@@ -232,6 +232,61 @@ RSpec.describe 'Store API company tax numbers', type: :request do
       expect(paid.total).to eq(total)
     end
 
+    it 'records the number the amount was taxed with when it changes while the gateway answers' do
+      changed = eu_vat_number(1)
+      allow_any_instance_of(Spree::PaymentSessions::Bogus).to receive(:save).and_wrap_original do |original, *arguments, **options|
+        Spree::TaxIdentifier.find_by!(owner: company).update!(value: changed)
+        original.call(*arguments, **options)
+      end
+
+      ask_for_payment
+
+      expect(response).to have_http_status(:created)
+      expect(cart.payment_sessions.sole.tax_identifier_snapshot['value']).to eq(eu_vat_number(0))
+    end
+
+    it 'drops the recorded number once the cart is no longer for the company' do
+      ask_for_payment
+      session = cart.payment_sessions.sole
+      expect(session.tax_identifier_snapshot).to be_present
+      membership.destroy!
+
+      patch "/api/v3/store/carts/#{cart.prefixed_id}/payment_sessions/#{session.prefixed_id}", params: {}, headers: headers, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(session.reload.tax_identifier_snapshot).to be_nil
+    end
+
+    it 'runs again when payment is asked for once more with the same idempotency key' do
+      allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+      set_number(eu_vat_number(1))
+      headers['Idempotency-Key'] = 'pay-1'
+
+      ask_for_payment
+      expect(body.dig('error', 'code')).to eq('cart_changed')
+
+      ask_for_payment
+      expect(response).to have_http_status(:created)
+    end
+
+    it 'uses the number the buyer entered on the cart after payment was first asked for' do
+      ask_for_payment
+      put "/api/v3/store/carts/#{cart.prefixed_id}/tax_identifier", params: { kind: 'eu_vat', value: eu_vat_number(2) }, headers: headers, as: :json
+      expect(response).to have_http_status(:created)
+      cart.payment_sessions.sole.update_columns(status: 'completed')
+
+      expect(Spree::Cart.find(cart.id).resolved_tax_identifier.value).to eq(eu_vat_number(2))
+    end
+
+    it 'shows the number it was paid with under its id' do
+      ask_for_payment
+      cart.payment_sessions.sole.update_columns(status: 'completed')
+
+      get "/api/v3/store/carts/#{cart.prefixed_id}/tax_identifier", headers: headers
+
+      expect(body).to eq('id' => company.tax_identifiers.sole.prefixed_id, 'kind' => 'eu_vat', 'value' => eu_vat_number(0))
+    end
+
     it 'keeps having none when it was paid without one' do
       company.tax_identifiers.sole.destroy!
       ask_for_payment
@@ -257,6 +312,14 @@ RSpec.describe 'Store API company tax numbers', type: :request do
     it 'takes a numbered list from a form post' do
       membership.destroy!
       post '/api/v3/store/companies', params: { name: 'New Co', tax_identifiers: { '0' => { kind: 'gb_vat', value: 'GB1' } } }, headers: headers
+
+      expect(response).to have_http_status(:created)
+      expect(store.companies.find_by!(name: 'New Co').tax_identifiers.sole.value).to eq('GB1')
+    end
+
+    it 'takes a lone number sent without its list' do
+      membership.destroy!
+      post '/api/v3/store/companies', params: { name: 'New Co', tax_identifiers: { kind: 'gb_vat', value: 'GB1' } }, headers: headers, as: :json
 
       expect(response).to have_http_status(:created)
       expect(store.companies.find_by!(name: 'New Co').tax_identifiers.sole.value).to eq('GB1')

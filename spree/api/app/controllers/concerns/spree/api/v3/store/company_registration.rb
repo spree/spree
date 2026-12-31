@@ -23,9 +23,12 @@ module Spree
             }
           end
 
-          # A form post sends a list as a hash of numbered entries.
+          # A form post sends a list as a hash of numbered entries. A lone
+          # entry sent without its list counts as a list of one.
           def tax_identifier_list(entries)
-            entries.is_a?(ActionController::Parameters) ? entries.values : entries
+            return entries unless entries.is_a?(ActionController::Parameters)
+
+            entries.values.all?(ActionController::Parameters) ? entries.values : [entries]
           end
 
           # The declared :hash type shapes the generated schema and the

@@ -30,7 +30,7 @@ module Spree
 
             # POST /api/v3/store/carts/:cart_id/payment_sessions
             def create
-              with_order_lock do
+              with_payment_lock do
                 payment_method = current_store.payment_methods.active.storefront_visible.
                                  find_by_prefix_id!(permitted_params[:payment_method_id])
 
@@ -65,7 +65,7 @@ module Spree
 
             # PATCH /api/v3/store/carts/:cart_id/payment_sessions/:id
             def update
-              with_order_lock do
+              with_payment_lock do
                 @payment_session.reload
                 # The cart may have changed since the session was created, and
                 # a new amount must still be one the rules allow.
@@ -157,12 +157,21 @@ module Spree
               render_result_failure(result, code: ERROR_CODES[moved ? :cart_changed : :processing_error])
             end
 
-            # The number the amount asked for was taxed with, which the sale
-            # keeps once it is paid. Only a company's can change behind the buyer's back.
-            def record_tax_identifier
-              return if @cart.company_legal_entity.nil?
+            # The cart's lock, with one tax number for the whole request: the one
+            # the total is worked out with is the one recorded, whatever a
+            # colleague saves while the gateway answers.
+            def with_payment_lock(&block)
+              with_order_lock { @cart.holding_tax_identifier(&block) }
+            end
 
-              @payment_session.update_columns(tax_identifier_snapshot: @cart.resolved_tax_identifier&.to_snapshot || {})
+            # The number the amount asked for was taxed with, which the sale
+            # keeps once it is paid. Only a company's can change behind the
+            # buyer's back, so a cart that is no longer for one drops it.
+            def record_tax_identifier
+              snapshot = @cart.resolved_tax_identifier&.to_snapshot || {} if @cart.company_legal_entity
+              return if snapshot.nil? && @payment_session.tax_identifier_snapshot.nil?
+
+              @payment_session.update_columns(tax_identifier_snapshot: snapshot)
             end
 
             def serialize_resource(resource)

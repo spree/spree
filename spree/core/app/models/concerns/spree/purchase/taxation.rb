@@ -154,16 +154,31 @@ module Spree
       # overridable method rather than a Dependencies seam.
       #
       # A cart whose payment was taken keeps the number it was paid with: a
-      # colleague changing the company's meanwhile must not move the total.
+      # colleague changing the company's meanwhile must not move the total. The
+      # cart's own override is read as it stands: only its buyer changes it, and
+      # not once the cart is paid for.
       #
       # @return [Spree::TaxIdentifier, nil]
       def resolved_tax_identifier
         return tax_identifier if is_a?(Spree::Order) && completed?
+        return @held_tax_identifier.first if @held_tax_identifier
+
+        return tax_identifier if tax_identifier
 
         paid_with = tax_identifier_snapshot_at_payment if is_a?(Spree::Cart)
-        return Spree::TaxIdentifier.from_snapshot(paid_with) if paid_with
+        return Spree::TaxIdentifier.from_snapshot(paid_with) if paid_with && paid_with['source'] != 'override'
 
-        tax_identifier || company_tax_identifier || customer_tax_identifier
+        company_tax_identifier || customer_tax_identifier
+      end
+
+      # Answers #resolved_tax_identifier in the block from one read, so a number
+      # changed meanwhile cannot leave the total and what is recorded about it
+      # naming different ones.
+      def holding_tax_identifier
+        @held_tax_identifier = [resolved_tax_identifier]
+        yield
+      ensure
+        @held_tax_identifier = nil
       end
 
       def tax_total
