@@ -61,12 +61,23 @@ RSpec.describe Spree::SampleData::SellerOrders do
   end
 
   it 'goes without a return the store would refuse' do
+    # Other specs clear every hook, this one included.
+    Spree.hooks.register('returns.create.validate', 'Spree::Returns::EligibilityValidator')
     store.default_market.update!(preferred_return_window_days: 1)
 
     orders = Spree::Events.disable { described_class.call(seller: seller).value }
 
     expect(Spree::Return.where(order: orders)).to be_empty
     expect(Spree::Claim.where(order: orders).count).to eq(1)
+  end
+
+  it 'fails when a return is refused after it was saved' do
+    handler = Spree.hooks.register('returns.create.after_create') { |workflow| workflow.reject!('no') }
+
+    expect { Spree::Events.disable { described_class.call(seller: seller) } }.to raise_error(/sample data/)
+    expect(Spree::Return.joins(:order).where(spree_orders: { seller_id: seller.id })).to be_empty
+  ensure
+    Spree.hooks.unregister('returns.create.after_create', handler)
   end
 
   it 'fails when a return cannot be opened for any other reason' do

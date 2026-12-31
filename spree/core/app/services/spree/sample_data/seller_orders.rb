@@ -150,7 +150,8 @@ module Spree
           order: order, items: [{ fulfillment_item: order.fulfillment_items.first, quantity: 1 }],
           stock_location: seller.stock_locations.first, reason: store.return_reasons.first, memo: 'Sample return'
         )
-        done!(result) unless refused_by_policy?(result)
+        # A policy is asked before the return is saved, so a saved one failed later.
+        done!(result) if order.returns.exists? || !refused_by_policy?(result)
       end
 
       # A policy answers with errors on the workflow. Anything else went wrong.
