@@ -10,6 +10,7 @@ import {
   useMetadataSheet,
   useMoneyLocale,
   useStockLocations,
+  useStore,
   ViewMetadataMenuItem,
 } from '@spree/dashboard-core'
 import {
@@ -451,6 +452,7 @@ function FulfillmentRow({
 }) {
   const productLink = useProductLink()
   const { t } = useTranslation()
+  const { timezone } = useStore()
   const moneyLocale = useMoneyLocale()
   const confirm = useConfirm()
   const orderId = order.id
@@ -531,7 +533,7 @@ function FulfillmentRow({
               </DropdownMenuItem>
             )}
 
-            <DropdownMenuItem onClick={() => printPackingSlip(order, fulfillment, t)}>
+            <DropdownMenuItem onClick={() => printPackingSlip(order, fulfillment, t, timezone)}>
               <PrinterIcon className="size-4" />
               {t('admin.orders.detail.fulfillments.print_packing_slip')}
             </DropdownMenuItem>

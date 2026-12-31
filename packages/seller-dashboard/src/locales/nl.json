@@ -407,6 +407,7 @@
       "shipping_title": "Verzendadres bewerken"
     },
     "billing_address": "Factuuradres",
+    "billing_same_as_shipping": "Zelfde als verzendadres",
     "checkout_details": {
       "title": "Afrekengegevens"
     },

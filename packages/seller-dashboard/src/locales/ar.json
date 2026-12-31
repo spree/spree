@@ -411,6 +411,7 @@
       "shipping_title": "تعديل عنوان الشحن"
     },
     "billing_address": "عنوان إرسال الفواتير",
+    "billing_same_as_shipping": "نفس عنوان الشحن",
     "checkout_details": {
       "title": "تفاصيل الدفع"
     },

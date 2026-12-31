@@ -4,6 +4,7 @@ import {
   FIXTURE_LEDGER_ENGRAVING,
   FIXTURE_LEDGER_GIFT_MESSAGE,
   FIXTURE_LEDGER_INTERNAL_NOTE,
+  FIXTURE_LEDGER_STREET,
   section,
   sellerLogin,
 } from './helpers'
@@ -59,6 +60,10 @@ test.describe('seller panel — orders and earnings', () => {
     await expect(page.getByRole('textbox', { name: /^internal note$/i })).toBeVisible()
     await page.getByRole('button', { name: /^cancel$/i }).click()
     await expect(page.getByRole('button', { name: /^internal note$/i })).toBeVisible()
+
+    // Billed where it ships, so the address is written out once.
+    await expect(page.getByText(/^same as shipping address$/i)).toBeVisible()
+    await expect(page.getByText(FIXTURE_LEDGER_STREET)).toHaveCount(1)
   })
 
   test('shows what the buyer filled in at checkout, and nothing admin-only', async ({ page }) => {

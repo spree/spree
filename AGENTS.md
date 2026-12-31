@@ -69,6 +69,7 @@ New repository tooling is written in TypeScript: `scripts/**/*.mts`, run by Node
 - Reuse before you add: search for an existing helper, component or concern first. Fewer lines is the goal.
 - Assume hostile input: validate, scope every lookup to the tenant, never trust client-supplied types or ids.
 - The admin dashboard is the reference implementation. Seller panel features reuse its code by moving shared pieces into `dashboard-core` / `dashboard-ui`.
+- **Every dashboard change is also made in the seller panel, in the same pull request**, so the two stay in sync. When the seller panel cannot have it (the page does not exist there, or the Seller API withholds the data on purpose), say so in the pull request.
 
 ## API contract (applies to Ruby, SDKs and dashboards alike)
 

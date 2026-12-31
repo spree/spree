@@ -407,6 +407,7 @@
       "shipping_title": "お届け先住所を編集"
     },
     "billing_address": "請求先住所",
+    "billing_same_as_shipping": "お届け先住所と同じ",
     "checkout_details": {
       "title": "チェックアウト時の入力内容"
     },

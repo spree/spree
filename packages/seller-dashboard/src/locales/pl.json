@@ -409,6 +409,7 @@
       "shipping_title": "Edytuj adres dostawy"
     },
     "billing_address": "Adres rozliczeniowy",
+    "billing_same_as_shipping": "Taki sam jak adres dostawy",
     "checkout_details": {
       "title": "Dane z zamówienia"
     },
