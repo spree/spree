@@ -8,7 +8,17 @@ module SpreePaypalCheckout
     @queue ||= Spree.queues.default
   end
 
+  # @return [Hash{String => String}]
+  def self.request_headers
+    @request_headers ||= {}
+  end
+
+  # @return [Hash{String => Object}]
+  def self.session_data
+    @session_data ||= {}
+  end
+
   class << self
-    attr_writer :queue
+    attr_writer :queue, :request_headers, :session_data
   end
 end
