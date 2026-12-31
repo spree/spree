@@ -1590,6 +1590,71 @@
         "variants_empty": "Chưa có biến thể nào.",
         "variants_one": "{{count}} biến thể",
         "variants_other": "{{count}} biến thể"
+      },
+      "home": {
+        "legend": {
+          "current": "Thời kỳ này",
+          "previous": "Kỳ trước"
+        },
+        "growth": {
+          "vs_previous": "so với kỳ trước"
+        },
+        "operations": {
+          "title": "Hoạt động",
+          "subtitle": "Điều bạn cần quan tâm lúc này.",
+          "failed": "Không thể tải số lượng này.",
+          "empty": "Không có gì ở đây hiển thị cho vai trò của bạn.",
+          "counters": {
+            "low_stock_items": {
+              "label": "Ít hàng",
+              "description_zero": "Đã tắt. Đặt ngưỡng tồn kho thấp trong cài đặt cửa hàng để sử dụng điều này.",
+              "description_one": "Còn lại 1 chiếc hoặc ít hơn để bán trên tất cả địa điểm.",
+              "description_other": "Còn lại {{count}} chiếc hoặc ít hơn để bán trên tất cả địa điểm.",
+              "hint_zero": "Tắt",
+              "hint_one": "≤ {{count}}",
+              "hint_other": "≤ {{count}}"
+            },
+            "open_claims": {
+              "label": "Khiếu nại đang mở",
+              "description": "Khiếu nại vẫn mở hoặc được phê duyệt và chưa được giải quyết."
+            },
+            "open_exchanges": {
+              "label": "Yêu cầu đổi hàng đang mở",
+              "description": "Các yêu cầu đổi hàng chưa được xử lý."
+            },
+            "open_returns": {
+              "label": "Yêu cầu trả hàng đang mở",
+              "description": "Trả lại chưa được hoàn trả."
+            },
+            "orders_to_fulfill": {
+              "label": "Đơn hàng cần xử lý",
+              "description": "Đặt hàng mà chưa thấy giao hàng."
+            },
+            "out_of_stock_items": {
+              "label": "Hết hàng",
+              "description": "Không còn gì để bán tại bất kỳ địa điểm nào."
+            },
+            "payments_to_collect": {
+              "label": "Khoản thanh toán cần thu",
+              "description": "Đặt hàng vẫn còn nợ tiền."
+            },
+            "orders_missing_invoice": {
+              "label": "Đơn hàng thiếu hóa đơn",
+              "description": "Đơn hàng đã thanh toán nhưng chưa có hóa đơn hoặc biên lai."
+            }
+          },
+          "all_clear": "Bạn đã xử lý hết.",
+          "groups": {
+            "orders": "Đơn hàng",
+            "post_sale": "Trả hàng và khiếu nại",
+            "inventory": "Tồn kho",
+            "other": "Khác"
+          }
+        },
+        "currency": {
+          "search": "Tìm kiếm tiền tệ"
+        },
+        "chart_sparse": "Chưa đủ dữ liệu để hiển thị xu hướng"
       }
     },
     "resource_picker": {

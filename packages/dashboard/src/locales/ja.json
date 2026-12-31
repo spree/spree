@@ -4298,61 +4298,6 @@
         "title": "ダッシュボード",
         "top_products": "人気の商品",
         "top_products_description": "ストアで売れている商品です。",
-        "legend": {
-          "current": "今期",
-          "previous": "前期"
-        },
-        "growth": {
-          "vs_previous": "前期比"
-        },
-        "operations": {
-          "title": "業務",
-          "subtitle": "今対応が必要なものです。",
-          "failed": "件数を読み込めませんでした。",
-          "empty": "あなたの役割で見られるものはありません。",
-          "counters": {
-            "low_stock_items": {
-              "label": "在庫わずか",
-              "description_zero": "オフになっています。使うにはストアの設定で在庫わずかのしきい値を設定してください。",
-              "description_one": "全ロケーション合計で販売できる残りが 1 点以下です。",
-              "description_other": "全ロケーション合計で販売できる残りが {{count}} 点以下です。",
-              "hint_zero": "オフ",
-              "hint_one": "≤ {{count}}",
-              "hint_other": "≤ {{count}}"
-            },
-            "open_claims": {
-              "label": "未解決のクレーム",
-              "description": "受付中か承認済みで、まだ解決していないクレームです。"
-            },
-            "open_exchanges": {
-              "label": "未処理の交換",
-              "description": "まだ処理していない交換です。"
-            },
-            "open_returns": {
-              "label": "未処理の返品",
-              "description": "まだ返金していない返品です。"
-            },
-            "orders_to_fulfill": {
-              "label": "処理する注文",
-              "description": "受注したがまだ何も出荷していない注文です。"
-            },
-            "out_of_stock_items": {
-              "label": "在庫切れ",
-              "description": "どのロケーションにも販売できるものが残っていません。"
-            },
-            "payments_to_collect": {
-              "label": "回収する支払い",
-              "description": "受注したがまだ代金が残っている注文です。"
-            }
-          },
-          "all_clear": "対応が必要な項目はありません。",
-          "groups": {
-            "orders": "注文",
-            "post_sale": "返品とクレーム",
-            "inventory": "在庫",
-            "other": "その他"
-          }
-        },
         "rankings": {
           "title": "ランキング",
           "subtitle": "選んだ期間の上位です。",
@@ -4378,11 +4323,7 @@
         "unavailable": {
           "title": "あなたの役割ではレポートを使えません",
           "description": "ここで売上を見るには、管理者に「レポート」の権限（注文へのアクセスを含む）を依頼してください。"
-        },
-        "currency": {
-          "search": "通貨を検索"
-        },
-        "chart_sparse": "傾向を表示するにはデータがまだ不足しています"
+        }
       },
       "orders": {
         "detail": {

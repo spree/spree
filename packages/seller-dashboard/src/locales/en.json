@@ -326,15 +326,23 @@
   "home": {
     "products": "Products",
     "selling_no": "Your products are not on sale yet.",
-    "selling_title": "Selling",
     "selling_yes": "Your products are on sale.",
     "setup_cta": "Continue setup",
     "setup_description": "{{done}} of {{total}} done — complete these to start selling.",
     "setup_title": "Finish setting up",
     "status": "Status",
-    "subtitle": "How you stand with this marketplace.",
+    "subtitle": "How your sales are going and what needs your attention.",
     "team": "Team members",
-    "title": "Hello, {{name}}"
+    "title": "Hello, {{name}}",
+    "account_title": "Your account",
+    "sales_failed": "Sales figures could not be loaded.",
+    "metrics": {
+      "total_sales": "Total sales",
+      "orders": "Orders",
+      "average_order_value": "Average order value",
+      "units_sold": "Units sold",
+      "customers": "Customers"
+    }
   },
   "login": {
     "email": "Email",

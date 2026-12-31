@@ -72,7 +72,6 @@ export function PayoutPage() {
             />
           }
           resource={payout}
-          endpoint={`/api/v3/seller/payouts/${payout.id}`}
         />
       }
       main={

@@ -24,6 +24,10 @@ module Spree
         # Upper bound on one population batch when filling empty rows.
         MEMBER_BATCH_SIZE = 1_000
 
+        def supports_seller?
+          true
+        end
+
         def execute(query)
           @query = query
 
@@ -105,7 +109,12 @@ module Spree
         # merge overwrites same-column wheres), and exclude canceled orders
         # explicitly: sales figures count what stayed sold.
         def base_relation(base, range)
-          scope = query.registry.base!(base).relation.call(query.store, range, query.scope_currency)
+          definition = query.registry.base!(base)
+          scope = definition.relation.call(query.store, range, query.scope_currency)
+          if query.seller
+            column = identifier!(resolve_sql(definition.seller_column), "#{base} seller")
+            scope = scope.where(in_predicate(column, [query.seller.id]))
+          end
 
           # Association default orderings break grouped selects on PostgreSQL.
           scope.reorder(nil)

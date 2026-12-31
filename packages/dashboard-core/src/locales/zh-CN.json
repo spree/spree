@@ -1589,6 +1589,71 @@
         "variants_empty": "暂无变体。",
         "variants_one": "{{count}} 个变体",
         "variants_other": "{{count}} 个变体"
+      },
+      "home": {
+        "legend": {
+          "current": "本期",
+          "previous": "上一期"
+        },
+        "growth": {
+          "vs_previous": "对比上一期"
+        },
+        "operations": {
+          "title": "运营事项",
+          "subtitle": "当前需要您处理的事项。",
+          "failed": "无法加载这些统计。",
+          "empty": "您的角色在此没有可查看的内容。",
+          "counters": {
+            "low_stock_items": {
+              "label": "低库存",
+              "description_zero": "已关闭。请在店铺设置中设定低库存阈值。",
+              "description_one": "所有地点合计仅剩 1 件或更少可售。",
+              "description_other": "所有地点合计仅剩 {{count}} 件或更少可售。",
+              "hint_zero": "已关闭",
+              "hint_one": "≤ {{count}}",
+              "hint_other": "≤ {{count}}"
+            },
+            "open_claims": {
+              "label": "未处理理赔",
+              "description": "尚未解决的理赔。"
+            },
+            "open_exchanges": {
+              "label": "未处理换货",
+              "description": "尚未完成的换货。"
+            },
+            "open_returns": {
+              "label": "未处理退货",
+              "description": "尚未退款的退货。"
+            },
+            "orders_to_fulfill": {
+              "label": "待发货订单",
+              "description": "已下单但尚未发出任何商品。"
+            },
+            "out_of_stock_items": {
+              "label": "缺货",
+              "description": "所有地点均已无可售库存。"
+            },
+            "payments_to_collect": {
+              "label": "待收款订单",
+              "description": "已下单但仍有款项未付。"
+            },
+            "orders_missing_invoice": {
+              "label": "缺少发票的订单",
+              "description": "已付款但尚无发票或收据的订单。"
+            }
+          },
+          "all_clear": "一切就绪。",
+          "groups": {
+            "orders": "订单",
+            "post_sale": "退货与索赔",
+            "inventory": "库存",
+            "other": "其他"
+          }
+        },
+        "currency": {
+          "search": "搜索货币"
+        },
+        "chart_sparse": "数据不足，暂无法显示趋势"
       }
     },
     "resource_picker": {

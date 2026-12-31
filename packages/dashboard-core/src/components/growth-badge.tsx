@@ -1,7 +1,7 @@
 import { cn } from '@spree/dashboard-ui'
 import { MinusIcon, TrendingDownIcon, TrendingUpIcon } from '@spree/dashboard-ui/icons'
 import { useTranslation } from 'react-i18next'
-import { formatMetricNumber, metricNumberForChart } from './metric-numbers'
+import { formatMetricNumber, metricNumberForChart } from '../lib/reporting'
 
 /**
  * Period-over-period delta indicator: green/red trend arrow + percentage, a
