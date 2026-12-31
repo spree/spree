@@ -30,7 +30,7 @@ module Spree
           # Custom fields hold what the merchant chose to write, so a storefront
           # that asks for a sign-in keeps them until the shopper has signed in.
           def expand_list
-            return super if try_spree_current_user.present? || !current_channel&.storefront_login_required?
+            return super unless guest_before_required_login?
 
             super.reject { |name| name.split('.').first == 'custom_fields' }
           end

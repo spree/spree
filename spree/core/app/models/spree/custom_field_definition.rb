@@ -76,6 +76,11 @@ module Spree
     scope :storefront_visible, -> { where(storefront_visible: true) }
     scope :admin_only, -> { where(storefront_visible: false) }
     scope :storefront_writable, -> { where(storefront_writable: true) }
+    # The customer's own fields, and the company's where the store lets a
+    # business register.
+    scope :asked_at_sign_up, lambda { |store|
+      for_resource_type([Spree.customer_class.to_s, ('Spree::Company' if store.preferred_company_registration)].compact)
+    }
 
     #
     # Callbacks

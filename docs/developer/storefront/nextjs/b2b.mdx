@@ -63,13 +63,9 @@ The [storefront access](/developer/core-concepts/channels#storefront-access-gati
 
 For a trade store, use **Company members only** (`company_required`). Everyone can browse your products, and only people who buy for an active company see prices. **Prices hidden** (`prices_hidden`) hides them from guests only: anyone who creates an account and signs in sees them.
 
-**Login required** (`login_required`) closes the products as well. Guests get the sign-in page whatever link they follow, and go on to that link once they have signed in. They can still create an account, register a company, accept an invitation and reset a password. The menus, the sitemap and search show guests nothing from the catalog. Anyone who creates an account can browse, so use **Company members only** if you want to approve buyers first.
+**Login required** (`login_required`) closes the products as well. Guests get the sign-in page whatever link they follow, and go on to that link once they have signed in. They can still create an account, register a company, accept an invitation, reset a password and read the store's policies, such as the terms linked from the sign-up form. The menus, the sitemap and search show guests nothing from the catalog. Anyone who creates an account can browse, so use **Company members only** if you want to approve buyers first.
 
 The storefront reads the setting from Spree, so there is nothing to configure. A change shows up within a minute or two.
-
-<Warning>
-On a **Login required** channel, Spree also refuses guests the store policies and the definitions of custom customer fields. Visitors can't read the terms linked from the sign-up form before they sign in, and nobody can sign up if your store has a required custom customer field.
-</Warning>
 
 Product data is cached separately for each signed-in customer, and all guests share one copy. A price for one customer never appears for another.
 

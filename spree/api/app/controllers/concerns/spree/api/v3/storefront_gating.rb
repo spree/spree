@@ -26,10 +26,13 @@ module Spree
         class_methods do
           # Opts a controller out of the +login_required+ gate. Use for endpoints
           # that must stay reachable before authentication — sign in / register,
-          # password reset, and pre-login reference data (countries, currencies,
-          # locales, markets, newsletter, tokenized digital downloads).
-          def allow_guest_storefront_access!
-            skip_before_action :enforce_storefront_login_required!, raise: false
+          # password reset, and what is read before signing in (countries,
+          # currencies, locales, markets, policies, sign-up fields, newsletter,
+          # tokenized digital downloads).
+          #
+          # @param conditions [Hash] +if:+ or +unless:+, to opt out for some requests only
+          def allow_guest_storefront_access!(**conditions)
+            skip_before_action :enforce_storefront_login_required!, raise: false, **conditions
           end
 
           # Opts a controller out of the +company_required+ price gate. Use
@@ -54,6 +57,15 @@ module Spree
         def rendering_receipt!
           @rendering_receipt = true
           remove_instance_variable(:@pricing_access) if defined?(@pricing_access)
+        end
+
+        # Whether this is a guest on a channel that asks visitors to sign in.
+        # A controller that opted out of the gate withholds by it what guests
+        # may not read there.
+        #
+        # @return [Boolean]
+        def guest_before_required_login?
+          try_spree_current_user.blank? && current_channel&.storefront_login_required?
         end
 
         # @return [Boolean] whether prices must be hidden from this request.
@@ -125,8 +137,7 @@ module Spree
         end
 
         def enforce_storefront_login_required!
-          return if try_spree_current_user.present?
-          return unless current_channel&.storefront_login_required?
+          return unless guest_before_required_login?
 
           render_authentication_required(I18n.t('spree.api.errors.storefront_login_required'))
         end

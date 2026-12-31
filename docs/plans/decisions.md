@@ -1,3 +1,17 @@
+## 2026-12-31: Guests can read what they need to sign up, also where a sign-in is required
+
+**Context:** A channel with `login_required` access refused guests the store's policies and the definitions of custom fields. Nobody could read the terms they were asked to accept, and where a customer field was required nobody could sign up.
+
+**Decision:** Policies are open to guests on every channel. So are custom field definitions, but a guest of a `login_required` channel gets only the fields shoppers fill in on a customer, and on a company where the store takes company registrations.
+
+**Why:** Policies are legal texts meant for the public. A form that must send a field has to know the field.
+
+**Rejected:** Opening every definition shoppers fill in, which would show how the store sells before anyone signs in. Sending the definitions with the store record, which would add a second place to read them from.
+
+**Consequences:** A session that ran out gets a `401` for the definitions, not the guest's list, so a client renews it instead of missing the order fields. The values of custom fields stay closed to those guests. A new form that guests fill in before they sign in adds its resource to `Spree::CustomFieldDefinition.asked_at_sign_up`.
+
+**Plans amended:** `6.0-channels-catalogs-b2b.md`, `6.0-6.1-custom-fields-roadmap.md`.
+
 ## 2026-12-30: One request registers the account and the company
 
 **Context:** The account and the company were two requests, and the second needs a signed-in customer. A store that requires a confirmed email signs nobody in at sign-up, so a business could not register its company there until it had confirmed and signed in. The storefront had to keep what was entered in a cookie in the meantime.
