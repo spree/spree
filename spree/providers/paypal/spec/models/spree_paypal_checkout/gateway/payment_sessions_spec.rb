@@ -55,7 +55,9 @@ RSpec.describe SpreePaypalCheckout::Gateway::PaymentSessions do
       expect(payment_session).to be_persisted
       expect(payment_session.external_id).to eq(paypal_order_id)
       expect(payment_session.amount).to eq(cart.total)
-      expect(payment_session.external_data).to eq('client_id' => 'paypal_client_id_test', 'intent' => 'CAPTURE')
+      expect(payment_session.external_data).to eq(
+        'client_id' => 'paypal_client_id_test', 'intent' => 'CAPTURE', 'environment' => 'sandbox'
+      )
     end
 
     it 'sends the order the presenter builds' do
@@ -83,12 +85,55 @@ RSpec.describe SpreePaypalCheckout::Gateway::PaymentSessions do
       end
     end
 
+    context 'with a method out of test mode' do
+      let(:gateway) do
+        SpreePaypalCheckout::Gateway.create!(
+          name: 'PayPal live',
+          preferences: { client_id: ENV.fetch('PAYPAL_CLIENT_ID', 'paypal_client_id_test'),
+                         client_secret: ENV.fetch('PAYPAL_CLIENT_SECRET', 'paypal_client_secret_test'), test_mode: false },
+          store: store,
+          capture_method: 'checkout'
+        )
+      end
+
+      it 'names the live environment for the storefront' do
+        expect(payment_session.external_data['environment']).to eq('production')
+      end
+    end
+
+    context 'with session data the application adds' do
+      around do |example|
+        previous = SpreePaypalCheckout.session_data
+        SpreePaypalCheckout.session_data = { 'partner_attribution_id' => 'Test_BN_Code' }
+        example.run
+        SpreePaypalCheckout.session_data = previous
+      end
+
+      it 'writes it on the session' do
+        expect(payment_session.external_data).to include('partner_attribution_id' => 'Test_BN_Code')
+      end
+
+      context 'when the client sends its own value for one of those keys' do
+        let(:external_data) { { 'partner_attribution_id' => 'Someone_Elses_BN_Code' } }
+
+        it 'ignores it, as it does for the keys the gem owns' do
+          expect(payment_session.external_data).to include('partner_attribution_id' => 'Test_BN_Code')
+        end
+      end
+    end
+
     context 'when the client sends values for keys the gem owns' do
-      let(:external_data) { { 'client_id' => 'forged', 'intent' => 'AUTHORIZE', 'attempt' => 7, 'note' => 'kept' } }
+      let(:external_data) do
+        {
+          'client_id' => 'forged', 'intent' => 'AUTHORIZE', 'attempt' => 7,
+          'environment' => 'production', 'note' => 'kept'
+        }
+      end
 
       it 'ignores them and keeps the rest' do
         expect(payment_session.external_data).to eq(
-          'client_id' => 'paypal_client_id_test', 'intent' => 'CAPTURE', 'note' => 'kept'
+          'client_id' => 'paypal_client_id_test', 'intent' => 'CAPTURE',
+          'environment' => 'sandbox', 'note' => 'kept'
         )
       end
     end
@@ -189,6 +234,22 @@ RSpec.describe SpreePaypalCheckout::Gateway::PaymentSessions do
       gateway.update_payment_session(payment_session: payment_session, external_data: { 'intent' => 'AUTHORIZE', 'note' => 'x' })
 
       expect(payment_session.reload.external_data).to include('intent' => 'CAPTURE', 'note' => 'x')
+    end
+
+    it "ignores values for the keys the application's session data owns" do
+      previous = SpreePaypalCheckout.session_data
+      SpreePaypalCheckout.session_data = { 'partner_attribution_id' => 'Test_BN_Code' }
+      payment_session.update!(external_data: { 'partner_attribution_id' => 'Test_BN_Code' })
+
+      gateway.update_payment_session(
+        payment_session: payment_session,
+        external_data: { 'partner_attribution_id' => 'Someone_Elses_BN_Code', 'note' => 'x' }
+      )
+
+      expect(payment_session.reload.external_data).
+        to include('partner_attribution_id' => 'Test_BN_Code', 'note' => 'x')
+    ensure
+      SpreePaypalCheckout.session_data = previous
     end
 
     it 'patches the amount against PayPal', vcr: { cassette_name: 'update_order_amount' } do

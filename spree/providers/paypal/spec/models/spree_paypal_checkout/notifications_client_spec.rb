@@ -114,6 +114,20 @@ RSpec.describe SpreePaypalCheckout::NotificationsClient do
     end
   end
 
+  it "sends the application's own headers" do
+    previous = SpreePaypalCheckout.request_headers
+    SpreePaypalCheckout.request_headers = { 'PayPal-Partner-Attribution-Id' => 'Test_BN_Code' }
+    stub = stub_request(:get, "#{base}/v1/notifications/webhooks").
+           with(headers: { 'PayPal-Partner-Attribution-Id' => 'Test_BN_Code' }).
+           to_return(status: 200, body: '{}')
+
+    client.list_webhooks
+
+    expect(stub).to have_been_requested
+  ensure
+    SpreePaypalCheckout.request_headers = previous
+  end
+
   it 'talks to the live site outside test mode' do
     gateway.preferred_test_mode = false
     stub = stub_request(:get, 'https://api-m.paypal.com/v1/notifications/webhooks').to_return(status: 200, body: '{}')

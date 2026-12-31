@@ -106,6 +106,15 @@ module SpreePaypalCheckout
       end
     end
 
+    # Which PayPal these credentials belong to, named as the JS SDK names it.
+    # The SDK loads from a different host for each and refuses credentials
+    # from the other.
+    #
+    # @return [String] "sandbox" or "production"
+    def paypal_environment
+      preferred_test_mode ? 'sandbox' : 'production'
+    end
+
     # PayPal's activity page lists transactions, not orders, so the link needs
     # the capture or authorization id recorded at settlement.
     def gateway_dashboard_payment_url(payment)
@@ -323,6 +332,7 @@ module SpreePaypalCheckout
         environment: preferred_test_mode ? PaypalServerSdk::Environment::SANDBOX : PaypalServerSdk::Environment::PRODUCTION,
         timeout: 30,
         max_retries: 2,
+        http_callback: SpreePaypalCheckout::RequestHeaders.new,
         # Retrying a POST is safe only because every one that moves money
         # carries a PayPal-Request-Id; a PATCH only ever replaces the whole
         # purchase unit.

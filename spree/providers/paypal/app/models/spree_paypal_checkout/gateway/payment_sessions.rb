@@ -8,7 +8,7 @@ module SpreePaypalCheckout
       extend ActiveSupport::Concern
 
       # Written by the gem; a client's values for them are ignored.
-      OWNED_EXTERNAL_DATA_KEYS = %w[client_id intent attempt paypal_result].freeze
+      OWNED_EXTERNAL_DATA_KEYS = %w[client_id intent attempt paypal_result environment].freeze
       # The buyer's card or account was refused and PayPal lets them pick
       # another in the same window, so the session stays open for them.
       RECOVERABLE_DECLINE = 'INSTRUMENT_DECLINED'.freeze
@@ -52,8 +52,9 @@ module SpreePaypalCheckout
           # the order's own intent, or PayPal's buttons refuse it.
           external_data: client_external_data(external_data).merge(
             'client_id' => preferred_client_id,
-            'intent' => intent
-          )
+            'intent' => intent,
+            'environment' => paypal_environment
+          ).merge(SpreePaypalCheckout.session_data)
         )
       end
 
@@ -301,7 +302,7 @@ module SpreePaypalCheckout
       end
 
       def client_external_data(external_data)
-        external_data.to_h.stringify_keys.except(*OWNED_EXTERNAL_DATA_KEYS)
+        external_data.to_h.stringify_keys.except(*OWNED_EXTERNAL_DATA_KEYS, *SpreePaypalCheckout.session_data.keys)
       end
     end
   end

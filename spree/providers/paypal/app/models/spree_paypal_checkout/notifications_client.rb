@@ -61,6 +61,7 @@ module SpreePaypalCheckout
       http_request['Authorization'] = "Bearer #{access_token}"
       http_request['Content-Type'] = 'application/json'
       http_request['Accept'] = 'application/json'
+      SpreePaypalCheckout.request_headers.each { |name, value| http_request[name] = value }
       http_request.body = body if body
 
       response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == 'https',
