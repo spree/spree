@@ -64,6 +64,7 @@ test.describe('seller panel — orders and earnings', () => {
     // Billed where it ships, so the address is written out once.
     await expect(page.getByText(/^same as shipping address$/i)).toBeVisible()
     await expect(page.getByText(FIXTURE_LEDGER_STREET)).toHaveCount(1)
+    await expect(page.getByText(FIXTURE_LEDGER_STREET)).toBeVisible()
   })
 
   test('shows what the buyer filled in at checkout, and nothing admin-only', async ({ page }) => {

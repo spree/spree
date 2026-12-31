@@ -2107,8 +2107,11 @@ test.describe('order line custom fields', () => {
 })
 
 test.describe('order dates', () => {
-  // Far enough from any store's time zone that the browser's own date is wrong.
-  test.use({ timezoneId: 'Pacific/Kiritimati' })
+  // The store keeps UTC. Whichever of these zones is on another calendar day
+  // right now makes the browser's own date wrong, at any hour the test runs.
+  test.use({
+    timezoneId: new Date().getUTCHours() >= 11 ? 'Pacific/Kiritimati' : 'Etc/GMT+12',
+  })
 
   test("shows dates in the store's time zone, not the browser's", async ({ page }) => {
     const creds = await login(page)
