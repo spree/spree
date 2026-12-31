@@ -44,4 +44,19 @@ RSpec.describe Spree::SampleData::SellerOrders do
     expect(result.error.to_s).to include('default market does not serve')
     expect(seller.products).to be_empty
   end
+
+  it 'creates nothing where sellers are paid through a payment provider' do
+    allow_any_instance_of(Spree::Store).to receive(:payout_provider_class).and_return(Class.new(Spree::PayoutProvider::Base))
+
+    expect(described_class.call(seller: seller)).to be_failure
+    expect(seller.products).to be_empty
+  end
+
+  it 'leaves nothing behind when it fails, so it can be repeated' do
+    allow(Spree.seller_transfer_create_workflow).to receive(:call).and_return(Spree::ServiceModule::Result.new(false, nil, 'no'))
+
+    expect { Spree::Events.disable { described_class.call(seller: seller) } }.to raise_error(/sample data/)
+    expect(Spree::Order.where(seller_id: seller.id)).to be_empty
+    expect(Spree::Product.where(seller_id: seller.id)).to be_empty
+  end
 end

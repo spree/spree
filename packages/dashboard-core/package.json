@@ -80,7 +80,6 @@
     "date-fns": "catalog:",
     "date-fns-tz": "catalog:",
     "lucide-react": "catalog:",
-    "recharts": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

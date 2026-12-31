@@ -40,32 +40,40 @@ module Spree
         @seller = seller
         @store = seller.store
 
-        # Checked before anything is created: every sample order ships to this address.
+        # Checked before anything is created.
         if store.default_market&.country_codes&.exclude?(ADDRESS[:country_code])
           return failure(seller, "sample orders ship to #{ADDRESS[:country_code]}, which the default market does not serve")
         end
+        unless store.payout_provider_class <= Spree::PayoutProvider::System
+          return failure(seller, 'this store pays sellers through a payment provider, and sample earnings would move real money')
+        end
 
+        # All or nothing, so a run that fails can simply be repeated.
+        success(ApplicationRecord.transaction { create_trade })
+      end
+
+      private
+
+      attr_reader :seller, :store
+
+      def create_trade
         charge_a_fee
         variants = PRODUCTS.map { |name, price, sku| create_variant(name, price, sku) }
         orders = ORDERS.each_with_index.map { |(days_ago, quantities), index| place(variants, quantities, index, days_ago) }
 
         shipped = orders[0...-UNSHIPPED]
         shipped.first(PAID_OUT).each { |order| ship(order) }
-        settle(reference: "BACS-SAMPLE-#{seller.id}", period: 60.days.ago..35.days.ago)
+        settle(on: 35.days.ago, reference: "BACS-SAMPLE-#{seller.id}")
         shipped[PAID_OUT, OWED].each { |order| ship(order) }
-        settle(period: 35.days.ago..20.days.ago)
+        settle(on: 20.days.ago)
         # After its sale was settled, so the reversal waits for the next payout.
         refund_a_return(shipped[PAID_OUT + OWED - 1])
         shipped.drop(PAID_OUT + OWED).each { |order| ship(order) }
 
         open_return(shipped[-1])
         open_claim(shipped[-2])
-        success(orders.map(&:reload))
+        orders.map(&:reload)
       end
-
-      private
-
-      attr_reader :seller, :store
 
       # A marketplace that already charges something keeps its own rates.
       def charge_a_fee
@@ -126,13 +134,13 @@ module Spree
         earning.update_columns(created_at: shipped_at)
       end
 
-      def settle(period:, reference: nil)
+      def settle(on:, reference: nil)
         payout = done!(Spree.seller_payout_sweep_workflow.call(seller: seller, currency: store.default_currency))
-        # The seller comes back instead when nothing can be settled: too little for
-        # the store's minimum payout, or no payout account yet.
+        # The seller comes back instead when there is too little for the store's
+        # minimum payout.
         return unless payout.is_a?(Spree::SellerPayout)
 
-        payout.update_columns(period_start: period.first, period_end: period.last, created_at: period.last)
+        payout.update_columns(period_end: on, created_at: on)
         done!(Spree.seller_payout_complete_workflow.call(seller_payout: payout, reference: reference)) if reference
       end
 

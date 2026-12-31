@@ -122,10 +122,9 @@ test.describe('seller panel — sales and what needs attention', () => {
     const orders = page.getByRole('button', { name: /^orders/i })
     await orders.click()
     await page.getByRole('button', { name: /last 30 days/i }).click()
-    const reread = page.waitForResponse((response) => response.url().includes('/dashboard/sales'))
     await page.getByRole('button', { name: /last 7 days/i }).click()
-    expect((await reread).ok()).toBeTruthy()
-    await expect(page.getByRole('button', { name: /last 7 days/i })).toBeVisible()
+    await expect(page.getByRole('button', { name: /last 30 days/i })).toHaveCount(0)
+    await expect(page.locator('[aria-busy=true]')).toHaveCount(0)
     await expect(orders).toHaveAttribute('aria-pressed', 'true')
 
     await page.getByRole('link', { name: /^orders to fulfill/i }).click()

@@ -1231,8 +1231,10 @@ Spree::Core::Engine.add_routes do
         # The seller's own books, read-only: where they stand, what each
         # order earned them, and what has been sent. Written by fulfilment
         # and the sweep, never by the seller.
-        get 'dashboard/sales', to: 'dashboard#sales'
-        get 'dashboard/counters', to: 'dashboard#counters'
+        namespace :dashboard do
+          resource :sales, only: [:show]
+          resources :counters, only: [:index]
+        end
 
         resources :balances, only: [:index]
         resources :transfers, only: [:index, :show]

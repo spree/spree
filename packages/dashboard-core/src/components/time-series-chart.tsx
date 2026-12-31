@@ -8,16 +8,16 @@ import {
   Card,
   CardContent,
   CardHeader,
-  type ChartConfig,
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
   cn,
   Skeleton,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+  TrendChart,
+  TruncatedText,
 } from '@spree/dashboard-ui'
-import { useMemo, useState } from 'react'
+import { type Ref, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Bar, CartesianGrid, ComposedChart, Line, XAxis } from 'recharts'
 import { formatBucket, formatMetric, metricNumberForChart, rawDimension } from '../lib/reporting'
 import { GrowthBadge } from './growth-badge'
 
@@ -27,22 +27,29 @@ export function MetricTile({
   total,
   compare,
   size = 'md',
+  labelRef,
 }: {
   metric: ReportingSchemaMetric
   total: ReportingMetricValue | undefined
   compare: boolean
   size?: 'md' | 'lg'
+  /** Set by a tile that is itself a control and shows a cut label in its own tooltip. */
+  labelRef?: Ref<HTMLSpanElement>
 }) {
   const { i18n } = useTranslation()
   return (
     <>
       {/* One line, always. A label that wraps makes its tile taller than the
-          ones beside it, so a row of tiles stops sharing a baseline — and
-          `title` keeps the full text reachable on the narrow widths where a
-          long label is the one that gets cut. */}
-      <span className="truncate text-xs text-muted-foreground" title={metric.label}>
-        {metric.label}
-      </span>
+          ones beside it, so a row of tiles stops sharing a baseline. */}
+      {labelRef ? (
+        <span ref={labelRef} className="truncate text-xs text-muted-foreground">
+          {metric.label}
+        </span>
+      ) : (
+        <span className="text-xs">
+          <TruncatedText>{metric.label}</TruncatedText>
+        </span>
+      )}
       {/* The badge drops under the figure in a narrow tile, so the figure is
           never the part that gets cut. */}
       <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -86,8 +93,8 @@ export function TimeSeriesChart({
   const [activeName, setActiveName] = useState(metrics[0]?.name)
   const active = metrics.find((metric) => metric.name === activeName) ?? metrics[0]
 
-  // Recharts re-renders the whole chart on a new `data` identity, so both are
-  // rebuilt only when the rows or the selected metric change.
+  // A new `data` identity draws the whole chart again, so it is rebuilt only
+  // when the rows or the selected metric change.
   const chartData = useMemo(
     () =>
       result.rows.map((row) => ({
@@ -96,14 +103,6 @@ export function TimeSeriesChart({
         previous: metricNumberForChart(row.metrics[active.name]?.previous),
       })),
     [result.rows, dimension, active.name],
-  )
-
-  const chartConfig: ChartConfig = useMemo(
-    () => ({
-      current: { label: active.label, color: 'var(--chart-2)' },
-      previous: { label: t('admin.pages.home.legend.previous'), color: 'var(--muted-foreground)' },
-    }),
-    [active.label, t],
   )
 
   const columns = Math.min(metrics.length, 5)
@@ -126,24 +125,14 @@ export function TimeSeriesChart({
         }}
       >
         {metrics.map((metric) => (
-          <button
+          <MetricTab
             key={metric.name}
-            type="button"
-            aria-pressed={active.name === metric.name}
-            onClick={() => setActiveName(metric.name)}
-            className={cn(
-              // `min-w-0`: a grid item defaults to `min-width: auto`, which
-              // refuses to shrink below its content and defeats the truncation
-              // on the label and figure inside.
-              'relative flex min-w-0 flex-col justify-start gap-1 border-border-subtle border-l px-6 py-4 text-left first:border-l-0',
-              active.name === metric.name ? 'bg-muted/50' : 'hover:bg-muted/25',
-            )}
-          >
-            <MetricTile metric={metric} total={result.totals[metric.name]} compare={compare} />
-            {active.name === metric.name && (
-              <span className="absolute inset-x-0 bottom-0 h-0.5 bg-blue-500" />
-            )}
-          </button>
+            metric={metric}
+            total={result.totals[metric.name]}
+            compare={compare}
+            selected={active.name === metric.name}
+            onSelect={() => setActiveName(metric.name)}
+          />
         ))}
       </CardHeader>
       <CardContent className="relative px-2 pt-4 sm:px-6 sm:pt-6">
@@ -152,45 +141,12 @@ export function TimeSeriesChart({
             {t('admin.pages.home.chart_sparse')}
           </p>
         )}
-        <ChartContainer config={chartConfig} className="aspect-auto h-[250px] w-full">
-          <ComposedChart data={chartData}>
-            <CartesianGrid vertical={false} />
-            <XAxis
-              dataKey="bucket"
-              tickLine={false}
-              axisLine={false}
-              tickMargin={8}
-              minTickGap={32}
-              tickFormatter={(value: string) => formatBucket(value, grain, locale)}
-            />
-            <ChartTooltip
-              cursor={{ fill: 'rgba(0, 0, 0, 0.04)' }}
-              content={
-                <ChartTooltipContent
-                  labelFormatter={(value: string) => formatBucket(value, grain, locale, true)}
-                />
-              }
-            />
-            <Bar
-              dataKey="current"
-              fill="var(--color-current)"
-              opacity={0.8}
-              activeBar={{ opacity: 1 }}
-              radius={[4, 4, 0, 0]}
-            />
-            {compare && (
-              <Line
-                dataKey="previous"
-                stroke="var(--color-previous)"
-                strokeWidth={2}
-                strokeDasharray="4 4"
-                strokeOpacity={0.7}
-                dot={false}
-                type="monotone"
-              />
-            )}
-          </ComposedChart>
-        </ChartContainer>
+        <TrendChart
+          data={chartData}
+          currentLabel={active.label}
+          previousLabel={compare ? t('admin.pages.home.legend.previous') : undefined}
+          formatBucket={(bucket, long) => formatBucket(bucket, grain, locale, long)}
+        />
         {compare && (
           <div className="flex items-center justify-center gap-6 pb-2 pt-3 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
@@ -208,6 +164,54 @@ export function TimeSeriesChart({
         )}
       </CardContent>
     </Card>
+  )
+}
+
+/** A tile that picks the figure the chart draws. */
+function MetricTab({
+  metric,
+  total,
+  compare,
+  selected,
+  onSelect,
+}: {
+  metric: ReportingSchemaMetric
+  total: ReportingMetricValue | undefined
+  compare: boolean
+  selected: boolean
+  onSelect: () => void
+}) {
+  const labelRef = useRef<HTMLSpanElement>(null)
+  const [tooltipOpen, setTooltipOpen] = useState(false)
+  // Only a label too long for its tile needs repeating in a tooltip.
+  const labelCut = () => {
+    const label = labelRef.current
+    return Boolean(label && label.scrollWidth > label.clientWidth)
+  }
+
+  return (
+    <Tooltip open={tooltipOpen} onOpenChange={(open) => setTooltipOpen(open && labelCut())}>
+      <TooltipTrigger
+        render={
+          <button
+            type="button"
+            aria-pressed={selected}
+            onClick={onSelect}
+            className={cn(
+              // `min-w-0`: a grid item defaults to `min-width: auto`, which
+              // refuses to shrink below its content and defeats the truncation
+              // on the label and figure inside.
+              'relative flex min-w-0 flex-col justify-start gap-1 border-border-subtle border-l px-6 py-4 text-left first:border-l-0 active:bg-muted',
+              selected ? 'bg-muted/50' : 'hover:bg-muted/25',
+            )}
+          >
+            <MetricTile metric={metric} total={total} compare={compare} labelRef={labelRef} />
+            {selected && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-blue-500" />}
+          </button>
+        }
+      />
+      <TooltipContent>{metric.label}</TooltipContent>
+    </Tooltip>
   )
 }
 
