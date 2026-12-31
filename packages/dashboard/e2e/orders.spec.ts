@@ -2126,6 +2126,14 @@ test.describe('order dates', () => {
       details.getByText(formatInTimeZone(order.completed_at, store.timezone, 'PPP p')).first(),
     ).toBeVisible({ timeout: 15_000 })
 
+    await page
+      .locator('time')
+      .filter({ hasText: /^placed/i })
+      .hover()
+    await expect(
+      page.getByText(formatInTimeZone(order.completed_at, store.timezone, 'PPpp')).first(),
+    ).toBeVisible()
+
     const popup = page.waitForEvent('popup')
     await section(page, /^fulfillments/i)
       .getByRole('button', { name: /actions/i })

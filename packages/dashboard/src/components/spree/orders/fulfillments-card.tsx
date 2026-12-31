@@ -506,6 +506,7 @@ function FulfillmentRow({
               iso={fulfillment.fulfilled_at}
               prefix={t('admin.orders.detail.tracking.fulfilled_prefix')}
               fallback=""
+              timezone={timezone}
             />
           </span>
         )

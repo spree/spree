@@ -10,7 +10,13 @@ import {
   cvvCodeOutcome,
   normalizeCardCheckCode,
 } from '@spree/core'
-import { formatAmount, Money, RecordMetadataSection, useMoneyLocale } from '@spree/dashboard-core'
+import {
+  formatAmount,
+  Money,
+  RecordMetadataSection,
+  useMoneyLocale,
+  useStore,
+} from '@spree/dashboard-core'
 import {
   Alert,
   AlertDescription,
@@ -347,6 +353,7 @@ export function PaymentSheet({
   onRefund?: () => void
 }) {
   const { t } = useTranslation()
+  const { timezone } = useStore()
   const moneyLocale = useMoneyLocale()
   const captures = payment.capture_events ?? []
   const refunds = payment.refunds ?? []
@@ -459,7 +466,7 @@ export function PaymentSheet({
               {t('admin.orders.detail.payment_details.created')}
             </dt>
             <dd>
-              <RelativeTime iso={payment.created_at} />
+              <RelativeTime iso={payment.created_at} timezone={timezone} />
             </dd>
             {card?.wallet_type && (
               <>
@@ -522,7 +529,7 @@ export function PaymentSheet({
                     {captures.map((capture) => (
                       <TableRow key={capture.id} data-testid="payment-capture-row">
                         <TableCell>
-                          <RelativeTime iso={capture.created_at} />
+                          <RelativeTime iso={capture.created_at} timezone={timezone} />
                         </TableCell>
                         <TableCell>
                           <SettlementStatusBadge status={capture.status} />
@@ -574,7 +581,7 @@ export function PaymentSheet({
                     {refunds.map((refund) => (
                       <TableRow key={refund.id} data-testid="payment-refund-row">
                         <TableCell>
-                          <RelativeTime iso={refund.created_at} />
+                          <RelativeTime iso={refund.created_at} timezone={timezone} />
                         </TableCell>
                         <TableCell>
                           <div className="flex flex-col gap-1">

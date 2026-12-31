@@ -42,6 +42,7 @@ export function cartReference(id: string): string {
  */
 export function CartHeader({ cart }: { cart: Cart }) {
   const { t } = useTranslation()
+  const { timezone } = useStore()
 
   return (
     <PageHeader
@@ -49,10 +50,15 @@ export function CartHeader({ cart }: { cart: Cart }) {
       subtitle={
         <span className="flex flex-wrap gap-x-3">
           <span className="font-mono">{cartReference(cart.id)}</span>
-          <RelativeTime iso={cart.created_at} prefix={t('admin.carts.detail.started_prefix')} />
+          <RelativeTime
+            iso={cart.created_at}
+            prefix={t('admin.carts.detail.started_prefix')}
+            timezone={timezone}
+          />
           <RelativeTime
             iso={cart.updated_at}
             prefix={t('admin.carts.detail.last_activity_prefix')}
+            timezone={timezone}
           />
         </span>
       }

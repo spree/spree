@@ -27,6 +27,7 @@ import { OrderPaymentCard } from '../components/orders/order-payment-card'
 import { OrderPostSale } from '../components/orders/order-post-sale'
 import { RetryableError } from '../components/retryable-error'
 import { useOrder } from '../hooks/use-order'
+import { useStoreTimezone } from '../hooks/use-store-timezone'
 
 /**
  * One order, as the seller needs it to pack, post, and put right.
@@ -41,6 +42,7 @@ export function OrderPage() {
   const { permissions } = usePermissions()
   const { orderId } = useParams({ from: '/_authenticated/$sellerId/orders/$orderId' })
   const [canceling, setCanceling] = useState(false)
+  const timezone = useStoreTimezone()
 
   const { data: order, isLoading, isError, refetch } = useOrder(orderId)
 
@@ -66,7 +68,11 @@ export function OrderPage() {
             backTo="orders"
             subtitle={
               order.completed_at ? (
-                <RelativeTime iso={order.completed_at} prefix={t('orders.placed_prefix')} />
+                <RelativeTime
+                  iso={order.completed_at}
+                  prefix={t('orders.placed_prefix')}
+                  timezone={timezone}
+                />
               ) : undefined
             }
             badges={
