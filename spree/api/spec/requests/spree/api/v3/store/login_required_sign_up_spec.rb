@@ -98,6 +98,14 @@ RSpec.describe 'Store API sign-up on a channel that requires a sign-in', type: :
       )
     end
 
+    it 'refuse a session that ran out, so the client renews it' do
+      expired = Spree::Api::V3::TestingSupport.generate_jwt(user, expiration: -60)
+
+      get '/api/v3/store/custom_field_definitions', headers: guest_headers.merge('Authorization' => "Bearer #{expired}")
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+
     it 'still need a publishable key' do
       get '/api/v3/store/custom_field_definitions', headers: guest_headers.except('X-Spree-Api-Key')
 

@@ -29,8 +29,10 @@ module Spree
           # password reset, and what is read before signing in (countries,
           # currencies, locales, markets, policies, sign-up fields, newsletter,
           # tokenized digital downloads).
-          def allow_guest_storefront_access!
-            skip_before_action :enforce_storefront_login_required!, raise: false
+          #
+          # @param conditions [Hash] +if:+ or +unless:+, to opt out for some requests only
+          def allow_guest_storefront_access!(**conditions)
+            skip_before_action :enforce_storefront_login_required!, raise: false, **conditions
           end
 
           # Opts a controller out of the +company_required+ price gate. Use

@@ -10,8 +10,10 @@ module Spree
         class CustomFieldDefinitionsController < Store::ResourceController
           include Spree::Api::V3::HttpCaching
 
-          # The sign-up form needs its fields before anyone can sign in.
-          allow_guest_storefront_access!
+          # The sign-up form needs its fields before anyone can sign in. A session
+          # that ran out still gets a 401, so a client renews it instead of taking
+          # the shorter list for guests as complete.
+          allow_guest_storefront_access! if: -> { extract_token.blank? }
 
           protected
 

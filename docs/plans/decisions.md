@@ -8,7 +8,7 @@
 
 **Rejected:** Opening every definition shoppers fill in, which would show how the store sells before anyone signs in. Sending the definitions with the store record, which would add a second place to read them from.
 
-**Consequences:** The values of custom fields stay closed to those guests. A new form that guests fill in before they sign in adds its resource to `Spree::CustomFieldDefinition.asked_at_sign_up`.
+**Consequences:** A session that ran out gets a `401` for the definitions, not the guest's list, so a client renews it instead of missing the order fields. The values of custom fields stay closed to those guests. A new form that guests fill in before they sign in adds its resource to `Spree::CustomFieldDefinition.asked_at_sign_up`.
 
 **Plans amended:** `6.0-channels-catalogs-b2b.md`, `6.0-6.1-custom-fields-roadmap.md`.
 
