@@ -50,6 +50,18 @@ RSpec.describe Spree::Api::V3::Admin::Collections::ProductsController, type: :co
       expect(sources).to eq(product_b.prefixed_id => 'manual', product_a.prefixed_id => 'rule', product_c.prefixed_id => 'manual')
     end
 
+    # The filter joins product collections too; it used to share this
+    # endpoint's join, so one row had to be in both collections.
+    it 'filters by a sibling collection' do
+      sibling = Spree::Collection.create!(name: 'Sibling', store: store)
+      Spree::ProductCollection.create!(collection: sibling, product: product_a, position: 1, source: 'manual')
+
+      get :index, params: { collection_id: collection.prefixed_id, q: { in_collection: sibling.prefixed_id } }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['data'].pluck('id')).to eq([product_a.prefixed_id])
+    end
+
     it 'returns an empty list for a collection with no products' do
       empty = Spree::Collection.create!(name: 'Collection 3', store: store)
       get :index, params: { collection_id: empty.prefixed_id }, as: :json

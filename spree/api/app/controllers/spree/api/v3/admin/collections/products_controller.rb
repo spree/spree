@@ -64,10 +64,7 @@ module Spree
 
             # The collection's products, ordered by membership position.
             def scope
-              product_scope.
-                joins(:product_collections).
-                where(Spree::ProductCollection.table_name => { collection_id: @parent_collection.id }).
-                order(Spree::ProductCollection.table_name => { position: :asc })
+              positioned_members(Spree::ProductCollection, :collection_id, @parent_collection.id)
             end
 
             # A product is curated at most once per collection (unique

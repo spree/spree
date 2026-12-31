@@ -30,6 +30,18 @@ RSpec.describe Spree::Api::V3::Admin::Categories::ProductsController, type: :con
       Spree::ProductCategory.create!(category: other_category, product: other_category_product, position: 1)
     end
 
+    # The filter joins product categories too; it used to share this
+    # endpoint's join, so one row had to be in both categories.
+    it 'filters by a sibling category' do
+      sibling = Spree::Category.create!(name: 'Sibling', store: store)
+      Spree::ProductCategory.create!(category: sibling, product: product_a, position: 1)
+
+      get :index, params: { category_id: category.prefixed_id, q: { in_categories: [sibling.prefixed_id] } }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['data'].pluck('id')).to eq([product_a.prefixed_id])
+    end
+
     it 'lists only the category products, ordered by classification position' do
       get :index, params: { category_id: category.prefixed_id }, as: :json
 
