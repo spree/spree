@@ -275,8 +275,39 @@ module Spree
           result = result.with_translation_fallback_order if model_class.include?(Spree::TranslatableResource)
           pagy_options = { limit: limit, page: page }
           result = apply_collection_sort(result)
+          result = select_distinct_order_columns(result)
           @pagy, @collection = pagy(result, **pagy_options)
           @collection
+        end
+
+        # A filter scope can make the list DISTINCT on its own (`in_collection`
+        # and `in_categories` join and dedupe), even where the controller
+        # turned DISTINCT off because it orders by a joined row, such as a
+        # membership list by its position. PostgreSQL refuses an ORDER BY that
+        # the DISTINCT select list does not carry, so those columns are
+        # selected too. The controller joins one such row per record, so
+        # carrying its column adds no duplicates.
+        #
+        # @param relation [ActiveRecord::Relation]
+        # @return [ActiveRecord::Relation]
+        def select_distinct_order_columns(relation)
+          return relation unless relation.distinct_value
+
+          joined = relation.order_values.filter_map do |node|
+            next unless node.is_a?(Arel::Nodes::Ordering)
+
+            attribute = node.expr
+            # A translated attribute is a subclass, handled by
+            # TranslatableResource#with_translation_fallback_order.
+            next unless attribute.instance_of?(Arel::Attributes::Attribute)
+            next if attribute.relation.respond_to?(:name) && attribute.relation.name == model_class.table_name
+
+            attribute
+          end
+          return relation if joined.empty?
+
+          relation = relation.select(model_class.arel_table[Arel.star]) if relation.select_values.empty?
+          relation.select(*joined.each_with_index.map { |attribute, index| attribute.as("distinct_order_#{index}") })
         end
 
         # Who is filtering, as Ransack's auth object. Nil is the back office,

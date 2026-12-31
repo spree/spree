@@ -19,6 +19,32 @@ RSpec.shared_examples 'a product membership surface' do
       expect(json_response['data'].map { |row| row['id'] }).to include(member.prefixed_id)
     end
 
+    # The scope joins and dedupes, so the list turns DISTINCT however the
+    # host orders it — a positioned host by its join row, which PostgreSQL
+    # refused beside DISTINCT.
+    it 'lists the members under a filter that dedupes' do
+      member = spree_products(:shirt)
+      seed_member(member)
+      seed_member(spree_products(:cap))
+      # Filtered through the other grouping: a scope joining the host's own
+      # membership table would share the host's join.
+      q = if parent_route_params.key?(:collection_id)
+            filter = Spree::Category.create!(store: store, name: 'Filter')
+            Spree::ProductCategory.create!(category: filter, product: member, position: 1)
+            { in_categories: [filter.prefixed_id] }
+          else
+            filter = Spree::Collection.create!(store: store, name: 'Filter')
+            Spree::ProductCollection.create!(collection: filter, product: member, position: 1, source: 'manual')
+            { in_collection: filter.prefixed_id }
+          end
+
+      get :index, params: parent_route_params.merge(q: q), as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['data'].map { |row| row['id'] }).to eq([member.prefixed_id])
+      expect(json_response.dig('meta', 'count')).to eq(1)
+    end
+
     it '404s under another store parent' do
       get :index, params: foreign_parent_route_params, as: :json
 
