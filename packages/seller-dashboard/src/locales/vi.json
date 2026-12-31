@@ -345,7 +345,8 @@
     "submit": "Đăng nhập",
     "submitting": "Đang đăng nhập…",
     "subtitle": "Quản lý cửa hàng trực tuyến, nhóm và các khoản thanh toán của bạn.",
-    "title": "Đăng nhập vào bảng điều khiển người bán của bạn"
+    "title": "Đăng nhập vào bảng điều khiển người bán của bạn",
+    "email_placeholder": "you@example.com"
   },
   "nav": {
     "home": "Trang chủ",
@@ -365,7 +366,10 @@
     "general": "Chung",
     "taxes": "Thuế",
     "store": "Cửa hàng",
-    "invoices": "Hóa đơn"
+    "invoices": "Hóa đơn",
+    "returns": "Trả lại",
+    "exchanges": "Đổi hàng",
+    "claims": "Khiếu nại"
   },
   "onboarding": {
     "accept_terms": "Chấp nhận các điều khoản",
@@ -418,7 +422,8 @@
       "placed": "Ngày đặt",
       "quantity": "Số lượng",
       "total": "Tổng cộng",
-      "missing_invoice": "Thiếu hóa đơn"
+      "missing_invoice": "Thiếu hóa đơn",
+      "items": "Mặt hàng"
     },
     "customer": {
       "title": "Khách hàng"
@@ -513,7 +518,9 @@
         "deny_message": "Khiếu nại sẽ được đóng vì không được chấp nhận. Khách hàng không nhận được email, vì vậy hãy tự thông báo cho họ.",
         "deny_title": "Từ chối khiếu nại {{number}}?",
         "resolve": "Giải quyết",
-        "title": "Khiếu nại"
+        "title": "Khiếu nại",
+        "subtitle": "Việc giao hàng không thành công — mặt hàng bị hư hỏng, thiếu hoặc sai — và cách giải quyết từng vấn đề.",
+        "empty": "Chưa có khiếu nại nào."
       },
       "exchanges": {
         "title": "Đổi hàng",
@@ -522,7 +529,9 @@
         "balance_due_confirm": "Hàng thay thế có giá cao hơn hàng trả lại. Khi gửi, phần chênh lệch sẽ được thêm vào đơn hàng dưới dạng số tiền còn phải trả. Hệ thống không tự động thu khoản nào.",
         "price_difference": "Chênh lệch giá",
         "cancel_title": "Hủy yêu cầu đổi hàng {{number}}?",
-        "cancel_message": "Yêu cầu đổi hàng sẽ được đóng. Khách hàng không nhận được email, vì vậy hãy tự thông báo cho họ."
+        "cancel_message": "Yêu cầu đổi hàng sẽ được đóng. Khách hàng không nhận được email, vì vậy hãy tự thông báo cho họ.",
+        "subtitle": "Các giao dịch mua được đổi lấy kích thước, màu sắc hoặc sản phẩm khác.",
+        "empty": "Chưa có yêu cầu đổi hàng nào."
       },
       "reason": "Lý do",
       "returns": {
@@ -536,7 +545,9 @@
         "refund_total": "Tổng số tiền hoàn lại",
         "refunded": "Đã hoàn tiền",
         "refunded_of": "{{amount}} trong số {{total}}",
-        "title": "Trả hàng"
+        "title": "Trả hàng",
+        "subtitle": "Hàng về, từ yêu cầu đến hoàn tiền.",
+        "empty": "Chưa có yêu cầu trả hàng nào."
       },
       "statuses": {
         "requested": "Đã yêu cầu",
@@ -548,7 +559,8 @@
         "resolved": "Đã giải quyết",
         "denied": "Bị từ chối",
         "canceled": "Đã hủy"
-      }
+      },
+      "search_placeholder": "Tìm theo số…"
     },
     "search_placeholder": "Tìm kiếm theo số đơn hàng…",
     "shipping_address": "Địa chỉ giao hàng",
@@ -567,7 +579,8 @@
     "order_title": "Đơn hàng {{number}}",
     "placed_prefix": "Đặt hàng",
     "statuses": {
-      "canceled": "Đã hủy"
+      "canceled": "Đã hủy",
+      "placed": "Đã đặt"
     },
     "details": {
       "title": "Chi tiết đơn hàng"
@@ -576,7 +589,10 @@
       "title": "Thêm vào đơn hàng này",
       "customer_note": "Hướng dẫn đặc biệt",
       "internal_note": "Ghi chú nội bộ"
-    }
+    },
+    "subtitle": "Mọi đơn hàng khách đã đặt với bạn và tình trạng của từng đơn.",
+    "item_count_one": "{{count}} mục",
+    "item_count_other": "{{count}} mục"
   },
   "payouts": {
     "columns": {
@@ -640,7 +656,8 @@
       "new_title": "Chính sách mới",
       "description": "Người mua hàng đọc thông tin này trên trang cửa hàng của bạn."
     },
-    "title": "Chính sách"
+    "title": "Chính sách",
+    "no_content": "Chưa có gì được viết"
   },
   "products": {
     "add": "Thêm sản phẩm",
@@ -669,7 +686,6 @@
       "submitted": "Đã gửi {n} sản phẩm để xem xét"
     },
     "columns": {
-      "name": "Sản phẩm",
       "price": "Giá",
       "status": "Trạng thái",
       "inventory": "Hàng tồn kho"
@@ -744,7 +760,9 @@
     "variants": "Biến thể",
     "variants_empty": "Sản phẩm này được bán như một mặt hàng, với mức giá trên. Thêm một biến thể để bán nó với các tùy chọn như kích thước hoặc màu sắc.",
     "digital_files_review_notice": "Khi thêm hoặc thay thế tệp, sản phẩm này sẽ được gửi xem xét lại và ngừng bán cho đến khi sàn chấp thuận lại.",
-    "save_first": "Hãy lưu thay đổi trước. Đổi trạng thái không lưu sản phẩm."
+    "save_first": "Hãy lưu thay đổi trước. Đổi trạng thái không lưu sản phẩm.",
+    "deleted": "Đã xóa sản phẩm",
+    "subtitle": "Mọi thứ bạn bán, với các biến thể, giá cả và hàng tồn kho."
   },
   "profile": {
     "add_address": "Thêm địa chỉ",
@@ -781,6 +799,15 @@
     "sections": {
       "details": "Thông tin",
       "images": "Hình ảnh"
+    },
+    "about_help": "Hiển thị cho người mua trên trang hồ sơ của bạn.",
+    "images": {
+      "logo_help": "Hình vuông là phù hợp nhất. Hiển thị bên cạnh tên của bạn ở mọi nơi.",
+      "cover_photo_help": "Một biểu ngữ rộng ở đầu hồ sơ của bạn.",
+      "logo_label": "Biểu tượng",
+      "square_logo_label": "Logo hình vuông",
+      "square_logo_help": "Được sử dụng khi cần có hình vuông chặt chẽ, chẳng hạn như hình đại diện.",
+      "cover_photo_label": "Ảnh bìa"
     }
   },
   "reset_password": {
@@ -838,9 +865,15 @@
     "table": {
       "email": "Email",
       "expires": "Hết hạn",
-      "member": "Thành viên"
+      "member": "Thành viên",
+      "last_active": "Hoạt động gần nhất"
     },
-    "title": "Nhóm của bạn"
+    "title": "Nhóm của bạn",
+    "status": {
+      "active": "Đang hoạt động",
+      "locked": "Đã khóa",
+      "deactivated": "Đã vô hiệu hóa"
+    }
   },
   "settings_general": {
     "title": "Chung",
@@ -871,7 +904,8 @@
       "kind": "Loại",
       "issuer": "Người phát hành",
       "total": "Tổng cộng",
-      "issued_on": "Ngày phát hành"
+      "issued_on": "Ngày phát hành",
+      "sent_at": "Đã gửi"
     }
   }
 }

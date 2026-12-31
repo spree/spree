@@ -2890,9 +2890,6 @@
           "typed": "Deze code gebruiken"
         }
       },
-      "tax_category_id": {
-        "label": "Belastingcategorie"
-      },
       "tax_exemption_certificate": {
         "country_code": {
           "help": "Laat leeg voor een certificaat dat overal geldt."

@@ -2890,9 +2890,6 @@
           "typed": "Dùng mã này"
         }
       },
-      "tax_category_id": {
-        "label": "Danh mục thuế"
-      },
       "tax_exemption_certificate": {
         "country_code": {
           "help": "Để trống cho chứng chỉ có ở mọi nơi."

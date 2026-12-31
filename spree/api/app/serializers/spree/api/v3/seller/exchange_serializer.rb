@@ -17,7 +17,13 @@ module Spree
           typelize memo: [:string, nullable: true],
                    stock_location_id: [:string, nullable: true]
 
-          attributes :memo
+          attributes :memo, created_at: :iso8601
+
+          # What the list across orders shows, without expanding all of one.
+          typelize order_number: :string,
+                   currency: [:string, enum: Spree::Money::Rounding::CURRENCY_CODES, enum_type_name: 'CurrencyCode']
+          attribute(:order_number) { |exchange| exchange.order.number }
+          attribute(:currency) { |exchange| exchange.order.currency }
 
           prefixed_id_attributes :stock_location
 

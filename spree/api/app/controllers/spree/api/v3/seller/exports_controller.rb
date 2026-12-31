@@ -18,10 +18,9 @@ module Spree
         class ExportsController < Seller::ResourceController
           include ActiveStorage::SetCurrent
 
-          # Exports of records a seller genuinely owns. Both narrow by their own
-          # `seller_id`, which is the same answer `current_seller.orders` and
-          # `current_seller.products` give the list endpoints.
-          ALLOWED_TYPES = %w[orders products].freeze
+          # Exports of records a seller genuinely owns, each narrowed by its
+          # model's `for_seller`, which gives the answer the list endpoints do.
+          ALLOWED_TYPES = %w[orders products invoices].freeze
 
           scoped_resource :exports
 
@@ -135,6 +134,9 @@ module Spree
             model = resource.is_a?(Spree::Export) ? resource.model_class : resource
 
             authorize!(:show, model)
+
+            permission = resource.try(:additional_seller_read_permission)
+            raise CanCan::AccessDenied if permission && !holds_permission?(permission)
           end
 
           # The seller and the store both come from the session rather than the

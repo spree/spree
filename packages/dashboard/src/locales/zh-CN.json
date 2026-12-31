@@ -2885,9 +2885,6 @@
           "typed": "使用此税码"
         }
       },
-      "tax_category_id": {
-        "label": "税务类别"
-      },
       "tax_exemption_certificate": {
         "country_code": {
           "help": "留空表示该证明在所有地区有效。"

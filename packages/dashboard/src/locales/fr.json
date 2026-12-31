@@ -2890,9 +2890,6 @@
           "typed": "Utiliser ce code"
         }
       },
-      "tax_category_id": {
-        "label": "Catégorie de taxe"
-      },
       "tax_exemption_certificate": {
         "country_code": {
           "help": "Laissez vide pour une attestation valable partout."

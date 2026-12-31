@@ -1130,6 +1130,9 @@
           "label": "Interne naam",
           "placeholder": "bijv. small"
         }
+      },
+      "tax_category_id": {
+        "label": "Belastingcategorie"
       }
     },
     "image_upload": {

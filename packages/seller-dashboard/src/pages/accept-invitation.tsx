@@ -1,6 +1,7 @@
 import { InvitationAcceptance } from '@spree/dashboard-core'
 import { useNavigate } from '@tanstack/react-router'
 import { sellerClient } from '../api-client'
+import { AuthShell } from '../components/auth-shell'
 
 /**
  * Joining a seller's team from the emailed link.
@@ -20,29 +21,27 @@ export function AcceptInvitationPage({
   const navigate = useNavigate()
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
-      <div className="flex w-full max-w-sm flex-col gap-6">
-        <InvitationAcceptance
-          invitationId={invitationId}
-          token={token}
-          lookup={async (id, token) => {
-            const invitation = await sellerClient().auth.lookupInvitation(id, token)
-            // Carried by the lookup alone; the team listings leave it out.
-            return {
-              ...invitation,
-              invitee_exists: invitation.invitee_exists ?? false,
-              target: invitation.seller,
-            }
-          }}
-          onAccepted={(invitation) =>
-            navigate({
-              to: '/$sellerId',
-              params: { sellerId: invitation.target.id },
-              replace: true,
-            })
+    <AuthShell>
+      <InvitationAcceptance
+        invitationId={invitationId}
+        token={token}
+        lookup={async (id, token) => {
+          const invitation = await sellerClient().auth.lookupInvitation(id, token)
+          // Carried by the lookup alone; the team listings leave it out.
+          return {
+            ...invitation,
+            invitee_exists: invitation.invitee_exists ?? false,
+            target: invitation.seller,
           }
-        />
-      </div>
-    </div>
+        }}
+        onAccepted={(invitation) =>
+          navigate({
+            to: '/$sellerId',
+            params: { sellerId: invitation.target.id },
+            replace: true,
+          })
+        }
+      />
+    </AuthShell>
   )
 }

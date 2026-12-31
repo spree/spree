@@ -404,6 +404,14 @@ RSpec.describe Spree::Api::V3::Admin::ExportsController, type: :controller do
 
             expect(response).to have_http_status(:ok)
           end
+
+          it "allows the download of a seller's own export" do
+            invoices_export.update!(seller: spree_sellers(:northwind))
+
+            get :download, params: { id: invoices_export.prefixed_id }, as: :json
+
+            expect(response).to have_http_status(:ok)
+          end
         end
       end
 

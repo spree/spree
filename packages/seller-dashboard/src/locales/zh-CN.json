@@ -345,7 +345,8 @@
     "submit": "登录",
     "submitting": "正在登录…",
     "subtitle": "管理你的店铺、团队和打款。",
-    "title": "登录卖家中心"
+    "title": "登录卖家中心",
+    "email_placeholder": "you@example.com"
   },
   "nav": {
     "delivery_methods": "配送方式",
@@ -365,7 +366,10 @@
     "general": "常规",
     "taxes": "税务",
     "store": "店铺",
-    "invoices": "发票"
+    "invoices": "发票",
+    "returns": "退货",
+    "exchanges": "换货",
+    "claims": "索赔"
   },
   "onboarding": {
     "accept_terms": "接受条款",
@@ -417,7 +421,8 @@
       "placed": "下单时间",
       "quantity": "数量",
       "total": "合计",
-      "missing_invoice": "缺少发票"
+      "missing_invoice": "缺少发票",
+      "items": "商品"
     },
     "customer": {
       "title": "客户"
@@ -512,7 +517,9 @@
         "deny_message": "此申诉将以驳回关闭。系统不会给客户发送邮件，请自行告知客户。",
         "deny_title": "驳回申诉 {{number}}？",
         "resolve": "处理",
-        "title": "申诉"
+        "title": "申诉",
+        "subtitle": "出问题的配送——损坏、缺失或错发的商品——以及各自的处理结果。",
+        "empty": "暂无索赔。"
       },
       "exchanges": {
         "cancel_message": "此换货将被关闭。系统不会给客户发送邮件，请自行告知客户。",
@@ -521,7 +528,9 @@
         "balance_due_confirm": "替换商品比退回的商品更贵。发出替换商品会将差额作为待付余额添加到订单中。不会自动扣款。",
         "price_difference": "差价",
         "receive": "接收",
-        "title": "换货"
+        "title": "换货",
+        "subtitle": "换成其他尺码、颜色或商品的购买。",
+        "empty": "暂无换货。"
       },
       "reason": "原因",
       "returns": {
@@ -535,7 +544,9 @@
         "refund_total": "退款总额",
         "refunded": "已退款",
         "refunded_of": "{{amount}} / {{total}}",
-        "title": "退货"
+        "title": "退货",
+        "subtitle": "退回的商品，从申请到退款。",
+        "empty": "暂无退货。"
       },
       "statuses": {
         "approved": "已批准",
@@ -547,7 +558,8 @@
         "refunded": "已退款",
         "requested": "已申请",
         "resolved": "已处理"
-      }
+      },
+      "search_placeholder": "按编号搜索…"
     },
     "search_placeholder": "按订单号搜索…",
     "shipping_address": "收货地址",
@@ -566,7 +578,8 @@
     "order_title": "订单 {{number}}",
     "placed_prefix": "下单时间：",
     "statuses": {
-      "canceled": "已取消"
+      "canceled": "已取消",
+      "placed": "已下单"
     },
     "details": {
       "title": "订单详情"
@@ -575,7 +588,10 @@
       "title": "添加到此订单",
       "customer_note": "特别说明",
       "internal_note": "内部备注"
-    }
+    },
+    "subtitle": "客户向您下的所有订单，以及每个订单的状态。",
+    "item_count_one": "{{count}} 件商品",
+    "item_count_other": "{{count}} 件商品"
   },
   "payouts": {
     "columns": {
@@ -638,7 +654,8 @@
       "description": "买家会在你的店铺页面上阅读此内容。",
       "new_title": "新建政策"
     },
-    "title": "政策"
+    "title": "政策",
+    "no_content": "尚未撰写内容"
   },
   "products": {
     "add": "添加商品",
@@ -666,7 +683,6 @@
       "submitted": "已提交 {n} 个商品审核"
     },
     "columns": {
-      "name": "商品",
       "price": "价格",
       "status": "状态",
       "inventory": "库存"
@@ -741,7 +757,9 @@
     "variants": "变体",
     "variants_empty": "此商品按上述价格作为单一款式销售。添加变体即可按尺码、颜色等选项销售。",
     "digital_files_review_notice": "添加或替换文件会将此商品重新送审，在平台再次批准前将暂停销售。",
-    "save_first": "请先保存更改。更改状态不会保存商品。"
+    "save_first": "请先保存更改。更改状态不会保存商品。",
+    "deleted": "产品已删除",
+    "subtitle": "您销售的所有商品，包括其变体、价格和库存。"
   },
   "profile": {
     "add_address": "添加地址",
@@ -778,6 +796,15 @@
     "sections": {
       "details": "详细信息",
       "images": "图片"
+    },
+    "about_help": "在您的资料页上向买家展示。",
+    "images": {
+      "logo_help": "建议使用正方形。会显示在您的名称旁边。",
+      "cover_photo_help": "您资料页顶部的宽幅横幅。",
+      "logo_label": "标志",
+      "square_logo_label": "方形标志",
+      "square_logo_help": "用于需要严格正方形的位置，例如头像。",
+      "cover_photo_label": "封面图"
     }
   },
   "reset_password": {
@@ -835,9 +862,15 @@
     "table": {
       "email": "邮箱",
       "expires": "过期时间",
-      "member": "成员"
+      "member": "成员",
+      "last_active": "上次活跃"
     },
-    "title": "你的团队"
+    "title": "你的团队",
+    "status": {
+      "active": "活跃",
+      "locked": "已锁定",
+      "deactivated": "已停用"
+    }
   },
   "settings_general": {
     "title": "常规",
@@ -868,7 +901,8 @@
       "kind": "类型",
       "issuer": "开票方",
       "total": "总额",
-      "issued_on": "开票日期"
+      "issued_on": "开票日期",
+      "sent_at": "已发送"
     }
   }
 }

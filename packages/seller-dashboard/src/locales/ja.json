@@ -345,7 +345,8 @@
     "submit": "ログイン",
     "submitting": "ログイン中…",
     "subtitle": "ストア、チーム、支払いを管理します。",
-    "title": "セラーパネルにログイン"
+    "title": "セラーパネルにログイン",
+    "email_placeholder": "you@example.com"
   },
   "nav": {
     "home": "ホーム",
@@ -365,7 +366,10 @@
     "general": "一般",
     "taxes": "税金",
     "store": "ストア",
-    "invoices": "請求書"
+    "invoices": "請求書",
+    "returns": "返品",
+    "exchanges": "交換",
+    "claims": "クレーム"
   },
   "onboarding": {
     "accept_terms": "規約に同意する",
@@ -418,7 +422,8 @@
       "placed": "受注",
       "quantity": "数量",
       "total": "合計",
-      "missing_invoice": "請求書なし"
+      "missing_invoice": "請求書なし",
+      "items": "品目"
     },
     "customer": {
       "title": "顧客"
@@ -513,7 +518,9 @@
         "deny_message": "申し立てを却下として終了します。お客様にはメールが送信されないため、ご自身でお知らせください。",
         "deny_title": "申し立て{{number}}を却下しますか？",
         "resolve": "解決",
-        "title": "クレーム"
+        "title": "クレーム",
+        "subtitle": "問題のあった配送です — 破損・不足・誤った品目と、それぞれの解決方法。",
+        "empty": "クレームはまだありません。"
       },
       "exchanges": {
         "title": "交換",
@@ -522,7 +529,9 @@
         "balance_due_confirm": "交換品の価格が返品された商品を上回っています。発送すると、差額が未払い残高として注文に加わります。自動では請求されません。",
         "price_difference": "価格の差額",
         "cancel_title": "交換{{number}}をキャンセルしますか？",
-        "cancel_message": "交換を終了します。お客様にはメールが送信されないため、ご自身でお知らせください。"
+        "cancel_message": "交換を終了します。お客様にはメールが送信されないため、ご自身でお知らせください。",
+        "subtitle": "別のサイズ・色・商品と取り替えた購入です。",
+        "empty": "交換はまだありません。"
       },
       "reason": "理由",
       "returns": {
@@ -536,7 +545,9 @@
         "refund_total": "返金の合計",
         "refunded": "返金済み",
         "refunded_of": "{{total}} 中 {{amount}}",
-        "title": "返品"
+        "title": "返品",
+        "subtitle": "戻ってくる品物です。依頼から返金まで。",
+        "empty": "返品はまだありません。"
       },
       "statuses": {
         "requested": "申請中",
@@ -548,7 +559,8 @@
         "resolved": "解決済み",
         "denied": "却下",
         "canceled": "キャンセル済み"
-      }
+      },
+      "search_placeholder": "番号で検索…"
     },
     "search_placeholder": "注文番号で検索…",
     "shipping_address": "お届け先住所",
@@ -567,7 +579,8 @@
     "order_title": "注文 {{number}}",
     "placed_prefix": "注文日時:",
     "statuses": {
-      "canceled": "キャンセル済み"
+      "canceled": "キャンセル済み",
+      "placed": "注文済み"
     },
     "details": {
       "title": "注文の詳細"
@@ -576,7 +589,10 @@
       "title": "この注文に追加",
       "customer_note": "特記事項",
       "internal_note": "社内メモ"
-    }
+    },
+    "subtitle": "お客様からの注文と、それぞれの状況です。",
+    "item_count_one": "{{count}} 点",
+    "item_count_other": "{{count}} 点"
   },
   "payouts": {
     "columns": {
@@ -640,7 +656,8 @@
       "new_title": "新しいポリシー",
       "description": "お客様はストアページでこれを読みます。"
     },
-    "title": "ポリシー"
+    "title": "ポリシー",
+    "no_content": "まだ何も書かれていません"
   },
   "products": {
     "add": "商品を追加",
@@ -669,7 +686,6 @@
       "submitted": "{n} 件の商品の審査を申請しました"
     },
     "columns": {
-      "name": "商品",
       "price": "価格",
       "status": "状態",
       "inventory": "在庫"
@@ -744,7 +760,9 @@
     "variants": "バリアント",
     "variants_empty": "この商品は上記の価格で、1 つの商品として販売されます。サイズやカラーなどの選択肢で販売するには、バリアントを追加してください。",
     "digital_files_review_notice": "ファイルを追加または差し替えると、この商品は再審査になり、マーケットプレイスが再び承認するまで販売が停止されます。",
-    "save_first": "先に変更を保存してください。ステータスを変更しても商品は保存されません。"
+    "save_first": "先に変更を保存してください。ステータスを変更しても商品は保存されません。",
+    "deleted": "商品を削除しました",
+    "subtitle": "販売しているすべてのもの、そのバリアント・価格・在庫です。"
   },
   "profile": {
     "add_address": "住所を追加",
@@ -781,6 +799,15 @@
     "sections": {
       "details": "詳細",
       "images": "画像"
+    },
+    "about_help": "プロフィールページで購入者に表示されます。",
+    "images": {
+      "logo_help": "正方形がおすすめです。お名前が表示されるすべての場所で横に出ます。",
+      "cover_photo_help": "プロフィールの上部に表示する横長のバナーです。",
+      "logo_label": "ロゴ",
+      "square_logo_label": "正方形のロゴ",
+      "square_logo_help": "アバターなど、小さな正方形が必要な場所で使います。",
+      "cover_photo_label": "カバー写真"
     }
   },
   "reset_password": {
@@ -838,9 +865,15 @@
     "table": {
       "email": "メールアドレス",
       "expires": "有効期限",
-      "member": "メンバー"
+      "member": "メンバー",
+      "last_active": "最終アクティブ"
     },
-    "title": "チーム"
+    "title": "チーム",
+    "status": {
+      "active": "有効",
+      "locked": "ロック中",
+      "deactivated": "無効化"
+    }
   },
   "settings_general": {
     "title": "一般",
@@ -871,7 +904,8 @@
       "kind": "種類",
       "issuer": "発行者",
       "total": "合計",
-      "issued_on": "発行日"
+      "issued_on": "発行日",
+      "sent_at": "送信日"
     }
   }
 }

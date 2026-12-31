@@ -2890,9 +2890,6 @@
           "typed": "このコードを使用"
         }
       },
-      "tax_category_id": {
-        "label": "税区分"
-      },
       "tax_exemption_certificate": {
         "country_code": {
           "help": "空欄なら、どこでも有効な証明書になります。"

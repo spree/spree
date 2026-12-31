@@ -1131,6 +1131,9 @@
           "label": "Tên nội bộ",
           "placeholder": "ví dụ: nhỏ bé"
         }
+      },
+      "tax_category_id": {
+        "label": "Danh mục thuế"
       }
     },
     "image_upload": {

@@ -1131,6 +1131,9 @@
           "label": "Nom interne",
           "placeholder": "ex. petit"
         }
+      },
+      "tax_category_id": {
+        "label": "Catégorie de taxe"
       }
     },
     "image_upload": {

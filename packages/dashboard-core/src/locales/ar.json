@@ -1132,6 +1132,9 @@
           "label": "الاسم الداخلي",
           "placeholder": "مثلًا small"
         }
+      },
+      "tax_category_id": {
+        "label": "فئة الضريبة"
       }
     },
     "image_upload": {

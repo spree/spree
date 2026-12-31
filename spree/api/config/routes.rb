@@ -1140,6 +1140,12 @@ Spree::Core::Engine.add_routes do
           end
         end
 
+        # What is open across every order. Read-only: each record is acted on
+        # from the order it belongs to.
+        resources :returns, only: [:index]
+        resources :exchanges, only: [:index]
+        resources :claims, only: [:index]
+
         # The marketplace's own vocabularies. Read-only: a seller picks a
         # reason, the operator decides what the reasons are.
         resources :return_reasons, only: [:index]

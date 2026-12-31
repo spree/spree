@@ -345,7 +345,8 @@
     "submit": "Anmelden",
     "submitting": "Wird angemeldet…",
     "subtitle": "Verwalten Sie Ihren Shop, Ihr Team und Ihre Auszahlungen.",
-    "title": "Bei Ihrem Verkäuferbereich anmelden"
+    "title": "Bei Ihrem Verkäuferbereich anmelden",
+    "email_placeholder": "you@example.com"
   },
   "nav": {
     "delivery_methods": "Liefermethoden",
@@ -365,7 +366,10 @@
     "general": "Allgemein",
     "taxes": "Steuern",
     "store": "Shop",
-    "invoices": "Rechnungen"
+    "invoices": "Rechnungen",
+    "returns": "Retouren",
+    "exchanges": "Umtausch",
+    "claims": "Reklamationen"
   },
   "onboarding": {
     "accept_terms": "Bedingungen annehmen",
@@ -418,7 +422,8 @@
       "placed": "Aufgegeben",
       "quantity": "Menge",
       "total": "Gesamt",
-      "missing_invoice": "Rechnung fehlt"
+      "missing_invoice": "Rechnung fehlt",
+      "items": "Artikel"
     },
     "customer": {
       "title": "Kunde"
@@ -513,7 +518,9 @@
         "deny_message": "Die Reklamation wird als nicht anerkannt geschlossen. Der Kunde erhält keine E-Mail – informieren Sie ihn selbst.",
         "deny_title": "Reklamation {{number}} ablehnen?",
         "resolve": "Klären",
-        "title": "Reklamationen"
+        "title": "Reklamationen",
+        "subtitle": "Fehlgeschlagene Lieferungen — beschädigte, fehlende oder falsche Artikel — und wie sie gelöst wurden.",
+        "empty": "Noch keine Reklamationen."
       },
       "exchanges": {
         "cancel_message": "Der Umtausch wird geschlossen. Der Kunde erhält keine E-Mail – informieren Sie ihn selbst.",
@@ -522,7 +529,9 @@
         "balance_due_confirm": "Der Ersatz kostet mehr als die zurückgesendete Ware. Beim Versand wird die Differenz der Bestellung als offener Betrag hinzugefügt. Es wird nichts automatisch belastet.",
         "price_difference": "Preisdifferenz",
         "receive": "Annehmen",
-        "title": "Umtausch"
+        "title": "Umtausch",
+        "subtitle": "Käufe, die gegen eine andere Größe, Farbe oder ein anderes Produkt getauscht werden.",
+        "empty": "Noch kein Umtausch."
       },
       "reason": "Grund",
       "returns": {
@@ -536,7 +545,9 @@
         "refund_total": "Erstattungssumme",
         "refunded": "Erstattet",
         "refunded_of": "{{amount}} von {{total}}",
-        "title": "Rücksendungen"
+        "title": "Rücksendungen",
+        "subtitle": "Zurückkommende Ware, von der Anfrage bis zur Erstattung.",
+        "empty": "Noch keine Retouren."
       },
       "statuses": {
         "approved": "Genehmigt",
@@ -548,7 +559,8 @@
         "refunded": "Erstattet",
         "requested": "Angefragt",
         "resolved": "Geklärt"
-      }
+      },
+      "search_placeholder": "Nach Nummer suchen…"
     },
     "search_placeholder": "Nach Bestellnummer suchen…",
     "shipping_address": "Lieferadresse",
@@ -567,7 +579,8 @@
     "order_title": "Bestellung {{number}}",
     "placed_prefix": "Bestellt",
     "statuses": {
-      "canceled": "Storniert"
+      "canceled": "Storniert",
+      "placed": "Aufgegeben"
     },
     "details": {
       "title": "Bestelldetails"
@@ -576,7 +589,10 @@
       "title": "Zu dieser Bestellung hinzufügen",
       "customer_note": "Besondere Anweisungen",
       "internal_note": "Interne Notiz"
-    }
+    },
+    "subtitle": "Alle Bestellungen, die Kunden bei Ihnen aufgegeben haben, und ihr aktueller Stand.",
+    "item_count_one": "{{count}} Artikel",
+    "item_count_other": "{{count}} Artikel"
   },
   "payouts": {
     "columns": {
@@ -640,7 +656,8 @@
       "description": "Käufer lesen das auf Ihrer Shop-Seite.",
       "new_title": "Neue Richtlinie"
     },
-    "title": "Richtlinien"
+    "title": "Richtlinien",
+    "no_content": "Noch nichts verfasst"
   },
   "products": {
     "add": "Produkt hinzufügen",
@@ -669,7 +686,6 @@
       "submitted": "{n} Produkte zur Prüfung eingereicht"
     },
     "columns": {
-      "name": "Produkt",
       "price": "Preis",
       "status": "Status",
       "inventory": "Bestand"
@@ -744,7 +760,9 @@
     "variants": "Varianten",
     "variants_empty": "Dieses Produkt wird als ein Artikel zum obigen Preis verkauft. Fügen Sie eine Variante hinzu, um es in Optionen wie Größe oder Farbe anzubieten.",
     "digital_files_review_notice": "Das Hinzufügen oder Ersetzen einer Datei schickt dieses Produkt zurück in die Prüfung; es ist nicht verkäuflich, bis der Marktplatz es erneut freigibt.",
-    "save_first": "Speichern Sie zuerst Ihre Änderungen. Eine Statusänderung speichert das Produkt nicht."
+    "save_first": "Speichern Sie zuerst Ihre Änderungen. Eine Statusänderung speichert das Produkt nicht.",
+    "deleted": "Produkt gelöscht",
+    "subtitle": "Alles, was Sie verkaufen, mit Varianten, Preisen und Bestand."
   },
   "profile": {
     "add_address": "Adresse hinzufügen",
@@ -781,6 +799,15 @@
     "sections": {
       "details": "Angaben",
       "images": "Bilder"
+    },
+    "about_help": "Wird Käufern auf Ihrer Profilseite angezeigt.",
+    "images": {
+      "logo_help": "Quadratisch passt am besten. Wird überall neben Ihrem Namen angezeigt.",
+      "cover_photo_help": "Ein breites Banner oben auf Ihrem Profil.",
+      "logo_label": "Logo",
+      "square_logo_label": "Quadratisches Logo",
+      "square_logo_help": "Für Stellen, die ein enges Quadrat brauchen, etwa ein Profilbild.",
+      "cover_photo_label": "Titelbild"
     }
   },
   "reset_password": {
@@ -838,9 +865,15 @@
     "table": {
       "email": "E-Mail",
       "expires": "Läuft ab",
-      "member": "Mitglied"
+      "member": "Mitglied",
+      "last_active": "Zuletzt aktiv"
     },
-    "title": "Ihr Team"
+    "title": "Ihr Team",
+    "status": {
+      "active": "Aktiv",
+      "locked": "Gesperrt",
+      "deactivated": "Deaktiviert"
+    }
   },
   "settings_general": {
     "title": "Allgemein",
@@ -871,7 +904,8 @@
       "kind": "Art",
       "issuer": "Ausgestellt von",
       "total": "Gesamt",
-      "issued_on": "Rechnungsdatum"
+      "issued_on": "Rechnungsdatum",
+      "sent_at": "Gesendet"
     }
   }
 }

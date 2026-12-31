@@ -16,7 +16,13 @@ module Spree
 
           typelize memo: [:string, nullable: true]
 
-          attributes :memo
+          attributes :memo, created_at: :iso8601
+
+          # What the list across orders shows, without expanding all of one.
+          typelize order_number: :string,
+                   currency: [:string, enum: Spree::Money::Rounding::CURRENCY_CODES, enum_type_name: 'CurrencyCode']
+          attribute(:order_number) { |claim| claim.order.number }
+          attribute(:currency) { |claim| claim.order.currency }
 
           many :claim_line_items,
                resource: proc { Spree.api.seller_claim_line_item_serializer },

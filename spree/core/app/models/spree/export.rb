@@ -365,6 +365,14 @@ module Spree
       nil
     end
 
+    # The same, for a reader in the seller panel. Its own method because a
+    # seller's keys are not the operator's, and both may open a seller's file.
+    #
+    # @return [String, nil]
+    def additional_seller_read_permission
+      additional_read_permission
+    end
+
     # Capability is read against whatever granted it: a seller's roles are held
     # on the seller, not the store, so an ability built from the store alone
     # would answer "no rules" and empty the file.

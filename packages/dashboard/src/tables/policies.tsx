@@ -1,6 +1,6 @@
 import type { Policy } from '@spree/admin-sdk'
 import { defineTable } from '@spree/dashboard-core'
-import { RelativeTime, ResourceNameCell } from '@spree/dashboard-ui'
+import { RelativeTime, ResourceNameCell, TruncatedText } from '@spree/dashboard-ui'
 import { ScrollTextIcon } from '@spree/dashboard-ui/icons'
 import i18n from 'i18next'
 
@@ -37,7 +37,7 @@ defineTable<Policy>('policies', {
       // the thing a merchant most needs to spot.
       render: (policy) =>
         policy.body?.trim() ? (
-          <span className="line-clamp-1 text-muted-foreground">{policy.body}</span>
+          <TruncatedText>{policy.body}</TruncatedText>
         ) : (
           <span className="text-muted-foreground">{i18n.t('admin.policies.no_content')}</span>
         ),

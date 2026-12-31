@@ -107,7 +107,9 @@ paths:
                   first_name: Sam
                   last_name: Seller
                   full_name: Sam Seller
+                  status: active
                   created_at: '2026-01-15T12:00:00.000Z'
+                  last_active_at:
                   avatar_url:
                   selected_locale:
                 sellers:
@@ -172,7 +174,9 @@ paths:
                   first_name: Sam
                   last_name: Seller
                   full_name: Sam Seller
+                  status: active
                   created_at: '2026-01-15T12:00:00.000Z'
+                  last_active_at: '2026-01-15T12:00:00Z'
                   avatar_url:
                   selected_locale:
                 sellers:
@@ -380,7 +384,9 @@ paths:
                   first_name: Robin
                   last_name: Ellis
                   full_name: Robin Ellis
+                  status: active
                   created_at: '2026-01-15T12:00:00.000Z'
+                  last_active_at:
                   avatar_url:
                   selected_locale:
                 sellers:
@@ -508,7 +514,9 @@ paths:
                   first_name: Sam
                   last_name: Seller
                   full_name: Sam Seller
+                  status: active
                   created_at: '2026-01-15T12:00:00.000Z'
+                  last_active_at:
                   avatar_url:
                   selected_locale:
                 sellers:
@@ -583,7 +591,9 @@ paths:
                   first_name: Sam
                   last_name: Seller
                   full_name: Sam Seller
+                  status: active
                   created_at: '2026-01-15T12:00:00.000Z'
+                  last_active_at:
                   avatar_url:
                   selected_locale:
                 sellers:
@@ -893,7 +903,9 @@ paths:
                   first_name: Ada
                   last_name: Lovelace
                   full_name: Ada Lovelace
+                  status: active
                   created_at: '2026-01-15T12:00:00.000Z'
+                  last_active_at:
                   avatar_url:
                   selected_locale:
                 sellers:
@@ -967,6 +979,134 @@ paths:
             schema:
               "$ref": "#/components/schemas/AccountUpdateParams"
         required: true
+  "/api/v3/seller/claims":
+    get:
+      summary: List claims
+      operationId: claims_list
+      tags:
+      - Claims
+      security:
+      - bearer_auth: []
+      description: Problems reported across all of this seller's orders. Each one
+        is acted on from the order it belongs to.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Seller SDK
+        source: |-
+          import { createSellerClient } from '@spree/seller-sdk'
+
+          const client = createSellerClient({
+            baseUrl: 'https://your-store.com',
+            jwtToken: 'eyJhbGciOi...',
+            sellerId: 'sel_UkLWZg9DAJ',
+          })
+
+          const { data: claims } = await client.claims.list({
+            status_eq: 'open',
+            sort: '-created_at',
+          })
+      x-spree-sdk-call: client.claims.list
+      parameters:
+      - name: X-Spree-Seller-Id
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: q[search]
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Matches any of number (partial, case-insensitive).
+      - name: page
+        in: query
+        required: false
+        description: Page number
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        description: Number of records per page
+        schema:
+          type: integer
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[number_cont]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/admin-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `number` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `status` | One of `open`, `approved`, `resolved`, `denied`, `canceled` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `id`, `number`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: Claim
+        sortable:
+        - created_at
+        - id
+        - number
+        - status
+        - updated_at
+      responses:
+        '200':
+          description: claims listed
+          content:
+            application/json:
+              example:
+                data:
+                - id: claim_UkLWZg9DAJ
+                  number: CLM1001
+                  status: open
+                  resolution:
+                  order_id: or_5l0vKiQZnC
+                  reason_id:
+                  refund_total: '0.00'
+                  approved_at:
+                  resolved_at:
+                  denied_at:
+                  canceled_at:
+                  memo:
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  order_number: R502431661
+                  currency: USD
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/Claim"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
   "/api/v3/seller/orders/{order_id}/claims":
     parameters:
     - name: order_id
@@ -976,7 +1116,7 @@ paths:
       schema:
         type: string
     get:
-      summary: List claims
+      summary: List order claims
       operationId: orders_claims_list
       tags:
       - Claims
@@ -1061,6 +1201,9 @@ paths:
                   denied_at:
                   canceled_at:
                   memo:
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  order_number: R502431661
+                  currency: USD
                 meta:
                   page: 1
                   limit: 25
@@ -1134,6 +1277,9 @@ paths:
                 denied_at:
                 canceled_at:
                 memo:
+                created_at: '2026-01-15T12:00:00.000Z'
+                order_number: R502431661
+                currency: USD
               schema:
                 "$ref": "#/components/schemas/Claim"
       requestBody:
@@ -1203,6 +1349,9 @@ paths:
                 denied_at:
                 canceled_at:
                 memo:
+                created_at: '2026-01-15T12:00:00.000Z'
+                order_number: R502431661
+                currency: USD
               schema:
                 "$ref": "#/components/schemas/Claim"
   "/api/v3/seller/orders/{order_id}/claims/{id}/approve":
@@ -1263,6 +1412,9 @@ paths:
                 denied_at:
                 canceled_at:
                 memo:
+                created_at: '2026-01-15T12:00:00.000Z'
+                order_number: R502431661
+                currency: USD
               schema:
                 "$ref": "#/components/schemas/Claim"
   "/api/v3/seller/orders/{order_id}/claims/{id}/resolve":
@@ -1331,6 +1483,9 @@ paths:
                 denied_at:
                 canceled_at:
                 memo:
+                created_at: '2026-01-15T12:00:00.000Z'
+                order_number: R502431661
+                currency: USD
               schema:
                 "$ref": "#/components/schemas/Claim"
       requestBody:
@@ -1399,6 +1554,9 @@ paths:
                 denied_at: '2026-01-15T12:00:00Z'
                 canceled_at:
                 memo: Reported after the claim window closed
+                created_at: '2026-01-15T12:00:00.000Z'
+                order_number: R502431661
+                currency: USD
               schema:
                 "$ref": "#/components/schemas/Claim"
       requestBody:
@@ -1466,6 +1624,9 @@ paths:
                 denied_at:
                 canceled_at: '2026-01-15T12:00:00Z'
                 memo: Customer found the missing item
+                created_at: '2026-01-15T12:00:00.000Z'
+                order_number: R502431661
+                currency: USD
               schema:
                 "$ref": "#/components/schemas/Claim"
       requestBody:
@@ -14386,6 +14547,134 @@ paths:
                   message: Seller transfer not found
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v3/seller/exchanges":
+    get:
+      summary: List exchanges
+      operationId: exchanges_list
+      tags:
+      - Exchanges
+      security:
+      - bearer_auth: []
+      description: Goods swapped for different ones across all of this seller's orders.
+        Each one is acted on from the order it belongs to.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Seller SDK
+        source: |-
+          import { createSellerClient } from '@spree/seller-sdk'
+
+          const client = createSellerClient({
+            baseUrl: 'https://your-store.com',
+            jwtToken: 'eyJhbGciOi...',
+            sellerId: 'sel_UkLWZg9DAJ',
+          })
+
+          const { data: exchanges } = await client.exchanges.list({
+            status_eq: 'requested',
+            sort: '-created_at',
+          })
+      x-spree-sdk-call: client.exchanges.list
+      parameters:
+      - name: X-Spree-Seller-Id
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: q[search]
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Matches any of number (partial, case-insensitive).
+      - name: page
+        in: query
+        required: false
+        description: Page number
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        description: Number of records per page
+        schema:
+          type: integer
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[number_cont]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/admin-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `number` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `status` | One of `requested`, `approved`, `received`, `fulfilled`, `canceled` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `id`, `number`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: Exchange
+        sortable:
+        - created_at
+        - id
+        - number
+        - status
+        - updated_at
+      responses:
+        '200':
+          description: exchanges listed
+          content:
+            application/json:
+              example:
+                data:
+                - id: exch_UkLWZg9DAJ
+                  number: EX1001
+                  status: requested
+                  order_id: or_5l0vKiQZnC
+                  reason_id:
+                  price_difference: '9.99'
+                  approved_at:
+                  received_at:
+                  fulfilled_at:
+                  canceled_at:
+                  memo:
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  order_number: R502431661
+                  currency: USD
+                  stock_location_id: sloc_xrEzu6oCpe
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/Exchange"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
   "/api/v3/seller/orders/{order_id}/exchanges":
     parameters:
     - name: order_id
@@ -14395,7 +14684,7 @@ paths:
       schema:
         type: string
     get:
-      summary: List exchanges
+      summary: List order exchanges
       operationId: orders_exchanges_list
       tags:
       - Exchanges
@@ -14479,6 +14768,9 @@ paths:
                   fulfilled_at:
                   canceled_at:
                   memo:
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  order_number: R502431661
+                  currency: USD
                   stock_location_id: sloc_xrEzu6oCpe
                 meta:
                   page: 1
@@ -14554,6 +14846,9 @@ paths:
                 fulfilled_at:
                 canceled_at:
                 memo:
+                created_at: '2026-01-15T12:00:00.000Z'
+                order_number: R502431661
+                currency: USD
                 stock_location_id: sloc_xrEzu6oCpe
               schema:
                 "$ref": "#/components/schemas/Exchange"
@@ -14623,6 +14918,9 @@ paths:
                 fulfilled_at:
                 canceled_at:
                 memo:
+                created_at: '2026-01-15T12:00:00.000Z'
+                order_number: R502431661
+                currency: USD
                 stock_location_id: sloc_xrEzu6oCpe
               schema:
                 "$ref": "#/components/schemas/Exchange"
@@ -14684,6 +14982,9 @@ paths:
                 fulfilled_at:
                 canceled_at:
                 memo:
+                created_at: '2026-01-15T12:00:00.000Z'
+                order_number: R502431661
+                currency: USD
                 stock_location_id: sloc_xrEzu6oCpe
               schema:
                 "$ref": "#/components/schemas/Exchange"
@@ -14748,6 +15049,9 @@ paths:
                 fulfilled_at:
                 canceled_at:
                 memo:
+                created_at: '2026-01-15T12:00:00.000Z'
+                order_number: R502431661
+                currency: USD
                 stock_location_id: sloc_xrEzu6oCpe
               schema:
                 "$ref": "#/components/schemas/Exchange"
@@ -14815,6 +15119,9 @@ paths:
                 fulfilled_at: '2026-01-15T12:00:00Z'
                 canceled_at:
                 memo:
+                created_at: '2026-01-15T12:00:00.000Z'
+                order_number: R502431661
+                currency: USD
                 stock_location_id: sloc_xrEzu6oCpe
               schema:
                 "$ref": "#/components/schemas/Exchange"
@@ -14882,6 +15189,9 @@ paths:
                 fulfilled_at:
                 canceled_at: '2026-01-15T12:00:00Z'
                 memo: Customer kept the original
+                created_at: '2026-01-15T12:00:00.000Z'
+                order_number: R502431661
+                currency: USD
                 stock_location_id: sloc_xrEzu6oCpe
               schema:
                 "$ref": "#/components/schemas/Exchange"
@@ -14957,7 +15267,8 @@ paths:
               example:
                 error:
                   code: validation_error
-                  message: 'Unsupported export type. Supported types: orders, products'
+                  message: 'Unsupported export type. Supported types: orders, products,
+                    invoices'
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
       requestBody:
@@ -24146,6 +24457,137 @@ paths:
             schema:
               "$ref": "#/components/schemas/ProfileUpdateParams"
         required: true
+  "/api/v3/seller/returns":
+    get:
+      summary: List returns
+      operationId: returns_list
+      tags:
+      - Returns
+      security:
+      - bearer_auth: []
+      description: Goods coming back across all of this seller's orders. Each one
+        is acted on from the order it belongs to.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Seller SDK
+        source: |-
+          import { createSellerClient } from '@spree/seller-sdk'
+
+          const client = createSellerClient({
+            baseUrl: 'https://your-store.com',
+            jwtToken: 'eyJhbGciOi...',
+            sellerId: 'sel_UkLWZg9DAJ',
+          })
+
+          const { data: returns } = await client.returns.list({
+            status_eq: 'requested',
+            sort: '-created_at',
+          })
+      x-spree-sdk-call: client.returns.list
+      parameters:
+      - name: X-Spree-Seller-Id
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: q[search]
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Matches any of number (partial, case-insensitive).
+      - name: page
+        in: query
+        required: false
+        description: Page number
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        description: Number of records per page
+        schema:
+          type: integer
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[number_cont]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/admin-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `number` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `status` | One of `requested`, `approved`, `received`, `refunded`, `canceled` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `id`, `number`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: Return
+        sortable:
+        - created_at
+        - id
+        - number
+        - status
+        - updated_at
+      responses:
+        '200':
+          description: returns listed
+          content:
+            application/json:
+              example:
+                data:
+                - id: ret_UkLWZg9DAJ
+                  number: RET1001
+                  status: requested
+                  order_id: or_5l0vKiQZnC
+                  reason_id:
+                  refund_total: '10.00'
+                  refund_tax_total: '0.00'
+                  approved_at:
+                  received_at:
+                  refunded_at:
+                  canceled_at:
+                  memo:
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  order_number: R502431661
+                  currency: USD
+                  stock_location_id: sloc_xrEzu6oCpe
+                  refunded_total: '0.00'
+                  refundable_total: '10.00'
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/Return"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
   "/api/v3/seller/orders/{order_id}/returns":
     parameters:
     - name: order_id
@@ -24155,7 +24597,7 @@ paths:
       schema:
         type: string
     get:
-      summary: List returns
+      summary: List order returns
       operationId: orders_returns_list
       tags:
       - Returns
@@ -24245,6 +24687,9 @@ paths:
                   refunded_at:
                   canceled_at:
                   memo:
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  order_number: R502431661
+                  currency: USD
                   stock_location_id: sloc_xrEzu6oCpe
                   refunded_total: '0.00'
                   refundable_total: '10.00'
@@ -24322,6 +24767,9 @@ paths:
                 refunded_at:
                 canceled_at:
                 memo:
+                created_at: '2026-01-15T12:00:00.000Z'
+                order_number: R502431661
+                currency: USD
                 stock_location_id: sloc_xrEzu6oCpe
                 refunded_total: '0.00'
                 refundable_total: '10.00'
@@ -24402,6 +24850,9 @@ paths:
                 refunded_at:
                 canceled_at:
                 memo:
+                created_at: '2026-01-15T12:00:00.000Z'
+                order_number: R502431661
+                currency: USD
                 stock_location_id: sloc_xrEzu6oCpe
                 refunded_total: '0.00'
                 refundable_total: '10.00'
@@ -24465,6 +24916,9 @@ paths:
                 refunded_at:
                 canceled_at:
                 memo:
+                created_at: '2026-01-15T12:00:00.000Z'
+                order_number: R502431661
+                currency: USD
                 stock_location_id: sloc_xrEzu6oCpe
                 refunded_total: '0.00'
                 refundable_total: '10.00'
@@ -24533,6 +24987,9 @@ paths:
                 refunded_at:
                 canceled_at:
                 memo:
+                created_at: '2026-01-15T12:00:00.000Z'
+                order_number: R502431661
+                currency: USD
                 stock_location_id: sloc_xrEzu6oCpe
                 refunded_total: '0.00'
                 refundable_total: '10.00'
@@ -24609,6 +25066,9 @@ paths:
                 refunded_at: '2026-01-15T12:00:00Z'
                 canceled_at:
                 memo:
+                created_at: '2026-01-15T12:00:00.000Z'
+                order_number: R502431661
+                currency: USD
                 stock_location_id: sloc_xrEzu6oCpe
                 refunded_total: '10.00'
                 refundable_total: '0.00'
@@ -24687,6 +25147,9 @@ paths:
                 refunded_at:
                 canceled_at: '2026-01-15T12:00:00Z'
                 memo: Customer decided to keep the goods
+                created_at: '2026-01-15T12:00:00.000Z'
+                order_number: R502431661
+                currency: USD
                 stock_location_id: sloc_xrEzu6oCpe
                 refunded_total: '0.00'
                 refundable_total: '10.00'
@@ -25814,7 +26277,9 @@ paths:
                   first_name: Sam
                   last_name: Seller
                   full_name: Sam Seller
+                  status: active
                   created_at: '2026-01-15T12:00:00.000Z'
+                  last_active_at:
                   avatar_url:
               schema:
                 type: object
@@ -26486,8 +26951,17 @@ components:
         full_name:
           type: string
           nullable: true
+        status:
+          type: string
+          enum:
+          - active
+          - locked
+          - deactivated
         created_at:
           type: string
+        last_active_at:
+          type: string
+          nullable: true
         avatar_url:
           type: string
           nullable: true
@@ -26703,7 +27177,9 @@ components:
       - first_name
       - last_name
       - full_name
+      - status
       - created_at
+      - last_active_at
       - avatar_url
       - selected_locale
       x-typelizer: true
@@ -27538,6 +28014,191 @@ components:
         memo:
           type: string
           nullable: true
+        created_at:
+          type: string
+        order_number:
+          type: string
+        currency:
+          type: string
+          enum:
+          - AED
+          - AFN
+          - ALL
+          - AMD
+          - ANG
+          - AOA
+          - ARS
+          - AUD
+          - AWG
+          - AZN
+          - BAM
+          - BBD
+          - BDT
+          - BGN
+          - BHD
+          - BIF
+          - BMD
+          - BND
+          - BOB
+          - BRL
+          - BSD
+          - BTN
+          - BWP
+          - BYN
+          - BYR
+          - BZD
+          - CAD
+          - CDF
+          - CHF
+          - CLF
+          - CLP
+          - CNY
+          - COP
+          - CRC
+          - CUC
+          - CUP
+          - CVE
+          - CZK
+          - DJF
+          - DKK
+          - DOP
+          - DZD
+          - EEK
+          - EGP
+          - ERN
+          - ETB
+          - EUR
+          - FJD
+          - FKP
+          - GBP
+          - GEL
+          - GHS
+          - GIP
+          - GMD
+          - GNF
+          - GTQ
+          - GYD
+          - HKD
+          - HNL
+          - HRK
+          - HTG
+          - HUF
+          - IDR
+          - ILS
+          - INR
+          - IQD
+          - IRR
+          - ISK
+          - JMD
+          - JOD
+          - JPY
+          - KES
+          - KGS
+          - KHR
+          - KMF
+          - KPW
+          - KRW
+          - KWD
+          - KYD
+          - KZT
+          - LAK
+          - LBP
+          - LKR
+          - LRD
+          - LSL
+          - LTL
+          - LVL
+          - LYD
+          - MAD
+          - MDL
+          - MGA
+          - MKD
+          - MMK
+          - MNT
+          - MOP
+          - MRO
+          - MRU
+          - MTL
+          - MUR
+          - MVR
+          - MWK
+          - MXN
+          - MYR
+          - MZN
+          - NAD
+          - NGN
+          - NIO
+          - NOK
+          - NPR
+          - NZD
+          - OMR
+          - PAB
+          - PEN
+          - PGK
+          - PHP
+          - PKR
+          - PLN
+          - PYG
+          - QAR
+          - RON
+          - RSD
+          - RUB
+          - RWF
+          - SAR
+          - SBD
+          - SCR
+          - SDG
+          - SEK
+          - SGD
+          - SHP
+          - SKK
+          - SLE
+          - SLL
+          - SOS
+          - SRD
+          - SSP
+          - STD
+          - STN
+          - SVC
+          - SYP
+          - SZL
+          - THB
+          - TJS
+          - TMM
+          - TMT
+          - TND
+          - TOP
+          - TRY
+          - TTD
+          - TWD
+          - TZS
+          - UAH
+          - UGX
+          - USD
+          - UYI
+          - UYU
+          - UYW
+          - UZS
+          - VED
+          - VEF
+          - VES
+          - VND
+          - VUV
+          - WST
+          - XAF
+          - XCD
+          - XCG
+          - XOF
+          - XPF
+          - YER
+          - ZAR
+          - ZMK
+          - ZMW
+          - ZWD
+          - ZWG
+          - ZWL
+          - ZWN
+          - ZWR
       required:
       - id
       - number
@@ -27551,6 +28212,9 @@ components:
       - denied_at
       - canceled_at
       - memo
+      - created_at
+      - order_number
+      - currency
       x-typelizer: true
     Country:
       type: object
@@ -28269,6 +28933,191 @@ components:
         memo:
           type: string
           nullable: true
+        created_at:
+          type: string
+        order_number:
+          type: string
+        currency:
+          type: string
+          enum:
+          - AED
+          - AFN
+          - ALL
+          - AMD
+          - ANG
+          - AOA
+          - ARS
+          - AUD
+          - AWG
+          - AZN
+          - BAM
+          - BBD
+          - BDT
+          - BGN
+          - BHD
+          - BIF
+          - BMD
+          - BND
+          - BOB
+          - BRL
+          - BSD
+          - BTN
+          - BWP
+          - BYN
+          - BYR
+          - BZD
+          - CAD
+          - CDF
+          - CHF
+          - CLF
+          - CLP
+          - CNY
+          - COP
+          - CRC
+          - CUC
+          - CUP
+          - CVE
+          - CZK
+          - DJF
+          - DKK
+          - DOP
+          - DZD
+          - EEK
+          - EGP
+          - ERN
+          - ETB
+          - EUR
+          - FJD
+          - FKP
+          - GBP
+          - GEL
+          - GHS
+          - GIP
+          - GMD
+          - GNF
+          - GTQ
+          - GYD
+          - HKD
+          - HNL
+          - HRK
+          - HTG
+          - HUF
+          - IDR
+          - ILS
+          - INR
+          - IQD
+          - IRR
+          - ISK
+          - JMD
+          - JOD
+          - JPY
+          - KES
+          - KGS
+          - KHR
+          - KMF
+          - KPW
+          - KRW
+          - KWD
+          - KYD
+          - KZT
+          - LAK
+          - LBP
+          - LKR
+          - LRD
+          - LSL
+          - LTL
+          - LVL
+          - LYD
+          - MAD
+          - MDL
+          - MGA
+          - MKD
+          - MMK
+          - MNT
+          - MOP
+          - MRO
+          - MRU
+          - MTL
+          - MUR
+          - MVR
+          - MWK
+          - MXN
+          - MYR
+          - MZN
+          - NAD
+          - NGN
+          - NIO
+          - NOK
+          - NPR
+          - NZD
+          - OMR
+          - PAB
+          - PEN
+          - PGK
+          - PHP
+          - PKR
+          - PLN
+          - PYG
+          - QAR
+          - RON
+          - RSD
+          - RUB
+          - RWF
+          - SAR
+          - SBD
+          - SCR
+          - SDG
+          - SEK
+          - SGD
+          - SHP
+          - SKK
+          - SLE
+          - SLL
+          - SOS
+          - SRD
+          - SSP
+          - STD
+          - STN
+          - SVC
+          - SYP
+          - SZL
+          - THB
+          - TJS
+          - TMM
+          - TMT
+          - TND
+          - TOP
+          - TRY
+          - TTD
+          - TWD
+          - TZS
+          - UAH
+          - UGX
+          - USD
+          - UYI
+          - UYU
+          - UYW
+          - UZS
+          - VED
+          - VEF
+          - VES
+          - VND
+          - VUV
+          - WST
+          - XAF
+          - XCD
+          - XCG
+          - XOF
+          - XPF
+          - YER
+          - ZAR
+          - ZMK
+          - ZMW
+          - ZWD
+          - ZWG
+          - ZWL
+          - ZWN
+          - ZWR
         stock_location_id:
           type: string
           nullable: true
@@ -28284,6 +29133,9 @@ components:
       - fulfilled_at
       - canceled_at
       - memo
+      - created_at
+      - order_number
+      - currency
       - stock_location_id
       x-typelizer: true
     Export:
@@ -32807,6 +33659,191 @@ components:
         memo:
           type: string
           nullable: true
+        created_at:
+          type: string
+        order_number:
+          type: string
+        currency:
+          type: string
+          enum:
+          - AED
+          - AFN
+          - ALL
+          - AMD
+          - ANG
+          - AOA
+          - ARS
+          - AUD
+          - AWG
+          - AZN
+          - BAM
+          - BBD
+          - BDT
+          - BGN
+          - BHD
+          - BIF
+          - BMD
+          - BND
+          - BOB
+          - BRL
+          - BSD
+          - BTN
+          - BWP
+          - BYN
+          - BYR
+          - BZD
+          - CAD
+          - CDF
+          - CHF
+          - CLF
+          - CLP
+          - CNY
+          - COP
+          - CRC
+          - CUC
+          - CUP
+          - CVE
+          - CZK
+          - DJF
+          - DKK
+          - DOP
+          - DZD
+          - EEK
+          - EGP
+          - ERN
+          - ETB
+          - EUR
+          - FJD
+          - FKP
+          - GBP
+          - GEL
+          - GHS
+          - GIP
+          - GMD
+          - GNF
+          - GTQ
+          - GYD
+          - HKD
+          - HNL
+          - HRK
+          - HTG
+          - HUF
+          - IDR
+          - ILS
+          - INR
+          - IQD
+          - IRR
+          - ISK
+          - JMD
+          - JOD
+          - JPY
+          - KES
+          - KGS
+          - KHR
+          - KMF
+          - KPW
+          - KRW
+          - KWD
+          - KYD
+          - KZT
+          - LAK
+          - LBP
+          - LKR
+          - LRD
+          - LSL
+          - LTL
+          - LVL
+          - LYD
+          - MAD
+          - MDL
+          - MGA
+          - MKD
+          - MMK
+          - MNT
+          - MOP
+          - MRO
+          - MRU
+          - MTL
+          - MUR
+          - MVR
+          - MWK
+          - MXN
+          - MYR
+          - MZN
+          - NAD
+          - NGN
+          - NIO
+          - NOK
+          - NPR
+          - NZD
+          - OMR
+          - PAB
+          - PEN
+          - PGK
+          - PHP
+          - PKR
+          - PLN
+          - PYG
+          - QAR
+          - RON
+          - RSD
+          - RUB
+          - RWF
+          - SAR
+          - SBD
+          - SCR
+          - SDG
+          - SEK
+          - SGD
+          - SHP
+          - SKK
+          - SLE
+          - SLL
+          - SOS
+          - SRD
+          - SSP
+          - STD
+          - STN
+          - SVC
+          - SYP
+          - SZL
+          - THB
+          - TJS
+          - TMM
+          - TMT
+          - TND
+          - TOP
+          - TRY
+          - TTD
+          - TWD
+          - TZS
+          - UAH
+          - UGX
+          - USD
+          - UYI
+          - UYU
+          - UYW
+          - UZS
+          - VED
+          - VEF
+          - VES
+          - VND
+          - VUV
+          - WST
+          - XAF
+          - XCD
+          - XCG
+          - XOF
+          - XPF
+          - YER
+          - ZAR
+          - ZMK
+          - ZMW
+          - ZWD
+          - ZWG
+          - ZWL
+          - ZWN
+          - ZWR
         stock_location_id:
           type: string
           nullable: true
@@ -32827,6 +33864,9 @@ components:
       - refunded_at
       - canceled_at
       - memo
+      - created_at
+      - order_number
+      - currency
       - stock_location_id
       - refunded_total
       - refundable_total
@@ -33577,8 +34617,17 @@ components:
         full_name:
           type: string
           nullable: true
+        status:
+          type: string
+          enum:
+          - active
+          - locked
+          - deactivated
         created_at:
           type: string
+        last_active_at:
+          type: string
+          nullable: true
         avatar_url:
           type: string
           nullable: true
@@ -33588,7 +34637,9 @@ components:
       - first_name
       - last_name
       - full_name
+      - status
       - created_at
+      - last_active_at
       - avatar_url
       x-typelizer: true
     Transfer:
@@ -36863,6 +37914,7 @@ components:
           enum:
           - orders
           - products
+          - invoices
           description: Which dataset to export.
         record_selection:
           type: string

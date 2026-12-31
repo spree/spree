@@ -44,6 +44,19 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
 
       expect(json_response['data'].first).to include('status')
     end
+
+    it 'sorts by price' do
+      dearer = spree_products(:scarf).tap { |product| product.update!(seller: seller) }
+      dearer.default_variant.prices.base_prices.each { |price| price.update!(amount: 9_999) }
+
+      get :index, params: { sort: '-price' }, as: :json
+      expect(response).to have_http_status(:ok)
+      expect(json_response['data'].first['id']).to eq(dearer.prefixed_id)
+      expect(json_response['meta']['count']).to eq(seller.products.count)
+
+      get :index, params: { sort: 'price' }, as: :json
+      expect(json_response['data'].last['id']).to eq(dearer.prefixed_id)
+    end
   end
 
   describe 'stock total' do
@@ -708,6 +721,17 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
   end
 
   describe 'DELETE #destroy' do
+    it 'keeps a product the store refuses to delete' do
+      product = seller.products.first
+      allow(Spree.product_destroy_workflow).to receive(:call).with(product: product).
+        and_return(Spree::ServiceModule::Result.new(false, product, 'still under contract'))
+
+      delete :destroy, params: { id: product.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(product.reload).to be_present
+    end
+
     it "cannot delete another seller's product" do
       delete :destroy, params: { id: theirs.prefixed_id }, as: :json
 

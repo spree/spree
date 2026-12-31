@@ -5,10 +5,12 @@ import {
   InvoiceKindBadge,
   invoiceKindLabel,
   useDownload,
+  useTenantId,
 } from '@spree/dashboard-core'
-import { Button } from '@spree/dashboard-ui'
+import { Button, RelativeTime } from '@spree/dashboard-ui'
 import { ReceiptTextIcon } from '@spree/dashboard-ui/icons'
 import type { Invoice } from '@spree/seller-sdk'
+import { Link } from '@tanstack/react-router'
 import i18n from 'i18next'
 
 /** The invoice number, downloading the PDF through the Seller API. */
@@ -28,8 +30,27 @@ function InvoiceNumber({ invoice }: { invoice: Invoice }) {
   )
 }
 
+/** The order the invoice is for, which a commission invoice has none of. */
+function OrderCell({ invoice }: { invoice: Invoice }) {
+  const sellerId = useTenantId()
+
+  if (!invoice.order_id) return <>—</>
+
+  return (
+    <Link
+      to="/$sellerId/orders/$orderId"
+      params={{ sellerId, orderId: invoice.order_id }}
+      className="text-foreground no-underline"
+    >
+      {invoice.order_number}
+    </Link>
+  )
+}
+
 defineTable<Invoice>('seller-invoices', {
   title: i18n.t('invoices.title'),
+  description: i18n.t('invoices.subtitle'),
+  docsPath: 'sellers/seller-panel#invoices',
   searchParam: 'number_cont',
   searchPlaceholder: i18n.t('invoices.search_placeholder'),
   defaultSort: { field: 'issued_on', direction: 'desc' },
@@ -55,6 +76,12 @@ defineTable<Invoice>('seller-invoices', {
       render: (invoice) => <InvoiceKindBadge kind={invoice.kind} />,
     },
     {
+      key: 'order',
+      label: i18n.t('orders.columns.number'),
+      default: true,
+      render: (invoice) => <OrderCell invoice={invoice} />,
+    },
+    {
       key: 'issuer_name',
       label: i18n.t('invoices.columns.issuer'),
       default: true,
@@ -76,6 +103,18 @@ defineTable<Invoice>('seller-invoices', {
       filterType: 'date',
       default: true,
       render: (invoice) => invoice.issued_on,
+    },
+    {
+      key: 'sent_at',
+      label: i18n.t('invoices.columns.sent_at'),
+      sortable: true,
+      default: true,
+      render: (invoice) =>
+        invoice.sent_at ? (
+          <RelativeTime iso={invoice.sent_at} />
+        ) : (
+          i18n.t('admin.order_documents.not_sent')
+        ),
     },
   ],
 })

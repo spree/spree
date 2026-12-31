@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import * as path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, type Locator, type Page, test } from '@playwright/test'
@@ -476,7 +477,7 @@ test.describe('seller panel — invoices', () => {
       .getByRole('link', { name: /^orders$/i })
       .first()
       .click()
-    const order = page.getByRole('button', { name: /^R\d+/ }).first()
+    const order = page.getByRole('button', { name: /^#R\d+/ }).first()
     await expect(order).toBeVisible({ timeout: 15_000 })
     await order.click()
     await expect(paperwork(page)).toBeVisible({ timeout: 15_000 })
@@ -488,6 +489,31 @@ test.describe('seller panel — invoices', () => {
     await expect(row).toBeVisible({ timeout: 15_000 })
   })
 
+  test('exports the invoices list', async ({ page }) => {
+    test.setTimeout(120_000)
+    const home = await sellerLogin(page)
+    await page.goto(`${home}/orders`)
+    await page
+      .getByRole('button', { name: /^#R\d+/ })
+      .first()
+      .click({ timeout: 15_000 })
+    await expect(paperwork(page)).toBeVisible({ timeout: 15_000 })
+    const number = `S/${Date.now()}`
+    await uploadInvoice(page, { number })
+    await expect(
+      paperwork(page).getByTestId('record-item').filter({ hasText: number }),
+    ).toBeVisible({ timeout: 15_000 })
+
+    await page.goto(`${home}/invoices`)
+    await page.getByRole('button', { name: /^export$/i }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByText('All records', { exact: true }).click()
+    const download = page.waitForEvent('download', { timeout: 90_000 })
+    await dialog.getByRole('button', { name: /^export$/i }).click()
+    const body = readFileSync((await (await download).path()) as string, 'utf8')
+    expect(body).toContain(number)
+  })
+
   test('shows the Documents card on an order and the Invoices list', async ({ page }) => {
     await sellerLogin(page)
 
@@ -495,7 +521,7 @@ test.describe('seller panel — invoices', () => {
       .getByRole('link', { name: /^orders$/i })
       .first()
       .click()
-    const order = page.getByRole('button', { name: /^R\d+/ }).first()
+    const order = page.getByRole('button', { name: /^#R\d+/ }).first()
     await expect(order).toBeVisible({ timeout: 15_000 })
     await order.click()
     await expect(paperwork(page)).toBeVisible({ timeout: 15_000 })
@@ -521,7 +547,7 @@ test.describe('seller panel — invoices', () => {
       .getByRole('link', { name: /^orders$/i })
       .first()
       .click()
-    const sellerOrder = page.getByRole('button', { name: /^R\d+/ }).first()
+    const sellerOrder = page.getByRole('button', { name: /^#R\d+/ }).first()
     await expect(sellerOrder).toBeVisible({ timeout: 15_000 })
     await sellerOrder.click()
     await expect(paperwork(page)).toBeVisible({ timeout: 15_000 })
@@ -561,7 +587,7 @@ test.describe('seller panel — invoices', () => {
       .getByRole('link', { name: /^orders$/i })
       .first()
       .click()
-    const sellerOrder = page.getByRole('button', { name: /^R\d+/ }).first()
+    const sellerOrder = page.getByRole('button', { name: /^#R\d+/ }).first()
     await expect(sellerOrder).toBeVisible({ timeout: 15_000 })
     await sellerOrder.click()
     await expect(paperwork(page)).toBeVisible({ timeout: 15_000 })
