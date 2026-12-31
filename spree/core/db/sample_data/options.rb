@@ -22,11 +22,14 @@ option_types = [
   },
   { label: 'Length', kind: 'buttons', values: ['84 in', '96 in', '108 in'] },
   { label: 'Age', kind: 'buttons', values: ['1 to 2 years', '3 to 5 years', '6 to 8 years'] },
-  { label: 'Scent', kind: 'buttons', values: ['Fig Leaf', 'Cedar Smoke', 'Bergamot Linen'] }
+  { label: 'Scent', kind: 'buttons', values: ['Fig Leaf', 'Cedar Smoke', 'Bergamot Linen'] },
+  # Plain numbers: the gift card is priced in several currencies, so a currency
+  # symbol in the label would be wrong for all but one of them.
+  { name: 'gift-card-amount', label: 'Amount', kind: 'buttons', values: %w[25 50 100] }
 ]
 
 option_types.each do |attributes|
-  option_type = Spree::OptionType.for_store(store).find_or_initialize_by(name: attributes[:label].parameterize)
+  option_type = Spree::OptionType.for_store(store).find_or_initialize_by(name: attributes[:name] || attributes[:label].parameterize)
   option_type.update!(label: attributes[:label], kind: attributes[:kind]) if option_type.new_record?
 
   attributes[:values].each do |label, color_code|

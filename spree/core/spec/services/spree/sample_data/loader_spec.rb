@@ -191,6 +191,9 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
     expect(product.delivery_profile).to be_digital
     expect(product.variants.map { |variant| variant.amount_in('USD') }).to contain_exactly(25, 50, 100)
     expect(product.default_variant.amount_in('USD')).to eq(25)
+    expect(product.default_variant.amount_in('EUR')).to eq(25)
+    expect(product.variants.map(&:track_inventory)).to all(be(false))
+    expect(product.option_types.map(&:label)).to eq(['Amount'])
   end
 
   it 'creates customers' do
