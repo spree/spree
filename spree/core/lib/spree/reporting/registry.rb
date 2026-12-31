@@ -199,7 +199,10 @@ module Spree
     #   What this base's time column means, in a merchant's words ("anchored
     #   on when the order completed"). Named in the cross-family refusal so a
     #   caller can see why two metrics cannot share a row.
-    Base = Struct.new(:name, :family, :table, :relation, :time_column, :reaches, :clock, keyword_init: true) do
+    # @!attribute seller_column
+    #   Table-qualified column naming the seller a row belongs to. A query run
+    #   for one seller is refused on a base that declares none.
+    Base = Struct.new(:name, :family, :table, :relation, :time_column, :reaches, :clock, :seller_column, keyword_init: true) do
       def reaches?(dimension_base) = reaches.key?(dimension_base)
 
       # The association a dimension on `dimension_base` is joined through from
@@ -228,7 +231,11 @@ module Spree
     #   dashboard reads it rather than mapping counter names to nav entries
     #   itself, so an extension's counter can badge its own nav entry without
     #   a dashboard release.
-    Counter = Struct.new(:name, :count, :subject, :key_scope, :link, :nav, keyword_init: true)
+    # @!attribute seller_count
+    #   ->(seller) returning the same count over one seller's own records.
+    #   A counter that declares none is never shown to a seller, and one that
+    #   declares only this is never shown to staff.
+    Counter = Data.define(:name, :count, :subject, :key_scope, :link, :nav, :seller_count)
 
     # Allowlist of queryable metrics, dimensions and counters. One global
     # instance lives at `Spree.reporting`; core seeds the starter vocabulary in
@@ -253,13 +260,13 @@ module Spree
       # @param reaches [Hash, Array, nil] bases whose dimensions this one can
       #   group by, mapped to the association they are reached through (nil for
       #   its own). An Array is read as "reachable, on this base's own table".
-      def base(name, replace: false, family:, table:, relation:, time_column:, reaches: nil, clock: nil)
+      def base(name, family:, table:, relation:, time_column:, replace: false, reaches: nil, clock: nil, seller_column: nil)
         name = name.to_sym
         raise ArgumentError, "base #{name} already registered (pass replace: true to override)" if @bases.key?(name) && !replace
 
         @bases[name] = Base.new(name: name, family: family, table: table, relation: relation,
                                 time_column: time_column, reaches: normalize_reaches(name, reaches),
-                                clock: clock)
+                                clock: clock, seller_column: seller_column)
       end
 
       def normalize_reaches(name, reaches)
@@ -309,16 +316,19 @@ module Spree
 
       # @param name [Symbol]
       # @param count [Proc] ->(store, channel:) → Integer
+      # @param seller_count [Proc, nil] ->(seller) → Integer
       # @param link [Hash, nil] `{ resource:, filters: [{ field:, operator:, value: }] }`
       # @param nav [String, nil] sidebar entry key this count badges
-      def counter(name, replace: false, count:, subject: nil, key_scope: nil, link: nil, nav: nil)
+      def counter(name, replace: false, count: nil, seller_count: nil, subject: nil, key_scope: nil, link: nil, nav: nil)
         name = name.to_sym
         raise ArgumentError, "counter #{name} already registered (pass replace: true to override)" if @counters.key?(name) && !replace
         raise ArgumentError, "counter #{name} declares a subject and must also declare its key_scope" if subject && key_scope.blank?
-        raise ArgumentError, "counter #{name} needs a callable count" unless count.respond_to?(:call)
+
+        counts = [count, seller_count].compact
+        raise ArgumentError, "counter #{name} needs a callable count" if counts.empty? || !counts.all? { |counting| counting.respond_to?(:call) }
 
         @counters[name] = Counter.new(name: name, count: count, subject: subject, key_scope: key_scope,
-                                      link: link, nav: nav)
+                                      link: link, nav: nav, seller_count: seller_count)
       end
 
       def metric!(name)

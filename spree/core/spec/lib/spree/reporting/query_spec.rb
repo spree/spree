@@ -1466,4 +1466,41 @@ RSpec.describe Spree::Reporting::Query do
       expect(run(metrics: %w[promotion_redemptions]).totals[:promotion_redemptions][:value]).to eq(1)
     end
   end
+
+  describe 'for one seller' do
+    let(:seller) { spree_sellers(:northwind) }
+
+    def run_for_seller(metrics)
+      described_class.new(store: store, seller: seller, params: { metrics: metrics }).execute
+    end
+
+    it "counts only that seller's orders and lines" do
+      mine = sell(:placed, completed_at: 1.day.ago, seller: seller)
+      sell(:other_placed, completed_at: 1.day.ago)
+
+      totals = run_for_seller(%w[orders units_sold]).totals
+
+      expect(totals[:orders][:value]).to eq(1)
+      expect(totals[:units_sold][:value]).to eq(mine.line_items.sum(:quantity))
+    end
+
+    it 'refuses a metric whose rows belong to no seller' do
+      expect { run_for_seller(%w[carts_started]) }.
+        to raise_error(Spree::Reporting::InvalidQuery, /carts_started cannot be reported for one seller/)
+    end
+
+    it 'refuses a metric that looks across everything a customer bought' do
+      params = { metrics: %w[customer_lifetime_value], dimensions: %w[customer] }
+
+      expect { described_class.new(store: store, seller: seller, params: params) }.
+        to raise_error(Spree::Reporting::InvalidQuery, /customer_lifetime_value cannot be reported/)
+    end
+
+    it 'refuses an adapter that does not limit its figures to a seller' do
+      query = described_class.new(store: store, seller: seller, params: { metrics: %w[orders] })
+
+      expect { query.execute(adapter: Class.new(Spree::Reporting::Adapters::Base).new) }.
+        to raise_error(Spree::Reporting::InvalidQuery, /cannot report on one seller/)
+    end
+  end
 end

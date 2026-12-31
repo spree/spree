@@ -162,6 +162,10 @@ module Spree
     preference :require_customer_email_confirmation, :boolean, default: false
     # When it was turned on. Written by the store itself, never by the API.
     preference :customer_email_confirmation_required_since, :string
+    # Whether the storefront shows who sells each product: a seller directory,
+    # seller profiles and "Sold by" links. Display only: selling, splitting
+    # orders and paying sellers work either way.
+    preference :seller_pages, :boolean, default: false
     # Canonical storefront origin used in customer-facing emails and links,
     # e.g. "https://myshop.com" — see #storefront_url for the fallback chain.
     preference :storefront_url, :string, format: :url
@@ -244,7 +248,7 @@ module Spree
     # The settings the API reads and writes under their plain names.
     exposes_preferences :admin_locale, :timezone, :storefront_url, :weight_unit, :unit_system, :storefront_access, :guest_checkout,
                         :company_registration, :auto_approve_companies, :require_customer_email_confirmation,
-                        :always_include_confirm_step, :company_field_enabled, :address_requires_company,
+                        :seller_pages, :always_include_confirm_step, :company_field_enabled, :address_requires_company,
                         :address_requires_phone, :capture_method, :track_inventory_levels, :stock_reservations_enabled,
                         :low_stock_threshold, :tax_using_ship_address, :track_price_history,
                         :show_products_without_price, :disable_sku_validation, :order_routing_strategy,

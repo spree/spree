@@ -327,15 +327,23 @@
   "home": {
     "products": "Produits",
     "selling_no": "Vos produits ne sont pas encore en vente.",
-    "selling_title": "Vente",
     "selling_yes": "Vos produits sont en vente.",
     "setup_cta": "Poursuivre la configuration",
     "setup_description": "{{done}} sur {{total}} terminées — complétez-les pour commencer à vendre.",
     "setup_title": "Terminer la configuration",
     "status": "Statut",
-    "subtitle": "Votre situation avec cette place de marché.",
+    "subtitle": "L'évolution de vos ventes et ce qui demande votre attention.",
     "team": "Membres de l’équipe",
-    "title": "Bonjour {{name}}"
+    "title": "Bonjour {{name}}",
+    "account_title": "Votre compte",
+    "sales_failed": "Impossible de charger les chiffres de vente.",
+    "metrics": {
+      "total_sales": "Total des ventes",
+      "orders": "Commandes",
+      "average_order_value": "Panier moyen",
+      "units_sold": "Unités vendues",
+      "customers": "Clients"
+    }
   },
   "login": {
     "email": "E-mail",

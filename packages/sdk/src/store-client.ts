@@ -626,7 +626,8 @@ export class StoreClient {
      * Get the current store's name and default SEO metadata (`seo_title`,
      * `meta_description`) in the request locale. A field without a
      * translation falls back to the store's default locale. It also says
-     * whether customers can register a company (`company_registration`).
+     * whether customers can register a company (`company_registration`) and
+     * whether to show sellers (`seller_pages`).
      *
      * @example
      * ```ts

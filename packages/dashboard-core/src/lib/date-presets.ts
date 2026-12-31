@@ -1,4 +1,4 @@
-import { format, startOfMonth, subDays, subMonths } from 'date-fns'
+import { format, parse, startOfMonth, subDays, subMonths } from 'date-fns'
 import { toZonedTime } from 'date-fns-tz'
 
 /**
@@ -95,4 +95,23 @@ export function matchDatePreset(range: DateRange, timezone: string): DatePresetK
     if (candidate.from === range.from && candidate.to === range.to) return key
   }
   return 'custom'
+}
+
+/**
+ * A preset as the two calendar days a date range picker works with.
+ * `calendarDay` reads each back as the same day, whichever zone the browser is in.
+ */
+export function presetDateRange(
+  preset: Exclude<DatePresetKey, 'all' | 'custom'>,
+  timezone: string,
+): { from: Date; to: Date } {
+  const { from, to } = resolveDatePreset(preset, timezone)
+  const day = (value: string | null) => parse(value ?? '', 'yyyy-MM-dd', new Date())
+
+  return { from: day(from), to: day(to) }
+}
+
+/** A picked day as the `yyyy-MM-dd` the API takes. */
+export function calendarDay(day: Date): string {
+  return format(day, 'yyyy-MM-dd')
 }

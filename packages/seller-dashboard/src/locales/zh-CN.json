@@ -327,15 +327,23 @@
   "home": {
     "products": "商品",
     "selling_no": "你的商品尚未上架销售。",
-    "selling_title": "销售状态",
     "selling_yes": "你的商品已上架销售。",
     "setup_cta": "继续设置",
     "setup_description": "已完成 {{done}}/{{total}} — 全部完成即可开始销售。",
     "setup_title": "完成设置",
     "status": "状态",
-    "subtitle": "你在此市场的当前状况。",
+    "subtitle": "查看销售情况和需要您处理的事项。",
     "team": "团队成员",
-    "title": "你好，{{name}}"
+    "title": "你好，{{name}}",
+    "account_title": "您的账户",
+    "sales_failed": "无法加载销售数据。",
+    "metrics": {
+      "total_sales": "总销售额",
+      "orders": "订单",
+      "average_order_value": "平均订单金额",
+      "units_sold": "售出件数",
+      "customers": "客户"
+    }
   },
   "login": {
     "email": "邮箱",

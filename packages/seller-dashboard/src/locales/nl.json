@@ -327,15 +327,23 @@
   "home": {
     "products": "Producten",
     "selling_no": "Je producten zijn nog niet te koop.",
-    "selling_title": "Verkoop",
     "selling_yes": "Je producten zijn te koop.",
     "setup_cta": "Doorgaan met instellen",
     "setup_description": "{{done}} van {{total}} klaar — rond deze af om te kunnen verkopen.",
     "setup_title": "Instellen afronden",
     "status": "Status",
-    "subtitle": "Hoe je ervoor staat bij deze marktplaats.",
+    "subtitle": "Hoe je verkopen lopen en wat je aandacht nodig heeft.",
     "team": "Teamleden",
-    "title": "Hallo, {{name}}"
+    "title": "Hallo, {{name}}",
+    "account_title": "Je account",
+    "sales_failed": "De verkoopcijfers konden niet worden geladen.",
+    "metrics": {
+      "total_sales": "Totale omzet",
+      "orders": "Bestellingen",
+      "average_order_value": "Gemiddelde bestelwaarde",
+      "units_sold": "Verkochte eenheden",
+      "customers": "Klanten"
+    }
   },
   "login": {
     "email": "E-mail",

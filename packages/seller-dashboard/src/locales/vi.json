@@ -327,15 +327,23 @@
   "home": {
     "products": "Sản phẩm",
     "selling_no": "Sản phẩm của bạn chưa được mở bán.",
-    "selling_title": "Bán hàng",
     "selling_yes": "Sản phẩm của bạn đang được bán.",
     "setup_cta": "Tiếp tục thiết lập",
     "setup_description": "{{done}} trong tổng số {{total}} đã xong — hãy hoàn tất những điều này để bắt đầu bán.",
     "setup_title": "Hoàn tất việc thiết lập",
     "status": "Trạng thái",
-    "subtitle": "Tình hình hoạt động của bạn trên sàn thương mại điện tử.",
+    "subtitle": "Tình hình bán hàng và những việc cần bạn chú ý.",
     "team": "Thành viên nhóm",
-    "title": "Xin chào, {{name}}"
+    "title": "Xin chào, {{name}}",
+    "account_title": "Tài khoản của bạn",
+    "sales_failed": "Không thể tải số liệu bán hàng.",
+    "metrics": {
+      "total_sales": "Tổng doanh số",
+      "orders": "Đơn hàng",
+      "average_order_value": "Giá trị đơn hàng trung bình",
+      "units_sold": "Số lượng đã bán",
+      "customers": "Khách hàng"
+    }
   },
   "login": {
     "email": "Email",

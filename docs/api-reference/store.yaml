@@ -18181,6 +18181,7 @@ paths:
                 logo_url:
                 storefront_url:
                 company_registration: false
+                seller_pages: false
                 signing_jwk:
                   kty: EC
                   crv: P-256
@@ -30967,6 +30968,10 @@ components:
         company_registration:
           type: boolean
           description: Whether customers can register a company with this store.
+        seller_pages:
+          type: boolean
+          description: 'Whether the storefront shows sellers: a directory, profiles
+            and "Sold by" links.'
         signing_jwk:
           type: object
           properties:
@@ -31017,6 +31022,7 @@ components:
       - logo_url
       - storefront_url
       - company_registration
+      - seller_pages
       x-typelizer: true
     SupplierEvent:
       type: object
