@@ -37,7 +37,7 @@ setup_storefront() {
 
 echo "▸ Provisioning worktree '$(branch_slug)' (db: $(db_name))"
 
-primary_root=$(git worktree list --porcelain | head -1 | sed 's/^worktree //')
+primary_root=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
 created_primary_server=0
 
 if [ ! -d server ]; then
