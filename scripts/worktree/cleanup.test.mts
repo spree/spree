@@ -164,8 +164,10 @@ test('spares Mailpit when its path contains spaces', async (t) => {
   assert.equal(mailpit.signalCode, null)
 })
 
-test('keeps a commit made while the servers were stopping', async (t) => {
-  const { worktree, cleanupInBackground, left } = setup(t)
+test('keeps storefront work saved while the servers were stopping', async (t) => {
+  const { root, git, worktree, cleanupInBackground, left } = setup(t)
+  const storefront = path.join(worktree, 'storefront')
+  git('clone', '-q', '-b', 'main', path.join(root, 'tmp/origin.git'), storefront)
   const code = `
     process.on('SIGTERM', () => {
       const identity = ['-c', 'user.name=t', '-c', 'user.email=t@example.com']
@@ -175,7 +177,7 @@ test('keeps a commit made while the servers were stopping', async (t) => {
     })
     require('net').createServer().listen(0, () => console.log('up'))`
   const server = spawn(process.execPath, ['-e', code], {
-    cwd: worktree,
+    cwd: storefront,
     env: testEnv,
     stdio: ['ignore', 'pipe', 'inherit'],
   })
@@ -313,6 +315,9 @@ test('refuses storefront commits that only a local tag or a deleted remote branc
   inStorefront('commit', '-q', '--allow-empty', '-m', 'tagged')
   inStorefront('tag', '-a', 'v1', '-m', 'v1')
   inStorefront('reset', '-q', '--hard', 'origin/main')
+  // A published tag that is only named after the commit does not contain it.
+  const tagged = inStorefront('rev-parse', 'v1^{commit}').trim()
+  inStorefront('push', '-q', 'origin', `main:refs/tags/${tagged}`)
   refused(cleanup(), /not pushed/)
   inStorefront('push', '-q', 'origin', 'v1')
 

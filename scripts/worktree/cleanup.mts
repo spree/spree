@@ -20,7 +20,7 @@ type PullRequest = {
   html_url: string
   head: { sha: string }
 }
-type Target = { branch: string; worktree?: string; localSha?: string; remoteSha?: string }
+type Target = { branch: string; worktree?: string; remoteSha?: string }
 
 const { values, positionals } = parseArgs({
   options: { discard: { type: 'boolean', default: false } },
@@ -59,7 +59,6 @@ function findTarget(branch: string): Target {
   return {
     branch,
     worktree: worktrees.find((worktree) => worktree.branch === branch)?.path,
-    localSha: localSha(branch),
     remoteSha: remote.split('\t')[0] || undefined,
   }
 }
@@ -92,7 +91,7 @@ function localSha(branch: string): string | undefined {
 }
 
 // Work that would be lost.
-function looseEnds({ branch, worktree, localSha, remoteSha }: Target): string[] {
+function looseEnds({ branch, worktree, remoteSha }: Target): string[] {
   const found: string[] = []
   const prs = pullRequests(`state=all&head={owner}:${encodeURIComponent(branch)}`)
   const open = prs.find((pr) => pr.state === 'open')
@@ -102,7 +101,7 @@ function looseEnds({ branch, worktree, localSha, remoteSha }: Target): string[] 
   else if (merged.length === 0) found.push('it has no merged pull request')
   else {
     for (const [name, sha] of [
-      ['the local branch', localSha],
+      ['the local branch', localSha(branch)],
       ['the remote branch', remoteSha],
     ]) {
       if (sha && !merged.some((pr) => wasMerged(sha, pr)))
@@ -151,7 +150,9 @@ function hasUnpushedCommits(repo: string): boolean {
   )
   if (unpushed.length === 0) return false
   const published = run(repo, 'git', 'ls-remote', '--tags', 'origin')
-  return unpushed.some((tip) => !published.includes(tip) && !isInMergedPullRequest(repo, tip))
+  return unpushed.some(
+    (tip) => !published.includes(`${tip}\t`) && !isInMergedPullRequest(repo, tip),
+  )
 }
 
 // A squash merge followed by deleting the branch leaves its commits on no remote
@@ -271,8 +272,11 @@ async function remove(target: Target) {
   console.log(`▸ Stopping ${servers.length} dev server processes`)
   await stop(servers)
 
-  if (!values.discard && localSha(branch) !== target.localSha) {
-    console.error(`${branch}: the local branch changed during the cleanup, so it was kept.`)
+  // Again, for work added since the first check: earlier branches take a while.
+  const reasons = values.discard ? [] : looseEnds(target)
+  if (reasons.length > 0) {
+    for (const reason of reasons) console.error(`${branch}: ${reason}`)
+    console.error(`${branch} changed during the cleanup and was kept.`)
     process.exit(1)
   }
 
