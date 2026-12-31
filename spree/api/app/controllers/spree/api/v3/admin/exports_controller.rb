@@ -28,8 +28,10 @@ module Spree
               example: 'filtered',
               description: '`filtered` (the default) keeps `search_params`; `all` ignores them and exports every record in scope.'
             body.attribute :results_url, :string,
-              example: 'https://admin.example.com/store_abc/exports',
-              description: "Absolute URL of your admin exports view; the export-done email uses it as the download button target. Only honored when it matches one of the store's allowed origins."
+                           example: 'https://admin.example.com/store_abc/exports',
+                           description: 'Absolute URL of the page the export-done email links to, with `?export=<id>` appended. Only ' \
+                                        "honored when it matches one of the store's allowed origins; otherwise the email links to the " \
+                                        'dashboard, which downloads the file.'
             # Read from the raw params: a Ransack hash nests groupings, which
             # `permit(search_params: {})` rejects.
             body.attribute :search_params, :hash,

@@ -16,7 +16,11 @@ test.describe('seller panel — exports', () => {
     const dialog = page.getByRole('dialog')
     await dialog.getByText('All records', { exact: true }).click()
     const download = page.waitForEvent('download', { timeout: 90_000 })
+    const created = page.waitForResponse(
+      (res) => res.request().method() === 'POST' && res.url().endsWith('/seller/exports'),
+    )
     await dialog.getByRole('button', { name: /^export$/i }).click()
+    const { id } = await (await created).json()
     const file = await download
 
     const body = readFileSync((await file.path()) as string, 'utf8')
@@ -35,5 +39,11 @@ test.describe('seller panel — exports', () => {
     }
     expect(headers).not.toContain('e2e_internal')
     expect(body).not.toContain(FIXTURE_LEDGER_INTERNAL_NOTE)
+
+    // The link in the export email brings the seller back to the same file.
+    const linked = page.waitForEvent('download')
+    await page.goto(`${home}?export=${id}`)
+    expect((await linked).suggestedFilename()).toBe(file.suggestedFilename())
+    await expect(page).not.toHaveURL(/export=/)
   })
 })

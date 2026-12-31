@@ -23,21 +23,34 @@ RSpec.describe Spree::ExportMailer, type: :mailer do
     end
 
     context 'when the creating surface provided a results_url' do
-      before do
-        export.update!(results_url: "http://test.com/admin/exports/#{export.id}")
-      end
+      before { export.update!(results_url: 'https://admin.example.com/store_abc/products?page=2&export=exp_old') }
 
-      it 'links to the file by name', :aggregate_failures do
-        body = email_body(mail)
+      it 'links to that page with this export named in the URL', :aggregate_failures do
+        body = CGI.unescapeHTML(email_body(mail))
 
         expect(body).to include(export.attachment.filename.to_s)
-        expect(body).to include("/admin/exports/#{export.id}")
+        expect(body).to include("https://admin.example.com/store_abc/products?page=2&export=#{export.prefixed_id}")
       end
     end
 
+    # As when an agent asked for the export over MCP.
     context 'without a results_url' do
-      it 'renders no download button' do
-        expect(email_body(mail)).not_to include(export.attachment.filename.to_s)
+      it 'links to the dashboard', :aggregate_failures do
+        allow(Spree::Stores::DashboardUrl).to receive(:call).with(store: store).and_return('https://admin.shop.com')
+        body = email_body(mail)
+
+        expect(body).to include(export.attachment.filename.to_s)
+        expect(body).to include("https://admin.shop.com/#{store.prefixed_id}?export=#{export.prefixed_id}")
+      end
+
+      it "links a seller's export to the seller panel" do
+        seller = spree_sellers(:northwind)
+        export.update!(seller: seller)
+        allow(Spree::Sellers::PanelUrl).to receive(:call).with(store: store).and_return('https://sellers.shop.com')
+
+        expect(email_body(mail)).to include(
+          "https://sellers.shop.com/#{seller.prefixed_id}?export=#{export.prefixed_id}"
+        )
       end
     end
   end

@@ -38,7 +38,9 @@ module Spree
               permit: false,
               description: 'Ransack predicates, the same shape the list endpoints take. Ignored when `record_selection` is `all`.'
             body.attribute :results_url, :string,
-              description: "Panel URL the export-done email links back to. Honored only when it matches one of the store's allowed origins."
+                           description: 'Panel URL the export-done email links back to, with `?export=<id>` appended. Honored only when ' \
+                                        "it matches one of the store's allowed origins; otherwise the email links to the seller panel, " \
+                                        'which downloads the file.'
           end
 
           # POST /api/v3/seller/exports

@@ -37930,8 +37930,9 @@ components:
             Ignored when `record_selection` is `all`.
         results_url:
           type: string
-          description: Panel URL the export-done email links back to. Honored only
-            when it matches one of the store's allowed origins.
+          description: Panel URL the export-done email links back to, with `?export=<id>`
+            appended. Honored only when it matches one of the store's allowed origins;
+            otherwise the email links to the seller panel, which downloads the file.
       required:
       - type
     SellerProductMediaParams:
