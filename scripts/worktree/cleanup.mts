@@ -74,8 +74,8 @@ function refusals({ branch, worktree }: Target): string[] {
 }
 
 function localSha(branch: string): string | undefined {
-  const ref = `refs/heads/${branch}`
-  return run(primary, 'git', 'for-each-ref', '--format=%(objectname)', ref).trim() || undefined
+  const args = ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`]
+  return spawnSync('git', args, { cwd: primary, encoding: 'utf8' }).stdout.trim() || undefined
 }
 
 // Work that would be lost.
@@ -132,7 +132,9 @@ function storefrontLooseEnds(storefront: string): string[] {
 // under this worktree's host names, and any process listening on a port from
 // inside the worktree. Never this process or the ones it runs under.
 function devServers({ branch, worktree }: Target): number[] {
-  const processes = lines(run(primary, 'ps', '-axo', 'pid=,ppid=,command=')).map((line) => {
+  // -ww: macOS otherwise cuts long commands, and the host name with them.
+  const list = run(primary, 'ps', '-axww', '-o', 'pid=,ppid=,command=')
+  const processes = lines(list).map((line) => {
     const [, pid, parent, command] = line.match(/^\s*(\d+)\s+(\d+)\s+(.*)$/) ?? []
     return { pid: Number(pid), parent: Number(parent), words: (command ?? '').split(/\s+/) }
   })
@@ -157,14 +159,16 @@ function devServers({ branch, worktree }: Target): number[] {
   )
   if (worktree) for (const pid of listeningIn(worktree)) found.add(pid)
 
-  // A Set also visits what is added while looping, so this reaches every level.
-  for (const pid of found)
-    for (const child of processes) if (child.parent === pid) found.add(child.pid)
-
+  // Before the children are added: an editor or agent this runs under may listen
+  // on a port too, and its other children are not dev servers.
   for (let pid: number | undefined = process.pid; pid; ) {
     found.delete(pid)
     pid = processes.find((candidate) => candidate.pid === pid)?.parent
   }
+
+  // A Set also visits what is added while looping, so this reaches every level.
+  for (const pid of found)
+    for (const child of processes) if (child.parent === pid) found.add(child.pid)
   return [...found]
 }
 
@@ -232,6 +236,14 @@ async function remove(target: Target) {
     const lease = `--force-with-lease=refs/heads/${branch}:${remoteSha}`
     show('git', 'push', '--quiet', '--no-verify', lease, 'origin', `:refs/heads/${branch}`)
   }
+}
+
+// Git names no branch for a worktree with a detached HEAD, such as one halfway
+// through a rebase, so its branch would be removed without it.
+const current = run(process.cwd(), 'git', 'rev-parse', '--show-toplevel').trim()
+if (current !== primary && !worktrees.some(({ path, branch }) => path === current && branch)) {
+  console.error(`${current} has no branch checked out. Nothing was removed.`)
+  process.exit(1)
 }
 
 const branches = positionals.length

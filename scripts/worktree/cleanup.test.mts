@@ -86,6 +86,8 @@ function setup(t: TestContext) {
     root,
     git,
     write,
+    script,
+    env,
     worktree,
     commit,
     pull,
@@ -128,6 +130,38 @@ test('stops servers listening from the worktree and no others', async (t) => {
   await exited
   assert.equal(outside.exitCode, null)
   assert.equal(outside.signalCode, null)
+})
+
+test('spares the other children of a listening process it runs under', (t) => {
+  const { worktree, script, env, left } = setup(t)
+  const agent = `
+    const { spawn } = require('node:child_process')
+    const sibling = spawn('sleep', ['30'])
+    require('node:net').createServer().listen(0, () => {
+      spawn(process.execPath, [process.argv[1]], { stdio: 'inherit' }).on('exit', (code) => {
+        console.log(code === 0 && sibling.signalCode === null ? 'spared' : 'stopped')
+        sibling.kill()
+        process.exit()
+      })
+    })`
+  const result = spawnSync(process.execPath, ['-e', agent, script], {
+    cwd: worktree,
+    encoding: 'utf8',
+    env,
+  })
+  assert.match(result.stdout, /spared/, result.stderr)
+  assert.deepEqual(left(), gone)
+})
+
+test('ignores local branches below the name of a branch that exists only on the remote', (t) => {
+  const { root, git, cleanup, left } = setup(t)
+  git('worktree', 'remove', path.join(root, 'tmp/worktree'))
+  git('branch', '-qm', 'feature', 'feature/below')
+  git('checkout', '-q', 'feature/below')
+  git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qm', 'x', '--allow-empty')
+  const result = cleanup(['feature'], root)
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(left().remote, false)
 })
 
 test('stops a server started through portless under the host name of the branch', async (t) => {
@@ -209,6 +243,12 @@ test('refuses unpushed storefront work but not its rewritten lockfile', (t) => {
   fs.writeFileSync(path.join(storefront, 'pnpm-lock.yaml'), '')
   assert.equal(cleanup().status, 0)
   assert.deepEqual(left(), gone)
+})
+
+test('refuses to run in a worktree without a branch checked out', (t) => {
+  const { git, cleanup, refused } = setup(t)
+  git('-C', 'tmp/worktree', 'checkout', '-q', '--detach')
+  refused(cleanup(['feature']), /has no branch checked out/)
 })
 
 test('--discard removes unmerged and uncommitted work', (t) => {
