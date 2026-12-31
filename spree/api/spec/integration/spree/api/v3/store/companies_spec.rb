@@ -599,6 +599,135 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
     end
   end
 
+  path '/api/v3/store/companies/{company_id}/tax_identifiers' do
+    parameter name: :company_id, in: :path, type: :string, required: true
+
+    get 'List company tax numbers' do
+      tags 'Companies'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description <<~DESC
+        The company's tax numbers, one per kind. A division answers with those of the company
+        it belongs to: the nearest node of kind `company` in its `ancestors`. A company never
+        answers with the numbers of a company above it. Needs the `read_company_profile`
+        permission on the node.
+      DESC
+
+      sdk_example 'companies/tax-identifiers-list'
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: 'Authorization', in: :header, type: :string, required: true
+
+      response '200', 'tax numbers listed' do
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
+        let!(:tax_identifier) { company.tax_identifiers.create!(kind: 'eu_vat', value: TaxIdentifierValidatorHelpers.eu_vat_number(0)) }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:Authorization) { "Bearer #{jwt_token}" }
+        let(:company_id) { company.prefixed_id }
+
+        schema SwaggerSchemaHelpers.list(SwaggerSchemaHelpers.ref('TaxIdentifier'))
+
+        run_test!
+      end
+    end
+  end
+
+  path '/api/v3/store/companies/{company_id}/tax_identifier' do
+    parameter name: :company_id, in: :path, type: :string, required: true
+
+    let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
+    let(:'x-spree-api-key') { api_key.token }
+    let(:Authorization) { "Bearer #{jwt_token}" }
+    let(:company_id) { company.prefixed_id }
+
+    get 'Get a company tax number' do
+      tags 'Companies'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description 'The tax number of one kind. A division answers with that of the company it belongs to.'
+
+      sdk_example 'companies/tax-identifiers-get'
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: 'Authorization', in: :header, type: :string, required: true
+      parameter name: :kind, in: :query, type: :string, required: true, description: 'The kind of number, such as `eu_vat`.'
+
+      response '200', 'tax number found' do
+        let!(:tax_identifier) { company.tax_identifiers.create!(kind: 'eu_vat', value: TaxIdentifierValidatorHelpers.eu_vat_number(0)) }
+        let(:kind) { 'eu_vat' }
+
+        schema '$ref' => '#/components/schemas/TaxIdentifier'
+
+        run_test!
+      end
+    end
+
+    put 'Set a company tax number' do
+      tags 'Companies'
+      consumes 'application/json'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description <<~DESC
+        Adds the company's number of a kind, or replaces it. Needs the `write_company_profile`
+        permission on the node. A changed number loses its verification until it is checked again,
+        and staff see that a member changed it. Returns 201 when the company had no number of
+        this kind, 200 when it replaced one.
+
+        Open carts of the company are taxed with the new number no later than when payment is
+        asked for. A cart whose payment was already taken keeps the number it was paid with.
+
+        A company may set its numbers while it waits for approval or is suspended. Refused with
+        `company_not_legal_entity` for a division, and with `company_closed` for a denied or
+        closed company.
+      DESC
+
+      sdk_example 'companies/tax-identifiers-set'
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: 'Authorization', in: :header, type: :string, required: true
+      request_body_for
+
+      response '201', 'tax number set' do
+        let(:body) { { kind: 'eu_vat', value: TaxIdentifierValidatorHelpers.eu_vat_number(0) } }
+
+        schema '$ref' => '#/components/schemas/TaxIdentifier'
+
+        run_test! { expect(company.tax_identifiers.sole.value).to eq(TaxIdentifierValidatorHelpers.eu_vat_number(0)) }
+      end
+
+      response '422', 'malformed number, or a node that holds none' do
+        let(:body) { { kind: 'eu_vat', value: 'nonsense' } }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test!
+      end
+    end
+
+    delete 'Remove a company tax number' do
+      tags 'Companies'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description <<~DESC
+        Removes the company's number of one kind. Placed orders keep the number they were taxed
+        with. Refused in the same cases as setting one.
+      DESC
+
+      sdk_example 'companies/tax-identifiers-delete'
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: 'Authorization', in: :header, type: :string, required: true
+      parameter name: :kind, in: :query, type: :string, required: true, description: 'The kind of number, such as `eu_vat`.'
+
+      response '204', 'tax number removed' do
+        let!(:tax_identifier) { company.tax_identifiers.create!(kind: 'eu_vat', value: TaxIdentifierValidatorHelpers.eu_vat_number(0)) }
+        let(:kind) { 'eu_vat' }
+
+        run_test! { expect(company.tax_identifiers.reload).to be_empty }
+      end
+    end
+  end
+
   path '/api/v3/store/companies/{company_id}/invitations/{id}' do
     parameter name: :company_id, in: :path, type: :string, required: true, description: 'Company node ID (comp_...)'
     parameter name: :id, in: :path, type: :string, required: true, description: 'Invitation ID (cinv_...)'

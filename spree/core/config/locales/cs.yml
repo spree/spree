@@ -511,6 +511,7 @@ cs:
       delivery_unavailable: "%{li_name} nelze doručit na zvolenou adresu"
       discontinued: "%{li_name} byla odstraněna, protože byl prodej ukončen"
       out_of_stock: "%{li_name} byla odstraněna, protože byla vyprodána"
+    cart_total_changed: Celková cena košíku se změnila. Před zaplacením ji zkontrolujte.
     categories: Kategorie
     category: Kategorie
     channel: Prodejní kanál
@@ -529,6 +530,7 @@ cs:
     city: Město
     color_code: Kód barvy
     company: Společnost
+    company_closed: Tato firma už v tomto obchodě nemůže měnit své daňové údaje.
     company_invitation_accepted: Tato pozvánka už byla přijata. Chcete-li pokračovat, přihlaste se ke svému účtu.
     company_invitation_account_exists: už má účet. Chcete-li tuto pozvánku přijmout, přihlaste se k němu nebo obnovte jeho heslo
     company_invitation_expired: Platnost této pozvánky vypršela. Požádejte o novou.
@@ -537,6 +539,7 @@ cs:
     company_member_last_manager: Tento člen je poslední, kdo může spravovat členy společnosti. Nejprve dejte tuto roli někomu jinému.
     company_member_not_permitted: Tohoto člena už nemůžete změnit.
     company_member_tree_changed: Společnost byla během ukládání této změny přesunuta. Zkuste to znovu.
+    company_not_legal_entity: Divize nemá vlastní daňové údaje. Platí údaje firmy, do které patří.
     company_registration:
       already_registered: V tomto obchodě jste již společnost zaregistrovali
       disabled: Tento obchod nepřijímá registrace společností
@@ -873,6 +876,12 @@ cs:
     tags: Štítky
     tax: Daň
     tax_category: Daňová kategorie
+    tax_identifier_kinds:
+      au_abn: Australské obchodní číslo (ABN)
+      ch_vat: Švýcarské DPH
+      eu_vat: DPH v EU
+      gb_vat: DPH ve Spojeném království
+      us_ein: EIN (USA)
     terms_of_service: Obchodní podmínky
     there_are_no_items_for_this_order: Objednávka neobsahuje žádné položky.
     tiered_flat_rate: Kategorizovaná pevná sazba

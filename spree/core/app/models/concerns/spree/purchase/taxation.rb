@@ -153,9 +153,15 @@ module Spree
       # most recent — a plain fallback chain, which is why this is an
       # overridable method rather than a Dependencies seam.
       #
+      # A cart whose payment was taken keeps the number it was paid with: a
+      # colleague changing the company's meanwhile must not move the total.
+      #
       # @return [Spree::TaxIdentifier, nil]
       def resolved_tax_identifier
         return tax_identifier if is_a?(Spree::Order) && completed?
+
+        paid_with = tax_identifier_snapshot_at_payment if is_a?(Spree::Cart)
+        return Spree::TaxIdentifier.from_snapshot(paid_with) if paid_with
 
         tax_identifier || company_tax_identifier || customer_tax_identifier
       end

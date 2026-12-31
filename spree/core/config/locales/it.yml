@@ -490,6 +490,7 @@ it:
       delivery_unavailable: "%{li_name} non può essere spedito all'indirizzo selezionato"
       discontinued: "%{li_name} è stato rimosso perché non più disponibile"
       out_of_stock: "%{li_name} è stato rimosso perché esaurito"
+    cart_total_changed: Il totale del carrello è cambiato. Controllalo prima di pagare.
     categories: Categorie
     category: Categoria
     channel: Canale di vendita
@@ -508,6 +509,7 @@ it:
     city: Città
     color_code: Codice colore
     company: Azienda
+    company_closed: Questa azienda non può più modificare i suoi dati fiscali in questo negozio.
     company_invitation_accepted: Questo invito è già stato accettato. Acceda al suo account per continuare.
     company_invitation_account_exists: ha già un account. Acceda a quell'account, o ne reimposti la password, per accettare questo invito
     company_invitation_expired: Questo invito è scaduto. Ne richieda uno nuovo.
@@ -516,6 +518,7 @@ it:
     company_member_last_manager: Questo membro è l'ultimo che può gestire i membri dell'azienda. Assegni prima quel ruolo a qualcun altro.
     company_member_not_permitted: Non può più modificare questo membro.
     company_member_tree_changed: L'azienda è stata spostata durante il salvataggio di questa modifica. Riprovi.
+    company_not_legal_entity: Una divisione non ha dati fiscali propri. Valgono quelli dell'azienda a cui appartiene.
     company_registration:
       already_registered: Ha già registrato un'azienda in questo negozio
       disabled: Questo negozio non accetta registrazioni di aziende
@@ -851,6 +854,12 @@ it:
     tags: Tag
     tax: Tassazione
     tax_category: Categoria di Tassazione
+    tax_identifier_kinds:
+      au_abn: Numero aziendale australiano (ABN)
+      ch_vat: IVA svizzera
+      eu_vat: IVA UE
+      gb_vat: IVA britannica
+      us_ein: EIN statunitense
     terms_of_service: Termini di servizio
     there_are_no_items_for_this_order: Non ci sono articoli per questo ordine. Per favore aggiungi un articolo all'ordine per continuare.
     tiered_flat_rate: Tariffa Fissa a Livelli

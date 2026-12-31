@@ -6362,6 +6362,7 @@
       "add_cta": "Agregar registro",
       "add_title": "Agregar registro de impuestos",
       "checked_prefix": "Verificado",
+      "customer_changed_prefix": "Introducido por el cliente",
       "delete_confirm": {
         "message": "Se eliminará {{value}}. Los pedidos ya realizados conservan el número con el que se facturaron.",
         "title": "¿Eliminar este registro?"

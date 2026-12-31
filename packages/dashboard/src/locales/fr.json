@@ -7088,6 +7088,7 @@
       "add_cta": "Ajouter un numéro",
       "add_title": "Ajouter un numéro de TVA",
       "checked_prefix": "Vérifié",
+      "customer_changed_prefix": "Saisi par le client",
       "delete_confirm": {
         "message": "{{value}} sera retiré. Les commandes déjà passées conservent le numéro utilisé pour leur facturation.",
         "title": "Supprimer ce numéro ?"

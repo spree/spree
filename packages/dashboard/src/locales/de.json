@@ -7085,6 +7085,7 @@
       "add_cta": "Nummer hinzufügen",
       "add_title": "Steuernummer hinzufügen",
       "checked_prefix": "Geprüft",
+      "customer_changed_prefix": "Vom Kunden angegeben",
       "delete_confirm": {
         "message": "{{value}} wird entfernt. Bereits abgeschlossene Bestellungen behalten die Nummer, mit der sie abgerechnet wurden.",
         "title": "Diese Nummer löschen?"

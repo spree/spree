@@ -8,13 +8,15 @@ module Spree
                    validation_evidence: ['Record<string, unknown>', nullable: true],
                    source: [:string, nullable: true, enum: Spree::TaxIdentifier::SOURCES, enum_type_name: 'TaxIdentifierSource'],
                    validatable: :boolean,
+                   customer_changed_at: [:string, nullable: true, comment: "When a member last changed the company's number from the storefront. " \
+                                                                           'Null once staff change it.'],
                    country_code: [:string, nullable: true, enum: Spree::IsoData.country_codes, enum_type_name: 'CountryCode'],
                    customer_id: [:string, nullable: true],
                    cart_id: [:string, nullable: true],
                    order_id: [:string, nullable: true]
 
           attributes :validation_status, :validation_evidence, :source,
-                     validated_at: :iso8601, created_at: :iso8601, updated_at: :iso8601
+                     validated_at: :iso8601, customer_changed_at: :iso8601, created_at: :iso8601, updated_at: :iso8601
 
           # Whether this installation can check a number of this kind at all —
           # what tells a nil verdict "not checked yet" apart from "nothing here

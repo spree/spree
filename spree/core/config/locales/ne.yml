@@ -483,6 +483,7 @@ ne:
       delivery_unavailable: "%{li_name} छानिएको ठेगानामा डेलिभर गर्न सकिँदैन"
       discontinued: "%{li_name} बन्द गरिएकोले हटाइयो"
       out_of_stock: "%{li_name} बिक्री भइसकेकोले हटाइयो"
+    cart_total_changed: तपाईंको कार्टको जम्मा रकम परिवर्तन भयो। भुक्तानी गर्नुअघि जाँच गर्नुहोस्।
     categories: कोटिहरू
     category: कोटि
     channel: बिक्री च्यानल
@@ -501,6 +502,7 @@ ne:
     city: शहर / नगर
     color_code: रङ कोड
     company: कम्पनी
+    company_closed: यो कम्पनीले यस पसलमा आफ्नो कर विवरण अब परिवर्तन गर्न सक्दैन।
     company_invitation_accepted: यो निमन्त्रणा पहिले नै स्वीकार गरिसकिएको छ। जारी राख्न आफ्नो खातामा लग इन गर्नुहोस्।
     company_invitation_account_exists: को खाता पहिले नै छ। यो निमन्त्रणा स्वीकार गर्न त्यसमा लग इन गर्नुहोस् वा यसको पासवर्ड रिसेट गर्नुहोस्
     company_invitation_expired: यो निमन्त्रणाको म्याद सकिएको छ। नयाँ निमन्त्रणा माग्नुहोस्।
@@ -509,6 +511,7 @@ ne:
     company_member_last_manager: यो सदस्य कम्पनीका सदस्यहरू व्यवस्थापन गर्न सक्ने अन्तिम व्यक्ति हो। पहिले त्यो भूमिका अरू कसैलाई दिनुहोस्।
     company_member_not_permitted: तपाईं अब यो सदस्यलाई परिवर्तन गर्न सक्नुहुन्न।
     company_member_tree_changed: यो परिवर्तन सुरक्षित गर्दा कम्पनी सारियो। फेरि प्रयास गर्नुहोस्।
+    company_not_legal_entity: विभागको आफ्नै कर विवरण हुँदैन। यो जुन कम्पनीमा पर्छ त्यसैको विवरण लागू हुन्छ।
     company_registration:
       already_registered: तपाईंले यस स्टोरमा पहिले नै एउटा कम्पनी दर्ता गर्नुभएको छ
       disabled: यस स्टोरले कम्पनी दर्ता स्वीकार गर्दैन
@@ -841,6 +844,12 @@ ne:
     tags: ट्यागहरू
     tax: कर
     tax_category: कर कोटि
+    tax_identifier_kinds:
+      au_abn: अस्ट्रेलियाली व्यवसाय नम्बर (ABN)
+      ch_vat: स्विस VAT
+      eu_vat: EU VAT
+      gb_vat: बेलायती VAT
+      us_ein: अमेरिकी EIN
     terms_of_service: सेवाका सर्तहरू
     there_are_no_items_for_this_order: यस अर्डरको लागि त्यहाँ कुनै आईटमहरू छैनन्। आदेश जारी गर्न एक वस्तु जोड्नुहोस्।
     tiered_flat_rate: टायर्ड फ्लाट रेट

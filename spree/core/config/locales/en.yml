@@ -817,6 +817,7 @@ en:
       recipient_not_allowed: A recipient can only be given for a gift card.
       tax_unavailable: Tax could not be calculated. Please try again.
     cart_token_replaced: This cart was handed to someone else with a new link. Open the cart again to continue.
+    cart_total_changed: The total of your cart changed. Check it before you pay.
     catalogs:
       no_price_list_to_import: This catalog has no price list to import products from.
       product_not_in_store: One of those products belongs to another store.
@@ -890,6 +891,7 @@ en:
         description: Charges this rate only when the seller is one of the selected
         name: Seller
     company: Company
+    company_closed: This company can no longer change its tax details on this store.
     company_invitation_accepted: This invitation has already been accepted. Sign in to your account to continue.
     company_invitation_account_exists: already has an account. Sign in to it, or reset its password, to accept this invitation
     company_invitation_expired: This invitation has expired. Ask for a new one.
@@ -900,6 +902,7 @@ en:
     company_member_last_manager: This member is the last one who can manage the company's members. Give someone else that role first.
     company_member_not_permitted: You can no longer change this member.
     company_member_tree_changed: The company was moved while this change was saved. Try again.
+    company_not_legal_entity: A division has no tax details of its own. Those of the company it belongs to apply.
     company_registration:
       already_registered: You have already registered a company on this store
       disabled: This store does not accept company registrations

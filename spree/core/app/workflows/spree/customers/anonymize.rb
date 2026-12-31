@@ -430,6 +430,10 @@ module Spree
       # but the profile copy is live identifying data with nothing keeping it.
       def remove_tax_identifiers
         customer.tax_identifiers.destroy_all if customer.respond_to?(:tax_identifiers)
+
+        # A company's cart falls back to the buyer's own number when the company has none.
+        Spree::PaymentSession.with_deleted.where(cart_id: Spree::Cart.where(customer_id: customer.id).select(:id)).
+          where.not(tax_identifier_snapshot: nil).update_all(tax_identifier_snapshot: nil, updated_at: Time.current)
       end
 
       def anonymize_merchant_annotations

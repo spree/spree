@@ -438,6 +438,7 @@ sk:
       delivery_unavailable: Položku %{li_name} nie je možné doručiť na vybranú adresu
       discontinued: "%{li_name} bol odstránený, pretože bol ukončený"
       out_of_stock: "%{li_name} bol odstránený, pretože bol vypredaný"
+    cart_total_changed: Celková suma košíka sa zmenila. Pred zaplatením ju skontrolujte.
     categories: Kategórie
     category: Kategória
     channel: Predajný kanál
@@ -456,6 +457,7 @@ sk:
     city: Mesto/Obec
     color_code: Kód farby
     company: Spoločnosť
+    company_closed: Táto firma už v tomto obchode nemôže meniť svoje daňové údaje.
     company_invitation_accepted: Táto pozvánka už bola prijatá. Ak chcete pokračovať, prihláste sa do svojho účtu.
     company_invitation_account_exists: už má účet. Ak chcete túto pozvánku prijať, prihláste sa doň alebo obnovte jeho heslo
     company_invitation_expired: Platnosť tejto pozvánky vypršala. Požiadajte o novú.
@@ -464,6 +466,7 @@ sk:
     company_member_last_manager: Tento člen je posledný, kto môže spravovať členov spoločnosti. Najprv dajte túto rolu niekomu inému.
     company_member_not_permitted: Tohto člena už nemôžete zmeniť.
     company_member_tree_changed: Spoločnosť bola počas ukladania tejto zmeny presunutá. Skúste to znova.
+    company_not_legal_entity: Divízia nemá vlastné daňové údaje. Platia údaje firmy, do ktorej patrí.
     company_registration:
       already_registered: V tomto obchode ste už spoločnosť zaregistrovali
       disabled: Tento obchod neprijíma registrácie spoločností
@@ -707,6 +710,12 @@ sk:
     tags: Štítky
     tax: Daň
     tax_category: Kategória daní
+    tax_identifier_kinds:
+      au_abn: Austrálske obchodné číslo (ABN)
+      ch_vat: Švajčiarska DPH
+      eu_vat: DPH v EÚ
+      gb_vat: DPH v Spojenom kráľovstve
+      us_ein: EIN (USA)
     terms_of_service: Obchodné podmienky
     total: Celkom
     tracking: Sledovanie

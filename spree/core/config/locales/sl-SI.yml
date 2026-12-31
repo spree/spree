@@ -341,6 +341,7 @@ sl-SI:
       delivery_unavailable: "%{li_name} ni mogoče dostaviti na izbrani naslov"
       discontinued: "%{li_name} je bilo odstranjeno, ker je bilo ukinjeno"
       out_of_stock: "%{li_name} je bilo odstranjeno, ker je bilo razprodano"
+    cart_total_changed: Skupni znesek košarice se je spremenil. Pred plačilom ga preverite.
     categories: Kategorije
     category: Kategorija
     channel: Prodajni kanal
@@ -358,6 +359,7 @@ sl-SI:
       ship_address_required: Naslov za dostavo je obvezen
     city: Mesto
     color_code: Koda barve
+    company_closed: To podjetje v tej trgovini ne more več spreminjati svojih davčnih podatkov.
     company_invitation_accepted: To povabilo je že sprejeto. Za nadaljevanje se prijavite v svoj račun.
     company_invitation_account_exists: že ima račun. Za sprejem tega povabila se prijavite vanj ali ponastavite njegovo geslo
     company_invitation_expired: To povabilo je poteklo. Prosite za novo.
@@ -366,6 +368,7 @@ sl-SI:
     company_member_last_manager: Ta član je zadnji, ki lahko upravlja člane podjetja. Najprej dodelite to vlogo komu drugemu.
     company_member_not_permitted: Tega člana ne morete več spremeniti.
     company_member_tree_changed: Podjetje je bilo med shranjevanjem te spremembe premaknjeno. Poskusite znova.
+    company_not_legal_entity: Oddelek nima lastnih davčnih podatkov. Veljajo podatki podjetja, ki mu pripada.
     company_registration:
       already_registered: V tej trgovini ste že registrirali podjetje
       disabled: Ta trgovina ne sprejema registracij podjetij
@@ -624,6 +627,12 @@ sl-SI:
     tags: Oznake
     tax: DDV
     tax_category: Davčna kategorija
+    tax_identifier_kinds:
+      au_abn: Avstralska poslovna številka (ABN)
+      ch_vat: Švicarski DDV
+      eu_vat: DDV EU
+      gb_vat: DDV Združenega kraljestva
+      us_ein: EIN (ZDA)
     terms_of_service: Pogoji uporabe
     total: Skupaj
     tracking: Sledenje

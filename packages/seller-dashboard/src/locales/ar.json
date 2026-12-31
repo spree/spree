@@ -166,6 +166,7 @@
       "add_cta": "إضافة تسجيل",
       "add_title": "إضافة تسجيل ضريبي",
       "checked_prefix": "تم التحقق",
+      "customer_changed_prefix": "أدخله العميل",
       "delete_confirm": {
         "message": "سيُحذف {{value}}. أما الطلبات التي صدرت فواتيرها بهذا الرقم فتحتفظ به.",
         "title": "حذف هذا التسجيل؟"

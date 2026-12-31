@@ -100,6 +100,8 @@ export type {
   StockLocation,
   Store,
   StoreCredit,
+  TaxIdentifier,
+  TaxIdentifierKind,
   TaxLine,
   Variant,
   Wishlist,

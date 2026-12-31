@@ -496,6 +496,43 @@ curl -X POST 'https://api.mystore.com/api/v3/admin/companies/comp_xxx/tax_identi
 The walk stops at the first `company` node, **whether or not it holds a registration**. A subsidiary with no VAT number of its own therefore has none — it never quietly borrows its parent's, because in most jurisdictions that would be a false declaration.
 </Warning>
 
+### Tax numbers from buyers
+
+Members manage the company's numbers themselves, one per kind, in the same shape as a customer's own. Reading needs `read_company_profile`, changing needs `write_company_profile`.
+
+<CodeGroup>
+
+```typescript Store SDK
+// The kinds your form can offer, named in the buyer's language.
+const { data: kinds } = await client.taxIdentifierKinds.list({ locale: 'de' })
+
+await client.companies.taxIdentifiers.set(
+  'comp_xxx',
+  { kind: 'eu_vat', value: 'NL123456782B12' },
+  { token: '<token>' },
+)
+
+const { data: numbers } = await client.companies.taxIdentifiers.list('comp_xxx', { token: '<token>' })
+
+await client.companies.taxIdentifiers.delete('comp_xxx', 'eu_vat', { token: '<token>' })
+```
+
+```bash cURL
+curl -X PUT 'https://api.mystore.com/api/v3/store/companies/comp_xxx/tax_identifier' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'Authorization: Bearer <customer-jwt>' \
+  -H 'Content-Type: application/json' \
+  -d '{ "kind": "eu_vat", "value": "NL123456782B12" }'
+```
+
+</CodeGroup>
+
+- **A division** answers with the numbers of the company it belongs to: the nearest node of kind `company` in its `ancestors`. Changing them there is refused with `company_not_legal_entity`; change them on the company.
+- **A company waiting for approval** can give its numbers, so staff can review them. So can a suspended one. A denied or closed company can only read them; changes are refused with `company_closed`.
+- **A changed number** loses its verification until it is checked again. The dashboard shows staff that the customer changed it and when.
+- **Open carts** of the company are taxed with the new number no later than when the buyer pays. If that moves the total, creating or updating a payment session fails once with `cart_changed`: show the new total and ask again.
+- **A cart that has been paid for** through a payment session keeps the number it was paid with, and so does its order.
+
 Exemption certificates hang off a legal entity and are scoped to the country or state that issued them. Check whether a certificate is `active` rather than reading its status — a verified certificate stops exempting once it expires, and `active` accounts for that.
 
 See [Taxes](/developer/core-concepts/taxes) for how these reach the tax calculation.
@@ -585,8 +622,9 @@ A signed-in customer who registers a company becomes its first member with the A
 
 ```typescript Store SDK
 const company = await client.companies.create({
-  name: 'Nowak Tools sp. z o.o.',
-  registration: { vat_number: 'PL1234567890', employees: '50' },
+  name: 'Nowak Tools B.V.',
+  tax_identifiers: [{ kind: 'eu_vat', value: 'NL123456782B12' }],
+  registration: { employees: '50' },
 })
 ```
 
@@ -595,7 +633,7 @@ curl -X POST 'https://api.mystore.com/api/v3/store/companies' \
   -H 'X-Spree-API-Key: pk_xxx' \
   -H 'Authorization: Bearer <customer-jwt>' \
   -H 'Content-Type: application/json' \
-  -d '{"name": "Nowak Tools sp. z o.o.", "registration": {"vat_number": "PL1234567890", "employees": "50"}}'
+  -d '{"name": "Nowak Tools B.V.", "tax_identifiers": [{"kind": "eu_vat", "value": "NL123456782B12"}], "registration": {"employees": "50"}}'
 ```
 
 </CodeGroup>
@@ -612,8 +650,9 @@ const { token, user, company } = await client.customers.create({
   first_name: 'Anna',
   last_name: 'Nowak',
   company: {
-    name: 'Nowak Tools sp. z o.o.',
-    registration: { vat_number: 'PL1234567890', employees: '50' },
+    name: 'Nowak Tools B.V.',
+    tax_identifiers: [{ kind: 'eu_vat', value: 'NL123456782B12' }],
+    registration: { employees: '50' },
   },
 })
 ```
@@ -629,8 +668,9 @@ curl -X POST 'https://api.mystore.com/api/v3/store/customers' \
     "first_name": "Anna",
     "last_name": "Nowak",
     "company": {
-      "name": "Nowak Tools sp. z o.o.",
-      "registration": {"vat_number": "PL1234567890", "employees": "50"}
+      "name": "Nowak Tools B.V.",
+      "tax_identifiers": [{"kind": "eu_vat", "value": "NL123456782B12"}],
+      "registration": {"employees": "50"}
     }
   }'
 ```
@@ -639,13 +679,15 @@ curl -X POST 'https://api.mystore.com/api/v3/store/customers' \
 
 `company` takes the same fields as `client.companies.create`. If something is wrong with it, the error names the field under `company.`, such as `company.name`, so your form can show it in the right place. This works the same in a store that [requires customers to confirm their email](/developer/core-concepts/customers#confirming-the-email-address): `token` is `null`, but the company is registered and waits for the same confirmation.
 
+`tax_identifiers` holds the company's tax numbers, one per kind. They are saved as the company's real numbers, so they count for tax once the company is active. A malformed number refuses the whole registration, and the error names it, such as `tax_identifiers[0].value` (`company.tax_identifiers[0].value` with a new account).
+
 `registration` holds the answers from your own registration form. They are stored in the company's metadata for staff to review. You can send up to 50 answers with names of up to 100 characters. Each value is text of up to 1,000 characters, a number, `true`, `false` or `null`.
 
 For answers your team should see as labelled fields, define [custom fields](/developer/core-concepts/custom-fields#fields-shoppers-fill-in) on companies that customers fill in, and send their values in `custom_fields`:
 
 ```typescript Store SDK
 const company = await client.companies.create({
-  name: 'Nowak Tools sp. z o.o.',
+  name: 'Nowak Tools B.V.',
   custom_fields: [{ key: 'profile.industry', value: 'Construction' }],
 })
 ```

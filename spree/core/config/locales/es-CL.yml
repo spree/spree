@@ -203,6 +203,7 @@ es-CL:
     cart_already_updated: El carro ya fue actualizado.
     cart_line_item:
       discontinued: "%{li_name} se eliminó porque fue descontinuado"
+    cart_total_changed: El total de tu carrito cambió. Revísalo antes de pagar.
     channel: Canal de venta
     checkout_requirements:
       company_activation_required: Se necesita una cuenta de empresa activa para hacer pedidos en esta tienda
@@ -214,6 +215,7 @@ es-CL:
       line_items_required: Agrega al menos un artículo a tu carro
       payment_required: Agrega un método de pago
     company: Compañía
+    company_closed: Esta empresa ya no puede cambiar sus datos tributarios en esta tienda.
     company_invitation_accepted: Esta invitación ya se ha aceptado. Inicie sesión en su cuenta para continuar.
     company_invitation_account_exists: ya tiene una cuenta. Inicie sesión en ella, o restablezca su contraseña, para aceptar esta invitación
     company_invitation_expired: Esta invitación ha caducado. Solicite una nueva.
@@ -222,6 +224,7 @@ es-CL:
     company_member_last_manager: Este miembro es el último que puede gestionar los miembros de la empresa. Asigne antes ese rol a otra persona.
     company_member_not_permitted: Ya no puede modificar este miembro.
     company_member_tree_changed: La empresa se movió mientras se guardaba este cambio. Inténtelo de nuevo.
+    company_not_legal_entity: Una división no tiene datos tributarios propios. Se aplican los de la empresa a la que pertenece.
     company_registration:
       already_registered: Ya ha registrado una empresa en esta tienda
       disabled: Esta tienda no acepta registros de empresas
@@ -348,6 +351,12 @@ es-CL:
       unable_to_void: 'No se puede anular el código: %{auth_code}'
     tax: Impuesto
     tax_category: Categoría impuesto
+    tax_identifier_kinds:
+      au_abn: Número comercial australiano (ABN)
+      ch_vat: IVA suizo
+      eu_vat: IVA de la UE
+      gb_vat: IVA del Reino Unido
+      us_ein: EIN de EE. UU.
     tiered_flat_rate: Tarifa plana escalonada
     tiered_percent: Porcentaje escalonado
     track_inventory: Track Inventario

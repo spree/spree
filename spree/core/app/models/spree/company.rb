@@ -133,6 +133,15 @@ module Spree
     search_by :name
     self.whitelisted_ransackable_associations = %w[parent children memberships external_references]
 
+    # A registration reports what is wrong with a tax number under its place in
+    # the request (`tax_identifiers[0].value`), which is no attribute.
+    TAX_IDENTIFIER_ERROR = /\Atax_identifiers\[\d+\]\.(?<attribute>\w+)\z/
+
+    def self.human_attribute_name(attribute, options = {})
+      match = TAX_IDENTIFIER_ERROR.match(attribute.to_s)
+      match ? Spree::TaxIdentifier.human_attribute_name(match[:attribute], options) : super
+    end
+
     # The node a buyer browses and buys as when they name none: the single
     # node they hold a membership on. Nil when they hold none, or several —
     # guessing would invoice one business for another's purchase.
@@ -315,6 +324,16 @@ module Spree
       kind == 'company'
     end
 
+    # Whether members may change the company's tax details from the storefront.
+    # One waiting for approval may, since staff review them, and so may a
+    # suspended one, which may have to correct them. A denied or closed one has
+    # no more business with the store.
+    #
+    # @return [Boolean]
+    def tax_details_open_to_members?
+      !denied? && !closed?
+    end
+
     # @return [Boolean] whether this node is an organizational unit
     def division?
       kind == 'division'
@@ -335,6 +354,10 @@ module Spree
     # @return [Boolean]
     def can_be_deleted?
       !store.orders.where(company_id: self_and_descendants.select(:id)).exists?
+    end
+
+    def read_attribute_for_validation(attribute)
+      TAX_IDENTIFIER_ERROR.match?(attribute.to_s) ? nil : super
     end
 
     # Creates the Admin and Buyer roles this company lacks. Run on create, and

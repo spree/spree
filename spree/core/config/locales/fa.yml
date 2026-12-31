@@ -417,6 +417,7 @@ fa:
       delivery_unavailable: "%{li_name} قابل ارسال به نشانی انتخاب‌شده نیست"
       discontinued: "%{li_name} به دلیل توقف عرضه حذف شد"
       out_of_stock: "%{li_name} به دلیل اتمام موجودی حذف شد"
+    cart_total_changed: مبلغ کل سبد خرید شما تغییر کرد. پیش از پرداخت آن را بررسی کنید.
     categories: دسته بندی ها
     category: دسته بندی
     channel: کانال فروش
@@ -435,6 +436,7 @@ fa:
     city: شهر
     color_code: کد رنگ
     company: کمپانی
+    company_closed: این شرکت دیگر نمی‌تواند اطلاعات مالیاتی خود را در این فروشگاه تغییر دهد.
     company_invitation_accepted: این دعوت قبلاً پذیرفته شده است. برای ادامه وارد حساب کاربری خود شوید.
     company_invitation_account_exists: از قبل حساب کاربری دارد. برای پذیرش این دعوت، وارد آن شوید یا گذرواژه‌اش را بازنشانی کنید
     company_invitation_expired: این دعوت منقضی شده است. دعوت جدیدی درخواست کنید.
@@ -443,6 +445,7 @@ fa:
     company_member_last_manager: این عضو آخرین کسی است که می‌تواند اعضای شرکت را مدیریت کند. ابتدا این نقش را به شخص دیگری بدهید.
     company_member_not_permitted: دیگر نمی‌توانید این عضو را تغییر دهید.
     company_member_tree_changed: هنگام ذخیرهٔ این تغییر، شرکت جابه‌جا شد. دوباره تلاش کنید.
+    company_not_legal_entity: یک بخش اطلاعات مالیاتی جداگانه ندارد. اطلاعات شرکتی که به آن تعلق دارد اعمال می‌شود.
     company_registration:
       already_registered: شما قبلاً یک شرکت در این فروشگاه ثبت کرده‌اید
       disabled: این فروشگاه ثبت شرکت را نمی‌پذیرد
@@ -730,6 +733,12 @@ fa:
     tags: برچسب‌ها
     tax: مالیات
     tax_category: دسته بندی مالیات
+    tax_identifier_kinds:
+      au_abn: شماره کسب‌وکار استرالیا (ABN)
+      ch_vat: مالیات بر ارزش افزوده سوئیس
+      eu_vat: مالیات بر ارزش افزوده اتحادیه اروپا
+      gb_vat: مالیات بر ارزش افزوده بریتانیا
+      us_ein: شماره EIN آمریکا
     terms_of_service: شرایط خدمات
     tiered_flat_rate: نرخ ثابت پلکانی
     tiered_percent: درصد پلکانی

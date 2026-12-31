@@ -449,6 +449,7 @@ ro:
       delivery_unavailable: "%{li_name} nu poate fi livrat la adresa selectată"
       discontinued: "%{li_name} a fost eliminat deoarece a fost întrerupt"
       out_of_stock: "%{li_name} a fost eliminat deoarece s-a epuizat"
+    cart_total_changed: Totalul coșului s-a modificat. Verificați-l înainte de a plăti.
     categories: Categorii
     category: Categorie
     channel: Canal de vânzare
@@ -467,6 +468,7 @@ ro:
     city: Oraș / Localitate
     color_code: Cod de culoare
     company: Firma
+    company_closed: Această companie nu își mai poate modifica datele fiscale în acest magazin.
     company_invitation_accepted: Această invitație a fost deja acceptată. Conectați-vă la contul dvs. pentru a continua.
     company_invitation_account_exists: are deja un cont. Conectați-vă la el sau resetați-i parola pentru a accepta această invitație
     company_invitation_expired: Această invitație a expirat. Solicitați una nouă.
@@ -475,6 +477,7 @@ ro:
     company_member_last_manager: Acest membru este ultimul care poate gestiona membrii companiei. Acordați mai întâi acest rol altcuiva.
     company_member_not_permitted: Nu mai puteți modifica acest membru.
     company_member_tree_changed: Compania a fost mutată în timp ce se salva această modificare. Încercați din nou.
+    company_not_legal_entity: O divizie nu are date fiscale proprii. Se aplică cele ale companiei din care face parte.
     company_registration:
       already_registered: Ați înregistrat deja o firmă în acest magazin
       disabled: Acest magazin nu acceptă înregistrări de firme
@@ -772,6 +775,12 @@ ro:
     tags: Etichete
     tax: Taxe
     tax_category: Categorie Taxe
+    tax_identifier_kinds:
+      au_abn: Număr de afaceri australian (ABN)
+      ch_vat: TVA elvețian
+      eu_vat: TVA UE
+      gb_vat: TVA din Regatul Unit
+      us_ein: EIN din SUA
     terms_of_service: Termeni și condiții
     total: Total
     tracking: Tracking

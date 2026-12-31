@@ -491,6 +491,7 @@ fr:
       delivery_unavailable: "%{li_name} ne peut pas être livré à l'adresse sélectionnée"
       discontinued: "%{li_name} a été retiré car il a été abandonné"
       out_of_stock: "%{li_name} a été retiré car il est en rupture de stock"
+    cart_total_changed: Le total de votre panier a changé. Vérifiez-le avant de payer.
     categories: Catégories
     category: Categorie
     channel: canal
@@ -509,6 +510,7 @@ fr:
     city: Ville
     color_code: Code couleur
     company: Entreprise
+    company_closed: Cette entreprise ne peut plus modifier ses informations fiscales dans cette boutique.
     company_invitation_accepted: Cette invitation a déjà été acceptée. Connectez-vous à votre compte pour continuer.
     company_invitation_account_exists: a déjà un compte. Connectez-vous à ce compte, ou réinitialisez son mot de passe, pour accepter cette invitation
     company_invitation_expired: Cette invitation a expiré. Demandez-en une nouvelle.
@@ -517,6 +519,7 @@ fr:
     company_member_last_manager: Ce membre est le dernier à pouvoir gérer les membres de l'entreprise. Donnez d'abord ce rôle à quelqu'un d'autre.
     company_member_not_permitted: Vous ne pouvez plus modifier ce membre.
     company_member_tree_changed: L'entreprise a été déplacée pendant l'enregistrement de cette modification. Réessayez.
+    company_not_legal_entity: Une division n'a pas d'informations fiscales propres. Celles de l'entreprise à laquelle elle appartient s'appliquent.
     company_registration:
       already_registered: Vous avez déjà enregistré une entreprise dans cette boutique
       disabled: Cette boutique n'accepte pas l'enregistrement d'entreprises
@@ -851,6 +854,12 @@ fr:
     tags: Mots clés
     tax: TVA
     tax_category: Catégorie de taxe
+    tax_identifier_kinds:
+      au_abn: Numéro d'entreprise australien (ABN)
+      ch_vat: TVA suisse
+      eu_vat: TVA UE
+      gb_vat: TVA britannique
+      us_ein: EIN américain
     terms_of_service: Conditions d'utilisation
     there_are_no_items_for_this_order: Il n'y a aucun article dans cette commande. Veuillez en ajouter un à la commande pour continuer.
     total: Total

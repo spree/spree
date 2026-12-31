@@ -166,6 +166,7 @@
       "add_cta": "Registrierung hinzufügen",
       "add_title": "Steuerliche Registrierung hinzufügen",
       "checked_prefix": "Geprüft",
+      "customer_changed_prefix": "Vom Kunden angegeben",
       "delete_confirm": {
         "message": "{{value}} wird entfernt. Bereits aufgegebene Bestellungen behalten die Nummer, mit der sie abgerechnet wurden.",
         "title": "Diese Registrierung löschen?"

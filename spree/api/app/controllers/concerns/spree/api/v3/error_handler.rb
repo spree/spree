@@ -35,6 +35,10 @@ module Spree
           company_not_permitted: 'company_not_permitted',
           company_not_active: 'company_not_active',
 
+          # Tax details sent for a division, or for a denied or closed company
+          company_not_legal_entity: 'company_not_legal_entity',
+          company_closed: 'company_closed',
+
           # The store does not let customers register companies
           company_registration_disabled: 'company_registration_disabled',
 
@@ -54,6 +58,8 @@ module Spree
           cart_empty: 'cart_empty',
           cart_invalid_state: 'cart_invalid_state',
           cart_already_updated: 'cart_already_updated',
+          # The total moved before payment was asked for; ask again once the buyer saw it
+          cart_changed: 'cart_changed',
           cart_cannot_complete: 'cart_cannot_complete',
 
           # Order errors

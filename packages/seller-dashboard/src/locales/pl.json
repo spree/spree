@@ -166,6 +166,7 @@
       "add_cta": "Dodaj rejestrację",
       "add_title": "Dodaj rejestrację podatkową",
       "checked_prefix": "Sprawdzono",
+      "customer_changed_prefix": "Podany przez klienta",
       "delete_confirm": {
         "message": "{{value}} zostanie usunięty. Złożone już zamówienia zachowują numer, z którym je zafakturowano.",
         "title": "Usunąć tę rejestrację?"

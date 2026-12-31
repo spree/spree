@@ -40,6 +40,9 @@ module Spree
                 refusal_code = company_refusal_code
                 return render_company_refused(refusal_code) if refusal_code
 
+                refreshed = Spree::PaymentSessions::RefreshCompanyTax.call(cart: @cart)
+                return render_company_tax_failure(refreshed) if refreshed.failure?
+
                 @payment_session = payment_method.create_payment_session(
                   order: @cart,
                   amount: permitted_params[:amount],
@@ -47,6 +50,7 @@ module Spree
                 )
 
                 if @payment_session.persisted?
+                  record_tax_identifier
                   render json: serialize_resource(@payment_session), status: :created
                 else
                   render_errors(@payment_session.errors)
@@ -72,6 +76,9 @@ module Spree
                 # Its provider-side payment is in the old currency, and the cart cancels it.
                 return render_currency_changed unless @payment_session.currency.to_s.casecmp?(@cart.currency.to_s)
 
+                refreshed = Spree::PaymentSessions::RefreshCompanyTax.call(cart: @cart)
+                return render_company_tax_failure(refreshed) if refreshed.failure?
+
                 @payment_session.payment_method.update_payment_session(
                   payment_session: @payment_session,
                   amount: permitted_params[:amount],
@@ -79,6 +86,7 @@ module Spree
                 )
 
                 if @payment_session.errors.empty?
+                  record_tax_identifier
                   render json: serialize_resource(@payment_session.reload)
                 else
                   render_errors(@payment_session.errors)
@@ -139,6 +147,22 @@ module Spree
             def set_payment_session
               @payment_session = @cart.payment_sessions.find_by_prefix_id(params[:id]) ||
                                  @cart.payment_sessions.find_by!(external_id: params[:id])
+            end
+
+            # A moved total has its own code: the client shows the buyer the new
+            # total and asks for payment again.
+            def render_company_tax_failure(result)
+              reason = result.error.value
+              moved = reason.is_a?(Hash) && reason[:code] == 'cart_changed'
+              render_result_failure(result, code: ERROR_CODES[moved ? :cart_changed : :processing_error])
+            end
+
+            # The number the amount asked for was taxed with, which the sale
+            # keeps once it is paid. Only a company's can change behind the buyer's back.
+            def record_tax_identifier
+              return if @cart.company_legal_entity.nil?
+
+              @payment_session.update_columns(tax_identifier_snapshot: @cart.resolved_tax_identifier&.to_snapshot || {})
             end
 
             def serialize_resource(resource)

@@ -12,4 +12,18 @@ export type RegisterCompanyParams = {
    * field's rules; an unknown key is refused, and a required field cannot be left out.
    */
   custom_fields?: CustomFieldEntryParams[]
+  /**
+   * The company's tax numbers, one per kind. The kinds to offer are listed by
+   * `GET /store/tax_identifier_kinds`. A number its kind does not allow refuses the whole
+   * registration.
+   */
+  tax_identifiers?: {
+    /**
+     * The registration the number belongs to, such as `eu_vat` or `gb_vat`. Any kind is accepted;
+     * one with a registered validator is checked by it. Built-in: `eu_vat`. Extensions may register
+     * more.
+     */
+    kind: string
+    value: string
+  }[]
 }

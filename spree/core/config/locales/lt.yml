@@ -483,6 +483,7 @@ lt:
       delivery_unavailable: "%{li_name} negali būti pristatyta pasirinktu adresu"
       discontinued: "%{li_name} pašalinta, nes nebeparduodama"
       out_of_stock: "%{li_name} pašalinta, nes išparduota"
+    cart_total_changed: Jūsų krepšelio suma pasikeitė. Patikrinkite ją prieš mokėdami.
     categories: Kategorijos
     category: Kategorija
     channel: Pardavimo kanalas
@@ -501,6 +502,7 @@ lt:
     city: Miestas
     color_code: Spalvos kodas
     company: Įmonė
+    company_closed: Ši įmonė nebegali keisti savo mokesčių duomenų šioje parduotuvėje.
     company_invitation_accepted: Šis kvietimas jau priimtas. Norėdami tęsti, prisijunkite prie savo paskyros.
     company_invitation_account_exists: jau turi paskyrą. Norėdami priimti šį kvietimą, prisijunkite prie jos arba iš naujo nustatykite slaptažodį
     company_invitation_expired: Šio kvietimo galiojimas baigėsi. Paprašykite naujo.
@@ -509,6 +511,7 @@ lt:
     company_member_last_manager: Šis narys yra paskutinis, galintis valdyti įmonės narius. Pirmiausia suteikite šį vaidmenį kam nors kitam.
     company_member_not_permitted: Šio nario keisti nebegalite.
     company_member_tree_changed: Įmonė buvo perkelta, kol buvo įrašomas šis pakeitimas. Bandykite dar kartą.
+    company_not_legal_entity: Padalinys neturi savo mokesčių duomenų. Taikomi įmonės, kuriai jis priklauso, duomenys.
     company_registration:
       already_registered: Šioje parduotuvėje jau užregistravote įmonę
       disabled: Ši parduotuvė nepriima įmonių registracijų
@@ -839,6 +842,12 @@ lt:
     tags: Raktažodžiai
     tax: Mokestis
     tax_category: Mokesčių kategorija
+    tax_identifier_kinds:
+      au_abn: Australijos verslo numeris (ABN)
+      ch_vat: Šveicarijos PVM
+      eu_vat: ES PVM
+      gb_vat: JK PVM
+      us_ein: JAV EIN
     terms_of_service: Paslaugų teikimo sąlygos
     there_are_no_items_for_this_order: Nepridėtos prekės šiam užsakymui. Pridėkite prekę, kad galėtumėte tęsti.
     tiered_flat_rate: Pakopiniės sumos

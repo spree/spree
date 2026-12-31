@@ -1,3 +1,17 @@
+## 2026-12-31: Companies manage their own tax numbers, and a paid cart keeps the number it was paid with
+
+**Context:** A company's tax numbers could only be entered by staff. Buyers put them in registration answers or custom fields, where they never reached tax or the invoice. Nothing recalculated a colleague's open cart when a number changed, and completing a cart read the number live, so tax could move after payment.
+
+**Decision:** Members read a company's tax numbers with `read_company_profile` and change them with `write_company_profile`, one per kind, in the shape of the customer's endpoints. Registering a company takes them too. Only legal entities hold them: a division shows those of its company and refuses changes. A company that is pending or suspended may change them; a denied or closed one only reads them. `GET /store/tax_identifier_kinds` names the kinds a form can offer. `customer_changed_at` on a number tells staff that a member changed it. Asking for payment on a company's cart recalculates it first and answers `cart_changed` if the total moved. The payment session records the number used, and a paid cart keeps it.
+
+**Why:** The buyer knows the number and staff only copy it. The permissions already cover the company's legal details, so a new key would separate nothing. Staff review a pending company, so they need its numbers then. The buyer must not pay a total they have not seen, or be charged tax that differs from what they paid.
+
+**Rejected:** Recalculating every open cart of a company when its number changes, which is slow for a large company and calls an external tax service for carts nobody will complete. Sending the kinds with the store record, which would add a list to every store read. Holding the kinds in each client, which hides those an extension adds. A log of every change to a number, because a full record of who did what is not part of the open source edition.
+
+**Consequences:** Removing a number leaves nothing for staff to see. A payment taken without a payment session records no number, and completing such a cart still compares totals under its lock. The kinds Spree names are listed once in `Spree::TaxIdentifier::KINDS`; the dashboard keeps its own list for now, because it also accepts kinds typed by hand.
+
+**Plan amended:** `6.0-b2b-companies-and-catalogs.md` (Store API).
+
 ## 2026-12-31: Guests can read what they need to sign up, also where a sign-in is required
 
 **Context:** A channel with `login_required` access refused guests the store's policies and the definitions of custom fields. Nobody could read the terms they were asked to accept, and where a customer field was required nobody could sign up.

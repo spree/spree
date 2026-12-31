@@ -344,6 +344,7 @@ ko:
       delivery_unavailable: "%{li_name} 항목은 선택한 주소로 배송할 수 없습니다"
       discontinued: "%{li_name}이(가) 단종되어 제거되었습니다"
       out_of_stock: "%{li_name}이(가) 품절되어 제거되었습니다"
+    cart_total_changed: 장바구니 합계가 변경되었습니다. 결제하기 전에 확인하세요.
     channel: 판매 채널
     channels: 판매 채널
     checkout_requirements:
@@ -357,6 +358,7 @@ ko:
       payment_required: 결제 수단을 추가하세요
       ship_address_required: 배송 주소는 필수입니다
     color_code: 색상 코드
+    company_closed: 이 회사는 더 이상 이 스토어에서 세금 정보를 변경할 수 없습니다.
     company_invitation_accepted: 이 초대는 이미 수락되었습니다. 계속하려면 계정에 로그인하세요.
     company_invitation_account_exists: 은(는) 이미 계정이 있습니다. 이 초대를 수락하려면 해당 계정에 로그인하거나 비밀번호를 재설정하세요
     company_invitation_expired: 이 초대는 만료되었습니다. 새 초대를 요청하세요.
@@ -365,6 +367,7 @@ ko:
     company_member_last_manager: 이 구성원은 회사 구성원을 관리할 수 있는 마지막 사람입니다. 먼저 다른 사람에게 이 역할을 부여하세요.
     company_member_not_permitted: 더 이상 이 구성원을 변경할 수 없습니다.
     company_member_tree_changed: 이 변경 사항을 저장하는 동안 회사가 이동되었습니다. 다시 시도하세요.
+    company_not_legal_entity: 부서에는 자체 세금 정보가 없습니다. 소속 회사의 정보가 적용됩니다.
     company_registration:
       already_registered: 이 스토어에 이미 회사를 등록했습니다
       disabled: 이 스토어는 회사 등록을 받지 않습니다
@@ -606,6 +609,12 @@ ko:
     tags: 태그
     tax: 세금
     tax_category: 세금 분류
+    tax_identifier_kinds:
+      au_abn: 호주 사업자 번호 (ABN)
+      ch_vat: 스위스 VAT
+      eu_vat: EU VAT
+      gb_vat: 영국 VAT
+      us_ein: 미국 EIN
     terms_of_service: 이용약관
     total: 합계
     updated_at: 수정일

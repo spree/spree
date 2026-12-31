@@ -424,6 +424,7 @@ ca:
       delivery_unavailable: "%{li_name} no es pot enviar a l'adreça seleccionada"
       discontinued: "%{li_name} s'ha eliminat perquè s'ha descatalogat"
       out_of_stock: "%{li_name} s'ha eliminat perquè s'ha esgotat"
+    cart_total_changed: El total de la cistella ha canviat. Comproveu-lo abans de pagar.
     categories: Categories
     category: Categoria
     channel: Canal de venda
@@ -441,6 +442,7 @@ ca:
       ship_address_required: L'adreça d'enviament és obligatòria
     city: Ciutat
     color_code: Codi de color
+    company_closed: Aquesta empresa ja no pot canviar les seves dades fiscals en aquesta botiga.
     company_invitation_accepted: Aquesta invitació ja s'ha acceptat. Inicieu la sessió al vostre compte per continuar.
     company_invitation_account_exists: ja té un compte. Inicieu-hi la sessió, o restabliu-ne la contrasenya, per acceptar aquesta invitació
     company_invitation_expired: Aquesta invitació ha caducat. Demaneu-ne una de nova.
@@ -449,6 +451,7 @@ ca:
     company_member_last_manager: Aquest membre és l'últim que pot gestionar els membres de l'empresa. Doneu primer aquest rol a una altra persona.
     company_member_not_permitted: Ja no podeu modificar aquest membre.
     company_member_tree_changed: L'empresa s'ha mogut mentre es desava aquest canvi. Torneu-ho a provar.
+    company_not_legal_entity: Una divisió no té dades fiscals pròpies. S'apliquen les de l'empresa a la qual pertany.
     company_registration:
       already_registered: Ja heu registrat una empresa en aquesta botiga
       disabled: Aquesta botiga no accepta registres d'empreses
@@ -713,6 +716,12 @@ ca:
     tags: Etiquetes
     tax: Imposats
     tax_category: Categoria fiscal
+    tax_identifier_kinds:
+      au_abn: Número d'empresa australià (ABN)
+      ch_vat: IVA suís
+      eu_vat: IVA de la UE
+      gb_vat: IVA del Regne Unit
+      us_ein: EIN dels EUA
     terms_of_service: Condicions del servei
     total: Total
     tracking: Seguiment

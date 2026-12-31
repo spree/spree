@@ -34,15 +34,15 @@ If every shopper must fill in a value, you don't need code: create a
 and it becomes a requirement. Write a rule when the value is needed only sometimes, or
 when the condition is about something other than a field.
 
-This rule requires a VAT number, kept in a custom field, when a company is buying:
+This rule requires a cost center, kept in a custom field, when a company is buying:
 
 ```ruby server/config/initializers/spree.rb
 Spree::Checkout::Registry.add_requirement(
   step: :address,
-  field: 'checkout.vat_number',
+  field: 'checkout.cost_center',
   code: 'custom_field_required',
   applicable: ->(cart) { cart.b2b? },
-  satisfied: ->(cart) { cart.has_custom_field?('checkout.vat_number') }
+  satisfied: ->(cart) { cart.has_custom_field?('checkout.cost_center') }
 )
 ```
 
@@ -62,9 +62,9 @@ complete:
   "requirements": [
     {
       "step": "address",
-      "field": "checkout.vat_number",
+      "field": "checkout.cost_center",
       "code": "custom_field_required",
-      "message": "VAT number is required"
+      "message": "Cost center is required"
     }
   ]
 }
@@ -76,14 +76,18 @@ is copied onto the order at checkout, or onto every order if the checkout is spl
 sellers. The cart's [`metadata`](/developer/customization/metadata) is copied too, and suits
 answers that only your code reads.
 
+<Note>
+  Don't keep a VAT number in a custom field: it never reaches tax or the invoice. A company gives its real number at sign-up or on its account, and a cart can carry one of its own. To require it before a company's order, use a rule whose `satisfied:` is `->(cart) { cart.resolved_tax_identifier.present? }`. See [Tax numbers from buyers](/developer/core-concepts/companies#tax-numbers-from-buyers).
+</Note>
+
 ### Messages
 
 Spree finds the message by the requirement's `code`, in the shopper's language:
 
 | `code:` | Message |
 |---|---|
-| `custom_field_required` | "VAT number is required", with the custom field's label |
-| One of your own, such as `vat_number_expired` | The translation at `spree.checkout_requirements.vat_number_expired` |
+| `custom_field_required` | "Cost center is required", with the custom field's label |
+| One of your own, such as `cost_center_closed` | The translation at `spree.checkout_requirements.cost_center_closed` |
 
 A field can have several rules, each with its own code. Add the text to your locale files, where `%{label}` stands for the custom field's label:
 
@@ -91,7 +95,7 @@ A field can have several rules, each with its own code. Add the text to your loc
 en:
   spree:
     checkout_requirements:
-      vat_number_expired: "%{label} is no longer valid. Enter a current one."
+      cost_center_closed: "%{label} is closed. Enter an open one."
 ```
 
 Without a translation the message says that the field is invalid, or that it is required if you gave no code.
@@ -199,7 +203,7 @@ app or by an installed extension — can be taken out again:
 ```ruby server/config/initializers/spree.rb
 Rails.application.config.after_initialize do
   Spree::Checkout::Registry.remove_step(:age_check)
-  Spree::Checkout::Registry.remove_requirement(step: :address, field: 'checkout.vat_number')
+  Spree::Checkout::Registry.remove_requirement(step: :address, field: 'checkout.cost_center')
 end
 ```
 

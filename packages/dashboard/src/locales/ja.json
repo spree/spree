@@ -7084,6 +7084,7 @@
       "add_cta": "登録番号を追加",
       "add_title": "税の登録番号を追加",
       "checked_prefix": "確認日",
+      "customer_changed_prefix": "顧客が入力",
       "delete_confirm": {
         "message": "{{value}} を削除します。すでに受けた注文は、請求したときの番号のままです。",
         "title": "この登録番号を削除しますか？"

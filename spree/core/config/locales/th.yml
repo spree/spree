@@ -444,6 +444,7 @@ th:
       delivery_unavailable: ไม่สามารถจัดส่ง %{li_name} ไปยังที่อยู่ที่เลือกได้
       discontinued: "%{li_name} ถูกนำออกเนื่องจากเลิกจำหน่ายแล้ว"
       out_of_stock: "%{li_name} ถูกนำออกเนื่องจากสินค้าหมด"
+    cart_total_changed: ยอดรวมในตะกร้าของคุณเปลี่ยนไป โปรดตรวจสอบก่อนชำระเงิน
     categories: หมวดหมู่
     category: ชนิด
     channel: ช่องทางการขาย
@@ -462,6 +463,7 @@ th:
     city: เขต หรือ อำเภอ
     color_code: รหัสสี
     company: บริษัท
+    company_closed: บริษัทนี้ไม่สามารถเปลี่ยนข้อมูลภาษีในร้านค้านี้ได้อีกต่อไป
     company_invitation_accepted: คำเชิญนี้ได้รับการตอบรับแล้ว โปรดเข้าสู่ระบบบัญชีของคุณเพื่อดำเนินการต่อ
     company_invitation_account_exists: มีบัญชีอยู่แล้ว โปรดเข้าสู่ระบบบัญชีนั้นหรือรีเซ็ตรหัสผ่านเพื่อตอบรับคำเชิญนี้
     company_invitation_expired: คำเชิญนี้หมดอายุแล้ว โปรดขอคำเชิญใหม่
@@ -470,6 +472,7 @@ th:
     company_member_last_manager: สมาชิกคนนี้เป็นคนสุดท้ายที่จัดการสมาชิกของบริษัทได้ โปรดมอบบทบาทนี้ให้ผู้อื่นก่อน
     company_member_not_permitted: คุณไม่สามารถเปลี่ยนแปลงสมาชิกคนนี้ได้อีกต่อไป
     company_member_tree_changed: บริษัทถูกย้ายขณะบันทึกการเปลี่ยนแปลงนี้ โปรดลองอีกครั้ง
+    company_not_legal_entity: แผนกไม่มีข้อมูลภาษีของตนเอง ระบบจะใช้ข้อมูลของบริษัทที่แผนกสังกัด
     company_registration:
       already_registered: คุณได้ลงทะเบียนบริษัทในร้านค้านี้แล้ว
       disabled: ร้านค้านี้ไม่รับการลงทะเบียนบริษัท
@@ -766,6 +769,12 @@ th:
     tags: แท็ก
     tax: ภาษี
     tax_category: ประเภทภาษี
+    tax_identifier_kinds:
+      au_abn: หมายเลขธุรกิจออสเตรเลีย (ABN)
+      ch_vat: VAT สวิตเซอร์แลนด์
+      eu_vat: VAT สหภาพยุโรป
+      gb_vat: VAT สหราชอาณาจักร
+      us_ein: EIN สหรัฐฯ
     terms_of_service: ข้อกำหนดในการให้บริการ
     there_are_no_items_for_this_order: ไม่พบรายการสินค้าในการสั่งซื้อนี้ กรุณาเพิ่มรายการสินค้าเพื่อทำการต่อ
     total: จำนวน

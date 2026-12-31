@@ -4075,6 +4075,7 @@ paths:
                   validation_evidence:
                   source:
                   validated_at:
+                  customer_changed_at:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   validatable: false
@@ -4312,6 +4313,7 @@ paths:
                   validation_evidence:
                   source:
                   validated_at:
+                  customer_changed_at:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   validatable: false
@@ -4326,6 +4328,7 @@ paths:
                   validation_evidence:
                   source:
                   validated_at:
+                  customer_changed_at:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   validatable: false
@@ -12739,6 +12742,7 @@ paths:
                   validation_evidence:
                   source:
                   validated_at:
+                  customer_changed_at:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   validatable: false
@@ -12817,6 +12821,7 @@ paths:
                 validation_evidence:
                 source:
                 validated_at:
+                customer_changed_at:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 validatable: false
@@ -17497,6 +17502,7 @@ paths:
                   validation_evidence:
                   source:
                   validated_at:
+                  customer_changed_at:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   validatable: false
@@ -17593,6 +17599,7 @@ paths:
                 validation_evidence:
                 source:
                 validated_at:
+                customer_changed_at:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 validatable: false
@@ -17677,6 +17684,7 @@ paths:
                 validation_evidence:
                 source:
                 validated_at:
+                customer_changed_at:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 validatable: true
@@ -95303,6 +95311,11 @@ components:
         validated_at:
           type: string
           nullable: true
+        customer_changed_at:
+          type: string
+          nullable: true
+          description: When a member last changed the company's number from the storefront.
+            Null once staff change it.
         created_at:
           type: string
         updated_at:
@@ -95570,6 +95583,7 @@ components:
       - validation_evidence
       - source
       - validated_at
+      - customer_changed_at
       - created_at
       - updated_at
       - validatable

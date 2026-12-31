@@ -336,6 +336,12 @@ A customer confirms their address by accepting an invitation, by resetting their
 - Registering this way counts against the `rate_limit_register` limit.
 - The account and the membership are created in one transaction, so `customers.create` hooks run inside it. Move anything slow, or anything that can't be undone, to a [subscriber](/developer/customization/subscribers).
 
+### A company's cart is taxed again when payment starts
+
+Creating or updating a payment session for a company's cart now recalculates the cart first, because a colleague or your staff may have changed the company's tax number since. If the total moved, the request fails with `422` and the code `cart_changed`, and the cart holds the new total. Show it and create the session again. Carts that are not for a company are unaffected.
+
+A payment session also records the tax number its amount was worked out with. Once it is paid, the cart and its order keep that number, even if the company's changes in the meantime.
+
 ### Checkout requirement messages are translations
 
 `Spree::Checkout::Registry.add_requirement` no longer needs `message:`, and passing one logs a deprecation warning. A message given there was the same text in every language. It keeps working until 6.5.

@@ -464,6 +464,7 @@ tr:
       delivery_unavailable: "%{li_name} seçilen adrese teslim edilemiyor"
       discontinued: "%{li_name} üretimden kaldırıldığı için çıkarıldı"
       out_of_stock: "%{li_name} stokta kalmadığı için çıkarıldı"
+    cart_total_changed: Sepetinizin toplamı değişti. Ödemeden önce kontrol edin.
     categories: Kategoriler
     category: Kategori
     channel: Satış kanalı
@@ -482,6 +483,7 @@ tr:
     city: Şehir
     color_code: Renk Kodu
     company: Şirket
+    company_closed: Bu şirket artık bu mağazada vergi bilgilerini değiştiremez.
     company_invitation_accepted: Bu davet zaten kabul edildi. Devam etmek için hesabınıza giriş yapın.
     company_invitation_account_exists: adresinin zaten bir hesabı var. Bu daveti kabul etmek için hesaba giriş yapın veya parolasını sıfırlayın
     company_invitation_expired: Bu davetin süresi doldu. Yeni bir davet isteyin.
@@ -490,6 +492,7 @@ tr:
     company_member_last_manager: Bu üye, şirketin üyelerini yönetebilen son kişidir. Önce bu rolü başka birine verin.
     company_member_not_permitted: Bu üyeyi artık değiştiremezsiniz.
     company_member_tree_changed: Bu değişiklik kaydedilirken şirket taşındı. Tekrar deneyin.
+    company_not_legal_entity: Bir bölümün kendi vergi bilgileri yoktur. Bağlı olduğu şirketin bilgileri geçerlidir.
     company_registration:
       already_registered: Bu mağazada zaten bir şirket kaydettiniz
       disabled: Bu mağaza şirket kaydı kabul etmiyor
@@ -798,6 +801,12 @@ tr:
     tags: Etiketler
     tax: Vergi
     tax_category: Vergi Sınıfı
+    tax_identifier_kinds:
+      au_abn: Avustralya İşletme Numarası (ABN)
+      ch_vat: İsviçre KDV
+      eu_vat: AB KDV
+      gb_vat: Birleşik Krallık KDV
+      us_ein: ABD EIN
     terms_of_service: Hizmet Şartları
     total: Toplam
     track_inventory: Stoğu takip et

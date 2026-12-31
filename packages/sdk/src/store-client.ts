@@ -104,6 +104,9 @@ import type {
   StockLocation,
   Store,
   StoreCredit,
+  TaxIdentifier,
+  TaxIdentifierKind,
+  TaxIdentifierParams,
   UpdateCartParams,
   UpdateCompanyMemberParams,
   UpdateCompanyParams,
@@ -565,6 +568,21 @@ export class StoreClient {
      */
     list: (options?: RequestOptions): Promise<ListResponse<Currency>> =>
       this.request<ListResponse<Currency>>('GET', '/currencies', options),
+  }
+
+  readonly taxIdentifierKinds = {
+    /**
+     * Lists the kinds of tax number a form can offer, with their names.
+     *
+     * @example
+     * ```ts
+     * // The kinds a form can offer, named in the language of the request.
+     * const { data: kinds } = await client.taxIdentifierKinds.list({ locale: 'de' })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/store-api/store/list-tax-number-kinds | API reference}
+     */
+    list: (options?: RequestOptions): Promise<ListResponse<TaxIdentifierKind>> =>
+      this.request<ListResponse<TaxIdentifierKind>>('GET', '/tax_identifier_kinds', options),
   }
 
   readonly locales = {
@@ -2783,6 +2801,84 @@ export class StoreClient {
        */
       delete: (companyId: string, id: string, options?: RequestOptions): Promise<void> =>
         this.request<void>('DELETE', `/companies/${companyId}/addresses/${id}`, options),
+    },
+
+    /** The company's tax numbers, one per kind. Divisions hold none of their own. */
+    taxIdentifiers: {
+      /**
+       * Lists the tax numbers that apply to a company. A division answers with
+       * those of the company it belongs to.
+       *
+       * @example
+       * ```ts
+       * // A division answers with the numbers of the company it belongs to.
+       * const { data: taxNumbers } = await client.companies.taxIdentifiers.list('comp_86Rf07xd4z', {
+       *   token: '<token>',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/list-company-tax-numbers | API reference}
+       */
+      list: (companyId: string, options?: RequestOptions): Promise<ListResponse<TaxIdentifier>> =>
+        this.request<ListResponse<TaxIdentifier>>(
+          'GET',
+          `/companies/${companyId}/tax_identifiers`,
+          options,
+        ),
+
+      /**
+       * Fails with `record_not_found` when the company has no number of this kind.
+       *
+       * @example
+       * ```ts
+       * const vat = await client.companies.taxIdentifiers.get('comp_86Rf07xd4z', 'eu_vat', {
+       *   token: '<token>',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/get-a-company-tax-number | API reference}
+       */
+      get: (companyId: string, kind: string, options?: RequestOptions): Promise<TaxIdentifier> =>
+        this.request<TaxIdentifier>('GET', `/companies/${companyId}/tax_identifier`, {
+          ...options,
+          params: { kind },
+        }),
+
+      /**
+       * Adds the company's number of a kind, or replaces it. Needs the
+       * `write_company_profile` permission. Fails with
+       * `company_not_legal_entity` for a division and `company_closed` for a
+       * denied or closed company.
+       *
+       * @example
+       * ```ts
+       * // Adds the company's number of this kind, or replaces it.
+       * const vat = await client.companies.taxIdentifiers.set(
+       *   'comp_86Rf07xd4z',
+       *   { kind: 'eu_vat', value: 'DE123456789' },
+       *   { token: '<token>' },
+       * )
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/set-a-company-tax-number | API reference}
+       */
+      set: (
+        companyId: string,
+        params: TaxIdentifierParams,
+        options?: RequestOptions,
+      ): Promise<TaxIdentifier> =>
+        this.request<TaxIdentifier>('PUT', `/companies/${companyId}/tax_identifier`, {
+          ...options,
+          body: params,
+        }),
+
+      /**
+       * Removes the company's number of a kind. Placed orders keep theirs.
+       *
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/remove-a-company-tax-number | API reference}
+       */
+      delete: (companyId: string, kind: string, options?: RequestOptions): Promise<void> =>
+        this.request<void>('DELETE', `/companies/${companyId}/tax_identifier`, {
+          ...options,
+          params: { kind },
+        }),
     },
 
     members: {

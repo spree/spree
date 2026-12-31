@@ -26,6 +26,8 @@ module Spree
       MAX_REGISTRATION_KEY_LENGTH = 100
       MAX_REGISTRATION_VALUE_LENGTH = 1_000
 
+      MAX_TAX_IDENTIFIERS = 10
+
       # The company being founded — built (unsaved) while :validate runs.
       attr_reader :company
 
@@ -41,13 +43,16 @@ module Spree
       # @param custom_fields [Array<Hash>, nil] values for the company fields
       #   shoppers fill in, as `[{ key: 'namespace.key', value: }]`. An empty
       #   list is refused when the store requires one; nil skips the check
-      def perform(store:, customer:, name:, registration: nil, metadata: nil, custom_fields: nil)
+      # @param tax_identifiers [Array<Hash>, nil] the company's tax numbers, as
+      #   `[{ kind:, value: }]`, one per kind
+      def perform(store:, customer:, name:, registration: nil, metadata: nil, custom_fields: nil, tax_identifiers: nil)
         super
 
         step :ensure_registration_open
         step :check_registration_answers
         step :ensure_no_existing_root
         step :build_company
+        step :build_tax_identifiers if tax_identifiers.present?
 
         # Veto point — registration screening. The company is built but not
         # yet persisted.
@@ -144,6 +149,26 @@ module Spree
         )
         # Written in the same save as the company, so a refused field leaves no company behind.
         company.storefront_custom_field_values = custom_fields unless custom_fields.nil?
+      end
+
+      # Checked one by one rather than by the company's save, so each error
+      # names the number it is about.
+      def build_tax_identifiers
+        if tax_identifiers.size > MAX_TAX_IDENTIFIERS
+          company.errors.add(:tax_identifiers, :invalid)
+          failure(company)
+        end
+
+        kinds = []
+        tax_identifiers.each_with_index do |attributes, index|
+          identifier = company.tax_identifiers.new(**attributes.to_h.symbolize_keys.slice(:kind, :value), changed_by_customer: true)
+          identifier.validate
+          identifier.errors.add(:kind, :taken) if identifier.kind.present? && identifier.kind.in?(kinds)
+          kinds << identifier.kind
+          identifier.errors.each { |error| company.errors.add(:"tax_identifiers[#{index}].#{error.attribute}", error.type, message: error.message) }
+        end
+
+        failure(company) if company.errors.any?
       end
 
       def company_metadata

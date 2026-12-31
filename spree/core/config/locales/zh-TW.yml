@@ -490,6 +490,7 @@ zh-TW:
       delivery_unavailable: "%{li_name} 無法配送至所選地址"
       discontinued: "%{li_name} 已下架，因此被移除"
       out_of_stock: "%{li_name} 已售完，因此被移除"
+    cart_total_changed: 您的購物車總額已變更。請在付款前確認。
     categories: 分類
     category: 分類
     channel: 銷售管道
@@ -508,6 +509,7 @@ zh-TW:
     city: 城市
     color_code: 顏色代碼
     company: 公司名
+    company_closed: 此公司無法再在此商店變更其稅務資訊。
     company_invitation_accepted: 此邀請已被接受。請登入您的帳戶以繼續。
     company_invitation_account_exists: 已有帳戶。請登入該帳戶或重設其密碼，以接受此邀請
     company_invitation_expired: 此邀請已過期。請索取新的邀請。
@@ -516,6 +518,7 @@ zh-TW:
     company_member_last_manager: 該成員是最後一位可以管理公司成員的人。請先將該角色授予其他人。
     company_member_not_permitted: 您無法再變更該成員。
     company_member_tree_changed: 儲存此變更時公司已被移動。請再試一次。
+    company_not_legal_entity: 部門沒有自己的稅務資訊，適用其所屬公司的資訊。
     company_registration:
       already_registered: 您已在本商店註冊過公司
       disabled: 本商店不接受公司註冊
@@ -852,6 +855,12 @@ zh-TW:
     tags: 標籤
     tax: 稅金
     tax_category: 稅金類別
+    tax_identifier_kinds:
+      au_abn: 澳洲商業號碼 (ABN)
+      ch_vat: 瑞士增值稅
+      eu_vat: 歐盟增值稅
+      gb_vat: 英國增值稅
+      us_ein: 美國 EIN
     terms_of_service: 服務條款
     there_are_no_items_for_this_order: 訂單內無商品，請加入商品至訂單內後再繼續。
     tiered_flat_rate: 分層固定費率

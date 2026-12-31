@@ -453,6 +453,7 @@ ku:
       delivery_unavailable: "%{li_name} nikare bo navnîşana hilbijartî bê gihandin"
       discontinued: "%{li_name} hat rakirin ji ber ku rawestiyabû"
       out_of_stock: "%{li_name} hat rakirin ji ber ku temam bûbû"
+    cart_total_changed: Kom a selika te guherî. Berî dayînê kontrol bike.
     categories: Categories
     category: Category
     channel: Kanala firotinê
@@ -471,6 +472,7 @@ ku:
     city: Town / City
     color_code: Koda Rengê
     company: Company
+    company_closed: Ev şîrket êdî nikare agahiyên xwe yên bacê li vê firotgehê biguherîne.
     company_invitation_accepted: Ev vexwendin jixwe hatiye qebûlkirin. Ji bo berdewamkirinê têkevin hesabê xwe.
     company_invitation_account_exists: jixwe hesabek heye. Ji bo qebûlkirina vê vexwendinê têkevin wî hesabî an şîfreya wî ji nû ve saz bikin
     company_invitation_expired: Dema vê vexwendinê derbas bûye. Yeke nû bixwazin.
@@ -479,6 +481,7 @@ ku:
     company_member_last_manager: Ev endam kesê dawî ye ku dikare endamên şîrketê bi rê ve bibe. Pêşî vê rolê bidin kesekî din.
     company_member_not_permitted: Hûn êdî nikarin vî endamî biguherînin.
     company_member_tree_changed: Dema ku ev guhertin dihat tomarkirin şîrket hat veguhastin. Dîsa biceribînin.
+    company_not_legal_entity: Beşek agahiyên bacê yên xwe nîne. Yên şîrketa ku ew girêdayî ye derbas dibin.
     company_registration:
       already_registered: We berê pargîdaniyek li vê firoşgehê tomar kiriye
       disabled: Ev firoşgeh tomarkirina pargîdaniyan qebûl nake
@@ -774,6 +777,12 @@ ku:
     tags: Etîket
     tax: Tax
     tax_category: Tax Category
+    tax_identifier_kinds:
+      au_abn: Hejmara Karsaziyê ya Awustralyayê (ABN)
+      ch_vat: KDV ya Swîsreyê
+      eu_vat: KDV ya YE
+      gb_vat: KDV ya Brîtanyayê
+      us_ein: EIN ya DYA
     terms_of_service: Mercên Karûbarê
     there_are_no_items_for_this_order: There are no items for this order. Please add an item to the order to continue.
     total: Total
