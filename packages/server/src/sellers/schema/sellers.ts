@@ -2,6 +2,7 @@ import {
   ID_PREFIXES,
   PAYOUT_SCHEDULE_INTERVALS,
   SELLER_STATUSES,
+  type SellerStatus,
   TAX_REMITTANCES,
 } from '@spree/core'
 import { index, snakeCase, text, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
@@ -21,7 +22,7 @@ export const sellers = snakeCase.table(
     storeId: prefixedId(ID_PREFIXES.store).notNull(),
     name: varchar().notNull(),
     slug: varchar().notNull(),
-    status: varchar({ enum: SELLER_STATUSES }).notNull(),
+    status: varchar({ enum: SELLER_STATUSES }).$type<SellerStatus>().notNull(),
     billingAddressId: prefixedId(ID_PREFIXES.address),
     contactEmail: varchar(),
     billingEmail: varchar(),

@@ -25,7 +25,7 @@ interface MapperGenerators {
 export interface Siblings {
   /** Reads the column with this database name; `undefined` when it is not selected. */
   named(name: string): ((row: Row) => unknown) | undefined
-  /** Whether the row of a joined table is missing: a column that is never null is. */
+  /** Whether the row of a joined table is missing. Only a selected column that is never null tells. */
   isMissing(row: Row): boolean
 }
 

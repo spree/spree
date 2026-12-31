@@ -3,6 +3,8 @@ import {
   ID_PREFIXES,
   ORDER_CHANGE_ACTION_KINDS,
   ORDER_CHANGE_STATUSES,
+  type OrderChangeActionKind,
+  type OrderChangeStatus,
 } from '@spree/core'
 import { sql } from 'drizzle-orm'
 import {
@@ -30,7 +32,7 @@ export const orderChanges = snakeCase.table(
   'spree_order_changes',
   {
     id: prefixedId(ID_PREFIXES.order_change).primaryKey(),
-    status: varchar({ enum: ORDER_CHANGE_STATUSES }).notNull(),
+    status: varchar({ enum: ORDER_CHANGE_STATUSES }).$type<OrderChangeStatus>().notNull(),
     orderId: prefixedId(ID_PREFIXES.order).notNull(),
     returnId: prefixedId(ID_PREFIXES.return),
     exchangeId: prefixedId(ID_PREFIXES.exchange),
@@ -70,7 +72,7 @@ export const orderChangeActions = snakeCase.table(
   {
     id: prefixedId(ID_PREFIXES.order_change_action).primaryKey(),
     label: varchar(),
-    kind: varchar({ enum: ORDER_CHANGE_ACTION_KINDS }).notNull(),
+    kind: varchar({ enum: ORDER_CHANGE_ACTION_KINDS }).$type<OrderChangeActionKind>().notNull(),
     orderChangeId: prefixedId(ID_PREFIXES.order_change).notNull(),
     lineItemId: prefixedId(ID_PREFIXES.line_item),
     variantId: prefixedId(ID_PREFIXES.variant),

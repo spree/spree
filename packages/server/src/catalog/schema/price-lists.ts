@@ -1,4 +1,4 @@
-import { ID_PREFIXES, MATCH_POLICIES, PRICE_LIST_STATUSES } from '@spree/core'
+import { ID_PREFIXES, MATCH_POLICIES, PRICE_LIST_STATUSES, type PriceListStatus } from '@spree/core'
 import { sql } from 'drizzle-orm'
 import {
   boolean,
@@ -21,7 +21,7 @@ export const priceLists = snakeCase.table(
     id: prefixedId(ID_PREFIXES.price_list).primaryKey(),
     storeId: prefixedId(ID_PREFIXES.store).notNull(),
     name: varchar().notNull(),
-    status: varchar({ enum: PRICE_LIST_STATUSES }).notNull(),
+    status: varchar({ enum: PRICE_LIST_STATUSES }).$type<PriceListStatus>().notNull(),
     catalogId: prefixedId(ID_PREFIXES.catalog),
     description: text(),
     position: integer().notNull(),

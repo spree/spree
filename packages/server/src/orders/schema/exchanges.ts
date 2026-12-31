@@ -1,4 +1,4 @@
-import { EXCHANGE_STATUSES, ID_PREFIXES } from '@spree/core'
+import { EXCHANGE_STATUSES, type ExchangeStatus, ID_PREFIXES } from '@spree/core'
 import {
   boolean,
   index,
@@ -26,7 +26,7 @@ export const exchanges = snakeCase.table(
     id: prefixedId(ID_PREFIXES.exchange).primaryKey(),
     storeId: prefixedId(ID_PREFIXES.store).notNull(),
     number: varchar().notNull(),
-    status: varchar({ enum: EXCHANGE_STATUSES }).notNull(),
+    status: varchar({ enum: EXCHANGE_STATUSES }).$type<ExchangeStatus>().notNull(),
     orderId: prefixedId(ID_PREFIXES.order).notNull(),
     stockLocationId: prefixedId(ID_PREFIXES.stock_location).notNull(),
     reasonId: prefixedId(ID_PREFIXES.return_reason),

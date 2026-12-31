@@ -1,4 +1,10 @@
-import { ID_PREFIXES, INVOICE_KINDS, INVOICE_REQUEST_STATUSES, INVOICE_SOURCES } from '@spree/core'
+import {
+  ID_PREFIXES,
+  INVOICE_KINDS,
+  INVOICE_REQUEST_STATUSES,
+  INVOICE_SOURCES,
+  type InvoiceRequestStatus,
+} from '@spree/core'
 import { sql } from 'drizzle-orm'
 import { date, index, jsonb, snakeCase, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
 import {
@@ -57,7 +63,7 @@ export const invoiceRequests = snakeCase.table(
   {
     id: prefixedId(ID_PREFIXES.invoice_request).primaryKey(),
     storeId: prefixedId(ID_PREFIXES.store).notNull(),
-    status: varchar({ enum: INVOICE_REQUEST_STATUSES }).notNull(),
+    status: varchar({ enum: INVOICE_REQUEST_STATUSES }).$type<InvoiceRequestStatus>().notNull(),
     orderId: prefixedId(ID_PREFIXES.order).notNull(),
     customerId: prefixedId(ID_PREFIXES.customer),
     billingAddressId: prefixedId(ID_PREFIXES.address),

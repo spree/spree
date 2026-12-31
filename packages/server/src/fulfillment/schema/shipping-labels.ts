@@ -3,6 +3,7 @@ import {
   SHIPPING_LABEL_FORMATS,
   SHIPPING_LABEL_SOURCES,
   SHIPPING_LABEL_STATUSES,
+  type ShippingLabelStatus,
 } from '@spree/core'
 import { sql } from 'drizzle-orm'
 import { index, snakeCase, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
@@ -13,7 +14,7 @@ export const shippingLabels = snakeCase.table(
   {
     id: prefixedId(ID_PREFIXES.shipping_label).primaryKey(),
     storeId: prefixedId(ID_PREFIXES.store).notNull(),
-    status: varchar({ enum: SHIPPING_LABEL_STATUSES }).notNull(),
+    status: varchar({ enum: SHIPPING_LABEL_STATUSES }).$type<ShippingLabelStatus>().notNull(),
     integrationId: prefixedId(ID_PREFIXES.integration),
     ownerType: typeName<'fulfillment' | 'return'>().notNull(),
     ownerId: polymorphicId(['fulfillment', 'return']).notNull(),

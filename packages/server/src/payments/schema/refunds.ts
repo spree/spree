@@ -1,4 +1,4 @@
-import { ID_PREFIXES, REFUND_STATUSES } from '@spree/core'
+import { ID_PREFIXES, REFUND_STATUSES, type RefundStatus } from '@spree/core'
 import { boolean, index, snakeCase, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
 import {
   ACTOR_TYPES,
@@ -15,7 +15,7 @@ export const refunds = snakeCase.table(
   'spree_refunds',
   {
     id: prefixedId(ID_PREFIXES.refund).primaryKey(),
-    status: varchar({ enum: REFUND_STATUSES }),
+    status: varchar({ enum: REFUND_STATUSES }).$type<RefundStatus>(),
     paymentId: prefixedId(ID_PREFIXES.payment),
     refundReasonId: prefixedId(ID_PREFIXES.refund_reason),
     orderId: prefixedId(ID_PREFIXES.order),

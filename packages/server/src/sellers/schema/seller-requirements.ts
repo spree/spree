@@ -1,4 +1,8 @@
-import { ID_PREFIXES, SELLER_REQUIREMENT_SUBMISSION_STATUSES } from '@spree/core'
+import {
+  ID_PREFIXES,
+  SELLER_REQUIREMENT_SUBMISSION_STATUSES,
+  type SellerRequirementSubmissionStatus,
+} from '@spree/core'
 import {
   boolean,
   index,
@@ -77,7 +81,9 @@ export const sellerRequirementSubmissions = snakeCase.table(
   'spree_seller_requirement_submissions',
   {
     id: prefixedId(ID_PREFIXES.seller_requirement_submission).primaryKey(),
-    status: varchar({ enum: SELLER_REQUIREMENT_SUBMISSION_STATUSES }).notNull(),
+    status: varchar({ enum: SELLER_REQUIREMENT_SUBMISSION_STATUSES })
+      .$type<SellerRequirementSubmissionStatus>()
+      .notNull(),
     sellerId: prefixedId(ID_PREFIXES.seller).notNull(),
     sellerRequirementId: prefixedId(ID_PREFIXES.seller_requirement).notNull(),
     submittedById: prefixedId(ID_PREFIXES.admin_user),

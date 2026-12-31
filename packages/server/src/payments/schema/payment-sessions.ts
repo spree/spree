@@ -1,4 +1,10 @@
-import { ID_PREFIXES, PAYMENT_SESSION_STATUSES, PAYMENT_SETUP_SESSION_STATUSES } from '@spree/core'
+import {
+  ID_PREFIXES,
+  PAYMENT_SESSION_STATUSES,
+  PAYMENT_SETUP_SESSION_STATUSES,
+  type PaymentSessionStatus,
+  type PaymentSetupSessionStatus,
+} from '@spree/core'
 import { index, jsonb, snakeCase, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
 import {
   money,
@@ -16,7 +22,7 @@ export const paymentSessions = snakeCase.table(
   {
     id: prefixedId(ID_PREFIXES.payment_session).primaryKey(),
     type: typeName(PAYMENT_SESSION_TYPES, { module: 'Spree::PaymentSessions' }).notNull(),
-    status: varchar({ enum: PAYMENT_SESSION_STATUSES }).notNull(),
+    status: varchar({ enum: PAYMENT_SESSION_STATUSES }).$type<PaymentSessionStatus>().notNull(),
     orderId: prefixedId(ID_PREFIXES.order),
     paymentMethodId: prefixedId(ID_PREFIXES.payment_method).notNull(),
     customerId: prefixedId(ID_PREFIXES.customer),
@@ -54,7 +60,9 @@ export const paymentSetupSessions = snakeCase.table(
   {
     id: prefixedId(ID_PREFIXES.payment_setup_session).primaryKey(),
     type: typeName(PAYMENT_SETUP_SESSION_TYPES, { module: 'Spree::PaymentSetupSessions' }),
-    status: varchar({ enum: PAYMENT_SETUP_SESSION_STATUSES }).notNull(),
+    status: varchar({ enum: PAYMENT_SETUP_SESSION_STATUSES })
+      .$type<PaymentSetupSessionStatus>()
+      .notNull(),
     customerId: prefixedId(ID_PREFIXES.customer),
     paymentMethodId: prefixedId(ID_PREFIXES.payment_method).notNull(),
     paymentSourceType: typeName<'credit_card' | 'payment_source'>(),

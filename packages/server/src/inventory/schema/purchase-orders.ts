@@ -1,4 +1,4 @@
-import { ID_PREFIXES, PURCHASE_ORDER_STATUSES } from '@spree/core'
+import { ID_PREFIXES, PURCHASE_ORDER_STATUSES, type PurchaseOrderStatus } from '@spree/core'
 import {
   date,
   index,
@@ -17,7 +17,7 @@ export const purchaseOrders = snakeCase.table(
     id: prefixedId(ID_PREFIXES.purchase_order).primaryKey(),
     storeId: prefixedId(ID_PREFIXES.store).notNull(),
     number: varchar().notNull(),
-    status: varchar({ enum: PURCHASE_ORDER_STATUSES }),
+    status: varchar({ enum: PURCHASE_ORDER_STATUSES }).$type<PurchaseOrderStatus>(),
     supplierId: prefixedId(ID_PREFIXES.supplier).notNull(),
     destinationLocationId: prefixedId(ID_PREFIXES.stock_location).notNull(),
     createdById: prefixedId(ID_PREFIXES.admin_user),

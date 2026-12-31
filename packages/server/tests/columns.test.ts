@@ -1,9 +1,10 @@
 import { type Column, getColumns } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { snakeCase } from 'drizzle-orm/pg-core'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 import {
   calculators,
+  type companies,
   exports,
   paymentMethods,
   polymorphicId,
@@ -64,6 +65,10 @@ describe('polymorphicId', () => {
     expect(ownerId?.mapToDriverValue('A6das1igzR')).toBe(12345)
     expect(ownerId?.mapToDriverValue('cust_A6das1igzR')).toBe(12345)
   })
+})
+
+it("takes a status an extension adds, next to Spree's own", () => {
+  expectTypeOf<'escalated'>().toExtend<typeof companies.$inferSelect.status>()
 })
 
 describe('typeName', () => {

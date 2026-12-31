@@ -1,4 +1,9 @@
-import { DATA_REQUEST_KINDS, DATA_REQUEST_STATUSES, ID_PREFIXES } from '@spree/core'
+import {
+  DATA_REQUEST_KINDS,
+  DATA_REQUEST_STATUSES,
+  type DataRequestStatus,
+  ID_PREFIXES,
+} from '@spree/core'
 import { index, snakeCase, text, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
 import { prefixedId, timestamps } from '../../db/columns'
 
@@ -9,7 +14,7 @@ export const dataRequests = snakeCase.table(
     storeId: prefixedId(ID_PREFIXES.store).notNull(),
     number: varchar().notNull(),
     kind: varchar({ enum: DATA_REQUEST_KINDS }).notNull(),
-    status: varchar({ enum: DATA_REQUEST_STATUSES }).notNull(),
+    status: varchar({ enum: DATA_REQUEST_STATUSES }).$type<DataRequestStatus>().notNull(),
     customerId: prefixedId(ID_PREFIXES.customer).notNull(),
     requestedById: prefixedId(ID_PREFIXES.admin_user),
     email: varchar().notNull(),

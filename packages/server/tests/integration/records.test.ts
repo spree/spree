@@ -131,6 +131,7 @@ describe.each(expected.records.map((record, index) => ({ ...record, index })))(
       for (const [field, column] of Object.entries(columnsOf(key))) {
         if (preferencesSource(column)) {
           const inRails = Object.entries(attributes[column.name] as Row)
+          expect(row?.[field]).not.toHaveProperty('signingPrivateKey')
           expect(plainSettings(row?.[field]), field).toMatchObject(
             plainSettings(
               Object.fromEntries(inRails.map(([name, value]) => [camelize(name), value])),

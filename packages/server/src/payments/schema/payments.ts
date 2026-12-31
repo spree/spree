@@ -3,6 +3,8 @@ import {
   PAYMENT_CAPTURE_EVENT_STATUSES,
   PAYMENT_FAILURE_KINDS,
   PAYMENT_STATUSES,
+  type PaymentCaptureEventStatus,
+  type PaymentStatus,
 } from '@spree/core'
 import { sql } from 'drizzle-orm'
 import { index, snakeCase, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
@@ -13,7 +15,7 @@ export const payments = snakeCase.table(
   {
     id: prefixedId(ID_PREFIXES.payment).primaryKey(),
     number: varchar(),
-    status: varchar({ enum: PAYMENT_STATUSES }),
+    status: varchar({ enum: PAYMENT_STATUSES }).$type<PaymentStatus>(),
     orderId: prefixedId(ID_PREFIXES.order),
     paymentMethodId: prefixedId(ID_PREFIXES.payment_method),
     cartId: prefixedId(ID_PREFIXES.cart),
@@ -53,7 +55,7 @@ export const paymentCaptureEvents = snakeCase.table(
   'spree_payment_capture_events',
   {
     id: prefixedId(ID_PREFIXES.payment_capture_event).primaryKey(),
-    status: varchar({ enum: PAYMENT_CAPTURE_EVENT_STATUSES }),
+    status: varchar({ enum: PAYMENT_CAPTURE_EVENT_STATUSES }).$type<PaymentCaptureEventStatus>(),
     paymentId: prefixedId(ID_PREFIXES.payment),
     amount: money(),
     transactionId: varchar(),

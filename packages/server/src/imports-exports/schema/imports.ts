@@ -1,4 +1,10 @@
-import { ID_PREFIXES, IMPORT_ROW_STATUSES, IMPORT_STATUSES } from '@spree/core'
+import {
+  ID_PREFIXES,
+  IMPORT_ROW_STATUSES,
+  IMPORT_STATUSES,
+  type ImportRowStatus,
+  type ImportStatus,
+} from '@spree/core'
 import { index, integer, snakeCase, text, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
 import { polymorphicId, prefixedId, timestamps, typeName } from '../../db/columns'
 import { type PreferencesByType, preferences } from '../../db/preferences'
@@ -19,7 +25,7 @@ export const imports = snakeCase.table(
     storeId: prefixedId(ID_PREFIXES.store),
     number: varchar().notNull(),
     type: typeName(IMPORT_TYPES, { module: 'Spree::Imports' }).notNull(),
-    status: varchar({ enum: IMPORT_STATUSES }).notNull(),
+    status: varchar({ enum: IMPORT_STATUSES }).$type<ImportStatus>().notNull(),
     userId: prefixedId(ID_PREFIXES.admin_user).notNull(),
     sellerId: prefixedId(ID_PREFIXES.seller),
     processingErrors: text(),
@@ -66,7 +72,7 @@ export const importRows = snakeCase.table(
   'spree_import_rows',
   {
     id: prefixedId(ID_PREFIXES.import_row).primaryKey(),
-    status: varchar({ enum: IMPORT_ROW_STATUSES }).notNull(),
+    status: varchar({ enum: IMPORT_ROW_STATUSES }).$type<ImportRowStatus>().notNull(),
     importId: prefixedId(ID_PREFIXES.import).notNull(),
     itemType: typeName<(typeof ITEM_TYPES)[number]>(),
     itemId: polymorphicId(ITEM_TYPES),

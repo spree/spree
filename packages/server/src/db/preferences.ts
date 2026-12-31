@@ -125,7 +125,12 @@ function typed<Data>(source: Source) {
 export const preferencesSource = (column: Column): Source | undefined =>
   sources.get(column.mapToDriverValue)
 
-/** Turns stored settings into the ones a record has, in every query. */
+/**
+ * Turns stored settings into the ones a record has, in every query. The missing
+ * record of a left join reads as one with the defaults, unless a column that is never
+ * null, such as its id, is selected with the settings: Drizzle's mapper does not know
+ * which tables were left-joined.
+ */
 export function readPreferences(db: NodePgDatabase): void {
   changeColumns(db, (column, siblings) => {
     const source = preferencesSource(column)
@@ -182,6 +187,9 @@ function convert(stored: Record<string, unknown>, declared: Preferences) {
   return settings
 }
 
+/** Text that Ruby reads as an integer; it keeps any other text as it is. */
+const INTEGER = /^\s*[+-]?\d+(_\d+)*\s*$/
+
 /** Older rows hold some numbers and booleans as text, and some amounts as numbers. */
 function readValue(value: unknown, preference: Preference): unknown {
   if (value === null) return value
@@ -196,7 +204,8 @@ function readValue(value: unknown, preference: Preference): unknown {
       return String(value)
     case 'integer':
       if (typeof value !== 'string') return value
-      return value.trim() ? Number(value) : preference.nullable ? null : 0
+      if (!value.trim()) return preference.nullable ? null : 0
+      return INTEGER.test(value) ? Number(value.replaceAll('_', '')) : value
     case 'boolean':
       if (typeof value !== 'string') return value
       return value.trim() ? !/^(0|f|false|off)$/i.test(value) : preference.nullable ? null : false

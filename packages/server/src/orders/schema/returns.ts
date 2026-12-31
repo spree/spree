@@ -1,4 +1,4 @@
-import { ID_PREFIXES, RETURN_STATUSES } from '@spree/core'
+import { ID_PREFIXES, RETURN_STATUSES, type ReturnStatus } from '@spree/core'
 import {
   boolean,
   index,
@@ -26,7 +26,7 @@ export const returns = snakeCase.table(
     id: prefixedId(ID_PREFIXES.return).primaryKey(),
     storeId: prefixedId(ID_PREFIXES.store).notNull(),
     number: varchar().notNull(),
-    status: varchar({ enum: RETURN_STATUSES }).notNull(),
+    status: varchar({ enum: RETURN_STATUSES }).$type<ReturnStatus>().notNull(),
     orderId: prefixedId(ID_PREFIXES.order).notNull(),
     stockLocationId: prefixedId(ID_PREFIXES.stock_location).notNull(),
     reasonId: prefixedId(ID_PREFIXES.return_reason),

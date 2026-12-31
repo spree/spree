@@ -1,6 +1,8 @@
 import {
   FULFILLMENT_ITEM_STATUSES,
   FULFILLMENT_STATUSES,
+  type FulfillmentItemStatus,
+  type FulfillmentStatus,
   type FulfillmentType,
   ID_PREFIXES,
 } from '@spree/core'
@@ -21,7 +23,7 @@ export const fulfillments = snakeCase.table(
   {
     id: prefixedId(ID_PREFIXES.fulfillment).primaryKey(),
     number: varchar(),
-    status: varchar({ enum: FULFILLMENT_STATUSES }),
+    status: varchar({ enum: FULFILLMENT_STATUSES }).$type<FulfillmentStatus>(),
     orderId: prefixedId(ID_PREFIXES.order),
     addressId: prefixedId(ID_PREFIXES.address),
     stockLocationId: prefixedId(ID_PREFIXES.stock_location),
@@ -64,7 +66,7 @@ export const fulfillmentItems = snakeCase.table(
   'spree_fulfillment_items',
   {
     id: prefixedId(ID_PREFIXES.fulfillment_item).primaryKey(),
-    status: varchar({ enum: FULFILLMENT_ITEM_STATUSES }),
+    status: varchar({ enum: FULFILLMENT_ITEM_STATUSES }).$type<FulfillmentItemStatus>(),
     variantId: prefixedId(ID_PREFIXES.variant),
     orderId: prefixedId(ID_PREFIXES.order),
     fulfillmentId: prefixedId(ID_PREFIXES.fulfillment),

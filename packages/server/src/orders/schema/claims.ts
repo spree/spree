@@ -1,4 +1,4 @@
-import { CLAIM_RESOLUTIONS, CLAIM_STATUSES, ID_PREFIXES } from '@spree/core'
+import { CLAIM_RESOLUTIONS, CLAIM_STATUSES, type ClaimStatus, ID_PREFIXES } from '@spree/core'
 import {
   boolean,
   index,
@@ -26,7 +26,7 @@ export const claims = snakeCase.table(
     id: prefixedId(ID_PREFIXES.claim).primaryKey(),
     storeId: prefixedId(ID_PREFIXES.store).notNull(),
     number: varchar().notNull(),
-    status: varchar({ enum: CLAIM_STATUSES }).notNull(),
+    status: varchar({ enum: CLAIM_STATUSES }).$type<ClaimStatus>().notNull(),
     orderId: prefixedId(ID_PREFIXES.order).notNull(),
     reasonId: prefixedId(ID_PREFIXES.claim_reason),
     createdByType: typeName<Actor>(),

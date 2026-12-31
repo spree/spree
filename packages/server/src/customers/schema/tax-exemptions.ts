@@ -1,4 +1,8 @@
-import { ID_PREFIXES, TAX_EXEMPTION_CERTIFICATE_STATUSES } from '@spree/core'
+import {
+  ID_PREFIXES,
+  TAX_EXEMPTION_CERTIFICATE_STATUSES,
+  type TaxExemptionCertificateStatus,
+} from '@spree/core'
 import { boolean, index, snakeCase, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
 import { metadata, prefixedId, timestamps } from '../../db/columns'
 
@@ -23,7 +27,9 @@ export const taxExemptionCertificates = snakeCase.table(
   'spree_tax_exemption_certificates',
   {
     id: prefixedId(ID_PREFIXES.tax_exemption_certificate).primaryKey(),
-    status: varchar({ enum: TAX_EXEMPTION_CERTIFICATE_STATUSES }).notNull(),
+    status: varchar({ enum: TAX_EXEMPTION_CERTIFICATE_STATUSES })
+      .$type<TaxExemptionCertificateStatus>()
+      .notNull(),
     companyId: prefixedId(ID_PREFIXES.company).notNull(),
     verifiedById: prefixedId(ID_PREFIXES.admin_user),
     taxExemptionReasonId: prefixedId(ID_PREFIXES.tax_exemption_reason),

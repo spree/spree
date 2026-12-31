@@ -3,6 +3,8 @@ import {
   SELLER_PAYOUT_STATUSES,
   SELLER_TRANSFER_KINDS,
   SELLER_TRANSFER_STATUSES,
+  type SellerPayoutStatus,
+  type SellerTransferStatus,
 } from '@spree/core'
 import { sql } from 'drizzle-orm'
 import { index, snakeCase, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
@@ -15,7 +17,7 @@ export const sellerPayouts = snakeCase.table(
   {
     id: prefixedId(ID_PREFIXES.seller_payout).primaryKey(),
     storeId: prefixedId(ID_PREFIXES.store).notNull(),
-    status: varchar({ enum: SELLER_PAYOUT_STATUSES }).notNull(),
+    status: varchar({ enum: SELLER_PAYOUT_STATUSES }).$type<SellerPayoutStatus>().notNull(),
     sellerId: prefixedId(ID_PREFIXES.seller).notNull(),
     amount: money().notNull(),
     currency: varchar().notNull(),
@@ -48,7 +50,7 @@ export const sellerTransfers = snakeCase.table(
     id: prefixedId(ID_PREFIXES.seller_transfer).primaryKey(),
     storeId: prefixedId(ID_PREFIXES.store).notNull(),
     kind: varchar({ enum: SELLER_TRANSFER_KINDS }).notNull(),
-    status: varchar({ enum: SELLER_TRANSFER_STATUSES }).notNull(),
+    status: varchar({ enum: SELLER_TRANSFER_STATUSES }).$type<SellerTransferStatus>().notNull(),
     sellerId: prefixedId(ID_PREFIXES.seller).notNull(),
     orderId: prefixedId(ID_PREFIXES.order).notNull(),
     payoutId: prefixedId(ID_PREFIXES.seller_payout),

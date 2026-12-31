@@ -1,4 +1,4 @@
-import { ID_PREFIXES, INVITATION_STATUSES } from '@spree/core'
+import { ID_PREFIXES, INVITATION_STATUSES, type InvitationStatus } from '@spree/core'
 import { index, snakeCase, timestamp, varchar } from 'drizzle-orm/pg-core'
 import { polymorphicId, prefixedId, softDelete, timestamps, typeName } from '../../db/columns'
 
@@ -6,7 +6,7 @@ export const invitations = snakeCase.table(
   'spree_invitations',
   {
     id: prefixedId(ID_PREFIXES.invitation).primaryKey(),
-    status: varchar({ enum: INVITATION_STATUSES }).notNull(),
+    status: varchar({ enum: INVITATION_STATUSES }).$type<InvitationStatus>().notNull(),
     roleId: prefixedId(ID_PREFIXES.role).notNull(),
     email: varchar().notNull(),
     resourceType: typeName<'seller' | 'store'>().notNull(),

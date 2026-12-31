@@ -1,4 +1,4 @@
-import { COMPANY_KINDS, COMPANY_STATUSES, ID_PREFIXES } from '@spree/core'
+import { COMPANY_KINDS, COMPANY_STATUSES, type CompanyStatus, ID_PREFIXES } from '@spree/core'
 import {
   boolean,
   index,
@@ -24,7 +24,7 @@ export const companies = snakeCase.table(
     poNumberRequired: boolean().notNull(),
     /** The customer who registered the company. Null when staff created it. */
     registeredById: prefixedId(ID_PREFIXES.customer),
-    status: varchar({ enum: COMPANY_STATUSES }).notNull(),
+    status: varchar({ enum: COMPANY_STATUSES }).$type<CompanyStatus>().notNull(),
     /** When the store was emailed that the company waits for review. */
     reviewNotifiedAt: timestamp(),
     /** When staff approved a company whose registrant had yet to confirm their email. */

@@ -76,6 +76,17 @@ describe('preferences', () => {
     expect(row.preferences).toEqual({ minTotals: { EUR: '5' }, maxTotals: {} })
   })
 
+  it.each([
+    ['1_000', 1000],
+    [' 7 ', 7],
+    ['', null],
+    ['1e3', '1e3'],
+    ['30 days', '30 days'],
+  ])('reads the text %j of an integer as Ruby does', (stored, expected) => {
+    const row = read({ preferences: examples.preferences }, [{ limit: stored }])
+    expect(row.preferences?.limit).toBe(expected)
+  })
+
   it('gives each record a default of its own', () => {
     const first = read({ preferences: examples.preferences }, [null])
     const channelIds = first.preferences?.channelIds as string[]
