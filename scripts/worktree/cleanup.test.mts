@@ -132,6 +132,21 @@ test('stops servers listening from the worktree and no others', async (t) => {
   assert.equal(outside.signalCode, null)
 })
 
+test('spares the portless proxy all worktrees share, even when it was started here', async (t) => {
+  const { root, worktree, write, cleanupInBackground } = setup(t)
+  write('tmp/stubs/portless', "require('net').createServer().listen(0, () => console.log('up'))")
+  const args = [path.join(root, 'tmp/stubs/portless'), 'proxy', 'start']
+  const proxy = spawn(process.execPath, args, {
+    cwd: worktree,
+    stdio: ['ignore', 'pipe', 'inherit'],
+  })
+  t.after(() => proxy.kill('SIGKILL'))
+  await once(proxy.stdout, 'data')
+
+  await cleanupInBackground()
+  assert.equal(proxy.signalCode, null)
+})
+
 test('spares the other children of a listening process it runs under', (t) => {
   const { worktree, script, env, left } = setup(t)
   const agent = `
@@ -167,11 +182,11 @@ test('ignores local branches below the name of a branch that exists only on the 
 test('stops a server started through portless under the host name of the branch', async (t) => {
   const { root, write, cleanupInBackground } = setup(t)
   write('tmp/stubs/portless', "setInterval(() => {}, 1000); console.log('up')")
-  const lib = path.join(root, 'scripts/worktree/lib.sh')
   const names = spawnSync(
     'bash',
-    ['-c', 'source "$1"; rails_name; WT_BRANCH=other rails_name', '_', lib],
+    ['-c', 'source scripts/worktree/lib.sh; rails_name; WT_BRANCH=other rails_name'],
     {
+      cwd: root,
       encoding: 'utf8',
       env: { ...testEnv, WT_BRANCH: 'feature' },
     },

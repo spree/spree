@@ -144,16 +144,14 @@ function devServers({ branch, worktree }: Target): number[] {
       'bash',
       [
         '-c',
-        'source "$1"; rails_name; dashboard_name; seller_name; storefront_name',
-        '_',
-        path.join(primary, 'scripts/worktree/lib.sh'),
+        'source scripts/worktree/lib.sh; rails_name; dashboard_name; seller_name; storefront_name',
       ],
       { cwd: primary, encoding: 'utf8', env: { ...process.env, WT_BRANCH: branch } },
     ),
   )
   const found = new Set(
     processes
-      .filter(({ words }) => words.some((word) => /(^|\/)portless(\.\w+)?$/.test(word)))
+      .filter(({ words }) => words.some(isPortless))
       .filter(({ words }) => words.some((word) => hosts.includes(word)))
       .map(({ pid }) => pid),
   )
@@ -169,7 +167,21 @@ function devServers({ branch, worktree }: Target): number[] {
   // A Set also visits what is added while looping, so this reaches every level.
   for (const pid of found)
     for (const child of processes) if (child.parent === pid) found.add(child.pid)
+
+  for (const { pid, words } of processes) if (isShared(words)) found.delete(pid)
   return [...found]
+}
+
+// The installed command or the script it points to.
+const isPortless = (word: string) => /(^|\/)portless(\/dist\/cli\.js)?$/.test(word)
+
+// Every worktree uses the same portless proxy and Mailpit. They keep the
+// directory they were first started from, which may be this worktree.
+function isShared(words: string[]): boolean {
+  const script = words.findIndex(isPortless)
+  return (
+    (script >= 0 && words[script + 1] === 'proxy') || path.basename(words[0] ?? '') === 'mailpit'
+  )
 }
 
 function listeningIn(directory: string): number[] {
