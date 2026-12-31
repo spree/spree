@@ -94,6 +94,24 @@ back, and push each round as its own commit. It stops and reports when
 something needs the user: a required review, a failing check it cannot
 reproduce, a permission error.
 
+## 6. Wait for the merge
+
+Skip this step in a cloud session, or when the pull request is already merged
+or closed.
+
+Before the final report, start this as a background command, with the longest
+timeout the tool allows and the pull request's number in place of `<pr>`:
+
+```bash
+until gh pr view <pr> --repo spree/spree --json state --jq .state | grep -qE 'MERGED|CLOSED'; do sleep 120; done
+```
+
+Then give the final report. The command wakes the session later:
+
+- **Merged:** run `pnpm wt:update-main` with a ten-minute timeout, then follow "When to run it unasked" in `/cleanup`.
+- **Closed without a merge:** say so and stop. Remove nothing.
+- **Timed out:** start it again, without a message to the user.
+
 ## Final report
 
 The PR URL, the review findings fixed, the findings skipped with their reasons,

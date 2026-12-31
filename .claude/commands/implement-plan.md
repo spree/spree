@@ -159,8 +159,8 @@ Get this worktree's environment ready so the user can start it and try the
 feature by hand. Prepare it; do not leave it running:
 
 - If the change added migrations: `cd server && bin/rails
-  spree:install:migrations db:migrate`, then `pnpm wt:template` so future
-  worktrees inherit the schema.
+  spree:install:migrations db:migrate`. Leave the template database alone:
+  `pnpm wt:update-main` rebuilds it after the merge.
 - Seed whatever the feature needs to be visible. Sample products and images:
   `cd server && bin/rails spree:load_sample_data`. Sellers: `bin/rails
   spree:sellers:sample_data`. Anything feature-specific (a company, a catalog,

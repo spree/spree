@@ -1,6 +1,12 @@
 import { resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { getCredentials } from './helpers'
+import {
+  adminApiSession,
+  deleteSeededRecords,
+  getCredentials,
+  SELLER_PANEL,
+  seedRecord,
+} from './helpers'
 import { API_GEM_DIR, runRailsBootstrap } from './rails'
 
 const railsEnv = {
@@ -10,6 +16,8 @@ const railsEnv = {
 }
 
 test.describe('admin authentication', () => {
+  test.afterEach(({ page }) => deleteSeededRecords(page))
+
   test('signs in via the login form and lands on the dashboard', async ({ page }) => {
     const creds = getCredentials()
 
@@ -103,5 +111,55 @@ test.describe('admin authentication', () => {
     await expect(page).toHaveURL(new RegExp(`/${seeded.second}/oauth/authorize`))
     await expect(page).toHaveURL(/state=kept-state/)
     await expect(page.getByRole('heading', { name: 'Authorize application' })).toBeVisible()
+  })
+
+  // The export belongs to neither panel's usual landing page: its store is
+  // the last by name, and the seller would otherwise be asked which seller to open.
+  test('downloads the export an email links to after sign-in', async ({ page }) => {
+    test.setTimeout(120_000)
+    const suffix = Date.now()
+    const account = { email: `export-link-${suffix}@example.com`, password: 'secret-password-123' }
+    const { store, seller } = JSON.parse(
+      runRailsBootstrap(
+        `
+        user = Spree.admin_user_class.create!(email: '${account.email}', password: '${account.password}')
+        first = Spree::Store.default
+        second = Spree::Store.create!(first.slice(:mail_from_address, :default_currency, :default_locale).merge(name: 'ZZ Export ${suffix}', url: 'export-${suffix}.example.com', code: 'export-${suffix}'))
+        [first, second].each { |store| store.add_user(user) }
+        sellers = %w[A B].map { |name| first.sellers.create!(name: "CI Export #{name} ${suffix}") }
+        sellers.each { |seller| seller.add_user(user) }
+        puts({ store: second.prefixed_id, seller: sellers.last.prefixed_id }.to_json)
+      `,
+        railsEnv,
+      ),
+    ) as { store: string; seller: string }
+    const params = { type: 'products', record_selection: 'all' }
+
+    const session = { ...(await adminApiSession(page, account)), store_id: store }
+    const storeExport = await seedRecord(page, session, '/exports', params)
+
+    const signIn = await page.request.post(`${SELLER_PANEL}/api/v3/seller/auth/login`, {
+      data: account,
+    })
+    const { token } = (await signIn.json()) as { token: string }
+    const created = await page.request.post(`${SELLER_PANEL}/api/v3/seller/exports`, {
+      headers: { Authorization: `Bearer ${token}`, 'X-Spree-Seller-Id': seller },
+      data: params,
+    })
+    expect(created.ok(), await created.text()).toBeTruthy()
+    const sellerExport = (await created.json()) as { id: string }
+
+    for (const link of [
+      `/${store}/products?export=${storeExport.id}`,
+      `${SELLER_PANEL}/${seller}/products?export=${sellerExport.id}`,
+    ]) {
+      await page.context().clearCookies()
+      await page.goto(link)
+      await page.getByLabel(/email/i).fill(account.email)
+      await page.getByLabel(/^password$/i).fill(account.password)
+      const download = page.waitForEvent('download', { timeout: 60_000 })
+      await page.getByRole('button', { name: /^sign in$/i }).click()
+      expect((await download).suggestedFilename()).toMatch(/^products-.*\.csv$/)
+    }
   })
 })

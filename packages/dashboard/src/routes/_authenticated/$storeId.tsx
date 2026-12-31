@@ -4,8 +4,10 @@ import {
   adminClient,
   CommandPaletteProvider,
   DeveloperInspectorProvider,
+  exportLinkSearchSchema,
   JsonLinkResolverProvider,
   StoreProvider,
+  useExportLink,
 } from '@spree/dashboard-core'
 import { createFileRoute, Outlet, useRouterState } from '@tanstack/react-router'
 import { useCallback, useMemo, useState } from 'react'
@@ -25,6 +27,7 @@ import { spreeJsonLinkResolver } from '../../lib/json-link-resolver'
 const UI_LOCALES = getAvailableUiLocales()
 
 export const Route = createFileRoute('/_authenticated/$storeId')({
+  validateSearch: exportLinkSearchSchema,
   // The X-Spree-Store-Id header must be set before ANY query under this route
   // fires — child effects (where React Query starts fetches) run before a
   // parent effect would, so an effect here is too late and the first fetch
@@ -85,6 +88,7 @@ function StoreShell({ storeId, inSettings }: { storeId: string; inSettings: bool
   // query key, so the badges and the home screen's card share this one request.
   useDashboardCounters()
   useSetupCompleteToast()
+  useExportLink(storeId, Route.useSearch().export)
   // The profile is edited in a dialog rather than a page, so the shell owns its
   // open state — the trigger sits in the sidebar's account menu, which is
   // mounted here and stays put across route changes.

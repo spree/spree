@@ -56,9 +56,11 @@ RSpec.describe Spree::ImportMailer, type: :mailer do
     end
 
     context 'without a results_url' do
-      it 'renders no results button' do
-        expect(email_body(mail)).not_to include(
-          I18n.t('spree.import_mailer.import_done.view_results')
+      it 'links to the import in the dashboard' do
+        allow(Spree::Stores::DashboardUrl).to receive(:call).with(store: store).and_return('https://admin.shop.com')
+
+        expect(email_body(mail)).to include(
+          "https://admin.shop.com/#{store.prefixed_id}/settings/imports?import=#{import.prefixed_id}"
         )
       end
     end
