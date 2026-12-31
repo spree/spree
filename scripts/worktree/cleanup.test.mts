@@ -336,6 +336,7 @@ test('refuses storefront commits that only a local tag or a deleted remote branc
   inStorefront('checkout', '-q', '-b', 'page')
   inStorefront('commit', '-q', '--allow-empty', '-m', 'page')
   inStorefront('push', '-q', 'origin', 'page')
+  inStorefront('config', 'remote.origin.skipFetchAll', 'true')
   git('-C', path.join(root, 'tmp/origin.git'), 'branch', '-qD', 'page')
   refused(cleanup(), /not pushed/)
 

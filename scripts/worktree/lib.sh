@@ -207,6 +207,21 @@ warn_unless_mailpit() {
   echo "    brew install mailpit && brew services start mailpit"
 }
 
+# What the template database is built from.
+TEMPLATE_SOURCES=(
+  ':(glob)spree/**/db/**'
+  spree/core/app/services/spree/seeds
+  spree/core/lib/spree/upgrades
+)
+
+# Fails when there is no template, its last rebuild did not finish, or it was
+# built from uncommitted files or other sources than the current commit's.
+template_is_current() {
+  local commit
+  commit=$(template_commit)
+  [ -n "$commit" ] && git diff --quiet "$commit" HEAD -- "${TEMPLATE_SOURCES[@]}" 2>/dev/null
+}
+
 # The commit the template database was built from, kept as the database's comment
 # so that dropping it for a rebuild also drops the record.
 template_commit() {

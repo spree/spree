@@ -4,7 +4,9 @@
 # schema-changing migrations. Takes ~2-3 minutes (migrations + Spree seeds);
 # copying from it afterwards takes ~2 seconds.
 set -euo pipefail
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
+scripts="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+[ -n "${SPREE_TEMPLATE_LOCKED:-}" ] || exec "$scripts/with-template-lock.sh" "$scripts/make-template.sh"
+source "$scripts/lib.sh"
 cd "$(worktree_root)"
 
 [ -d server ] || { echo "server/ missing — run pnpm server:create (or scripts/worktree/setup.sh) first." >&2; exit 1; }
@@ -32,7 +34,14 @@ if [ "$resolved" != "$TEMPLATE_DB" ]; then
   exit 1
 fi
 
-commit=$(git rev-parse HEAD)
+# A template built from uncommitted files matches no commit, so none is recorded.
+commit=""
+[ -n "$(git status --porcelain -- "${TEMPLATE_SOURCES[@]}")" ] || commit=$(git rev-parse HEAD)
+
+# spree:install:migrations skips a migration that is already installed, even
+# when the gem's file has changed since.
+node "$scripts/refresh-migrations.mts"
+
 echo "▸ Rebuilding $TEMPLATE_DB (full migration run + seeds, ~4-5 min)"
 
 # db:drop/db:create rather than dropdb/createdb: Rails connects using the config
@@ -53,6 +62,6 @@ echo "▸ Rebuilding $TEMPLATE_DB (full migration run + seeds, ~4-5 min)"
 (cd server && DATABASE_NAME="$TEMPLATE_DB" DATABASE_NAME_TEST="$TEMPLATE_DB" \
   ADMIN_EMAIL="spree@example.com" ADMIN_PASSWORD="spree123" \
   bin/rails db:drop db:create spree:install:migrations db:migrate db:seed)
-record_template_commit "$commit"
+[ -z "$commit" ] || record_template_commit "$commit"
 
 echo "✓ $TEMPLATE_DB ready — new worktrees copy it via createdb -T"

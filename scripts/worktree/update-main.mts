@@ -28,16 +28,7 @@ if (branch !== 'main') {
 console.log('▸ Pulling main')
 show('git', 'pull', '--ff-only', 'origin', 'main')
 
-// Empty when there is no template, or its last rebuild did not finish.
-const query = 'source scripts/worktree/lib.sh; template_commit'
-const builtFrom = run(primary, 'bash', '-c', query).trim()
-const sources = [':(glob)spree/**/db/**', 'spree/core/app/services/spree/seeds']
-const isCurrent =
-  builtFrom !== '' &&
-  spawnSync('git', ['diff', '--quiet', builtFrom, 'HEAD', '--', ...sources], {
-    cwd: primary,
-    stdio: 'ignore',
-  }).status === 0
-
-if (isCurrent) console.log('✓ The template database is current')
+const check = 'source scripts/worktree/lib.sh; template_is_current'
+const { status } = spawnSync('bash', ['-c', check], { cwd: primary, stdio: 'inherit' })
+if (status === 0) console.log('✓ The template database is current')
 else show(path.join(primary, 'scripts/worktree/make-template.sh'))

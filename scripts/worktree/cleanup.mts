@@ -134,7 +134,11 @@ function storefrontLooseEnds(storefront: string): string[] {
   const changes = run(storefront, 'git', 'status', '--porcelain', '--', '.', ':!pnpm-lock.yaml')
   if (changes.trim()) found.push(`${storefront} has uncommitted changes`)
   // Without the refresh, a branch deleted on GitHub would still count as pushed.
-  if (!succeeds(storefront, 'git', 'fetch', '--quiet', '--prune', '--all'))
+  // One by one, because --all leaves out remotes set to skipFetchAll.
+  const remotes = lines(run(storefront, 'git', 'remote'))
+  if (
+    !remotes.every((remote) => succeeds(storefront, 'git', 'fetch', '--quiet', '--prune', remote))
+  )
     found.push(`${storefront} could not be compared with its remotes`)
   else if (hasUnpushedCommits(storefront))
     found.push(`${storefront} has commits that are not pushed`)

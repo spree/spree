@@ -35,6 +35,9 @@ setup_storefront() {
   fi
 }
 
+# A rebuild changes both the template and the migrations that are copied below.
+"$(dirname "${BASH_SOURCE[0]}")/with-template-lock.sh" true
+
 echo "▸ Provisioning worktree '$(branch_slug)' (db: $(db_name))"
 
 primary_root=$(git worktree list --porcelain | head -1 | sed 's/^worktree //')

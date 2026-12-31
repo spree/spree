@@ -6,6 +6,7 @@ import { type TestContext, test } from 'node:test'
 import { testEnv, testRepo } from '../lib/test-repo.mts'
 
 const migration = 'spree/core/db/migrate/1_a.rb'
+const lib = fs.readFileSync(path.join(import.meta.dirname, 'lib.sh'), 'utf8')
 
 // A main checkout one merge behind its origin, and a worktree to run from.
 function setup(t: TestContext, merged: string) {
@@ -13,8 +14,7 @@ function setup(t: TestContext, merged: string) {
     'a.txt': 'a',
     [migration]: 'a',
     '.gitignore': '/tmp\n',
-    'scripts/worktree/lib.sh':
-      'template_commit() { cat "$TEMPLATE_COMMIT" 2>/dev/null || true; }\n',
+    'scripts/worktree/lib.sh': `${lib}\ntemplate_commit() { cat "$TEMPLATE_COMMIT" 2>/dev/null || true; }\n`,
   })
   write('scripts/worktree/make-template.sh', '#!/bin/sh\necho rebuilt\n', 0o755)
   commit()
@@ -39,14 +39,16 @@ function setup(t: TestContext, merged: string) {
   return { git, before, update, record, isPulled }
 }
 
-test('pulls main and rebuilds the template when a merge added a migration', (t) => {
-  const { before, update, record, isPulled } = setup(t, migration)
-  record(before)
-  const result = update()
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /rebuilt/)
-  assert.ok(isPulled())
-})
+for (const source of [migration, 'spree/core/lib/spree/upgrades/6_2_to_6_3/manifest.yml']) {
+  test(`pulls main and rebuilds the template when a merge added ${source}`, (t) => {
+    const { before, update, record, isPulled } = setup(t, source)
+    record(before)
+    const result = update()
+    assert.equal(result.status, 0, result.stderr)
+    assert.match(result.stdout, /rebuilt/)
+    assert.ok(isPulled())
+  })
+}
 
 test('keeps a template that has the same migrations and seeds', (t) => {
   const { before, update, record, isPulled } = setup(t, 'a.txt')
