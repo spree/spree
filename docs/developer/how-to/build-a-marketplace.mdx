@@ -936,6 +936,7 @@ The chosen seller travels as `X-Spree-Seller-Id`. The store is derived from the 
 |---|---|
 | `auth` | `login`, `refresh`, `logout`, `providers`, `lookupInvitation`, `acceptInvitation`, `requestPasswordReset` |
 | `onboarding` | `get`, `submitForReview`, `payoutAccount` |
+| `dashboard` | `sales` and `counters`, the figures on the panel's Home page. `sales({ since, until, currency })` returns total sales, orders, average order value, units sold and customers for a period, day by day, beside the period before. `counters()` lists orders to fulfill, orders missing an invoice, and open returns, exchanges and claims |
 | `requirementSubmissions` | `create` — create only; the seller submits again rather than editing |
 | `profile`, `taxIdentifiers`, `policies` | The seller's own identity and legal documents |
 | `team`, `invitations` | The seller hires and manages their own staff |
