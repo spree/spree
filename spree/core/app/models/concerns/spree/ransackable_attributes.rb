@@ -151,6 +151,28 @@ module Spree::RansackableAttributes
         reflection.klass.ransackable_path?(path.delete_prefix("#{name}_"), auth_object, depth + 1)
       end
     end
+
+    # Whether a path reaches an attribute through associations (`customer_email`)
+    # that each lead to a single record, so joining them repeats no row.
+    #
+    # @param path [String]
+    # @return [Boolean]
+    def self.ransack_path_to_one?(path)
+      return false if ransackable_attributes.include?(path)
+
+      ransackable_associations.any? do |name|
+        next false unless path.start_with?("#{name}_")
+
+        reflection = reflect_on_association(name.to_sym)
+        next false if reflection.nil? || reflection.polymorphic? || reflection.collection?
+
+        target = reflection.klass
+        rest = path.delete_prefix("#{name}_")
+        next false unless target.respond_to?(:ransack_path_to_one?)
+
+        target.ransackable_attributes.include?(rest) || target.ransack_path_to_one?(rest)
+      end
+    end
   end
 
   # In `class_methods`, not `included`, so a model that opts a scope out of

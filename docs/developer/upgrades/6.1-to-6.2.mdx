@@ -179,6 +179,8 @@ If your application sets its own `search_product_presenter` and does not inherit
 
 A list request with several sort fields, such as `sort=-total_spent,email`, used only the first field and always sorted it ascending. Every field now applies, each in its own direction, on the Store, Admin and Seller APIs. A request with one sort field returns the same order as before.
 
+Sorting a list by a field of a record each row belongs to, such as `sort=customer_email` on orders, returned a server error on PostgreSQL. It now sorts the list.
+
 ### Newest and Oldest sort by publication date
 
 The `-available_on` (Newest) and `available_on` (Oldest) product sorts read the legacy `available_on` column, which is empty for products published on a channel. Both sorts gave the same order. They now sort by the product's publication date on the current channel, then its `available_on`, then when it was created, so the two directions are always opposite.

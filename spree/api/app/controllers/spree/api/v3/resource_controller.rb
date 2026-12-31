@@ -287,18 +287,29 @@ module Spree
         # ORDER BY that the DISTINCT select list does not carry, so those
         # columns are selected too.
         #
-        # Only the columns the controller's own scope orders by, and only
+        # The columns the controller's own scope orders by are carried only
         # where it turned DISTINCT off: that is the controller's word that its
         # join gives one row per record, so carrying the column adds no
-        # duplicates. A sort the request adds on a has-many column (a
-        # product's variants) gives no such promise and is left alone.
+        # duplicates. A sort the request adds is carried when it reaches one
+        # record through each association (an order's customer). One on a
+        # has-many column (a product's variants) is left alone.
         #
         # @param relation [ActiveRecord::Relation]
         # @return [ActiveRecord::Relation]
         def select_distinct_order_columns(relation)
-          return relation if collection_distinct? || !relation.distinct_value
+          return relation unless relation.distinct_value
 
-          joined = scope.order_values.filter_map do |node|
+          joined = collection_distinct? ? [] : scope_order_columns
+          joined |= @search.sorts.select { |sort| sort.valid? && model_class.ransack_path_to_one?(sort.name) }.map(&:attr)
+          return relation if joined.empty?
+
+          relation = relation.select(model_class.arel_table[Arel.star]) if relation.select_values.empty?
+          relation.select(*joined.each_with_index.map { |attribute, index| attribute.as("distinct_order_#{index}") })
+        end
+
+        # @return [Array<Arel::Attributes::Attribute>] the joined columns the scope orders by
+        def scope_order_columns
+          scope.order_values.filter_map do |node|
             next unless node.is_a?(Arel::Nodes::Ordering)
 
             attribute = node.expr
@@ -309,10 +320,6 @@ module Spree
 
             attribute
           end
-          return relation if joined.empty?
-
-          relation = relation.select(model_class.arel_table[Arel.star]) if relation.select_values.empty?
-          relation.select(*joined.each_with_index.map { |attribute, index| attribute.as("distinct_order_#{index}") })
         end
 
         # Who is filtering, as Ransack's auth object. Nil is the back office,
