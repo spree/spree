@@ -132,7 +132,9 @@ export function useExportLink(tenantId: string, exportId: string | undefined) {
   const handledId = useRef<string>(undefined)
 
   useEffect(() => {
-    const id = exportId ?? takePendingExport(tenantId)
+    // Taken even when the URL names another, which replaces it.
+    const pendingId = takePendingExport(tenantId)
+    const id = exportId ?? pendingId
     if (!id || handledId.current === id) return
     handledId.current = id
 

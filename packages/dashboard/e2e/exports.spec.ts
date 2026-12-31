@@ -15,6 +15,18 @@ test.describe('csv export', () => {
       record_selection: 'all',
     })
 
+    // An older link kept from a sign-in that finished in another tab.
+    await page.evaluate(
+      (tenantId) =>
+        sessionStorage.setItem(
+          'spree.pending-export',
+          JSON.stringify({ tenantId, id: 'exp_older' }),
+        ),
+      session.store_id,
+    )
+    const requested: string[] = []
+    page.on('request', (request) => requested.push(request.url()))
+
     // The home page is where an export without a page of its own links to.
     for (const path of ['', '/products']) {
       const download = page.waitForEvent('download', { timeout: 60_000 })
@@ -24,5 +36,6 @@ test.describe('csv export', () => {
       await expect(page.getByText('Export downloaded')).toBeVisible()
       await expect(page).not.toHaveURL(/export=/)
     }
+    expect(requested.filter((url) => url.includes('exp_older'))).toEqual([])
   })
 })
