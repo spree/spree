@@ -90,6 +90,15 @@ Returned when a request names a company in [`X-Spree-Company`](/developer/core-c
 |------|--------|-------------|
 | `company_registration_disabled` | 403 | The store does not let customers register companies. Read `company_registration` from `GET /api/v3/store/store` before showing the form. |
 
+### Company Tax Number Errors
+
+Returned when a member changes a company's [tax numbers](/developer/core-concepts/companies#tax-numbers-from-buyers).
+
+| Code | Status | Description |
+|------|--------|-------------|
+| `company_not_legal_entity` | 422 | The company is a division. It shows the numbers of the company it belongs to; change them there. |
+| `company_closed` | 422 | The company was denied or closed, so its numbers can only be read. |
+
 ### Company Invitation Errors
 
 | Code | Status | Description |
@@ -117,6 +126,7 @@ Returned when a request names a company in [`X-Spree-Company`](/developer/core-c
 | `cart_invalid_state` | 422 | Cart is in an invalid state for this operation |
 | `provider_unavailable` | 503 | The store's pricing provider couldn't confirm a price, so the cart was left as it was. Try again shortly. |
 | `cart_already_updated` | 409 | Cart was modified by another request (optimistic locking conflict) |
+| `cart_changed` | 422 | A company's cart was taxed again when payment was asked for, and its total moved. The cart holds the new total. Show it and ask for payment again. |
 
 ### Order Errors
 
