@@ -92,12 +92,14 @@ Returned when a request names a company in [`X-Spree-Company`](/developer/core-c
 
 ### Company Tax Number Errors
 
-Returned when a member changes a company's [tax numbers](/developer/core-concepts/companies#tax-numbers-from-buyers).
+Returned when a member changes a company's [tax numbers](/developer/core-concepts/companies#tax-numbers-from-buyers) or sends or withdraws its [exemption certificates](/developer/core-concepts/companies#exemption-certificates).
 
 | Code | Status | Description |
 |------|--------|-------------|
-| `company_not_legal_entity` | 422 | The company is a division. It shows the numbers of the company it belongs to; change them there. |
-| `company_closed` | 422 | The company was denied or closed, so its numbers can only be read. |
+| `company_not_legal_entity` | 422 | The company is a division. It shows the numbers and certificates of the company it belongs to; change them there. |
+| `company_closed` | 422 | The company was denied or closed, so its numbers and certificates can only be read. |
+| `tax_exemption_certificate_limit_reached` | 422 | The company already has five certificates waiting for review. Withdraw one or wait for the store's decision. |
+| `tax_exemption_certificate_not_withdrawable` | 422 | The certificate can no longer be withdrawn: your staff already decided on it, or it wasn't sent by a member. |
 
 ### Company Invitation Errors
 
