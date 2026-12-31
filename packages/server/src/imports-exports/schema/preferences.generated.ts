@@ -46,34 +46,34 @@ export const exportPreferences = {
 /** The settings of each import, by its `type`. */
 export const importPreferences = {
   customers: z.object({
+    resultsUrl: z.string().nullable().default(null),
     delimiter: z.string().default(','),
     inline: boolean().default(false),
     skipEvents: boolean().default(false),
-    resultsUrl: z.string().nullable().default(null),
   }),
   price_list_prices: z.object({
+    resultsUrl: z.string().nullable().default(null),
     delimiter: z.string().default(','),
     inline: boolean().default(false),
     skipEvents: boolean().default(false),
-    resultsUrl: z.string().nullable().default(null),
     priceListId: orNull(id('pl')).default(null),
   }),
   product_translations: z.object({
+    resultsUrl: z.string().nullable().default(null),
     delimiter: z.string().default(','),
     inline: boolean().default(false),
     skipEvents: boolean().default(false),
-    resultsUrl: z.string().nullable().default(null),
   }),
   products: z.object({
+    resultsUrl: z.string().nullable().default(null),
     delimiter: z.string().default(','),
     inline: boolean().default(false),
     skipEvents: boolean().default(false),
-    resultsUrl: z.string().nullable().default(null),
   }),
   purchase_orders: z.object({
+    resultsUrl: z.string().nullable().default(null),
     delimiter: z.string().default(','),
     inline: boolean().default(false),
     skipEvents: boolean().default(false),
-    resultsUrl: z.string().nullable().default(null),
   }),
 }

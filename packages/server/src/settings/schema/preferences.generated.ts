@@ -65,6 +65,7 @@ export const storePreferences = z.object({
   autoApproveCompanies: boolean().default(false),
   requireCustomerEmailConfirmation: boolean().default(false),
   customerEmailConfirmationRequiredSince: z.string().nullable().default(null),
+  sellerPages: boolean().default(false),
   storefrontUrl: z.string().nullable().default(null),
   specialInstructionsEnabled: boolean().default(false),
   alwaysIncludeConfirmStep: boolean().default(false),

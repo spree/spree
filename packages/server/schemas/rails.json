@@ -12743,6 +12743,12 @@
     ],
     "preferences": {
       "customers": {
+        "results_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "delimiter": {
           "type": "string",
           "default": ","
@@ -12754,15 +12760,15 @@
         "skip_events": {
           "type": "boolean",
           "default": false
-        },
-        "results_url": {
-          "type": [
-            "string",
-            "null"
-          ]
         }
       },
       "price_list_prices": {
+        "results_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "delimiter": {
           "type": "string",
           "default": ","
@@ -12774,12 +12780,6 @@
         "skip_events": {
           "type": "boolean",
           "default": false
-        },
-        "results_url": {
-          "type": [
-            "string",
-            "null"
-          ]
         },
         "price_list_id": {
           "type": [
@@ -12791,6 +12791,12 @@
         }
       },
       "product_translations": {
+        "results_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "delimiter": {
           "type": "string",
           "default": ","
@@ -12802,15 +12808,15 @@
         "skip_events": {
           "type": "boolean",
           "default": false
-        },
-        "results_url": {
-          "type": [
-            "string",
-            "null"
-          ]
         }
       },
       "products": {
+        "results_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "delimiter": {
           "type": "string",
           "default": ","
@@ -12822,15 +12828,15 @@
         "skip_events": {
           "type": "boolean",
           "default": false
-        },
-        "results_url": {
-          "type": [
-            "string",
-            "null"
-          ]
         }
       },
       "purchase_orders": {
+        "results_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "delimiter": {
           "type": "string",
           "default": ","
@@ -12842,12 +12848,6 @@
         "skip_events": {
           "type": "boolean",
           "default": false
-        },
-        "results_url": {
-          "type": [
-            "string",
-            "null"
-          ]
         }
       }
     },
@@ -28859,6 +28859,10 @@
           "string",
           "null"
         ]
+      },
+      "seller_pages": {
+        "type": "boolean",
+        "default": false
       },
       "storefront_url": {
         "type": [
