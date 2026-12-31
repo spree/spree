@@ -94,7 +94,7 @@ RSpec.describe Spree::Api::V3::Admin::StockReservationsController, type: :contro
           get :index, params: { sort: sort }, as: :json
 
           expect(response).to have_http_status(:ok), sort
-          expect(ids).to eq([bob_reservation.prefixed_id, reservation.prefixed_id]), sort
+          expect(json_response['data'].pluck('id')).to eq([bob_reservation.prefixed_id, reservation.prefixed_id]), sort
         end
       end
 
