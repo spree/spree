@@ -1,4 +1,4 @@
-import { useAuth } from '@spree/dashboard-core'
+import { rememberPendingExport, useAuth } from '@spree/dashboard-core'
 import { createFileRoute, Navigate, Outlet, useRouter } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { forgetAuthorization, rememberAuthorization } from '../lib/pending-authorization'
@@ -34,6 +34,7 @@ function SignInRedirect() {
 
   useEffect(() => {
     rememberAuthorization(location.pathname, location.search)
+    rememberPendingExport(location.pathname, location.search)
   }, [location])
 
   return <Navigate to="/login" replace />

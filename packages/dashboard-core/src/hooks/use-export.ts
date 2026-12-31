@@ -2,9 +2,9 @@ import { toastManager } from '@spree/dashboard-ui'
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
-import { z } from 'zod/v4'
 import { getApiClient, type PanelExport, type PanelExportCreateParams } from '../api-client'
 import { downloadFromApi } from '../lib/download'
+import { takePendingExport } from '../lib/export-link'
 import { i18n } from '../lib/i18n'
 import { useAuth } from './use-auth'
 
@@ -120,37 +120,30 @@ export function useExport() {
 }
 
 /**
- * `?export=<prefixed id>` names an export to download. Add the schema to the
- * `validateSearch` of the panel's layout route, so every page accepts it. The
- * id goes into a request path, so anything but a prefixed id is dropped.
+ * Downloads the export the URL names, or named before the person signed in
+ * (see `rememberPendingExport`). Drops it from the URL, so a reload does not
+ * download the file again.
+ *
+ * @param tenantId the store or seller whose panel is open
  */
-export const exportLinkSearchSchema = z.object({
-  export: z
-    .string()
-    .regex(/^exp_[A-Za-z0-9]+$/)
-    .optional()
-    .catch(undefined),
-})
-
-/**
- * Downloads the export the URL names, then drops it from the URL so a reload
- * does not download the file again.
- */
-export function useExportLink(exportId: string | undefined) {
+export function useExportLink(tenantId: string, exportId: string | undefined) {
   const { token } = useAuth()
   const navigate = useNavigate()
   const handledId = useRef<string>(undefined)
 
   useEffect(() => {
-    if (!exportId || handledId.current === exportId) return
-    handledId.current = exportId
+    const id = exportId ?? takePendingExport(tenantId)
+    if (!id || handledId.current === id) return
+    handledId.current = id
 
-    void navigate({
-      to: '.',
-      search: (prev: Record<string, unknown>) => ({ ...prev, export: undefined }) as never,
-      replace: true,
-    })
+    if (exportId) {
+      void navigate({
+        to: '.',
+        search: (prev: Record<string, unknown>) => ({ ...prev, export: undefined }) as never,
+        replace: true,
+      })
+    }
     // A failure is already in the toast.
-    deliverExport(() => exportsApi().get(exportId), token).catch(() => undefined)
-  }, [exportId, token, navigate])
+    deliverExport(() => exportsApi().get(id), token).catch(() => undefined)
+  }, [tenantId, exportId, token, navigate])
 }

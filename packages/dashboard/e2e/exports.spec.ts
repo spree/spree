@@ -24,5 +24,14 @@ test.describe('csv export', () => {
       await expect(page.getByText('Export downloaded')).toBeVisible()
       await expect(page).not.toHaveURL(/export=/)
     }
+
+    // Signed out, as someone who only works through an agent would be.
+    await page.context().clearCookies()
+    await page.goto(`/${session.store_id}?export=${record.id}`)
+    await page.getByLabel(/email/i).fill(session.admin_email)
+    await page.getByLabel(/password/i).fill(session.admin_password)
+    const afterSignIn = page.waitForEvent('download', { timeout: 60_000 })
+    await page.getByRole('button', { name: /^sign in$/i }).click()
+    expect((await afterSignIn).suggestedFilename()).toMatch(/^products-.*\.csv$/)
   })
 })

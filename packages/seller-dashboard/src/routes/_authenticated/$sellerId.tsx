@@ -24,7 +24,7 @@ function SellerLayout() {
   // effects run, and a request sent under the previous seller's header would
   // load the wrong seller's data into this one's screen.
   setActiveSeller(sellerId)
-  useExportLink(Route.useSearch().export)
+  useExportLink(sellerId, Route.useSearch().export)
 
   useEffect(() => {
     rememberSeller(sellerId)

@@ -88,7 +88,7 @@ function StoreShell({ storeId, inSettings }: { storeId: string; inSettings: bool
   // query key, so the badges and the home screen's card share this one request.
   useDashboardCounters()
   useSetupCompleteToast()
-  useExportLink(Route.useSearch().export)
+  useExportLink(storeId, Route.useSearch().export)
   // The profile is edited in a dialog rather than a page, so the shell owns its
   // open state — the trigger sits in the sidebar's account menu, which is
   // mounted here and stays put across route changes.

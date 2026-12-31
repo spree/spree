@@ -134,6 +134,7 @@ export { type DeveloperInspectorEntry, isFailedEntry } from './lib/developer-ins
 export * from './lib/docs'
 export * from './lib/download'
 export * from './lib/error-reporting'
+export { exportLinkSearchSchema, rememberPendingExport } from './lib/export-link'
 export * from './lib/export-search-params'
 export * from './lib/filters-to-ransack'
 export * from './lib/form-errors'
