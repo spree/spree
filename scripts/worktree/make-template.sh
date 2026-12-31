@@ -32,6 +32,7 @@ if [ "$resolved" != "$TEMPLATE_DB" ]; then
   exit 1
 fi
 
+commit=$(git rev-parse HEAD)
 echo "▸ Rebuilding $TEMPLATE_DB (full migration run + seeds, ~4-5 min)"
 
 # db:drop/db:create rather than dropdb/createdb: Rails connects using the config
@@ -52,5 +53,6 @@ echo "▸ Rebuilding $TEMPLATE_DB (full migration run + seeds, ~4-5 min)"
 (cd server && DATABASE_NAME="$TEMPLATE_DB" DATABASE_NAME_TEST="$TEMPLATE_DB" \
   ADMIN_EMAIL="spree@example.com" ADMIN_PASSWORD="spree123" \
   bin/rails db:drop db:create spree:install:migrations db:migrate db:seed)
+record_template_commit "$commit"
 
 echo "✓ $TEMPLATE_DB ready — new worktrees copy it via createdb -T"

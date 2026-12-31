@@ -33,19 +33,33 @@ stop.
 A person testing the merged work in QA is not a reason to wait: they test
 `main`.
 
-## 1. Prepare to close the Rex session
+## 1. Update main
+
+Skip this when it already ran for this merge, or when nothing was merged. It
+pulls `main` in the main checkout and rebuilds the template database when the
+merge changed migrations or seeds. A rebuild takes about five minutes, so allow
+ten:
+
+```bash
+pnpm wt:update-main
+```
+
+If it fails, report the error and go on: the cleanup does not depend on it.
+Never stash, reset or switch branches in the main checkout to make it pass.
+
+## 2. Prepare to close the Rex session
 
 Only when a Rex skill is among this session's available skills: load it now and
-find the command that closes this session. Step 3 needs it when the skill's
+find the command that closes this session. Step 4 needs it when the skill's
 files may be gone. Without the skill, skip every mention of Rex below.
 
-## 2. Tell the user
+## 3. Tell the user
 
 In one or two lines, name the branches you are about to remove, and say that the
 Rex session will close. This is the last message they are sure to see: removing
 the worktree can end the session.
 
-## 3. Remove everything
+## 4. Remove everything
 
 Run one command. The worktree is this session's working directory, so a second
 command may have nowhere to run:

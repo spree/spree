@@ -108,7 +108,7 @@ until gh pr view <pr> --repo spree/spree --json state --jq .state | grep -qE 'ME
 
 Then give the final report. The command wakes the session later:
 
-- **Merged:** follow "When to run it unasked" in `/cleanup`.
+- **Merged:** run `pnpm wt:update-main` with a ten-minute timeout, then follow "When to run it unasked" in `/cleanup`.
 - **Closed without a merge:** say so and stop. Remove nothing.
 - **Timed out:** start it again, without a message to the user.
 

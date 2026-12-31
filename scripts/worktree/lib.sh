@@ -207,6 +207,16 @@ warn_unless_mailpit() {
   echo "    brew install mailpit && brew services start mailpit"
 }
 
+# The commit the template database was built from, kept as the database's comment
+# so that dropping it for a rebuild also drops the record.
+template_commit() {
+  psql "${PG_ARGS[@]}" -d postgres -tAc \
+    "SELECT shobj_description(oid, 'pg_database') FROM pg_database WHERE datname = '$TEMPLATE_DB'"
+}
+record_template_commit() {
+  psql "${PG_ARGS[@]}" -d postgres -qc "COMMENT ON DATABASE $TEMPLATE_DB IS '$1'"
+}
+
 # Versions the template database has recorded but the primary checkout has no
 # migration file for. Any output means the two have drifted apart.
 #

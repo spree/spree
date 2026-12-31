@@ -49,14 +49,16 @@ pnpm wt:seller           # seller panel → https://sellers.feature-x.spree.loca
 pnpm wt:storefront       # Next.js storefront → https://store.feature-x.spree.localhost
 pnpm wt:e2e [spec...]    # Playwright against this worktree
 pnpm wt:template         # rebuild the template DB after schema-changing pulls
+pnpm wt:update-main      # after the merge: pull main in the main checkout, rebuild the template DB if needed
 pnpm wt:cleanup          # after the merge: stop servers, remove databases, worktree and branches
 ```
 
 - Logins: admin `spree@example.com` / `spree123`; seller `seller@example.com` / `spree123` after `cd server && bin/rails spree:sellers:sample_data`.
-- A new gem migration needs `cd server && bin/rails spree:install:migrations db:migrate`, then `pnpm wt:template`. Ruby under `app/` reloads per request; changes under a gem's `lib/` need a server restart.
+- A new gem migration needs `cd server && bin/rails spree:install:migrations db:migrate`. Never rebuild the template from a branch with unmerged migrations: it breaks every new worktree. Ruby under `app/` reloads per request; changes under a gem's `lib/` need a server restart.
 - Emails land in Mailpit at <http://localhost:8025>.
 - `storefront/` keeps its own `.git` — commit and push from inside it before `wt remove`. Never commit its `pnpm-lock.yaml` (it points at this worktree's SDK). Re-run `pnpm wt:storefront` to pick up SDK or serializer changes.
 - **Never stop dev servers that are already running** unless they are broken, or `/cleanup` is removing their worktree.
+- **When a pull request has merged, run `pnpm wt:update-main`** without being asked, even when work is left.
 - **When the pull request has merged and nothing is left to do, run `/cleanup`** without being asked. Its "When to run it unasked" section lists what counts as left to do.
 - **Cloud sessions** (`CLAUDE_CODE_REMOTE=true`) have no worktrees or portless: start servers with `scripts/cloud/start.sh [rails|dashboard|seller|all]` and check UI changes with `node scripts/cloud/screenshot.mjs <url> <out.png> --login`.
 
