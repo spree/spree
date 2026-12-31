@@ -568,6 +568,17 @@
         "title": "サーバーでエラーが発生しました",
         "request_id": "リクエスト {{id}}",
         "report": "報告"
+      },
+      "order_totals": {
+        "adjustments": "調整",
+        "promotions": "プロモーション",
+        "tax_included": "税（内税）",
+        "tax_additional": "税（外税）",
+        "payment_total": "支払い合計",
+        "outstanding_balance": "未払いの残高",
+        "commission_fee": "マーケットプレイス手数料",
+        "commission_tax": "マーケットプレイス手数料の税",
+        "commission_total": "マーケットプレイス手数料の合計"
       }
     },
     "currency_amounts": {

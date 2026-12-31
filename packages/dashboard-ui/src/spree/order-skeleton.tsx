@@ -1,5 +1,6 @@
-import { Skeleton } from '@spree/dashboard-ui'
+import { Skeleton } from '../ui/skeleton'
 
+/** An order page while its order loads. */
 export function OrderSkeleton() {
   return (
     <div className="flex flex-col gap-6">

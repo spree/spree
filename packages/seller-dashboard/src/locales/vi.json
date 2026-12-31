@@ -477,7 +477,8 @@
       "split_would_empty": "Nếu chuyển hết, bưu kiện này sẽ không còn gì.",
       "splitting": "Đang tách…",
       "title": "Phiếu xử lý đơn hàng",
-      "upload_label": "Tải nhãn lên"
+      "upload_label": "Tải nhãn lên",
+      "fulfilled_prefix": "Đã xử lý"
     },
     "items": "Mặt hàng",
     "not_found": "Không thể tìm thấy đơn hàng đó.",
@@ -487,7 +488,8 @@
       "authorized": "Đã ủy quyền",
       "captured": "Đã thu tiền",
       "refunded": "Đã hoàn tiền",
-      "refundable": "Có thể hoàn lại"
+      "refundable": "Có thể hoàn lại",
+      "share": "Phần của khoản thanh toán"
     },
     "payment_statuses": {
       "none": "Chưa thanh toán",
@@ -509,7 +511,6 @@
         "deny": "Từ chối",
         "deny_message": "Khiếu nại sẽ được đóng vì không được chấp nhận. Khách hàng không nhận được email, vì vậy hãy tự thông báo cho họ.",
         "deny_title": "Từ chối khiếu nại {{number}}?",
-        "empty": "Chưa có khiếu nại nào về đơn hàng này.",
         "resolve": "Giải quyết",
         "title": "Khiếu nại"
       },
@@ -518,7 +519,7 @@
         "receive": "Nhận",
         "fulfill": "Gửi hàng thay thế",
         "balance_due_confirm": "Hàng thay thế có giá cao hơn hàng trả lại. Khi gửi, phần chênh lệch sẽ được thêm vào đơn hàng dưới dạng số tiền còn phải trả. Hệ thống không tự động thu khoản nào.",
-        "price_difference": "Chênh lệch giá: {{amount}}",
+        "price_difference": "Chênh lệch giá",
         "cancel_title": "Hủy yêu cầu đổi hàng {{number}}?",
         "cancel_message": "Yêu cầu đổi hàng sẽ được đóng. Khách hàng không nhận được email, vì vậy hãy tự thông báo cho họ."
       },
@@ -527,14 +528,13 @@
         "cancel_message": "Việc trả lại hàng sẽ được đóng. Khách hàng không nhận được email, vì vậy hãy tự thông báo cho họ.",
         "cancel_title": "Hủy yêu cầu trả hàng {{number}}?",
         "create": "Yêu cầu trả hàng mới",
-        "empty": "Chưa có hàng nào của đơn này được trả lại.",
         "partially_received": "Đã nhận được {{received}} trong tổng số {{quantity}}",
         "not_resellable_count": "Không thể bán lại: {{count}}",
         "receive": "Nhận",
         "refund": "Hoàn tiền",
-        "refund_total": "Tổng số tiền hoàn lại: {{amount}}",
-        "refunded": "Đã hoàn tiền: {{amount}}",
-        "refunded_of": "Đã hoàn lại: {{amount}} trong tổng số {{total}}",
+        "refund_total": "Tổng số tiền hoàn lại",
+        "refunded": "Đã hoàn tiền",
+        "refunded_of": "{{amount}} trong số {{total}}",
         "title": "Trả hàng"
       },
       "statuses": {
@@ -550,36 +550,31 @@
       }
     },
     "search_placeholder": "Tìm kiếm theo số đơn hàng…",
-    "shipping_address": "Giao đến",
+    "shipping_address": "Địa chỉ giao hàng",
     "ships_from": "Gửi hàng từ {{name}}",
     "summary": {
-      "adjustments": "Điều chỉnh",
       "cancel_note": "Ghi chú hủy đơn",
       "cancel_reason": "Lý do hủy",
-      "canceled_at": "Đã hủy vào lúc",
-      "commission_fee": "Phí sàn",
-      "commission_tax": "Thuế phí sàn",
-      "commission_total": "Tổng phí sàn",
-      "completed_at": "Hoàn thành lúc",
-      "created_at": "Được tạo vào lúc",
-      "currency": "Tiền tệ",
-      "item_total": "Mặt hàng",
-      "outstanding_balance": "Số dư chưa thanh toán",
-      "payment_total": "Tổng số tiền thanh toán",
-      "promotions": "Khuyến mãi",
-      "shipping": "Vận chuyển",
-      "subtotal": "Tạm tính",
-      "tax_additional": "Thuế (bổ sung)",
-      "tax_included": "Thuế (đã bao gồm)",
-      "tax_total": "Thuế",
-      "title": "Tóm tắt",
-      "total": "Tổng cộng"
+      "canceled_at": "Đã hủy vào lúc"
     },
     "title": "Đơn đặt hàng",
     "tracking_label": "Số theo dõi",
     "filters": {
       "missing_invoice": "Chưa có hóa đơn",
       "has_invoice": "Đã có hóa đơn"
+    },
+    "order_title": "Đơn hàng {{number}}",
+    "placed_prefix": "Đặt hàng",
+    "statuses": {
+      "canceled": "Đã hủy"
+    },
+    "details": {
+      "title": "Chi tiết đơn hàng"
+    },
+    "extras": {
+      "title": "Thêm vào đơn hàng này",
+      "customer_note": "Hướng dẫn đặc biệt",
+      "internal_note": "Ghi chú nội bộ"
     }
   },
   "payouts": {

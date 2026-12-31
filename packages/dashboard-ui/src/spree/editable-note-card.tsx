@@ -1,8 +1,11 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '../ui/card'
+import { RichTextEditor } from '../ui/rich-text-editor'
+import { Textarea } from '../ui/textarea'
 import { PencilIcon } from './icons'
+import type { OnDemandCardProps } from './on-demand-cards'
 
 /**
  * A note on a record: shown as read-only text, edited in place behind a
@@ -88,6 +91,68 @@ export function EditableNoteCard({
         )}
       </CardContent>
     </Card>
+  )
+}
+
+/** One note of a record, plain or rich text, that saves on its own. */
+export function NoteCard({
+  title,
+  value,
+  richText = false,
+  onSave,
+  pending,
+  readOnly,
+  initialEditing = false,
+  onOpen,
+  onClose,
+}: {
+  title: string
+  /** The saved note. For a rich-text one its HTML, never a plain-text copy, which would lose the formatting on save. */
+  value: string
+  richText?: boolean
+  /** Call `saved` once the note is stored, to close the editor. */
+  onSave: (note: string, saved: () => void) => void
+  pending?: boolean
+  readOnly?: boolean
+} & OnDemandCardProps) {
+  const [editing, setEditing] = useState(initialEditing)
+  const [note, setNote] = useState(value)
+
+  // Track the saved note only while the editor is closed: any change to the
+  // record refetches it, and adopting the incoming note mid-edit would throw
+  // away what the user is part-way through typing.
+  useEffect(() => {
+    if (!editing) setNote(value)
+  }, [editing, value])
+
+  function changeEditing(next: boolean) {
+    setEditing(next)
+    if (next) onOpen?.()
+    else onClose?.()
+  }
+
+  return (
+    <EditableNoteCard
+      title={title}
+      editing={editing}
+      onEditingChange={changeEditing}
+      editor={
+        richText ? (
+          <RichTextEditor ariaLabel={title} value={note} onChange={setNote} />
+        ) : (
+          <Textarea
+            aria-label={title}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+          />
+        )
+      }
+      pending={pending}
+      readOnly={readOnly}
+      onSave={() => onSave(note, () => changeEditing(false))}
+    >
+      {value ? richText ? <NoteHtml html={value} /> : <NoteText value={value} /> : null}
+    </EditableNoteCard>
   )
 }
 

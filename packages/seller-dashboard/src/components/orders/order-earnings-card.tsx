@@ -1,17 +1,5 @@
-import { formatStoreDateTime, Money } from '@spree/dashboard-core'
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  StatusBadge,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@spree/dashboard-ui'
+import { formatStoreDateTime, Money, RecordItem, RecordItems } from '@spree/dashboard-core'
+import { Card, Section, SectionHeader, SectionTitle, StatusBadge } from '@spree/dashboard-ui'
 import { BanknoteIcon } from '@spree/dashboard-ui/icons'
 import type { Order } from '@spree/seller-sdk'
 import { Link, useParams } from '@tanstack/react-router'
@@ -38,64 +26,47 @@ export function OrderEarningsCard({ order }: { order: Order }) {
   if (transfers.length === 0) return null
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
+    <Section>
+      <SectionHeader>
+        <SectionTitle>
           <BanknoteIcon className="size-4" />
           {t('orders.earnings.title')}
-        </CardTitle>
-      </CardHeader>
-
-      <CardContent className="p-0">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('earnings.columns.date')}</TableHead>
-              <TableHead>{t('earnings.columns.kind')}</TableHead>
-              <TableHead>{t('earnings.columns.status')}</TableHead>
-              <TableHead>{t('orders.earnings.payout')}</TableHead>
-              <TableHead className="text-right">{t('earnings.columns.amount')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {transfers.map((transfer) => (
-              <TableRow key={transfer.id}>
-                <TableCell className="whitespace-nowrap">
-                  {formatStoreDateTime(transfer.created_at, timezone)}
-                </TableCell>
-                <TableCell>
-                  {t(`earnings.kinds.${transfer.kind}`, { defaultValue: transfer.kind })}
-                </TableCell>
-                <TableCell>
-                  <StatusBadge
-                    status={transfer.status}
-                    label={t(`earnings.statuses.${transfer.status}`, {
-                      defaultValue: transfer.status,
-                    })}
-                  />
-                </TableCell>
-                <TableCell>
-                  {transfer.payout_id ? (
-                    <Link
-                      to="/$sellerId/payouts/$payoutId"
-                      params={{ sellerId, payoutId: transfer.payout_id }}
-                    >
-                      {t('orders.earnings.view_payout')}
-                    </Link>
-                  ) : (
-                    <span className="text-muted-foreground">
-                      {t('orders.earnings.not_settled')}
-                    </span>
-                  )}
-                </TableCell>
-                <TableCell className="text-right tabular-nums">
-                  <Money amount={transfer.amount} currency={transfer.currency} />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
+        </SectionTitle>
+      </SectionHeader>
+      <Card>
+        <RecordItems>
+          {transfers.map((transfer) => (
+            <RecordItem
+              key={transfer.id}
+              title={t(`earnings.kinds.${transfer.kind}`, { defaultValue: transfer.kind })}
+              status={
+                <StatusBadge
+                  status={transfer.status}
+                  label={t(`earnings.statuses.${transfer.status}`, {
+                    defaultValue: transfer.status,
+                  })}
+                />
+              }
+              details={[
+                formatStoreDateTime(transfer.created_at, timezone),
+                transfer.payout_id ? (
+                  <Link
+                    key="payout"
+                    to="/$sellerId/payouts/$payoutId"
+                    params={{ sellerId, payoutId: transfer.payout_id }}
+                    className="link"
+                  >
+                    {t('orders.earnings.view_payout')}
+                  </Link>
+                ) : (
+                  t('orders.earnings.not_settled')
+                ),
+              ]}
+              amount={<Money amount={transfer.amount} currency={transfer.currency} />}
+            />
+          ))}
+        </RecordItems>
+      </Card>
+    </Section>
   )
 }

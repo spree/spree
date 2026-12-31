@@ -568,6 +568,17 @@
         "title": "Er is iets misgegaan op de server",
         "request_id": "Verzoek {{id}}",
         "report": "Melden"
+      },
+      "order_totals": {
+        "adjustments": "Aanpassingen",
+        "promotions": "Promoties",
+        "tax_included": "Belasting (inbegrepen)",
+        "tax_additional": "Belasting (bovenop prijs)",
+        "payment_total": "Totaal betalingen",
+        "outstanding_balance": "Openstaand saldo",
+        "commission_fee": "Marktplaatskosten",
+        "commission_tax": "Btw over marktplaatskosten",
+        "commission_total": "Totale marktplaatskosten"
       }
     },
     "currency_amounts": {

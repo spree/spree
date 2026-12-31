@@ -2,6 +2,7 @@ import { FULFILLMENT_STATUSES, subsetOf } from '@spree/core'
 import {
   type FulfillmentItemRow,
   fulfillmentItemRows,
+  GONE_STATUSES,
   LineItemCustomFields,
 } from '@spree/dashboard-core'
 import {
@@ -18,6 +19,7 @@ import {
   FulfillmentItemList,
   type FulfillmentItemRowData,
   FulfillmentPanel,
+  RelativeTime,
   Section,
   SectionActions,
   SectionHeader,
@@ -89,23 +91,23 @@ export function FulfillmentsCard({ order }: { order: Order }) {
           {fulfillments.length > 0 && <Badge variant="outline">{fulfillments.length}</Badge>}
         </SectionTitle>
         <SectionActions>
-          {order.fulfillment_status && (
-            <StatusBadge
-              status={order.fulfillment_status}
-              label={t(`orders.fulfillment_statuses.${order.fulfillment_status}`, {
-                defaultValue: order.fulfillment_status,
-              })}
-            />
-          )}
+          {/* A single parcel in the same state already says it on its card. */}
+          {order.fulfillment_status &&
+            !(fulfillments.length === 1 && fulfillments[0].status === order.fulfillment_status) && (
+              <StatusBadge
+                status={order.fulfillment_status}
+                label={t(`orders.fulfillment_statuses.${order.fulfillment_status}`, {
+                  defaultValue: order.fulfillment_status,
+                })}
+              />
+            )}
         </SectionActions>
       </SectionHeader>
 
       {fulfillments.length === 0 ? (
         <Card>
           <CardContent>
-            <p className="py-8 text-center text-muted-foreground">
-              {t('orders.fulfillments.empty')}
-            </p>
+            <p className="text-base text-muted-foreground">{t('orders.fulfillments.empty')}</p>
           </CardContent>
         </Card>
       ) : (
@@ -135,6 +137,8 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
   const [splitOpen, setSplitOpen] = useState(false)
 
   const status = fulfillment.status ?? ''
+  // None of several parcels stands out over the others.
+  const primaryVariant = (order.fulfillments ?? []).length > 1 ? 'outline' : 'default'
   const shippable = CAN_SHIP.includes(status)
   const cancelable = CAN_CANCEL.includes(status)
   const splittable = shippable && (fulfillment.fulfillment_items?.length ?? 0) > 0
@@ -162,6 +166,16 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
       status={status}
       statusLabel={t(`orders.fulfillment_statuses.${status}`, { defaultValue: status })}
       location={fulfillment.stock_location_name}
+      meta={
+        fulfillment.fulfilled_at && (
+          <span className="text-muted-foreground text-xs">
+            <RelativeTime
+              iso={fulfillment.fulfilled_at}
+              prefix={t('orders.fulfillments.fulfilled_prefix')}
+            />
+          </span>
+        )
+      }
       actions={
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -234,15 +248,17 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
         />
       )}
 
-      <FulfillmentDeliveries
-        orderId={orderId}
-        fulfillmentId={fulfillment.id}
-        deliveries={deliveries}
-        onEdit={(delivery) => {
-          setEditingDelivery(delivery)
-          setDeliveryOpen(true)
-        }}
-      />
+      {!fulfilling && (
+        <FulfillmentDeliveries
+          orderId={orderId}
+          fulfillmentId={fulfillment.id}
+          deliveries={deliveries}
+          onEdit={(delivery) => {
+            setEditingDelivery(delivery)
+            setDeliveryOpen(true)
+          }}
+        />
+      )}
 
       {fulfilling ? (
         <FulfillmentFulfillForm
@@ -263,19 +279,24 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
 
           {shippable && (
             <CardFooter className="justify-end gap-2 py-3.5">
-              <Button type="button" size="sm" onClick={() => setFulfilling(true)}>
+              <Button
+                type="button"
+                size="sm"
+                variant={primaryVariant}
+                onClick={() => setFulfilling(true)}
+              >
                 <TruckIcon data-icon="inline-start" />
                 {t('orders.fulfill')}
               </Button>
             </CardFooter>
           )}
 
-          {!shippable && deliveries.length === 0 && (
+          {GONE_STATUSES.includes(status) && deliveries.length === 0 && (
             <CardFooter className="justify-end gap-2 py-3.5">
               <Button
                 type="button"
                 size="sm"
-                variant="outline"
+                variant={primaryVariant}
                 onClick={() => {
                   setEditingDelivery(undefined)
                   setDeliveryOpen(true)

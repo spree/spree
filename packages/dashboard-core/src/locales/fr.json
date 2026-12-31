@@ -568,6 +568,17 @@
         "title": "Une erreur s'est produite sur le serveur",
         "request_id": "Requête {{id}}",
         "report": "Signaler"
+      },
+      "order_totals": {
+        "adjustments": "Ajustements",
+        "promotions": "Promotions",
+        "tax_included": "Taxe (incluse)",
+        "tax_additional": "Taxe (supplémentaire)",
+        "payment_total": "Total des paiements",
+        "outstanding_balance": "Solde restant dû",
+        "commission_fee": "Frais de place de marché",
+        "commission_tax": "Taxe sur les frais de place de marché",
+        "commission_total": "Total des frais de place de marché"
       }
     },
     "currency_amounts": {

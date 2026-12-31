@@ -1,42 +1,21 @@
-import { EditableNoteCard, NoteHtml, NoteText, RichTextEditor, Textarea } from '@spree/dashboard-ui'
+import { NoteCard, type OnDemandCardProps, OnDemandCards } from '@spree/dashboard-ui'
 import type { Order } from '@spree/seller-sdk'
-import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useUpdateOrderNotes } from '../../hooks/use-order'
 
 /** What the buyer asked for when they placed the order. */
-export function SpecialInstructionsCard({ order }: { order: Order }) {
+function SpecialInstructionsCard({ order, ...props }: { order: Order } & OnDemandCardProps) {
   const { t } = useTranslation()
-
-  const [editing, setEditing] = useState(false)
-  const [note, setNote] = useState(order.customer_note ?? '')
-  const serverNote = order.customer_note ?? ''
-
-  // Track the server value only while the editor is closed: any order
-  // mutation refetches this record, and adopting the incoming value mid-edit
-  // would throw away whatever the seller is part-way through typing.
-  useEffect(() => {
-    if (!editing) setNote(serverNote)
-  }, [editing, serverNote])
-
   const mutation = useUpdateOrderNotes(order.id)
 
   return (
-    <EditableNoteCard
+    <NoteCard
+      {...props}
       title={t('admin.orders.detail.section_customer_note')}
-      editing={editing}
-      onEditingChange={(next) => {
-        if (!next) setNote(serverNote)
-        setEditing(next)
-      }}
-      editor={<Textarea value={note} onChange={(event) => setNote(event.target.value)} />}
+      value={order.customer_note ?? ''}
       pending={mutation.isPending}
-      onSave={() =>
-        mutation.mutate({ customer_note: note }, { onSuccess: () => setEditing(false) })
-      }
-    >
-      {serverNote ? <NoteText value={serverNote} /> : null}
-    </EditableNoteCard>
+      onSave={(note, saved) => mutation.mutate({ customer_note: note }, { onSuccess: saved })}
+    />
   )
 }
 
@@ -46,38 +25,44 @@ export function SpecialInstructionsCard({ order }: { order: Order }) {
  * A marketplace basket splits into one order per seller, so this note is
  * theirs alone rather than the operator's note about the whole sale.
  */
-export function InternalNoteCard({ order }: { order: Order }) {
+function InternalNoteCard({ order, ...props }: { order: Order } & OnDemandCardProps) {
   const { t } = useTranslation()
-
-  const [editing, setEditing] = useState(false)
-  // Edit the HTML, not the plain-text projection: `internal_note` has its
-  // markup stripped, so round-tripping it through the `internal_note_html`
-  // write would flatten an existing note on a save that changed nothing.
-  const [note, setNote] = useState(order.internal_note_html ?? '')
-  const serverNote = order.internal_note_html ?? ''
-
-  useEffect(() => {
-    if (!editing) setNote(serverNote)
-  }, [editing, serverNote])
-
   const mutation = useUpdateOrderNotes(order.id)
-  const title = t('admin.orders.detail.section_internal_note')
 
   return (
-    <EditableNoteCard
-      title={title}
-      editing={editing}
-      onEditingChange={(next) => {
-        if (!next) setNote(serverNote)
-        setEditing(next)
-      }}
-      editor={<RichTextEditor ariaLabel={title} value={note} onChange={setNote} />}
+    <NoteCard
+      {...props}
+      richText
+      title={t('admin.orders.detail.section_internal_note')}
+      value={order.internal_note_html ?? ''}
       pending={mutation.isPending}
-      onSave={() =>
-        mutation.mutate({ internal_note: note }, { onSuccess: () => setEditing(false) })
-      }
-    >
-      {serverNote ? <NoteHtml html={serverNote} /> : null}
-    </EditableNoteCard>
+      onSave={(note, saved) => mutation.mutate({ internal_note: note }, { onSuccess: saved })}
+    />
+  )
+}
+
+/** The notes of an order: a card for each it has, and one that adds the rest. */
+export function OrderExtras({ order }: { order: Order }) {
+  const { t } = useTranslation()
+
+  return (
+    <OnDemandCards
+      order={order}
+      title={t('orders.extras.title')}
+      cards={[
+        {
+          key: 'customer_note',
+          label: t('orders.extras.customer_note'),
+          Card: SpecialInstructionsCard,
+          isPresent: (order) => !!order.customer_note,
+        },
+        {
+          key: 'internal_note',
+          label: t('orders.extras.internal_note'),
+          Card: InternalNoteCard,
+          isPresent: (order) => !!order.internal_note_html,
+        },
+      ]}
+    />
   )
 }

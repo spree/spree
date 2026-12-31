@@ -573,6 +573,17 @@
         "title": "Na serwerze wystąpił błąd",
         "request_id": "Żądanie {{id}}",
         "report": "Zgłoś"
+      },
+      "order_totals": {
+        "adjustments": "Korekty",
+        "promotions": "Promocje",
+        "tax_included": "Podatek (wliczony)",
+        "tax_additional": "Podatek (dodatkowy)",
+        "payment_total": "Suma płatności",
+        "outstanding_balance": "Pozostałe saldo",
+        "commission_fee": "Opłata marketplace",
+        "commission_tax": "Podatek od opłaty marketplace",
+        "commission_total": "Łączna opłata marketplace"
       }
     },
     "currency_amounts": {

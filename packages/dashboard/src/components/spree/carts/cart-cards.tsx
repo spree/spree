@@ -1,9 +1,16 @@
 import type { Cart } from '@spree/admin-sdk'
-import { adminClient, PageHeader, unfulfilledItemRows } from '@spree/dashboard-core'
+import {
+  adminClient,
+  PageHeader,
+  PurchaseTotalsRows,
+  SummaryRow,
+  unfulfilledItemRows,
+} from '@spree/dashboard-core'
 import {
   Badge,
   Card,
   CardContent,
+  CardSection,
   FulfillmentItemList,
   RelativeTime,
   Section,
@@ -15,12 +22,7 @@ import {
 import { ReceiptTextIcon, ShoppingCartIcon } from '@spree/dashboard-ui/icons'
 import { useTranslation } from 'react-i18next'
 import { LineItemPriceSource } from '../orders/line-item-price-source'
-import {
-  formatDate,
-  PurchaseContextRows,
-  PurchaseTotalsRows,
-  SummaryRow,
-} from '../orders/order-summary-card'
+import { formatDate, PurchaseContextRows } from '../orders/order-summary-card'
 import { useProductLink } from '../variant-link'
 
 /**
@@ -153,13 +155,12 @@ export function CartMarketingSection({ cart }: { cart: Cart }) {
   const { t } = useTranslation()
 
   return (
-    <section className="flex flex-col gap-1">
-      <h3 className="text-base font-medium">{t('admin.carts.detail.marketing')}</h3>
+    <CardSection title={t('admin.carts.detail.marketing')}>
       <span className="text-muted-foreground">
         {cart.accept_marketing
           ? t('admin.carts.detail.marketing_yes')
           : t('admin.carts.detail.marketing_no')}
       </span>
-    </section>
+    </CardSection>
   )
 }

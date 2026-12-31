@@ -3829,20 +3829,11 @@
         "section_customer_note": "Specjalne instrukcje",
         "section_internal_note": "Notatka wewnętrzna",
         "summary": {
-          "adjustments": "Korekty",
           "approved_by": "Zatwierdzone przez",
           "cancel_note": "Notatka o anulowaniu",
           "cancel_reason": "Powód anulowania",
           "canceled_at": "Anulowano",
-          "canceler": "Anulujący",
-          "commission_fee": "Opłata marketplace",
-          "commission_tax": "Podatek od opłaty marketplace",
-          "commission_total": "Łączna opłata marketplace",
-          "outstanding_balance": "Pozostałe saldo",
-          "payment_total": "Suma płatności",
-          "promotions": "Promocje",
-          "tax_additional": "Podatek (dodatkowy)",
-          "tax_included": "Podatek (wliczony)"
+          "canceler": "Anulujący"
         },
         "tracking": {
           "fulfilled_prefix": "Zrealizowano",
@@ -3999,8 +3990,7 @@
           "title": "Dodaj do tego zamówienia",
           "customer_note": "Specjalne instrukcje",
           "internal_note": "Notatka wewnętrzna",
-          "tags": "Tagi",
-          "purchase_order": "Zamówienie zakupu"
+          "tags": "Tagi"
         },
         "guest_customer": "Gość",
         "customer_orders_one": "{{count}} zamówienie",

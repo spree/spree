@@ -410,7 +410,7 @@
       "billing_title": "تعديل عنوان الفوترة",
       "shipping_title": "تعديل عنوان الشحن"
     },
-    "billing_address": "عنوان الفوترة",
+    "billing_address": "عنوان إرسال الفواتير",
     "checkout_details": {
       "title": "تفاصيل الدفع"
     },
@@ -481,7 +481,8 @@
       "split_would_empty": "نقل كل المحتويات سيترك هذا الطرد فارغًا.",
       "splitting": "جارٍ التقسيم…",
       "title": "عمليات التنفيذ",
-      "upload_label": "رفع ملصق"
+      "upload_label": "رفع ملصق",
+      "fulfilled_prefix": "تم التنفيذ"
     },
     "items": "العناصر",
     "not_found": "تعذَّر العثور على هذا الطلب.",
@@ -491,7 +492,8 @@
       "refundable": "قابل للاسترداد",
       "refunded": "مُسترد",
       "share_help": "حصتك مما دفعه العميل مقابل هذه السلة.",
-      "title": "الدفع"
+      "title": "المدفوعات",
+      "share": "الحصة من الدفعة"
     },
     "payment_statuses": {
       "authorized": "مُفوَّض",
@@ -513,7 +515,6 @@
         "deny": "رفض",
         "deny_message": "تُغلق المطالبة على أنها غير مقبولة. لا يُرسل بريد إلكتروني إلى العميل، لذا أبلغه بنفسك.",
         "deny_title": "رفض المطالبة {{number}}؟",
-        "empty": "لم يُبلَّغ عن أي شيء في هذا الطلب.",
         "resolve": "حل",
         "title": "المطالبات"
       },
@@ -522,7 +523,7 @@
         "cancel_title": "إلغاء الاستبدال {{number}}؟",
         "fulfill": "إرسال البديل",
         "balance_due_confirm": "البديل أغلى من المنتج المُعاد. يؤدي إرساله إلى إضافة الفرق إلى الطلب كرصيد مستحق. لا يتم خصم أي مبلغ تلقائيًا.",
-        "price_difference": "فرق السعر: {{amount}}",
+        "price_difference": "فرق السعر",
         "receive": "استلام",
         "title": "الاستبدالات"
       },
@@ -531,14 +532,13 @@
         "cancel_message": "يُغلق الإرجاع. لا يُرسل بريد إلكتروني إلى العميل، لذا أبلغه بنفسك.",
         "cancel_title": "إلغاء الإرجاع {{number}}؟",
         "create": "إرجاع جديد",
-        "empty": "لم يُرجَع أي شيء من هذا الطلب.",
         "partially_received": "استُلم {{received}} من {{quantity}}",
         "not_resellable_count": "غير قابل لإعادة البيع: {{count}}",
         "receive": "استلام",
         "refund": "رد المبلغ",
-        "refund_total": "إجمالي الاسترداد: {{amount}}",
-        "refunded": "تم الاسترداد: {{amount}}",
-        "refunded_of": "تم الاسترداد: {{amount}} من {{total}}",
+        "refund_total": "إجمالي الاسترداد",
+        "refunded": "تم الاسترداد",
+        "refunded_of": "{{amount}} من {{total}}",
         "title": "المرتجعات"
       },
       "statuses": {
@@ -554,36 +554,31 @@
       }
     },
     "search_placeholder": "البحث برقم الطلب…",
-    "shipping_address": "يُشحن إلى",
+    "shipping_address": "عنوان الشحن",
     "ships_from": "يُشحن من {{name}}",
     "summary": {
-      "adjustments": "التعديلات",
       "cancel_note": "ملاحظة الإلغاء",
       "cancel_reason": "سبب الإلغاء",
-      "canceled_at": "تاريخ الإلغاء",
-      "commission_fee": "رسوم السوق",
-      "commission_tax": "ضريبة رسوم السوق",
-      "commission_total": "إجمالي رسوم السوق",
-      "completed_at": "تاريخ الإتمام",
-      "created_at": "تاريخ الإنشاء",
-      "currency": "العملة",
-      "item_total": "العناصر",
-      "outstanding_balance": "الرصيد المستحق",
-      "payment_total": "إجمالي المدفوع",
-      "promotions": "العروض",
-      "shipping": "الشحن",
-      "subtotal": "المجموع الفرعي",
-      "tax_additional": "الضريبة (مضافة)",
-      "tax_included": "الضريبة (مشمولة)",
-      "tax_total": "الضريبة",
-      "title": "الملخص",
-      "total": "الإجمالي"
+      "canceled_at": "تاريخ الإلغاء"
     },
     "title": "الطلبات",
     "tracking_label": "رقم التتبُّع",
     "filters": {
       "missing_invoice": "بلا فاتورة",
       "has_invoice": "بها فاتورة"
+    },
+    "order_title": "الطلب {{number}}",
+    "placed_prefix": "تم الطلب",
+    "statuses": {
+      "canceled": "تم الإلغاء"
+    },
+    "details": {
+      "title": "تفاصيل الطلب"
+    },
+    "extras": {
+      "title": "أضف إلى هذا الطلب",
+      "customer_note": "تعليمات خاصة",
+      "internal_note": "ملاحظة داخلية"
     }
   },
   "payouts": {

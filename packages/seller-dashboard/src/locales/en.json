@@ -477,17 +477,19 @@
       "split_would_empty": "Moving everything would leave this parcel empty.",
       "splitting": "Splitting…",
       "title": "Fulfillments",
-      "upload_label": "Upload label"
+      "upload_label": "Upload label",
+      "fulfilled_prefix": "Fulfilled"
     },
     "items": "Items",
     "not_found": "That order could not be found.",
     "payment": {
-      "title": "Payment",
+      "title": "Payments",
       "share_help": "Your share of what the customer paid for this basket.",
       "authorized": "Authorized",
       "captured": "Captured",
       "refunded": "Refunded",
-      "refundable": "Refundable"
+      "refundable": "Refundable",
+      "share": "Share of the payment"
     },
     "payment_statuses": {
       "none": "Unpaid",
@@ -509,7 +511,6 @@
         "deny": "Deny",
         "deny_message": "The claim is closed as not upheld. The customer is not emailed, so let them know yourself.",
         "deny_title": "Deny claim {{number}}?",
-        "empty": "Nothing has been reported on this order.",
         "resolve": "Resolve",
         "title": "Claims"
       },
@@ -518,7 +519,7 @@
         "receive": "Receive",
         "fulfill": "Send replacement",
         "balance_due_confirm": "The replacement costs more than what came back. Sending it adds the difference to the order as a balance due. Nothing is charged automatically.",
-        "price_difference": "Price difference: {{amount}}",
+        "price_difference": "Price difference",
         "cancel_title": "Cancel exchange {{number}}?",
         "cancel_message": "The exchange is closed. The customer is not emailed, so let them know yourself."
       },
@@ -527,14 +528,13 @@
         "cancel_message": "The return is closed. The customer is not emailed, so let them know yourself.",
         "cancel_title": "Cancel return {{number}}?",
         "create": "New return",
-        "empty": "Nothing has come back from this order.",
         "partially_received": "{{received}} of {{quantity}} received",
         "not_resellable_count": "Not resellable: {{count}}",
         "receive": "Receive",
         "refund": "Refund",
-        "refund_total": "Refund total: {{amount}}",
-        "refunded": "Refunded: {{amount}}",
-        "refunded_of": "Refunded: {{amount}} of {{total}}",
+        "refund_total": "Refund total",
+        "refunded": "Refunded",
+        "refunded_of": "{{amount}} of {{total}}",
         "title": "Returns"
       },
       "statuses": {
@@ -550,36 +550,31 @@
       }
     },
     "search_placeholder": "Search by order number…",
-    "shipping_address": "Ships to",
+    "shipping_address": "Shipping address",
     "ships_from": "Ships from {{name}}",
     "summary": {
-      "adjustments": "Adjustments",
       "cancel_note": "Cancellation note",
       "cancel_reason": "Cancellation reason",
-      "canceled_at": "Canceled at",
-      "commission_fee": "Marketplace fee",
-      "commission_tax": "Marketplace fee tax",
-      "commission_total": "Total marketplace fee",
-      "completed_at": "Completed at",
-      "created_at": "Created at",
-      "currency": "Currency",
-      "item_total": "Items",
-      "outstanding_balance": "Outstanding balance",
-      "payment_total": "Payment total",
-      "promotions": "Promotions",
-      "shipping": "Shipping",
-      "subtotal": "Subtotal",
-      "tax_additional": "Tax (additional)",
-      "tax_included": "Tax (included)",
-      "tax_total": "Tax",
-      "title": "Summary",
-      "total": "Total"
+      "canceled_at": "Canceled at"
     },
     "title": "Orders",
     "tracking_label": "Tracking number",
     "filters": {
       "missing_invoice": "Missing an invoice",
       "has_invoice": "Has an invoice"
+    },
+    "order_title": "Order {{number}}",
+    "placed_prefix": "Placed",
+    "statuses": {
+      "canceled": "Canceled"
+    },
+    "details": {
+      "title": "Order details"
+    },
+    "extras": {
+      "title": "Add to this order",
+      "customer_note": "Special instructions",
+      "internal_note": "Internal note"
     }
   },
   "payouts": {

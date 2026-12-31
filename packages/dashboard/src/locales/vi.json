@@ -3798,20 +3798,11 @@
         "section_customer_note": "Hướng dẫn đặc biệt",
         "section_internal_note": "Ghi chú nội bộ",
         "summary": {
-          "adjustments": "Điều chỉnh",
           "approved_by": "Được phê duyệt bởi",
           "cancel_note": "Thông báo hủy",
           "cancel_reason": "Lý do hủy",
           "canceled_at": "Đã hủy vào lúc",
-          "canceler": "Người hủy",
-          "commission_fee": "Phí sàn",
-          "commission_tax": "Thuế phí sàn",
-          "commission_total": "Tổng phí sàn",
-          "outstanding_balance": "Số dư chưa thanh toán",
-          "payment_total": "Tổng số tiền thanh toán",
-          "promotions": "Khuyến mãi",
-          "tax_additional": "Thuế (bổ sung)",
-          "tax_included": "Thuế (đã bao gồm)"
+          "canceler": "Người hủy"
         },
         "tracking": {
           "fulfilled_prefix": "Đã xử lý",
@@ -3968,8 +3959,7 @@
           "title": "Thêm vào đơn hàng này",
           "customer_note": "Hướng dẫn đặc biệt",
           "internal_note": "Ghi chú nội bộ",
-          "tags": "Thẻ",
-          "purchase_order": "Đơn đặt hàng"
+          "tags": "Thẻ"
         },
         "guest_customer": "Khách vãng lai",
         "customer_orders_one": "{{count}} đơn hàng",

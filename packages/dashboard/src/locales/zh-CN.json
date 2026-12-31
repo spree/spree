@@ -3789,20 +3789,11 @@
         "section_customer_note": "特别说明",
         "section_internal_note": "内部备注",
         "summary": {
-          "adjustments": "调整",
           "approved_by": "审批人",
           "cancel_note": "取消备注",
           "cancel_reason": "取消原因",
           "canceled_at": "取消时间",
-          "canceler": "取消人",
-          "commission_fee": "平台费用",
-          "commission_tax": "平台费用税",
-          "commission_total": "平台费用合计",
-          "outstanding_balance": "未结余额",
-          "payment_total": "支付总额",
-          "promotions": "优惠",
-          "tax_additional": "税（额外）",
-          "tax_included": "税（含）"
+          "canceler": "取消人"
         },
         "tracking": {
           "fulfilled_prefix": "已履行",
@@ -3959,8 +3950,7 @@
           "title": "添加到此订单",
           "customer_note": "特别说明",
           "internal_note": "内部备注",
-          "tags": "标签",
-          "purchase_order": "采购订单"
+          "tags": "标签"
         },
         "guest_customer": "访客",
         "customer_orders_other": "{{count}} 笔订单"

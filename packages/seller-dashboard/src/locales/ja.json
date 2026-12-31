@@ -477,7 +477,8 @@
       "split_would_empty": "すべて移すと、この荷物が空になります。",
       "splitting": "分割中…",
       "title": "フルフィルメント",
-      "upload_label": "ラベルをアップロード"
+      "upload_label": "ラベルをアップロード",
+      "fulfilled_prefix": "処理済み"
     },
     "items": "品目",
     "not_found": "注文が見つかりませんでした。",
@@ -487,7 +488,8 @@
       "authorized": "オーソリ済み",
       "captured": "確定済み",
       "refunded": "返金済み",
-      "refundable": "返金可能"
+      "refundable": "返金可能",
+      "share": "支払いの取り分"
     },
     "payment_statuses": {
       "none": "未払い",
@@ -509,7 +511,6 @@
         "deny": "却下",
         "deny_message": "申し立てを却下として終了します。お客様にはメールが送信されないため、ご自身でお知らせください。",
         "deny_title": "申し立て{{number}}を却下しますか？",
-        "empty": "この注文で報告された問題はありません。",
         "resolve": "解決",
         "title": "クレーム"
       },
@@ -518,7 +519,7 @@
         "receive": "受け取る",
         "fulfill": "交換品を発送",
         "balance_due_confirm": "交換品の価格が返品された商品を上回っています。発送すると、差額が未払い残高として注文に加わります。自動では請求されません。",
-        "price_difference": "差額: {{amount}}",
+        "price_difference": "価格の差額",
         "cancel_title": "交換{{number}}をキャンセルしますか？",
         "cancel_message": "交換を終了します。お客様にはメールが送信されないため、ご自身でお知らせください。"
       },
@@ -527,14 +528,13 @@
         "cancel_message": "返品を終了します。お客様にはメールが送信されないため、ご自身でお知らせください。",
         "cancel_title": "返品{{number}}をキャンセルしますか？",
         "create": "新しい返品",
-        "empty": "この注文から返品された商品はありません。",
         "partially_received": "{{quantity}} 点中 {{received}} 点を受け取り済み",
         "not_resellable_count": "再販できない: {{count}}",
         "receive": "受け取る",
         "refund": "返金",
-        "refund_total": "返金合計: {{amount}}",
-        "refunded": "返金済み: {{amount}}",
-        "refunded_of": "返金済み: {{total}} 中 {{amount}}",
+        "refund_total": "返金の合計",
+        "refunded": "返金済み",
+        "refunded_of": "{{total}} 中 {{amount}}",
         "title": "返品"
       },
       "statuses": {
@@ -550,36 +550,31 @@
       }
     },
     "search_placeholder": "注文番号で検索…",
-    "shipping_address": "配送先",
+    "shipping_address": "お届け先住所",
     "ships_from": "{{name}} から発送",
     "summary": {
-      "adjustments": "調整",
       "cancel_note": "キャンセルのメモ",
       "cancel_reason": "キャンセルの理由",
-      "canceled_at": "キャンセル日時",
-      "commission_fee": "マーケットプレイス手数料",
-      "commission_tax": "マーケットプレイス手数料の税",
-      "commission_total": "マーケットプレイス手数料の合計",
-      "completed_at": "完了日時",
-      "created_at": "作成日時",
-      "currency": "通貨",
-      "item_total": "品目",
-      "outstanding_balance": "未払いの残高",
-      "payment_total": "支払い合計",
-      "promotions": "プロモーション",
-      "shipping": "配送",
-      "subtotal": "小計",
-      "tax_additional": "税（外税）",
-      "tax_included": "税（内税）",
-      "tax_total": "税",
-      "title": "概要",
-      "total": "合計"
+      "canceled_at": "キャンセル日時"
     },
     "title": "注文",
     "tracking_label": "追跡番号",
     "filters": {
       "missing_invoice": "請求書なし",
       "has_invoice": "請求書あり"
+    },
+    "order_title": "注文 {{number}}",
+    "placed_prefix": "注文日時:",
+    "statuses": {
+      "canceled": "キャンセル済み"
+    },
+    "details": {
+      "title": "注文の詳細"
+    },
+    "extras": {
+      "title": "この注文に追加",
+      "customer_note": "特記事項",
+      "internal_note": "社内メモ"
     }
   },
   "payouts": {
