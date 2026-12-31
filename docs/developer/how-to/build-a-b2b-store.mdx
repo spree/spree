@@ -136,6 +136,10 @@ curl -X POST 'https://api.mystore.com/api/v3/admin/companies' \
 
 </CodeGroup>
 
+In the dashboard, the tree is under **Companies**. Each unit shows the company it belongs to under its name:
+
+![The Companies list in the dashboard, with Acme Europe and Acme US under Acme Group, and Sales and Operations under Acme Europe](/docs/images/developer/how-to/build-a-b2b-store/1-companies.webp)
+
 Companies your team creates are `active` and can trade straight away. Companies that customers [register themselves](#let-businesses-register) wait for approval first.
 
 To move a branch, update its `parent_id`. Deleting a node removes its whole subtree, and Spree refuses to delete it once any order exists beneath it.
@@ -401,6 +405,10 @@ curl -X PATCH 'https://api.mystore.com/api/v3/admin/catalogs/cat_xxx' \
 
 </CodeGroup>
 
+In the dashboard, this is the **Pricing** step of the catalog wizard, and later the **Pricing** card on the catalog's page:
+
+![The Pricing step of the catalog wizard, set to 15% off base prices, with quantity tiers of 20% from 24 units and 25% from 48](/docs/images/developer/how-to/build-a-b2b-store/2-catalog-pricing.webp)
+
 A few rules keep the maths honest:
 
 - **Quantity is measured per line.** Ten of one SKU reaches a ten-unit break. Five each of two SKUs does not.
@@ -472,6 +480,12 @@ curl -X PATCH 'https://api.mystore.com/api/v3/admin/products/prod_xxx/variants/v
 ```
 
 </CodeGroup>
+
+In the dashboard, set the catalog-wide rules and the order minimums in the **Commercial terms** card on the catalog's page:
+
+<Frame>
+  <img src="/docs/images/developer/how-to/build-a-b2b-store/3-catalog-terms.webp" alt="The Commercial terms card of a catalog, with a minimum quantity of 6, a multiple of 6 and an order minimum of 500 USD, above the company the catalog is assigned to" width="384" />
+</Frame>
 
 Read the per-product overrides back from the assortment with `adminClient.catalogs.products.list('cat_xxx', { expand: ['quantity_rule'] })`.
 
@@ -615,7 +629,7 @@ The Next.js storefront serves business customers and retail shoppers from the sa
 
 - **Sign-up.** With registration on, it links to a business sign-up page at `/account/register/business`.
 - **Prices.** It follows the [storefront access](#gate-the-storefront) of its channel, and tells each visitor why a price is hidden and what to do about it.
-- **Choosing the company.** A buyer with several companies picks one in the site header, and can change it in the cart and at checkout. Listings, search and product pages then show that company's products and prices.
+- **Choosing the company.** The site header shows which company a buyer is buying for. A buyer with several picks one there, and can change it in the cart and at checkout. Listings, search and product pages then show that company's products and prices.
 - **Company area.** Members manage colleagues, addresses and orders in their account, as far as their role allows.
 - **Ordering.** Buyers see price breaks and minimums, order by SKU on the quick order page, and order past items again.
 
@@ -786,6 +800,10 @@ curl -X POST 'https://api.mystore.com/api/v3/admin/payment_methods' \
 
 In the dashboard, go to **Settings → Payments**, open the method and add a **Company** condition under **Availability**. Other rules limit a method by channel, market, customer group or order total, and every rule must pass. For logic they don't cover, such as a credit check, [write a rule of your own](/developer/core-concepts/payments#payment-method-rules).
 
+<Frame>
+  <img src="/docs/images/developer/how-to/build-a-b2b-store/4-payment-availability.webp" alt="A payment method named Pay by invoice (30 days), with a Company condition under Availability that offers it only for company orders" width="460" />
+</Frame>
+
 ### Staff-keyed draft orders
 
 When an order arrives by email or phone, or after a negotiation, your team builds it as a draft. A draft can name the company, carry the buyer's PO, and set a negotiated unit price on any line.
@@ -849,7 +867,11 @@ const payment = await adminClient.orders.payments.create('or_xxx', {
 await adminClient.orders.payments.capture('or_xxx', payment.id)
 ```
 
-Drafts live under **Orders → Draft Orders** in the dashboard. There the unit price is editable on each line, and a negotiated line shows a marker and a reset action. The dashboard's **Complete** action takes payment as usual. Placing an order with payment still pending is done through the Admin API.
+Drafts live under **Orders → Draft Orders** in the dashboard. Open a draft and choose **Edit order** to change the unit price of a line. In that editor, a negotiated line is marked **Negotiated** and has a reset action:
+
+![The Edit order page of a draft, with one line at the catalog price and one marked Negotiated at 27.50](/docs/images/developer/how-to/build-a-b2b-store/5-draft-order-price.webp)
+
+The dashboard's **Complete** action takes payment as usual. Placing an order with payment still pending is done through the Admin API.
 
 <Note>
 Payment terms such as net 30, credit limits and deposits are not part of open-source Spree. Payment terms are part of [Spree Enterprise](https://spreecommerce.org/enterprise/). Partial payments are available in open-source Spree. See [Payments](/developer/core-concepts/payments).
