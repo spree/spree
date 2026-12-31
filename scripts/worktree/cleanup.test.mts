@@ -168,10 +168,14 @@ test('stops a server started through portless under the host name of the branch'
   const { root, write, cleanupInBackground } = setup(t)
   write('tmp/stubs/portless', "setInterval(() => {}, 1000); console.log('up')")
   const lib = path.join(root, 'scripts/worktree/lib.sh')
-  const names = spawnSync('bash', ['-c', `source ${lib}; rails_name; WT_BRANCH=other rails_name`], {
-    encoding: 'utf8',
-    env: { ...testEnv, WT_BRANCH: 'feature' },
-  })
+  const names = spawnSync(
+    'bash',
+    ['-c', 'source "$1"; rails_name; WT_BRANCH=other rails_name', '_', lib],
+    {
+      encoding: 'utf8',
+      env: { ...testEnv, WT_BRANCH: 'feature' },
+    },
+  )
     .stdout.trim()
     .split('\n')
   const start = async (name: string) => {
