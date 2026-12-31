@@ -150,11 +150,11 @@ module Spree
                                  @cart.payment_sessions.find_by!(external_id: params[:id])
             end
 
-            # The cart's lock, with one tax number for the whole request: the one
+            # The cart's lock, with one company and tax number for the whole request: the one
             # the total is worked out with is the one recorded, whatever a
             # colleague saves while the gateway answers.
             def with_payment_lock(&block)
-              with_order_lock { @cart.holding_tax_identifier(&block) }
+              with_order_lock { @cart.holding_resolved_company { @cart.holding_tax_identifier(&block) } }
             end
 
             # The number the amount asked for was taxed with, which the sale

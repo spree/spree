@@ -318,6 +318,19 @@ RSpec.describe 'Store API company tax numbers', type: :request do
       expect(cart.payment_sessions).to be_empty
     end
 
+    it 'records the number of the company it was for when the buyer joins another while the gateway answers' do
+      other = Spree::Company.create!(name: 'Other', store: store)
+      allow_any_instance_of(Spree::PaymentSessions::Bogus).to receive(:save).and_wrap_original do |original, *arguments, **options|
+        Spree::CompanyMembership.create!(company: other, customer: user, role: other.admin_role)
+        original.call(*arguments, **options)
+      end
+
+      ask_for_payment
+
+      expect(response).to have_http_status(:created)
+      expect(cart.payment_sessions.sole.tax_identifier_snapshot['value']).to eq(eu_vat_number(0))
+    end
+
     it 'drops the recorded number once the cart is no longer for the company' do
       ask_for_payment
       session = cart.payment_sessions.sole
