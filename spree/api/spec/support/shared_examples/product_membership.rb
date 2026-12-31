@@ -41,7 +41,7 @@ RSpec.shared_examples 'a product membership surface' do
       get :index, params: parent_route_params.merge(q: q), as: :json
 
       expect(response).to have_http_status(:ok)
-      expect(json_response['data'].map { |row| row['id'] }).to eq([member.prefixed_id])
+      expect(json_response['data'].pluck('id')).to eq([member.prefixed_id])
       expect(json_response.dig('meta', 'count')).to eq(1)
     end
 

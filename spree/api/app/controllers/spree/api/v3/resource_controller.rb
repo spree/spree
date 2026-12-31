@@ -282,18 +282,23 @@ module Spree
 
         # A filter scope can make the list DISTINCT on its own (`in_collection`
         # and `in_categories` join and dedupe), even where the controller
-        # turned DISTINCT off because it orders by a joined row, such as a
-        # membership list by its position. PostgreSQL refuses an ORDER BY that
-        # the DISTINCT select list does not carry, so those columns are
-        # selected too. The controller joins one such row per record, so
-        # carrying its column adds no duplicates.
+        # turned DISTINCT off because its own scope orders by a joined row,
+        # such as a membership list by its position. PostgreSQL refuses an
+        # ORDER BY that the DISTINCT select list does not carry, so those
+        # columns are selected too.
+        #
+        # Only the columns the controller's own scope orders by, and only
+        # where it turned DISTINCT off: that is the controller's word that its
+        # join gives one row per record, so carrying the column adds no
+        # duplicates. A sort the request adds on a has-many column (a
+        # product's variants) gives no such promise and is left alone.
         #
         # @param relation [ActiveRecord::Relation]
         # @return [ActiveRecord::Relation]
         def select_distinct_order_columns(relation)
-          return relation unless relation.distinct_value
+          return relation if collection_distinct? || !relation.distinct_value
 
-          joined = relation.order_values.filter_map do |node|
+          joined = scope.order_values.filter_map do |node|
             next unless node.is_a?(Arel::Nodes::Ordering)
 
             attribute = node.expr
