@@ -413,7 +413,7 @@ curl -X PATCH 'https://api.mystore.com/api/v3/admin/catalogs/cat_xxx' \
 
 </CodeGroup>
 
-In the dashboard, this is the **Pricing** step of the catalog wizard, and later the **Pricing** card on the catalog's page:
+In the dashboard, a catalog uses either a percentage or prices you enter, not both. To combine them as above, use the API. Set the percentage and its quantity tiers in the **Pricing** step of the catalog wizard, or later in the **Pricing** card on the catalog's page. Prices per variant are entered on the catalog's page, once the catalog exists.
 
 ![The Pricing step of the catalog wizard, set to 15% off base prices, with quantity tiers of 20% from 24 units and 25% from 48](/docs/images/developer/how-to/build-a-b2b-store/2-catalog-pricing.webp)
 
