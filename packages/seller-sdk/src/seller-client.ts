@@ -3005,7 +3005,7 @@ export interface DeliveryMethodRuleType {
  * narrowed to one seller are offered, since that narrowing is what keeps one
  * seller's file free of another's rows.
  */
-export type SellerExportType = 'orders' | 'products'
+export type SellerExportType = SellerExportCreateParams['type']
 
 /** A country as the address form needs it. Name it from `iso` with `Intl.DisplayNames`. */
 export type SellerCountry = Country

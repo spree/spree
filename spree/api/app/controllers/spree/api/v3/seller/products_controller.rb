@@ -116,6 +116,17 @@ module Spree
           before_action :refuse_unknown_options_for_legacy_workflow, only: [:create, :update]
           before_action :require_ids!, only: [:bulk_submit, :bulk_status_update, :bulk_destroy]
 
+          # DELETE /api/v3/seller/products/:id
+          def destroy
+            result = Spree.product_destroy_workflow.call(product: @resource)
+
+            if result.success?
+              head :no_content
+            else
+              render_result_error(result)
+            end
+          end
+
           # PATCH /api/v3/seller/products/:id/submit
           #
           # Asking the marketplace to put this product on sale.

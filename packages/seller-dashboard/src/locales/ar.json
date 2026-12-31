@@ -595,8 +595,12 @@
       "internal_note": "ملاحظة داخلية"
     },
     "subtitle": "كل طلب قدّمه العملاء لديك، ووضع كل منها.",
-    "item_count_one": "{{count}} البند",
-    "item_count_other": "{{count}} العناصر"
+    "item_count_zero": "لا توجد عناصر",
+    "item_count_one": "عنصر واحد",
+    "item_count_two": "عنصران",
+    "item_count_few": "{{count}} عناصر",
+    "item_count_many": "{{count}} عنصرًا",
+    "item_count_other": "{{count}} عنصر"
   },
   "payouts": {
     "columns": {

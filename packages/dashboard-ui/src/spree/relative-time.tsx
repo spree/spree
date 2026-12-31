@@ -41,11 +41,14 @@ export function RelativeTime({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <time dateTime={iso} className={cn('cursor-default', className)}>
-          {prefix}
-          {prefix ? ' ' : null}
-          {relative}
-        </time>
+        {/* Focusable, so the exact date opens on focus as well as hover. */}
+        <button type="button" className={cn('cursor-default rounded-sm', className)}>
+          <time dateTime={iso}>
+            {prefix}
+            {prefix ? ' ' : null}
+            {relative}
+          </time>
+        </button>
       </TooltipTrigger>
       <TooltipContent side={side} align={align}>
         {absolute}

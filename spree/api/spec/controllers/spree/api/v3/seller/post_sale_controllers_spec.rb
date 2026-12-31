@@ -33,13 +33,10 @@ RSpec.shared_examples "a list across the seller's orders" do
     expect(json_response['data'].first).to include('order_id' => mine.order.prefixed_id, 'order_number' => mine.order.number)
   end
 
-  # A lookup repeated per record fails the example, which one record cannot show.
-  it 'lists several without a query for each' do
-    theirs.order.update!(seller: seller)
+  it_behaves_like 'a list without N+1 queries' do
+    subject { get :index, as: :json }
 
-    get :index, as: :json
-
-    expect(listed_ids).to contain_exactly(mine.prefixed_id, theirs.prefixed_id)
+    before { theirs.order.update!(seller: seller) }
   end
 
   it 'filters by status' do
