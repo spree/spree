@@ -9,7 +9,10 @@ module Spree
         return if category.image.attached?
 
         download(external_url) do |file, filename|
-          category.update!(image: { io: file, filename: filename })
+          # Checked again under the lock: a merchant may have added one during the download.
+          category.with_lock do
+            category.update!(image: { io: file, filename: filename }) unless category.image.attached?
+          end
         end
       end
     end
