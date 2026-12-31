@@ -46,6 +46,7 @@ erDiagram
 | `company_registration` | Whether customers can [register a company](/developer/core-concepts/companies#registering-a-company) on the storefront. Off by default. Also returned by the Store API |
 | `auto_approve_companies` | Whether a [company a customer registers](/developer/core-concepts/companies#company-status-and-approval) is active right away. Off by default, so it waits for your team's approval |
 | `require_customer_email_confirmation` | Whether new customers have to [confirm their email address](/developer/core-concepts/customers#confirming-the-email-address) before they can sign in with a password. Off by default. A company a customer registers [always needs a confirmed address](/developer/core-concepts/companies#confirming-the-email-address) |
+| `seller_pages` | Whether the storefront shows [who sells each product](/developer/storefront/nextjs/marketplace): a seller directory, profiles and "Sold by" links. Off by default. Display only: sellers and their orders work either way. Also returned by the Store API |
 | `guest_checkout` | Store-wide default for whether orders can be placed without an account. Each channel can override it |
 
 ## Fetching Store Information

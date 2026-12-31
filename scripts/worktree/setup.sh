@@ -37,7 +37,7 @@ setup_storefront() {
 
 echo "▸ Provisioning worktree '$(branch_slug)' (db: $(db_name))"
 
-primary_root=$(git worktree list --porcelain | head -1 | sed 's/^worktree //')
+primary_root=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
 scripts="$(dirname "${BASH_SOURCE[0]}")"
 "$scripts/with-template-lock.sh" "$scripts/setup-database.sh" "$(branch_name)"
 

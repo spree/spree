@@ -2854,6 +2854,10 @@
         "require_customer_email_confirmation": {
           "label": "Bestätigte E-Mail-Adresse von Kunden verlangen",
           "help": "Wenn aktiviert, können sich neue Kunden erst mit Passwort anmelden, wenn sie ihre E-Mail-Adresse bestätigt haben. Spree sendet ihnen den Link. Bestehende Konten sind nicht betroffen. Ihr Storefront braucht eine Seite zur Bestätigung der E-Mail-Adresse, und Kunden-E-Mails müssen aktiviert sein."
+        },
+        "seller_pages": {
+          "label": "Verkäuferseiten",
+          "help": "Zeigt Käufern, wer ein Produkt verkauft: ein Verkäuferverzeichnis, ein Profil für jeden Verkäufer und „Verkauft von“ auf Produktseiten. Aktivieren Sie dies, wenn Sie einen Marktplatz betreiben. Es ändert nur die Anzeige in Ihrem Storefront: Verkäufer, ihre Bestellungen und ihre Auszahlungen funktionieren in beiden Fällen."
         }
       },
       "store_credit": {
@@ -4299,61 +4303,6 @@
         "title": "Dashboard",
         "top_products": "Top-Produkte",
         "top_products_description": "Meistverkaufte Produkte in Ihrem Shop.",
-        "legend": {
-          "current": "Dieser Zeitraum",
-          "previous": "Vorheriger Zeitraum"
-        },
-        "growth": {
-          "vs_previous": "vs. vorheriger Zeitraum"
-        },
-        "operations": {
-          "title": "Aufgaben",
-          "subtitle": "Was gerade Ihre Aufmerksamkeit braucht.",
-          "failed": "Diese Zahlen konnten nicht geladen werden.",
-          "empty": "Für Ihre Rolle gibt es hier nichts zu sehen.",
-          "counters": {
-            "low_stock_items": {
-              "label": "Niedriger Bestand",
-              "description_zero": "Deaktiviert. Legen Sie in den Shop-Einstellungen eine Schwelle fest.",
-              "description_one": "Höchstens 1 Einheit an allen Standorten zusammen verkäuflich.",
-              "description_other": "Höchstens {{count}} Einheiten an allen Standorten zusammen verkäuflich.",
-              "hint_zero": "Aus",
-              "hint_one": "≤ {{count}}",
-              "hint_other": "≤ {{count}}"
-            },
-            "open_claims": {
-              "label": "Offene Reklamationen",
-              "description": "Reklamationen, die noch nicht abgeschlossen sind."
-            },
-            "open_exchanges": {
-              "label": "Offener Umtausch",
-              "description": "Umtausch, der noch nicht abgewickelt wurde."
-            },
-            "open_returns": {
-              "label": "Offene Retouren",
-              "description": "Retouren, die noch nicht erstattet wurden."
-            },
-            "orders_to_fulfill": {
-              "label": "Zu versendende Bestellungen",
-              "description": "Aufgegebene Bestellungen, von denen noch nichts versandt wurde."
-            },
-            "out_of_stock_items": {
-              "label": "Nicht vorrätig",
-              "description": "An keinem Standort ist noch etwas verkäuflich."
-            },
-            "payments_to_collect": {
-              "label": "Ausstehende Zahlungen",
-              "description": "Aufgegebene Bestellungen, die noch nicht bezahlt sind."
-            }
-          },
-          "all_clear": "Alles erledigt.",
-          "groups": {
-            "orders": "Bestellungen",
-            "post_sale": "Rücksendungen und Reklamationen",
-            "inventory": "Lagerbestand",
-            "other": "Sonstiges"
-          }
-        },
         "rankings": {
           "title": "Rangliste",
           "subtitle": "Top-Performer im ausgewählten Zeitraum.",
@@ -4379,11 +4328,7 @@
         "unavailable": {
           "title": "Berichte sind für Ihre Rolle nicht verfügbar",
           "description": "Bitten Sie einen Administrator um die Berechtigung „Berichte“ (mit Zugriff auf Bestellungen), um hier Verkaufszahlen zu sehen."
-        },
-        "currency": {
-          "search": "Währungen suchen"
-        },
-        "chart_sparse": "Noch nicht genug Daten für einen Trend"
+        }
       },
       "orders": {
         "detail": {

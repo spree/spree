@@ -8,7 +8,7 @@ WT_BRANCH="$1"
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
 cd "$(worktree_root)"
 
-primary_root=$(git worktree list --porcelain | head -1 | sed 's/^worktree //')
+primary_root=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
 created_primary_server=0
 
 if [ ! -d server ]; then

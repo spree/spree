@@ -1,6 +1,6 @@
 import type { ReportingRow } from '@spree/admin-sdk'
 import { describe, expect, it } from 'vitest'
-import { entityDimension, rawDimension } from './use-reporting'
+import { entityDimension, rawDimension } from './reporting'
 
 // A discount with no coupon code groups under a null `coupon_code`.
 const row: ReportingRow = { dimensions: { coupon_code: null }, metrics: {} }
