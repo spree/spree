@@ -1,7 +1,7 @@
 // This file is auto-generated from Spree's preference declarations by `pnpm generate:sdk-types`. Do not edit directly.
 import type { CountryCode, CurrencyCode } from '@spree/core'
 import { z } from 'zod'
-import { amounts, boolean, code, decimal, id, integer, orNull } from '../../db/stored-values'
+import { amounts, boolean, code, decimal, id, integer, oneOf, orNull } from '../../db/stored-values'
 
 /** The settings of each calculator, by its `calculableType` and its `type`. */
 export const calculatorPreferences = {
@@ -32,18 +32,18 @@ export const calculatorPreferences = {
       currency: orNull(code<CurrencyCode>()).default(null),
     }),
     tiered_flat_rate: z.object({
-      tiers: z.array(z.object({ threshold: decimal(), value: decimal() })).default([]),
+      tiers: z.array(z.object({ threshold: decimal(), value: decimal() })).default(() => []),
       baseAmount: decimal().default('0'),
       currency: orNull(code<CurrencyCode>()).default(null),
     }),
     tiered_percent: z.object({
-      tiers: z.array(z.object({ threshold: decimal(), value: decimal() })).default([]),
+      tiers: z.array(z.object({ threshold: decimal(), value: decimal() })).default(() => []),
       basePercent: decimal().default('0'),
     }),
   },
   delivery_method: {
     digital_delivery: z.object({
-      amounts: amounts().default({}),
+      amounts: amounts().default(() => ({})),
       amount: orNull(decimal()).default('0'),
       currency: orNull(code<CurrencyCode>()).default(null),
     }),
@@ -51,7 +51,7 @@ export const calculatorPreferences = {
       flatPercent: decimal().default('0'),
     }),
     flat_rate: z.object({
-      amounts: amounts().default({}),
+      amounts: amounts().default(() => ({})),
       amount: orNull(decimal()).default('0'),
       currency: orNull(code<CurrencyCode>()).default(null),
     }),
@@ -62,7 +62,7 @@ export const calculatorPreferences = {
       currency: orNull(code<CurrencyCode>()).default(null),
     }),
     per_item: z.object({
-      amounts: amounts().default({}),
+      amounts: amounts().default(() => ({})),
       amount: orNull(decimal()).default('0'),
       currency: orNull(code<CurrencyCode>()).default(null),
     }),
@@ -79,16 +79,16 @@ export const calculatorPreferences = {
 /** The settings of each promotion rule, by its `type`. */
 export const promotionRulePreferences = {
   category: z.object({
-    matchPolicy: z.enum(['any', 'all', 'none']).default('any'),
+    matchPolicy: oneOf(['any', 'all', 'none'], 'any'),
   }),
   channel: z.object({
-    channelIds: z.array(id('ch')).default([]),
+    channelIds: z.array(id('ch')).default(() => []),
   }),
   collection: z.object({
-    matchPolicy: z.enum(['any', 'all', 'none']).default('any'),
+    matchPolicy: oneOf(['any', 'all', 'none'], 'any'),
   }),
   country: z.object({
-    countryCodes: z.array(code<CountryCode>()).default([]),
+    countryCodes: z.array(code<CountryCode>()).default(() => []),
     countryId: orNull(integer()).default(null),
     countryCode: orNull(code<CountryCode>()).default(null),
   }),
@@ -97,7 +97,7 @@ export const promotionRulePreferences = {
   }),
   customer: z.object({}),
   customer_group: z.object({
-    customerGroupIds: z.array(id('cg')).default([]),
+    customerGroupIds: z.array(id('cg')).default(() => []),
   }),
   customer_logged_in: z.object({}),
   first_order: z.object({}),
@@ -108,18 +108,18 @@ export const promotionRulePreferences = {
     operatorMax: z.string().default('<'),
   }),
   market: z.object({
-    marketIds: z.array(id('mkt')).default([]),
+    marketIds: z.array(id('mkt')).default(() => []),
   }),
   one_use_per_user: z.object({}),
   option_value: z.object({
-    matchPolicy: z.enum(['any']).default('any'),
-    eligibleValues: z.array(id('optval')).default([]),
+    matchPolicy: oneOf(['any'], 'any'),
+    eligibleValues: z.array(id('optval')).default(() => []),
   }),
   product: z.object({
-    matchPolicy: z.enum(['any', 'all', 'none']).default('any'),
+    matchPolicy: oneOf(['any', 'all', 'none'], 'any'),
   }),
   tag: z.object({
-    tags: z.array(z.string()).default([]),
-    matchPolicy: z.enum(['any', 'all', 'none']).default('any'),
+    tags: z.array(z.string()).default(() => []),
+    matchPolicy: oneOf(['any', 'all', 'none'], 'any'),
   }),
 }

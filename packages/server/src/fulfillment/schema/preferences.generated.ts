@@ -5,7 +5,7 @@ import { boolean, decimal, id, orNull } from '../../db/stored-values'
 /** The settings of each delivery method rule, by its `type`. */
 export const deliveryMethodRulePreferences = {
   channel_rule: z.object({
-    channelIds: z.array(id('ch')).default([]),
+    channelIds: z.array(id('ch')).default(() => []),
   }),
   company_rule: z.object({
     companyOrdersOnly: boolean().default(true),

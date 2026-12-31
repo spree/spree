@@ -112,7 +112,7 @@ test('writes the settings of a server model in camelCase, with their defaults', 
 
   assert.ok(
     source.includes(`export const storePreferences = z.object({
-  marketIds: z.array(id('mkt')).default([]),
+  marketIds: z.array(id('mkt')).default(() => []),
   currency: orNull(code<CurrencyCode>()).default(null),
   rate: decimal().default('0'),
 })

@@ -1,7 +1,7 @@
 // This file is auto-generated from Spree's preference declarations by `pnpm generate:sdk-types`. Do not edit directly.
 import type { LocaleCode } from '@spree/core'
 import { z } from 'zod'
-import { boolean, className, code, decimal, integer, orNull } from '../../db/stored-values'
+import { boolean, className, code, decimal, integer, oneOf, orNull } from '../../db/stored-values'
 
 /** The settings of a business entity. */
 export const businessEntityPreferences = z.object({
@@ -42,8 +42,8 @@ export const storePreferences = z.object({
   emailFont: orNull(z.enum(['inter', 'system', 'helvetica', 'georgia', 'roboto', 'lato', 'merriweather'])).default(null),
   adminLocale: orNull(code<LocaleCode>()).default(null),
   timezone: z.string().default('UTC'),
-  weightUnit: z.enum(['g', 'kg', 'lb', 'oz']).default('lb'),
-  unitSystem: z.enum(['metric', 'imperial']).default('imperial'),
+  weightUnit: oneOf(['g', 'kg', 'lb', 'oz'], 'lb'),
+  unitSystem: oneOf(['metric', 'imperial'], 'imperial'),
   sendConsumerTransactionalEmails: boolean().default(true),
   sendSellerTransactionalEmails: boolean().default(true),
   invoiceRequestWindowDays: integer().default(90),
@@ -53,14 +53,14 @@ export const storePreferences = z.object({
   autoApproveSellers: boolean().default(false),
   autoApproveSellerProducts: boolean().default(false),
   sellerDigitalAssetsEnabled: boolean().default(false),
-  sellerDigitalAssetContentTypes: z.array(z.string()).default(['application/pdf', 'application/epub+zip', 'application/zip', 'application/x-7z-compressed', 'application/gzip', 'application/json', 'text/plain', 'text/csv', 'audio/mpeg', 'audio/mp4', 'audio/aac', 'audio/flac', 'audio/ogg', 'audio/wav', 'audio/x-wav', 'audio/midi', 'video/mp4', 'video/webm', 'video/quicktime', 'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/tiff']),
+  sellerDigitalAssetContentTypes: z.array(z.string()).default(() => ['application/pdf', 'application/epub+zip', 'application/zip', 'application/x-7z-compressed', 'application/gzip', 'application/json', 'text/plain', 'text/csv', 'audio/mpeg', 'audio/mp4', 'audio/aac', 'audio/flac', 'audio/ogg', 'audio/wav', 'audio/x-wav', 'audio/midi', 'video/mp4', 'video/webm', 'video/quicktime', 'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/tiff']),
   reviewSellerDigitalAssetChanges: boolean().default(true),
-  sellerOptionAdditions: z.enum(['none', 'values', 'types_and_values']).default('none'),
+  sellerOptionAdditions: oneOf(['none', 'values', 'types_and_values'], 'none'),
   payoutProvider: orNull(className('PayoutProvider')).default(null),
-  defaultPayoutsScheduleInterval: z.enum(['daily', 'weekly', 'biweekly', 'monthly', 'manual']).default('monthly'),
+  defaultPayoutsScheduleInterval: oneOf(['daily', 'weekly', 'biweekly', 'monthly', 'manual'], 'monthly'),
   defaultMinimumPayoutAmount: decimal().default('0'),
   guestCheckout: boolean().default(true),
-  storefrontAccess: z.enum(['public', 'prices_hidden', 'login_required', 'company_required']).default('public'),
+  storefrontAccess: oneOf(['public', 'prices_hidden', 'login_required', 'company_required'], 'public'),
   companyRegistration: boolean().default(false),
   autoApproveCompanies: boolean().default(false),
   requireCustomerEmailConfirmation: boolean().default(false),
@@ -69,13 +69,13 @@ export const storePreferences = z.object({
   specialInstructionsEnabled: boolean().default(false),
   alwaysIncludeConfirmStep: boolean().default(false),
   stockReservationTtlMinutes: integer().default(10),
-  captureMethod: z.enum(['checkout', 'on_dispatch', 'manual']).default('checkout'),
+  captureMethod: oneOf(['checkout', 'on_dispatch', 'manual'], 'checkout'),
   stockReservationsEnabled: boolean().default(true),
   taxUsingShipAddress: boolean().default(true),
   pricingProvider: z.string().default('internal'),
   inventoryProvider: z.string().default('internal'),
-  pricingProviderFailurePolicy: z.enum(['fallback', 'strict']).default('strict'),
-  inventoryProviderFailurePolicy: z.enum(['fallback', 'strict']).default('fallback'),
+  pricingProviderFailurePolicy: oneOf(['fallback', 'strict'], 'strict'),
+  inventoryProviderFailurePolicy: oneOf(['fallback', 'strict'], 'fallback'),
   trackInventoryLevels: boolean().default(true),
   lowStockThreshold: integer().default(5),
   abandonedCartAfterHours: integer().default(24),
@@ -93,7 +93,7 @@ export const storePreferences = z.object({
   digitalAssetLinkExpireTime: integer().default(300),
   giftCardDefaultValidityDays: orNull(integer()).default(null),
   orderRoutingStrategy: className('Strategy').default('rules'),
-  documentNumberFormat: z.enum(['sequential', 'random']).default('sequential'),
+  documentNumberFormat: oneOf(['sequential', 'random'], 'sequential'),
   orderNumberPrefix: z.string().default('R'),
   orderNumberSuffix: z.string().default(''),
   orderNumberSequenceStart: integer().default(1001),

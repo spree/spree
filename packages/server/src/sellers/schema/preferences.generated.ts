@@ -5,7 +5,7 @@ import { boolean, decimal, id, integer, orNull } from '../../db/stored-values'
 /** The settings of each commission rule, by its `type`. */
 export const commissionRulePreferences = {
   category_rule: z.object({
-    categoryIds: z.array(id('ctg')).default([]),
+    categoryIds: z.array(id('ctg')).default(() => []),
   }),
   item_total_rule: z.object({
     minAmount: orNull(decimal()).default(null),
@@ -13,7 +13,7 @@ export const commissionRulePreferences = {
   }),
   product_rule: z.object({}),
   seller_rule: z.object({
-    sellerIds: z.array(id('sel')).default([]),
+    sellerIds: z.array(id('sel')).default(() => []),
   }),
 }
 

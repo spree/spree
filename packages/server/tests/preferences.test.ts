@@ -56,6 +56,13 @@ describe('the schemas of settings', () => {
     expect(channelPreferences.parse({ guestCheckout: '' }).guestCheckout).toBeNull()
   })
 
+  it('reads a blank choice as the default', () => {
+    expect(storePreferences.parse({ weightUnit: '', unitSystem: ' ' })).toMatchObject({
+      weightUnit: 'lb',
+      unitSystem: 'imperial',
+    })
+  })
+
   it.each([
     ['1_000', 1000],
     [' 7 ', 7],

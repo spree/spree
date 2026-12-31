@@ -51,12 +51,18 @@ export const amounts = () =>
       ),
   )
 
+const blank = <Value>(value: Value) =>
+  z
+    .string()
+    .regex(/^\s*$/)
+    .transform((): Value => value)
+
+/** One of a few values. Rails lets some of these settings be blank, which means the default. */
+export const oneOf = <const Value extends string>(
+  values: readonly [Value, ...Value[]],
+  byDefault: NoInfer<Value>,
+) => z.union([blank<Value>(byDefault), z.enum(values)]).default(byDefault)
+
 /** A setting that can be empty, other than plain text: a blank one is `null`, as in Rails. */
 export const orNull = <Type extends z.ZodType>(type: Type) =>
-  z.union([
-    z
-      .string()
-      .regex(/^\s*$/)
-      .transform(() => null),
-    type.nullable(),
-  ])
+  z.union([blank(null), type.nullable()])

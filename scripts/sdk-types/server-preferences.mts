@@ -61,6 +61,7 @@ function imports(body: string): string {
     'decimal',
     'id',
     'integer',
+    'oneOf',
     'orNull',
   ])
   return [
@@ -122,9 +123,18 @@ function zodType(name: string, setting: Setting): string {
     : valueType(name, setting)
   // One without a default that is not null either depends on the store's currency.
   const nullable = types.includes('null') || setting.default === undefined
+  if (setting.enum && !nullable)
+    return `oneOf(${literal(setting.enum)}, ${literal(setting.default)})`
+
   // Rails keeps blank text as it is, and reads any other blank value as null.
   const orNull = type === 'z.string()' ? `${type}.nullable()` : `orNull(${type})`
-  return `${nullable ? orNull : type}.default(${literal(setting.default ?? null)})`
+  return `${nullable ? orNull : type}.default(${defaultValue(setting.default ?? null)})`
+}
+
+/** Zod before 4.0.16 gives every record the same list or object, so a function makes a new one. */
+function defaultValue(value: unknown): string {
+  if (Array.isArray(value)) return `() => ${literal(value)}`
+  return value && typeof value === 'object' ? `() => (${literal(value)})` : literal(value)
 }
 
 function valueType(name: string, schema: Setting): string {

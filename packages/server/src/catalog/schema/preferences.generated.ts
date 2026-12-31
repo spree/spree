@@ -27,16 +27,16 @@ export const collectionRulePreferences = {
 /** The settings of each price rule, by its `type`. */
 export const priceRulePreferences = {
   channel_rule: z.object({
-    channelIds: z.array(id('ch')).default([]),
+    channelIds: z.array(id('ch')).default(() => []),
   }),
   customer_group_rule: z.object({
-    customerGroupIds: z.array(id('cg')).default([]),
+    customerGroupIds: z.array(id('cg')).default(() => []),
   }),
   market_rule: z.object({
-    marketIds: z.array(id('mkt')).default([]),
+    marketIds: z.array(id('mkt')).default(() => []),
   }),
   user_rule: z.object({
-    userIds: z.array(id('cust')).default([]),
+    userIds: z.array(id('cust')).default(() => []),
   }),
   volume_rule: z.object({
     minQuantity: integer().default(1),
