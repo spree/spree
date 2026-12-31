@@ -10,7 +10,7 @@ hu:
       certificate_revoked_email:
         heading: Adómentességi igazolása nem érvényes
         instructions: A(z) %{store} nem fogadja el a(z) %{company} %{number} számú adómentességi igazolását, ezért az új rendeléseket nem mentesíti. Kérdés esetén forduljon az üzlethez.
-        subject: 'Adómentességi igazolás elutasítva: %{company}'
+        subject: 'Adómentességi igazolása nem érvényes: %{company}'
       certificate_submitted_email:
         action: Igazolás ellenőrzése
         heading: Új adómentességi igazolás vár ellenőrzésre

@@ -10,7 +10,7 @@ it:
       certificate_revoked_email:
         heading: Il tuo certificato di esenzione non si applica
         instructions: "%{store} non accetta il certificato di esenzione %{number} di %{company}, quindi non esenta nessun nuovo ordine. Contatta il negozio se hai domande."
-        subject: 'Certificato di esenzione non accettato: %{company}'
+        subject: 'Il tuo certificato di esenzione non si applica: %{company}'
       certificate_submitted_email:
         action: Verifica certificato
         heading: Nuovo certificato di esenzione da verificare

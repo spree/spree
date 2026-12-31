@@ -9,8 +9,8 @@ nl:
         subject: "%{company} is goedgekeurd bij %{store}"
       certificate_revoked_email:
         heading: Uw vrijstellingscertificaat geldt niet
-        instructions: "%{store} accepteert het vrijstellingscertificaat %{number} van %{company} niet. Nieuwe bestellingen worden dus niet vrijgesteld. Neem contact op met de winkel als u vragen heeft."
-        subject: 'Vrijstellingscertificaat niet geaccepteerd: %{company}'
+        instructions: "%{store} accepteert het vrijstellingscertificaat %{number} van %{company} niet. Het geeft dus geen vrijstelling voor nieuwe bestellingen. Neem contact op met de winkel als u vragen heeft."
+        subject: 'Uw vrijstellingscertificaat geldt niet: %{company}'
       certificate_submitted_email:
         action: Certificaat beoordelen
         heading: Nieuw vrijstellingscertificaat om te beoordelen

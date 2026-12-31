@@ -10,7 +10,7 @@ fr:
       certificate_revoked_email:
         heading: Votre certificat d'exonération ne s'applique pas
         instructions: "%{store} n'accepte pas le certificat d'exonération %{number} de %{company}. Il n'exonère donc aucune nouvelle commande. Contactez la boutique si vous avez des questions."
-        subject: 'Certificat d''exonération non accepté : %{company}'
+        subject: 'Votre certificat d''exonération ne s''applique pas : %{company}'
       certificate_submitted_email:
         action: Vérifier le certificat
         heading: Nouveau certificat d'exonération à vérifier

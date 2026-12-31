@@ -10,7 +10,7 @@ lt:
       certificate_revoked_email:
         heading: Jūsų atleidimo nuo mokesčio pažymėjimas netaikomas
         instructions: "%{store} nepriima įmonės %{company} atleidimo nuo mokesčio pažymėjimo %{number}, todėl naujų užsakymų jis neatleidžia. Jei turite klausimų, susisiekite su parduotuve."
-        subject: 'Atleidimo nuo mokesčio pažymėjimas nepriimtas: %{company}'
+        subject: 'Jūsų atleidimo nuo mokesčio pažymėjimas netaikomas: %{company}'
       certificate_submitted_email:
         action: Peržiūrėti pažymėjimą
         heading: Naujas atleidimo nuo mokesčio pažymėjimas peržiūrai

@@ -9281,10 +9281,11 @@ paths:
           | `expires_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `status` | One of `pending`, `verified`, `expired`, `revoked` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `submitted_by_customer` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
           | `tax_exemption_reason_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
 
-          **Sort by:** `certificate_number`, `created_at`, `expires_at`, `id`, `status`, `tax_exemption_reason_id`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `certificate_number`, `created_at`, `expires_at`, `id`, `status`, `submitted_by_customer`, `tax_exemption_reason_id`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: TaxExemptionCertificate
         sortable:
@@ -9293,6 +9294,7 @@ paths:
         - expires_at
         - id
         - status
+        - submitted_by_customer
         - tax_exemption_reason_id
         - updated_at
       responses:
@@ -34658,6 +34660,7 @@ components:
           - verified
           - expired
           - revoked
+        submitted_by_customer: boolean
         tax_exemption_reason_id: id
         updated_at: datetime
       associations: {}

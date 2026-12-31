@@ -318,9 +318,10 @@ export function useTaxExemptionCertificates(companyId: string | undefined) {
     queryFn: () =>
       adminClient.companies.taxExemptionCertificates.list(companyId as string, {
         expand: ['tax_exemption_reason'],
-        // `pending` sorts ahead of the statuses staff set, so those to review
-        // are on the page the card loads however many the company has.
-        sort: 'status,-created_at',
+        // The card shows one page. `pending` sorts ahead of the statuses staff
+        // set, so those to review are always on it.
+        sort: '-submitted_by_customer,status',
+        limit: 100,
       }),
     enabled: !!companyId,
   })

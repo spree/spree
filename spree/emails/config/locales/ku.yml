@@ -10,7 +10,7 @@ ku:
       certificate_revoked_email:
         heading: Bawernameya bexşîna bacê ya we derbas nabe
         instructions: "%{store} bawernameya bexşîna bacê %{number} ya %{company} qebûl nake, ji ber vê yekê ew tu fermanên nû ji bacê naparêze. Heke pirsên we hebin bi firoşgehê re têkilî daynin."
-        subject: 'Bawernameya bexşîna bacê nehate qebûlkirin: %{company}'
+        subject: 'Bawernameya bexşîna bacê ya we derbas nabe: %{company}'
       certificate_submitted_email:
         action: Bawernameyê binirxîne
         heading: Bawernameya bexşîna bacê ya nû ji bo nirxandinê

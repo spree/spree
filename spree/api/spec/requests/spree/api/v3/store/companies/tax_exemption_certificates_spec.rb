@@ -315,6 +315,26 @@ RSpec.describe 'Store API company exemption certificates', type: :request do
     end
   end
 
+  describe 'its list' do
+    let(:json_response) { response.parsed_body }
+
+    before { 3.times { |index| certificate(certificate_number: "TX-#{index}", document: stored_file) } }
+
+    it_behaves_like 'a list without N+1 queries' do
+      subject { get path, headers: headers }
+    end
+  end
+
+  describe 'the list of reasons' do
+    let(:json_response) { response.parsed_body }
+
+    before { 3.times { |index| store.tax_exemption_reasons.create!(name: "Reason #{index}", code: "R#{index}") } }
+
+    it_behaves_like 'a list without N+1 queries' do
+      subject { get '/api/v3/store/tax_exemption_reasons', headers: headers }
+    end
+  end
+
   it 'lists the reasons the store offers by name only, also where a sign-in is required' do
     store.tax_exemption_reasons.destroy_all
     reason

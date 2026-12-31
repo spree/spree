@@ -122,9 +122,13 @@ export function TaxExemptionCertificatesCard({
   const deleteMutation = useDeleteTaxExemptionCertificate(companyId)
   const [addOpen, setAddOpen] = useState(false)
 
-  // Those the customer sent and nobody decided on come first.
+  // Those the customer sent and nobody decided on come first, then the newest.
   const certificates = useMemo(
-    () => [...(data?.data ?? [])].sort((a, b) => Number(isToReview(b)) - Number(isToReview(a))),
+    () =>
+      [...(data?.data ?? [])].sort(
+        (a, b) =>
+          Number(isToReview(b)) - Number(isToReview(a)) || b.created_at.localeCompare(a.created_at),
+      ),
     [data],
   )
   const toReview = certificates.filter(isToReview).length

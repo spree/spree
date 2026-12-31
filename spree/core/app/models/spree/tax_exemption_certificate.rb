@@ -81,7 +81,7 @@ module Spree
 
     scope :awaiting_review, -> { pending.where(submitted_by_customer: true) }
 
-    self.whitelisted_ransackable_attributes = %w[certificate_number tax_exemption_reason_id status expires_at]
+    self.whitelisted_ransackable_attributes = %w[certificate_number tax_exemption_reason_id status expires_at submitted_by_customer]
 
     delegate :store, :store_id, to: :company
 

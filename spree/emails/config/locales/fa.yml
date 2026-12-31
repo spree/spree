@@ -10,7 +10,7 @@ fa:
       certificate_revoked_email:
         heading: گواهی معافیت شما اعمال نمی‌شود
         instructions: "%{store} گواهی معافیت %{number} متعلق به %{company} را نمی‌پذیرد، بنابراین هیچ سفارش جدیدی را معاف نمی‌کند. اگر سؤالی دارید با فروشگاه تماس بگیرید."
-        subject: 'گواهی معافیت پذیرفته نشد: %{company}'
+        subject: 'گواهی معافیت شما اعمال نمی‌شود: %{company}'
       certificate_submitted_email:
         action: بررسی گواهی
         heading: گواهی معافیت جدید برای بررسی

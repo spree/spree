@@ -114,6 +114,19 @@ describe 'rendered emails', type: :mailer do
     company
   end
 
+  def sent_certificate(status:)
+    sent_by = create_customer(email: "sender-#{status}@example.com", email_confirmed_at: Time.current)
+    node = Spree::Company.create!(store: store, name: payload)
+    node.memberships.create!(customer: sent_by, role: node.admin_role)
+    node.tax_exemption_certificates.create!(
+      certificate_number: payload,
+      status: status,
+      submitted_by_customer: true,
+      submitted_by: sent_by,
+      tax_exemption_reason: store.tax_exemption_reasons.find_or_create_by!(code: 'RESALE') { |reason| reason.name = 'Resale' }
+    )
+  end
+
   def email_confirmation_email
     customer = create_customer(email: 'unconfirmed@example.com', first_name: payload)
     Spree::CustomerMailer.email_confirmation_email(customer, customer.generate_token_for(:email_confirmation), store)
@@ -193,6 +206,9 @@ describe 'rendered emails', type: :mailer do
                                                                     )),
       'company to review' => Spree::CompanyMailer.store_owner_notification_email(registered_company(status: 'pending')),
       'company approved' => Spree::CompanyMailer.approved_email(registered_company(status: 'active')),
+      'certificate to review' => Spree::CompanyMailer.certificate_submitted_email(sent_certificate(status: 'pending')),
+      'certificate accepted' => Spree::CompanyMailer.certificate_verified_email(sent_certificate(status: 'verified')),
+      'certificate revoked' => Spree::CompanyMailer.certificate_revoked_email(sent_certificate(status: 'revoked')),
       'seller approved' => Spree::SellerMailer.approved_email(seller),
       'seller suspended' => Spree::SellerMailer.suspended_email(seller),
       'seller rejected' => Spree::SellerMailer.rejected_email(seller)

@@ -10,7 +10,7 @@ es-MX:
       certificate_revoked_email:
         heading: Su certificado de exención no se aplica
         instructions: "%{store} no acepta el certificado de exención %{number} de %{company}, por lo que no exime ningún pedido nuevo. Contacte con la tienda si tiene preguntas."
-        subject: 'Certificado de exención no aceptado: %{company}'
+        subject: 'Su certificado de exención no se aplica: %{company}'
       certificate_submitted_email:
         action: Revisar certificado
         heading: Nuevo certificado de exención por revisar

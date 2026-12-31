@@ -10,7 +10,7 @@ pl:
       certificate_revoked_email:
         heading: Twoje zaświadczenie o zwolnieniu nie obowiązuje
         instructions: "%{store} nie akceptuje zaświadczenia o zwolnieniu %{number} firmy %{company}, więc nie zwalnia ono nowych zamówień z podatku. W razie pytań skontaktuj się ze sklepem."
-        subject: 'Zaświadczenie o zwolnieniu niezaakceptowane: %{company}'
+        subject: 'Twoje zaświadczenie o zwolnieniu nie obowiązuje: %{company}'
       certificate_submitted_email:
         action: Sprawdź zaświadczenie
         heading: Nowe zaświadczenie o zwolnieniu do sprawdzenia

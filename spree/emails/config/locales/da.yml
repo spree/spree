@@ -10,7 +10,7 @@ da:
       certificate_revoked_email:
         heading: Dit fritagelsescertifikat gælder ikke
         instructions: "%{store} godkender ikke fritagelsescertifikatet %{number} for %{company}, så det fritager ingen nye ordrer. Kontakt butikken, hvis du har spørgsmål."
-        subject: 'Fritagelsescertifikat ikke godkendt: %{company}'
+        subject: 'Dit fritagelsescertifikat gælder ikke: %{company}'
       certificate_submitted_email:
         action: Gennemgå certifikat
         heading: Nyt fritagelsescertifikat til gennemgang

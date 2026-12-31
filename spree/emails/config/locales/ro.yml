@@ -10,7 +10,7 @@ ro:
       certificate_revoked_email:
         heading: Certificatul dvs. de scutire nu se aplică
         instructions: "%{store} nu acceptă certificatul de scutire %{number} al %{company}, așa că nu scutește nicio comandă nouă. Contactați magazinul dacă aveți întrebări."
-        subject: 'Certificat de scutire neacceptat: %{company}'
+        subject: 'Certificatul dvs. de scutire nu se aplică: %{company}'
       certificate_submitted_email:
         action: Verifică certificatul
         heading: Certificat de scutire nou de verificat

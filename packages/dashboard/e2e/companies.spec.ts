@@ -509,7 +509,7 @@ test.describe('companies', () => {
     await openRowMenu(page, number)
     await page.getByRole('menuitem', { name: /^accept$/i }).click()
     await expect(certificates.getByText('1 to review')).toHaveCount(0, { timeout: 15_000 })
-    await expect(row.getByText(/awaiting review/i)).toHaveCount(0)
+    await expect(row.getByText(/^accepted$/i)).toBeVisible()
   })
 
   test('suspends, reactivates and closes a company', async ({ page }) => {

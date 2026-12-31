@@ -7698,7 +7698,7 @@
         "newsletter_mailer_email_confirmation": "Newsletter confirmation",
         "company_mailer_approved_email": "Company approved",
         "company_mailer_certificate_verified_email": "Certificate accepted",
-        "company_mailer_certificate_revoked_email": "Certificate not accepted",
+        "company_mailer_certificate_revoked_email": "Certificate declined or revoked",
         "company_mailer_invitation_email": "Company invitation",
         "spree_base_mailer": "Email layout",
         "shared_line_item": "Item",

@@ -10,7 +10,7 @@ sv:
       certificate_revoked_email:
         heading: Ditt intyg om skattebefrielse gäller inte
         instructions: "%{store} godkänner inte intyget om skattebefrielse %{number} för %{company}, så det befriar inga nya beställningar. Kontakta butiken om du har frågor."
-        subject: 'Intyg om skattebefrielse inte godkänt: %{company}'
+        subject: 'Ditt intyg om skattebefrielse gäller inte: %{company}'
       certificate_submitted_email:
         action: Granska intyg
         heading: Nytt intyg om skattebefrielse att granska

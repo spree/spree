@@ -10,7 +10,7 @@ fi:
       certificate_revoked_email:
         heading: Verovapaustodistuksesi ei ole voimassa
         instructions: "%{store} ei hyväksy yrityksen %{company} verovapaustodistusta %{number}, joten se ei vapauta uusia tilauksia verosta. Ota yhteyttä kauppaan, jos sinulla on kysyttävää."
-        subject: 'Verovapaustodistusta ei hyväksytty: %{company}'
+        subject: 'Verovapaustodistuksesi ei ole voimassa: %{company}'
       certificate_submitted_email:
         action: Tarkista todistus
         heading: Uusi verovapaustodistus tarkistettavaksi

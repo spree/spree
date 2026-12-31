@@ -10,7 +10,7 @@ cs:
       certificate_revoked_email:
         heading: Vaše osvědčení o osvobození neplatí
         instructions: "%{store} nepřijímá osvědčení o osvobození %{number} společnosti %{company}, takže neosvobozuje žádné nové objednávky. S dotazy se obraťte na obchod."
-        subject: 'Osvědčení o osvobození nepřijato: %{company}'
+        subject: 'Vaše osvědčení o osvobození neplatí: %{company}'
       certificate_submitted_email:
         action: Zkontrolovat osvědčení
         heading: Nové osvědčení o osvobození ke kontrole

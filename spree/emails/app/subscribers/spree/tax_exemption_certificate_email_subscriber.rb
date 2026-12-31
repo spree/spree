@@ -50,9 +50,7 @@ module Spree
                 update_all(review_notified_at: Time.current).zero?
 
       begin
-        # Rails answers false, and raises nothing, when the queue refuses a job.
-        CompanyMailer.certificate_submitted_email(certificate.id).deliver_later ||
-          raise(ActiveJob::EnqueueError, 'The email was not queued')
+        queue(CompanyMailer.certificate_submitted_email(certificate.id))
       rescue StandardError
         # Nothing was queued, so the retry of this job has to find it unsent.
         Spree::TaxExemptionCertificate.where(id: certificate.id).update_all(review_notified_at: nil)
@@ -73,7 +71,13 @@ module Spree
       return unless certificate&.submitted_by
       return unless certificate.store.sends_customer_email?("spree/company_mailer/#{email}")
 
-      CompanyMailer.public_send(email, certificate.id).deliver_later
+      queue(CompanyMailer.public_send(email, certificate.id))
+    end
+
+    # Rails answers false, and raises nothing, when the queue refuses a job.
+    # Raising has this one retried.
+    def queue(message)
+      message.deliver_later || raise(ActiveJob::EnqueueError, 'The email was not queued')
     end
 
     def find_certificate(event)

@@ -10,7 +10,7 @@ ko:
       certificate_revoked_email:
         heading: 면세 증명서가 적용되지 않습니다
         instructions: "%{store}에서 %{company}의 면세 증명서 %{number}을(를) 승인하지 않아 새 주문에 면세가 적용되지 않습니다. 궁금한 점은 스토어에 문의하세요."
-        subject: '면세 증명서가 승인되지 않음: %{company}'
+        subject: '면세 증명서가 적용되지 않습니다: %{company}'
       certificate_submitted_email:
         action: 증명서 검토
         heading: 검토할 새 면세 증명서

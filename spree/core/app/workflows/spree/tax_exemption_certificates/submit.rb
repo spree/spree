@@ -94,7 +94,7 @@ module Spree
       end
 
       def day?(value)
-        value.is_a?(String) && value.match?(/\A\d{4}-\d{2}-\d{2}\z/)
+        value.is_a?(String) && names_a_day?(value) && !Date._parse(value).key?(:hour)
       end
 
       def names_a_day?(value)

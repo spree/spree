@@ -10,7 +10,7 @@ et:
       certificate_revoked_email:
         heading: Teie maksuvabastuse tõend ei kehti
         instructions: "%{store} ei aktsepteeri ettevõtte %{company} maksuvabastuse tõendit %{number}, seega ei vabasta see uusi tellimusi maksust. Küsimuste korral võtke poega ühendust."
-        subject: 'Maksuvabastuse tõendit ei võetud vastu: %{company}'
+        subject: 'Teie maksuvabastuse tõend ei kehti: %{company}'
       certificate_submitted_email:
         action: Vaata tõend üle
         heading: Uus maksuvabastuse tõend ülevaatamiseks

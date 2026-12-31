@@ -55,13 +55,15 @@ RSpec.describe 'an exemption certificate a member sent' do
   it 'holds through the end of its last day where the store is' do
     allow_any_instance_of(Spree::Store).to receive(:preferred_timezone).and_return('America/Los_Angeles')
 
-    sent = Spree::TaxExemptionCertificates::Submit.call(
-      company: company, customer: spree_customers(:jane),
-      attributes: { certificate_number: 'TX-2', tax_exemption_reason: reason, issued_at: '2026-01-15', expires_at: '2027-12-31' }
-    ).value
+    %w[2027-12-31 2027/12/31].each do |last_day|
+      sent = Spree::TaxExemptionCertificates::Submit.call(
+        company: company, customer: spree_customers(:jane),
+        attributes: { certificate_number: 'TX-2', tax_exemption_reason: reason, issued_at: '2026-01-15', expires_at: last_day }
+      ).value
 
-    expect(sent.expires_at).to be_within(1.second).of(Time.utc(2028, 1, 1, 7, 59, 59))
-    expect(sent.issued_at).to eq(Time.utc(2026, 1, 15, 8))
+      expect(sent.expires_at).to be_within(1.second).of(Time.utc(2028, 1, 1, 7, 59, 59))
+      expect(sent.issued_at).to eq(Time.utc(2026, 1, 15, 8))
+    end
   end
 
   it 'is refused with a date that does not exist, instead of never expiring' do

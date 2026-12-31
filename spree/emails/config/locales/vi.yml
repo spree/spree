@@ -9,8 +9,8 @@ vi:
         subject: "%{company} đã được phê duyệt tại %{store}"
       certificate_revoked_email:
         heading: Chứng nhận miễn thuế của bạn không được áp dụng
-        instructions: "%{store} không chấp nhận chứng nhận miễn thuế %{number} của %{company}, vì vậy đơn hàng mới không được miễn thuế. Hãy liên hệ với cửa hàng nếu bạn có thắc mắc."
-        subject: 'Không chấp nhận chứng nhận miễn thuế: %{company}'
+        instructions: "%{store} không chấp nhận chứng nhận miễn thuế %{number} của %{company}, vì vậy chứng nhận này không miễn thuế cho đơn hàng mới. Hãy liên hệ với cửa hàng nếu bạn có thắc mắc."
+        subject: 'Chứng nhận miễn thuế của bạn không được áp dụng: %{company}'
       certificate_submitted_email:
         action: Xem xét chứng nhận
         heading: Chứng nhận miễn thuế mới cần xem xét

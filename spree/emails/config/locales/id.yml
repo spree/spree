@@ -10,7 +10,7 @@ id:
       certificate_revoked_email:
         heading: Sertifikat pembebasan Anda tidak berlaku
         instructions: "%{store} tidak menerima sertifikat pembebasan %{number} milik %{company}, sehingga tidak ada pesanan baru yang dibebaskan. Hubungi toko jika Anda memiliki pertanyaan."
-        subject: 'Sertifikat pembebasan tidak diterima: %{company}'
+        subject: 'Sertifikat pembebasan Anda tidak berlaku: %{company}'
       certificate_submitted_email:
         action: Tinjau sertifikat
         heading: Sertifikat pembebasan baru untuk ditinjau

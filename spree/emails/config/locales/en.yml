@@ -10,7 +10,7 @@ en:
       certificate_revoked_email:
         heading: Your exemption certificate does not apply
         instructions: "%{store} does not accept the exemption certificate %{number} of %{company}, so it exempts no new orders. Contact the store if you have questions."
-        subject: 'Exemption certificate not accepted: %{company}'
+        subject: 'Your exemption certificate does not apply: %{company}'
       certificate_submitted_email:
         action: Review certificate
         heading: New exemption certificate to review

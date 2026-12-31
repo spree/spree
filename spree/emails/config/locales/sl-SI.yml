@@ -10,7 +10,7 @@ sl-SI:
       certificate_revoked_email:
         heading: Vaše potrdilo o oprostitvi ne velja
         instructions: "%{store} ne sprejema potrdila o oprostitvi %{number} podjetja %{company}, zato ne oprošča novih naročil. Če imate vprašanja, se obrnite na trgovino."
-        subject: 'Potrdilo o oprostitvi ni sprejeto: %{company}'
+        subject: 'Vaše potrdilo o oprostitvi ne velja: %{company}'
       certificate_submitted_email:
         action: Preglej potrdilo
         heading: Novo potrdilo o oprostitvi za pregled
