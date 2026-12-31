@@ -55,7 +55,7 @@ The draft opens under its own order number, with the items listed and the whole 
 
 ![A draft order, with its items, payments and totals](/docs/images/user/orders/draft-orders/3-draft-order-page.png)
 
-A draft needs items, a shipping address, a delivery method and a payment before you can place it. A payment that arrives later counts too, so add one for an order on account as well.
+Before you complete a draft, give it items, a shipping address, a delivery method and a payment. A payment that arrives later counts too, so add one for an order on account as well.
 
 ### Setting the Addresses
 
@@ -134,6 +134,8 @@ Spree refuses to complete a draft that isn't ready, and says why:
 - it has no items, or no payment
 - it has no shipping address, or the address is in a country the order's market doesn't cover
 - a product on it can't be sold in the order's market
+
+<Warning>Spree does not check the delivery method. Look at the **Fulfillments** card before completing, because an order placed without a delivery method charges nothing for delivery.</Warning>
 
 ## How to Take an Order on Account
 
