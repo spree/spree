@@ -20,7 +20,7 @@ type PullRequest = {
   html_url: string
   head: { sha: string }
 }
-type Target = { branch: string; worktree?: string; remoteSha?: string }
+type Target = { branch: string; worktree?: string; localSha?: string; remoteSha?: string }
 
 const { values, positionals } = parseArgs({
   options: { discard: { type: 'boolean', default: false } },
@@ -59,6 +59,7 @@ function findTarget(branch: string): Target {
   return {
     branch,
     worktree: worktrees.find((worktree) => worktree.branch === branch)?.path,
+    localSha: localSha(branch),
     remoteSha: remote.split('\t')[0] || undefined,
   }
 }
@@ -91,7 +92,7 @@ function localSha(branch: string): string | undefined {
 }
 
 // Work that would be lost.
-function looseEnds({ branch, worktree, remoteSha }: Target): string[] {
+function looseEnds({ branch, worktree, localSha, remoteSha }: Target): string[] {
   const found: string[] = []
   const prs = pullRequests(`state=all&head={owner}:${encodeURIComponent(branch)}`)
   const open = prs.find((pr) => pr.state === 'open')
@@ -101,7 +102,7 @@ function looseEnds({ branch, worktree, remoteSha }: Target): string[] {
   else if (merged.length === 0) found.push('it has no merged pull request')
   else {
     for (const [name, sha] of [
-      ['the local branch', localSha(branch)],
+      ['the local branch', localSha],
       ['the remote branch', remoteSha],
     ]) {
       if (sha && !merged.some((pr) => wasMerged(sha, pr)))
@@ -133,11 +134,33 @@ function storefrontLooseEnds(storefront: string): string[] {
   // Starting the storefront always rewrites its lockfile.
   const changes = run(storefront, 'git', 'status', '--porcelain', '--', '.', ':!pnpm-lock.yaml')
   if (changes.trim()) found.push(`${storefront} has uncommitted changes`)
-  if (run(storefront, 'git', 'log', '--oneline', 'HEAD', '--branches', '--not', '--remotes').trim())
+  // Without the refresh, a branch deleted on GitHub would still count as pushed.
+  if (!succeeds(storefront, 'git', 'fetch', '--quiet', '--prune', 'origin'))
+    found.push(`${storefront} could not be compared with its remote`)
+  else if (hasUnpushedCommits(storefront))
     found.push(`${storefront} has commits that are not pushed`)
   if (run(storefront, 'git', 'stash', 'list').trim())
     found.push(`${storefront} has stashed changes`)
   return found
+}
+
+function hasUnpushedCommits(repo: string): boolean {
+  const tips = lines(run(repo, 'git', 'rev-list', '--no-walk', 'HEAD', '--branches', '--tags'))
+  const unpushed = tips.filter((tip) =>
+    run(repo, 'git', 'rev-list', '--max-count=1', tip, '--not', '--remotes').trim(),
+  )
+  if (unpushed.length === 0) return false
+  const published = run(repo, 'git', 'ls-remote', '--tags', 'origin')
+  return unpushed.some((tip) => !published.includes(tip) && !isInMergedPullRequest(repo, tip))
+}
+
+// A squash merge followed by deleting the branch leaves its commits on no remote
+// branch. gh reads the repository from the directory it runs in, and fails for a
+// commit GitHub does not have.
+function isInMergedPullRequest(repo: string, sha: string): boolean {
+  const args = ['api', `repos/{owner}/{repo}/commits/${sha}/pulls`]
+  const { status, stdout } = spawnSync('gh', args, { cwd: repo, encoding: 'utf8' })
+  return status === 0 && JSON.parse(stdout).some((pr: PullRequest) => pr.merged_at)
 }
 
 // The branch's dev servers and everything they started: the ones portless runs
@@ -148,7 +171,12 @@ function devServers({ branch, worktree }: Target): number[] {
   const list = run(primary, 'ps', '-axww', '-o', 'pid=,ppid=,command=')
   const processes = lines(list).map((line) => {
     const [, pid, parent, command] = line.match(/^\s*(\d+)\s+(\d+)\s+(.*)$/) ?? []
-    return { pid: Number(pid), parent: Number(parent), words: (command ?? '').split(/\s+/) }
+    return {
+      pid: Number(pid),
+      parent: Number(parent),
+      command,
+      words: (command ?? '').split(/\s+/),
+    }
   })
 
   const hosts = lines(
@@ -180,7 +208,8 @@ function devServers({ branch, worktree }: Target): number[] {
   for (const pid of found)
     for (const child of processes) if (child.parent === pid) found.add(child.pid)
 
-  for (const { pid, words } of processes) if (isShared(words)) found.delete(pid)
+  for (const { pid, command, words } of processes)
+    if (isShared(command ?? '', words)) found.delete(pid)
   return [...found]
 }
 
@@ -189,11 +218,10 @@ const isPortless = (word: string) => /(^|\/)portless(\/dist\/cli\.js)?$/.test(wo
 
 // Every worktree uses the same portless proxy and Mailpit. They keep the
 // directory they were first started from, which may be this worktree.
-function isShared(words: string[]): boolean {
+function isShared(command: string, words: string[]): boolean {
   const script = words.findIndex(isPortless)
-  return (
-    (script >= 0 && words[script + 1] === 'proxy') || path.basename(words[0] ?? '') === 'mailpit'
-  )
+  // Matched in the whole command, because its path may contain spaces.
+  return (script >= 0 && words[script + 1] === 'proxy') || /^(\/.*\/)?mailpit(\s|$)/.test(command)
 }
 
 function listeningIn(directory: string): number[] {
@@ -242,6 +270,11 @@ async function remove(target: Target) {
   const servers = devServers(target)
   console.log(`▸ Stopping ${servers.length} dev server processes`)
   await stop(servers)
+
+  if (!values.discard && localSha(branch) !== target.localSha) {
+    console.error(`${branch}: the local branch changed during the cleanup, so it was kept.`)
+    process.exit(1)
+  }
 
   if (worktree || localSha(branch)) {
     console.log('▸ Removing the worktree and the local branch')

@@ -7,9 +7,9 @@ import { type TestContext, test } from 'node:test'
 import { promisify } from 'node:util'
 import { testEnv, testRepo } from '../lib/test-repo.mts'
 
-// Answers both pull request queries: by head branch and by base branch.
+// Answers the pull request queries: by head branch, by base branch and by commit.
 const gh = `#!/usr/bin/env bash
-case "$2" in *"&base="*) cat "$STUBS/based-on.json" ;; *) cat "$STUBS/pulls.json" ;; esac
+case "$2" in *"&base="*) cat "$STUBS/based-on.json" ;; */commits/*) cat "$STUBS/by-commit.json" ;; *) cat "$STUBS/pulls.json" ;; esac
 `
 const wt = `#!/usr/bin/env bash
 branch="\${@: -1}"
@@ -147,6 +147,45 @@ test('spares the portless proxy all worktrees share, even when it was started he
   assert.equal(proxy.signalCode, null)
 })
 
+test('spares Mailpit when its path contains spaces', async (t) => {
+  const { root, worktree, cleanupInBackground } = setup(t)
+  const directory = path.join(root, 'tmp/my tools')
+  fs.mkdirSync(directory)
+  fs.symlinkSync(process.execPath, path.join(directory, 'mailpit'))
+  const code = "require('net').createServer().listen(0, () => console.log('up'))"
+  const mailpit = spawn(path.join(directory, 'mailpit'), ['-e', code], {
+    cwd: worktree,
+    stdio: ['ignore', 'pipe', 'inherit'],
+  })
+  t.after(() => mailpit.kill('SIGKILL'))
+  await once(mailpit.stdout, 'data')
+
+  await cleanupInBackground()
+  assert.equal(mailpit.signalCode, null)
+})
+
+test('keeps a commit made while the servers were stopping', async (t) => {
+  const { worktree, cleanupInBackground, left } = setup(t)
+  const code = `
+    process.on('SIGTERM', () => {
+      const identity = ['-c', 'user.name=t', '-c', 'user.email=t@example.com']
+      const args = [...identity, 'commit', '-q', '--allow-empty', '-m', 'late']
+      require('child_process').execFileSync('git', args)
+      process.exit()
+    })
+    require('net').createServer().listen(0, () => console.log('up'))`
+  const server = spawn(process.execPath, ['-e', code], {
+    cwd: worktree,
+    env: testEnv,
+    stdio: ['ignore', 'pipe', 'inherit'],
+  })
+  t.after(() => server.kill('SIGKILL'))
+  await once(server.stdout, 'data')
+
+  await assert.rejects(cleanupInBackground(), /changed during the cleanup/)
+  assert.deepEqual(left(), { worktree: true, local: true, remote: true })
+})
+
 test('spares the other children of a listening process it runs under', (t) => {
   const { worktree, script, env, left } = setup(t)
   const agent = `
@@ -261,6 +300,36 @@ test('refuses unpushed storefront work but not its rewritten lockfile', (t) => {
   git('-C', storefront, 'reset', '-q', '--hard', 'origin/main')
   fs.writeFileSync(path.join(storefront, 'pnpm-lock.yaml'), '')
   assert.equal(cleanup().status, 0)
+  assert.deepEqual(left(), gone)
+})
+
+test('refuses storefront commits that only a local tag or a deleted remote branch holds', (t) => {
+  const { root, git, worktree, pull, answer, cleanup, left, refused } = setup(t)
+  const storefront = path.join(worktree, 'storefront')
+  git('clone', '-q', '-b', 'main', path.join(root, 'tmp/origin.git'), storefront)
+  const inStorefront = (...args: string[]) =>
+    git('-C', storefront, '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args)
+
+  inStorefront('commit', '-q', '--allow-empty', '-m', 'tagged')
+  inStorefront('tag', '-a', 'v1', '-m', 'v1')
+  inStorefront('reset', '-q', '--hard', 'origin/main')
+  refused(cleanup(), /not pushed/)
+  inStorefront('push', '-q', 'origin', 'v1')
+
+  inStorefront('checkout', '-q', '-b', 'page')
+  inStorefront('commit', '-q', '--allow-empty', '-m', 'page')
+  inStorefront('push', '-q', 'origin', 'page')
+  git('-C', path.join(root, 'tmp/origin.git'), 'branch', '-qD', 'page')
+  refused(cleanup(), /not pushed/)
+
+  inStorefront('remote', 'set-url', 'origin', path.join(root, 'tmp/missing.git'))
+  refused(cleanup(), /could not be compared with its remote/)
+  inStorefront('remote', 'set-url', 'origin', path.join(root, 'tmp/origin.git'))
+
+  // Merged as a squash, and its branch deleted.
+  answer('by-commit', [pull()])
+  const result = cleanup()
+  assert.equal(result.status, 0, result.stderr)
   assert.deepEqual(left(), gone)
 })
 
