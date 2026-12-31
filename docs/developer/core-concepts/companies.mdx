@@ -399,7 +399,7 @@ await client.companies.addresses.create('comp_xxx', {
   address1: '14 Dock Road',
   city: 'Rotterdam',
   country_code: 'NL',
-  postal_code: '3011',
+  postal_code: '3011 AA',
   default_shipping: true,
 })
 ```
@@ -409,7 +409,16 @@ curl -X POST 'https://api.mystore.com/api/v3/store/companies/comp_xxx/addresses'
   -H 'X-Spree-API-Key: pk_xxx' \
   -H 'Authorization: Bearer $CUSTOMER_JWT' \
   -H 'Content-Type: application/json' \
-  -d '{ "label": "Northern Warehouse", "first_name": "Goods", "last_name": "Inwards" }'
+  -d '{
+    "label": "Northern Warehouse",
+    "first_name": "Goods",
+    "last_name": "Inwards",
+    "address1": "14 Dock Road",
+    "city": "Rotterdam",
+    "country_code": "NL",
+    "postal_code": "3011 AA",
+    "default_shipping": true
+  }'
 ```
 
 </CodeGroup>
@@ -465,11 +474,12 @@ Tax registrations and exemption certificates live **only on legal entities**, an
 ```typescript Admin SDK
 await adminClient.companies.taxIdentifiers.create('comp_xxx', {
   kind: 'eu_vat',
-  value: 'NL123456789B01',
+  value: 'NL123456782B12',
 })
 
-// Out of the box this checks the number's format and checksum only.
-// Registry lookups (such as VIES) come from an extension that re-registers the validator.
+// Saving checks the format and checksum. Checking the number against a
+// registry (such as VIES) needs a validator you register yourself. Without
+// one, this call fails with `tax_id_not_validatable`.
 await adminClient.companies.taxIdentifiers.validate('comp_xxx', 'txid_xxx')
 ```
 
@@ -477,7 +487,7 @@ await adminClient.companies.taxIdentifiers.validate('comp_xxx', 'txid_xxx')
 curl -X POST 'https://api.mystore.com/api/v3/admin/companies/comp_xxx/tax_identifiers' \
   -H 'X-Spree-API-Key: sk_xxx' \
   -H 'Content-Type: application/json' \
-  -d '{ "kind": "eu_vat", "value": "NL123456789B01" }'
+  -d '{ "kind": "eu_vat", "value": "NL123456782B12" }'
 ```
 
 </CodeGroup>
@@ -527,7 +537,7 @@ Limits are set per member or per node, with a reset period — £5,000 a month f
 **Nothing about the data model changes.** Governance adds roles and checkout rules over the same companies, memberships and endpoints described on this page. A storefront that gates on `permissions` works unchanged when it's enabled.
 </Info>
 
-Payment terms and net invoicing, quotes, and a packaged buyer portal are on the Enterprise roadmap — [talk to the team](https://spreecommerce.org/enterprise/) if those matter to your timeline.
+Payment terms and net invoicing, quotes, and a packaged buyer portal are also included in the [Spree Enterprise](https://spreecommerce.org/enterprise/) edition.
 
 ## Registering a company
 
@@ -774,7 +784,7 @@ const division = await adminClient.companies.create({
 
 ```bash cURL
 # Roots only
-curl 'https://api.mystore.com/api/v3/admin/companies?q[parent_id_null]=1' \
+curl -g 'https://api.mystore.com/api/v3/admin/companies?q[parent_id_null]=1' \
   -H 'X-Spree-API-Key: sk_xxx'
 ```
 
