@@ -2854,6 +2854,10 @@
         "require_customer_email_confirmation": {
           "label": "Klanten hun e-mailadres laten bevestigen",
           "help": "Als dit aanstaat, kunnen nieuwe klanten pas met een wachtwoord inloggen nadat ze hun e-mailadres hebben bevestigd. Spree stuurt de link per e-mail. Bestaande accounts merken hier niets van. Je webwinkel heeft een pagina nodig om het e-mailadres te bevestigen, en e-mails aan klanten moeten aanstaan."
+        },
+        "seller_pages": {
+          "label": "Verkoperspagina’s",
+          "help": "Laat klanten zien wie elk product verkoopt: een overzicht van verkopers, een profiel per verkoper en ‘Verkocht door’ op productpagina’s. Zet dit aan als je een marktplaats hebt. Het verandert alleen wat je webwinkel toont: verkopers, hun bestellingen en hun uitbetalingen werken in beide gevallen."
         }
       },
       "store_credit": {

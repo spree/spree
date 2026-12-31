@@ -9,6 +9,7 @@ type StorefrontSettings = {
   company_registration: boolean
   auto_approve_companies: boolean
   require_customer_email_confirmation: boolean
+  seller_pages: boolean
   guest_checkout: boolean
   always_include_confirm_step: boolean
   company_field_enabled: boolean
@@ -32,6 +33,7 @@ test.describe('storefront & checkout settings', () => {
       const approveCompanies = page.getByRole('switch', { name: /^approve new companies/i })
       const companyRegistration = page.getByRole('switch', { name: /^company registration/i })
       const confirmEmail = page.getByRole('switch', { name: /^require customers to confirm/i })
+      const sellerPages = page.getByRole('switch', { name: /^seller pages/i })
       const companyField = page.getByRole('switch', { name: /^company field/i })
       const save = page.getByRole('button', { name: /^save$/i })
       await expect(access).toBeVisible({ timeout: 15_000 })
@@ -43,6 +45,7 @@ test.describe('storefront & checkout settings', () => {
       await companyRegistration.click()
       await approveCompanies.click()
       await confirmEmail.click()
+      await sellerPages.click()
       await guestCheckout.click()
       await companyField.click()
       await save.click()
@@ -60,6 +63,7 @@ test.describe('storefront & checkout settings', () => {
         'aria-checked',
         String(!original.require_customer_email_confirmation),
       )
+      await expect(sellerPages).toHaveAttribute('aria-checked', String(!original.seller_pages))
       await expect(guestCheckout).toHaveAttribute('aria-checked', String(!original.guest_checkout))
       await expect(companyField).toHaveAttribute(
         'aria-checked',
@@ -71,6 +75,7 @@ test.describe('storefront & checkout settings', () => {
         company_registration: original.company_registration,
         auto_approve_companies: original.auto_approve_companies,
         require_customer_email_confirmation: original.require_customer_email_confirmation,
+        seller_pages: original.seller_pages,
         guest_checkout: original.guest_checkout,
         company_field_enabled: original.company_field_enabled,
       })

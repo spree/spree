@@ -2872,6 +2872,10 @@
         "require_customer_email_confirmation": {
           "label": "Wymagaj od klientów potwierdzenia adresu e-mail",
           "help": "Gdy włączone, nowi klienci mogą się zalogować hasłem dopiero po potwierdzeniu adresu e-mail. Spree wysyła im link. Nie dotyczy to istniejących kont. Sklep internetowy musi mieć stronę potwierdzenia adresu e-mail, a wiadomości do klientów muszą być włączone."
+        },
+        "seller_pages": {
+          "label": "Strony sprzedawców",
+          "help": "Pokazuje kupującym, kto sprzedaje dany produkt: katalog sprzedawców, profil każdego sprzedawcy i informację „Sprzedawca” na stronach produktów. Włącz, jeśli prowadzisz marketplace. Zmienia tylko to, co wyświetla sklep internetowy: sprzedawcy, ich zamówienia i wypłaty działają tak samo w obu przypadkach."
         }
       },
       "store_credit": {

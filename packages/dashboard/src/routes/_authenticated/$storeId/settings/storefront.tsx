@@ -45,6 +45,7 @@ function storeToFormValues(store: Store): StorefrontSettingsFormValues {
     company_registration: store.company_registration ?? false,
     auto_approve_companies: store.auto_approve_companies ?? false,
     require_customer_email_confirmation: store.require_customer_email_confirmation ?? false,
+    seller_pages: store.seller_pages ?? false,
     guest_checkout: store.guest_checkout ?? true,
     always_include_confirm_step: store.always_include_confirm_step ?? false,
     company_field_enabled: store.company_field_enabled ?? false,
@@ -198,6 +199,13 @@ function StorefrontSettingsForm({ store }: { store: Store }) {
                         control={form.control}
                       />
                     )}
+                    <SettingsSwitchField
+                      id="store-seller-pages"
+                      label={t('admin.fields.store.seller_pages.label')}
+                      help={t('admin.fields.store.seller_pages.help')}
+                      name="seller_pages"
+                      control={form.control}
+                    />
                   </SettingsFieldGroup>
                 </CardContent>
                 <StorefrontSyncCard className="border-border-subtle border-t" />

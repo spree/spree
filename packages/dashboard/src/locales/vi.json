@@ -2854,6 +2854,10 @@
         "require_customer_email_confirmation": {
           "label": "Yêu cầu khách hàng xác nhận email",
           "help": "Khi bật, khách hàng mới chỉ có thể đăng nhập bằng mật khẩu sau khi xác nhận địa chỉ email. Spree gửi liên kết cho họ qua email. Các tài khoản hiện có không bị ảnh hưởng. Cửa hàng trực tuyến của bạn cần có trang xác nhận email, và email gửi cho khách hàng phải được bật."
+        },
+        "seller_pages": {
+          "label": "Trang người bán",
+          "help": "Cho người mua biết ai bán từng sản phẩm: danh sách người bán, hồ sơ của từng người bán và dòng “Bán bởi” trên trang sản phẩm. Hãy bật nếu bạn vận hành sàn thương mại. Cài đặt này chỉ thay đổi những gì cửa hàng trực tuyến hiển thị: người bán, đơn hàng và khoản chi trả của họ vẫn hoạt động như nhau dù bật hay tắt."
         }
       },
       "store_credit": {
