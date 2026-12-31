@@ -14,7 +14,7 @@ So building a B2B store is mostly configuration, not development. The same Spree
 - **Catalogs** — the commercial agreement: which products an audience sees, what they pay, and how much they must order.
 - **Negotiated and volume pricing** — fixed prices per product, a percentage off the shop price, and quantity breaks, all resolved per buyer.
 - **Order terms** — minimum order quantities, order multiples, and a minimum order value in each currency.
-- **Self-service registration** — businesses sign up on the storefront, and your team approves them before they see prices or order.
+- **Self-service registration** — businesses sign up on the storefront, and your team approves them before they can buy as a company. You can hide prices from everyone else.
 - **Gated access** — a sales channel that hides prices from guests, shows them only to members of approved companies, or asks everyone to sign in first.
 - **B2B checkout** — the company a purchase is for, its address book, its tax treatment, and the buyer's own purchase order number.
 - **Orders on account** — pay-by-invoice at checkout for company buyers only, and staff-keyed draft orders with negotiated line prices, placed with payment still to come.
@@ -23,7 +23,7 @@ So building a B2B store is mostly configuration, not development. The same Spree
 
 ## Before you start
 
-You need a running Spree project and admin credentials. Registration, company roles, company approval and price breaks in the Store API need Spree 6.2. B2B trading uses the same surfaces as the rest of Spree:
+You need a running Spree project and admin credentials. Registration, company roles, company approval, the `company_required` storefront access, choosing a company while browsing (the `X-Spree-Company` header) and price breaks in the Store API need Spree 6.2. So do the business pages of the Next.js storefront. Payment method rules and generated invoices need Spree 6.1. B2B trading uses the same surfaces as the rest of Spree:
 
 | Surface | Who uses it | Package |
 |---|---|---|
@@ -581,7 +581,7 @@ curl -X PATCH 'https://api.mystore.com/api/v3/admin/store' \
   -H 'Content-Type: application/json' \
   -d '{ "company_registration": true, "auto_approve_companies": false }'
 
-curl 'https://api.mystore.com/api/v3/admin/companies?q[status_eq]=pending' \
+curl -g 'https://api.mystore.com/api/v3/admin/companies?q[status_eq]=pending' \
   -H 'X-Spree-API-Key: sk_xxx'
 
 curl -X PATCH 'https://api.mystore.com/api/v3/admin/companies/comp_xxx/approve' \
@@ -600,12 +600,14 @@ A new business then goes through these steps:
     Spree emails them a link. Until they open it and confirm, the company can't see prices or order. This can't be turned off.
   </Step>
   <Step title="Your team reviews it">
-    Spree emails your team once the address is confirmed. The company waits as `pending` until you approve or deny it. You can suspend or close it later.
+    Spree emails your team once the address is confirmed, if **New order notifications** is filled in under **Settings → Emails**. The company waits as `pending` until you approve or deny it. You can suspend or close it later.
   </Step>
   <Step title="It buys">
     Spree emails the buyer when you approve. Until you assign it a catalog, its buyers get their customer groups' catalogs, then the channel's default catalog, or shop prices if there is neither.
   </Step>
 </Steps>
+
+Approval controls what someone can do as a company. It doesn't hide your shop prices by itself: unless the channel's [storefront access](#gate-the-storefront) is `company_required`, a signed-in customer whose company is still waiting sees shop prices and can order for themselves. Set `company_required` if only approved businesses should see prices and order.
 
 To ask for details such as an industry or a company size, define [custom fields](/developer/core-concepts/custom-fields#fields-shoppers-fill-in) on companies and let customers fill them in.
 
