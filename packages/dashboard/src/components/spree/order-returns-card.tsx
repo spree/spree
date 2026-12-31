@@ -3,11 +3,13 @@ import { type CurrencyCode, RETURN_STATUSES, subsetOf } from '@spree/core'
 import {
   currencyParts,
   formatAmount,
+  holdsPermission,
   isPositiveMoney,
   postSaleItemRow,
   returnAwaitsGoods,
   returnOwesNothing,
   returnRefundSummary,
+  Subject,
   unitsToReceive,
   useMetadataSheet,
   useMoneyLocale,
@@ -94,11 +96,15 @@ export function OrderReturnsCard({
     useReturnActions(orderId)
   // Paying the customer back is the refunds permission's, not the orders
   // one's: the API refuses a refund without it, so the action is not offered.
-  const { permissionKeys } = usePermissions()
+  const { permissions, permissionKeys } = usePermissions()
   const canRefund = permissionKeys.includes('write_refunds')
-  // Return labels are fulfillment records, so they follow that permission.
-  const canSeeLabels = permissionKeys.includes('read_fulfillments')
-  const canBuyLabel = permissionKeys.includes('write_fulfillments')
+  // Return labels are fulfillment records: a return leaves them out for a
+  // caller who may not read those, and changing one needs that permission.
+  const canChangeLabels = holdsPermission(
+    permissionKeys,
+    'write_fulfillments',
+    permissions.can('create', Subject.ShippingLabel),
+  )
 
   const [receiving, setReceiving] = useState<Return | null>(null)
   const [refunding, setRefunding] = useState<Return | null>(null)
@@ -240,17 +246,23 @@ export function OrderReturnsCard({
                   )}
                 </CardHeader>
 
-                {canSeeLabels && (
+                {returnRecord.labels && (
                   <ReturnLabel
                     returnRecord={returnRecord}
                     onBuy={
-                      canBuyLabel ? () => buyLabel.mutate({ returnId: returnRecord.id }) : undefined
+                      canChangeLabels
+                        ? () => buyLabel.mutate({ returnId: returnRecord.id })
+                        : undefined
                     }
-                    onRefund={(labelId) =>
-                      refundLabel.mutate({ returnId: returnRecord.id, labelId })
+                    onRefund={
+                      canChangeLabels
+                        ? (labelId) => refundLabel.mutate({ returnId: returnRecord.id, labelId })
+                        : undefined
                     }
-                    onDelete={(labelId) =>
-                      deleteLabel.mutate({ returnId: returnRecord.id, labelId })
+                    onDelete={
+                      canChangeLabels
+                        ? (labelId) => deleteLabel.mutate({ returnId: returnRecord.id, labelId })
+                        : undefined
                     }
                     isBuying={buyLabel.isPending}
                     isRefunding={refundLabel.isPending}
@@ -338,10 +350,10 @@ function ReturnLabel({
   isRefunding,
 }: {
   returnRecord: Return
-  /** Left out when the caller may not buy one. */
+  /** Left out, with the others, when the caller may not change labels. */
   onBuy?: () => void
-  onRefund: (labelId: string) => void
-  onDelete: (labelId: string) => void
+  onRefund?: (labelId: string) => void
+  onDelete?: (labelId: string) => void
   isBuying: boolean
   isRefunding: boolean
 }) {
@@ -357,8 +369,8 @@ function ReturnLabel({
         <ShippingLabelRow
           label={activeLabel}
           isRefunding={isRefunding}
-          onRefund={() => onRefund(activeLabel.id)}
-          onDelete={() => onDelete(activeLabel.id)}
+          onRefund={onRefund && (() => onRefund(activeLabel.id))}
+          onDelete={onDelete && (() => onDelete(activeLabel.id))}
         />
         <ShippingDocuments documents={returnRecord.documents} />
       </>

@@ -4,7 +4,9 @@ import {
   adminClient,
   currencyParts,
   formatAmount,
+  holdsPermission,
   Money,
+  Subject,
   toastMutationError,
   useMoneyLocale,
   usePermissions,
@@ -561,7 +563,12 @@ function AddPaymentDialog({
     staleTime: 60_000,
   })
   // Store credit is the customer's, so spending it needs that permission too.
-  const canUseStoreCredit = usePermissions().permissionKeys.includes('write_store_credits')
+  const { permissions, permissionKeys } = usePermissions()
+  const canUseStoreCredit = holdsPermission(
+    permissionKeys,
+    'write_store_credits',
+    permissions.can('update', Subject.StoreCredit),
+  )
   // A method that needs a source is offered only when it can charge a saved
   // one with no buyer present; the rest take payment at checkout.
   const paymentMethods = (methodsData?.data ?? []).filter((m) =>

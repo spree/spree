@@ -3600,7 +3600,7 @@
           "unit_price": "Precio unitario"
         },
         "empty": "Este pedido no tiene artículos.",
-        "fulfillments_hidden": "Necesitas permiso para ver los envíos para editar los artículos de un pedido realizado.",
+        "fulfillments_hidden": "Necesitas permiso para ver los cumplimientos para editar los artículos de un pedido realizado.",
         "fully_fulfilled": "Este pedido está completamente cumplido y ya no se puede editar.",
         "items_title": "Artículos",
         "saved_not_reloaded": "Guardado, pero no se pudo volver a cargar el pedido. Actualiza la página para ver los totales más recientes.",
