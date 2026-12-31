@@ -77,7 +77,7 @@ module Spree
           return
         end
 
-        download_and_attach_image(external_url, image)
+        image = download_and_attach_image(external_url, image, viewable)
         record_external_references(image, references)
         link_to_variant(image, link_variant_id)
       rescue ActiveStorage::IntegrityError => e
@@ -86,7 +86,28 @@ module Spree
 
       private
 
-      def download_and_attach_image(external_url, image)
+      # Variants that share a picture enqueue a job each. The one that gets the
+      # lock first saves it and the others find it here, instead of each adding
+      # a copy to the gallery. The download stays outside the lock.
+      #
+      # @return [Spree::Media] the saved media, this job's or the one it found
+      def download_and_attach_image(external_url, image, viewable)
+        download(external_url) do |file, filename|
+          viewable.with_lock do
+            saved = image_scope(viewable).with_external_url(external_url).first if image.new_record?
+            next saved if saved
+
+            image.attachment.attach(io: file, filename: filename)
+            image.external_url = external_url
+            image.save!
+            image
+          end
+        end
+      end
+
+      # Yields the downloaded file, which is gone once the block returns, and
+      # the name it has in the URL.
+      def download(external_url)
         max_size = Spree::Config.max_image_download_size
         streamed_body = nil
 
@@ -118,9 +139,7 @@ module Spree
           tempfile.write(body)
           tempfile.rewind
 
-          image.attachment.attach(io: tempfile, filename: filename)
-          image.external_url = external_url
-          image.save!
+          yield tempfile, filename
         ensure
           tempfile.close
           tempfile.unlink

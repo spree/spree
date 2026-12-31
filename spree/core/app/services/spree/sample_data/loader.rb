@@ -48,6 +48,9 @@ module Spree
         puts 'Loading sample products...'
         load_products
 
+        puts 'Loading sample category descriptions and pictures...'
+        load_ruby_file('categories')
+
         puts 'Attaching the sample digital product file...'
         load_ruby_file('digital_products')
 

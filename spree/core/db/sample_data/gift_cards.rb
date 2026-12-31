@@ -40,3 +40,8 @@ currency = store.default_currency
   variant = product.variants.create!(sku: "GIFT-CARD-#{face_value}", option_values: [value])
   variant.set_price(currency, face_value)
 end
+
+# Saving the product created a variant without an amount or a price, which the
+# storefront would open on and show as out of stock.
+product.variants.where.missing(:option_value_variants).destroy_all
+product.update_column(:default_variant_id, product.variants.reload.first.id)

@@ -51,6 +51,26 @@ RSpec.describe Spree::Images::SaveFromUrlJob, type: :job do
       end
     end
 
+    # Sizes of one color share a picture and enqueue a job each, so another
+    # worker can save it while this one is still downloading.
+    context 'when another job saves the same picture during the download' do
+      let(:viewable_id) { variant.product_id }
+      let(:viewable_type) { 'Spree::Product' }
+
+      it 'links the saved picture instead of adding a copy' do
+        saved = nil
+        allow(SsrfFilter).to receive(:get) do
+          saved ||= variant.product.media.create!(attachment: attachable_fixture('thinking-cat.jpg'), external_url: external_url)
+          response
+        end
+
+        described_class.perform_now(viewable_id, viewable_type, external_url, nil, nil, variant.id)
+
+        expect(variant.product.media.with_external_url(external_url)).to contain_exactly(saved)
+        expect(Spree::VariantMedia.where(variant: variant).pluck(:media_id)).to eq([saved.id])
+      end
+    end
+
     context "when image already exists with the given external_url" do
       let!(:image) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant) }
 
