@@ -23,6 +23,7 @@ RSpec.describe 'Categories API', type: :request, swagger_doc: 'api-reference/sto
       sdk_example 'categories/list'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      buying_company_parameter
       parameter name: :page, in: :query, type: :integer, required: false
       parameter name: :limit, in: :query, type: :integer, required: false
       filter_parameters_for
@@ -68,6 +69,7 @@ RSpec.describe 'Categories API', type: :request, swagger_doc: 'api-reference/sto
       sdk_example 'categories/get'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      buying_company_parameter
       parameter name: :id, in: :path, type: :string, required: true,
                 description: 'Category permalink (e.g., clothing/shirts) or prefix ID (e.g., ctg_abc123)'
       parameter name: :expand, in: :query, type: :string, required: false,

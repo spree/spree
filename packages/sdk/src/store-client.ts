@@ -185,6 +185,7 @@ const REQUEST_OPTION_KEYS: Record<keyof RequestOptions, true> = {
   currency: true,
   country: true,
   channel: true,
+  company: true,
   idempotencyKey: true,
   headers: true,
   signal: true,

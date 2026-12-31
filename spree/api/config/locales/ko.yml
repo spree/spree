@@ -7,6 +7,8 @@ ko:
       email_confirmation_requested: 이 주소의 확인이 아직 필요한 경우 링크가 포함된 이메일을 보냈습니다.
       email_confirmation_token_invalid: 이 확인 링크는 유효하지 않거나 만료되었습니다.
       errors:
+        company_not_active: 이 회사는 지금 구매할 수 없습니다.
+        company_not_permitted: 이 회사를 위해 구매할 수 없습니다.
         data_feed_busy: 현재 다운로드 중인 피드 파일이 너무 많습니다. 1분 후에 다시 시도하세요.
         data_feed_inactive: 이 피드는 꺼져 있습니다. 파일을 생성하려면 피드를 켜세요.
         data_feed_not_queued: 파일 생성을 시작하지 못했습니다. 몇 분 후에 다시 시도하세요.

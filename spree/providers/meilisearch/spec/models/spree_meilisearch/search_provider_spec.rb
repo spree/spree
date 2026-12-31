@@ -155,6 +155,23 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
         expect(result.pagy.pages).to eq(1)
       end
 
+      it 'follows the company the request names when the buyer has several' do
+        buyer = catalog_buyer
+        Spree::CompanyMembership.create!(company: Spree::Company.create!(name: 'Globex', store: store), customer: buyer)
+        Spree::Current.store = store
+        asked = []
+        allow(mock_index).to receive(:search) do |_query, params|
+          asked << catalog_conditions(params)
+          ms_response
+        end
+
+        provider_for(buyer).search_and_filter(scope: store.products)
+        Spree::Current.buy_for(company, customer: buyer)
+        provider_for(buyer).search_and_filter(scope: store.products)
+
+        expect(asked).to eq([[], ["catalog_ids IN ['#{catalog.prefixed_id}']"]])
+      end
+
       it 'sends the catalogs, never the products they hold' do
         buyer = catalog_buyer([product_1, product_2])
         expect(mock_index).to receive(:search).

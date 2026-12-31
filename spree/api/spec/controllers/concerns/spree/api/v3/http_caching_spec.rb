@@ -22,7 +22,7 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
           get :index
 
           expect(response.headers['Vary']).to eq(
-            'Accept, X-Spree-Api-Key, Authorization, X-Spree-Country, X-Spree-Currency, X-Spree-Locale, X-Spree-Channel'
+            'Accept, X-Spree-Api-Key, Authorization, X-Spree-Country, X-Spree-Currency, X-Spree-Locale, X-Spree-Channel, X-Spree-Company'
           )
 
           # Every header that changes the body must be in Vary, or a shared

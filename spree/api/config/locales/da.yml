@@ -7,6 +7,8 @@ da:
       email_confirmation_requested: Hvis denne adresse stadig skal bekræftes, har vi sendt en e-mail med et link.
       email_confirmation_token_invalid: Dette bekræftelseslink er ugyldigt eller udløbet.
       errors:
+        company_not_active: Denne virksomhed kan ikke købe lige nu.
+        company_not_permitted: Du kan ikke købe for denne virksomhed.
         data_feed_busy: Der downloades for mange feedfiler lige nu. Prøv igen om et minut.
         data_feed_inactive: Dette feed er slået fra. Slå det til for at generere dets filer.
         data_feed_not_queued: Genereringen af filerne kunne ikke startes. Prøv igen om et par minutter.

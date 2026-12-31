@@ -181,9 +181,10 @@ module Spree
         raise ActiveRecord::RecordInvalid, cart
       end
 
-      # Which company node the purchase is for. Resolved through the cart's
-      # store so a foreign node 404s; the model validates that the cart's
-      # customer has standing over it.
+      # Which company node the purchase is for. Looked up among those the
+      # cart's customer has standing over, so someone else's node 404s like one
+      # that does not exist, and a guest finds none. The model then validates
+      # that the customer may buy for it.
       def assign_company
         value = params[:company_id]
 
@@ -192,7 +193,8 @@ module Spree
           return
         end
 
-        cart.company_id = cart.store.companies.find_by_prefix_id!(value).id
+        policy = Spree.storefront_access_policy_class.new(user: cart.customer, store: cart.store)
+        cart.company_id = policy.scope(cart.store.companies).find_by_prefix_id!(value).id
       end
 
       # Storefront pickup selection: resolves the public prefixed ID (or raw

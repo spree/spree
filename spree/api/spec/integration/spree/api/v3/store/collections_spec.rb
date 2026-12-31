@@ -22,6 +22,7 @@ RSpec.describe 'Collections API', type: :request, swagger_doc: 'api-reference/st
       description 'Returns a paginated list of collections for the current store.'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      buying_company_parameter
       parameter name: :page, in: :query, type: :integer, required: false
       parameter name: :limit, in: :query, type: :integer, required: false
       filter_parameters_for
@@ -64,6 +65,7 @@ RSpec.describe 'Collections API', type: :request, swagger_doc: 'api-reference/st
       description 'Returns a single collection by permalink or prefix ID.'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      buying_company_parameter
       parameter name: :id, in: :path, type: :string, required: true,
                 description: 'Collection permalink (e.g., summer-sale) or prefix ID (e.g., coll_abc123)'
       parameter name: :expand, in: :query, type: :string, required: false,
@@ -120,6 +122,7 @@ RSpec.describe 'Collections API', type: :request, swagger_doc: 'api-reference/st
       description 'Products in the collection. Defaults to the collection\'s own sort order and accepts the same filters, sort, and pagination as the products endpoint.'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      buying_company_parameter
       parameter name: :collection_id, in: :path, type: :string, required: true,
                 description: 'Collection permalink or prefix ID'
       parameter name: :sort, in: :query, type: :string, required: false,

@@ -1616,7 +1616,31 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         expect(json_response['company_name']).to eq(company.name)
       end
 
-      it 'refuses a node the buyer has no standing over' do
+      it 'does not tell a node the buyer has no standing over from one that does not exist' do
+        answers = [company.prefixed_id, Spree::Company.prefixed_id_for(0)].map do |id|
+          patch :update, params: { id: order.prefixed_id, company_id: id }
+          [response.status, json_response]
+        end
+
+        expect(answers.uniq.size).to eq(1)
+        expect(response).to have_http_status(:not_found)
+        expect(order.reload.company_id).to be_nil
+      end
+
+      it 'accepts a division below a company the buyer belongs to' do
+        division = Spree::Company.create!(name: 'Acme North', store: store, parent: company)
+        Spree::CompanyMembership.create!(company: company, customer: user)
+
+        patch :update, params: { id: order.prefixed_id, company_id: division.prefixed_id }
+
+        expect(response).to have_http_status(:ok)
+        expect(order.reload.company).to eq(division)
+      end
+
+      it 'refuses a node whose role does not let the buyer buy' do
+        viewer = Spree::CompanyRole.create!(company: company, name: 'Viewer', permissions: ['read_company_profile'])
+        Spree::CompanyMembership.create!(company: company, customer: user, role: viewer)
+
         patch :update, params: { id: order.prefixed_id, company_id: company.prefixed_id }
 
         expect(response).to have_http_status(:unprocessable_content)
@@ -1632,7 +1656,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
 
         patch :update, params: { id: guest_cart.prefixed_id, company_id: company.prefixed_id }
 
-        expect(response).to have_http_status(:unprocessable_content)
+        expect(response).to have_http_status(:not_found)
         expect(guest_cart.reload.company_id).to be_nil
       end
 

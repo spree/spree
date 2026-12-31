@@ -7,6 +7,8 @@ fr:
       email_confirmation_requested: Si cette adresse doit encore être confirmée, nous avons envoyé un e-mail contenant un lien.
       email_confirmation_token_invalid: Ce lien de confirmation est invalide ou a expiré.
       errors:
+        company_not_active: Cette entreprise ne peut pas acheter pour le moment.
+        company_not_permitted: Vous ne pouvez pas acheter pour cette entreprise.
         data_feed_busy: Trop de fichiers de flux sont en cours de téléchargement. Réessayez dans une minute.
         data_feed_inactive: Ce flux est désactivé. Activez-le pour générer ses fichiers.
         data_feed_not_queued: La génération des fichiers n'a pas pu démarrer. Réessayez dans quelques minutes.

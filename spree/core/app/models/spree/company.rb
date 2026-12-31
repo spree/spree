@@ -385,6 +385,18 @@ module Spree
       permission_keys_for(customer).include?(BUY_KEY)
     end
 
+    # Why the customer may not buy for this node now, or nil when they may.
+    # The one rule for naming a company, on a cart or on a catalog read.
+    # `:not_active` is only told to someone who may buy for it.
+    #
+    # @param customer [Object, nil]
+    # @return [Symbol, nil] `:invalid`, `:not_active` or nil
+    def purchase_refusal_for(customer)
+      return :invalid unless purchasable_by?(customer)
+
+      :not_active unless Spree.company_activation_policy.active?(self)
+    end
+
     # Whether someone could still manage this company's members after a
     # membership changes to +role+, or is removed when +role+ is nil. Only a
     # member who manages them now can be the last one, so a Buyer can always

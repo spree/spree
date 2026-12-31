@@ -7,6 +7,8 @@ lv:
       email_confirmation_requested: Ja šī adrese vēl jāapstiprina, esam nosūtījuši e-pastu ar saiti.
       email_confirmation_token_invalid: Šī apstiprinājuma saite ir nederīga vai tās derīgums ir beidzies.
       errors:
+        company_not_active: Šis uzņēmums pašlaik nevar iepirkties.
+        company_not_permitted: Jūs nevarat iepirkties šī uzņēmuma vārdā.
         data_feed_busy: Pašlaik tiek lejupielādēts pārāk daudz plūsmu failu. Mēģiniet vēlreiz pēc minūtes.
         data_feed_inactive: Šī plūsma ir izslēgta. Ieslēdziet to, lai ģenerētu tās failus.
         data_feed_not_queued: Neizdevās sākt failu ģenerēšanu. Mēģiniet vēlreiz pēc dažām minūtēm.

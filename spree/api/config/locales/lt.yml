@@ -7,6 +7,8 @@ lt:
       email_confirmation_requested: Jei šį adresą dar reikia patvirtinti, išsiuntėme el. laišką su nuoroda.
       email_confirmation_token_invalid: Ši patvirtinimo nuoroda neteisinga arba nustojo galioti.
       errors:
+        company_not_active: Ši įmonė šiuo metu negali pirkti.
+        company_not_permitted: Negalite pirkti šiai įmonei.
         data_feed_busy: Šiuo metu atsisiunčiama per daug srautų failų. Bandykite dar kartą po minutės.
         data_feed_inactive: Šis srautas išjungtas. Įjunkite jį, kad būtų sugeneruoti jo failai.
         data_feed_not_queued: Nepavyko pradėti failų generavimo. Bandykite dar kartą po kelių minučių.

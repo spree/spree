@@ -94,7 +94,7 @@ With `?expand=variants,media`, the related resources are embedded:
 | `categories` | Categories this product belongs to |
 | `custom_fields` | Public custom fields (structured metadata) |
 | `prior_price` | Previous price history (for showing strikethrough) |
-| `variants.price_breaks`, `default_variant.price_breaks` | What a buyer pays for larger quantities. `null` unless a signed-in customer buys for exactly one active company, empty when there are none to show. See [Showing price breaks](/developer/core-concepts/pricing#showing-price-breaks) |
+| `variants.price_breaks`, `default_variant.price_breaks` | What a buyer pays for larger quantities. `null` unless a signed-in customer buys for one active company, their only one or the one [the request names](/developer/core-concepts/companies#browsing-for-a-company), empty when there are none to show. See [Showing price breaks](/developer/core-concepts/pricing#showing-price-breaks) |
 
 <CodeGroup>
 

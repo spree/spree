@@ -30,6 +30,11 @@ module Spree
           record_not_found: 'record_not_found',
           resource_invalid: 'resource_invalid',
 
+          # The company named in X-Spree-Company: not one this customer may buy
+          # for, or one that may not trade now
+          company_not_permitted: 'company_not_permitted',
+          company_not_active: 'company_not_active',
+
           # The store does not let customers register companies
           company_registration_disabled: 'company_registration_disabled',
 

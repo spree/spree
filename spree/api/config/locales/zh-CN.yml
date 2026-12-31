@@ -7,6 +7,8 @@ zh-CN:
       email_confirmation_requested: 如果此地址仍需确认，我们已发送一封包含链接的邮件。
       email_confirmation_token_invalid: 此确认链接无效或已过期。
       errors:
+        company_not_active: 该公司目前无法购买。
+        company_not_permitted: 您不能为该公司购买。
         data_feed_busy: 当前正在下载的 Feed 文件过多，请一分钟后重试。
         data_feed_inactive: 此 Feed 已关闭。请开启它以生成文件。
         data_feed_not_queued: 无法开始生成文件，请几分钟后重试。

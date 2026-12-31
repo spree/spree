@@ -7,6 +7,8 @@ it:
       email_confirmation_requested: Se questo indirizzo deve ancora essere confermato, abbiamo inviato un'email con un link.
       email_confirmation_token_invalid: Questo link di conferma non è valido o è scaduto.
       errors:
+        company_not_active: Questa azienda non può acquistare al momento.
+        company_not_permitted: Non puoi acquistare per questa azienda.
         data_feed_busy: Al momento sono in corso troppi download di file dei feed. Riprova tra un minuto.
         data_feed_inactive: Questo feed è disattivato. Attivalo per generare i suoi file.
         data_feed_not_queued: Impossibile avviare la generazione dei file. Riprova tra qualche minuto.

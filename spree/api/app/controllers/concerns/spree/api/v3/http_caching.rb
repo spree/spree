@@ -25,6 +25,8 @@ module Spree
         #   display, availability)
         # - +X-Spree-Currency+ / +X-Spree-Locale+ — currency and language
         # - +X-Spree-Channel+ — price hiding + channel-scoped visibility
+        # - +X-Spree-Company+ — a guest who names a company is refused, never
+        #   answered with a guest response
         #
         # Query-param equivalents (+?country=+, +?currency=+, +?locale=+)
         # are part of the URL and so already part of every cache key.
@@ -36,6 +38,7 @@ module Spree
           X-Spree-Currency
           X-Spree-Locale
           X-Spree-Channel
+          X-Spree-Company
         ].freeze
 
         included do

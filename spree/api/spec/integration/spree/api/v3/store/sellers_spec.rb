@@ -25,6 +25,7 @@ RSpec.describe 'Sellers API', type: :request, swagger_doc: 'api-reference/store.
       DESC
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      buying_company_parameter
       parameter name: :page, in: :query, type: :integer, required: false
       parameter name: :limit, in: :query, type: :integer, required: false
       filter_parameters_for
@@ -75,6 +76,7 @@ RSpec.describe 'Sellers API', type: :request, swagger_doc: 'api-reference/store.
       DESC
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      buying_company_parameter
       parameter name: :id, in: :path, type: :string, required: true,
                 description: 'Seller slug (e.g., sparks-audio) or prefixed ID (e.g., sel_abc123)'
       parameter name: :expand, in: :query, type: :string, required: false,

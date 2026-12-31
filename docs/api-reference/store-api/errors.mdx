@@ -75,6 +75,15 @@ Validation errors include an additional `details` field with per-field error mes
 | `record_not_found` | 404 | Resource doesn't exist or isn't accessible in the current store |
 | `resource_invalid` | 422 | Resource couldn't be saved |
 
+### Buying Company Errors
+
+Returned when a request names a company in [`X-Spree-Company`](/developer/core-concepts/companies#browsing-for-a-company).
+
+| Code | Status | Description |
+|------|--------|-------------|
+| `company_not_permitted` | 403 | The customer may not buy for this company, or it doesn't exist. Drop the company and let the customer choose again. |
+| `company_not_active` | 403 | The customer may buy for this company, but it or a company above it can't trade now. |
+
 ### Company Registration Errors
 
 | Code | Status | Description |

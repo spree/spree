@@ -7,6 +7,8 @@ vi:
       email_confirmation_requested: Nếu địa chỉ này vẫn cần được xác nhận, chúng tôi đã gửi một email có liên kết.
       email_confirmation_token_invalid: Liên kết xác nhận này không hợp lệ hoặc đã hết hạn.
       errors:
+        company_not_active: Công ty này hiện không thể mua hàng.
+        company_not_permitted: Bạn không thể mua hàng cho công ty này.
         data_feed_busy: Hiện có quá nhiều tệp nguồn cấp đang được tải xuống. Hãy thử lại sau một phút.
         data_feed_inactive: Nguồn cấp này đang tắt. Hãy bật để tạo các tệp của nguồn cấp.
         data_feed_not_queued: Không thể bắt đầu tạo tệp. Hãy thử lại sau vài phút.

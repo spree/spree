@@ -7,6 +7,8 @@ sl-SI:
       email_confirmation_requested: Če je ta naslov še treba potrditi, smo poslali e-pošto s povezavo.
       email_confirmation_token_invalid: Ta potrditvena povezava je neveljavna ali je potekla.
       errors:
+        company_not_active: To podjetje trenutno ne more kupovati.
+        company_not_permitted: Za to podjetje ne morete kupovati.
         data_feed_busy: Trenutno se prenaša preveč datotek virov. Poskusite znova čez minuto.
         data_feed_inactive: Ta vir je izklopljen. Vklopite ga, da ustvarite njegove datoteke.
         data_feed_not_queued: Ustvarjanja datotek ni bilo mogoče začeti. Poskusite znova čez nekaj minut.

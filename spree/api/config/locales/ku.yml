@@ -7,6 +7,8 @@ ku:
       email_confirmation_requested: Heke hîn pêdivî bi piştrastkirina vê navnîşanê hebe, me e-nameyek bi girêdanekê şand.
       email_confirmation_token_invalid: Ev girêdana piştrastkirinê nederbasdar e an qediyaye.
       errors:
+        company_not_active: Ev şîrket niha nikare bikire.
+        company_not_permitted: Tu nikarî ji bo vê şîrketê bikirî.
         data_feed_busy: Niha gelek zêde pelên feedan tên daxistin. Piştî deqeyekê dîsa biceribîne.
         data_feed_inactive: Ev feed girtî ye. Ji bo çêkirina pelên wê, wê veke.
         data_feed_not_queued: Çêkirina pelan nehat destpêkirin. Piştî çend deqeyan dîsa biceribîne.
