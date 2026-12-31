@@ -16,6 +16,12 @@ module Spree
           raise NotImplementedError, "#{self.class.name} must implement #execute"
         end
 
+        # Whether the adapter limits its figures to `query.seller`. A query run
+        # for a seller is refused by one that does not say so.
+        def supports_seller?
+          false
+        end
+
         protected
 
         attr_reader :query

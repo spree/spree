@@ -4299,61 +4299,6 @@
         "title": "Dashboard",
         "top_products": "Topproducten",
         "top_products_description": "Bestverkochte producten in je winkel.",
-        "legend": {
-          "current": "Deze periode",
-          "previous": "Vorige periode"
-        },
-        "growth": {
-          "vs_previous": "t.o.v. vorige periode"
-        },
-        "operations": {
-          "title": "Taken",
-          "subtitle": "Wat nu je aandacht nodig heeft.",
-          "failed": "Kan deze aantallen niet laden.",
-          "empty": "Niets hiervan is zichtbaar voor je rol.",
-          "counters": {
-            "low_stock_items": {
-              "label": "Lage voorraad",
-              "description_zero": "Uitgeschakeld. Stel in de winkelinstellingen een drempel voor lage voorraad in om dit te gebruiken.",
-              "description_one": "1 eenheid of minder over om te verkopen, over alle locaties samen.",
-              "description_other": "{{count}} eenheden of minder over om te verkopen, over alle locaties samen.",
-              "hint_zero": "Uit",
-              "hint_one": "≤ {{count}}",
-              "hint_other": "≤ {{count}}"
-            },
-            "open_claims": {
-              "label": "Open claims",
-              "description": "Claims die nog open staan of zijn goedgekeurd en nog niet zijn afgehandeld."
-            },
-            "open_exchanges": {
-              "label": "Open ruilingen",
-              "description": "Ruilingen die nog niet zijn afgehandeld."
-            },
-            "open_returns": {
-              "label": "Open retouren",
-              "description": "Retouren die nog niet zijn terugbetaald."
-            },
-            "orders_to_fulfill": {
-              "label": "Af te handelen bestellingen",
-              "description": "Geplaatste bestellingen waarvan nog niets is verzonden."
-            },
-            "out_of_stock_items": {
-              "label": "Niet op voorraad",
-              "description": "Op geen enkele locatie nog iets te verkopen."
-            },
-            "payments_to_collect": {
-              "label": "Te innen betalingen",
-              "description": "Geplaatste bestellingen waarvoor nog geld openstaat."
-            }
-          },
-          "all_clear": "Je bent helemaal bij.",
-          "groups": {
-            "orders": "Bestellingen",
-            "post_sale": "Retouren en claims",
-            "inventory": "Voorraad",
-            "other": "Overig"
-          }
-        },
         "rankings": {
           "title": "Ranglijsten",
           "subtitle": "Best presterend in de geselecteerde periode.",
@@ -4379,11 +4324,7 @@
         "unavailable": {
           "title": "Rapporten zijn niet beschikbaar voor je rol",
           "description": "Vraag een beheerder om de machtiging “Rapporten” (met toegang tot bestellingen) om hier verkoopcijfers te zien."
-        },
-        "currency": {
-          "search": "Valuta's zoeken"
-        },
-        "chart_sparse": "Nog niet genoeg gegevens om een trend te tonen"
+        }
       },
       "orders": {
         "detail": {

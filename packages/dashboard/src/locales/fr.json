@@ -4301,61 +4301,6 @@
         "title": "Tableau de bord",
         "top_products": "Meilleurs produits",
         "top_products_description": "Produits les plus vendus de votre boutique.",
-        "legend": {
-          "current": "Période actuelle",
-          "previous": "Période précédente"
-        },
-        "growth": {
-          "vs_previous": "vs période précédente"
-        },
-        "operations": {
-          "title": "Opérations",
-          "subtitle": "Ce qui demande votre attention en ce moment.",
-          "failed": "Impossible de charger ces compteurs.",
-          "empty": "Rien ici n’est visible pour votre rôle.",
-          "counters": {
-            "low_stock_items": {
-              "label": "Stock faible",
-              "description_zero": "Désactivé. Définissez un seuil de stock faible dans les paramètres.",
-              "description_one": "1 unité ou moins encore vendable, tous emplacements confondus.",
-              "description_other": "{{count}} unités ou moins encore vendables, tous emplacements confondus.",
-              "hint_zero": "Désactivé",
-              "hint_one": "≤ {{count}}",
-              "hint_other": "≤ {{count}}"
-            },
-            "open_claims": {
-              "label": "Réclamations ouvertes",
-              "description": "Réclamations pas encore résolues."
-            },
-            "open_exchanges": {
-              "label": "Échanges ouverts",
-              "description": "Échanges pas encore traités."
-            },
-            "open_returns": {
-              "label": "Retours ouverts",
-              "description": "Retours pas encore remboursés."
-            },
-            "orders_to_fulfill": {
-              "label": "Commandes à expédier",
-              "description": "Commandes passées dont rien n’a encore été expédié."
-            },
-            "out_of_stock_items": {
-              "label": "En rupture de stock",
-              "description": "Plus rien à vendre, dans aucun emplacement."
-            },
-            "payments_to_collect": {
-              "label": "Paiements à encaisser",
-              "description": "Commandes passées dont le paiement reste dû."
-            }
-          },
-          "all_clear": "Tout est à jour.",
-          "groups": {
-            "orders": "Commandes",
-            "post_sale": "Retours et réclamations",
-            "inventory": "Stock",
-            "other": "Autres"
-          }
-        },
         "rankings": {
           "title": "Classements",
           "subtitle": "Meilleures performances sur la période sélectionnée.",
@@ -4381,11 +4326,7 @@
         "unavailable": {
           "title": "Les rapports ne sont pas disponibles pour votre rôle",
           "description": "Demandez à un administrateur la permission « Rapports » (avec accès aux commandes) pour voir les chiffres de vente ici."
-        },
-        "currency": {
-          "search": "Rechercher une devise"
-        },
-        "chart_sparse": "Pas encore assez de données pour afficher une tendance"
+        }
       },
       "orders": {
         "detail": {

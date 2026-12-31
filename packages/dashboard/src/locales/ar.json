@@ -4331,61 +4331,6 @@
         "title": "Dashboard",
         "top_products": "Top Products",
         "top_products_description": "المنتجات الأكثر مبيعا في متجرك.",
-        "legend": {
-          "current": "الفترة الحالية",
-          "previous": "الفترة السابقة"
-        },
-        "growth": {
-          "vs_previous": "مقارنة بالفترة السابقة"
-        },
-        "operations": {
-          "title": "العمليات",
-          "subtitle": "ما يتطلب انتباهك الآن.",
-          "failed": "تعذّر تحميل هذه الأعداد.",
-          "empty": "لا يوجد هنا ما يمكن لدورك رؤيته.",
-          "counters": {
-            "low_stock_items": {
-              "label": "مخزون منخفض",
-              "description_zero": "مُعطَّل. حدِّد حدّ المخزون المنخفض في إعدادات المتجر.",
-              "description_one": "وحدة واحدة أو أقل متاحة للبيع في جميع المواقع مجتمعة.",
-              "description_other": "{{count}} وحدة أو أقل متاحة للبيع في جميع المواقع مجتمعة.",
-              "hint_zero": "متوقف",
-              "hint_one": "≤ {{count}}",
-              "hint_other": "≤ {{count}}"
-            },
-            "open_claims": {
-              "label": "مطالبات مفتوحة",
-              "description": "مطالبات لم تُحسم بعد."
-            },
-            "open_exchanges": {
-              "label": "عمليات استبدال مفتوحة",
-              "description": "عمليات استبدال لم تُنفّذ بعد."
-            },
-            "open_returns": {
-              "label": "مرتجعات مفتوحة",
-              "description": "مرتجعات لم تُسترد قيمتها بعد."
-            },
-            "orders_to_fulfill": {
-              "label": "طلبات بانتظار الشحن",
-              "description": "طلبات مؤكدة لم يُشحن منها شيء بعد."
-            },
-            "out_of_stock_items": {
-              "label": "نفد المخزون",
-              "description": "لم يعد هناك ما يُباع في أي موقع."
-            },
-            "payments_to_collect": {
-              "label": "مدفوعات مستحقة التحصيل",
-              "description": "طلبات مؤكدة لا يزال عليها مبلغ مستحق."
-            }
-          },
-          "all_clear": "لا يوجد ما يحتاج إلى اهتمامك.",
-          "groups": {
-            "orders": "الطلبات",
-            "post_sale": "المرتجعات والمطالبات",
-            "inventory": "المخزون",
-            "other": "أخرى"
-          }
-        },
         "rankings": {
           "title": "التصنيفات",
           "subtitle": "الأفضل أداءً في الفترة المحددة.",
@@ -4419,11 +4364,7 @@
         "unavailable": {
           "title": "التقارير غير متاحة لدورك",
           "description": "اطلب من المسؤول صلاحية «التقارير» (مع الوصول إلى الطلبات) لعرض أرقام المبيعات هنا."
-        },
-        "currency": {
-          "search": "ابحث عن العملات"
-        },
-        "chart_sparse": "لا توجد بيانات كافية بعد لعرض الاتجاه"
+        }
       },
       "orders": {
         "detail": {

@@ -326,15 +326,23 @@
   "home": {
     "products": "商品",
     "selling_no": "商品はまだ販売されていません。",
-    "selling_title": "販売",
     "selling_yes": "商品は販売中です。",
     "setup_cta": "設定を続ける",
     "setup_description": "{{total}} 件中 {{done}} 件完了 — 販売を始めるには、残りを完了してください。",
     "setup_title": "設定を完了する",
     "status": "状態",
-    "subtitle": "このマーケットプレイスでのあなたの状況です。",
+    "subtitle": "売上の状況と、対応が必要なことを確認できます。",
     "team": "チームメンバー",
-    "title": "こんにちは、{{name}} さん"
+    "title": "こんにちは、{{name}} さん",
+    "account_title": "アカウント",
+    "sales_failed": "売上データを読み込めませんでした。",
+    "metrics": {
+      "total_sales": "総売上",
+      "orders": "注文",
+      "average_order_value": "平均注文額",
+      "units_sold": "販売数",
+      "customers": "顧客"
+    }
   },
   "login": {
     "email": "メールアドレス",

@@ -326,15 +326,23 @@
   "home": {
     "products": "Produkty",
     "selling_no": "Twoje produkty nie są jeszcze w sprzedaży.",
-    "selling_title": "Sprzedaż",
     "selling_yes": "Twoje produkty są w sprzedaży.",
     "setup_cta": "Kontynuuj konfigurację",
     "setup_description": "Ukończono {{done}} z {{total}} — dokończ je, aby zacząć sprzedawać.",
     "setup_title": "Dokończ konfigurację",
     "status": "Status",
-    "subtitle": "Jak wygląda Twoja współpraca z tym marketplace’em.",
+    "subtitle": "Jak idzie sprzedaż i co wymaga Twojej uwagi.",
     "team": "Członkowie zespołu",
-    "title": "Witaj, {{name}}"
+    "title": "Witaj, {{name}}",
+    "account_title": "Twoje konto",
+    "sales_failed": "Nie udało się wczytać danych o sprzedaży.",
+    "metrics": {
+      "total_sales": "Łączna sprzedaż",
+      "orders": "Zamówienia",
+      "average_order_value": "Średnia wartość zamówienia",
+      "units_sold": "Sprzedane sztuki",
+      "customers": "Klienci"
+    }
   },
   "login": {
     "email": "E-mail",

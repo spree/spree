@@ -1,7 +1,9 @@
+import { resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
 import {
   adminApiSession,
   adminRequest,
+  createPlacedOrder,
   deleteSeededRecords,
   FIXTURE_LEDGER_SELLER,
   FIXTURE_SELLER_PASSWORD,
@@ -13,6 +15,7 @@ import {
   seedRecord,
   sellerLogin,
 } from './helpers'
+import { API_GEM_DIR, runRailsBootstrap } from './rails'
 
 test.describe('seller panel — signing in', () => {
   test('signs in with the form and lands on the seller home', async ({ page }) => {
@@ -86,6 +89,50 @@ test.describe('seller panel — home', () => {
         timeout: 15_000,
       })
     }
+  })
+})
+
+test.describe('seller panel — sales and what needs attention', () => {
+  test('shows how sales went in a period and opens the orders waiting to ship', async ({
+    page,
+  }) => {
+    test.slow()
+    const creds = await login(page)
+    const order = await createPlacedOrder(page, creds.accessToken, { ship: false })
+    // A seller's order only comes out of a split checkout, so this one is
+    // handed to the fixture seller.
+    runRailsBootstrap(
+      `
+      seller = Spree::Seller.find_by!(name: '${FIXTURE_LEDGER_SELLER}')
+      Spree::Order.find_by!(number: '${order.number}').update_columns(seller_id: seller.id)
+      puts JSON.generate(ok: true)
+      `,
+      {
+        ...process.env,
+        RAILS_ENV: 'test',
+        DATABASE_URL: `sqlite3:${resolve(API_GEM_DIR, 'spec/dummy/db/spree_test_e2e.sqlite3')}`,
+      },
+    )
+
+    await sellerLogin(page)
+    const sales = page.getByRole('button', { name: /^total sales/i })
+    await expect(sales).toContainText(/\$[\d,]*[1-9][\d,.]*/, { timeout: 15_000 })
+
+    // Another period reads again and keeps the picker where it was set.
+    await page.getByRole('button', { name: /last 30 days/i }).click()
+    const reread = page.waitForResponse((response) => response.url().includes('/dashboard/sales'))
+    await page.getByRole('button', { name: /last 7 days/i }).click()
+    expect((await reread).ok()).toBeTruthy()
+    await expect(page.getByRole('button', { name: /last 7 days/i })).toBeVisible()
+    await expect(sales).toBeVisible()
+
+    await page.getByRole('link', { name: /^orders to fulfill/i }).click()
+    await expect(page.getByRole('heading', { name: /^orders$/i, level: 1 })).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(page.getByRole('row').filter({ hasText: order.number })).toBeVisible({
+      timeout: 15_000,
+    })
   })
 })
 

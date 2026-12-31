@@ -13088,6 +13088,293 @@ paths:
                 required:
                 - data
                 - meta
+  "/api/v3/seller/dashboard/sales":
+    get:
+      summary: Get sales figures
+      operationId: dashboard_sales
+      tags:
+      - Dashboard
+      security:
+      - bearer_auth: []
+      description: |
+        How this seller's sales went in a period: total sales, orders, average
+        order value, units sold and customers, in total and for each day, each
+        beside the same figure for the period before.
+
+        Counted on the day an order was placed, in the store's time zone, and
+        net of refunds. Canceled orders are left out. Money is reported in one
+        currency and never converted.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Seller SDK
+        source: |-
+          import { createSellerClient } from '@spree/seller-sdk'
+
+          const client = createSellerClient({
+            baseUrl: 'https://your-store.com',
+            jwtToken: 'eyJhbGciOi...',
+            sellerId: 'sel_UkLWZg9DAJ',
+          })
+
+          const sales = await client.dashboard.sales({
+            since: '2026-01-01',
+            until: '2026-01-31',
+          })
+      x-spree-sdk-call: client.dashboard.sales
+      parameters:
+      - name: X-Spree-Seller-Id
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: since
+        in: query
+        required: false
+        description: First day of the period, as an ISO 8601 date. Defaults to 30
+          days ago.
+        schema:
+          type: string
+      - name: until
+        in: query
+        required: false
+        description: Last day of the period, as an ISO 8601 date. Defaults to today.
+        schema:
+          type: string
+      - name: currency
+        in: query
+        required: false
+        description: A currency the store sells in. Defaults to the store's own.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: sales figures
+          content:
+            application/json:
+              example:
+                meta:
+                  currency: USD
+                  time_range:
+                    since: '2026-01-01T00:00:00Z'
+                    until: '2026-01-03T23:59:59Z'
+                  previous_time_range:
+                    since: '2025-12-29T00:00:00Z'
+                    until: '2025-12-31T23:59:59Z'
+                  metrics:
+                  - total_sales
+                  - orders
+                  - average_order_value
+                  - units_sold
+                  - customers
+                  dimensions:
+                  - name: completed_at
+                    grain: day
+                totals:
+                  total_sales:
+                    value: '110.00'
+                    previous: '0.00'
+                    growth:
+                    display: "$110.00"
+                  orders:
+                    value: 1
+                    previous: 0
+                    growth:
+                  average_order_value:
+                    value: '110.00'
+                    previous: '0.00'
+                    growth:
+                    display: "$110.00"
+                  units_sold:
+                    value: 1
+                    previous: 0
+                    growth:
+                  customers:
+                    value: 1
+                    previous: 0
+                    growth:
+                rows:
+                - dimensions:
+                    completed_at: '2026-01-01'
+                  metrics:
+                    total_sales:
+                      value: '0.00'
+                      previous: '0.00'
+                      growth: '0'
+                      display: "$0.00"
+                    orders:
+                      value: 0
+                      previous: 0
+                      growth: '0'
+                    average_order_value:
+                      value: '0.00'
+                      previous: '0.00'
+                      growth: '0'
+                      display: "$0.00"
+                    units_sold:
+                      value: 0
+                      previous: 0
+                      growth: '0'
+                    customers:
+                      value: 0
+                      previous: 0
+                      growth: '0'
+                - dimensions:
+                    completed_at: '2026-01-02'
+                  metrics:
+                    total_sales:
+                      value: '110.00'
+                      previous: '0.00'
+                      growth:
+                      display: "$110.00"
+                    orders:
+                      value: 1
+                      previous: 0
+                      growth:
+                    average_order_value:
+                      value: '110.00'
+                      previous: '0.00'
+                      growth:
+                      display: "$110.00"
+                    units_sold:
+                      value: 1
+                      previous: 0
+                      growth:
+                    customers:
+                      value: 1
+                      previous: 0
+                      growth:
+                - dimensions:
+                    completed_at: '2026-01-03'
+                  metrics:
+                    total_sales:
+                      value: '0.00'
+                      previous: '0.00'
+                      growth: '0'
+                      display: "$0.00"
+                    orders:
+                      value: 0
+                      previous: 0
+                      growth: '0'
+                    average_order_value:
+                      value: '0.00'
+                      previous: '0.00'
+                      growth: '0'
+                      display: "$0.00"
+                    units_sold:
+                      value: 0
+                      previous: 0
+                      growth: '0'
+                    customers:
+                      value: 0
+                      previous: 0
+                      growth: '0'
+              schema:
+                "$ref": "#/components/schemas/ReportingResult"
+        '422':
+          description: a period that cannot be read
+          content:
+            application/json:
+              example:
+                error:
+                  code: invalid_reporting_query
+                  message: 'invalid time: last week (expected an ISO 8601 date or
+                    datetime)'
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v3/seller/dashboard/counters":
+    get:
+      summary: List what needs attention
+      operationId: dashboard_counters
+      tags:
+      - Dashboard
+      security:
+      - bearer_auth: []
+      description: |
+        How many of this seller's records are waiting on them right now: orders
+        to ship, paid orders with no invoice yet, and open returns, exchanges
+        and claims. Each names the list filter that shows exactly those
+        records.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Seller SDK
+        source: |-
+          import { createSellerClient } from '@spree/seller-sdk'
+
+          const client = createSellerClient({
+            baseUrl: 'https://your-store.com',
+            jwtToken: 'eyJhbGciOi...',
+            sellerId: 'sel_UkLWZg9DAJ',
+          })
+
+          const { counters } = await client.dashboard.counters()
+      x-spree-sdk-call: client.dashboard.counters
+      parameters:
+      - name: X-Spree-Seller-Id
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: counts listed
+          content:
+            application/json:
+              example:
+                counters:
+                - key: orders_to_fulfill
+                  value: 1
+                  link:
+                    resource: orders
+                    filters:
+                    - field: fulfillment_status
+                      operator: in
+                      value: unfulfilled
+                  nav: orders
+                - key: orders_missing_invoice
+                  value: 0
+                  link:
+                    resource: orders
+                    filters:
+                    - field: missing_invoice
+                      operator: eq
+                      value: 'true'
+                  nav:
+                - key: open_returns
+                  value: 0
+                  link:
+                    resource: returns
+                    filters:
+                    - field: status
+                      operator: in
+                      value: requested,approved,received
+                  nav: returns
+                - key: open_exchanges
+                  value: 0
+                  link:
+                    resource: exchanges
+                    filters:
+                    - field: status
+                      operator: in
+                      value: requested,approved,received
+                  nav: exchanges
+                - key: open_claims
+                  value: 0
+                  link:
+                    resource: claims
+                    filters:
+                    - field: status
+                      operator: in
+                      value: open,approved
+                  nav: claims
+              schema:
+                type: object
+                properties:
+                  counters:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/DashboardCounter"
+                required:
+                - counters
   "/api/v3/seller/delivery_methods":
     get:
       summary: List delivery methods
@@ -26469,6 +26756,7 @@ tags:
 - name: Claims
 - name: Countries
   description: Country and state reference data for the panel's address forms
+- name: Dashboard
 - name: Delivery Methods
   description: The seller's own ways to ship, and the marketplace methods shared with
     them
@@ -28531,6 +28819,31 @@ components:
       - regex
       - multiple
       - choices
+      x-typelizer: true
+    DashboardCounter:
+      type: object
+      properties:
+        key:
+          type: string
+          description: 'Registered counter name. The panel translates it; built-in:
+            orders_to_fulfill, orders_missing_invoice, open_returns, open_exchanges,
+            open_claims.'
+        value:
+          type: number
+        link:
+          type: object
+          nullable: true
+          description: The list filter that shows exactly the rows counted, or null
+            when no list can.
+        nav:
+          type: string
+          nullable: true
+          description: Sidebar entry key this count badges, or null.
+      required:
+      - key
+      - value
+      - link
+      - nav
       x-typelizer: true
     DeliveryMethodRule:
       type: object
@@ -33385,6 +33698,331 @@ components:
       - id
       - name
       - active
+      x-typelizer: true
+    ReportingDimensionValue:
+      type: object
+      properties:
+        id:
+          type: string
+          nullable: true
+          description: Prefixed id of the record (`cust_…`), or the raw value of an
+            enumerated dimension. Null when there is no record behind the group, such
+            as guest customers.
+        label:
+          type: string
+        meta:
+          type: object
+      required:
+      - id
+      - label
+      - meta
+      x-typelizer: true
+    ReportingMetricValue:
+      type: object
+      properties:
+        value:
+          anyOf:
+          - type: string
+          - type: number
+          - type: object
+            nullable: true
+            enum:
+            -
+          description: A decimal string for money, decimal and percent metrics (`"110.00"`);
+            a number for integer metrics. Null in `totals` for a metric that only
+            means something per group.
+        previous:
+          anyOf:
+          - type: string
+          - type: number
+          description: Present when the query requested a comparison; the same shape
+            as `value`.
+        growth:
+          type: string
+          nullable: true
+          description: Percentage change against the previous period, as a decimal
+            string (`"12.5"`); null when there is no baseline. Present when the query
+            requested a comparison.
+        display:
+          type: string
+          description: "`value` formatted with its currency symbol. Present on money
+            metrics only."
+      required:
+      - value
+      x-typelizer: true
+    ReportingResultMeta:
+      type: object
+      properties:
+        currency:
+          type: string
+          enum:
+          - AED
+          - AFN
+          - ALL
+          - AMD
+          - ANG
+          - AOA
+          - ARS
+          - AUD
+          - AWG
+          - AZN
+          - BAM
+          - BBD
+          - BDT
+          - BGN
+          - BHD
+          - BIF
+          - BMD
+          - BND
+          - BOB
+          - BRL
+          - BSD
+          - BTN
+          - BWP
+          - BYN
+          - BYR
+          - BZD
+          - CAD
+          - CDF
+          - CHF
+          - CLF
+          - CLP
+          - CNY
+          - COP
+          - CRC
+          - CUC
+          - CUP
+          - CVE
+          - CZK
+          - DJF
+          - DKK
+          - DOP
+          - DZD
+          - EEK
+          - EGP
+          - ERN
+          - ETB
+          - EUR
+          - FJD
+          - FKP
+          - GBP
+          - GEL
+          - GHS
+          - GIP
+          - GMD
+          - GNF
+          - GTQ
+          - GYD
+          - HKD
+          - HNL
+          - HRK
+          - HTG
+          - HUF
+          - IDR
+          - ILS
+          - INR
+          - IQD
+          - IRR
+          - ISK
+          - JMD
+          - JOD
+          - JPY
+          - KES
+          - KGS
+          - KHR
+          - KMF
+          - KPW
+          - KRW
+          - KWD
+          - KYD
+          - KZT
+          - LAK
+          - LBP
+          - LKR
+          - LRD
+          - LSL
+          - LTL
+          - LVL
+          - LYD
+          - MAD
+          - MDL
+          - MGA
+          - MKD
+          - MMK
+          - MNT
+          - MOP
+          - MRO
+          - MRU
+          - MTL
+          - MUR
+          - MVR
+          - MWK
+          - MXN
+          - MYR
+          - MZN
+          - NAD
+          - NGN
+          - NIO
+          - NOK
+          - NPR
+          - NZD
+          - OMR
+          - PAB
+          - PEN
+          - PGK
+          - PHP
+          - PKR
+          - PLN
+          - PYG
+          - QAR
+          - RON
+          - RSD
+          - RUB
+          - RWF
+          - SAR
+          - SBD
+          - SCR
+          - SDG
+          - SEK
+          - SGD
+          - SHP
+          - SKK
+          - SLE
+          - SLL
+          - SOS
+          - SRD
+          - SSP
+          - STD
+          - STN
+          - SVC
+          - SYP
+          - SZL
+          - THB
+          - TJS
+          - TMM
+          - TMT
+          - TND
+          - TOP
+          - TRY
+          - TTD
+          - TWD
+          - TZS
+          - UAH
+          - UGX
+          - USD
+          - UYI
+          - UYU
+          - UYW
+          - UZS
+          - VED
+          - VEF
+          - VES
+          - VND
+          - VUV
+          - WST
+          - XAF
+          - XCD
+          - XCG
+          - XOF
+          - XPF
+          - YER
+          - ZAR
+          - ZMK
+          - ZMW
+          - ZWD
+          - ZWG
+          - ZWL
+          - ZWN
+          - ZWR
+        time_range:
+          type: object
+          properties:
+            since:
+              type: string
+            until:
+              type: string
+          required:
+          - since
+          - until
+          description: The period queried, as ISO 8601 times.
+        previous_time_range:
+          type: object
+          properties:
+            since:
+              type: string
+            until:
+              type: string
+          required:
+          - since
+          - until
+          nullable: true
+          description: The period compared against; null without `compare`.
+        metrics:
+          type: array
+          items:
+            type: string
+        dimensions:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              grain:
+                type: string
+            required:
+            - name
+      required:
+      - currency
+      - time_range
+      - previous_time_range
+      - metrics
+      - dimensions
+      x-typelizer: true
+    ReportingResult:
+      type: object
+      properties:
+        meta:
+          "$ref": "#/components/schemas/ReportingResultMeta"
+        totals:
+          type: object
+          additionalProperties:
+            "$ref": "#/components/schemas/ReportingMetricValue"
+          description: Each metric over the whole period, by metric name. Filters
+            on a metric narrow the rows only, never these.
+        rows:
+          type: array
+          items:
+            "$ref": "#/components/schemas/ReportingRow"
+      required:
+      - meta
+      - totals
+      - rows
+      x-typelizer: true
+    ReportingRow:
+      type: object
+      properties:
+        dimensions:
+          type: object
+          additionalProperties:
+            anyOf:
+            - type: string
+            - "$ref": "#/components/schemas/ReportingDimensionValue"
+            - type: object
+              nullable: true
+              enum:
+              -
+          description: 'By dimension name: the raw value for plain dimensions (time
+            buckets, country codes), a display payload for lookup-backed and enumerated
+            ones.'
+        metrics:
+          type: object
+          additionalProperties:
+            "$ref": "#/components/schemas/ReportingMetricValue"
+          description: By metric name.
+      required:
+      - dimensions
+      - metrics
       x-typelizer: true
     RequirementCustomField:
       type: object

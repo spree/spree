@@ -589,9 +589,6 @@ importers:
       lucide-react:
         specifier: 'catalog:'
         version: 1.74.0(@types/react@19.3.0)(react@19.3.1)
-      recharts:
-        specifier: 'catalog:'
-        version: 3.10.1(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react-is@19.2.5)(react@19.3.1)(redux@5.0.1)
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -698,6 +695,9 @@ importers:
       lucide-react:
         specifier: 'catalog:'
         version: 1.74.0(@types/react@19.3.0)(react@19.3.1)
+      recharts:
+        specifier: 'catalog:'
+        version: 3.10.1(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react-is@19.2.5)(react@19.3.1)(redux@5.0.1)
       zod:
         specifier: 'catalog:'
         version: 4.6.7
