@@ -201,6 +201,8 @@ function ProductRowActions({ product, onEdit }: { product: Product; onEdit: () =
     mutationFn: () => sellerClient().products.delete(product.id),
     invalidate: [['seller-products']],
     successMessage: t('products.deleted'),
+    // A product that has been sold is refused with a reason, and no form shows it.
+    showValidationErrors: true,
   })
 
   async function handleDelete() {

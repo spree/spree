@@ -197,6 +197,8 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
     mutationFn: () => sellerClient().products.delete(productId as string),
     invalidate: [['seller-products']],
     successMessage: t('products.deleted'),
+    // A product that has been sold is refused with a reason, and no form shows it.
+    showValidationErrors: true,
     onSuccess: () => navigate({ to: '/$sellerId/products', params: { sellerId } }),
   })
 

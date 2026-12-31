@@ -29,9 +29,11 @@ module Spree
       end
 
       def additional_read_permission
-        return unless preferred_includes_commission_invoices
+        'read_payouts' if preferred_includes_commission_invoices
+      end
 
-        seller_id.present? ? 'read_seller_earnings' : 'read_payouts'
+      def additional_seller_read_permission
+        'read_seller_earnings' if preferred_includes_commission_invoices
       end
 
       def scope_includes

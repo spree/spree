@@ -43,6 +43,8 @@ module Spree
             'archived' => -> { Spree.product_archive_workflow }
           }.freeze
 
+          PRICE_SORTS = { 'price' => :ascend_by_price, '-price' => :descend_by_price }.freeze
+
           scoped_resource :products
 
           request_params :product do |body|
@@ -315,6 +317,13 @@ module Spree
 
           def collection_includes
             [:default_variant, :primary_media, :market_availability_entries]
+          end
+
+          # Sorted by the scopes the operator's list uses: PostgreSQL refuses a
+          # distinct list ordered by the price subquery Ransack would write.
+          def apply_collection_sort(collection)
+            price_sort = PRICE_SORTS[sort_param]
+            price_sort ? collection.reorder(nil).public_send(price_sort) : super
           end
 
           private

@@ -135,7 +135,7 @@ module Spree
 
             authorize!(:show, model)
 
-            permission = resource.try(:additional_read_permission)
+            permission = resource.try(:additional_seller_read_permission)
             raise CanCan::AccessDenied if permission && !holds_permission?(permission)
           end
 
