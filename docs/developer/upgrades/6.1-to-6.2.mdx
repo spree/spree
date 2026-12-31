@@ -175,6 +175,10 @@ Documents indexed by 6.1 name no seller, so a seller's page lists no products un
 
 If your application sets its own `search_product_presenter` and does not inherit `SpreeMeilisearch::ProductPresenter`'s document, add `seller_id` to the document first: the seller's prefixed id, or `nil` for the store's own products. Then reindex.
 
+### Sorting by several fields applies every field
+
+A list request with several sort fields, such as `sort=-total_spent,email`, used only the first field and always sorted it ascending. Every field now applies, each in its own direction, on the Store, Admin and Seller APIs. A request with one sort field returns the same order as before.
+
 ### Newest and Oldest sort by publication date
 
 The `-available_on` (Newest) and `available_on` (Oldest) product sorts read the legacy `available_on` column, which is empty for products published on a channel. Both sorts gave the same order. They now sort by the product's publication date on the current channel, then its `available_on`, then when it was created, so the two directions are always opposite.

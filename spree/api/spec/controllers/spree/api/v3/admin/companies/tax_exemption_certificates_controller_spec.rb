@@ -47,6 +47,18 @@ RSpec.describe Spree::Api::V3::Admin::Companies::TaxExemptionCertificatesControl
       expect(row['can_be_deleted']).to be(false)
     end
 
+    it 'sorts by every field given, each in its own direction' do
+      [['STAFF', 'pending', false], ['ACCEPTED', 'verified', true], ['WAITING', 'pending', true]].each do |number, status, sent|
+        Spree::TaxExemptionCertificate.create!(
+          company: company, certificate_number: number, status: status, submitted_by_customer: sent, tax_exemption_reason: resale
+        )
+      end
+
+      get :index, params: { company_id: company.prefixed_id, sort: '-submitted_by_customer,status' }, as: :json
+
+      expect(json_response['data'].pluck('certificate_number')).to eq(%w[WAITING ACCEPTED STAFF])
+    end
+
     # The status alone cannot answer this — a verified certificate stops
     # counting once its date passes.
     it 'reports a lapsed certificate as inactive' do

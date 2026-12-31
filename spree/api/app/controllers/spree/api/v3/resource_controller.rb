@@ -379,7 +379,7 @@ module Spree
 
         # Ransack query parameters with sort translation.
         # Translates `-field` notation (JSON:API standard) to Ransack `s` format.
-        # e.g., sort=-price,name → s=price desc,name asc
+        # e.g., sort=-price,name → s=['price desc', 'name asc']
         # Also decodes Stripe-style prefixed IDs found in keys like `*_id_eq`,
         # `*_id_in`, `*_id_not_eq`, etc. so SPA filters can pass prefixed IDs.
         def ransack_params
@@ -398,7 +398,7 @@ module Spree
               else
                 "#{field} asc"
               end
-            }.join(',')
+            }
           end
 
           rp
