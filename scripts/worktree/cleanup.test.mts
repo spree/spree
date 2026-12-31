@@ -1,0 +1,233 @@
+import assert from 'node:assert/strict'
+import { execFile, spawn, spawnSync } from 'node:child_process'
+import { once } from 'node:events'
+import fs from 'node:fs'
+import path from 'node:path'
+import { type TestContext, test } from 'node:test'
+import { promisify } from 'node:util'
+import { testEnv, testRepo } from '../lib/test-repo.mts'
+
+// Answers both pull request queries: by head branch and by base branch.
+const gh = `#!/usr/bin/env bash
+case "$2" in *"&base="*) cat "$STUBS/based-on.json" ;; *) cat "$STUBS/pulls.json" ;; esac
+`
+const wt = `#!/usr/bin/env bash
+branch="\${@: -1}"
+force=(); case " $* " in *" --force "*) force=(--force) ;; esac
+dir=$(git worktree list --porcelain | grep -B2 -xF "branch refs/heads/$branch" | sed -n 's/^worktree //p')
+if [ -n "$dir" ]; then git worktree remove "\${force[@]}" "$dir"; fi
+git branch -qD "$branch"
+`
+
+// A clone with an origin, and a pushed branch in its own worktree.
+function setup(t: TestContext) {
+  const { root, git, write } = testRepo(t, { 'a.txt': 'a', '.gitignore': '/storefront\n/tmp\n' })
+  const lib = fs.readFileSync(path.join(import.meta.dirname, 'lib.sh'), 'utf8')
+  write('scripts/worktree/lib.sh', lib)
+  write('scripts/worktree/teardown.sh', '#!/bin/sh\necho "dropped $1"\n', 0o755)
+  write('tmp/stubs/gh', gh, 0o755)
+  write('tmp/stubs/wt', wt, 0o755)
+
+  const worktree = path.join(root, 'tmp/worktree')
+  git('init', '-q', '--bare', 'tmp/origin.git')
+  git('remote', 'add', 'origin', path.join(root, 'tmp/origin.git'))
+  git('checkout', '-q', 'main')
+  git('worktree', 'add', '-q', worktree, 'feature')
+
+  const inWorktree = (...args: string[]) => git('-C', worktree, ...args)
+  const commit = (message: string) =>
+    inWorktree(
+      '-c',
+      'user.name=t',
+      '-c',
+      'user.email=t@example.com',
+      'commit',
+      '-q',
+      '--allow-empty',
+      '-m',
+      message,
+    )
+  commit('work')
+  git('push', '-q', 'origin', 'main', 'feature')
+
+  const pull = (attributes = {}) => ({
+    number: 1,
+    state: 'closed',
+    merged_at: '2026-01-01T00:00:00Z',
+    html_url: 'https://example.com/pull/1',
+    head: { sha: git('rev-parse', 'feature').trim() },
+    ...attributes,
+  })
+  const answer = (file: string, pulls: object[]) =>
+    write(`tmp/stubs/${file}.json`, JSON.stringify(pulls))
+  answer('pulls', [pull()])
+  answer('based-on', [])
+
+  const stubs = path.join(root, 'tmp/stubs')
+  const script = path.join(import.meta.dirname, 'cleanup.mts')
+  const env = { ...testEnv, STUBS: stubs, PATH: `${stubs}:${process.env.PATH}` }
+  const cleanup = (args: string[] = [], cwd = worktree) =>
+    spawnSync(process.execPath, [script, ...args], { cwd, encoding: 'utf8', env })
+  // For tests that start servers: a blocked parent never reaps its children, so
+  // a stopped server would still look alive. Rejects when the script fails.
+  const cleanupInBackground = () =>
+    promisify(execFile)(process.execPath, [script], { cwd: worktree, env })
+  const left = () => ({
+    worktree: fs.existsSync(worktree),
+    local: git('branch', '--list', 'feature').trim() !== '',
+    remote: git('ls-remote', 'origin', 'refs/heads/feature') !== '',
+  })
+  const refused = (result: ReturnType<typeof cleanup>, reason: RegExp) => {
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, reason)
+    assert.deepEqual(left(), { worktree: true, local: true, remote: true })
+  }
+  return {
+    root,
+    git,
+    write,
+    worktree,
+    commit,
+    pull,
+    answer,
+    cleanup,
+    cleanupInBackground,
+    left,
+    refused,
+  }
+}
+
+const gone = { worktree: false, local: false, remote: false }
+
+async function listen(t: TestContext, cwd: string) {
+  const code = "require('net').createServer().listen(0, () => console.log('up'))"
+  const server = spawn(process.execPath, ['-e', code], {
+    cwd,
+    stdio: ['ignore', 'pipe', 'inherit'],
+  })
+  t.after(() => server.kill('SIGKILL'))
+  await once(server.stdout, 'data')
+  return server
+}
+
+test('removes a merged branch, its worktree, databases and remote branch', (t) => {
+  const { cleanup, left } = setup(t)
+  const result = cleanup()
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /dropped feature/)
+  assert.deepEqual(left(), gone)
+})
+
+test('stops servers listening from the worktree and no others', async (t) => {
+  const { root, worktree, cleanupInBackground } = setup(t)
+  const inside = await listen(t, worktree)
+  const outside = await listen(t, root)
+  const exited = once(inside, 'exit')
+
+  await cleanupInBackground()
+  await exited
+  assert.equal(outside.exitCode, null)
+  assert.equal(outside.signalCode, null)
+})
+
+test('stops a server started through portless under the host name of the branch', async (t) => {
+  const { root, write, cleanupInBackground } = setup(t)
+  write('tmp/stubs/portless', "setInterval(() => {}, 1000); console.log('up')")
+  const lib = path.join(root, 'scripts/worktree/lib.sh')
+  const names = spawnSync('bash', ['-c', `source ${lib}; rails_name; WT_BRANCH=other rails_name`], {
+    encoding: 'utf8',
+    env: { ...testEnv, WT_BRANCH: 'feature' },
+  })
+    .stdout.trim()
+    .split('\n')
+  const start = async (name: string) => {
+    const args = [path.join(root, 'tmp/stubs/portless'), name, 'bin/dev']
+    const server = spawn(process.execPath, args, {
+      cwd: root,
+      stdio: ['ignore', 'pipe', 'inherit'],
+    })
+    t.after(() => server.kill('SIGKILL'))
+    await once(server.stdout, 'data')
+    return server
+  }
+  const own = await start(names[0])
+  const other = await start(names[1])
+  const exited = once(own, 'exit')
+
+  await cleanupInBackground()
+  await exited
+  assert.equal(other.signalCode, null)
+})
+
+test('refuses a branch whose pull request is open, closed or missing', (t) => {
+  const { pull, answer, cleanup, refused } = setup(t)
+  answer('pulls', [pull({ state: 'open', merged_at: null })])
+  refused(cleanup(), /still open/)
+  answer('pulls', [pull({ merged_at: null })])
+  refused(cleanup(), /no merged pull request/)
+  answer('pulls', [])
+  refused(cleanup(), /no merged pull request/)
+})
+
+test('refuses work that exists only in the worktree', (t) => {
+  const { worktree, commit, cleanup, refused } = setup(t)
+  fs.writeFileSync(path.join(worktree, 'new.txt'), '')
+  refused(cleanup(), /uncommitted changes/)
+  fs.rmSync(path.join(worktree, 'new.txt'))
+  commit('after the merge')
+  refused(cleanup(), /the local branch has commits/)
+})
+
+test('refuses a remote branch that moved on after the merge', (t) => {
+  const { git, commit, cleanup, refused } = setup(t)
+  commit('after the merge')
+  git('push', '-q', 'origin', 'feature')
+  git('-C', 'tmp/worktree', 'reset', '-q', '--hard', 'HEAD~1')
+  refused(cleanup(), /the remote branch has commits/)
+})
+
+test('accepts a local branch that is behind its merged pull request', (t) => {
+  const { git, commit, pull, answer, cleanup, left } = setup(t)
+  commit('pushed later')
+  git('push', '-q', 'origin', 'feature', 'feature:refs/pull/1/head')
+  answer('pulls', [pull()])
+  git('-C', 'tmp/worktree', 'reset', '-q', '--hard', 'HEAD~1')
+  assert.equal(cleanup().status, 0)
+  assert.deepEqual(left(), gone)
+})
+
+test('refuses unpushed storefront work but not its rewritten lockfile', (t) => {
+  const { root, git, worktree, cleanup, left, refused } = setup(t)
+  const storefront = path.join(worktree, 'storefront')
+  git('clone', '-q', '-b', 'main', path.join(root, 'tmp/origin.git'), storefront)
+  fs.writeFileSync(path.join(storefront, 'page.tsx'), '')
+  refused(cleanup(), /storefront has uncommitted changes/)
+  git('-C', storefront, 'add', '-A')
+  git('-C', storefront, '-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qm', 'x')
+  refused(cleanup(), /storefront has commits that are not pushed/)
+  git('-C', storefront, 'reset', '-q', '--hard', 'origin/main')
+  fs.writeFileSync(path.join(storefront, 'pnpm-lock.yaml'), '')
+  assert.equal(cleanup().status, 0)
+  assert.deepEqual(left(), gone)
+})
+
+test('--discard removes unmerged and uncommitted work', (t) => {
+  const { worktree, answer, cleanup, left } = setup(t)
+  answer('pulls', [])
+  fs.writeFileSync(path.join(worktree, 'new.txt'), '')
+  assert.equal(cleanup(['--discard']).status, 0)
+  assert.deepEqual(left(), gone)
+})
+
+test('never removes the main checkout, main, or the base of an open pull request', (t) => {
+  const { root, pull, answer, cleanup, refused } = setup(t)
+  refused(cleanup(['--discard', 'main']), /name the feature branch/)
+  refused(cleanup(['--discard'], root), /name the feature branch/)
+  answer('based-on', [pull({ state: 'open', merged_at: null })])
+  refused(cleanup(['--discard']), /merges into it/)
+})
+
+test('touches nothing when one of several branches is refused', (t) => {
+  const { cleanup, refused } = setup(t)
+  refused(cleanup(['feature', 'main']), /main: name the feature branch/)
+})
