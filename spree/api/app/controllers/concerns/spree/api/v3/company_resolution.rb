@@ -7,9 +7,11 @@ module Spree
       # and quantity rules. Without the header the customer's only company
       # applies, as {Spree::Current#standing_company_for} says.
       #
-      # A company the customer may not buy for is refused, never replaced by
-      # other prices. An unknown company and someone else's get the same
-      # answer, so the header does not tell which companies exist.
+      # The company is looked up among those the customer has standing over:
+      # the ones they are a member of and the divisions below them. One they
+      # may not buy for is refused, never replaced by other prices. An unknown
+      # company and someone else's get the same answer, so the header does not
+      # tell which companies exist.
       #
       # Only controllers that declare +resolves_buying_company!+ read the
       # header. A cart has its own company, so cart endpoints never do.
@@ -53,7 +55,7 @@ module Spree
           return if company_id.nil?
           return unless require_authentication!
 
-          company = current_store.companies.find_by_prefix_id(company_id)
+          company = storefront_access_policy.scope(current_store.companies).find_by_prefix_id(company_id)
           refusal = company ? company.purchase_refusal_for(current_user) : :invalid
           return render_company_refusal(refusal) if refusal
 

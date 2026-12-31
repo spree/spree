@@ -170,6 +170,19 @@ RSpec.describe 'Store API reads for a company', type: :request do
       expect(answers.first.last['code']).to eq('company_not_permitted')
     end
 
+    it 'looks the company up among those the access policy lets the customer act for' do
+      narrower = Class.new(Spree::Storefront::AccessPolicy) do
+        protected
+
+        def company_scope(base) = super.where.not(name: 'Acme')
+      end
+      allow(Spree).to receive(:storefront_access_policy_class).and_return(narrower)
+
+      expect(refusal(acme.prefixed_id)).to match([[403, include('code' => 'company_not_permitted')]])
+      read('products', company: globex.prefixed_id)
+      expect(response).to have_http_status(:ok)
+    end
+
     it 'refuses a member whose role may not buy' do
       viewer = Spree::CompanyRole.create!(company: acme, name: 'Viewer', permissions: ['read_company_profile'])
       Spree::CompanyMembership.find_by!(company: acme).update!(role: viewer)
