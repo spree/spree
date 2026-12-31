@@ -15,8 +15,11 @@ const wt = `#!/usr/bin/env bash
 branch="\${@: -1}"
 force=(); case " $* " in *" --force "*) force=(--force) ;; esac
 dir=$(git worktree list --porcelain | grep -B2 -xF "branch refs/heads/$branch" | sed -n 's/^worktree //p')
-if [ -n "$dir" ]; then git worktree remove "\${force[@]}" "$dir"; fi
-git branch -qD "$branch"
+[[ " $* " == *" --no-delete-branch "* ]] || exit 1
+if [ -n "$LATE_COMMIT" ]; then
+  git -C "$dir" -c user.name=t -c user.email=t@example.com commit -q --allow-empty -m late
+fi
+git worktree remove "\${force[@]}" "$dir"
 `
 
 // A clone with an origin, and a pushed branch in its own worktree.
@@ -65,7 +68,7 @@ function setup(t: TestContext) {
 
   const stubs = path.join(root, 'tmp/stubs')
   const script = path.join(import.meta.dirname, 'cleanup.mts')
-  const env = { ...testEnv, STUBS: stubs, PATH: `${stubs}:${process.env.PATH}` }
+  const env: NodeJS.ProcessEnv = { ...testEnv, STUBS: stubs, PATH: `${stubs}:${process.env.PATH}` }
   const cleanup = (args: string[] = [], cwd = worktree) =>
     spawnSync(process.execPath, [script, ...args], { cwd, encoding: 'utf8', env })
   // For tests that start servers: a blocked parent never reaps its children, so
@@ -186,6 +189,15 @@ test('keeps storefront work saved while the servers were stopping', async (t) =>
 
   await assert.rejects(cleanupInBackground(), /changed during the cleanup/)
   assert.deepEqual(left(), { worktree: true, local: true, remote: true })
+})
+
+test('keeps a branch that got a commit between the last check and its removal', (t) => {
+  const { cleanup, left, env } = setup(t)
+  env.LATE_COMMIT = '1'
+  const result = cleanup()
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /got a new commit/)
+  assert.deepEqual(left(), { worktree: false, local: true, remote: true })
 })
 
 test('spares the other children of a listening process it runs under', (t) => {
@@ -327,8 +339,15 @@ test('refuses storefront commits that only a local tag or a deleted remote branc
   git('-C', path.join(root, 'tmp/origin.git'), 'branch', '-qD', 'page')
   refused(cleanup(), /not pushed/)
 
+  // The same on a second remote.
+  git('init', '-q', '--bare', 'tmp/fork.git')
+  inStorefront('remote', 'add', 'fork', path.join(root, 'tmp/fork.git'))
+  inStorefront('push', '-q', 'fork', 'page')
+  git('-C', path.join(root, 'tmp/fork.git'), 'branch', '-qD', 'page')
+  refused(cleanup(), /not pushed/)
+
   inStorefront('remote', 'set-url', 'origin', path.join(root, 'tmp/missing.git'))
-  refused(cleanup(), /could not be compared with its remote/)
+  refused(cleanup(), /could not be compared with its remotes/)
   inStorefront('remote', 'set-url', 'origin', path.join(root, 'tmp/origin.git'))
 
   // Merged as a squash, and its branch deleted.

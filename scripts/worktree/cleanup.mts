@@ -134,8 +134,8 @@ function storefrontLooseEnds(storefront: string): string[] {
   const changes = run(storefront, 'git', 'status', '--porcelain', '--', '.', ':!pnpm-lock.yaml')
   if (changes.trim()) found.push(`${storefront} has uncommitted changes`)
   // Without the refresh, a branch deleted on GitHub would still count as pushed.
-  if (!succeeds(storefront, 'git', 'fetch', '--quiet', '--prune', 'origin'))
-    found.push(`${storefront} could not be compared with its remote`)
+  if (!succeeds(storefront, 'git', 'fetch', '--quiet', '--prune', '--all'))
+    found.push(`${storefront} could not be compared with its remotes`)
   else if (hasUnpushedCommits(storefront))
     found.push(`${storefront} has commits that are not pushed`)
   if (run(storefront, 'git', 'stash', 'list').trim())
@@ -273,6 +273,7 @@ async function remove(target: Target) {
   await stop(servers)
 
   // Again, for work added since the first check: earlier branches take a while.
+  const checkedSha = localSha(branch)
   const reasons = values.discard ? [] : looseEnds(target)
   if (reasons.length > 0) {
     for (const reason of reasons) console.error(`${branch}: ${reason}`)
@@ -280,11 +281,21 @@ async function remove(target: Target) {
     process.exit(1)
   }
 
-  if (worktree || localSha(branch)) {
-    console.log('▸ Removing the worktree and the local branch')
-    // -D: worktrunk cannot always recognize a squash merge; the checks above can.
+  if (worktree) {
+    console.log('▸ Removing the worktree')
     const force = values.discard ? ['--force'] : []
-    show('wt', '-C', primary, 'remove', '--foreground', '--yes', '-D', ...force, branch)
+    const options = ['--foreground', '--yes', '--no-delete-branch', ...force]
+    show('wt', '-C', primary, 'remove', ...options, branch)
+  }
+  if (checkedSha) {
+    console.log('▸ Deleting the local branch')
+    // Without its worktree nothing commits to the branch any more.
+    if (localSha(branch) !== checkedSha) {
+      console.error(`${branch} got a new commit during the cleanup and was kept.`)
+      process.exit(1)
+    }
+    // -D: git cannot recognize a squash merge; the checks above can.
+    show('git', 'branch', '--quiet', '-D', branch)
   }
 
   // The post-remove hook normally did this already. Its failure would go
