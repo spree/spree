@@ -57,16 +57,18 @@ RSpec.describe Spree::Images::SaveFromUrlJob, type: :job do
       let(:viewable_id) { variant.product_id }
       let(:viewable_type) { 'Spree::Product' }
 
-      it 'links the saved picture instead of adding a copy' do
+      it 'links and positions the saved picture instead of adding a copy' do
+        variant.product.media.create!(attachment: attachable_fixture('thinking-cat.jpg'))
         saved = nil
         allow(SsrfFilter).to receive(:get) do
           saved ||= variant.product.media.create!(attachment: attachable_fixture('thinking-cat.jpg'), external_url: external_url)
           response
         end
 
-        described_class.perform_now(viewable_id, viewable_type, external_url, nil, nil, variant.id)
+        described_class.perform_now(viewable_id, viewable_type, external_url, nil, 1, variant.id)
 
         expect(variant.product.media.with_external_url(external_url)).to contain_exactly(saved)
+        expect(saved.reload.position).to eq(1)
         expect(Spree::VariantMedia.where(variant: variant).pluck(:media_id)).to eq([saved.id])
       end
     end

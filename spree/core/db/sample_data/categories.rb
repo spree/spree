@@ -40,7 +40,7 @@ image_base_url = 'https://spree.sh/rails/active_storage/blobs/proxy'
     'eyJfcmFpbHMiOnsiZGF0YSI6Mzg2MDIxLCJwdXIiOiJibG9iX2lkIn19--cee783365a9be89fb9abacbc8ac2a7f7f3e520df/categories-kids-and-baby.jpg'
   ]
 }.each do |name, (description, image_path)|
-  category = store.categories.find_by(name: name, parent: nil)
+  category = store.categories.where(parent: nil).with_matching_name(name).first
   next if category.nil?
 
   category.update!(description: description) if category.description.blank?

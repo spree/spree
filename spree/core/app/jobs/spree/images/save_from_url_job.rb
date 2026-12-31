@@ -77,7 +77,7 @@ module Spree
           return
         end
 
-        image = download_and_attach_image(external_url, image, viewable)
+        image = download_and_attach_image(external_url, image, viewable, position)
         record_external_references(image, references)
         link_to_variant(image, link_variant_id)
       rescue ActiveStorage::IntegrityError => e
@@ -91,11 +91,14 @@ module Spree
       # a copy to the gallery. The download stays outside the lock.
       #
       # @return [Spree::Media] the saved media, this job's or the one it found
-      def download_and_attach_image(external_url, image, viewable)
+      def download_and_attach_image(external_url, image, viewable, position)
         download(external_url) do |file, filename|
           viewable.with_lock do
             saved = image_scope(viewable).with_external_url(external_url).first if image.new_record?
-            next saved if saved
+            if saved
+              saved.update!(position: position) if position.present?
+              next saved
+            end
 
             image.attachment.attach(io: file, filename: filename)
             image.external_url = external_url

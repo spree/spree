@@ -12,7 +12,7 @@ store = Spree::Current.store
   product_type = store.product_types.find_by(name: name)
   next if product_type.nil?
 
-  category = store.categories.find_by(name: name, parent: nil)
+  category = store.categories.where(parent: nil).with_matching_name(name).first
   next if category.nil? || product_type.categories.include?(category)
 
   product_type.categories << category
