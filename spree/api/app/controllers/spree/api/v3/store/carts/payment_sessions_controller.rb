@@ -6,6 +6,7 @@ module Spree
           class PaymentSessionsController < Store::BaseController
             include Spree::Api::V3::CartResolvable
             include Spree::Api::V3::OrderLock
+            include Spree::Api::V3::Store::CompanyTaxRefresh
 
             before_action :find_cart!
             before_action :set_payment_session, only: [:show, :update, :complete]
@@ -40,8 +41,7 @@ module Spree
                 refusal_code = company_refusal_code
                 return render_company_refused(refusal_code) if refusal_code
 
-                refreshed = Spree::PaymentSessions::RefreshCompanyTax.call(cart: @cart)
-                return render_company_tax_failure(refreshed) if refreshed.failure?
+                return unless company_tax_refreshed?
 
                 @payment_session = payment_method.create_payment_session(
                   order: @cart,
@@ -76,9 +76,9 @@ module Spree
                 # Its provider-side payment is in the old currency, and the cart cancels it.
                 return render_currency_changed unless @payment_session.currency.to_s.casecmp?(@cart.currency.to_s)
 
-                refreshed = Spree::PaymentSessions::RefreshCompanyTax.call(cart: @cart)
-                return render_company_tax_failure(refreshed) if refreshed.failure?
+                return unless company_tax_refreshed?
 
+                amount_before = @payment_session.amount
                 @payment_session.payment_method.update_payment_session(
                   payment_session: @payment_session,
                   amount: permitted_params[:amount],
@@ -86,7 +86,8 @@ module Spree
                 )
 
                 if @payment_session.errors.empty?
-                  record_tax_identifier
+                  amount_kept = permitted_params[:amount].blank? && @payment_session.amount == amount_before
+                  record_tax_identifier(amount_kept: amount_kept)
                   render json: serialize_resource(@payment_session.reload)
                 else
                   render_errors(@payment_session.errors)
@@ -149,14 +150,6 @@ module Spree
                                  @cart.payment_sessions.find_by!(external_id: params[:id])
             end
 
-            # A moved total has its own code: the client shows the buyer the new
-            # total and asks for payment again.
-            def render_company_tax_failure(result)
-              reason = result.error.value
-              moved = reason.is_a?(Hash) && reason[:code] == 'cart_changed'
-              render_result_failure(result, code: ERROR_CODES[moved ? :cart_changed : :processing_error])
-            end
-
             # The cart's lock, with one tax number for the whole request: the one
             # the total is worked out with is the one recorded, whatever a
             # colleague saves while the gateway answers.
@@ -166,10 +159,13 @@ module Spree
 
             # The number the amount asked for was taxed with, which the sale
             # keeps once it is paid. Only a company's can change behind the
-            # buyer's back, so a cart that is no longer for one drops it.
-            def record_tax_identifier
+            # buyer's back, so a cart that is no longer for one drops it. A
+            # session that keeps its amount keeps the number behind it.
+            def record_tax_identifier(amount_kept: false)
+              recorded = @payment_session.tax_identifier_snapshot
               snapshot = @cart.resolved_tax_identifier&.to_snapshot || {} if @cart.company_legal_entity
-              return if snapshot.nil? && @payment_session.tax_identifier_snapshot.nil?
+              return if snapshot.nil? && recorded.nil?
+              return if snapshot && recorded && amount_kept
 
               @payment_session.update_columns(tax_identifier_snapshot: snapshot)
             end

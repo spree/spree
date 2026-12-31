@@ -245,6 +245,50 @@ RSpec.describe 'Store API company tax numbers', type: :request do
       expect(cart.payment_sessions.sole.tax_identifier_snapshot['value']).to eq(eu_vat_number(0))
     end
 
+    it 'keeps the recorded number while an updated payment keeps its amount' do
+      ask_for_payment
+      session = cart.payment_sessions.sole
+      set_number(eu_vat_number(1))
+      update = lambda { |params|
+        patch "/api/v3/store/carts/#{cart.prefixed_id}/payment_sessions/#{session.prefixed_id}", params: params, headers: headers, as: :json
+      }
+
+      update.call({})
+      expect(body.dig('error', 'code')).to eq('cart_changed')
+      update.call({})
+      expect(response).to have_http_status(:ok)
+      expect(session.reload.tax_identifier_snapshot['value']).to eq(eu_vat_number(0))
+
+      update.call(amount: cart.reload.total.to_s)
+      expect(session.reload.tax_identifier_snapshot['value']).to eq(eu_vat_number(1))
+    end
+
+    it 'shows the new total before a payment that needs no session' do
+      transfer = Spree::PaymentMethod::Check.create!(name: 'Bank transfer', store: store)
+      set_number(eu_vat_number(1))
+      pay = lambda {
+        post "/api/v3/store/carts/#{cart.prefixed_id}/payments", params: { payment_method_id: transfer.prefixed_id }, headers: headers, as: :json
+      }
+
+      pay.call
+      expect(body.dig('error', 'code')).to eq('cart_changed')
+      expect(cart.payments).to be_empty
+
+      pay.call
+      expect(response).to have_http_status(:created)
+      expect(BigDecimal(body['amount'])).to eq(cart.reload.total)
+    end
+
+    it 'takes no payment when the total can not be worked out' do
+      allow_any_instance_of(Spree::Cart).to receive(:recalculate_totals!).
+        and_return(Spree::ServiceModule::Result.new(false, nil, Spree::ServiceModule::ResultError.new('The tax service is down')))
+
+      ask_for_payment
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(cart.payment_sessions).to be_empty
+    end
+
     it 'drops the recorded number once the cart is no longer for the company' do
       ask_for_payment
       session = cart.payment_sessions.sole
