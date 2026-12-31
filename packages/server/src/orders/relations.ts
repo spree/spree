@@ -333,6 +333,7 @@ export const ordersRelations = (tables: typeof schema) =>
         where: notDeleted,
       }),
       discount: r.one.discounts({ from: r.orderChangeActions.discountId, to: r.discounts.id }),
+      fee: r.one.fees({ from: r.orderChangeActions.feeId, to: r.fees.id }),
       fulfillment: r.one.fulfillments({
         from: r.orderChangeActions.fulfillmentId,
         to: r.fulfillments.id,

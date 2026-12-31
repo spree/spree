@@ -1,4 +1,9 @@
-import { ID_PREFIXES, ORDER_CHANGE_ACTION_KINDS, ORDER_CHANGE_STATUSES } from '@spree/core'
+import {
+  type FeeKind,
+  ID_PREFIXES,
+  ORDER_CHANGE_ACTION_KINDS,
+  ORDER_CHANGE_STATUSES,
+} from '@spree/core'
 import { sql } from 'drizzle-orm'
 import {
   index,
@@ -72,6 +77,8 @@ export const orderChangeActions = snakeCase.table(
     fulfillmentId: prefixedId(ID_PREFIXES.fulfillment),
     deliveryMethodId: prefixedId(ID_PREFIXES.delivery_method),
     discountId: prefixedId(ID_PREFIXES.discount),
+    feeId: prefixedId(ID_PREFIXES.fee),
+    feeKind: varchar().$type<FeeKind>(),
     quantity: integer(),
     /** Of a discount: an amount, or a percentage when `valueType` is `percent`. */
     value: money(),
@@ -84,6 +91,7 @@ export const orderChangeActions = snakeCase.table(
   (t) => [
     index().on(t.deliveryMethodId),
     index().on(t.discountId),
+    index().on(t.feeId),
     index().on(t.fulfillmentId),
     index().on(t.lineItemId),
     index().on(t.orderChangeId),

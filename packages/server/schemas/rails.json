@@ -4804,6 +4804,11 @@
     "id_prefix": "comp",
     "columns": [
       {
+        "name": "approval_email_postponed_at",
+        "type": "datetime",
+        "null": true
+      },
+      {
         "name": "created_at",
         "type": "datetime",
         "null": false
@@ -14721,6 +14726,17 @@
         "references": "disc"
       },
       {
+        "name": "fee_id",
+        "type": "integer",
+        "null": true,
+        "references": "fee"
+      },
+      {
+        "name": "fee_kind",
+        "type": "string",
+        "null": true
+      },
+      {
         "name": "fulfillment_id",
         "type": "integer",
         "null": true,
@@ -14743,7 +14759,10 @@
           "add_fulfillment",
           "add_discount",
           "update_discount",
-          "remove_discount"
+          "remove_discount",
+          "add_fee",
+          "update_fee",
+          "remove_fee"
         ]
       },
       {
@@ -14819,6 +14838,12 @@
       },
       {
         "columns": [
+          "fee_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
           "fulfillment_id"
         ],
         "unique": false
@@ -14861,6 +14886,13 @@
         "target": "spree_discounts",
         "kind": "belongs_to",
         "foreign_key": "discount_id",
+        "conditions": []
+      },
+      {
+        "name": "fee",
+        "target": "spree_fees",
+        "kind": "belongs_to",
+        "foreign_key": "fee_id",
         "conditions": []
       },
       {

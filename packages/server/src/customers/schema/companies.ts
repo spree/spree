@@ -27,6 +27,8 @@ export const companies = snakeCase.table(
     status: varchar({ enum: COMPANY_STATUSES }).notNull(),
     /** When the store was emailed that the company waits for review. */
     reviewNotifiedAt: timestamp(),
+    /** When staff approved a company whose registrant had yet to confirm their email. */
+    approvalEmailPostponedAt: timestamp(),
     metadata: metadata(),
     ...timestamps,
   },
