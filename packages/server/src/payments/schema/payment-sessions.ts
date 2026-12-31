@@ -1,5 +1,5 @@
 import { ID_PREFIXES, PAYMENT_SESSION_STATUSES, PAYMENT_SETUP_SESSION_STATUSES } from '@spree/core'
-import { index, snakeCase, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
+import { index, jsonb, snakeCase, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
 import {
   money,
   polymorphicId,
@@ -24,6 +24,8 @@ export const paymentSessions = snakeCase.table(
     amount: money().notNull(),
     currency: varchar().notNull(),
     externalId: varchar().notNull(),
+    /** The tax number the amount was taxed with, as Ruby wrote it: its company id is the raw number. */
+    taxIdentifierSnapshot: jsonb().$type<Record<string, unknown>>(),
     expiresAt: timestamp(),
     ...timestamps,
     ...softDelete,

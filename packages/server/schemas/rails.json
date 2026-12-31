@@ -7138,6 +7138,13 @@
         ]
       },
       {
+        "name": "submitted_tax_exemption_certificates",
+        "target": "spree_tax_exemption_certificates",
+        "kind": "has_many",
+        "foreign_key": "submitted_by_id",
+        "conditions": []
+      },
+      {
         "name": "tax_identifiers",
         "target": "spree_tax_identifiers",
         "kind": "has_many",
@@ -17362,6 +17369,11 @@
           "canceled",
           "expired"
         ]
+      },
+      {
+        "name": "tax_identifier_snapshot",
+        "type": "json",
+        "null": true
       },
       {
         "name": "type",
@@ -27857,6 +27869,11 @@
         "null": true
       },
       {
+        "name": "review_notified_at",
+        "type": "datetime",
+        "null": true
+      },
+      {
         "name": "state_code",
         "type": "string",
         "null": true
@@ -27871,6 +27888,17 @@
           "expired",
           "revoked"
         ]
+      },
+      {
+        "name": "submitted_by_customer",
+        "type": "boolean",
+        "null": false
+      },
+      {
+        "name": "submitted_by_id",
+        "type": "integer",
+        "null": true,
+        "references": "cust"
       },
       {
         "name": "tax_exemption_reason_id",
@@ -27918,6 +27946,12 @@
       },
       {
         "columns": [
+          "submitted_by_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
           "tax_exemption_reason_id"
         ],
         "unique": false
@@ -27939,6 +27973,13 @@
         "conditions": []
       },
       {
+        "name": "submitted_by",
+        "target": "spree_customers",
+        "kind": "belongs_to",
+        "foreign_key": "submitted_by_id",
+        "conditions": []
+      },
+      {
         "name": "tax_exemption_reason",
         "target": "spree_tax_exemption_reasons",
         "kind": "belongs_to",
@@ -27955,7 +27996,7 @@
     ],
     "files": {
       "document": {
-        "private_document": false
+        "private_document": true
       }
     }
   },
@@ -28052,6 +28093,11 @@
         "name": "created_at",
         "type": "datetime",
         "null": false
+      },
+      {
+        "name": "customer_changed_at",
+        "type": "datetime",
+        "null": true
       },
       {
         "name": "id",

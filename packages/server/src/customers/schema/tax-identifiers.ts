@@ -23,6 +23,8 @@ export const taxIdentifiers = snakeCase.table(
     validationEvidence: jsonb().$type<Record<string, unknown>>(),
     source: varchar({ enum: TAX_IDENTIFIER_SOURCES }),
     validatedAt: timestamp(),
+    /** When the company last changed the number from the storefront; null once staff change it. */
+    customerChangedAt: timestamp(),
     ...timestamps,
   },
   (t) => [

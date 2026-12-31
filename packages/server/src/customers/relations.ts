@@ -220,6 +220,10 @@ export const customersRelations = (tables: typeof schema) =>
         to: r.storeCredits.customerId,
         where: notDeleted,
       }),
+      submittedTaxExemptionCertificates: r.many.taxExemptionCertificates({
+        from: r.customers.id,
+        to: r.taxExemptionCertificates.submittedById,
+      }),
       taxIdentifiers: r.many.taxIdentifiers({
         from: r.customers.id,
         to: r.taxIdentifiers.ownerId,
@@ -262,6 +266,10 @@ export const customersRelations = (tables: typeof schema) =>
     },
     taxExemptionCertificates: {
       company: r.one.companies({ from: r.taxExemptionCertificates.companyId, to: r.companies.id }),
+      submittedBy: r.one.customers({
+        from: r.taxExemptionCertificates.submittedById,
+        to: r.customers.id,
+      }),
       taxExemptionReason: r.one.taxExemptionReasons({
         from: r.taxExemptionCertificates.taxExemptionReasonId,
         to: r.taxExemptionReasons.id,

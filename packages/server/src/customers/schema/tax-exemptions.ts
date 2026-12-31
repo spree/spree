@@ -35,6 +35,11 @@ export const taxExemptionCertificates = snakeCase.table(
     issuedAt: timestamp(),
     expiresAt: timestamp(),
     verifiedAt: timestamp(),
+    /** Whether the company sent it itself; stays true once that customer is erased. */
+    submittedByCustomer: boolean().notNull(),
+    submittedById: prefixedId(ID_PREFIXES.customer),
+    /** When staff were emailed about it. */
+    reviewNotifiedAt: timestamp(),
     metadata: metadata(),
     ...timestamps,
   },
@@ -42,6 +47,7 @@ export const taxExemptionCertificates = snakeCase.table(
     index().on(t.companyId),
     index().on(t.companyId, t.status),
     index().on(t.countryCode, t.stateCode),
+    index().on(t.submittedById),
     index().on(t.taxExemptionReasonId),
     index().on(t.verifiedById),
   ],
