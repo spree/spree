@@ -79,6 +79,19 @@ Paste the URL into your MCP client. It sends you to your store, you sign in, and
     registered client shows one — it is public, and is what identifies the
     connector to your store.
   </Tab>
+  <Tab title="Automatio">
+    1. In Automatio, open **Integrations → MCP**, click **Add by URL** and
+       paste the URL. Choose **Sign in with the provider (OAuth)** and tick
+       **Use your own app**. Copy the return address it shows.
+    2. In your Spree dashboard, go to **Settings → AI Agents**, click
+       **Connect an agent** and choose **Something else**. Enter `Automatio`
+       as the name, paste the return address and click **Continue**.
+    3. Copy the **Client ID** from Spree into Automatio, leave the secret
+       empty and click **Save and continue**.
+
+    The return address belongs to one store, so repeat these steps for each
+    store you connect.
+  </Tab>
   <Tab title="Cursor">
     ```json .cursor/mcp.json
     {
