@@ -383,7 +383,7 @@ module Spree
     # The tax number recorded on the payment session whose money this cart
     # holds, the latest when there are several.
     #
-    # @return [Hash, nil] empty when it was paid without a number, nil when
+    # @return [Hash, nil] without a +value+ when it was paid without a number, nil when
     #   nothing was paid or nobody recorded it
     def tax_identifier_snapshot_at_payment
       return unless persisted?

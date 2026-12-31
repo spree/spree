@@ -160,13 +160,17 @@ module Spree
             # The number the amount asked for was taxed with, which the sale
             # keeps once it is paid. Only a company's can change behind the
             # buyer's back, so a cart that is no longer for one drops it. A
-            # session that keeps its amount keeps the number behind it.
+            # session that keeps its amount keeps the number behind it, unless
+            # the cart is for another company by now, or the number was the
+            # buyer's own, which the cart itself holds for as long as it applies.
             def record_tax_identifier(amount_kept: false)
               recorded = @payment_session.tax_identifier_snapshot
-              snapshot = @cart.resolved_tax_identifier&.to_snapshot || {} if @cart.company_legal_entity
-              return if snapshot.nil? && recorded.nil?
-              return if snapshot && recorded && amount_kept
+              legal_entity = @cart.company_legal_entity
+              return if legal_entity.nil? && recorded.nil?
+              return if amount_kept && legal_entity && recorded &&
+                        recorded['company_id'] == legal_entity.id && recorded['source'] != 'override'
 
+              snapshot = { **@cart.resolved_tax_identifier&.to_snapshot.to_h, 'company_id' => legal_entity.id } if legal_entity
               @payment_session.update_columns(tax_identifier_snapshot: snapshot)
             end
 
