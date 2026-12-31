@@ -118,13 +118,15 @@ test.describe('seller panel — sales and what needs attention', () => {
     const sales = page.getByRole('button', { name: /^total sales/i })
     await expect(sales).toContainText(/\$[\d,]*[1-9][\d,.]*/, { timeout: 15_000 })
 
-    // Another period reads again and keeps the picker where it was set.
+    // Another period reads again, and keeps the figure picked for the chart.
+    const orders = page.getByRole('button', { name: /^orders/i })
+    await orders.click()
     await page.getByRole('button', { name: /last 30 days/i }).click()
     const reread = page.waitForResponse((response) => response.url().includes('/dashboard/sales'))
     await page.getByRole('button', { name: /last 7 days/i }).click()
     expect((await reread).ok()).toBeTruthy()
     await expect(page.getByRole('button', { name: /last 7 days/i })).toBeVisible()
-    await expect(sales).toBeVisible()
+    await expect(orders).toHaveAttribute('aria-pressed', 'true')
 
     await page.getByRole('link', { name: /^orders to fulfill/i }).click()
     await expect(page.getByRole('heading', { name: /^orders$/i, level: 1 })).toBeVisible({

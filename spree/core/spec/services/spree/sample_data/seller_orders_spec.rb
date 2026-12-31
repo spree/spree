@@ -24,4 +24,24 @@ RSpec.describe Spree::SampleData::SellerOrders do
     expect(Spree::Return.where(order: orders).pluck(:status)).to contain_exactly('refunded', 'requested')
     expect(Spree::Claim.where(order: orders).pluck(:status)).to eq(['open'])
   end
+
+  it 'loads on a store that reviews no listings and holds small payouts back' do
+    stub_store_preferences(store, auto_approve_seller_products: true, default_minimum_payout_amount: 10_000)
+
+    orders = Spree::Events.disable { described_class.call(seller: seller).value }
+
+    expect(orders.size).to eq(10)
+    expect(seller.products.pluck(:status).uniq).to eq(['active'])
+    expect(seller.seller_payouts).to be_empty
+  end
+
+  it 'creates nothing on a store that does not sell where the sample orders ship' do
+    store.default_market.update!(country_codes: ['DE'])
+
+    result = described_class.call(seller: seller)
+
+    expect(result).to be_failure
+    expect(result.error.to_s).to include('default market does not serve')
+    expect(seller.products).to be_empty
+  end
 end

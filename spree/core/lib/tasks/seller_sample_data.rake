@@ -73,7 +73,8 @@ namespace :spree do
 
         # Trade to look at: products, orders, earnings, payouts, returns and claims.
         if seller.orders.none? && seller.seller_transfers.none?
-          Spree::Current.set(store: store) { Spree::SampleData::SellerOrders.call(seller: seller) }
+          result = Spree::Current.set(store: store) { Spree::SampleData::SellerOrders.call(seller: seller) }
+          puts "Skipped sample orders: #{result.error}" unless result.success?
         end
 
         progress = Spree::Sellers::Requirements.new(seller.reload).progress

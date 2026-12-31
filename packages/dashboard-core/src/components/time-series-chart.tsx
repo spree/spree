@@ -129,6 +129,7 @@ export function TimeSeriesChart({
           <button
             key={metric.name}
             type="button"
+            aria-pressed={active.name === metric.name}
             onClick={() => setActiveName(metric.name)}
             className={cn(
               // `min-w-0`: a grid item defaults to `min-width: auto`, which

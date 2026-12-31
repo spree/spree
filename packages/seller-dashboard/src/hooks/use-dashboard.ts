@@ -8,10 +8,16 @@ export function useSales(
   params: SellerSalesParams,
   { enabled = true }: { enabled?: boolean } = {},
 ) {
+  const queryKey = useResourceKey('dashboard', 'sales', params)
+
   return useQuery({
-    queryKey: useResourceKey('dashboard', 'sales', params),
+    queryKey,
     queryFn: () => sellerClient().dashboard.sales(params),
     staleTime: 5 * 60 * 1000,
+    // Keeps the chart and its selected figure in place while another period
+    // loads, but never one seller's figures under the next.
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1] === queryKey[1] ? previous : undefined,
     enabled,
   })
 }

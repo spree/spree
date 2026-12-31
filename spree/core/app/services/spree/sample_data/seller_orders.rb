@@ -40,6 +40,11 @@ module Spree
         @seller = seller
         @store = seller.store
 
+        # Checked before anything is created: every sample order ships to this address.
+        if store.default_market&.country_codes&.exclude?(ADDRESS[:country_code])
+          return failure(seller, "sample orders ship to #{ADDRESS[:country_code]}, which the default market does not serve")
+        end
+
         charge_a_fee
         variants = PRODUCTS.map { |name, price, sku| create_variant(name, price, sku) }
         orders = ORDERS.each_with_index.map { |(days_ago, quantities), index| place(variants, quantities, index, days_ago) }
@@ -81,7 +86,8 @@ module Spree
         )
         done!(Spree.product_propose_workflow.call(product: product))
         # The marketplace's approval is what puts a seller's product on its channels.
-        done!(Spree.product_approve_workflow.call(product: product))
+        # A store that reviews no listings has approved it already.
+        done!(Spree.product_approve_workflow.call(product: product)) if product.reload.proposed?
         variant = product.reload.default_variant
         variant.stock_levels.find_or_create_by!(stock_location: seller.stock_locations.first!).set_count_on_hand(50)
         variant
@@ -122,6 +128,10 @@ module Spree
 
       def settle(period:, reference: nil)
         payout = done!(Spree.seller_payout_sweep_workflow.call(seller: seller, currency: store.default_currency))
+        # The seller comes back instead when nothing can be settled: too little for
+        # the store's minimum payout, or no payout account yet.
+        return unless payout.is_a?(Spree::SellerPayout)
+
         payout.update_columns(period_start: period.first, period_end: period.last, created_at: period.last)
         done!(Spree.seller_payout_complete_workflow.call(seller_payout: payout, reference: reference)) if reference
       end

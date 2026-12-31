@@ -20,6 +20,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  cn,
   type DateRange,
   DateRangePicker,
   Progress,
@@ -127,17 +128,24 @@ function Home({ profile }: { profile: Profile }) {
 
       {canReadSales &&
         (sales.data ? (
-          <TimeSeriesChart
-            metrics={SALES_METRICS.map((metric) => ({
-              ...metric,
-              label: t(`home.metrics.${metric.name}`),
-              derived: false,
-            }))}
-            result={sales.data}
-            dimension="completed_at"
-            grain="day"
-            compare
-          />
+          // The last period's figures stay up while the next loads, faded so they
+          // are not read as the new one's.
+          <div
+            aria-busy={sales.isPlaceholderData}
+            className={cn('transition-opacity', sales.isPlaceholderData && 'opacity-50')}
+          >
+            <TimeSeriesChart
+              metrics={SALES_METRICS.map((metric) => ({
+                ...metric,
+                label: t(`home.metrics.${metric.name}`),
+                derived: false,
+              }))}
+              result={sales.data}
+              dimension="completed_at"
+              grain="day"
+              compare
+            />
+          </div>
         ) : sales.error ? (
           <Card>
             <CardContent>
