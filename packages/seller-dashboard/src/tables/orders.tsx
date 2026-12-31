@@ -4,6 +4,15 @@ import { RelativeTime, ResourceNameCell, StatusBadge } from '@spree/dashboard-ui
 import { ShoppingCartIcon } from '@spree/dashboard-ui/icons'
 import type { Order } from '@spree/seller-sdk'
 import i18n from 'i18next'
+import { useStoreTimezone } from '../hooks/use-store-timezone'
+
+/**
+ * How long ago an order was placed, with the date in the marketplace's
+ * timezone on hover. Its own component because `render` cannot call hooks.
+ */
+function OrderDate({ iso }: { iso: string | null }) {
+  return <RelativeTime iso={iso} timezone={useStoreTimezone()} />
+}
 
 defineTable<Order>('seller-orders', {
   title: i18n.t('orders.title'),
@@ -33,7 +42,7 @@ defineTable<Order>('seller-orders', {
       quickFilter: true,
       default: true,
       className: 'text-base text-muted-foreground whitespace-nowrap',
-      render: (order) => <RelativeTime iso={order.completed_at} />,
+      render: (order) => <OrderDate iso={order.completed_at} />,
     },
     {
       key: 'payment_status',
