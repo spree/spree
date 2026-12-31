@@ -2,7 +2,15 @@ import { type Column, getColumns } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { snakeCase } from 'drizzle-orm/pg-core'
 import { describe, expect, expectTypeOf, it } from 'vitest'
-import { calculators, hasType, preferences, promotionRules, stores } from '../src/db'
+import {
+  calculators,
+  channels,
+  hasType,
+  paymentMethodRules,
+  preferences,
+  promotionRules,
+  stores,
+} from '../src/db'
 import { type PreferencesOf, readPreferences } from '../src/db/preferences'
 
 type Mappers = Record<'rows', (selected: unknown[]) => (rows: unknown[][]) => unknown[]>
@@ -51,6 +59,21 @@ describe('preferences', () => {
   it('keeps a stored null', () => {
     const row = read({ preferences: examples.preferences }, [{ limit: null }])
     expect(row.preferences?.limit).toBeNull()
+  })
+
+  it('reads a blank class name as null', () => {
+    const { preferences: ofChannel } = getColumns(channels)
+    const row = read({ preferences: ofChannel }, [{ order_routing_strategy: '' }])
+    expect(row.preferences?.orderRoutingStrategy).toBeNull()
+  })
+
+  it('reads amounts by upper-case currency, without blank ones', () => {
+    const { type: ofPayment, preferences: settings } = getColumns(paymentMethodRules)
+    const row = read({ type: ofPayment, preferences: settings }, [
+      'Spree::PaymentMethodRules::OrderTotalRule',
+      { min_totals: { eur: 5, USD: null, GBP: '' } },
+    ])
+    expect(row.preferences).toEqual({ minTotals: { EUR: '5' }, maxTotals: {} })
   })
 
   it('gives each record a default of its own', () => {

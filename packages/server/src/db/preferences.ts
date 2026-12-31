@@ -66,13 +66,15 @@ export type SettingsByType<Families> = {
   [Type in TypesOf<Families>]: DeclaredFor<Families, Type>
 }
 
-declare const byType: unique symbol
+/**
+ * The settings of a record whose `type` says which ones it has; see `hasType`. The
+ * extra key exists only in the types. It is not a symbol, which a package that uses
+ * these models could not name in its own type declarations.
+ */
+export type PreferencesByType<ByType> = ByType[keyof ByType] & { readonly '~byType'?: ByType }
 
-/** The settings of a record whose `type` says which ones it has; see `hasType`. */
-export type PreferencesByType<ByType> = ByType[keyof ByType] & { readonly [byType]?: ByType }
-
-type Typed = { type: string | null; preferences: { readonly [byType]?: unknown } }
-type ByTypeOf<Row extends Typed> = NonNullable<Row['preferences'][typeof byType]>
+type Typed = { type: string | null; preferences: { readonly '~byType'?: unknown } }
+type ByTypeOf<Row extends Typed> = NonNullable<Row['preferences']['~byType']>
 
 /**
  * Whether a rule or a calculator is of this type. TypeScript then knows its settings:
@@ -188,7 +190,8 @@ function readValue(value: unknown, preference: Preference): unknown {
     case 'id':
       return /^\d+$/.test(String(value)) ? idWithPrefix(preference.prefix, String(value)) : value
     case 'className':
-      return value && shortClassName(String(value), preference.family)
+      if (value === '') return preference.nullable ? null : value
+      return shortClassName(String(value), preference.family)
     case 'decimal':
       return String(value)
     case 'integer':
@@ -198,7 +201,7 @@ function readValue(value: unknown, preference: Preference): unknown {
       if (typeof value !== 'string') return value
       return value.trim() ? !/^(0|f|false|off)$/i.test(value) : preference.nullable ? null : false
     case 'amounts':
-      return mapValues(value, (amount) => String(amount))
+      return readAmounts(value as object)
     case 'object':
       return mapValues(value, (item, name) => {
         const type = preference.properties[name]
@@ -208,6 +211,14 @@ function readValue(value: unknown, preference: Preference): unknown {
       return value
   }
 }
+
+/** By upper-case currency, without the ones that have no amount, as Rails uses them. */
+const readAmounts = (amounts: object) =>
+  Object.fromEntries(
+    Object.entries(amounts)
+      .filter(([, amount]) => amount !== null && amount !== '')
+      .map(([currency, amount]) => [currency.toUpperCase(), String(amount)]),
+  )
 
 const mapValues = (object: unknown, change: (value: unknown, name: string) => unknown) =>
   Object.fromEntries(

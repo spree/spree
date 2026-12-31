@@ -78,7 +78,9 @@ for (const rule of promotion.promotionRules) {
 ```
 
 - **Select the type with the settings.** A query for `preferences` without `type` returns only what is stored, with no defaults. A calculator needs `calculableType` too, because promotions and delivery methods each have a `flat_rate` with its own settings. `'amounts' in calculator.preferences` tells the two apart.
+- **In a left join, select the record's `id` too.** `preferences` is then `null` when there is no record. Without the `id`, a missing record reads as one with the default settings.
 - **A calculator's `currency` can be `null`.** Spree then uses the store's default currency.
+- **A store's `timezone` is the one saved with the store.** Spree saves it when it creates a store. A row you inserted yourself without one reads as `UTC`, whatever `config.time_zone` says in Rails.
 - **A filter in SQL uses the stored name and value:** `` sql`${stores.preferences} ->> 'guest_checkout' = 'true'` ``. A setting that is not stored is `NULL` there, not its default.
 - **Settings your app adds have the values Ruby stores,** without defaults. Add them to the type, under the camelCase name:
 
