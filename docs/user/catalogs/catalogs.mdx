@@ -182,7 +182,7 @@ So a product's row on the catalog beats the catalog-wide term, and both beat wha
 
 A buyer can be covered by more than one catalog, and two rules decide which one prices their order.
 
-**Only one kind of audience is used.** A buyer's company is consulted first, and their customer groups are used only when no catalog is assigned to their company or to any company above it. A company buyer is therefore never priced by their customer group's catalog, which is why trade tiers belong on the companies themselves. Where neither applies, the sales channel's default catalog is used, if one is set.
+**Only one kind of audience is used.** A buyer's company is consulted first, and their customer groups are used only when no active catalog is assigned to their company or to any company above it. Once the company has one, a customer group's catalog no longer applies to its buyers, which is why trade tiers belong on the companies themselves. Where neither applies, the sales channel's default catalog is used, if one is set.
 
 **The closest company to the buyer decides, and then the cheapest price.** The buyer's own company is checked first, then the company above it, and so on up the company hierarchy. The first one carrying a catalog that prices the product wins, even where a company further up would have charged less. A division's own catalog therefore prices its buyers ahead of its parent company's.
 
