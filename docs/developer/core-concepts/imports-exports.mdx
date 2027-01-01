@@ -153,7 +153,7 @@ await adminClient.imports.retryFailedRows(importJob.id)
 ```
 
 ```bash cURL
-curl 'https://api.mystore.com/api/v3/admin/imports/imp_xxx/rows?q[status_eq]=failed' \
+curl -g 'https://api.mystore.com/api/v3/admin/imports/imp_xxx/rows?q[status_eq]=failed' \
   -H 'X-Spree-API-Key: sk_xxx'
 ```
 

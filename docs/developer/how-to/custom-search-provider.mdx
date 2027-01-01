@@ -171,8 +171,13 @@ end
 
 The sample covers stock and price. Add the filters your storefront sends, such as `in_category`, `in_collection` and `with_option_value_ids`, and the option and category facets. `SpreeMeilisearch::SearchProvider` in the `spree_meilisearch` gem handles all of them, and shows the shape of each facet.
 
+The sample also leaves out two conditions every storefront needs. Add both before you go live:
+
+- **Publish date.** Hide products whose `available_on` is in the future, unless `preorder` is `true`. The presenter writes `available_on` as an ISO 8601 string, so index it as a number if your engine cannot compare strings.
+- **Market.** When `Spree::Current.market` is set, match its ID against `market_ids` by the document's `market_availability`: `all` is sold everywhere, `only` is sold in the listed markets, and `all_except` is sold everywhere but there.
+
 <Warning>
-Always filter by `locale`, `currency`, `store_ids`, `status='active'`, and `discontinue_on` in your search engine — not just in the AR scope. This ensures pagination counts are accurate. The AR scope is a safety net, not the primary filter.
+Always filter by `locale`, `currency`, `store_ids`, `channel_ids`, `status='active'`, `available_on`, `discontinue_on` and market availability in your search engine — not just in the AR scope. This ensures pagination counts are accurate. The AR scope is a safety net, not the primary filter.
 </Warning>
 
 ### Catalogs

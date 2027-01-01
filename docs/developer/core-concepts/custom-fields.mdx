@@ -313,7 +313,7 @@ const { data: fields } = await client.customFieldDefinitions.list({
 ```
 
 ```bash cURL
-curl 'https://api.mystore.com/api/v3/store/custom_field_definitions?q[resource_type_eq]=order' \
+curl -g 'https://api.mystore.com/api/v3/store/custom_field_definitions?q[resource_type_eq]=order' \
   -H 'X-Spree-API-Key: pk_xxx'
 ```
 

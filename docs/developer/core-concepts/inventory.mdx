@@ -162,7 +162,7 @@ const { data: movements } = await adminClient.stockMovements.list({
 ```
 
 ```bash cURL
-curl 'https://api.mystore.com/api/v3/admin/stock_movements?q[stock_level_variant_id_eq]=variant_xxx' \
+curl -g 'https://api.mystore.com/api/v3/admin/stock_movements?q[stock_level_variant_id_eq]=variant_xxx' \
   -H 'X-Spree-API-Key: sk_xxx'
 ```
 

@@ -154,7 +154,7 @@ await adminClient.orders.refunds.create('or_xxx', {
 ```
 
 ```bash cURL
-curl 'https://api.mystore.com/api/v3/admin/orders?q[payment_status_eq]=paid' \
+curl -g 'https://api.mystore.com/api/v3/admin/orders?q[payment_status_eq]=paid' \
   -H 'X-Spree-API-Key: sk_xxx'
 
 curl -X PATCH 'https://api.mystore.com/api/v3/admin/orders/or_xxx/cancel' \

@@ -500,7 +500,7 @@ const { data: lines } = await adminClient.commissionLines.list({ seller_id_eq: '
 ```
 
 ```bash cURL
-curl 'https://api.mystore.com/api/v3/admin/commission_lines?q[seller_id_eq]=sel_xxx' \
+curl -g 'https://api.mystore.com/api/v3/admin/commission_lines?q[seller_id_eq]=sel_xxx' \
   -H 'X-Spree-API-Key: sk_xxx'
 ```
 
@@ -747,7 +747,7 @@ const { data: orders } = await adminClient.orders.list({
 ```
 
 ```bash cURL
-curl 'https://api.mystore.com/api/v3/admin/orders?q[seller_id_eq]=sel_xxx&q[missing_invoice]=true' \
+curl -g 'https://api.mystore.com/api/v3/admin/orders?q[seller_id_eq]=sel_xxx&q[missing_invoice]=true' \
   -H 'X-Spree-API-Key: sk_xxx'
 ```
 

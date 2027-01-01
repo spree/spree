@@ -128,11 +128,11 @@ curl 'https://api.mystore.com/api/v3/store/products?limit=12&page=1' \
   -H 'X-Spree-API-Key: pk_xxx'
 
 # Filter by price and stock
-curl 'https://api.mystore.com/api/v3/store/products?q[price_gte]=10&q[price_lte]=50&q[in_stock]=true' \
+curl -g 'https://api.mystore.com/api/v3/store/products?q[price_gte]=10&q[price_lte]=50&q[in_stock]=true' \
   -H 'X-Spree-API-Key: pk_xxx'
 
 # Search
-curl 'https://api.mystore.com/api/v3/store/products?q[search]=tote+bag' \
+curl -g 'https://api.mystore.com/api/v3/store/products?q[search]=tote+bag' \
   -H 'X-Spree-API-Key: pk_xxx'
 ```
 
@@ -969,7 +969,7 @@ curl 'https://api.mystore.com/api/v3/store/categories/clothing/shirts' \
   -H 'X-Spree-API-Key: pk_xxx'
 
 # List products in a category and its subcategories
-curl 'https://api.mystore.com/api/v3/store/products?q[in_category]=ctg_xxx&limit=12' \
+curl -g 'https://api.mystore.com/api/v3/store/products?q[in_category]=ctg_xxx&limit=12' \
   -H 'X-Spree-API-Key: pk_xxx'
 ```
 

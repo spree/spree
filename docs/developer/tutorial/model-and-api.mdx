@@ -149,7 +149,7 @@ The same record, minus the timestamps. That difference is the serializer split d
 Filtering works through the allowlist:
 
 ```bash
-curl -H "X-Spree-API-Key: pk_YOUR_KEY" \
+curl -g -H "X-Spree-API-Key: pk_YOUR_KEY" \
   "http://localhost:3000/api/v3/store/size_guides?q[name_cont]=tops"
 ```
 

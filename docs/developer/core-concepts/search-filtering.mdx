@@ -34,7 +34,7 @@ const { data: products } = await adminClient.products.list({
 ```
 
 ```bash cURL
-curl 'https://api.mystore.com/api/v3/store/products?q[search]=tote+bag&limit=12' \
+curl -g 'https://api.mystore.com/api/v3/store/products?q[search]=tote+bag&limit=12' \
   -H 'X-Spree-API-Key: pk_xxx'
 ```
 
@@ -61,7 +61,7 @@ const { data: products } = await adminClient.products.list({
 ```
 
 ```bash cURL
-curl 'https://api.mystore.com/api/v3/store/products?q[price_gte]=20&q[price_lte]=100' \
+curl -g 'https://api.mystore.com/api/v3/store/products?q[price_gte]=20&q[price_lte]=100' \
   -H 'X-Spree-API-Key: pk_xxx'
 ```
 
@@ -84,7 +84,7 @@ const { data: products } = await adminClient.products.list({
 ```
 
 ```bash cURL
-curl 'https://api.mystore.com/api/v3/store/products?q[in_stock]=true' \
+curl -g 'https://api.mystore.com/api/v3/store/products?q[in_stock]=true' \
   -H 'X-Spree-API-Key: pk_xxx'
 ```
 
@@ -120,11 +120,11 @@ const { data: products } = await adminClient.products.list({
 
 ```bash cURL
 # Filter by category ID (includes descendants)
-curl 'https://api.mystore.com/api/v3/store/products?q[in_category]=ctg_xxx' \
+curl -g 'https://api.mystore.com/api/v3/store/products?q[in_category]=ctg_xxx' \
   -H 'X-Spree-API-Key: pk_xxx'
 
 # Multiple categories (OR logic)
-curl 'https://api.mystore.com/api/v3/store/products?q[in_categories][]=ctg_shirts&q[in_categories][]=ctg_pants' \
+curl -g 'https://api.mystore.com/api/v3/store/products?q[in_categories][]=ctg_shirts&q[in_categories][]=ctg_pants' \
   -H 'X-Spree-API-Key: pk_xxx'
 ```
 
@@ -147,7 +147,7 @@ const { data: products } = await adminClient.products.list({
 ```
 
 ```bash cURL
-curl 'https://api.mystore.com/api/v3/store/products?q[tags_name_cont]=sale' \
+curl -g 'https://api.mystore.com/api/v3/store/products?q[tags_name_cont]=sale' \
   -H 'X-Spree-API-Key: pk_xxx'
 ```
 
