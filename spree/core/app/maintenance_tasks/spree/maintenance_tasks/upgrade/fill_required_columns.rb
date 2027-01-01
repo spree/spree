@@ -139,8 +139,8 @@ module Spree
           store_ids = Spree::Store.limit(2).ids
           store_id = store_ids.first if store_ids.one?
 
-          keep_one_default_wishlist(store_id) if store_id && !dry_run?
           STORE_OWNED.each { |model_name| fill_store(rows(model_name), store_id) }
+          keep_one_default_wishlist(store_id) if store_id && !dry_run?
           LEFT_BY_A_DELETED_STORE.each do |model_name|
             rows = rows(model_name)
             next list(rows, 'store_id') unless rows.klass.column_names.include?('deleted_at')
@@ -150,12 +150,13 @@ module Spree
           end
         end
 
-        # A customer with two default wishlists could be shown the old one. Read
-        # before the update, as MySQL cannot do both on one table.
+        # A customer whose old default wishlist had no store may have got a second
+        # one since, which is the one they use. After the fill, so that one made
+        # while the step runs counts too.
         def keep_one_default_wishlist(store_id)
-          own = Spree::Wishlist.where(store_id: store_id, is_default: true)
-          Spree::Wishlist.where(store_id: nil, is_default: true).in_batches do |joining|
-            joining.where(customer_id: own.where(customer_id: joining.select(:customer_id)).pluck(:customer_id)).update_all(is_default: false)
+          defaults = Spree::Wishlist.where(store_id: store_id, is_default: true).where.not(customer_id: nil)
+          defaults.group(:customer_id).having('COUNT(*) > 1').maximum(:id).each do |customer_id, newest_id|
+            defaults.where(customer_id: customer_id).where.not(id: newest_id).update_all(is_default: false)
           end
         end
 
