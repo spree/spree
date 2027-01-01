@@ -313,6 +313,10 @@ module Spree
       end
 
       def apply_items
+        # Read before the lines change: afterwards a shortened line already
+        # holds its new quantity and no longer looks shortened.
+        only_shrinks?
+
         # Lines that shrink go first, so a batch moving units between two lines
         # of a variant is checked for stock against what it frees up. Each
         # entry keeps its own index for any warning it raises.
@@ -448,9 +452,54 @@ module Spree
              line_item.errors.full_messages.to_sentence)
       end
 
+      # Re-holds the whole cart, so a line elsewhere in it that has since run
+      # out (or lost its stock to a discontinued variant) fails the check even
+      # when this batch only takes stock back. A batch that only shrinks or
+      # removes lines keeps its changes: refusing it would leave the shopper
+      # unable to empty a cart they cannot buy, and the line-removal job would
+      # leave a discontinued variant sitting in it. The short line is for the
+      # out-of-stock sweep and completion to catch. The failed Reserve's
+      # partial writes roll back to the savepoint, and the holds the batch no
+      # longer needs are trimmed instead.
       def handle_stock_reservations
-        result = Spree::StockReservations::Reserve.call(cart: cart)
-        failure(cart, result.error) if result.failure?
+        result = nil
+        ApplicationRecord.transaction(requires_new: true) do
+          result = Spree::StockReservations::Reserve.call(cart: cart)
+          raise ActiveRecord::Rollback if result.failure?
+        end
+        return if result.success?
+        return trim_stock_reservations if only_shrinks?
+
+        failure(cart, result.error)
+      end
+
+      # Whether every entry removes or shortens an existing line: a batch that
+      # only gives stock back.
+      def only_shrinks?
+        return @only_shrinks if defined?(@only_shrinks)
+
+        @only_shrinks = applied_order.all? { |item, _| shrinks_line?(item) }
+      end
+
+      # A removed line's holds went with it (LineItem destroys them); a
+      # shortened line gives back what it holds past its new quantity.
+      def trim_stock_reservations
+        cart.line_items.reset.each do |line_item|
+          reservations = line_item.stock_reservations.reset.sort_by(&:quantity)
+          excess = reservations.sum(&:quantity) - line_item.quantity
+
+          reservations.each do |reservation|
+            break unless excess.positive?
+
+            if reservation.quantity <= excess
+              excess -= reservation.quantity
+              reservation.destroy!
+            else
+              reservation.update!(quantity: reservation.quantity - excess)
+              excess = 0
+            end
+          end
+        end
       end
 
       # A refused field is the request's mistake, not a line gone stale, so it

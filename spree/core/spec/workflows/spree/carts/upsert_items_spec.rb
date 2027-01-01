@@ -690,5 +690,49 @@ module Spree
         { variant_id: variant2.prefixed_id, quantity: 2 }
       ])
     end
+    # The Reserve step re-holds the whole cart, so a line elsewhere in it that
+    # has run out fails the check. Taking stock back must not be refused for
+    # that, or a discontinued variant's line can never leave a cart in checkout.
+    describe 'stock reservations in checkout' do
+      let(:cart) { Spree::Cart.create!(currency: 'USD', email: 'buyer@example.com', customer: user, store: store) }
+      let(:short_level) { stock_location.stock_level_or_create(variant2) }
+
+      before do
+        [variant, variant2].each { |v| stock_location.stock_level_or_create(v).update!(backorderable: false) }
+        expect(described_class.call(cart: cart, items: [
+          { variant_id: variant.prefixed_id, quantity: 3 },
+          { variant_id: variant2.prefixed_id, quantity: 2 }
+        ])).to be_success
+        expect(cart.reload).to be_in_checkout
+        short_level.stock_reservations.delete_all
+        short_level.update_columns(count_on_hand: 0, reserved_count: 0)
+      end
+
+      it 'removes a line though another line has run out, and releases its holds' do
+        level = stock_location.stock_level_or_create(variant)
+
+        expect(described_class.call(cart: cart, items: [{ variant_id: variant.prefixed_id, quantity: 0 }])).to be_success
+        expect(cart.reload.line_items.map(&:variant)).to eq([variant2])
+        expect(Spree::StockReservation.where(stock_level: level)).to be_empty
+        expect(level.reload.reserved_count).to eq(0)
+      end
+
+      it 'shortens a line though another line has run out, and trims its hold' do
+        level = stock_location.stock_level_or_create(variant)
+
+        expect(described_class.call(cart: cart, items: [{ variant_id: variant.prefixed_id, quantity: 1 }])).to be_success
+        expect(cart.reload.line_items.find_by(variant: variant).quantity).to eq(1)
+        expect(Spree::StockReservation.where(stock_level: level).sum(:quantity)).to eq(1)
+        expect(level.reload.reserved_count).to eq(1)
+      end
+
+      it 'still refuses growing a line while another line has run out' do
+        result = described_class.call(cart: cart, items: [{ variant_id: variant.prefixed_id, quantity: 4 }])
+
+        expect(result).to be_failure
+        expect(cart.reload.line_items.find_by(variant: variant).quantity).to eq(3)
+        expect(Spree::StockReservation.where(stock_level: stock_location.stock_level_or_create(variant)).sum(:quantity)).to eq(3)
+      end
+    end
   end
 end
