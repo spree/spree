@@ -179,7 +179,7 @@
     },
     {
       "source": "/developer/storefront/storefront",
-      "destination": "/v5/developer/storefront/rails/storefront"
+      "destination": "/developer/storefront/nextjs/quickstart"
     },
     {
       "source": "/developer/storefront/themes",
@@ -270,8 +270,12 @@
       "destination": "/v5/developer/storefront/rails/sections"
     },
     {
+      "source": "/v5/developer/storefront/rails/storefront",
+      "destination": "/developer/storefront/nextjs/quickstart"
+    },
+    {
       "source": "/developer/storefront/rails/storefront",
-      "destination": "/v5/developer/storefront/rails/storefront"
+      "destination": "/developer/storefront/nextjs/quickstart"
     },
     {
       "source": "/developer/storefront/rails/themes",
