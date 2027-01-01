@@ -30,6 +30,8 @@ function decode(id: string, prefix?: string): number {
   return number
 }
 
+export const idWithPrefix = (prefix: string, id: string | number) => `${prefix}_${encode(id)}`
+
 /**
  * A primary or foreign key: an integer in the database, the prefixed id the API
  * shows (`prod_86Rf07xd4z`) in TypeScript. The prefix of a Spree model comes from
@@ -66,52 +68,128 @@ export function polymorphicId(types: readonly SpreeType[], ownPrefixes: Prefixes
   })()
 }
 
+/** Who did something: `createdById`, next to `createdByType`. */
+export const ACTOR_TYPES = ['admin_user', 'api_key'] as const
+export type Actor = (typeof ACTOR_TYPES)[number]
+
 /** The prefixes a `polymorphicId` was declared with. */
 export const polymorphicPrefixes = (column: Column): Prefixes | undefined =>
   prefixesByConverter.get(column.mapToDriverValue)
 
-const typeNameConverters = new WeakSet<object>()
+/** How Rails names the classes it stores, until the database holds the short names itself. */
+export interface RubyClasses<Name extends string> {
+  /** The module the classes are in; `Spree` when left out. */
+  module?: string
+  /**
+   * What each provider calls its class. The provider's own module then gives the
+   * name: with the family `Gateway`, `SpreeStripe::Gateway` is `stripe`.
+   */
+  family?: string
+  /** Whether the name has all the provider's modules, not only the last: `my_shop/payments`. */
+  fullPath?: boolean
+  /** The full class name for each name that does not follow the rule. */
+  classes?: { readonly [Known in Name]?: string }
+}
+
+const camelize = (name: string) =>
+  name.replace(/(?:^|_|(?<=\/))([a-z0-9])/g, (_, char) => char.toUpperCase()).replaceAll('/', '::')
+
+const underscore = (name: string) =>
+  name.replace(/([A-Z]+)(?=[A-Z][a-z])|([a-z\d])(?=[A-Z])/g, '$1$2_').toLowerCase()
+
+/**
+ * The short name of a Ruby class: `Spree::Variant` is `variant`. A class with the name
+ * of its `family` has that of the module around it, or with `fullPath` of all of them.
+ */
+export function shortClassName(className: string, family?: string, fullPath = false): string {
+  const modules = className.split('::')
+  const leaf = modules.pop() ?? ''
+  const path = fullPath ? modules.join('/') : (modules.at(-1) ?? '')
+  const provider = leaf === family && path.replace(/^(Spree\/)?(Spree)?/, '')
+  return underscore(provider || leaf)
+}
+
+const typeNames = new WeakMap<object, readonly string[]>()
 
 /**
  * A column that stores a Ruby class name, read and filtered by the short name
- * the API uses: `Spree::Variant` is `variant`. `Known` lists the names Spree
- * itself stores; an extension may store others. List in `classNames` each class
- * whose short name does not lead back to it by adding `Spree::`:
- * `typeName({ verified_review: 'Reviews::VerifiedReview' })`. `column` names the
- * database column when the field has another name.
+ * the API uses: `Spree::Variant` is `variant`. `names` lists the ones Spree itself
+ * stores; an app, an extension or a provider may store others, and they are read
+ * by the same rule. A filter also takes the class name, for a class whose name the
+ * rule does not lead to. `column` names the database column when the field has
+ * another name.
  */
-export function typeName<Known extends string>(
-  classNames: { readonly [Name in Known]?: string } = {},
+export function typeName<Name extends string>(
+  names: readonly Name[] = [],
+  { module = 'Spree', family, fullPath = false, classes = {} }: RubyClasses<Name> = {},
   column = '',
 ) {
-  const toClass = new Map(Object.entries<string | undefined>(classNames))
+  const toClass = new Map(Object.entries<string | undefined>(classes))
   const toName = new Map([...toClass].map(([name, className]) => [className, name]))
 
-  const toDriver = (name: string) =>
-    toClass.get(name) ??
-    `Spree::${name.replace(/(?:^|_)([a-z0-9])/g, (_, char) => char.toUpperCase())}`
-  typeNameConverters.add(toDriver)
+  const toDriver = (name: string) => {
+    // Only a class name starts with a capital letter.
+    if (/^[A-Z]/.test(name)) return name
+    const isProvider = family && !(names as readonly string[]).includes(name)
+    return (
+      toClass.get(name) ??
+      (isProvider ? `Spree${camelize(name)}::${family}` : `${module}::${camelize(name)}`)
+    )
+  }
+  typeNames.set(toDriver, names)
 
-  return customType<{ data: Known | (string & {}); driverData: string }>({
+  const fromDriver = (className: string) =>
+    toName.get(className) ?? shortClassName(className, family, fullPath)
+
+  return customType<{ data: Name | (string & {}); driverData: string }>({
     dataType: () => 'varchar',
     toDriver,
-    fromDriver: (className) =>
-      toName.get(className) ??
-      className
-        .slice(className.lastIndexOf(':') + 1)
-        .replace(/([A-Z]+)(?=[A-Z][a-z])|([a-z\d])(?=[A-Z])/g, '$1$2_')
-        .toLowerCase(),
+    fromDriver,
   })(column)
 }
 
+/** A column that stores a number for each of a few names: `{ unused: 0, used: 1 }`. */
+export const integerEnum = <Name extends string>(numbers: Record<Name, number>) =>
+  customType<{ data: Name; driverData: number }>({
+    dataType: () => 'integer',
+    toDriver: (name) => numbers[name],
+    fromDriver: (number) =>
+      (Object.keys(numbers) as Name[]).find((name) => numbers[name] === number) as Name,
+  })()
+
+/** The names a `typeName` column was declared with; undefined for any other column. */
+export const typeNamesOf = (column: Column): readonly string[] | undefined =>
+  typeNames.get(column.mapToDriverValue)
+
 /** Whether a column was declared with `typeName`. */
-export const isTypeName = (column: Column): boolean =>
-  typeNameConverters.has(column.mapToDriverValue)
+export const isTypeName = (column: Column): boolean => typeNamesOf(column) !== undefined
 
 /** An amount of money, as a string: `'129.9900'`. */
 export const money = () => numeric({ precision: 19, scale: 4 })
 
 export const metadata = () => jsonb().$type<Record<string, unknown>>()
+
+/**
+ * The settings of a record as they are stored, under camelCase names. The Zod schema
+ * for them, such as `storePreferences`, converts the values and fills in the defaults.
+ * `secrets` names the settings that an old row can still hold as plain text; they are
+ * left out.
+ */
+export function preferences<Data = Record<string, unknown>>(secrets: readonly string[] = []) {
+  return customType<{ data: Data; driverData: unknown }>({
+    dataType: () => 'jsonb',
+    toDriver: (settings) => JSON.stringify(settings),
+    fromDriver: (stored) =>
+      Object.fromEntries(
+        Object.entries(stored as object)
+          .filter(([name]) => !secrets.includes(name))
+          .map(([name, value]) => [
+            name.replace(/_([a-z0-9])/g, (_, char) => char.toUpperCase()),
+            value,
+          ]),
+      ) as Data,
+  })()
+}
 
 export const timestamps = {
   createdAt: timestamp().notNull(),

@@ -15,10 +15,12 @@ namespace :spree do
       total = 0
 
       Spree::ActedBy.models.each do |model|
+        records = model.try(:with_deleted) || model
+
         model.acted_by_associations.each do |name|
-          count = model.
+          count = records.
                   where.not(:"#{name}_id" => nil).
-                  where(:"#{name}_type" => nil).
+                  where("#{name}_type": [nil, '']).
                   in_batches.
                   sum { |batch| batch.update_all(:"#{name}_type" => actor_type) }
 

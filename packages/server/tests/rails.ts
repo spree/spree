@@ -9,12 +9,16 @@ export interface RailsColumn {
   name: string
   type: string
   null: boolean
+  /** As the database stores it; a decimal is a string. */
+  default?: unknown
   references?: string
   /** The types a polymorphic key can point at, with the id prefix of each. */
   polymorphic?: Record<string, string>
   stores_class_name?: boolean
   /** The classes a short name does not lead back to by adding `Spree::`. */
   class_names?: Record<string, string>
+  /** The number stored for each name. */
+  enum?: Record<string, number>
   values?: string[]
 }
 
@@ -23,7 +27,10 @@ export interface RailsAssociation {
   kind?: 'belongs_to' | 'has_one' | 'has_many'
   target?: string
   through?: string
-  foreign_key?: string
+  /** A list when the association joins on several columns. */
+  foreign_key?: string | string[]
+  /** What the foreign key points at, when it is not the id. */
+  primary_key?: string | string[]
   polymorphic?: boolean
   targets?: string[]
   conditions?: ({ column: string; equals?: string | null; not?: string | null } | string)[]
@@ -43,6 +50,8 @@ export interface RailsTable {
     on_update?: string
   }[]
   associations: RailsAssociation[]
+  /** The JSON Schema of each setting, by the record's type where there are several. */
+  preferences?: Record<string, unknown>
   /** The places a file can have on the record. */
   files?: Record<string, { private_document: boolean }>
 }
@@ -68,23 +77,32 @@ export const camelize = (name: string) => name.replace(/_([a-z])/g, (_, char) =>
 
 export const columnsOf = (key: TableKey) => getColumns(tableOf(key)) as Record<string, Column>
 
-/** Rails associations whose name only makes sense in Ruby. */
+/** Rails associations whose name only makes sense in Ruby, or means something else here. */
 const renamedAssociations: Record<string, string> = {
-  'spree_custom_field_choice_translations.translated_model': 'customFieldChoice',
-  'spree_custom_field_definition_translations.translated_model': 'customFieldDefinition',
-  'spree_custom_field_translations.translated_model': 'customField',
-  'spree_product_translations.translated_model': 'product',
+  'spree_data_feeds.files': 'dataFeedFiles',
   'spree_variant_media.asset': 'media',
+}
+
+/** Relations to one target of a polymorphic association whose name a column has. */
+const renamedTargets: Record<string, string> = {
+  customerCustomer: 'customer',
+  uploadedByCustomer: 'uploadingCustomer',
 }
 
 /**
  * The relations that stand for an association. A polymorphic one has a relation
  * for each covered table it can point at: `viewableProduct`. One left out has none.
  */
-export function relationNames(tableName: string, { name, targets }: RailsAssociation): string[] {
+export function relationNames(tableName: string, association: RailsAssociation): string[] {
+  const { name, targets } = association
   if (name in relationsLeftOut || `${tableName}.${name}` in relationsLeftOut) return []
   if (targets) {
-    return targets.map((target) => camelize(`${name}_${railsTables[target]?.model}`))
+    return targets.map((target) => {
+      const relation = camelize(`${name}_${railsTables[target]?.model}`)
+      return renamedTargets[relation] ?? relation
+    })
   }
+  if (name === 'translated_model')
+    return [camelize(railsTables[association.target ?? '']?.model ?? '')]
   return [renamedAssociations[`${tableName}.${name}`] ?? camelize(name)]
 }

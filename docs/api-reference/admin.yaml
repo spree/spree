@@ -37330,7 +37330,7 @@ paths:
                 last_ip_address:
                 considered_risky: false
                 confirmation_delivered: false
-                store_owner_notification_delivered:
+                store_owner_notification_delivered: false
                 metadata: {}
                 cancel_note:
                 canceled_at:
@@ -38824,7 +38824,7 @@ paths:
                 last_ip_address:
                 considered_risky: false
                 confirmation_delivered: false
-                store_owner_notification_delivered:
+                store_owner_notification_delivered: false
                 metadata: {}
                 cancel_note:
                 canceled_at:
@@ -39201,7 +39201,7 @@ paths:
                   last_ip_address:
                   considered_risky: false
                   confirmation_delivered: false
-                  store_owner_notification_delivered:
+                  store_owner_notification_delivered: false
                   metadata: {}
                   cancel_note:
                   canceled_at:
@@ -39450,7 +39450,7 @@ paths:
                 last_ip_address:
                 considered_risky: false
                 confirmation_delivered: false
-                store_owner_notification_delivered:
+                store_owner_notification_delivered: false
                 metadata: {}
                 cancel_note:
                 canceled_at:
@@ -39620,7 +39620,7 @@ paths:
                 last_ip_address:
                 considered_risky: false
                 confirmation_delivered: false
-                store_owner_notification_delivered:
+                store_owner_notification_delivered: false
                 metadata: {}
                 cancel_note:
                 canceled_at:
@@ -39780,7 +39780,7 @@ paths:
                 last_ip_address:
                 considered_risky: false
                 confirmation_delivered: false
-                store_owner_notification_delivered:
+                store_owner_notification_delivered: false
                 metadata: {}
                 cancel_note:
                 canceled_at:
@@ -39999,7 +39999,7 @@ paths:
                 last_ip_address:
                 considered_risky: false
                 confirmation_delivered: false
-                store_owner_notification_delivered:
+                store_owner_notification_delivered: false
                 metadata: {}
                 cancel_note:
                 canceled_at:
@@ -40191,7 +40191,7 @@ paths:
                 last_ip_address:
                 considered_risky: false
                 confirmation_delivered: false
-                store_owner_notification_delivered:
+                store_owner_notification_delivered: false
                 metadata: {}
                 cancel_note:
                 canceled_at: '2026-01-15T12:00:00.000Z'
@@ -40344,7 +40344,7 @@ paths:
                 last_ip_address:
                 considered_risky: false
                 confirmation_delivered: false
-                store_owner_notification_delivered:
+                store_owner_notification_delivered: false
                 metadata: {}
                 cancel_note:
                 canceled_at:
@@ -40491,7 +40491,7 @@ paths:
                 last_ip_address:
                 considered_risky: false
                 confirmation_delivered: false
-                store_owner_notification_delivered:
+                store_owner_notification_delivered: false
                 metadata: {}
                 cancel_note:
                 canceled_at:
@@ -40643,7 +40643,7 @@ paths:
                 last_ip_address:
                 considered_risky: false
                 confirmation_delivered: false
-                store_owner_notification_delivered:
+                store_owner_notification_delivered: false
                 metadata: {}
                 cancel_note:
                 canceled_at:

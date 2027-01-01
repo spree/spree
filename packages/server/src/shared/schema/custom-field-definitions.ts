@@ -11,18 +11,18 @@ import {
 import { prefixedId, timestamps, translationColumns, typeName } from '../../db/columns'
 
 /** The types of custom field Spree has, with the class each is stored as. */
-export const CUSTOM_FIELD_TYPES = {
-  short_text: 'Spree::CustomFields::ShortText',
-  long_text: 'Spree::CustomFields::LongText',
-  rich_text: 'Spree::CustomFields::RichText',
-  number: 'Spree::CustomFields::Number',
-  boolean: 'Spree::CustomFields::Boolean',
-  json: 'Spree::CustomFields::Json',
-  date: 'Spree::CustomFields::Date',
-  date_time: 'Spree::CustomFields::DateTime',
-  choice: 'Spree::CustomFields::Choice',
-}
-export type CustomFieldType = keyof typeof CUSTOM_FIELD_TYPES
+export const CUSTOM_FIELD_TYPES = [
+  'short_text',
+  'long_text',
+  'rich_text',
+  'number',
+  'boolean',
+  'json',
+  'date',
+  'date_time',
+  'choice',
+] as const
+export type CustomFieldType = (typeof CUSTOM_FIELD_TYPES)[number]
 
 /** The rules a value has to follow. Which ones apply depends on the field's type. */
 export interface CustomFieldValidations {
@@ -45,15 +45,15 @@ export const customFieldDefinitions = snakeCase.table(
     namespace: varchar().notNull(),
     key: varchar().notNull(),
     label: varchar().notNull(),
-    fieldType: typeName<CustomFieldType>(CUSTOM_FIELD_TYPES).notNull(),
+    fieldType: typeName(CUSTOM_FIELD_TYPES, { module: 'Spree::CustomFields' }).notNull(),
     resourceType: typeName().notNull(),
     validations: jsonb().$type<CustomFieldValidations>(),
     /** Shoppers can see the field; otherwise only staff can. */
-    storefrontVisible: boolean().notNull(),
-    storefrontWritable: boolean().notNull(),
-    searchable: boolean(),
-    sortable: boolean(),
-    collectionCondition: boolean().notNull(),
+    storefrontVisible: boolean().notNull().default(false),
+    storefrontWritable: boolean().notNull().default(false),
+    searchable: boolean().default(false),
+    sortable: boolean().default(false),
+    collectionCondition: boolean().notNull().default(false),
     filterKey: varchar().notNull(),
     ...timestamps,
   },
@@ -92,7 +92,7 @@ export const customFieldChoices = snakeCase.table(
     customFieldDefinitionId: prefixedId(ID_PREFIXES.custom_field_definition).notNull(),
     value: varchar().notNull(),
     label: varchar(),
-    position: integer().notNull(),
+    position: integer().notNull().default(0),
     ...timestamps,
   },
   (t) => [index().on(t.customFieldDefinitionId, t.position)],

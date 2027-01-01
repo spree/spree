@@ -6,6 +6,8 @@ RSpec.describe TypescriptModels::Schema do
 
   it 'matches the committed JSON the TypeScript models are checked against' do
     skip 'packages are not checked out' unless Dir.exist?(File.dirname(path))
+    # Some tables have other columns and indexes there, such as `code_key` of commission rates.
+    skip 'the models read PostgreSQL, not MySQL' if Spree.mysql?
 
     File.write(path, described_class.new.render) if ENV['UPDATE_TYPESCRIPT_MODELS']
 

@@ -137,3 +137,24 @@ steps:
       without_owner. One whose reference another payment of the
       store already carries is logged and counted as refused. Idempotent, and
       supports a dry run.
+
+  - id: fill_required_columns
+    name: "Fill empty columns that Spree requires"
+    task_class: "Spree::MaintenanceTasks::Upgrade::FillRequiredColumns"
+    notes: |
+      Spree 6.3 makes the columns Spree always requires required in the
+      database too, and its migrations stop at an empty one. This step fills
+      the empty ones that have one right answer: a yes/no column becomes no,
+      which is how Spree already reads an empty one, and an order, a wishlist
+      or another record that only needs a store gets yours.
+
+      It lists the others with the ids of their rows, such as a payment without
+      a status or a product that lost its store when that store was deleted:
+      correct or delete those rows before you upgrade to 6.3. Run from the
+      command line, it prints the list; run from the dashboard, it shows the
+      counts and writes the list to the application log. It never deletes a
+      row. Refunds and captures without a status are completed by the 6.0
+      step backfill_settlement_statuses.
+
+      With more than one store it assigns no store and lists those records.
+      Idempotent, and supports a dry run.

@@ -72,15 +72,6 @@ module SpreeStripe
           tally("stripe_#{stripe_status}")
         end
       end
-
-      # The CLI runs a task inline, so each line reaches the operator there.
-      def report(line)
-        if run&.initiated_via == 'cli'
-          $stdout.puts(line)
-        else
-          Rails.logger.info("[report_unsettled_completed_refunds] #{line}")
-        end
-      end
     end
   end
 end

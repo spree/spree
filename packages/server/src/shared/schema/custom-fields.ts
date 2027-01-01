@@ -7,7 +7,7 @@ import {
   translationColumns,
   typeName,
 } from '../../db/columns'
-import { CUSTOM_FIELD_TYPES, type CustomFieldType } from './custom-field-definitions'
+import { CUSTOM_FIELD_TYPES } from './custom-field-definitions'
 
 /** The records Spree lets a custom field belong to. */
 const RESOURCE_TYPES = [
@@ -56,7 +56,7 @@ export const customFields = snakeCase.table(
   'spree_custom_fields',
   {
     id: prefixedId(ID_PREFIXES.custom_field).primaryKey(),
-    fieldType: typeName<CustomFieldType>(CUSTOM_FIELD_TYPES, 'type').notNull(),
+    fieldType: typeName(CUSTOM_FIELD_TYPES, { module: 'Spree::CustomFields' }, 'type').notNull(),
     resourceType: typeName<(typeof RESOURCE_TYPES)[number]>().notNull(),
     resourceId: polymorphicId(RESOURCE_TYPES).notNull(),
     customFieldDefinitionId: prefixedId(ID_PREFIXES.custom_field_definition).notNull(),

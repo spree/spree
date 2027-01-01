@@ -2,7 +2,7 @@ import { ID_PREFIXES } from '@spree/core'
 import { type Column, getTableName, is, type Relation, type SQL, Table } from 'drizzle-orm'
 import { getTableConfig, PgDialect } from 'drizzle-orm/pg-core'
 import { describe, expect, it } from 'vitest'
-import { polymorphicPrefixes } from '../src/db/columns'
+import { polymorphicPrefixes, typeNamesOf } from '../src/db/columns'
 import { relations } from '../src/db/relations'
 import * as schema from '../src/db/schema'
 import { leftOut } from './left-out'
@@ -25,12 +25,14 @@ import {
 // left-out.ts with the reason.
 
 const SQL_TYPES: Record<string, string> = {
-  bigint: 'integer',
   varchar: 'string',
   numeric: 'decimal',
   timestamp: 'datetime',
   jsonb: 'json',
 }
+
+const columnNamed = (key: TableKey, name: string) =>
+  Object.values(columnsOf(key)).find((column) => column.name === name) as Column
 
 /** The condition of an index as the facts write it: `deleted_at is null`. */
 const plainCondition = (condition: SQL) =>
@@ -43,6 +45,13 @@ const plainCondition = (condition: SQL) =>
 const railsAction = (action = 'no action') =>
   action === 'no action' ? undefined : action === 'set null' ? 'nullify' : action
 
+/** The settings Rails keeps encrypted elsewhere, of every type a record can have. */
+const secretNames = (settings: object = {}): string[] =>
+  Object.entries(settings).flatMap(([name, setting]) => {
+    if (typeof setting !== 'object' || setting === null) return []
+    return 'x-spree-secret' in setting ? [name] : secretNames(setting)
+  })
+
 function describeColumn(column: Column): RailsColumn {
   const sqlType = column.getSQLType().replace(/\(.*/, '')
   const facts: RailsColumn = {
@@ -50,8 +59,10 @@ function describeColumn(column: Column): RailsColumn {
     type: SQL_TYPES[sqlType] ?? sqlType,
     null: !column.notNull,
   }
+  if (column.hasDefault) facts.default = column.mapToDriverValue(column.default)
   if (column.enumValues) facts.values = [...column.enumValues]
-  if (sqlType === 'bigint') {
+  if (sqlType === 'bigint' && column.columnType === 'PgCustomColumn') {
+    facts.type = 'integer'
     const [encoded, prefix] = String(column.mapFromDriverValue(1)).split('_').reverse()
     expect(encoded).toHaveLength(10)
     const prefixes = polymorphicPrefixes(column)
@@ -90,7 +101,7 @@ function describeRelation(key: TableKey, name: string) {
 }
 
 function expectedRelation(tableName: string, association: RailsAssociation) {
-  const { target = '', foreign_key, through, kind } = association
+  const { target = '', foreign_key, primary_key = 'id', through, kind } = association
   const base = { many: kind === 'has_many', target, onSource: false }
   const where = Object.fromEntries(
     (association.conditions ?? []).map((condition) => {
@@ -123,12 +134,14 @@ function expectedRelation(tableName: string, association: RailsAssociation) {
     }
   }
 
+  const columns = (table: string, key: string | string[] = []) =>
+    [key].flat().map((column) => `${table}.${column}`)
   return {
     ...base,
     where,
     through: undefined,
-    from: [kind === 'belongs_to' ? `${tableName}.${foreign_key}` : `${tableName}.id`],
-    to: [kind === 'belongs_to' ? `${target}.id` : `${target}.${foreign_key}`],
+    from: columns(tableName, kind === 'belongs_to' ? foreign_key : primary_key),
+    to: columns(target, kind === 'belongs_to' ? primary_key : foreign_key),
   }
 }
 
@@ -152,27 +165,52 @@ describe.each(Object.entries(railsTables))('%s', (tableName, facts) => {
   const table = tableOf(key)
   const columnsLeftOut = leftOut[tableName] ?? {}
 
-  it('has every column, with its type, nullability, id prefix and values', () => {
+  it('has every column, with its type, nullability, default, id prefix and values', () => {
     const columns = Object.values(columnsOf(key))
 
     expect(columns.map(describeColumn).sort((a, b) => a.name.localeCompare(b.name))).toEqual(
       facts.columns
         .filter(({ name }) => !(name in columnsLeftOut))
-        .map(({ class_names, ...column }) => column)
+        .map(({ class_names, enum: numbers, ...column }) => column)
         .sort((a, b) => a.name.localeCompare(b.name)),
     )
   })
 
-  it('turns each short type name back into the class Rails stores', () => {
+  it('turns the class Rails stores into the short type name, and back', () => {
     for (const { name, class_names } of facts.columns) {
       if (!class_names || name in columnsLeftOut) continue
-      const column = Object.values(columnsOf(key)).find((candidate) => candidate.name === name)
-      const names = Object.keys(class_names)
-      expect(names.map((short) => column?.mapToDriverValue(short))).toEqual(
-        Object.values(class_names),
-      )
+      const column = columnNamed(key, name)
+
+      expect([...(typeNamesOf(column) ?? [])].sort()).toEqual(Object.keys(class_names))
+      for (const [short, className] of Object.entries(class_names)) {
+        expect(column.mapToDriverValue(short)).toBe(className)
+        expect(column.mapFromDriverValue(className)).toBe(short)
+      }
     }
   })
+
+  it('turns the number Rails stores into its name, and back', () => {
+    for (const { name, enum: numbers } of facts.columns) {
+      if (!numbers || name in columnsLeftOut) continue
+      const column = columnNamed(key, name)
+
+      for (const [short, number] of Object.entries(numbers)) {
+        expect(column.mapToDriverValue(short)).toBe(number)
+        expect(column.mapFromDriverValue(number)).toBe(short)
+      }
+    }
+  })
+
+  it.runIf(facts.preferences && !('preferences' in columnsLeftOut))(
+    'has a schema for its settings, and never returns a secret one',
+    () => {
+      expect(schema).toHaveProperty(`${camelize(facts.model)}Preferences`)
+
+      const secrets = secretNames(facts.preferences)
+      const stored = Object.fromEntries(secrets.map((name) => [name, 'sample']))
+      expect(columnNamed(key, 'preferences').mapFromDriverValue(stored)).toEqual({})
+    },
+  )
 
   it.runIf(facts.id_prefix)('reads its id with the prefix the API uses', () => {
     const { id } = columnsOf(key)
@@ -188,10 +226,12 @@ describe.each(Object.entries(railsTables))('%s', (tableName, facts) => {
     const inRails = facts.indexes.filter(({ columns }) =>
       columns.every((column) => !(column in columnsLeftOut)),
     )
-    const byColumns = (a: { columns: string[] }, b: { columns: string[] }) =>
-      a.columns.join().localeCompare(b.columns.join())
+    // One column can have a unique index and another one that is not.
+    type Index = { columns: string[]; unique: boolean }
+    const inOrder = (a: Index, b: Index) =>
+      a.columns.join().localeCompare(b.columns.join()) || Number(a.unique) - Number(b.unique)
 
-    expect(inModel.sort(byColumns)).toEqual(inRails.sort(byColumns))
+    expect(inModel.sort(inOrder)).toEqual(inRails.sort(inOrder))
   })
 
   it('has the foreign keys the database enforces, and no others', () => {

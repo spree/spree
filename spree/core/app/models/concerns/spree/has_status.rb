@@ -22,9 +22,9 @@ module Spree
 
     class_methods do
       # @param values [Array<Symbol, String>] the valid statuses, in order
-      # @param default [Symbol, String] applied as an attribute default at
-      #   instantiation — never a database default (see the migration rules
-      #   in spree/AGENTS.md)
+      # @param default [Symbol, String] what a new record starts as. The column
+      #   has the same default only when it is harmless, such as `pending`
+      #   (docs/plans/6.2-database-constraints.md)
       def has_status(*values, default:)
         values = values.map(&:to_s)
 

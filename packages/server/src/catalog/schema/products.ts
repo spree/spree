@@ -1,4 +1,4 @@
-import { ID_PREFIXES, PRODUCT_STATUSES } from '@spree/core'
+import { ID_PREFIXES, PRODUCT_STATUSES, type ProductStatus } from '@spree/core'
 import { sql } from 'drizzle-orm'
 import {
   boolean,
@@ -18,16 +18,16 @@ export const products = snakeCase.table(
     storeId: prefixedId(ID_PREFIXES.store),
     sellerId: prefixedId(ID_PREFIXES.seller),
     productTypeId: prefixedId(ID_PREFIXES.product_type),
-    name: varchar().notNull(),
+    name: varchar().notNull().default(''),
     slug: varchar(),
     description: text(),
-    status: varchar({ enum: PRODUCT_STATUSES }).notNull(),
+    status: varchar({ enum: PRODUCT_STATUSES }).$type<ProductStatus>().notNull().default('draft'),
     availableOn: timestamp(),
     makeActiveAt: timestamp(),
     discontinueOn: timestamp(),
     /** Which of the store's markets sell the product; null means all of them. */
     marketAvailability: varchar({ enum: ['all_except', 'only'] }),
-    giftCard: boolean().notNull(),
+    giftCard: boolean().notNull().default(false),
     defaultVariantId: prefixedId(ID_PREFIXES.variant),
     primaryMediaId: prefixedId(ID_PREFIXES.media),
     taxCategoryId: prefixedId(ID_PREFIXES.tax_category),
@@ -62,7 +62,7 @@ export const products = snakeCase.table(
 
 export type Product = typeof products.$inferSelect
 export type ProductId = Product['id']
-export type ProductStatus = Product['status']
+export type { ProductStatus }
 
 export const productFilters = {
   /** Published by the merchant; `availableOn` may still be ahead. */

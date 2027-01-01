@@ -26,7 +26,7 @@ export const customers = snakeCase.table(
     selectedLocale: varchar(),
     billAddressId: prefixedId(ID_PREFIXES.address),
     shipAddressId: prefixedId(ID_PREFIXES.address),
-    acceptsEmailMarketing: boolean().notNull(),
+    acceptsEmailMarketing: boolean().notNull().default(false),
     /** When the customer confirmed that they read mail at `email`. */
     emailConfirmedAt: timestamp(),
     emailMarketingConsentUpdatedAt: timestamp(),

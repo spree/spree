@@ -24,7 +24,17 @@ module Spree
                    webhook_endpoint_url: :string
 
           attributes :event_name, :event_id, :response_code, :execution_time,
-                     :error_type, :request_errors, :response_body, :success,
+                     :error_type, :request_errors
+
+          # An endpoint may have repeated a credential that an old delivery still
+          # holds in its payload.
+          attribute :response_body do |delivery|
+            next if delivery.response_body.nil?
+
+            Spree::WebhookPayloadRedaction.scrub(delivery.response_body, Spree::WebhookPayloadRedaction.split(delivery.payload).last)
+          end
+
+          attributes :success,
                      created_at: :iso8601, updated_at: :iso8601,
                      delivered_at: :iso8601
 

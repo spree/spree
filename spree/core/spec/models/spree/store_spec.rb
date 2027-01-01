@@ -32,6 +32,39 @@ describe Spree::Store, type: :model, without_global_store: true do
     end
   end
 
+  describe '#destroy' do
+    let(:store) { create_store(url: 'outlet.example.com', name: 'Outlet', code: 'outlet') }
+    let!(:option_type) { Spree::OptionType.create!(store: store, name: 'fabric', label: 'Fabric') }
+    let!(:promotion) { Spree::Promotion.create!(store: store, name: 'Opening sale', kind: :automatic) }
+    let!(:payment_method) { Spree::PaymentMethod::Check.create!(store: store, name: 'Check') }
+    let!(:stock_location) { create_stock_location(store: store, name: 'Outlet warehouse') }
+    let!(:delivery_method) { create_delivery_method(store: store, name: 'Outlet courier') }
+    let!(:product) { create_product(store: store, name: 'Outlet shirt') }
+    let(:paranoid_records) { [product, payment_method, stock_location, delivery_method] }
+
+    it 'deletes what belongs to the store, which keeps its store id' do
+      variant = create_variant(product: product, sku: 'OUTLET-1', option_values: [option_type.option_values.create!(name: 'linen', label: 'Linen')])
+
+      store.reload.destroy!
+
+      expect(paranoid_records.map { |record| record.class.with_deleted.find(record.id) }).
+        to all(be_deleted.and(have_attributes(store_id: store.id)))
+      expect(Spree::Variant.with_deleted.find(variant.id)).to be_deleted
+      expect(Spree::OptionType.exists?(option_type.id)).to be(false)
+      expect(Spree::Promotion.exists?(promotion.id)).to be(false)
+    end
+
+    it 'keeps everything when a promotion was used by an order' do
+      spree_orders(:placed).order_promotions.create!(promotion: promotion)
+
+      expect do
+        expect { store.reload.destroy }.to raise_error(ActiveRecord::RecordNotDestroyed)
+      end.not_to have_enqueued_job(Spree::Variants::RemoveFromIncompleteOrdersJob)
+      expect(Spree::Store.exists?(store.id)).to be(true)
+      expect(Spree::Product.where(id: product.id, store_id: store.id)).to exist
+    end
+  end
+
   context 'Callbacks' do
     describe 'requiring a confirmed email' do
       let(:earlier) { Spree.customer_class.new(created_at: 1.minute.ago) }
