@@ -1059,6 +1059,13 @@ RSpec.describe Spree::Reporting::Query do
       expect { run(metrics: %w[orders], metric_filters: [{ metric: 'orders', op: 'gt', value: 'Infinity' }]) }
         .to raise_error(Spree::Reporting::InvalidQuery, /numeric/)
     end
+
+    # Written into the query digit by digit, a huge exponent takes all the memory.
+    it 'keeps a value with a huge exponent short' do
+      query = described_class.new(store: store, params: { metrics: %w[orders], metric_filters: [{ metric: 'orders', op: 'lt', value: '1e1000' }] })
+
+      expect(query.metric_filters.sole[:value].to_s('F').length).to be < 40
+    end
   end
 
   describe 'include_empty' do

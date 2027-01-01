@@ -5,11 +5,16 @@ module Spree
   module RansackDecimalLimit
     LIMIT = BigDecimal('1e30')
 
-    def cast_to_decimal(value)
-      decimal = super
+    # @param decimal [BigDecimal, nil]
+    # @return [BigDecimal, nil]
+    def self.cap(decimal)
       return decimal unless decimal.is_a?(BigDecimal) && decimal.finite?
 
       decimal.clamp(-LIMIT, LIMIT).round(30)
+    end
+
+    def cast_to_decimal(value)
+      RansackDecimalLimit.cap(super)
     end
   end
 end

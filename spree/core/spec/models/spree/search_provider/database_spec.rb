@@ -177,6 +177,19 @@ module Spree
         expect(products.to_sql).to match(/SELECT DISTINCT .*sku.* AS distinct_order_0/)
       end
 
+      it 'lists a product once when filtered by any SKU and sorted by the default one' do
+        product_1.default_variant.update!(sku: 'B')
+        create_variant(product: product_1).update!(sku: 'A')
+        create_variant(product: product_1).update!(sku: 'Z')
+        product_2.default_variant.update!(sku: 'C')
+        product_3.default_variant.update!(sku: 'AA')
+
+        products = described_class.new(store, audience: nil).
+                   search_and_filter(scope: scope, filters: { 'variants_sku_present' => '1' }, sort: 'default_variant_sku').products
+
+        expect(products.to_a).to eq([product_3, product_1, product_2])
+      end
+
       context 'with custom price sort' do
         subject(:result) { provider.search_and_filter(scope: scope, sort: 'price') }
 

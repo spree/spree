@@ -143,7 +143,7 @@ module Spree
         operator = NUMERIC_OPERATORS[predicate]
         return nil unless operator
 
-        numeric = BigDecimal(value.to_s, exception: false)
+        numeric = Spree::RansackDecimalLimit.cap(BigDecimal(value.to_s, exception: false))
         return nil unless numeric
 
         custom_field_value_expression(column, 'number').public_send(operator, numeric)

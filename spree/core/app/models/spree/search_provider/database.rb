@@ -148,9 +148,18 @@ module Spree
             end
           }.join(',')
 
+          scope = without_filter_joins(scope) if scope.distinct_value
           search = scope.ransack({ s: ransack_sort }, auth_object: @audience)
           select_distinct_sort_columns(search.result.with_translation_fallback_order, search.sorts)
         end
+      end
+
+      # The same products, with the filters moved into a subquery. Left joined,
+      # a filter on any variant's SKU lends its table to a sort on the default
+      # variant's, which then repeats a product for each of its variants.
+      def without_filter_joins(scope)
+        scope.except(:joins, :left_outer_joins, :where, :references, :select, :order).
+          where(id: scope.reorder(nil).reselect(:id))
       end
 
       # A filtered list is DISTINCT, and PostgreSQL refuses to order one by a

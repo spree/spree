@@ -281,7 +281,7 @@ module Spree
           value = filter[:value]
           raise InvalidQuery, "metric filter on #{metric.name} requires a numeric value" unless numeric?(value)
 
-          { metric: metric, op: op.to_sym, value: BigDecimal(value.to_s) }
+          { metric: metric, op: op.to_sym, value: Spree::RansackDecimalLimit.cap(BigDecimal(value.to_s)) }
         end
       end
 

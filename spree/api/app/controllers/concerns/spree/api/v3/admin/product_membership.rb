@@ -89,13 +89,15 @@ module Spree
 
           # A price filter makes this list DISTINCT, and PostgreSQL refuses a
           # distinct list ordered by the price subquery Ransack would write, so
-          # it is then sorted by the scopes the products index uses.
+          # it is then sorted by the scopes the products index uses. The id
+          # keeps products that tie in one order across pages.
           def apply_collection_sort(collection)
             return super unless collection.distinct_value
 
+            by_id = Spree::Product.arel_table[:id].asc
             case sort_param
-            when 'price' then collection.reorder(nil).ascend_by_price
-            when '-price' then collection.reorder(nil).descend_by_price
+            when 'price' then collection.reorder(nil).ascend_by_price.order(by_id)
+            when '-price' then collection.reorder(nil).descend_by_price.order(by_id)
             else super
             end
           end
