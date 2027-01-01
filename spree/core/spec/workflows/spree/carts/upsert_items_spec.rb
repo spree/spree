@@ -690,5 +690,126 @@ module Spree
         { variant_id: variant2.prefixed_id, quantity: 2 }
       ])
     end
+    # The Reserve step re-holds the whole cart, so a line elsewhere in it that
+    # has run out fails the check. Taking stock back must not be refused for
+    # that, or a discontinued variant's line can never leave a cart in checkout.
+    describe 'stock reservations in checkout' do
+      let(:cart) { Spree::Cart.create!(currency: 'USD', email: 'buyer@example.com', customer: user, store: store) }
+      let(:short_level) { stock_location.stock_level_or_create(variant2) }
+
+      before do
+        [variant, variant2].each { |v| stock_location.stock_level_or_create(v).update!(backorderable: false) }
+        expect(described_class.call(cart: cart, items: [
+          { variant_id: variant.prefixed_id, quantity: 3 },
+          { variant_id: variant2.prefixed_id, quantity: 2 }
+        ])).to be_success
+        expect(cart.reload).to be_in_checkout
+        short_level.stock_reservations.delete_all
+        short_level.update_columns(count_on_hand: 0, reserved_count: 0)
+      end
+
+      it 'removes a line though another line has run out, and releases its holds' do
+        level = stock_location.stock_level_or_create(variant)
+
+        expect(described_class.call(cart: cart, items: [{ variant_id: variant.prefixed_id, quantity: 0 }])).to be_success
+        expect(cart.reload.line_items.map(&:variant)).to eq([variant2])
+        expect(Spree::StockReservation.where(stock_level: level)).to be_empty
+        expect(level.reload.reserved_count).to eq(0)
+      end
+
+      it 'shortens a line though another line has run out, and trims its hold' do
+        level = stock_location.stock_level_or_create(variant)
+
+        expect(described_class.call(cart: cart, items: [{ variant_id: variant.prefixed_id, quantity: 1 }])).to be_success
+        expect(cart.reload.line_items.find_by(variant: variant).quantity).to eq(1)
+        expect(Spree::StockReservation.where(stock_level: level).sum(:quantity)).to eq(1)
+        expect(level.reload.reserved_count).to eq(1)
+      end
+
+      # A Reserve that fails part-way has already written the holds it
+      # reached. Those writes must not outlive the failure on a kept batch.
+      it 'rolls back what a failed Reserve wrote before trimming' do
+        other_line = cart.line_items.find_by(variant: variant2)
+        other_level = stock_location.stock_level_or_create(variant2).tap { |l| l.update_columns(count_on_hand: 10) }
+        other_hold = Spree::StockReservation.create!(stock_level: other_level, line_item: other_line, cart: cart,
+                                                     quantity: 1, expires_at: 10.minutes.from_now)
+        failing_reserve = double('Reserve')
+        allow(failing_reserve).to receive(:call) do |cart:|
+          other_hold.reload.update!(quantity: 2)
+          Spree::ServiceModule::Result.new(false, cart, Spree::ServiceModule::ResultError.new('short'))
+        end
+        allow(Spree::StockReservations::Reserve).to receive(:new).and_return(failing_reserve)
+        level = stock_location.stock_level_or_create(variant)
+
+        expect(described_class.call(cart: cart, items: [{ variant_id: variant.prefixed_id, quantity: 1 }])).to be_success
+        expect(other_hold.reload.quantity).to eq(1)
+        expect(other_level.reload.reserved_count).to eq(1)
+        expect(Spree::StockReservation.where(stock_level: level).sum(:quantity)).to eq(1)
+      end
+
+      it 'keeps a batch that removes a line and adds fewer of it back' do
+        line = cart.line_items.find_by(variant: variant)
+        result = described_class.call(cart: cart, items: [
+          { line_item_id: line.prefixed_id, quantity: 0 },
+          { variant_id: variant.prefixed_id, quantity: 2 }
+        ])
+
+        expect(result).to be_success
+        expect(cart.reload.line_items.find_by(variant: variant).quantity).to eq(2)
+      end
+
+      it 'refuses a batch that removes a line and adds more of it back' do
+        line = cart.line_items.find_by(variant: variant)
+        result = described_class.call(cart: cart, items: [
+          { line_item_id: line.prefixed_id, quantity: 0 },
+          { variant_id: variant.prefixed_id, quantity: 4 }
+        ])
+
+        expect(result).to be_failure
+        expect(cart.reload.line_items.find_by(variant: variant).quantity).to eq(3)
+      end
+
+      it 'refuses a batch that shortens one line and adds another variant' do
+        variant3 = create_variant(sku: 'SKU-3', product: spree_products(:elsewhere))
+        stock_location.stock_level_or_create(variant3).update!(count_on_hand: 10, backorderable: false)
+        result = described_class.call(cart: cart, items: [
+          { variant_id: variant.prefixed_id, quantity: 1 },
+          { variant_id: variant3.prefixed_id, quantity: 3 }
+        ])
+
+        expect(result).to be_failure
+        expect(cart.reload.line_items.find_by(variant: variant).quantity).to eq(3)
+        expect(cart.line_items.find_by(variant: variant3)).to be_nil
+      end
+
+      # The removal is vetoed, so the cart keeps its line and the other entry
+      # grows the variant: judged by the entries alone the batch would shrink.
+      it 'refuses a batch whose removal is vetoed while another entry grows the variant' do
+        stock_location.stock_level_or_create(variant).update!(count_on_hand: 10)
+        kept = cart.line_items.find_by(variant: variant)
+        second = Spree::LineItem.create!(cart: cart, order: nil, variant: variant, quantity: 1, price: 10,
+                                         metadata: { 'note' => 'second' })
+        Spree.hooks.register('carts.upsert_items.validate') { |flow| flow.reject!('keep it') if flow.quantity.zero? }
+
+        result = described_class.call(cart: cart, items: [
+          { line_item_id: kept.prefixed_id, quantity: 0 },
+          { line_item_id: second.prefixed_id, quantity: 4 }
+        ])
+
+        expect(result).to be_failure
+        expect(kept.reload.quantity).to eq(3)
+        expect(second.reload.quantity).to eq(1)
+      ensure
+        Spree.hooks.clear!
+      end
+
+      it 'still refuses growing a line while another line has run out' do
+        result = described_class.call(cart: cart, items: [{ variant_id: variant.prefixed_id, quantity: 4 }])
+
+        expect(result).to be_failure
+        expect(cart.reload.line_items.find_by(variant: variant).quantity).to eq(3)
+        expect(Spree::StockReservation.where(stock_level: stock_location.stock_level_or_create(variant)).sum(:quantity)).to eq(3)
+      end
+    end
   end
 end
