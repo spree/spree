@@ -28,6 +28,8 @@ Click **New key**, choose the **Type**, name it after what will use it, and — 
 
 A publishable key also has a **Server-side key** switch. Turn it on for a storefront that calls Spree from its own server, such as the Next.js storefront, so rate limits count each shopper separately. Turn it off for a key used in a browser or a mobile app.
 
+Don't turn it on for an older key that was ever in a browser or an app: anyone who copied that key could get around the limits. Create a new key instead.
+
 ## Rotating and revoking
 
 The list shows when each key was last used, which is how you spot ones that are dead. Revoke a key and every call made with it is refused immediately. To rotate, create the replacement first, move the integration over, then revoke the old one.
