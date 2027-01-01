@@ -488,8 +488,15 @@ module Spree
       end
 
       # A removed line's holds went with it (LineItem destroys them); a
-      # shortened line gives back what it holds past its new quantity.
+      # shortened line gives back what it holds past its new quantity. The
+      # cart's levels are locked first, in id order, as Reserve and the expiry
+      # sweep lock them, and the holds read after: a sweep or another
+      # checkout cannot change a hold between it being read and trimmed.
       def trim_stock_reservations
+        Spree::StockLevel.
+          where(id: Spree::StockReservation.for_order(cart).select(:stock_level_id)).
+          order(:id).lock.pluck(:id)
+
         cart.line_items.reset.each do |line_item|
           reservations = line_item.stock_reservations.reset.sort_by(&:quantity)
           excess = reservations.sum(&:quantity) - line_item.quantity
