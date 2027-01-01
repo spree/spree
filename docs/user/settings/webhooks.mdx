@@ -9,10 +9,11 @@ Find them under **Settings → Webhooks**.
 
 ## Adding an endpoint
 
-Click **Add webhook endpoint** and give it:
+Click **New endpoint** and give it:
 
-- **URL** — where to send events. It must be reachable from your Spree server over HTTPS.
-- **Subscriptions** — which events to send. Pick individual events such as `order.placed`, or a whole family with a wildcard such as `order.*` for everything about orders.
+- **Name** — what you call it, so you can tell your endpoints apart.
+- **Destination URL** — where to send events. It must be reachable from your Spree server over HTTPS.
+- **Events** — which events to send. Leave it empty to send every event. Pick individual events such as `order.placed`, or a whole family with a wildcard such as `order.*` for everything about orders.
 
 Each endpoint gets its own **signing secret**, shown once. Give it to whoever builds the receiving side — they use it to check each delivery really came from your store and was not tampered with.
 
@@ -22,7 +23,7 @@ Use **Send test** to fire a sample event at the endpoint straight away. It shows
 
 ## The delivery log
 
-Every attempt is recorded. **View deliveries** on an endpoint lists them with the event, the response code your system returned and how long it took. Open a delivery to see the exact payload that was sent and the response body that came back — the first place to look when a receiver misbehaves.
+Every attempt is recorded. Click an endpoint to open its page, which lists them with the event, the response code your system returned and how long it took. Open a delivery to see the exact payload that was sent and the response body that came back — the first place to look when a receiver misbehaves.
 
 | Status | Meaning |
 |---|---|
@@ -31,11 +32,11 @@ Every attempt is recorded. **View deliveries** on an endpoint lists them with th
 | Failed | Your endpoint answered with an error |
 | Error | Could not be delivered at all — a timeout, a DNS failure |
 
-A failed delivery is retried automatically, up to five times with increasing gaps between attempts, which rides out a brief outage on your side. After that it stays failed; **Redeliver** sends it again by hand once the receiver is fixed.
+A failed delivery is retried automatically, up to five attempts in total with increasing gaps between them, which rides out a brief outage on your side. After that it stays failed; **Redeliver** sends it again by hand once the receiver is fixed.
 
 ## Disabling an endpoint
 
-**Disable** stops deliveries without deleting the endpoint or its history — useful while a receiver is being rebuilt. **Re-enable** when it is back. Deleting an endpoint removes its delivery history too.
+**Disable** stops deliveries without deleting the endpoint or its history — useful while a receiver is being rebuilt. **Re-enable** when it is back. Spree also disables an endpoint by itself after 15 deliveries in a row have failed. Deleting an endpoint removes its delivery history too.
 
 ## Related
 

@@ -31,7 +31,7 @@ The newest orders sit at the top, and the number beside **Orders** in the sideba
 | **Total** | What the order came to. |
 | **Seller** | Which seller the order belongs to on a marketplace. Orders you sell yourself show a dash. |
 
-**Columns** adds further columns, among them **PO number** for the buyer's own reference, **Currency**, **Tags**, and when the order was created or last updated. **Sort** orders the list by any of those columns.
+**Columns** adds further columns, among them **PO number** for the buyer's own reference, **Shopping agent**, **Currency**, **Market**, **Locale**, **Tags**, and when the order was created or last updated. **Sort** offers the columns the list can be ordered by, such as the date or the total.
 
 ### Finding an Order
 
@@ -47,7 +47,7 @@ Three filters sit beside the search box:
 | **Payment** | How far the order has been paid. |
 | **Fulfillment** | How far the order has been sent. |
 
-**Add filter** offers more: the customer, sales channel, total, PO number, currency, seller, tags, a name on the order, a SKU, the shopping agent, and the created or updated date.
+**Add filter** offers more: the customer, sales channel, total, PO number, currency, market, locale, seller, tags, a name on the order, a SKU, the shopping agent, whether the order is missing an invoice, and the created or updated date.
 
 Every filter you add is kept in the page address, so a filtered list, such as everything that's unfulfilled, can be bookmarked and returned to.
 
@@ -103,6 +103,8 @@ Some cards are a record of what has happened and look after themselves. The rest
 | Card | What it holds | |
 |---|---|---|
 | **Fulfillments** | One box per parcel, with its status, the stock location it ships from, the delivery method, and each item and quantity. | Editable |
+| **Downloads** | The digital files bought on the order, with how often each was downloaded and when its link expires. **Resend email** sends the links again, and **Reset** restores a customer's access. | Editable |
+| **Issued gift cards** | The gift cards the order paid for and sent out. | Read-only |
 | **Payments** | Every payment on the order, followed by what the order comes to, what has been paid and what is still owed. See [Order Totals](#order-totals) below. | Editable |
 | **Taxes** | What tax was charged, worked out from the order's address and the rates that matched it. | Read-only |
 | **Discounts** and **Fees** | What was taken off or added to the price, and why. **Add discount** and **Add fee** under the totals add the first one. | Editable |
@@ -113,6 +115,7 @@ Some cards are a record of what has happened and look after themselves. The rest
 | **Discounts & Credit** | The discount code and gift card on a draft order. On a placed order it is a record, shown only when a gift card paid for some of the order or a code was used that took nothing off. | Editable on a draft |
 | **Special instructions** | What the customer asked for at checkout, such as where to leave a parcel. | Editable |
 | **Internal note** | What your team should know about this order. Staff only. | Editable |
+| **Logistics** | Units, cartons, pallets, volume and gross weight, worked out from the packing details on the variants. | Read-only |
 | **Tags** | Short labels for finding a group of orders again with the **Tags** filter. | Editable |
 | **Add to this order** | Adds whichever of these the order does not have yet: special instructions, an internal note or tags. | Editable |
 | **Order details** | Who created the order and when, and where it was placed. See [Order Details](#order-details) below. | Read-only |
@@ -131,6 +134,7 @@ Under the payments, in the same card, is where an order's money is added up. Not
 | **Shipping** | What the customer pays for delivery. |
 | **Promotions** | What a promotion or coupon took off. |
 | **Adjustments** | Everything added to or taken off the order beyond products and delivery, including tax, discounts and fees. |
+| **Tax (included)** | Tax already inside your prices. It is shown for information and does not add to the total. |
 | **Tax (additional)** | Tax charged on top of your prices, as opposed to tax already included in them. |
 | **Total** | What the order comes to. |
 | **Payment total** | How much has actually been captured. |
@@ -142,7 +146,7 @@ Rows appear only when they apply, so an order with free delivery and no promotio
 
 <Note>**Payment total** and **Outstanding balance** count only money that has been captured, so a card that is authorized but not yet captured still reads as owed. See [<u>Processing Orders</u>](/user/orders/processing-orders).</Note>
 
-A seller's order gains **Marketplace fee** and **Total marketplace fee**, which are what the marketplace keeps rather than what the seller is paid.
+A seller's order gains **Marketplace fee**, **Marketplace fee tax** and **Total marketplace fee**, which are what the marketplace keeps rather than what the seller is paid.
 
 ## Order Details
 
@@ -153,6 +157,7 @@ The **Order details** card on the right is the record of where the order came fr
 | **Created by** | Who placed the order: the customer, or the staff member who built it as a draft. |
 | **Created at** | When the order was started. |
 | **Completed at** | When it was placed. A draft has no completed date until you complete it. |
+| **Approved by** | Who approved the order, when it was flagged as risky and somebody approved it. |
 | **Seller** | On a marketplace, who sold the order. |
 | **Sales channel** | Which channel the order is attributed to. |
 | **Market** | The market the customer bought in, which decides the currency and the tax treatment. |

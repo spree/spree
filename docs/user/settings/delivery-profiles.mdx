@@ -32,9 +32,9 @@ Click **Add profile** to open the delivery profile creation form.
 
 - **Name** - Name it after the kind of goods it covers, such as Bulky Items or Digital, rather than after a carrier.
 - **Kind** - **Shipping** for physical goods, or **Digital** for downloads. This decides which fulfillment providers the profile's methods can use.
-- **Origins** - **All locations**, or **Selected locations** to name the warehouses these goods ship from.
+- **Ships from** - **All locations**, or **Selected locations** to name the warehouses these goods ship from.
 
-Click **Create profile**, then open it to add zones and methods. That is where the real work is.
+Click **Create profile**. The profile opens, ready for zones and methods. That is where the real work is.
 
 <Warning>The **Kind** cannot be changed after the profile is created. If you pick the wrong one, you will need to create a new profile and reassign its products.</Warning>
 
@@ -46,8 +46,10 @@ A delivery profile is built in three layers: the **origin** the goods leave from
 
 Two panels on the right side of the page control the profile itself:
 
-- **General** - The profile's **Name**, its **Kind** (fixed at creation), and a **Default** switch. The default profile is what products without a profile of their own ship on.
+- **General** - The profile's **Name**, its **Kind** (fixed at creation), and a **Make default** button. The default profile is what products without a profile of their own ship on.
 - **Ships from** - **All locations**, or a tick box per stock location.
+
+Each panel has its own **Save** button.
 
 ### Shipping from more than one warehouse
 
@@ -61,7 +63,7 @@ A zone is a set of destinations a method can be offered to. Click **Add delivery
 
 ![The zone editor, listing the countries a zone covers](/docs/images/user/settings/delivery-profiles/4-add-zone.png)
 
-Name the zone after the region it covers, then choose the countries in it. A zone can hold one country or two hundred, so a single **International** zone is often easier to maintain than one zone per country.
+Name the zone after the region it covers, then choose the countries in it under **Countries and regions**. Only countries in your [<u>markets</u>](/user/settings/markets) are offered, and you can pick single states instead of a whole country. Click **Create delivery zone**. A zone can hold one country or two hundred, so a single **International** zone is often easier to maintain than one zone per country.
 
 <Note>Every profile has a default **No zone restriction** container. Methods placed inside it are offered wherever the profile reaches, regardless of destination.</Note>
 
@@ -69,7 +71,7 @@ Name the zone after the region it covers, then choose the countries in it. A zon
 
 ### Postal code rules
 
-For finer control, add postal code rules within a country. This is how you separate destinations that cost more to reach, such as pricing the Scottish Highlands differently from the rest of the United Kingdom, or excluding offshore postcodes from a next-day service.
+For finer control, click **Add rule** under **Postal code rules** to add one within a country. This is how you separate destinations that cost more to reach, such as pricing the Scottish Highlands differently from the rest of the United Kingdom, or excluding offshore postcodes from a next-day service.
 
 Each rule offers three fields:
 
@@ -96,11 +98,13 @@ These two settings decide who handles the delivery and where its price comes fro
   - **Manual** for goods you ship yourself, 
   - **Pickup** for collection,
   - **Pickup Point** for a third-party collection point.
-- **Delivery rate provider** - Where the price comes from:
+- **Rate provider** - Where the price comes from:
   - **Internal** prices with the calculator below, which is what most stores want. 
   - **Freight** is for freight carriers.
 
-<Note>Both dropdowns show a greyed entry reading "Connect EasyPost to use it". That is a prompt, not a choice. Connecting EasyPost lets these methods quote live carrier rates instead of using an internal calculator.</Note>
+The **Rate provider** is not shown for pickup and digital methods.
+
+<Note>If your Spree app has the EasyPost provider, both dropdowns show a greyed entry reading "Connect EasyPost to use it" until you connect your account. Click **Connect** below them to do it in place. Connecting EasyPost lets these methods quote live carrier rates instead of using an internal calculator. A method priced by a carrier then offers **Carrier services**, to choose which services customers see, and **Markup %** and **Markup (flat)**, to add to the carrier's price.</Note>
 
 ### Naming and visibility
 
@@ -110,15 +114,15 @@ What this method is called, who sees it, and where it can be used. Customers onl
 - **Internal name** - What your team sees. Useful when two methods look alike at checkout.
 - **Code** - A short reference for integrations and exports.
 - **Visible in storefront** - On by default. Turn it off to keep a method for staff-created orders only.
-- **Available to sellers** - Off by default. Turn it on to let marketplace sellers ship with this method.
+- **Available to sellers** - Off by default. Turn it on to let marketplace sellers ship with this method. Shown only when your store has sellers.
 
 ### Pricing
 
 What the method charges and how that charge is taxed.
 
-- **Rate Calculator** - How the price is worked out. See the calculators below.
+- **Rate calculator** - How the price is worked out. See the calculators below.
 - **Tax category** - Which tax applies to the delivery charge, if delivery is taxed where you sell.
-- **Currency** - Which currency the rate is priced in. This only applies to the rate-based calculators, so it has no effect on a method that does not charge a set amount.
+- **Amount** - **Flat Rate** and **Per Item** take one amount for each currency you sell in. **Flexi Rate** and **Price Sack** are priced in a single **Currency**, and customers paying in another one are not offered the method.
 
 #### Rate calculators
 
@@ -127,18 +131,18 @@ The calculator decides what a method charges. Six are available:
 | Calculator | What it charges |
 |---|---|
 | **Flat Rate** | One price per order, whatever is in the cart. The simplest option and the right default for most methods. |
-| **Per Item** | A price for each item in the cart, so a cart of five item costs five times a cart of one. |
+| **Per Item** | A price for each item in the cart, so a cart of five items costs five times a cart of one. |
 | **Flat Percent** | A percentage of the order total, so delivery scales with cart value. |
 | **Flexi Rate** | A price for the first item plus a smaller price for each additional item, up to a cap. Suits goods that combine into one parcel. |
 | **Price Sack** | Charges one rate below a set order value and a discounted rate above it, so larger orders pay less to ship. |
 | **Digital Delivery** | For downloads, where nothing physical ships. |
 
-### Delivery expectations
+### Delivery estimate
 
-What you tell the customer about timing and tracking. Neither field changes the price, but both reduce the number of "where is my order" messages your team answers.
+What you tell the customer about timing and tracking. Neither field changes the price, but both reduce the number of "where is my order" messages your team answers. A method priced by a carrier does not show this section.
 
-- **Estimated transit, business days** - A minimum and a maximum, shown to the customer at checkout.
-- **Tracking URL** - The carrier's tracking link, with `:tracking` being where the tracking number goes.
+- **Transit days (min)** and **Transit days (max)** - In business days, shown to the customer at checkout.
+- **Tracking URL template** - The carrier's tracking link, with `:tracking` being where the tracking number goes. For example, UPS uses `https://www.ups.com/track?loc=en_US&tracknum=:tracking`, FedEx uses `https://www.fedex.com/wtrk/track/?trknbr=:tracking` and USPS uses `https://tools.usps.com/go/TrackConfirmAction?qtc_tLabels1=:tracking`. Carriers change these addresses, so test yours before going live.
 
 ### Conditions
 
@@ -163,9 +167,9 @@ Pickup is for orders customers collect in person. It sits in its own section on 
 
 ![The Pickup section, with a method and the locations customers can collect from](/docs/images/user/settings/delivery-profiles/6-pickup.png)
 
-Add a method the same way as any other, choosing **Pickup** as the fulfillment provider, then tick the locations under **Collect from**. Only the locations you tick are offered to customers.
+Click **Offer pickup** to add the first method, choosing **Pickup** as the fulfillment provider, then tick the locations under **Collect from**. Only the locations you tick are offered to customers.
 
-<Warning>The **Collect from** tick boxes save the moment you click them. There is no Save button on this panel and no confirmation, so an accidental tick takes effect immediately.</Warning>
+<Warning>The **Collect from** tick boxes change the location's own **Allow customer pickup** setting, so they apply to the whole store and save the moment you click them. There is no Save button on this panel and no confirmation, so an accidental tick takes effect immediately.</Warning>
 
 ## How to Delete a Delivery Profile
 

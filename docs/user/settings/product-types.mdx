@@ -7,7 +7,7 @@ A product type is a template for products that share similar characteristics. A 
 
 Using product types doesn't just save time. It gives every product of a similar nature the same starting point. Left to themselves, one person might add a Size option and another adds Sizing, one fills in the fabric composition and another forgets, and six months later the catalog cannot be filtered or reported on properly because no two products agree on what they carry. A type settles those decisions once, so the twentieth product starts out matching the first, without anybody having to remember or check how the first was set up.
 
-That matters most when the catalog is large, or when more than one person adds to it. A product is free to differ from its type afterwards, so a type sets the standard rather than enforcing it. The exception is a custom field marked required, which is checked every time a product of that type is saved.
+That matters most when the catalog is large, or when more than one person adds to it. A product is free to differ from its type afterwards, so a type sets the standard rather than enforcing it.
 
 To manage product types, navigate to **Settings → Product types**, under the **Shipping & delivery** group.
 
@@ -20,15 +20,15 @@ Click **Add product type**.
 ![The New product type panel](/docs/images/user/settings/product-types/2-new-product-type.png)
 
 - **Name** - What the type is called, such as T-Shirt.
+- **Shipping profile template** - Stamped onto products created with this type, and what decides the delivery options offered at checkout. Choose **Store default profile**, or a specific [<u>delivery profile</u>](/user/settings/delivery-profiles) for goods that ship differently.
 - **Option types** - Added to products created with this type. Used to create variants.
 - **Categories** - Added to products created with this type.
-- **Delivery profile** - Stamped onto products created with this type, and what decides the delivery options offered at checkout. Choose **Store default profile**, or a specific [<u>delivery profile</u>](/user/settings/delivery-profiles) for goods that ship differently.
 
 ### Custom fields
 
 At the foot of the panel you can attach [<u>custom fields</u>](/user/settings/custom-fields) to the template, so that every product of this type carries them.
 
-Each field you attach can be marked **required**, which means a product of this type cannot be saved until somebody fills it in. That is the difference between hoping a field gets filled and knowing it has been.
+Each field you attach can be marked **required**. That marks the field on the product form, so your team knows to fill it in. It does not stop a product from being saved without it.
 
 Drag the fields into the order you want. That order is the order they appear on the product form, so group them in a way that makes sense rather than leaving them in the order you happened to add them.
 
@@ -44,7 +44,7 @@ A product without a type asks for nothing, and what a shopper types never change
 
 Click **Create product type**.
 
-<Warning>Most of what a type carries is a starting point rather than a rule. Option types, categories and the delivery profile are copied onto a product as it is created, and the product is free to differ afterwards. Required custom fields are the exception: those are enforced every time the product is saved.</Warning>
+<Note>What a type carries is a starting point rather than a rule. Option types, categories and the delivery profile are copied onto a product as it is created, and the product is free to differ afterwards.</Note>
 
 ## How to Edit a Product Type
 
@@ -58,7 +58,7 @@ Editing a type does not rewrite the products already using it. What changes, and
 - **The delivery profile** is stamped on at creation, so changing it never moves products that already carry the type.
 - **Custom fields** show on every product of that type immediately, including ones that already exist.
 
-<Warning>Marking a custom field required applies to every product of that type, not only new ones. An existing product missing that value cannot be saved again until somebody fills it in, so add a required field before the catalog is large, or expect to backfill data.</Warning>
+<Note>Marking a custom field required applies to every product of that type, not only new ones. Products that are missing the value can still be saved.</Note>
 
 ### Applying changes to existing products
 

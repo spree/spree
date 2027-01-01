@@ -19,40 +19,32 @@ The Market must be created first. Until a currency is assigned to a Market, you 
 
 To create a Market, navigate to **Settings → Markets** in the admin dashboard.
 
-![The Markets overview page showing the existing US market](/docs/images/user/how-to/multi-currency-pricing/1-markets-overview.png)
+Click **Add market** to open the creation form.
 
-Click **New Market** to open the creation form.
+![The Add market form, filled in for Italy, with EUR as its currency](/docs/images/user/how-to/market-prices/1-new-market-form.png)
 
-![The New Market creation form in Spree Commerce](/docs/images/user/how-to/multi-currency-pricing/2-new-market-form.png)
-
-Fill in the details for your new market. For a German market:
+The picture shows Italy. For a German market, fill in:
 
 - **Name** — `Germany`
-- **Default Country** — `Germany`
 - **Currency** — `EUR`
-- **Default Locale** — `DE` for German, or `EN` if your storefront runs in English
-- **Tax Inclusive** — check this if prices should display with VAT included, which is standard practice in EU markets
-- **Default** — leave unchecked, since the US market is already the default
+- **Default locale** — German, or English if your storefront runs in English
+- **Countries** — `Germany`. A country can belong to one market only.
+- **Prices include tax** — turn this on if the prices you enter include VAT, which is standard practice in EU markets
+- **Default market** — leave off, since the US market is already the default
 
-Click **Create**, and Germany will now appear in your Markets list alongside your US market.
-
-![The Markets overview showing both the US (USD) and Germany (EUR) markets](/docs/images/user/how-to/multi-currency-pricing/3-markets-configured.png)
+Click **Create market**, and Germany will now appear in your Markets list alongside your US market.
 
 ## 2. Set EUR Prices on Your Products
 
-With the EUR market in place, the currency switcher is now available in the product editor. You'll need to add a EUR price to every product you want to sell in Germany — any product without a EUR price will not be shown to customers browsing in that market.
+With the EUR market in place, EUR is now available in the currency selector on the product page. You'll need to add a EUR price to every product you want to sell in Germany — any product without a EUR price will not be shown to customers browsing in that market.
 
 To set the EUR prices, navigate to **Products** and open the product you want to update.
 
-![The product list in the Spree Commerce admin](/docs/images/user/how-to/multi-currency-pricing/4-product-editor.png)
+The **Prices** card has one row per variant, and a currency selector at the top. Choose **EUR** there.
 
-Where you find the currency switcher depends on whether the product has variants. For single-variant products, look in the **Pricing** section. For multi-variant products, look in the **Variants** section, where pricing and inventory are managed together in a combined table.
+![The Prices card with one row per variant and the currency selector](/docs/images/user/products/adding-products/5-prices-card.png)
 
-![The currency switcher in the product editor set to EUR](/docs/images/user/how-to/multi-currency-pricing/5-currency-switcher.png)
-
-Enter the EUR price for this product (e.g., `89.00` for a product priced at `99.00` USD) and click **Update** to save.
-
-![The currency switcher set to EUR with the Euro price entered](/docs/images/user/how-to/multi-currency-pricing/6-pricing-eur.png)
+Enter the EUR **Price** of each variant (e.g., `89.00` for a product priced at `99.00` USD) and click **Save product**.
 
 Repeat this process for every product you want to make available to German customers.
 
@@ -64,11 +56,9 @@ Repeat this process for every product you want to make available to German custo
 
 Once your market and product prices are set up, verify the setup by visiting your storefront.
 
-1. Look for the market switcher in your storefront's navigation. If you're using the Spree Next.js Storefront, this appears in the navigation bar.
-2. Switch to **Germany / EUR**
-3. Confirm that product prices are now displayed in EUR
-
-![The market switcher in the Spree Next.js storefront navigation bar showing Germany / EUR selected](/docs/images/user/how-to/multi-currency-pricing/7-storefront-switcher.png)
+1. Open your storefront and find the region choice. In the Spree Next.js storefront, it is the country name at the top right of every page.
+2. Choose **Germany (EUR)** and click **Update preferences**.
+3. Confirm that product prices are now displayed in EUR.
 
 If a product does not appear after switching to EUR, check that a EUR price has been saved for that product in the product editor.
 

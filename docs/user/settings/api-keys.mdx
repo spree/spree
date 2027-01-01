@@ -20,11 +20,13 @@ A publishable key can be tied to a **sales channel**, so orders placed with it a
 
 A secret key carries a list of **scopes** — read or write, per resource — that gate which operations it may perform. A key for a stock sync needs to write stock and read products, and nothing else. Grant only what the integration needs; there is no benefit to a broad key and real cost if it leaks.
 
-The scope picker offers starting points — read only, full access, or a role-shaped set such as order manager — that you can then narrow. Every resource an extension adds to your store becomes scopeable here too.
+The scope picker offers two shortcuts, **Full access (write_all)** and **Read all (read_all)**, above a list of every resource where you choose read or write. You can only grant scopes you hold yourself, and a key's scopes cannot be changed once it is created. Every resource an extension adds to your store becomes scopeable here too.
 
 ## Creating a key
 
-Click **New key**, choose the kind, name it after what will use it, and — for a secret key — pick its scopes. The secret value is shown **once**, when the key is created. Copy it into your integration then; it cannot be shown again.
+Click **New key**, choose the **Type**, name it after what will use it, and — for a secret key — pick its **Scopes**. Then click **Create key**. The secret value is shown **once**, when the key is created. Copy it into your integration then; it cannot be shown again.
+
+A publishable key also has a **Server-side key** switch. Turn it on for a storefront that calls Spree from its own server, such as the Next.js storefront, so rate limits count each shopper separately. Turn it off for a key used in a browser or a mobile app.
 
 ## Rotating and revoking
 

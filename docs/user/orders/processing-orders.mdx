@@ -46,7 +46,18 @@ The payment's state changes to **Completed**, and the **Payment total** and **Ou
 
 Void a payment when the order is not going ahead, when the authorization was taken for the wrong amount and a fresh one is needed, or when the customer wants to pay by another method instead. Leaving a dead authorization in place keeps the customer's funds tied up until their bank releases it on its own, which can take days.
 
-<Note>**Void** is offered on a captured payment as well as an authorized one, but what happens then is your payment provider's decision rather than Spree's. Some accept it as a same-day cancellation that never reaches the customer's statement, and others refuse it and expect a refund instead. For money that has genuinely moved, the dependable route back is a [<u>return</u>](/user/orders/returns) or canceling the order with **Refund the customer** switched on.</Note>
+<Note>Whether **Void** is offered on a captured payment depends on the payment method. Some providers accept it as a same-day cancellation that never reaches the customer's statement, and others expect a refund instead. For money that has genuinely moved, [refund the payment](#refunding-a-payment).</Note>
+
+#### Refunding a Payment
+
+Refund a captured payment when you owe the customer money and nothing is coming back, such as after an edit that lowered the order's total.
+
+1. On the **Payments** card, click the payment to open its details.
+2. Beside **Refunds**, click **Refund**. The button is there while some of the payment can still be refunded, and only for staff whose role can issue refunds.
+3. Check the **Amount** and choose a **Reason**.
+4. Click **Refund**. The button carries the amount.
+
+The money goes back the way the customer paid, and this cannot be undone. When goods are coming back, use a [<u>return</u>](/user/orders/returns) instead, so your stock is corrected too.
 
 ### Seeing Why a Payment Failed
 
@@ -68,14 +79,14 @@ Adding a payment is for when an order ends up short:
 - An edit raised the order's total, and the difference has to be collected separately.
 
 1. On the **Payments** card, click **Add**.
-2. Choose the **Payment method**.
+2. Choose the **Payment method**. A method that charges a card is offered only when it can charge one the customer has saved, and then asks for the card under **Source**.
 3. Check the **Amount**, which is filled in with what the order still owes. Change it to record part of it.
 4. Switch on **Capture immediately** if the money is already in your hands. Leave it off to record the payment now and capture it when the money arrives.
 5. Click **Add**.
 
 A payment added without capturing does not change what the order owes. Capture it later from its **Actions** menu.
 
-<Note>The amount offered counts only money already captured, so on an order whose original payment is still authorized it offers the whole total. Check the figure before you click **Add**.</Note>
+<Note>Payments that are recorded or authorized but not captured yet already count towards the amount offered. If one of them will never be collected, void it first.</Note>
 
 <Note>Building an order for a customer is a different job, and adding its payment is part of that flow. See [<u>Draft Orders</u>](/user/orders/draft-orders).</Note>
 
@@ -106,6 +117,15 @@ When the parcel arrives, either because you click **Mark as delivered** or becau
 
 <Warning>An order whose goods have already been sent cannot be canceled. If the customer no longer wants the order after it has shipped, use a [<u>return</u>](/user/orders/returns) instead.</Warning>
 
+### Buying or Adding a Shipping Label
+
+Do this before you mark the parcel as fulfilled.
+
+- **Buy label** appears on a parcel whose delivery method comes from a connected carrier account. It buys the label at the rate the order carries, and asks you to confirm, because your carrier account is charged as soon as the label is issued.
+- **Upload label**, in the parcel's **Actions** menu, records a label you bought elsewhere, with its file, tracking number and **Postage cost**.
+
+The parcel then shows its **Shipping label** with a **Print label** button. Use **Refund label** in the label's own **Actions** menu to ask the carrier to refund a label you bought and did not use, or **Delete label** to remove one you uploaded.
+
 ### Printing a Packing Slip
 
 Open the parcel's **Actions** menu on the **Fulfillments** card and choose **Print packing slip**. It opens in a new tab, carrying the order and fulfillment numbers, the ship-to address, the stock location it ships from, and the products, quantities and prices.
@@ -134,7 +154,7 @@ Each of those is changed in a different place on the order. The rest of the page
 
 ![The order editor, with a unit price, quantity and line total for each product](/docs/images/user/orders/processing-orders/5-edit-order.png)
 
-Click **Edit order** at the top of the page. It is available on a placed order, not just a draft.
+Click **Edit order** at the top of the page. It is available on a placed order, not just a draft, until everything on the order has been sent.
 
 The editor lists one row per product, with its **Unit price**, **Quantity** and line total.
 
@@ -294,9 +314,13 @@ The form asks for the following.
 
 Click **Cancel order** to confirm, or **Keep order** to back out. The order's badge changes to **Canceled**, its fulfillment is canceled, and the stock held for it is free to sell again. **Order details** records when it was canceled, by whom, and the reason and note.
 
+## How to Approve a Risky Order
+
+When an order is flagged as risky, check it, then open **More actions** and choose **Approve**. **Order details** then shows who approved it.
+
 ## How to Resend the Order Confirmation
 
-If a customer says the confirmation never arrived, open **More actions** and choose **Resend Confirmation**. The customer receives the confirmation again, marked as a resend in the subject line, carrying the full order summary.
+If a customer says the confirmation never arrived, open **More actions** and choose **Resend Confirmation**. Check the email address it names and click **Send**. The customer receives the confirmation again, carrying the full order summary.
 
 ## Further Reading
 

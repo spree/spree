@@ -28,7 +28,7 @@ The export gives you two choices. **Current filter** exports only the products t
 
 ### What is in the file
 
-Each size or color of a product gets its own line, carrying its SKU, its price in your main currency, its stock count, its option and the product's details such as name, description, tags and categories. If you sell in more than one currency, each extra currency price is a short line of its own holding only the SKU, the product's slug, the price and the currency, so a product in three colors and five currencies takes fifteen lines. The file ends with one column for each custom field your store has defined for products.
+Each size or color of a product gets its own line, carrying its SKU, its price in your main currency, its stock count, its options and the product's details such as name, description, tags and categories. If you sell in more than one currency, each extra currency price is a short line of its own holding only the SKU, the product's slug, the price and the currency, so a product in three colors and five currencies takes fifteen lines. Stock held outside your default stock location is listed the same way: a short line for each size or color and location, holding the SKU, the slug, the count and the location's name. The file ends with one column for each custom field your store has defined for products.
 
 The export does not carry the customs and carton columns that the import template has, so use the template when you want to bring those details in.
 
@@ -62,7 +62,7 @@ If one of the four required fields has no column, **Start import** stays disable
 
 While the rows are processed, the screen counts them off, and you can leave the page because the import carries on in the background. When it finishes, the result gives the number of rows imported and the number that failed, and **View Products** takes you back to your list.
 
-The count is in lines of your file, not in products, so every extra currency line counts as a row. "Imported" covers both new products and products that were updated.
+The count is in lines of your file, not in products, so every extra currency or stock line counts as a row. "Imported" covers both new products and products that were updated.
 
 Each import shows a status beside its number while it runs:
 
@@ -72,6 +72,7 @@ Each import shows a status beside its number while it runs:
 | **Queued** | Started and waiting its turn to be processed. |
 | **Processing** | Rows are being written to your catalog now. |
 | **Completed** | Every row has been tried. Check the failed count, because an import with failed rows also ends here. |
+| **Failed** | The file could not be processed at all. |
 
 ## How to Update Products by Importing an Export
 

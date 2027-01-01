@@ -24,10 +24,10 @@ The list shows one row per seller.
 | **Contact email** | Where marketplace notices are sent, and the address an invitation is offered to by default. |
 | **Onboarding** | How much of your checklist they have completed, such as 3 of 7 done. |
 | **Products** | How many products the seller has, drafts and products in review included. |
-| **Team** | How many people can sign in and run the seller. |
 | **Created at** | When the seller record was added. |
+| **Team** | How many people can sign in and run the seller. Hidden until you add it from the **Columns** menu. |
 
-Which columns appear is yours to choose, so a marketplace that never looks at team size can hide that column and keep the list to what it reads every day. Filtering by **Status** is the quickest way to bring up everyone waiting on a decision from you.
+Which columns appear is yours to choose, so you can keep the list to what you read every day. Filtering by **Status** is the quickest way to bring up everyone waiting on a decision from you.
 
 ### Seller Statuses
 
@@ -61,17 +61,16 @@ The seller's page opens, with the status **Pending** and nothing on the checklis
 
 ![A seller's page, with its onboarding checklist and status](/docs/images/user/sellers/sellers/2-seller-page.png)
 
-The header shows the seller's name, its status, how much of the checklist has been completed, and the main action available at that point, which is **Invite** before the seller has accepted and **Approve** once they are ready for review. The rest of the seller data sits on cards below.
+The header shows the seller's name, its status, how much of the checklist has been completed, and the main action available at that point, which is **Invite** before the seller has accepted and **Approve** once they are ready for review. Below it is a row of figures: **Net sales (30 days)**, **Commission (30 days)**, **Orders**, **To fulfill**, **Orders missing an invoice** and products **In review**. The rest of the seller data sits on cards below.
 
 - **Profile** - The cover photo, logo, name, storefront address and public description, which together are what a shopper sees.
 - **Onboarding** - Every requirement on your checklist with the state of each one, and a link to **Manage requirements**, which opens the checklist itself. See [<u>Seller Requirements</u>](/user/settings/seller-requirements).
+- **Products** and **Orders** - The seller's own products and orders.
 - **Team** - The people who can sign in and run this seller, and any invitations still outstanding.
-- **Status** - The current status with a sentence explaining it.
-- **At a glance** - How many products and team members the seller has, and when the record was created.
+- **Stock locations** - Where the seller's stock is held.
 - **Balance** - What the seller has earned, been paid and is owed. This card appears only once the seller has earned something. See [<u>Payouts</u>](/user/sellers/payouts).
-- **Contact** - The contact email and the billing email.
-- **Billing address** - Where the seller is invoiced for commission.
-- **Returns address** - Where customer returns are sent.
+- **Holiday mode** - Whether the seller is away, and until when.
+- **Contact** - The contact email and the billing email, the **Billing address** commission is invoiced to, and the **Returns address** customer returns are sent to.
 - **Payouts and tax** - Who remits tax, and this seller's own payout schedule and minimum payout where they differ from your marketplace defaults.
 - **Custom fields** - Any extra fields your marketplace records against sellers. See [<u>Custom Fields</u>](/user/settings/custom-fields).
 
@@ -85,7 +84,7 @@ Two things work differently. The payout and tax settings are yours alone, and th
 
 ### Seller Profile
 
-The edit button on the profile card, and the one on the **Contact** card, both open the same panel:
+The edit buttons on the profile card change the images, the name, the slug and the description. The one on the **Contact** card changes the two email addresses:
 
 - **Logo** - Shown beside the seller wherever they appear. A square image works best.
 - **Square logo** - Used where a tight square is needed, such as an avatar.
@@ -107,13 +106,16 @@ These are set from the **Payouts and tax** card and are not shown to the seller:
 - **Tax remitted by** - Whether the seller or the marketplace remits consumer tax on that seller's sales.
 - **Payout schedule** - How often this seller is paid, or **Use store default** to follow your marketplace setting.
 - **Minimum payout** - How much has to build up before this seller is paid.
-- **Holiday mode until** - A date the seller is away until. Their products stay visible on your storefront but cannot be bought until that date passes, so the seller keeps their listings and their search ranking instead of taking everything down and putting it back.
 
 The defaults these fall back on are under [<u>Marketplace Settings</u>](/user/settings/marketplace). Setting a value here applies to this seller only.
 
+### Holiday Mode
+
+Set from the **Holiday mode** card, and by the seller from their own panel. **Holiday mode until** is the date the seller is away until. Their products stay visible on your storefront but cannot be bought until that date passes, so the seller keeps their listings and their search ranking instead of taking everything down and putting it back. **End holiday mode** brings them back early.
+
 ### Addresses
 
-The **Billing address** is edited from its own card, and is the address a commission invoice is made out to.
+The **Billing address** is edited from the **Contact** card, and is the address a commission invoice is made out to.
 
 The **Returns address** is read-only on this screen. It comes from the seller's default stock location, so it changes when the seller changes the address on that location in their own panel.
 
@@ -125,10 +127,11 @@ Any custom fields your marketplace records against sellers are shown and edited 
 
 ### Team
 
-The **Team** card lists everyone who can sign in and run this seller, together with invitations that have been sent and not yet accepted. Four things can be done from it:
+The **Team** card lists everyone who can sign in and run this seller, together with invitations that have been sent and not yet accepted. Five things can be done from it:
 
 - **Invite** adds somebody to the seller's team. They join when they accept.
 - **Resend** sends an outstanding invitation again.
+- **Copy invitation link** copies the link, so you can send it yourself.
 - **Revoke** stops an outstanding invitation working.
 - **Remove** takes a team member's access to the seller away.
 

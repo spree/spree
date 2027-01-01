@@ -26,7 +26,7 @@ The list shows one row for every gift card you have issued, newest first.
 | **Amount** | What the gift card was worth when you issued it. |
 | **Used** | How much of the balance has been spent so far. |
 | **Remaining** | What the gift card can still pay for. This is what your store still owes on it. |
-| **Expires** | The last date the gift card is valid, or a dash if the card never expires. |
+| **Expires** | When the gift card expires, or a dash if the card never expires. |
 
 Type a code into the search box to find one specific gift card. The **Status** filter narrows the list to cards of one status, so it finds the cards that still have money on them and equally the ones that have been fully spent. **Add filter** narrows the list by currency, batch, customer, who issued the card, expiry date, or when the card was created or last changed.
 
@@ -37,6 +37,8 @@ A gift card moves through these statuses as it is spent:
 | **Active** | Nothing has been spent yet. The full amount is available. |
 | **Partially redeemed** | Some of the balance has been spent. The rest is still available. |
 | **Redeemed** | The whole amount has been spent. The gift card stays on the list as a record, but nothing is left on it. |
+| **Expired** | The card passed its expiry date before it was fully spent. It can no longer be used. |
+| **Canceled** | The card was called off, for example because the order that bought it was refunded. It can no longer be used. |
 
 ## How to Issue a Gift Card
 
@@ -46,7 +48,7 @@ Click **New gift card** in the top-right corner. A panel opens over the list wit
 - **Code** - The code the customer types at checkout. Leave **Code** blank and a 16-character code is generated automatically. Enter your own code when you want something memorable for a campaign.
 - **Amount** - What the gift card is worth. **Amount** must be above zero, and the panel stays open with a message under the field until it is.
 - **Currency** - The currency the gift card's balance is held in. The currency cannot be changed after the card is created.
-- **Expires** - The last date the gift card can be used. Leave **Expires** on **No expiry** if your gift card terms do not limit how long a card is valid.
+- **Expires** - When the gift card expires. Leave **Expires** on **No expiry** if your gift card terms do not limit how long a card is valid.
 - **Customer (optional)** - The customer the gift card belongs to. Start typing their email address and select them from the list.
 
 ![The New gift card panel filled in for one $50.00 card attached to a customer](/docs/images/user/loyalty/gift-cards/2-new-gift-card-form.png)
@@ -67,7 +69,7 @@ Click a gift card's code in the list, or open the row menu and choose **Edit**. 
 
 ![A gift card's panel showing its usage](/docs/images/user/loyalty/gift-cards/3-gift-card-detail.png)
 
-Once a gift card is fully spent, every field in the panel is read-only. As soon as any part of a card has been spent, its **Amount** can no longer be changed: saving a new amount shows a message under the field and leaves the card as it was.
+While a card is **Active**, you can change its **Amount**, **Expires** and **Customer**. Once any part of it has been spent, or it has expired or been canceled, those fields are read-only.
 
 ## How Customers Redeem a Card at Checkout
 
@@ -100,6 +102,8 @@ To take a gift card off a draft order, click **Remove** in the **Gift card** row
 Open the row menu on the gift card and choose **Delete**, then confirm with **Delete**. The gift card is removed from the list.
 
 <Warning>Deleting a gift card erases it from your store's records rather than keeping it as a canceled card. If the card still has a balance, that balance is erased with it, so check **Remaining** and settle up with the customer before you delete.</Warning>
+
+A card that has been used, even partly, cannot be deleted. Neither can one applied to an open cart or draft order.
 
 ## Further Reading
 

@@ -49,7 +49,7 @@ Spree's import system lets you map CSV columns to Spree fields during the import
 | `Tags` | `tags` | Comma-separated tags |
 | `Variant Compare At Price` | `compare_at_price` | Original price for sale display |
 | `Variant Grams` | `weight` | See weight conversion note below |
-| `Variant Weight Unit` | `weight_unit` | `g`, `kg`, `lb`, or `oz` |
+| `Variant Weight Unit` | — | Do not map it. See weight conversion note below |
 | `Image Src` | `image1_src` | Product image URL |
 | `Option1 Name` | `option1_name` | e.g., `Size`, `Color` |
 | `Option1 Value` | `option1_value` | e.g., `Small`, `Red` |
@@ -57,7 +57,7 @@ Spree's import system lets you map CSV columns to Spree fields during the import
 | `Option2 Value` | `option2_value` | Second option value |
 | `Option3 Name` | `option3_name` | Third option name |
 | `Option3 Value` | `option3_value` | Third option value |
-| `Cost per item` | — | Not directly imported, can be set via custom fields |
+| `Cost per item` | — | Not imported. Set it on each variant after the import |
 | `Vendor` | — | Can be imported as a custom field or tag |
 | `Product Category` | `category1` | Requires format adjustment (see below) |
 
@@ -78,13 +78,12 @@ Spree's import system lets you map CSV columns to Spree fields during the import
     - Map `Variant Compare At Price` → `compare_at_price`
     - Map `Image Src` → `image1_src`
     - Map `Variant Grams` → `weight`
-    - Map `Variant Weight Unit` → `weight_unit`
     - Map `SEO Title` → `meta_title`
     - Map `SEO Description` → `meta_description`
     - Map option and tag columns as needed
   </Step>
   <Step title="Review and start the import">
-    Once all required fields are mapped, click **Start Import**. The import runs in the background and you can track progress in the admin.
+    Once all required fields are mapped, click **Start import**. The import runs in the background and you can track progress in the admin.
   </Step>
 </Steps>
 
@@ -94,14 +93,14 @@ Both Shopify and Spree handle multi-variant products the same way in CSV format 
 
 ```csv
 Handle,Title,Variant SKU,Variant Price,Option1 Name,Option1 Value,Option2 Name,Option2 Value
-my-tshirt,My T-Shirt,TSHIRT-001,29.99,,,
+my-tshirt,My T-Shirt,TSHIRT-001,29.99,,,,
 my-tshirt,My T-Shirt,TSHIRT-S-RED,29.99,Size,Small,Color,Red
 my-tshirt,My T-Shirt,TSHIRT-M-RED,29.99,Size,Medium,Color,Red
 my-tshirt,My T-Shirt,TSHIRT-L-RED,29.99,Size,Large,Color,Red
 ```
 
-- The first row (no option values) creates the product and master variant
-- Subsequent rows with the same `Handle` create additional variants
+- The first row (no option values) creates the product
+- Each following row with the same `Handle` adds a variant
 
 This format works directly with Spree's importer — no transformation needed.
 
@@ -124,20 +123,20 @@ To map Shopify categories to Spree, you may need to adjust the values in your CS
 Product Category: Apparel & Accessories > Clothing > Shirts & Tops
 
 # Spree format (use -> separator)
-category1: Categories -> Clothing -> Shirts & Tops
+category1: Apparel & Accessories -> Clothing -> Shirts & Tops
 ```
 
 You can either:
 1. Pre-process your CSV to convert the category format
-2. Create your taxonomy in Spree first, then use the `category1`, `category2`, and `category3` fields during mapping
+2. Create your categories in Spree first, then use the `category1`, `category2`, and `category3` fields during mapping
 
 ### Weight Conversion
 
 Shopify's `Variant Grams` column is **always in grams** regardless of the `Variant Weight Unit` setting. When mapping to Spree:
 
 - Map `Variant Grams` → `weight`
-- Map `Variant Weight Unit` → `weight_unit`
-- If `Variant Weight Unit` is missing, the weight will be treated as grams
+- Do not map `Variant Weight Unit`. It would turn 500 grams into 500 kilograms on a product measured in `kg`
+- Instead, add a column to your CSV that holds `g` on every row and map it to `weight_unit`. Without a unit, the weight is read in your store's own **Weight unit**
 
 ### Columns You Can Skip
 
@@ -147,9 +146,9 @@ These Shopify-specific columns don't have direct Spree equivalents and can be sa
 - `Published` — use `status` instead (`active` = published)
 - `Variant Inventory Tracker` — Spree handles inventory tracking differently
 - `Variant Fulfillment Service` — not applicable
-- `Variant Requires Shipping` — controlled by shipping categories in Spree
+- `Variant Requires Shipping` — controlled by [delivery profiles](/user/settings/delivery-profiles) in Spree
 - `Variant Taxable` — controlled by tax categories in Spree
-- `Variant Barcode` — can be added as a custom field
+- `Variant Barcode` — not imported. Set the **Barcode** on each variant after the import
 - `Gift Card` — Spree has its own gift card system
 - `Google Shopping / *` — not imported (legacy Shopify columns)
 
@@ -197,12 +196,12 @@ Shopify's customer CSV maps closely to Spree's customer import schema:
     - Map `Default Address Zip` → `zip`
   </Step>
   <Step title="Review and start the import">
-    Once all required fields are mapped, click **Start Import**. New customer accounts will be created with randomly generated passwords.
+    Once all required fields are mapped, click **Start import**. New customer accounts will be created with randomly generated passwords.
   </Step>
 </Steps>
 
 <Note>
-  Imported customers will need to use the **Forgot Password** flow to set their password, as Shopify does not export passwords. Consider sending a welcome email to imported customers with a password reset link.
+  Imported customers will need to reset their password on your storefront to set their password, as Shopify does not export passwords. Consider sending a welcome email to imported customers with a password reset link.
 </Note>
 
 ### Customer Address Handling
@@ -219,7 +218,7 @@ After importing your data, review the following:
     - [ ] Check that variants and options imported correctly
     - [ ] Confirm images downloaded successfully
     - [ ] Review category/taxonomy assignments
-    - [ ] Set up tax categories and shipping categories if not mapped during import
+    - [ ] Set tax categories and [delivery profiles](/user/settings/delivery-profiles) on products that need them
     - [ ] Configure inventory tracking and stock levels
     - [ ] Review product statuses (active/draft/archived)
   </Accordion>
@@ -235,7 +234,7 @@ After importing your data, review the following:
     These Shopify resources require additional migration steps:
     - **Orders** — Historical orders are not imported via CSV. Use the [Spree Admin API](/api-reference/admin-api/introduction) for programmatic order migration if needed
     - **Discount codes / Promotions** — Recreate manually in Spree Admin or via API
-    - **Collections** — Set up as Taxons in Spree
+    - **Collections** — Recreate as [Collections](/user/products/collections) in Spree
     - **Pages / Blog posts** — Migrate content manually or via API
     - **Gift cards** — Recreate in Spree's gift card system
     - **Customer passwords** — Shopify does not export passwords; customers must reset them
@@ -259,7 +258,7 @@ Images are downloaded asynchronously after import. Allow some time for the backg
 
 **Categories not created**
 
-Ensure category values use the `Taxonomy -> Taxon -> Child` format with ` -> ` as the separator (spaces around the arrow).
+Ensure category values use the `Parent -> Child -> Grandchild` format with ` -> ` as the separator (spaces around the arrow).
 
 **Special characters in CSV**
 

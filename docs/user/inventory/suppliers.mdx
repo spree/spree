@@ -9,7 +9,7 @@ Its only purpose is to be named on a [<u>purchase order</u>](/user/inventory/pur
 
 How useful this is depends on the size of your operation. A merchant buying from one or two regular suppliers may find it is little more than somewhere to keep an address. Once several staff members are raising orders against dozens of suppliers, a shared supplier record ensures everyone is working from the same details, and that a change of address or contact only has to be made in one place.
 
-To manage suppliers, navigate to **Suppliers** in the admin dashboard.
+To manage suppliers, navigate to **Inventory → Suppliers** in the admin dashboard.
 
 ![The Suppliers list showing each supplier's contact details and how many purchase orders have been placed with them](/docs/images/user/inventory/suppliers/1-suppliers-overview.png)
 
@@ -21,7 +21,7 @@ The list shows one row per supplier:
 
 Use the search box to find a supplier by name, contact or email. The list is sorted by name rather than by newest first, so it reads as an address book.
 
-<Note>Set your suppliers up before raising your first purchase order. The **Supplier** box on a purchase order only offers suppliers already on record.</Note>
+<Note>You can also add a supplier while raising a purchase order: open the **Supplier** box and choose **New supplier**.</Note>
 
 ## How to Create a Supplier
 
@@ -30,7 +30,7 @@ Click **New supplier** in the top-right corner. A panel opens over the list with
 - **Name** - How the supplier appears on purchase orders. This has to be unique, and Spree refuses a blank one.
 - **Contact name** - Who you deal with there.
 - **Email** and **Phone** - How to reach them.
-- **Address**, **Address line 2**, **City**, **Postal code**, **Country** - Where they are. 
+- **Address**, **Address line 2**, **City**, **Postal code**, **Country** - Where they are. **State** appears for countries that have states.
 - **Notes** - Anything your team should know, such as account numbers, lead times, or who to ask for.
 
 Click **Save** when you are done.
@@ -39,13 +39,15 @@ Click **Save** when you are done.
 
 Open the row menu on any supplier and choose **Edit**. The panel is the same one you filled in to create it.
 
+Click a supplier's name to open its page instead. It holds the same details, and lists the purchase orders placed with the supplier.
+
 Renaming a supplier is safe. Every purchase order pointing at it follows the new name.
 
 ## How to Delete a Supplier
 
 A supplier can only be deleted if nothing has been ordered from them. Once a purchase order names a supplier, the record of that supplier must be kept in the system. The **Purchase orders** column on the list tells you at a glance which suppliers can still be removed.
 
-To delete a supplier with no purchase orders, open the row menu and choose the delete action.
+To delete a supplier with no purchase orders, open the row menu and choose **Delete**. The option is missing for a supplier with purchase orders.
 
 <Note>To retire a supplier you can no longer delete, rename it to something obvious such as "Do not use" so nobody picks it by mistake.</Note>
 
