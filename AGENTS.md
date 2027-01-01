@@ -47,6 +47,7 @@ pnpm wt:dev              # Rails → https://feature-x.spree.localhost
 pnpm wt:dashboard        # admin → https://admin.feature-x.spree.localhost
 pnpm wt:seller           # seller panel → https://sellers.feature-x.spree.localhost
 pnpm wt:storefront       # Next.js storefront → https://store.feature-x.spree.localhost
+pnpm wt:console          # Node.js console with the Drizzle models on this worktree's database, read-only
 pnpm wt:e2e [spec...]    # Playwright against this worktree
 pnpm wt:template         # rebuild the template DB after schema-changing pulls
 pnpm wt:update-main      # after the merge: pull main in the main checkout, rebuild the template DB if needed

@@ -49,7 +49,8 @@ Things to know:
 - **Names are camelCase.** The API and event payloads say `completed_at`; the model says `completedAt`.
 - **IDs are prefixed strings,** such as `or_UkLWZg9DAJ`, in results and in filters. An ID from an event or the API goes straight into a query.
 - **Amounts are strings.** Never turn one into a number to calculate with it.
-- **Type names follow Spree's own classes.** If your app replaces the customer class (`Spree.customer_class`), pass it to the connection; see [Use your own customers table](#use-your-own-customers-table). If it replaces the staff class (`Spree.admin_user_class`), columns such as `createdByType` hold the name of your class, where the API still says `admin_user`.
+- **Type names follow Spree's own classes.** If your app replaces the customer or the staff class (`Spree.customer_class`, `Spree.admin_user_class`), pass it to the connection; see [Use your own customers or staff table](#use-your-own-customers-or-staff-table).
+- **Who did something needs the type stored with it.** Records from before Spree 6.0 have an ID in columns such as `created_by_id` but no type until you run `rake spree:upgrade:backfill_actor_types`, a step of the upgrade to 6.0. Until then, relations such as `createdByAdminUser` are empty for them, and the ID has no prefix.
 - **Related records come in no particular order,** even where Rails sorts them. Sort in the query: `with: { variants: { orderBy: { position: 'asc' } } }`.
 - **Statuses are typed with the ones Spree ships.** A status your app or an extension adds is returned, but its type does not name it.
 - **Times have milliseconds, the database has microseconds.** A record's `updatedAt` is therefore slightly earlier than the stored value: filtering for exactly that time finds nothing, and filtering for later times returns the same record again. A script that remembers where it stopped must accept a record twice.
@@ -62,6 +63,7 @@ Things to know:
   ```
 
 - **`viewableId`, `ownerId` and other keys that can point at several tables need their type.** Select `viewableType` as well, and `viewableId` is the whole ID, such as `prod_UkLWZg9DAJ`. Alone it has no prefix. In a filter, give both: `{ viewableType: 'product', viewableId: productId }`. The relations that load the record (`viewableProduct`, `ownerCustomer`) also return a deleted one.
+- **`preferences` holds settings as Ruby stores them.** An ID in it is the raw number, not the prefixed ID, and a setting nobody saved yet can be missing. Read settings from the Admin API when you need them exact.
 
 ## Custom fields
 
@@ -132,20 +134,31 @@ If your Spree server sets `SPREE_ALWAYS_USE_TRANSLATIONS`, a product keeps its d
 
 ## Files
 
-Media, customers, carts and orders have `files`, in the words of the files API:
+Every record that can have files has `files`, in the words of the files API:
 
 ```ts
 const image = await db.query.media.findFirst({ where: { id }, with: { files: true } })
 // files: [{ slot: 'attachment', filename: 'lamp.png', contentType: 'image/png', byteSize: 48213, visibility: 'public', … }]
 ```
 
-`slot` says which file it is: `attachment` or `poster` of a media, `avatar` of a customer, `po_document` of a cart or an order. To load one of them, add `where: { slot: 'poster' }`.
+`slot` says which file it is: `attachment` or `poster` of a media, `avatar` of a customer, `logo` of a seller. `FILE_SLOTS` lists them all. To load one of them, add `where: { slot: 'poster' }`.
 
 There is no URL and no way to read the contents: get the URL from the Admin API, for example `client.products.media.list(productId)`. How Spree stores files will change in the next major version. `files` hides that, so do not query the storage tables yourself.
 
 ## What is covered
 
-`addresses`, `carts`, `customers`, `customFields`, `customFieldDefinitions`, `customFieldChoices`, `externalReferences`, `files`, `lineItems`, `media`, `orders`, `products`, `variantMedia` and `variants`, the translations of products and custom fields, and the relations between them. Credentials, counters and columns that only matter to Spree's Ruby code are left out.
+Every table of Spree's core that a script can use, 186 in all, and the relations between them:
+
+- **Catalog:** products, variants, prices and price lists, categories, collections, option types, media, catalogs
+- **Customers:** customers, addresses, companies, customer groups, consent, tax identifiers
+- **Orders:** carts, orders, line items, discounts, fees, tax lines, order changes, returns, exchanges, claims, invoices, gift cards
+- **Payments:** payments, refunds, payment methods, saved cards, store credits
+- **Fulfillment and stock:** fulfillments, deliveries, shipping labels, delivery methods and zones, stock levels, locations, transfers and purchase orders
+- **Promotions, sellers and the store:** promotions with their rules and actions, sellers with commissions and payouts, channels, markets, tax rates, staff, roles, API keys, webhooks, imports and exports
+
+Not covered: sign-in sessions and tokens, Spree's own bookkeeping, tables kept only for upgrades, and the tables of Spree's other gems.
+
+Some columns of covered tables are left out: credentials and tokens, gift card codes and other values that can be spent or charged with, the settings of payment methods and integrations, the payloads and answers of webhook deliveries, counters, and columns that only matter to Spree's Ruby code.
 
 ## Encrypted columns
 
@@ -179,13 +192,15 @@ const db = createReadOnlyDb({ schema: { reviews }, relations: [relations] })
 await db.query.products.findFirst({ with: { reviews: true, variants: true } })
 ```
 
-A key that can point at several tables uses `polymorphicId()`, with the Spree types it can point at, then your own with their ID prefixes: `subjectId: polymorphicId(['product'], { review: 'review' })`, next to `subjectType`. A column that stores a class name uses `typeName()`. List your classes outside `Spree`, so that a filter finds them: `typeName({ verified_review: 'Reviews::VerifiedReview' })`.
+A key that can point at several tables uses `polymorphicId()`, with the Spree types it can point at, then your own with their ID prefixes: `subjectId: polymorphicId(['product'], { review: 'review' })`, next to `subjectType`. A column that stores a class name uses `typeName()`. Name the module your classes are in when it is not `Spree`: `typeName(['verified_review'], { module: 'Reviews' })` reads and filters `Reviews::VerifiedReview` as `verified_review`.
+
+An extension or a provider can also store its own classes in Spree's tables, such as a promotion rule or a payment gateway. Reading gives the short name the API uses: `SpreeStripe::Gateway` is `stripe`, and `AcmePay::Gateway` is `acme_pay`. A filter takes the short name when the class is in the module Spree uses (`Spree::Promotion::Rules::FirstMonday`) or in a provider's module that starts with `Spree` (`SpreeStripe::Gateway`). For any other class, filter by the class name: `where: { type: 'AcmePay::Gateway' }`.
 
 Your relations are added to Spree's. A name Spree already uses is refused when the connection is created.
 
-## Use your own customers table
+## Use your own customers or staff table
 
-If your app keeps its customers in a table of its own, with `Spree.customer_class` set to your class, describe the table and pass it with the name of the class:
+If your app keeps its customers in a table of its own, with `Spree.customer_class` set to your class, describe the table and pass it with the name of the class. For staff and `Spree.admin_user_class`, do the same with `adminUsers`:
 
 ```ts
 const users = snakeCase.table('users', {
@@ -197,15 +212,23 @@ const users = snakeCase.table('users', {
   loyaltyTier: varchar(),
 })
 
-const db = createReadOnlyDb({ customers: { table: users, className: 'User' } })
+const employees = snakeCase.table('employees', {
+  id: prefixedId(ID_PREFIXES.admin_user).primaryKey(),
+  department: varchar(),
+})
+
+const db = createReadOnlyDb({
+  customers: { table: users, className: 'User' },
+  adminUsers: { table: employees, className: 'Employee' },
+})
 
 const order = await db.query.orders.findFirst({ where: { id }, with: { customer: true } })
 order?.customer?.loyaltyTier
 ```
 
-- The first four fields are required, under these names; the columns can have other ones, as `email` does here. Add the rest as you need them.
-- `className` is the class as Rails stores it in columns such as `owner_type`. It reads as `customer`, like in the API.
-- The table must be in the same PostgreSQL database as Spree's, with integer IDs.
-- In `defineRelationsPart` and in joins, use your table in place of Spree's: `{ ...schema, customers: users }`.
+- Customers need the first four fields and staff the `id`, under these names. The columns can have other ones, as `email` does here. Add the rest as you need them.
+- `className` is the class as Rails stores it in columns such as `owner_type`. It reads as `customer` or `admin_user`, like in the API. One class can be both; it then reads as `customer`, and a filter finds it under either name.
+- The tables must be in the same PostgreSQL database as Spree's, with integer IDs.
+- In `defineRelationsPart` and in joins, use your tables in place of Spree's: `{ ...schema, customers: users, adminUsers: employees }`.
 
-If your accounts are in another database or service, let customers [sign in through it](https://spreecommerce.org/docs/developer/how-to/custom-api-authentication) instead. Spree then creates a customer on the first login.
+If your accounts are in another database or service, let people [sign in through it](https://spreecommerce.org/docs/developer/how-to/custom-api-authentication) instead. Spree then creates a customer or staff account on the first login.

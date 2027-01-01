@@ -67,14 +67,20 @@ const expected: Expected = JSON.parse(readFileSync(path, 'utf8'))
 
 let db: ReadOnlyDb
 
-/** A row by its id, or by its foreign keys when Rails gives it none. */
+/** A row by its id, or by what it links and whether it is deleted when Rails gives it none. */
 function find(key: TableKey, attributes: Row): Promise<Row | undefined> {
   const names =
-    'id' in tableOf(key) ? ['id'] : Object.keys(attributes).filter((n) => /(_id|^locale)$/.test(n))
+    'id' in tableOf(key)
+      ? ['id']
+      : Object.keys(attributes).filter((n) => /(_id|_type|_code|^locale|^deleted_at)$/.test(n))
   const where = Object.fromEntries(
     Object.entries(columnsOf(key))
       .filter(([, column]) => names.includes(column.name))
-      .map(([field, column]) => [field, attributes[column.name]]),
+      .map(([field, column]) => {
+        const value = attributes[column.name]
+        if (value === null) return [field, { isNull: true }]
+        return [field, column.name === 'deleted_at' ? { isNotNull: true } : value]
+      }),
   )
   const query = db.query[key] as unknown as { findFirst(config: Row): Promise<Row | undefined> }
   const everyRelation = Object.keys(relations[key].relations).map((name) => [name, true])
@@ -128,7 +134,6 @@ describe.each(expected.records.map((record, index) => ({ ...record, index })))(
         const names = relationNames(table, association)
         const related = names.flatMap((relation) => row?.[relation] ?? []) as { id?: string }[]
         expect(related.map(({ id }) => id ?? null).sort(), association.name).toEqual(
-          // Rails also returns staff and API keys, which are not covered.
           names.length ? associations[association.name] : [],
         )
       }
@@ -137,6 +142,9 @@ describe.each(expected.records.map((record, index) => ({ ...record, index })))(
     it('has the files Rails returns', async () => {
       const row = await find(key, attributes)
       const found = (row?.files ?? []) as FileRow[]
+      const slots = (schema.FILE_SLOTS as Record<string, Record<string, string>>)[
+        railsTables[table]?.model ?? ''
+      ] as Record<string, string>
 
       expect(
         new Set(
@@ -150,32 +158,28 @@ describe.each(expected.records.map((record, index) => ({ ...record, index })))(
       ).toEqual(new Set(files))
       for (const file of found) {
         expect(file.resourceId).toBe(attributes.id)
-        expect(file.visibility).toBe(file.slot === 'po_document' ? 'private' : 'public')
+        expect(file.visibility).toBe(slots[file.slot])
       }
     })
   },
 )
 
 it('covers every column and relation with a value in at least one record', () => {
-  for (const key of tableKeys) {
+  const without = tableKeys.flatMap((key) => {
     const table = getTableName(tableOf(key))
     const records = expected.records.filter((record) => record.table === table)
-    for (const column of Object.values(columnsOf(key))) {
-      expect(
-        records.some(({ attributes }) => attributes[column.name] != null),
-        `${table}.${column.name}`,
-      ).toBe(true)
-    }
-    for (const association of railsTables[table]?.associations ?? []) {
-      if (relationNames(table, association).length === 0) continue
+    const columns = Object.values(columnsOf(key)).filter(
+      ({ name }) => !records.some(({ attributes }) => attributes[name] != null),
+    )
+    const associations = (railsTables[table]?.associations ?? []).filter(
+      (association) =>
+        relationNames(table, association).length > 0 &&
+        !records.some(({ associations }) => associations[association.name]?.length),
+    )
+    return [...columns, ...associations].map(({ name }) => `${table}.${name}`)
+  })
 
-      const { name } = association
-      expect(
-        records.some(({ associations }) => associations[name]?.length),
-        `${table}.${name}`,
-      ).toBe(true)
-    }
-  }
+  expect(without).toEqual([])
 })
 
 describe('filters', () => {
@@ -389,7 +393,7 @@ function databaseUrl(): URL {
   return url
 }
 
-it('reads the customers of an app that replaced the customer class', async () => {
+it('reads the customers and staff of an app that replaced both classes', async () => {
   const customer = expected.records.find(({ table }) => table === 'spree_customers')
   const id = customer?.attributes.id as `cust_${string}`
   // The app's class and column names differ from Spree's.
@@ -402,6 +406,11 @@ it('reads the customers of an app that replaced the customer class', async () =>
       where owner_type = 'Spree::Customer' and deleted_at is null;
     update copied set id = id + 1000000, owner_type = 'User', city = 'Legacy';
     insert into spree_addresses select * from copied;
+    create table legacy_staff as select id as staff_no, 'night'::varchar as shift from spree_admin_users;
+    create temporary table entry as select * from spree_activities limit 1;
+    update entry set id = id + 1000000, actor_type = 'Employee', kind = 'legacy',
+      actor_id = (select min(id) from spree_admin_users);
+    insert into spree_activities select * from entry;
   `)
   const users = snakeCase.table('legacy_users', {
     id: prefixedId(ID_PREFIXES.customer, 'user_no').primaryKey(),
@@ -411,7 +420,14 @@ it('reads the customers of an app that replaced the customer class', async () =>
     shipAddressId: prefixedId(ID_PREFIXES.address),
     loyaltyTier: varchar(),
   })
-  const own = createReadOnlyDb({ customers: { table: users, className: 'User' } })
+  const employees = snakeCase.table('legacy_staff', {
+    id: prefixedId(ID_PREFIXES.admin_user, 'staff_no').primaryKey(),
+    shift: varchar(),
+  })
+  const own = createReadOnlyDb({
+    customers: { table: users, className: 'User' },
+    adminUsers: { table: employees, className: 'Employee' },
+  })
 
   try {
     const order = await own.query.orders.findFirst({
@@ -448,13 +464,21 @@ it('reads the customers of an app that replaced the customer class', async () =>
     expect(params).toContain('User')
     expect(params).not.toContain('Spree::Customer')
 
+    const entry = await own.query.activities.findFirst({
+      where: { actorType: 'admin_user', actorAdminUser: { shift: 'night' } },
+      with: { actorAdminUser: true },
+    })
+    expect(entry).toMatchObject({ kind: 'legacy', actorType: 'admin_user' })
+    expect(entry?.actorAdminUser).toEqual({ id: entry?.actorId, shift: 'night' })
+
     // Another connection still reads Spree's own customers.
     const usual = await db.query.customers.findFirst({ where: { id }, with: { addresses: true } })
     expect(usual?.addresses.map(({ city }) => city)).not.toContain('Legacy')
   } finally {
     await own.$client.end()
     await writer.query(
-      "delete from spree_addresses where owner_type = 'User'; drop table legacy_users",
+      `delete from spree_addresses where owner_type = 'User'; drop table legacy_users;
+       delete from spree_activities where actor_type = 'Employee'; drop table legacy_staff`,
     )
     await writer.end()
   }
@@ -524,6 +548,8 @@ describe('encrypted values', () => {
 
   it('decrypts them in a query, a relation and a join, and warns once about the others', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    // Each connection warns once, and the one of the other tests may have.
+    const db = createReadOnlyDb()
     const readable = {
       firstName: plaintext.first_name,
       lastName: plaintext.last_name,
@@ -553,6 +579,7 @@ describe('encrypted values', () => {
       expect.stringContaining('spree_customers.selected_locale '),
     ])
     warn.mockRestore()
+    await db.$client.end()
   })
 
   it('reads SHA-1 values when the digest is set', async () => {
@@ -570,19 +597,19 @@ describe('encrypted values', () => {
 })
 
 it("reads a project's own table through a relation it added", async () => {
-  // Any table Spree's models do not cover stands in for the project's.
-  const stores = snakeCase.table('spree_stores', {
+  // The table of stores, under another name, stands in for the project's.
+  const shops = snakeCase.table('spree_stores', {
     id: prefixedId('store').primaryKey(),
     name: varchar(),
   })
-  const added = defineRelationsPart({ ...schema, stores }, (r) => ({
-    products: { store: r.one.stores({ from: r.products.storeId, to: r.stores.id }) },
-    stores: { products: r.many.products({ from: r.stores.id, to: r.products.storeId }) },
+  const added = defineRelationsPart({ ...schema, shops }, (r) => ({
+    products: { shop: r.one.shops({ from: r.products.storeId, to: r.shops.id }) },
+    shops: { products: r.many.products({ from: r.shops.id, to: r.products.storeId }) },
   }))
-  const own = createReadOnlyDb({ schema: { stores }, relations: [added] })
+  const own = createReadOnlyDb({ schema: { shops }, relations: [added] })
 
-  const product = await own.query.products.findFirst({ with: { store: true, variants: true } })
-  expect(product?.store?.name).toBe('Spree Test Store')
+  const product = await own.query.products.findFirst({ with: { shop: true, variants: true } })
+  expect(product?.shop?.name).toBe('Spree Test Store')
   expect(product?.variants.length).toBeGreaterThan(0)
   await own.$client.end()
 })

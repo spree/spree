@@ -93,6 +93,38 @@ module Spree
       end
     end
 
+    # Removes the secrets from text that may repeat them, such as the answer of an
+    # endpoint that echoes the request, as JSON, HTML or form data.
+    #
+    # @param text [String]
+    # @param secrets [Hash, nil] secrets returned by {split}
+    # @return [String]
+    def self.scrub(text, secrets)
+      values = secrets.to_h.values.flat_map { |value| value.is_a?(Enumerable) ? [] : value.to_s }.compact_blank
+      return text if values.empty?
+
+      # The longest first, so that no part of a secret stays behind.
+      patterns = values.uniq.sort_by { |value| -value.length }.map { |value| value.each_char.map { |char| written_forms(char) }.join }
+      # An HTTP client returns bytes, which do not match a secret beyond ASCII.
+      text.dup.force_encoding(Encoding::UTF_8).scrub.gsub(Regexp.new(patterns.join('|')), REDACTION_PLACEHOLDER)
+    end
+
+    # A pattern for one character as JSON, HTML or a URL may write it. Encoders
+    # differ in what they escape and in the case of the digits, so all are taken.
+    def self.written_forms(char)
+      return char if char.match?(/[a-zA-Z0-9]/)
+
+      code_units = char.encode(Encoding::UTF_16BE).unpack('n*')
+      forms = [char, char.to_json[1..-2], ERB::Util.html_escape(char).to_str, CGI.escape(char)].uniq.map { |form| Regexp.escape(form) }
+      forms << "(?i:#{char.bytes.map { |byte| format('%%%02x', byte) }.join})"
+      forms << "(?i:#{code_units.map { |unit| format('\\\\u%04x', unit) }.join})"
+      forms << "(?i:&#(?:0*#{char.ord}|x0*#{char.ord.to_s(16)});)"
+      # JSON may put a backslash before a character that needs none: `\/`. JSON kept
+      # as text in other JSON has three of them, and one level deeper seven.
+      "\\\\{0,7}(?:#{forms.join('|')})"
+    end
+    private_class_method :written_forms
+
     # Walks a hash replacing sensitive values, recording each one against its
     # path so two secrets sharing a key name (`client_secret` at the top level
     # and inside `external_data`) cannot overwrite one another.

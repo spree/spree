@@ -119,7 +119,7 @@ module Spree
         @delivery.complete!(
           response_code: response.code.to_i,
           execution_time: execution_time,
-          response_body: response.body.to_s.truncate(10_000)
+          response_body: Spree::WebhookPayloadRedaction.scrub(response.body.to_s, @delivery.payload_secrets).truncate(10_000)
         )
       rescue StandardError => e
         report(e)

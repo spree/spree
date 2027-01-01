@@ -255,4 +255,52 @@ describe Spree::WebhookPayloadRedaction do
       expect(restored['data']['child']['reset_token']).to eq(placeholder)
     end
   end
+
+  describe '.scrub' do
+    let(:secrets) { { 'data.token' => 'a+b/"c"', 'data.code' => 'abc', 'data.gift_card.code' => 'abc123' } }
+
+    it 'removes a secret however the text writes it' do
+      value = 'a+b/"c"'
+
+      [value, value.to_json, ERB::Util.html_escape(value).to_str, CGI.escape(value)].each do |written|
+        expect(described_class.scrub("token: #{written}.", secrets)).to match(/\Atoken: "?\[REDACTED\]"?\.\z/)
+      end
+    end
+
+    it 'removes a link whichever characters the text escapes' do
+      link = 'https://shop.test/f?a=1&b=é'
+      secrets = { 'data.download_url' => link }
+
+      [
+        'https:\\/\\/shop.test\\/f?a=1&b=\\u00e9',
+        'https:\\u002F\\u002Fshop.test\\u002Ff\\u003Fa\\u003D1\\u0026b\\u003D\\u00E9',
+        'https%3a%2f%2fshop.test%2ff%3fa%3d1%26b%3d%c3%a9',
+        'https:&#x2F;&#47;shop.test&#x2f;f?a&#61;1&amp;b=&#233;',
+        link.b
+      ].each do |written|
+        expect(described_class.scrub("link: #{written}.", secrets)).to eq('link: [REDACTED].')
+      end
+    end
+
+    it 'removes a secret from JSON kept as text in other JSON' do
+      link = 'https://shop.test/f?a=1&b="2"'
+      # Writes / as \/, as some endpoints do.
+      text = JSON.generate({ link: link }, script_safe: true)
+
+      2.times do
+        text = { body: text }.to_json
+        scrubbed = described_class.scrub(text, 'data.download_url' => link)
+        expect(scrubbed).to include('[REDACTED]')
+        expect(scrubbed).not_to include('shop.test')
+      end
+    end
+
+    it 'leaves no part of a secret that starts with another one' do
+      expect(described_class.scrub('code=abc123', secrets)).to eq('code=[REDACTED]')
+    end
+
+    it 'returns the text as it is without secrets' do
+      expect(described_class.scrub('ok', nil)).to eq('ok')
+    end
+  end
 end

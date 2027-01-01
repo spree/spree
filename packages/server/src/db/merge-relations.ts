@@ -6,8 +6,9 @@ import {
   type TableRelationalConfig,
 } from 'drizzle-orm'
 import type { customers } from '../customers/schema'
-import type { CustomersTable } from './customers-table'
+import type { adminUsers } from '../staff/schema'
 import { relations as spreeRelations } from './relations'
+import type { AdminUsersTable, CustomersTable } from './replaced-tables'
 
 export type Tables = Record<string, Table>
 export type AnyRelationsPart = Record<string, TableRelationalConfig>
@@ -32,13 +33,16 @@ export type MergedRelations<
   Schema extends Tables,
   Parts extends AnyRelationsPart[],
   Customers extends CustomersTable = typeof customers,
+  AdminUsers extends AdminUsersTable = typeof adminUsers,
 > = {
   [Name in keyof SpreeRelations | keyof Schema]: {
     table: Name extends 'customers'
       ? Customers
-      : Name extends keyof SpreeRelations
-        ? SpreeRelations[Name]['table']
-        : Schema[Name & keyof Schema]
+      : Name extends 'adminUsers'
+        ? AdminUsers
+        : Name extends keyof SpreeRelations
+          ? SpreeRelations[Name]['table']
+          : Schema[Name & keyof Schema]
     name: Name & string
     relations: (Name extends keyof SpreeRelations
       ? SpreeRelations[Name]['relations']
@@ -89,7 +93,7 @@ export function mergeRelations<Schema extends Tables, Parts extends AnyRelations
   return merged as MergedRelations<Schema, Parts>
 }
 
-/** A part defined with Spree's customers would join a table the app does not use. */
+/** A part defined with Spree's customers or staff would join a table the app does not use. */
 function refuseReplacedTable(
   name: string,
   relation: unknown,
