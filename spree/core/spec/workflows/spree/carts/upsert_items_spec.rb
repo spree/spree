@@ -726,6 +726,27 @@ module Spree
         expect(level.reload.reserved_count).to eq(1)
       end
 
+      # A Reserve that fails part-way has already written the holds it
+      # reached. Those writes must not outlive the failure on a kept batch.
+      it 'rolls back what a failed Reserve wrote before trimming' do
+        other_line = cart.line_items.find_by(variant: variant2)
+        other_level = stock_location.stock_level_or_create(variant2).tap { |l| l.update_columns(count_on_hand: 10) }
+        other_hold = Spree::StockReservation.create!(stock_level: other_level, line_item: other_line, cart: cart,
+                                                     quantity: 1, expires_at: 10.minutes.from_now)
+        failing_reserve = double('Reserve')
+        allow(failing_reserve).to receive(:call) do |cart:|
+          other_hold.reload.update!(quantity: 2)
+          Spree::ServiceModule::Result.new(false, cart, Spree::ServiceModule::ResultError.new('short'))
+        end
+        allow(Spree::StockReservations::Reserve).to receive(:new).and_return(failing_reserve)
+        level = stock_location.stock_level_or_create(variant)
+
+        expect(described_class.call(cart: cart, items: [{ variant_id: variant.prefixed_id, quantity: 1 }])).to be_success
+        expect(other_hold.reload.quantity).to eq(1)
+        expect(other_level.reload.reserved_count).to eq(1)
+        expect(Spree::StockReservation.where(stock_level: level).sum(:quantity)).to eq(1)
+      end
+
       it 'keeps a batch that removes a line and adds fewer of it back' do
         line = cart.line_items.find_by(variant: variant)
         result = described_class.call(cart: cart, items: [
