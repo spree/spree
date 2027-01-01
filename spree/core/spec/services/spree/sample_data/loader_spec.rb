@@ -41,7 +41,7 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
     ).tap { |store| store.default_market.update!(currency: 'EUR') }
   end
 
-  def coffee_maker(name, currency:)
+  def euro_product(name, currency:)
     create_product(name: name, sku: name.parameterize, store: euro_store, prices: [{ currency: currency, amount: 19.99 }])
   end
 
@@ -87,16 +87,16 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
   end
 
   describe 'product types' do
-    # The seeds add Default and Digital; the sample data adds one type per family.
+    # The seeds add Default and Digital; the sample data adds one type per department.
     let(:sample_product_types) do
       Spree::ProductType.where.not(name: [
         I18n.t('spree.seed.product_types.default'), I18n.t('spree.seed.product_types.digital')
       ])
     end
 
-    it 'creates one type per product family rather than a single catch-all' do
+    it 'creates one type per department rather than a single catch-all' do
       expect(sample_product_types.pluck(:name)).to match_array(
-        ['Kitchen Appliance', 'Air Treatment', 'Garment Care', 'Vacuum Cleaner', 'Hair Styling', 'Grooming']
+        %w[Bedroom Bath Kitchen Decor Lighting Furniture Fragrance Kids]
       )
     end
 
@@ -108,12 +108,14 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
     end
 
     it 'varies the schema between types' do
-      kitchen = Spree::ProductType.find_by(name: 'Kitchen Appliance')
-      grooming = Spree::ProductType.find_by(name: 'Grooming')
+      required_keys = lambda do |name|
+        Spree::ProductType.find_by(name: name).product_type_custom_field_definitions.required.
+          map { |join| join.custom_field_definition.key }
+      end
 
-      expect(kitchen.custom_field_definitions.map(&:key)).to include('capacity')
-      expect(grooming.product_type_custom_field_definitions.required.
-        map { |join| join.custom_field_definition.key }).to include('runtime')
+      expect(required_keys.call('Bedroom')).to include('care')
+      expect(required_keys.call('Furniture')).to include('details')
+      expect(required_keys.call('Furniture')).not_to include('care')
     end
 
     it 'seeds the color option type and a category onto every type' do
@@ -140,11 +142,34 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
     end
 
     it 'fills the required fields on the imported products' do
-      product = Spree::Product.joins(:product_type).find_by(spree_product_types: { name: 'Kitchen Appliance' })
+      product = Spree::Product.joins(:product_type).find_by(spree_product_types: { name: 'Kitchen' })
 
       expect(product.custom_fields.map { |custom_field| custom_field.custom_field_definition.key }).
-        to include('wattage', 'voltage', 'warranty')
+        to include('composition', 'dimensions', 'care')
     end
+  end
+
+  it 'imports every row of the product files' do
+    expect(Spree::ImportRow.where.not(status: 'completed')).to be_empty
+  end
+
+  it 'gives every color a swatch and keeps sizes in order' do
+    color, size = %w[color size].map { |name| Spree::OptionType.for_store(@store).find_by(name: name) }
+
+    expect(color.option_values.where(color_code: [nil, ''])).to be_empty
+    expect(size.option_values.order(:position).pluck(:label)).to start_with('Washcloth', 'Hand', 'Bath').and end_with('9 x 12 ft')
+  end
+
+  it 'prices every variant from the file in dollars, euros and pounds' do
+    variant = Spree::Variant.find_by(sku: 'FH-066-OAT')
+
+    expect(%w[USD EUR GBP].map { |currency| variant.amount_in(currency) }).to all(be_positive)
+  end
+
+  it 'describes the departments' do
+    descriptions = @store.categories.where(parent: nil).map { |category| category.description.to_s }
+
+    expect(descriptions).to be_present.and all(be_present)
   end
 
   it 'creates variants' do
@@ -164,7 +189,11 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
 
     expect(product).to be_gift_card
     expect(product.delivery_profile).to be_digital
-    expect(product.variants.filter_map { |variant| variant.amount_in('USD') }).to contain_exactly(25, 50, 100)
+    expect(product.variants.map { |variant| variant.amount_in('USD') }).to contain_exactly(25, 50, 100)
+    expect(product.default_variant.amount_in('USD')).to eq(25)
+    expect(product.default_variant.amount_in('EUR')).to eq(25)
+    expect(product.variants.map(&:track_inventory)).to all(be(false))
+    expect(product.option_types.map(&:label)).to eq(['Amount'])
   end
 
   it 'creates customers' do
@@ -183,7 +212,7 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
   end
 
   it 'leaves out a sample cart whose items the store cannot price, rather than keeping it empty' do
-    product = coffee_maker('Automatic Espresso Machine', currency: 'USD')
+    product = euro_product('Kiln Teapot', currency: 'USD')
     product.default_variant.prices.where.not(currency: 'USD').delete_all
 
     expect { Spree::Current.set(store: euro_store) { load Spree::Core::Engine.root.join('db/sample_data/carts.rb').to_s } }.
@@ -191,8 +220,8 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
   end
 
   it 'places the sample orders in the currency of a store that does not sell USD' do
-    ['Automatic Espresso Machine', 'Drip Coffee Maker 1.5L'].each do |name|
-      coffee_maker(name, currency: 'EUR').default_variant.update!(track_inventory: false)
+    ['Kiln Teapot', 'Alder Washed Linen Duvet Cover'].each do |name|
+      euro_product(name, currency: 'EUR').default_variant.update!(track_inventory: false)
     end
 
     Spree::Current.set(store: euro_store) { load Spree::Core::Engine.root.join('db/sample_data/orders.rb').to_s }
@@ -211,8 +240,8 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
   end
 
   it 'skips the sample orders when the products have no price in the store currency' do
-    ['Automatic Espresso Machine', 'Drip Coffee Maker 1.5L'].each do |name|
-      product = coffee_maker(name, currency: 'USD')
+    ['Kiln Teapot', 'Alder Washed Linen Duvet Cover'].each do |name|
+      product = euro_product(name, currency: 'USD')
       product.default_variant.prices.where.not(currency: 'USD').delete_all
     end
 
@@ -299,10 +328,10 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
 
     it 'loads the example price-list CSV as quantity breaks on the wholesale list' do
       price_list = store.price_lists.find_by(name: 'Wholesale')
-      toaster = Spree::Variant.find_by(sku: '2-SLICE-TOASTER-WHITE')
+      plate = Spree::Variant.find_by(sku: 'FH-045-OAT')
 
-      ladder = price_list.prices.where(variant: toaster, currency: 'USD').order(:min_quantity).pluck(:min_quantity, :amount)
-      expect(ladder).to eq([[1, 23.99], [24, 21.99], [96, 19.99]])
+      ladder = price_list.prices.where(variant: plate, currency: 'USD').order(:min_quantity).pluck(:min_quantity, :amount)
+      expect(ladder).to eq([[1, 19.2], [12, 17.6], [20, 16]])
       expect(Spree::Imports::PriceListPrices.sample_csv_url).to end_with('/price_list_prices.csv')
     end
 

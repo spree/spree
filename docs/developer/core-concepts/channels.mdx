@@ -240,7 +240,7 @@ The write contract is **full-set**: the array represents the complete desired st
 
 - **Dashboard** — new products are auto-published on the store's default channel. The merchant can untick channels via the Publishing card post-create.
 - **Admin API** — new products are **not** auto-published. The caller supplies `publications: [{ channel_id }]` on create, or calls `POST /admin/channels/:id/add_products` afterwards.
-- **Sample data** (`spree sample-data`) — all loaded products are explicitly published on the default channel.
+- **Sample data** (`spree sample-data`) — all loaded products are explicitly published on every channel.
 
 ## Related Documentation
 

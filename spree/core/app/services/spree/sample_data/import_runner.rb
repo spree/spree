@@ -9,8 +9,8 @@ module Spree
     # concurrency cap behave exactly as they do for a merchant-uploaded CSV.
     # Pass `inline: true` for rake tasks, seeds and the console — where the data
     # has to exist when the call returns and there may be no worker attached.
-    # Never inline from a request: `products.csv` alone is 211 rows, each
-    # downloading a remote image.
+    # Never inline from a request: `products.csv` alone is over 800 rows and
+    # takes many seconds.
     class ImportRunner
       prepend Spree::ServiceModule::Base
 

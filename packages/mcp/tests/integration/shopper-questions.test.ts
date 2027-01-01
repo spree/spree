@@ -128,7 +128,7 @@ const QUESTIONS: Question[] = [
     },
   },
   {
-    // The sample data sells colors, not sizes: the same filter answers either.
+    // Every sample product has a color, only some a size: the same filter answers either.
     question: 'Do you have anything in black, in stock?',
     async ask() {
       const { filters } = await call('get_product_filters')
