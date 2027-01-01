@@ -30,14 +30,14 @@ Businesses can apply for an account on your storefront. If you prefer to add eve
 
 ![The Company registration switch turned on, with automatic approval off](/docs/images/user/how-to/selling-to-businesses/1-company-registration.png)
 
-Before you turn registration on, check that your storefront has a company registration form and an email confirmation page. The Spree Next.js storefront has both.
+Before you turn registration on, check that your storefront has a company registration form and an email confirmation page. The Spree Next.js storefront has both. Its form also has an optional field for the company's tax number.
 
 ## 2. Approve the company, or create it
 
 **When a business has registered**, it waits as **Pending**. Its buyers can't see company prices or order for it yet.
 
 1. Go to **Companies** and set the **Status** filter to **Pending**.
-2. Open the company and check what they told you.
+2. Open the company and check what they told you, including any number under **Tax registration**.
 3. Click **Approve**, or choose **Deny** in the menu next to it.
 
 ![A pending company, with the Approve button and a notice that its email address isn't confirmed yet](/docs/images/user/customers/companies/8-pending-company.png)
@@ -54,7 +54,7 @@ See [Companies](/user/customers/companies) for the full reference.
 
 On the company's page, click **Add member**. Pick an existing customer or enter an email address, and choose a role:
 
-- **Admin** - Buys for the company, sees all of its orders, and manages its people and addresses.
+- **Admin** - Buys for the company, sees all of its orders, and manages its people, addresses and tax details.
 - **Buyer** - Buys for the company and sees their own orders.
 
 A customer you pick becomes a member at once, even if they haven't confirmed their email address, so pick only an account you know is theirs. If you enter an email address, a customer who has confirmed it also joins at once. Anyone else gets an invitation by email, valid for 30 days. The person who registered the company is already its Admin.
@@ -68,6 +68,10 @@ Still on the company's page:
 - **Add address** records where goods go and where invoices go. Label each one, such as "Northern warehouse" or "Head office", and mark one as the default for shipping and one for billing. Buyers choose from this book at checkout instead of typing addresses.
 - **Add registration** records a VAT or other tax number.
 - **Add certificate** records an exemption certificate. It applies only once you choose **Accept** in its menu.
+
+The company's Admins can do this themselves on your storefront. A certificate they send waits for you: set the **Certificates to review** filter on **Companies** to find it, download the document, then choose **Accept** or **Revoke**. Their orders are taxed until you accept it. See [Certificates Your Customers Send](/user/customers/companies#certificates-your-customers-send).
+
+![An exemption certificate that the customer sent, awaiting review](/docs/images/user/customers/companies/7-exemption-certificate.png)
 
 Tax details live on the legal entity only. A division is taxed through the company above it.
 

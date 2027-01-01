@@ -28,7 +28,7 @@ The list shows one row for every company and every division, with a division's p
 | **Sub-units** | How many divisions or companies sit directly under it. |
 | **Created at** | When the record was added. |
 
-The search box matches names only. The **Kind** filter separates the legal entities from the divisions, and the **Status** filter finds the companies waiting for approval. **Add filter** adds a filter by creation date, **Sort** orders the list by name, kind, status or date, and **Columns** chooses which columns are shown.
+The search box matches names only. The **Kind** filter separates the legal entities from the divisions, and the **Status** filter finds the companies waiting for approval. The filter button beside the search box adds more: **Certificates to review** finds the companies that sent you an [<u>exemption certificate</u>](#exemption-certificates) you haven't decided on, and there are filters for when a company was created or last changed. **Sort** orders the list by name, kind, status or date, and **Columns** chooses which columns are shown.
 
 <Note>A company's **Members** count covers its whole subtree. A company whose buyers all sit in its divisions shows them in this column while its own **Members** section reads **No members yet**.</Note>
 
@@ -46,7 +46,7 @@ The company is **Active** straight away. Its page opens with every section empty
 
 ## Approving a Company
 
-To let customers register their own company from your storefront, turn on **Company registration** in [<u>Storefront & Checkout</u>](/user/settings/storefront). New companies wait as **Pending** until your team decides. Use the **Status** filter on the list to find them. To let them in without a review, turn on **Approve new companies automatically** on the same page.
+To let customers register their own company from your storefront, turn on **Company registration** in [<u>Storefront & Checkout</u>](/user/settings/storefront). They can give a tax number as they register, and you find it under [<u>Tax registration</u>](#tax-registration) on the company's page. New companies wait as **Pending** until your team decides. Use the **Status** filter on the list to find them. To let them in without a review, turn on **Approve new companies automatically** on the same page.
 
 Spree emails you about each company that waits, at the **New order notifications** address in [<u>Email settings</u>](/user/settings/emails). The email says who registered it, shows what they filled in and links to the company's page. If that address is empty, no email is sent.
 
@@ -126,8 +126,8 @@ Each member's role shows on their row:
 
 | Role | On the storefront, the member can |
 |---|---|
-| **Admin** | Edit the company and its address book, invite and remove colleagues, change their roles, buy for the company and see every order placed for it |
-| **Buyer** | See the company and its address book, buy for it and see their own orders |
+| **Admin** | Edit the company, its address book and its tax numbers, send exemption certificates, invite and remove colleagues, change their roles, buy for the company and see every order placed for it |
+| **Buyer** | See the company, its address book and its tax details, buy for it and see their own orders |
 
 New members are Buyers unless you choose otherwise. To change a role, take the menu on the member's row and **Change role**. A role reaches the sub-units below as well, so an Admin of the head office is an Admin of every branch.
 
@@ -156,7 +156,7 @@ A division's address book is its own, but it does not have to be filled in. A di
 
 ### Tax Registration
 
-![The Tax registration section, with a US EIN](/docs/images/user/customers/companies/6-tax-registration.png)
+![The Tax registration section, with a US EIN that the customer entered](/docs/images/user/customers/companies/6-tax-registration.png)
 
 The VAT or business numbers the company is registered under. A number recorded here appears on the invoices you raise, and it is what makes EU B2B reverse charge possible.
 
@@ -167,13 +167,15 @@ The VAT or business numbers the company is registered under. A number recorded h
 
 One registration of each kind can be held at once, so a business trading in several tax regimes can hold a UK VAT number alongside an EU one. Removing a registration leaves orders already placed with the number they were invoiced under.
 
+Companies can keep their numbers up to date themselves, when they register and later on your storefront, if their role lets them edit the company. Such a number says **Entered by the customer** and counts for tax like one you add, so check it against what you know of the business. When a customer changes a number, an earlier check no longer counts. If they remove one, it disappears from this section, and Spree doesn't notify you.
+
 Divisions have no button here. A division's purchases are taxed through its legal entity, and the section names the company that entity is. Only the nearest company is used. If it holds no registration, the division has none, and a higher company's number is not used.
 
 <Note>A number is only format-checked where the store has a checker for that kind of registration, and a stock Spree store ships one for EU VAT. A registration marked **Not checked** has not been confirmed against the tax authority's own register, which is a separate step from the check made when it is saved.</Note>
 
 ### Exemption Certificates
 
-![An exemption certificate awaiting review, with its reason and country](/docs/images/user/customers/companies/7-exemption-certificate.png)
+![An exemption certificate that the customer sent, awaiting review](/docs/images/user/customers/companies/7-exemption-certificate.png)
 
 The evidence that this business's purchases are not taxed, for example because it buys to resell. A certificate is the record of why tax was not charged, which is what you produce if the decision is ever questioned.
 
@@ -184,11 +186,34 @@ The evidence that this business's purchases are not taxed, for example because i
 - **Country** - Where the certificate holds. It starts on **Everywhere**.
 - **Issued on** and **Expires** - The dates on the certificate. Leaving **Expires** empty means one that does not run out.
 - **Issuing authority** - Who issued it.
-- **Certificate document** - A scan of the certificate, as a PDF or an image of up to 10 MB. Only staff can download it.
+- **Certificate document** - A scan of the certificate, as a PDF or an image of up to 10 MB. Members of the company never see a document you attach.
 
-A new certificate arrives as **Awaiting Review** and does not apply until somebody accepts it. Its menu offers **Download document**, **Accept**, **Revoke** and **Delete**, so check the document against the company's details before accepting it.
+A new certificate arrives as **Awaiting Review** and does not apply until somebody accepts it.
 
-Certificates belong to legal entities. A division has no option for adding them and is covered by its company's.
+#### Certificates Your Customers Send
+
+Companies can send you their certificates from your storefront, with a PDF or a picture of the document. These say **Sent by the customer** and wait for you: until you accept one, the company's orders are taxed as usual.
+
+Spree emails you about each one, at the **New order notifications** address in [<u>Email settings</u>](/user/settings/emails). If that address is empty, no email is sent. To see every company with something to decide, open **Companies**, click the filter button, and choose **Certificates to review** and then **Waiting for review**.
+
+![The Companies list, filtered to those with a certificate to review](/docs/images/user/customers/companies/9-certificates-to-review.png)
+
+To review a certificate:
+
+1. Open the company. The **Exemption certificates** section says how many are **To Review** and lists those first.
+2. Open the menu on the certificate's row and choose **Download document**.
+3. Check that the document is valid and names this company, and that its number, country and dates match what the customer entered.
+4. Choose **Accept** to stop charging the tax it covers, or **Revoke** to turn it down.
+
+![The menu of a certificate, with Download document, Accept, Revoke and Delete](/docs/images/user/customers/companies/10-review-certificate.png)
+
+Spree emails the person who sent the certificate when you accept or revoke it. The email gives no reason, so tell them yourself what to send instead.
+
+You can't replace a document a customer sent. If it is the wrong one, revoke the certificate and ask for another. A customer can withdraw a certificate only while it waits for you. A company can have five waiting at once.
+
+<Note>**Revoke** also ends a certificate you accepted earlier. Orders already placed keep the tax they were charged. Keep revoked certificates on file, and use **Delete** only for one added by mistake.</Note>
+
+Certificates belong to legal entities. A division has no option for adding them and is covered by its company's. Customers choose from the reasons in [<u>Settings → Taxes → Exemption reasons</u>](/user/settings/taxes#tax-exemption-reasons).
 
 ## How to Delete a Company
 

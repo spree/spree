@@ -10,7 +10,8 @@ Business customers buy in the same storefront as everyone else. They use the sam
 | `/account/register/business` | A guest creates their account and registers their company in one form |
 | `/account/company/register` | A signed-in customer registers a company |
 | `/account/confirm-email` | A customer confirms their email address from the link in the email |
-| `/account/company` | The company area: status, members, addresses and orders |
+| `/account/company` | The company area: status, members, addresses, tax details and orders |
+| `/account/company/[id]/tax` | The company's tax numbers and exemption certificates |
 | `/account/quick-order` | Company buyers order many items at once by SKU |
 | Product, cart and checkout pages | Prices or the reason they are hidden, price breaks, order minimums, and the company the purchase is for |
 
@@ -26,10 +27,10 @@ The links appear right away if [Storefront sync](/user/settings/storefront#store
 
 While the setting is off, those links are hidden and the registration pages say that the store takes no company registrations. Companies your team creates, and invitations to them, work either way.
 
-The form asks for the [custom fields](/developer/core-concepts/custom-fields#fields-shoppers-fill-in) you define for customers and companies, such as a tax number or an industry.
+The form asks for the [custom fields](/developer/core-concepts/custom-fields#fields-shoppers-fill-in) you define for customers and companies, such as an industry. It also has an optional tax number, and starts with the type that is usual in the customer's country, if there is one.
 
 <Frame>
-  <img src="/docs/images/developer/storefront/nextjs/b2b/2-business-sign-up.webp" alt="The business sign-up form, with the customer's name, email and password, then the company name and an optional Industry field" width="400" />
+  <img src="/docs/images/developer/storefront/nextjs/b2b/2-business-sign-up.webp" alt="The business sign-up form, with the customer's name, email and password, then the company name, an optional tax number and an optional Industry field" width="400" />
 </Frame>
 
 The account and the company are created together, or neither is. If something about the company is refused, the message shows beside its field and the customer can correct the form and send it again. This also works if your store [requires customers to confirm their email](/developer/core-concepts/customers#confirming-the-email-address) before they sign in: the company is registered at once and waits for that confirmation.
@@ -60,11 +61,38 @@ Customers who belong to a company get a **Company** section in their account. So
 - **Overview:** the customer's role and, while the company can't buy, its status and what happens next.
 - **Members:** invite colleagues, change their roles, remove them, and revoke invitations.
 - **Addresses:** the shared address book that members choose from at checkout, including the addresses inherited from companies above.
+- **Tax:** the company's tax numbers and exemption certificates.
 - **Orders:** every order placed for the company, or only the customer's own, depending on their role.
 
 ![The Members page of a company, listing an Admin and a Buyer, with a form to invite someone and one pending invitation](/docs/images/developer/storefront/nextjs/b2b/5-company-members.webp)
 
 What someone sees and can do comes from the [permission keys](/developer/core-concepts/companies#roles-and-permissions) Spree returns for each company, never from the name of a role. If your store adds roles, the pages follow their permissions without a code change. The rules are functions in `src/lib/companies/`.
+
+## Tax numbers and exemption certificates
+
+The **Tax** page shows what a company is taxed with. Everyone who can see the company can read it. Changing it needs `write_company_profile`, which admins have and buyers don't.
+
+![The Tax page of a company, with a US EIN and an exemption certificate waiting for review](/docs/images/developer/storefront/nextjs/b2b/15-company-tax.webp)
+
+**Tax numbers.** Members add, change and remove the company's numbers, one of each type. A number in the wrong format is refused beside its field. The company's next orders use the new number, and past orders keep the one they were placed with.
+
+**Exemption certificates.** A company that doesn't have to pay tax sends its certificate for review:
+
+<Frame>
+  <img src="/docs/images/developer/storefront/nextjs/b2b/16-send-certificate.webp" alt="The certificate form, filled in with a number, a reason, the United States, an issuer and a sample PDF" width="640" />
+</Frame>
+
+- **Reason** lists the store's active [exemption reasons](/developer/how-to/build-a-b2b-store#exemption-reasons). If there are none, nobody can send a certificate.
+- **Where it applies** is everywhere, a country, or one of its states.
+- **Document** is a PDF or an image of up to 4 MB. This limit is the storefront's own. The Store API takes files of up to 10 MB.
+
+A new certificate is **Waiting for review**, and the company's orders are taxed until your team [accepts it in the dashboard](/user/customers/companies#certificates-your-customers-send). After that the page shows **Accepted**, **Expired** or **Not accepted**. A member can withdraw a certificate only while it waits.
+
+A division shows the details of the company it is taxed through, and they can be changed only there. Members see the documents other members sent, if they can edit the company. They never see a file your team attached.
+
+If the billing address a customer enters at checkout changes the tax, checkout shows the new total and asks them to review it before they pay.
+
+To build this yourself, see [Tax numbers from buyers](/developer/core-concepts/companies#tax-numbers-from-buyers) and [Exemption certificates](/developer/core-concepts/companies#exemption-certificates).
 
 ## Prices only for some visitors
 
@@ -116,7 +144,11 @@ A catalog can also set an [order minimum](/developer/how-to/build-a-b2b-store#se
 
 ## Choosing the company
 
-Anyone who can buy for a company sees **Buying for** and the company's name in the site header, or in the menu on smaller screens. A customer with one company always buys for it, so the name is plain text. A customer with several chooses the company there, and can change it in the cart and at checkout. Members of several companies can also buy for themselves, unless your store sells only to companies. A member of one company with divisions chooses between the company and its divisions.
+Anyone who can buy for a company sees **Buying for** and the company's name in the site header, or in the menu on smaller screens. A customer with one company always buys for it, so the name is plain text:
+
+![The site header for a customer with one company, with Buying for Acme Rentals LLC as plain text](/docs/images/developer/storefront/nextjs/b2b/17-one-company.webp)
+
+A customer with several chooses the company there, and can change it in the cart and at checkout. Members of several companies can also buy for themselves, unless your store sells only to companies. A member of one company with divisions chooses between the company and its divisions.
 
 ![A product listing with Buying for Acme Group at the top left of the site header, and the company's prices on each product](/docs/images/developer/storefront/nextjs/b2b/10-choose-company.webp)
 
