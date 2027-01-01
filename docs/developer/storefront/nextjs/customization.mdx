@@ -64,8 +64,10 @@ Stripe's card form and Adyen's card fields run in the payment provider's iframe,
 | File | What it styles |
 |------|----------------|
 | `src/components/checkout/payment-theme.ts` | The storefront's colors as hex, which the iframes need (they don't accept `oklch`), and the font and text size of Adyen's card fields. Keep the colors in step with `:root`. |
-| `src/components/checkout/stripe-appearance.ts` | The Stripe Elements [appearance](https://docs.stripe.com/elements/appearance-api) (inputs, labels, tabs) and the font Stripe loads into its iframe, set by name and Google Fonts URL. |
+| `src/lib/payments/stripe/appearance.ts` | The Stripe Elements [appearance](https://docs.stripe.com/elements/appearance-api) (inputs, labels, tabs) and the font Stripe loads into its iframe, set by name and Google Fonts URL. |
 | `.adyen-theme` in `src/app/globals.css` | Adyen Drop-in's own CSS variables, for the parts of the form Adyen renders in the page. |
+
+Each provider's form has its own folder in `src/lib/payments/`. To add a provider, see [Build a Custom Payment Gateway](/developer/how-to/custom-payment-method#step-4-show-the-payment-form-in-your-storefront).
 
 ## Components
 
@@ -75,7 +77,7 @@ All components live in `src/components/` and can be customized or replaced:
 src/components/
 ├── account/         # AccountShell, AuthShell, account skeletons
 ├── cart/            # CartDrawer, CartOrderSummary, CartQuantitySelector
-├── checkout/        # AddressSection, DeliveryMethodSection, PaymentSection, StripePaymentForm, AdyenPaymentForm
+├── checkout/        # AddressSection, DeliveryMethodSection, PaymentSection
 ├── home/            # HeroSection, CollectionCarouselsSection, FeaturedCategoriesSection
 ├── layout/          # Header, Footer, RegionPreferences, NewsletterSignup, StoreLogo
 ├── navigation/      # Breadcrumbs

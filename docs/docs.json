@@ -2043,7 +2043,6 @@
                       {
                         "group": "Payments",
                         "pages": [
-                          "developer/how-to/custom-payment-method",
                           "integrations/payments/stripe",
                           "integrations/payments/adyen",
                           "integrations/payments/paypal",
@@ -2140,6 +2139,7 @@
                       "developer/how-to/build-a-b2b-store",
                       "developer/how-to/build-a-multi-tenant-saas-platform",
                       "developer/how-to/sell-digital-products",
+                      "developer/how-to/custom-payment-method",
                       "developer/how-to/custom-digital-asset-provider",
                       "developer/how-to/custom-checkout-requirement",
                       "developer/how-to/custom-promotion",
