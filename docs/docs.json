@@ -1982,44 +1982,39 @@
                   {
                     "group": "Building a Storefront",
                     "pages": [
+                      "developer/storefront/nextjs/quickstart",
+                      "developer/storefront/nextjs/b2b",
+                      "developer/storefront/nextjs/marketplace",
+                      "developer/storefront/nextjs/multi-region",
+                      "developer/storefront/product-feeds",
+                      "developer/storefront/nextjs/emails",
+                      "developer/storefront/nextjs/architecture",
+                      "developer/storefront/nextjs/customization",
                       {
-                        "group": "Store SDK",
+                        "group": "Testing & Deployment",
                         "pages": [
-                          "developer/sdk/quickstart",
-                          "developer/sdk/authentication",
-                          "developer/sdk/configuration",
-                          "developer/sdk/extending"
-                        ]
-                      },
-                      {
-                        "group": "Working with the Store API",
-                        "pages": [
-                          "developer/sdk/store/products",
-                          "developer/sdk/store/cart-checkout",
-                          "developer/sdk/store/payments",
-                          "developer/sdk/store/markets",
-                          "developer/sdk/store/account",
-                          "developer/sdk/store/wishlists",
-                          "developer/sdk/store/invoices-documents"
-                        ]
-                      },
-                      {
-                        "group": "Next.js Storefront",
-                        "pages": [
-                          "developer/storefront/nextjs/quickstart",
-                          "developer/storefront/nextjs/architecture",
-                          "developer/storefront/nextjs/multi-region",
-                          "developer/storefront/nextjs/b2b",
-                          "developer/storefront/nextjs/marketplace",
-                          "developer/storefront/nextjs/emails",
-                          "developer/storefront/nextjs/customization",
                           "developer/storefront/nextjs/wallet-payments",
                           "developer/storefront/nextjs/testing",
                           "developer/storefront/nextjs/environment-variables",
                           "developer/storefront/nextjs/deployment"
                         ]
                       },
-                      "developer/storefront/product-feeds"
+                      {
+                        "group": "Custom Storefront",
+                        "pages": [
+                          "developer/sdk/quickstart",
+                          "developer/sdk/configuration",
+                          "developer/sdk/authentication",
+                          "developer/sdk/store/products",
+                          "developer/sdk/store/cart-checkout",
+                          "developer/sdk/store/payments",
+                          "developer/sdk/store/markets",
+                          "developer/sdk/store/account",
+                          "developer/sdk/store/wishlists",
+                          "developer/sdk/store/invoices-documents",
+                          "developer/sdk/extending"
+                        ]
+                      }
                     ],
                     "icon": "store"
                   },
