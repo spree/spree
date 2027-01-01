@@ -19,13 +19,16 @@ export const priceLists = snakeCase.table(
     id: prefixedId(ID_PREFIXES.price_list).primaryKey(),
     storeId: prefixedId(ID_PREFIXES.store).notNull(),
     name: varchar().notNull(),
-    status: varchar({ enum: PRICE_LIST_STATUSES }).$type<PriceListStatus>().notNull(),
+    status: varchar({ enum: PRICE_LIST_STATUSES })
+      .$type<PriceListStatus>()
+      .notNull()
+      .default('draft'),
     catalogId: prefixedId(ID_PREFIXES.catalog),
     description: text(),
-    position: integer().notNull(),
-    matchPolicy: varchar({ enum: MATCH_POLICIES }).notNull(),
+    position: integer().notNull().default(0),
+    matchPolicy: varchar({ enum: MATCH_POLICIES }).notNull().default('all'),
     priceAdjustmentPercentage: numeric({ precision: 6, scale: 3 }),
-    adjustCompareAt: boolean().notNull(),
+    adjustCompareAt: boolean().notNull().default(false),
     startsAt: timestamp(),
     endsAt: timestamp(),
     ...timestamps,
@@ -75,8 +78,8 @@ export const priceAdjustmentTiers = snakeCase.table(
   {
     id: prefixedId(ID_PREFIXES.price_adjustment_tier).primaryKey(),
     priceListId: prefixedId(ID_PREFIXES.price_list).notNull(),
-    minQuantity: integer().notNull(),
-    percentage: numeric({ precision: 6, scale: 3 }).notNull(),
+    minQuantity: integer().notNull().default(1),
+    percentage: numeric({ precision: 6, scale: 3 }).notNull().default('0'),
     ...timestamps,
   },
   (t) => [uniqueIndex().on(t.priceListId, t.minQuantity)],

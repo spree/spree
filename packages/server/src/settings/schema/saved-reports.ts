@@ -11,7 +11,7 @@ export const savedReports = snakeCase.table(
     userId: prefixedId(ID_PREFIXES.admin_user),
     description: text(),
     query: jsonb().$type<Record<string, unknown>>().notNull(),
-    seeded: boolean().notNull(),
+    seeded: boolean().notNull().default(false),
     ...timestamps,
   },
   (t) => [index().on(t.userId)],

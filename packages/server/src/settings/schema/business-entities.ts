@@ -12,7 +12,7 @@ export const businessEntities = snakeCase.table(
     name: varchar().notNull(),
     addressId: prefixedId(ID_PREFIXES.address),
     registrationNumber: varchar(),
-    default: boolean().notNull(),
+    default: boolean().notNull().default(false),
     preferences: preferences<z.input<typeof businessEntityPreferences>>(),
     metadata: metadata(),
     ...timestamps,

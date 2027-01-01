@@ -9,6 +9,8 @@ export interface RailsColumn {
   name: string
   type: string
   null: boolean
+  /** As the database stores it; a decimal is a string. */
+  default?: unknown
   references?: string
   /** The types a polymorphic key can point at, with the id prefix of each. */
   polymorphic?: Record<string, string>

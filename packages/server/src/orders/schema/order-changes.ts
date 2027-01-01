@@ -32,7 +32,10 @@ export const orderChanges = snakeCase.table(
   'spree_order_changes',
   {
     id: prefixedId(ID_PREFIXES.order_change).primaryKey(),
-    status: varchar({ enum: ORDER_CHANGE_STATUSES }).$type<OrderChangeStatus>().notNull(),
+    status: varchar({ enum: ORDER_CHANGE_STATUSES })
+      .$type<OrderChangeStatus>()
+      .notNull()
+      .default('pending'),
     orderId: prefixedId(ID_PREFIXES.order).notNull(),
     returnId: prefixedId(ID_PREFIXES.return),
     exchangeId: prefixedId(ID_PREFIXES.exchange),
@@ -86,7 +89,7 @@ export const orderChangeActions = snakeCase.table(
     value: money(),
     valueType: varchar({ enum: ['flat', 'percent'] }),
     amount: money(),
-    position: integer().notNull(),
+    position: integer().notNull().default(0),
     metadata: metadata(),
     ...timestamps,
   },

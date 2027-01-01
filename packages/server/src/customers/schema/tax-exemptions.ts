@@ -13,7 +13,7 @@ export const taxExemptionReasons = snakeCase.table(
     storeId: prefixedId(ID_PREFIXES.store).notNull(),
     name: varchar().notNull(),
     code: varchar().notNull(),
-    active: boolean().notNull(),
+    active: boolean().notNull().default(true),
     metadata: metadata(),
     ...timestamps,
   },
@@ -29,7 +29,8 @@ export const taxExemptionCertificates = snakeCase.table(
     id: prefixedId(ID_PREFIXES.tax_exemption_certificate).primaryKey(),
     status: varchar({ enum: TAX_EXEMPTION_CERTIFICATE_STATUSES })
       .$type<TaxExemptionCertificateStatus>()
-      .notNull(),
+      .notNull()
+      .default('pending'),
     companyId: prefixedId(ID_PREFIXES.company).notNull(),
     verifiedById: prefixedId(ID_PREFIXES.admin_user),
     taxExemptionReasonId: prefixedId(ID_PREFIXES.tax_exemption_reason),
@@ -42,7 +43,7 @@ export const taxExemptionCertificates = snakeCase.table(
     expiresAt: timestamp(),
     verifiedAt: timestamp(),
     /** Whether the company sent it itself; stays true once that customer is erased. */
-    submittedByCustomer: boolean().notNull(),
+    submittedByCustomer: boolean().notNull().default(false),
     submittedById: prefixedId(ID_PREFIXES.customer),
     /** When staff were emailed about it. */
     reviewNotifiedAt: timestamp(),

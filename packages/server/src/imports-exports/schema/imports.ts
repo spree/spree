@@ -23,11 +23,11 @@ export const imports = snakeCase.table(
     storeId: prefixedId(ID_PREFIXES.store),
     number: varchar().notNull(),
     type: typeName(IMPORT_TYPES, { module: 'Spree::Imports' }).notNull(),
-    status: varchar({ enum: IMPORT_STATUSES }).$type<ImportStatus>().notNull(),
+    status: varchar({ enum: IMPORT_STATUSES }).$type<ImportStatus>().notNull().default('pending'),
     userId: prefixedId(ID_PREFIXES.admin_user).notNull(),
     sellerId: prefixedId(ID_PREFIXES.seller),
     processingErrors: text(),
-    rowsCount: integer().notNull(),
+    rowsCount: integer().notNull().default(0),
     preferences: preferences(),
     ...timestamps,
   },
@@ -70,7 +70,10 @@ export const importRows = snakeCase.table(
   'spree_import_rows',
   {
     id: prefixedId(ID_PREFIXES.import_row).primaryKey(),
-    status: varchar({ enum: IMPORT_ROW_STATUSES }).$type<ImportRowStatus>().notNull(),
+    status: varchar({ enum: IMPORT_ROW_STATUSES })
+      .$type<ImportRowStatus>()
+      .notNull()
+      .default('pending'),
     importId: prefixedId(ID_PREFIXES.import).notNull(),
     itemType: typeName<(typeof ITEM_TYPES)[number]>(),
     itemId: polymorphicId(ITEM_TYPES),

@@ -18,7 +18,7 @@ export const packageTypes = snakeCase.table(
     weight: numeric({ precision: 10, scale: 2 }),
     maxWeight: numeric({ precision: 10, scale: 2 }),
     weightUnit: varchar({ enum: ['g', 'kg', 'lb', 'oz'] }),
-    default: boolean().notNull(),
+    default: boolean().notNull().default(false),
     metadata: metadata(),
     ...timestamps,
   },

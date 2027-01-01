@@ -24,7 +24,7 @@ export const dataFeeds = snakeCase.table(
       classes: { openai: 'Spree::DataFeed::OpenAi' },
     }),
     marketId: prefixedId(ID_PREFIXES.market),
-    active: boolean(),
+    active: boolean().default(true),
     /** Set when a product changed and the files wait to be made again. */
     staleAt: timestamp(),
     ...timestamps,
@@ -49,7 +49,7 @@ export const dataFeedFiles = snakeCase.table(
     dataFeedId: prefixedId(ID_PREFIXES.data_feed).notNull(),
     marketId: prefixedId(ID_PREFIXES.market).notNull(),
     locale: varchar().notNull(),
-    itemCount: integer().notNull(),
+    itemCount: integer().notNull().default(0),
     errorCode: varchar({ enum: DATA_FEED_ERROR_CODES }),
     generatedAt: timestamp(),
     ...timestamps,

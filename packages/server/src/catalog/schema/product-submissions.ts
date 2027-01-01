@@ -10,7 +10,8 @@ export const productSubmissions = snakeCase.table(
     status: varchar({ enum: PRODUCT_SUBMISSION_STATUSES })
       .$type<ProductSubmissionStatus>()
       .$type<ProductSubmissionStatus>()
-      .notNull(),
+      .notNull()
+      .default('pending'),
     productId: prefixedId(ID_PREFIXES.product).notNull(),
     submittedById: prefixedId(ID_PREFIXES.admin_user),
     reviewedById: prefixedId(ID_PREFIXES.admin_user),

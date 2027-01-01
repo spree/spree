@@ -38,7 +38,7 @@ export const promotionActionLineItems = snakeCase.table(
   {
     promotionActionId: prefixedId(ID_PREFIXES.promotion_action),
     variantId: prefixedId(ID_PREFIXES.variant),
-    quantity: integer(),
+    quantity: integer().default(1),
     createdAt: timestamp(),
     updatedAt: timestamp(),
   },

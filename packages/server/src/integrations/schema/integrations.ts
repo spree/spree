@@ -17,7 +17,7 @@ export const integrations = snakeCase.table(
     id: prefixedId(ID_PREFIXES.integration).primaryKey(),
     storeId: prefixedId(ID_PREFIXES.store).notNull(),
     type: typeName([], { family: 'Integration', fullPath: true }).notNull(),
-    active: boolean().notNull(),
+    active: boolean().notNull().default(false),
     ...timestamps,
   },
   (t) => [
@@ -40,7 +40,7 @@ export const integrationLogs = snakeCase.table(
     integrationId: prefixedId(ID_PREFIXES.integration).notNull(),
     operation: varchar().notNull(),
     error: varchar(),
-    durationMs: integer().notNull(),
+    durationMs: integer().notNull().default(0),
     request: jsonb().$type<unknown>(),
     response: jsonb().$type<unknown>(),
     createdAt: timestamp().notNull(),

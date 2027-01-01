@@ -17,7 +17,7 @@ export const roles = snakeCase.table(
     id: prefixedId(ID_PREFIXES.role).primaryKey(),
     name: varchar(),
     description: varchar(),
-    mutable: boolean().notNull(),
+    mutable: boolean().notNull().default(true),
     permissions: jsonb().$type<string[]>(),
     resourceType: typeName<'seller' | 'store'>().notNull(),
     resourceId: polymorphicId(['seller', 'store']).notNull(),

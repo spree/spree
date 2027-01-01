@@ -21,7 +21,7 @@ export const companies = snakeCase.table(
     parentId: prefixedId(ID_PREFIXES.company),
     defaultBillAddressId: prefixedId(ID_PREFIXES.address),
     defaultShipAddressId: prefixedId(ID_PREFIXES.address),
-    poNumberRequired: boolean().notNull(),
+    poNumberRequired: boolean().notNull().default(false),
     /** The customer who registered the company. Null when staff created it. */
     registeredById: prefixedId(ID_PREFIXES.customer),
     status: varchar({ enum: COMPANY_STATUSES }).$type<CompanyStatus>().notNull(),

@@ -17,7 +17,9 @@ export const purchaseOrders = snakeCase.table(
     id: prefixedId(ID_PREFIXES.purchase_order).primaryKey(),
     storeId: prefixedId(ID_PREFIXES.store).notNull(),
     number: varchar().notNull(),
-    status: varchar({ enum: PURCHASE_ORDER_STATUSES }).$type<PurchaseOrderStatus>(),
+    status: varchar({ enum: PURCHASE_ORDER_STATUSES })
+      .$type<PurchaseOrderStatus>()
+      .default('draft'),
     supplierId: prefixedId(ID_PREFIXES.supplier).notNull(),
     destinationLocationId: prefixedId(ID_PREFIXES.stock_location).notNull(),
     createdById: prefixedId(ID_PREFIXES.admin_user),
@@ -51,10 +53,10 @@ export const purchaseOrderItems = snakeCase.table(
     id: prefixedId(ID_PREFIXES.purchase_order_item).primaryKey(),
     purchaseOrderId: prefixedId(ID_PREFIXES.purchase_order).notNull(),
     variantId: prefixedId(ID_PREFIXES.variant).notNull(),
-    quantityOrdered: integer().notNull(),
-    quantityReceived: integer().notNull(),
-    unitCost: money().notNull(),
-    quantityRejected: integer().notNull(),
+    quantityOrdered: integer().notNull().default(0),
+    quantityReceived: integer().notNull().default(0),
+    unitCost: money().notNull().default('0'),
+    quantityRejected: integer().notNull().default(0),
     ...timestamps,
   },
   (t) => [

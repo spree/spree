@@ -16,7 +16,7 @@ export const stockMovements = snakeCase.table(
     stockTransferId: prefixedId(ID_PREFIXES.stock_transfer),
     purchaseOrderId: prefixedId(ID_PREFIXES.purchase_order),
     stockReceiptId: prefixedId(ID_PREFIXES.stock_receipt),
-    quantity: integer(),
+    quantity: integer().default(0),
     reason: varchar(),
     unitCost: money(),
     ...timestamps,

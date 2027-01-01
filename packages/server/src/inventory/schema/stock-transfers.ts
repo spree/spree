@@ -16,7 +16,9 @@ export const stockTransfers = snakeCase.table(
     id: prefixedId(ID_PREFIXES.stock_transfer).primaryKey(),
     storeId: prefixedId(ID_PREFIXES.store),
     number: varchar(),
-    status: varchar({ enum: STOCK_TRANSFER_STATUSES }).$type<StockTransferStatus>(),
+    status: varchar({ enum: STOCK_TRANSFER_STATUSES })
+      .$type<StockTransferStatus>()
+      .default('draft'),
     sourceLocationId: prefixedId(ID_PREFIXES.stock_location),
     destinationLocationId: prefixedId(ID_PREFIXES.stock_location),
     createdById: prefixedId(ID_PREFIXES.admin_user),
@@ -49,9 +51,9 @@ export const stockTransferItems = snakeCase.table(
     id: prefixedId(ID_PREFIXES.stock_transfer_item).primaryKey(),
     stockTransferId: prefixedId(ID_PREFIXES.stock_transfer).notNull(),
     variantId: prefixedId(ID_PREFIXES.variant).notNull(),
-    quantityShipped: integer().notNull(),
-    quantityReceived: integer().notNull(),
-    quantityRejected: integer().notNull(),
+    quantityShipped: integer().notNull().default(0),
+    quantityReceived: integer().notNull().default(0),
+    quantityRejected: integer().notNull().default(0),
     ...timestamps,
   },
   (t) => [

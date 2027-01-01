@@ -22,7 +22,10 @@ export const paymentSessions = snakeCase.table(
   {
     id: prefixedId(ID_PREFIXES.payment_session).primaryKey(),
     type: typeName(PAYMENT_SESSION_TYPES, { module: 'Spree::PaymentSessions' }).notNull(),
-    status: varchar({ enum: PAYMENT_SESSION_STATUSES }).$type<PaymentSessionStatus>().notNull(),
+    status: varchar({ enum: PAYMENT_SESSION_STATUSES })
+      .$type<PaymentSessionStatus>()
+      .notNull()
+      .default('pending'),
     orderId: prefixedId(ID_PREFIXES.order),
     paymentMethodId: prefixedId(ID_PREFIXES.payment_method).notNull(),
     customerId: prefixedId(ID_PREFIXES.customer),
@@ -62,7 +65,8 @@ export const paymentSetupSessions = snakeCase.table(
     type: typeName(PAYMENT_SETUP_SESSION_TYPES, { module: 'Spree::PaymentSetupSessions' }),
     status: varchar({ enum: PAYMENT_SETUP_SESSION_STATUSES })
       .$type<PaymentSetupSessionStatus>()
-      .notNull(),
+      .notNull()
+      .default('pending'),
     customerId: prefixedId(ID_PREFIXES.customer),
     paymentMethodId: prefixedId(ID_PREFIXES.payment_method).notNull(),
     paymentSourceType: typeName<'credit_card' | 'payment_source'>(),

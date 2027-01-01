@@ -10,7 +10,7 @@ export const taxCategories = snakeCase.table(
     storeId: prefixedId(ID_PREFIXES.store),
     name: varchar(),
     description: varchar(),
-    isDefault: boolean(),
+    isDefault: boolean().default(false),
     taxCode: varchar(),
     ...timestamps,
     ...softDelete,

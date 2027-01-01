@@ -60,8 +60,9 @@ module Spree
       # GDPR Art. 7(1) puts the burden of demonstrating consent on the
       # controller. The boolean says what is true now; the timestamp and
       # source say when it became true and where the person agreed, which is
-      # what a supervisory authority asks for.
-      before_save :stamp_email_marketing_consent, if: :will_save_change_to_accepts_email_marketing?
+      # what a supervisory authority asks for. A new account's "no" is an
+      # answer too, though it equals the column's default and so is no change.
+      before_save :stamp_email_marketing_consent, if: -> { new_record? || will_save_change_to_accepts_email_marketing? }
 
       after_save_commit :sync_newsletter_subscription_with_marketing_consent,
                         if: :saved_change_to_accepts_email_marketing?

@@ -11,7 +11,7 @@ export const taxRates = snakeCase.table(
     taxCategoryId: prefixedId(ID_PREFIXES.tax_category),
     amount: numeric({ precision: 8, scale: 5 }),
     includedInPrice: boolean(),
-    showRateInLabel: boolean(),
+    showRateInLabel: boolean().default(true),
     countryCode: varchar(),
     stateCode: varchar(),
     metadata: metadata(),

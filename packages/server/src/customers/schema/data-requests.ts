@@ -14,7 +14,10 @@ export const dataRequests = snakeCase.table(
     storeId: prefixedId(ID_PREFIXES.store).notNull(),
     number: varchar().notNull(),
     kind: varchar({ enum: DATA_REQUEST_KINDS }).notNull(),
-    status: varchar({ enum: DATA_REQUEST_STATUSES }).$type<DataRequestStatus>().notNull(),
+    status: varchar({ enum: DATA_REQUEST_STATUSES })
+      .$type<DataRequestStatus>()
+      .notNull()
+      .default('pending'),
     customerId: prefixedId(ID_PREFIXES.customer).notNull(),
     requestedById: prefixedId(ID_PREFIXES.admin_user),
     email: varchar().notNull(),

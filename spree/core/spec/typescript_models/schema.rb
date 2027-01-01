@@ -166,11 +166,19 @@ module TypescriptModels
           name: column.name,
           type: type(column),
           null: column.null,
+          default: default(model, column),
           **reference(model, column.name),
           enum: model.defined_enums[column.name],
           values: values(model, column.name)
         }.compact
       end
+    end
+
+    # As the database stores it, so a class or an enum has its class name or number.
+    # A decimal is a string, as the PostgreSQL driver reads it.
+    def default(model, column)
+      value = model.connection.lookup_cast_type(column.sql_type).deserialize(column.default)
+      value.is_a?(BigDecimal) ? value.to_s('F').delete_suffix('.0') : value
     end
 
     # A large number that is not a key, which JavaScript has to be told to read as one.

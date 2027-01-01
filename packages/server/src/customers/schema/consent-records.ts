@@ -23,7 +23,7 @@ export const consentRecords = snakeCase.table(
     ownerId: polymorphicId(['customer', 'order']).notNull(),
     purpose: varchar().notNull(),
     source: varchar({ enum: CONSENT_SOURCES }).notNull(),
-    accepted: boolean().notNull(),
+    accepted: boolean().notNull().default(true),
     email: varchar(),
     /** The texts the person agreed to, as they read at the time. */
     documents: jsonb().$type<ConsentDocument[]>(),

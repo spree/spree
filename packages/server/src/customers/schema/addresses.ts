@@ -31,7 +31,7 @@ export const addresses = snakeCase.table(
     alternativePhone: varchar(),
     latitude: numeric(),
     longitude: numeric(),
-    quickCheckout: boolean(),
+    quickCheckout: boolean().default(false),
     metadata: metadata(),
     ...timestamps,
     ...softDelete,

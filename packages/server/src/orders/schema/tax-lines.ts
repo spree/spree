@@ -30,7 +30,7 @@ export const taxLines = snakeCase.table(
     countryCode: varchar(),
     stateCode: varchar(),
     /** Given back rather than charged. */
-    credit: boolean().notNull(),
+    credit: boolean().notNull().default(false),
     metadata: metadata(),
     ...timestamps,
   },

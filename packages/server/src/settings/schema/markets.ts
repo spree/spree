@@ -18,9 +18,9 @@ export const markets = snakeCase.table(
     defaultLocale: varchar().notNull(),
     /** Codes separated by commas. */
     supportedLocales: varchar(),
-    taxInclusive: boolean().notNull(),
-    default: boolean().notNull(),
-    position: integer().notNull(),
+    taxInclusive: boolean().notNull().default(false),
+    default: boolean().notNull().default(false),
+    position: integer().notNull().default(0),
     taxProvider: typeName(TAX_PROVIDERS, { module: 'Spree::TaxProvider', family: 'TaxProvider' }),
     preferences: preferences<z.input<typeof marketPreferences>>(),
     ...timestamps,

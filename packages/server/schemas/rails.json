@@ -403,7 +403,8 @@
       {
         "name": "quick_checkout",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": false
       },
       {
         "name": "state_code",
@@ -952,7 +953,8 @@
       {
         "name": "server_side",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": true
       },
       {
         "name": "store_id",
@@ -1092,7 +1094,8 @@
       {
         "name": "default",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "id",
@@ -1655,17 +1658,20 @@
       {
         "name": "accept_marketing",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": false
       },
       {
         "name": "additional_tax_total",
         "type": "decimal",
-        "null": true
+        "null": true,
+        "default": "0"
       },
       {
         "name": "adjustment_total",
         "type": "decimal",
-        "null": true
+        "null": true,
+        "default": "0"
       },
       {
         "name": "agent_handed_off_at",
@@ -1685,7 +1691,8 @@
       {
         "name": "agent_verified",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "bill_address_id",
@@ -1744,12 +1751,14 @@
       {
         "name": "delivery_total",
         "type": "decimal",
-        "null": true
+        "null": true,
+        "default": "0"
       },
       {
         "name": "discount_total",
         "type": "decimal",
-        "null": true
+        "null": true,
+        "default": "0"
       },
       {
         "name": "email",
@@ -1759,7 +1768,8 @@
       {
         "name": "fee_total",
         "type": "decimal",
-        "null": true
+        "null": true,
+        "default": "0"
       },
       {
         "name": "gift_card_id",
@@ -1775,12 +1785,14 @@
       {
         "name": "included_tax_total",
         "type": "decimal",
-        "null": true
+        "null": true,
+        "default": "0"
       },
       {
         "name": "item_total",
         "type": "decimal",
-        "null": true
+        "null": true,
+        "default": "0"
       },
       {
         "name": "last_ip_address",
@@ -1795,7 +1807,8 @@
       {
         "name": "lock_version",
         "type": "integer",
-        "null": true
+        "null": true,
+        "default": 0
       },
       {
         "name": "market_id",
@@ -1811,12 +1824,14 @@
       {
         "name": "non_taxable_adjustment_total",
         "type": "decimal",
-        "null": true
+        "null": true,
+        "default": "0"
       },
       {
         "name": "payment_total",
         "type": "decimal",
-        "null": true
+        "null": true,
+        "default": "0"
       },
       {
         "name": "po_number",
@@ -1844,7 +1859,8 @@
       {
         "name": "taxable_adjustment_total",
         "type": "decimal",
-        "null": true
+        "null": true,
+        "default": "0"
       },
       {
         "name": "token",
@@ -1854,12 +1870,14 @@
       {
         "name": "total",
         "type": "decimal",
-        "null": true
+        "null": true,
+        "default": "0"
       },
       {
         "name": "total_quantity",
         "type": "integer",
-        "null": true
+        "null": true,
+        "default": 0
       },
       {
         "name": "updated_at",
@@ -2251,7 +2269,8 @@
       {
         "name": "amount",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "catalog_id",
@@ -2478,7 +2497,8 @@
       {
         "name": "active",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "created_at",
@@ -2614,12 +2634,14 @@
       {
         "name": "automatic",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "children_count",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "created_at",
@@ -2639,7 +2661,8 @@
       {
         "name": "hide_from_nav",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": false
       },
       {
         "name": "id",
@@ -2690,7 +2713,8 @@
       {
         "name": "position",
         "type": "integer",
-        "null": true
+        "null": true,
+        "default": 0
       },
       {
         "name": "pretty_name",
@@ -2700,7 +2724,8 @@
       {
         "name": "products_count",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "rgt",
@@ -2710,12 +2735,14 @@
       {
         "name": "rules_match_policy",
         "type": "string",
-        "null": false
+        "null": false,
+        "default": "all"
       },
       {
         "name": "sort_order",
         "type": "string",
-        "null": false
+        "null": false,
+        "default": "manual"
       },
       {
         "name": "store_id",
@@ -2967,7 +2994,8 @@
       {
         "name": "announced",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "category_id",
@@ -3241,7 +3269,8 @@
       {
         "name": "active",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": true
       },
       {
         "name": "code",
@@ -3256,7 +3285,8 @@
       {
         "name": "default",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "default_catalog_id",
@@ -3443,7 +3473,8 @@
       {
         "name": "additional_tax_total",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "claim_id",
@@ -3469,7 +3500,8 @@
       {
         "name": "included_tax_total",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "line_item_id",
@@ -3480,12 +3512,14 @@
       {
         "name": "quantity",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 1
       },
       {
         "name": "refund_amount",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "replacement_variant_id",
@@ -3496,7 +3530,8 @@
       {
         "name": "send_replacement",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "updated_at",
@@ -3587,7 +3622,8 @@
       {
         "name": "active",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": true
       },
       {
         "name": "created_at",
@@ -3749,6 +3785,7 @@
         "name": "status",
         "type": "string",
         "null": false,
+        "default": "open",
         "values": [
           "open",
           "approved",
@@ -4010,7 +4047,8 @@
       {
         "name": "announced",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "channel_id",
@@ -4114,7 +4152,8 @@
       {
         "name": "match_policy",
         "type": "string",
-        "null": false
+        "null": false,
+        "default": "is_equal_to"
       },
       {
         "name": "preferences",
@@ -4310,7 +4349,8 @@
       {
         "name": "automatic",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "created_at",
@@ -4365,12 +4405,14 @@
       {
         "name": "products_count",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "rules_match_policy",
         "type": "string",
         "null": false,
+        "default": "all",
         "values": [
           "all",
           "any"
@@ -4380,6 +4422,7 @@
         "name": "sort_order",
         "type": "string",
         "null": false,
+        "default": "manual",
         "values": [
           "manual",
           "best_selling",
@@ -4542,7 +4585,8 @@
       {
         "name": "amount",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "commission_rate_id",
@@ -4605,7 +4649,8 @@
       {
         "name": "rate",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "seller_id",
@@ -4621,12 +4666,14 @@
       {
         "name": "tax_amount",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "tax_rate",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "taxability_reason",
@@ -4636,7 +4683,8 @@
       {
         "name": "total",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "updated_at",
@@ -4752,7 +4800,8 @@
       {
         "name": "amount",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "commission_rate_id",
@@ -4861,7 +4910,8 @@
       {
         "name": "enabled",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": true
       },
       {
         "name": "id",
@@ -4871,7 +4921,8 @@
       {
         "name": "include_shipping",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "kind",
@@ -4895,7 +4946,8 @@
       {
         "name": "position",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "store_id",
@@ -4906,7 +4958,8 @@
       {
         "name": "tax_inclusive",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "updated_at",
@@ -4916,7 +4969,8 @@
       {
         "name": "value",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       }
     ],
     "indexes": [
@@ -5306,7 +5360,8 @@
       {
         "name": "po_number_required",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "registered_by_id",
@@ -5861,7 +5916,8 @@
       {
         "name": "accepted",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": true
       },
       {
         "name": "created_at",
@@ -6039,6 +6095,7 @@
         "name": "state",
         "type": "integer",
         "null": false,
+        "default": 0,
         "enum": {
           "unused": 0,
           "used": 1
@@ -6141,7 +6198,8 @@
       {
         "name": "default",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "deleted_at",
@@ -6425,7 +6483,8 @@
       {
         "name": "position",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "updated_at",
@@ -6534,7 +6593,8 @@
       {
         "name": "collection_condition",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "created_at",
@@ -6592,12 +6652,14 @@
       {
         "name": "searchable",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": false
       },
       {
         "name": "sortable",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": false
       },
       {
         "name": "store_id",
@@ -6608,12 +6670,14 @@
       {
         "name": "storefront_visible",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "storefront_writable",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "updated_at",
@@ -7154,7 +7218,8 @@
       {
         "name": "accepts_email_marketing",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "anonymized_at",
@@ -7669,7 +7734,8 @@
       {
         "name": "item_count",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "locale",
@@ -7734,7 +7800,8 @@
       {
         "name": "active",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": true
       },
       {
         "name": "created_at",
@@ -7941,6 +8008,7 @@
         "name": "status",
         "type": "string",
         "null": false,
+        "default": "pending",
         "values": [
           "awaiting_confirmation",
           "pending",
@@ -8102,6 +8170,7 @@
         "name": "status",
         "type": "string",
         "null": false,
+        "default": "pending",
         "values": [
           "pending",
           "pre_transit",
@@ -8280,7 +8349,8 @@
       {
         "name": "active",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": true
       },
       {
         "name": "created_at",
@@ -8489,7 +8559,8 @@
       {
         "name": "position",
         "type": "integer",
-        "null": true
+        "null": true,
+        "default": 0
       },
       {
         "name": "service",
@@ -8621,7 +8692,8 @@
       {
         "name": "available_to_sellers",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "code",
@@ -8691,12 +8763,14 @@
       {
         "name": "markup_flat",
         "type": "decimal",
-        "null": true
+        "null": true,
+        "default": "0"
       },
       {
         "name": "markup_percent",
         "type": "decimal",
-        "null": true
+        "null": true,
+        "default": "0"
       },
       {
         "name": "metadata",
@@ -8739,7 +8813,8 @@
       {
         "name": "storefront_visible",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": true
       },
       {
         "name": "tax_category_id",
@@ -9052,7 +9127,8 @@
       {
         "name": "position",
         "type": "integer",
-        "null": true
+        "null": true,
+        "default": 0
       },
       {
         "name": "updated_at",
@@ -9129,7 +9205,8 @@
       {
         "name": "default",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "id",
@@ -9144,7 +9221,8 @@
       {
         "name": "position",
         "type": "integer",
-        "null": true
+        "null": true,
+        "default": 0
       },
       {
         "name": "store_id",
@@ -9254,7 +9332,8 @@
       {
         "name": "cost",
         "type": "decimal",
-        "null": true
+        "null": true,
+        "default": "0"
       },
       {
         "name": "created_at",
@@ -9296,7 +9375,8 @@
       {
         "name": "selected",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": false
       },
       {
         "name": "service_level",
@@ -9312,7 +9392,8 @@
       {
         "name": "unpriced",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "updated_at",
@@ -10020,7 +10101,8 @@
       {
         "name": "lock_version",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "store_id",
@@ -10385,12 +10467,14 @@
       {
         "name": "new_additional_tax_total",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "new_included_tax_total",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "new_variant_id",
@@ -10401,12 +10485,14 @@
       {
         "name": "original_additional_tax_total",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "original_included_tax_total",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "original_variant_id",
@@ -10417,22 +10503,26 @@
       {
         "name": "quantity",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 1
       },
       {
         "name": "received_quantity",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "resellable",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": true
       },
       {
         "name": "resellable_quantity",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "updated_at",
@@ -10598,6 +10688,7 @@
         "name": "status",
         "type": "string",
         "null": false,
+        "default": "requested",
         "values": [
           "requested",
           "approved",
@@ -11366,17 +11457,20 @@
       {
         "name": "pending",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": true
       },
       {
         "name": "quantity",
         "type": "integer",
-        "null": true
+        "null": true,
+        "default": 1
       },
       {
         "name": "replacement",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "status",
@@ -11479,7 +11573,8 @@
       {
         "name": "additional_tax_total",
         "type": "decimal",
-        "null": true
+        "null": true,
+        "default": "0"
       },
       {
         "name": "address_id",
@@ -11490,7 +11585,8 @@
       {
         "name": "adjustment_total",
         "type": "decimal",
-        "null": true
+        "null": true,
+        "default": "0"
       },
       {
         "name": "cart_id",
@@ -11501,7 +11597,8 @@
       {
         "name": "cost",
         "type": "decimal",
-        "null": true
+        "null": true,
+        "default": "0"
       },
       {
         "name": "created_at",
@@ -11516,7 +11613,8 @@
       {
         "name": "discount_total",
         "type": "decimal",
-        "null": true
+        "null": true,
+        "default": "0"
       },
       {
         "name": "fulfilled_at",
@@ -11536,7 +11634,8 @@
       {
         "name": "included_tax_total",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "metadata",
@@ -11546,7 +11645,8 @@
       {
         "name": "non_taxable_adjustment_total",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "number",
@@ -11567,12 +11667,14 @@
       {
         "name": "pre_tax_amount",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "status",
         "type": "string",
         "null": true,
+        "default": "unfulfilled",
         "values": [
           "unfulfilled",
           "fulfilled",
@@ -11589,7 +11691,8 @@
       {
         "name": "taxable_adjustment_total",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "tracking",
@@ -11900,7 +12003,8 @@
       {
         "name": "codes_count",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 1
       },
       {
         "name": "created_at",
@@ -12091,12 +12195,14 @@
       {
         "name": "amount_authorized",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "amount_used",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "code",
@@ -12463,6 +12569,7 @@
         "name": "status",
         "type": "string",
         "null": false,
+        "default": "pending",
         "values": [
           "pending",
           "processing",
@@ -12544,12 +12651,14 @@
       {
         "name": "added_option_values_count",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "completed_groups_count",
         "type": "integer",
-        "null": true
+        "null": true,
+        "default": 0
       },
       {
         "name": "created_at",
@@ -12589,12 +12698,14 @@
       {
         "name": "processing_groups_count",
         "type": "integer",
-        "null": true
+        "null": true,
+        "default": 0
       },
       {
         "name": "rows_count",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "seller_id",
@@ -12606,6 +12717,7 @@
         "name": "status",
         "type": "string",
         "null": false,
+        "default": "pending",
         "values": [
           "pending",
           "mapping",
@@ -12869,7 +12981,8 @@
       {
         "name": "duration_ms",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "error",
@@ -12941,7 +13054,8 @@
       {
         "name": "active",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "created_at",
@@ -13120,6 +13234,7 @@
         "name": "status",
         "type": "string",
         "null": false,
+        "default": "pending",
         "values": [
           "pending",
           "accepted"
@@ -13289,6 +13404,7 @@
         "name": "status",
         "type": "string",
         "null": false,
+        "default": "open",
         "values": [
           "open",
           "fulfilled"
@@ -13670,12 +13786,14 @@
       {
         "name": "additional_tax_total",
         "type": "decimal",
-        "null": true
+        "null": true,
+        "default": "0"
       },
       {
         "name": "adjustment_total",
         "type": "decimal",
-        "null": true
+        "null": true,
+        "default": "0"
       },
       {
         "name": "cart_id",
@@ -13701,7 +13819,8 @@
       {
         "name": "discount_total",
         "type": "decimal",
-        "null": true
+        "null": true,
+        "default": "0"
       },
       {
         "name": "id",
@@ -13711,7 +13830,8 @@
       {
         "name": "included_tax_total",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "metadata",
@@ -13721,7 +13841,8 @@
       {
         "name": "non_taxable_adjustment_total",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "order_id",
@@ -13732,7 +13853,8 @@
       {
         "name": "pre_tax_amount",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "price",
@@ -13770,7 +13892,8 @@
       {
         "name": "taxable_adjustment_total",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "updated_at",
@@ -14095,7 +14218,8 @@
       {
         "name": "default",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "default_locale",
@@ -14120,7 +14244,8 @@
       {
         "name": "position",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "preferences",
@@ -14141,7 +14266,8 @@
       {
         "name": "tax_inclusive",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "tax_provider",
@@ -14849,7 +14975,8 @@
       {
         "name": "filterable",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": true
       },
       {
         "name": "id",
@@ -14860,6 +14987,7 @@
         "name": "kind",
         "type": "string",
         "null": false,
+        "default": "dropdown",
         "values": [
           "dropdown",
           "color_swatch",
@@ -14884,7 +15012,8 @@
       {
         "name": "position",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "store_id",
@@ -15381,7 +15510,8 @@
       {
         "name": "active",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": true
       },
       {
         "name": "created_at",
@@ -15544,7 +15674,8 @@
       {
         "name": "position",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "quantity",
@@ -15801,6 +15932,7 @@
         "name": "status",
         "type": "string",
         "null": false,
+        "default": "pending",
         "values": [
           "pending",
           "requested",
@@ -15950,7 +16082,8 @@
       {
         "name": "customer_visible",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "id",
@@ -15987,7 +16120,8 @@
       {
         "name": "uploaded_by_customer",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "uploaded_by_id",
@@ -16076,7 +16210,8 @@
       {
         "name": "confirmation_delivered",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": false
       },
       {
         "name": "created_at",
@@ -16129,7 +16264,8 @@
       {
         "name": "store_owner_notification_delivered",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": false
       },
       {
         "name": "token",
@@ -16354,7 +16490,8 @@
       {
         "name": "active",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": true
       },
       {
         "name": "channel_id",
@@ -16482,17 +16619,20 @@
       {
         "name": "accept_marketing",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": false
       },
       {
         "name": "additional_tax_total",
         "type": "decimal",
-        "null": true
+        "null": true,
+        "default": "0"
       },
       {
         "name": "adjustment_total",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "agent_handed_off_at",
@@ -16512,7 +16652,8 @@
       {
         "name": "agent_verified",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "applied_tax_exemptions",
@@ -16585,7 +16726,8 @@
       {
         "name": "channel",
         "type": "string",
-        "null": true
+        "null": true,
+        "default": "spree"
       },
       {
         "name": "channel_id",
@@ -16596,17 +16738,20 @@
       {
         "name": "commission_amount_total",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "commission_tax_total",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "commission_total",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "company_id",
@@ -16622,12 +16767,14 @@
       {
         "name": "confirmation_delivered",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": false
       },
       {
         "name": "considered_risky",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": false
       },
       {
         "name": "coupon_code",
@@ -16673,12 +16820,14 @@
       {
         "name": "delivery_total",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "discount_total",
         "type": "decimal",
-        "null": true
+        "null": true,
+        "default": "0"
       },
       {
         "name": "email",
@@ -16688,7 +16837,8 @@
       {
         "name": "fee_total",
         "type": "decimal",
-        "null": true
+        "null": true,
+        "default": "0"
       },
       {
         "name": "fulfillment_status",
@@ -16720,7 +16870,8 @@
       {
         "name": "included_tax_total",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "internal_note",
@@ -16730,7 +16881,8 @@
       {
         "name": "item_total",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "last_ip_address",
@@ -16745,7 +16897,8 @@
       {
         "name": "lock_version",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "market_id",
@@ -16761,7 +16914,8 @@
       {
         "name": "non_taxable_adjustment_total",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "number",
@@ -16796,7 +16950,8 @@
       {
         "name": "payment_total",
         "type": "decimal",
-        "null": true
+        "null": true,
+        "default": "0"
       },
       {
         "name": "po_number",
@@ -16824,12 +16979,14 @@
       {
         "name": "signup_for_an_account",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": false
       },
       {
         "name": "status",
         "type": "string",
         "null": false,
+        "default": "draft",
         "values": [
           "draft",
           "placed",
@@ -16845,12 +17002,14 @@
       {
         "name": "store_owner_notification_delivered",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": false
       },
       {
         "name": "taxable_adjustment_total",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "token",
@@ -16860,12 +17019,14 @@
       {
         "name": "total",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "total_quantity",
         "type": "integer",
-        "null": true
+        "null": true,
+        "default": 0
       },
       {
         "name": "updated_at",
@@ -17485,7 +17646,8 @@
       {
         "name": "default",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "dimensions_unit",
@@ -17667,7 +17829,8 @@
       {
         "name": "amount",
         "type": "decimal",
-        "null": true
+        "null": true,
+        "default": "0"
       },
       {
         "name": "created_at",
@@ -17897,7 +18060,8 @@
       {
         "name": "active",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": true
       },
       {
         "name": "auto_capture",
@@ -17947,7 +18111,8 @@
       {
         "name": "position",
         "type": "integer",
-        "null": true
+        "null": true,
+        "default": 0
       },
       {
         "name": "preferences",
@@ -17973,7 +18138,8 @@
       {
         "name": "storefront_visible",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": true
       },
       {
         "name": "type",
@@ -18216,6 +18382,7 @@
         "name": "status",
         "type": "string",
         "null": false,
+        "default": "pending",
         "values": [
           "pending",
           "processing",
@@ -18419,6 +18586,7 @@
         "name": "status",
         "type": "string",
         "null": false,
+        "default": "pending",
         "values": [
           "pending",
           "processing",
@@ -18682,17 +18850,20 @@
       {
         "name": "authorized_amount",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "captured_amount",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "claimed_amount",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "created_at",
@@ -18724,7 +18895,8 @@
       {
         "name": "refunded_amount",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "updated_at",
@@ -18772,7 +18944,8 @@
       {
         "name": "amount",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "avs_response",
@@ -18903,6 +19076,7 @@
         "name": "status",
         "type": "string",
         "null": true,
+        "default": "checkout",
         "values": [
           "checkout",
           "processing",
@@ -19279,12 +19453,14 @@
       {
         "name": "min_quantity",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 1
       },
       {
         "name": "percentage",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "price_list_id",
@@ -19423,7 +19599,8 @@
       {
         "name": "adjust_compare_at",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "catalog_id",
@@ -19460,6 +19637,7 @@
         "name": "match_policy",
         "type": "string",
         "null": false,
+        "default": "all",
         "values": [
           "all",
           "any"
@@ -19473,7 +19651,8 @@
       {
         "name": "position",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "price_adjustment_percentage",
@@ -19489,6 +19668,7 @@
         "name": "status",
         "type": "string",
         "null": false,
+        "default": "draft",
         "values": [
           "draft",
           "active",
@@ -19792,7 +19972,8 @@
       {
         "name": "min_quantity",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 1
       },
       {
         "name": "price_list_id",
@@ -20418,6 +20599,7 @@
         "name": "status",
         "type": "string",
         "null": false,
+        "default": "pending",
         "values": [
           "pending",
           "approved",
@@ -20710,12 +20892,14 @@
       {
         "name": "required",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "sort_order",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "updated_at",
@@ -20851,7 +21035,8 @@
       {
         "name": "products_count",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "store_id",
@@ -21014,12 +21199,14 @@
       {
         "name": "categories_count",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "collections_count",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "created_at",
@@ -21056,7 +21243,8 @@
       {
         "name": "gift_card",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "id",
@@ -21080,7 +21268,8 @@
       {
         "name": "media_count",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "meta_description",
@@ -21105,7 +21294,8 @@
       {
         "name": "name",
         "type": "string",
-        "null": false
+        "null": false,
+        "default": ""
       },
       {
         "name": "primary_media_id",
@@ -21122,12 +21312,14 @@
       {
         "name": "promotionable",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": true
       },
       {
         "name": "revenue",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "seller_id",
@@ -21144,6 +21336,7 @@
         "name": "status",
         "type": "string",
         "null": false,
+        "default": "draft",
         "values": [
           "draft",
           "active",
@@ -21167,7 +21360,8 @@
       {
         "name": "units_sold_count",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "updated_at",
@@ -21177,7 +21371,8 @@
       {
         "name": "variant_count",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       }
     ],
     "indexes": [
@@ -21586,7 +21781,8 @@
       {
         "name": "quantity",
         "type": "integer",
-        "null": true
+        "null": true,
+        "default": 1
       },
       {
         "name": "updated_at",
@@ -22368,7 +22564,8 @@
       {
         "name": "advertise",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": false
       },
       {
         "name": "code",
@@ -22404,6 +22601,7 @@
         "name": "kind",
         "type": "integer",
         "null": true,
+        "default": 0,
         "enum": {
           "coupon_code": 0,
           "automatic": 1
@@ -22412,7 +22610,8 @@
       {
         "name": "match_policy",
         "type": "string",
-        "null": true
+        "null": true,
+        "default": "all"
       },
       {
         "name": "metadata",
@@ -22422,7 +22621,8 @@
       {
         "name": "multi_codes",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": false
       },
       {
         "name": "name",
@@ -22653,22 +22853,26 @@
       {
         "name": "quantity_ordered",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "quantity_received",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "quantity_rejected",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "unit_cost",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "updated_at",
@@ -22818,6 +23022,7 @@
         "name": "status",
         "type": "string",
         "null": true,
+        "default": "draft",
         "values": [
           "draft",
           "ordered",
@@ -22991,7 +23196,8 @@
       {
         "name": "active",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": true
       },
       {
         "name": "created_at",
@@ -23065,7 +23271,8 @@
       {
         "name": "amount",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "created_at",
@@ -23154,7 +23361,8 @@
       {
         "name": "tax_amount",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "transaction_id",
@@ -23307,7 +23515,8 @@
       {
         "name": "additional_tax_total",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "created_at",
@@ -23328,7 +23537,8 @@
       {
         "name": "included_tax_total",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "line_item_id",
@@ -23339,27 +23549,32 @@
       {
         "name": "pre_tax_amount",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "quantity",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 1
       },
       {
         "name": "received_quantity",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "resellable",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": true
       },
       {
         "name": "resellable_quantity",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "return_id",
@@ -23451,7 +23666,8 @@
       {
         "name": "active",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": true
       },
       {
         "name": "created_at",
@@ -23610,6 +23826,7 @@
         "name": "status",
         "type": "string",
         "null": false,
+        "default": "requested",
         "values": [
           "requested",
           "approved",
@@ -23988,7 +24205,8 @@
       {
         "name": "mutable",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": true
       },
       {
         "name": "name",
@@ -24112,7 +24330,8 @@
       {
         "name": "seeded",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "store_id",
@@ -24170,7 +24389,8 @@
       {
         "name": "amount",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "created_at",
@@ -24226,6 +24446,7 @@
         "name": "status",
         "type": "string",
         "null": false,
+        "default": "pending",
         "values": [
           "pending",
           "processing",
@@ -24451,6 +24672,7 @@
         "name": "status",
         "type": "string",
         "null": false,
+        "default": "pending",
         "values": [
           "pending",
           "accepted",
@@ -24553,7 +24775,8 @@
       {
         "name": "active",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": true
       },
       {
         "name": "created_at",
@@ -24583,7 +24806,8 @@
       {
         "name": "position",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "preferences",
@@ -24593,7 +24817,8 @@
       {
         "name": "required",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": true
       },
       {
         "name": "store_id",
@@ -24753,7 +24978,8 @@
       {
         "name": "amount",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "created_at",
@@ -24768,7 +24994,8 @@
       {
         "name": "earlier_refunds_pending",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "id",
@@ -24847,6 +25074,7 @@
         "name": "status",
         "type": "string",
         "null": false,
+        "default": "pending",
         "values": [
           "pending",
           "processing",
@@ -25203,6 +25431,7 @@
         "name": "status",
         "type": "string",
         "null": false,
+        "default": "pending",
         "values": [
           "pending",
           "invited",
@@ -25224,6 +25453,7 @@
         "name": "tax_remittance",
         "type": "string",
         "null": false,
+        "default": "seller",
         "values": [
           "seller",
           "platform"
@@ -25562,7 +25792,8 @@
       {
         "name": "cost",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "created_at",
@@ -25752,17 +25983,20 @@
       {
         "name": "allocated_count",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "backorderable",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": false
       },
       {
         "name": "count_on_hand",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "created_at",
@@ -25782,7 +26016,8 @@
       {
         "name": "incoming_count",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "metadata",
@@ -25792,7 +26027,8 @@
       {
         "name": "reserved_count",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "stock_location_id",
@@ -25960,7 +26196,8 @@
       {
         "name": "active",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": true
       },
       {
         "name": "address1",
@@ -25980,7 +26217,8 @@
       {
         "name": "backorderable_default",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": false
       },
       {
         "name": "city",
@@ -26010,7 +26248,8 @@
       {
         "name": "default",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "deleted_at",
@@ -26025,7 +26264,8 @@
       {
         "name": "kind",
         "type": "string",
-        "null": false
+        "null": false,
+        "default": "warehouse"
       },
       {
         "name": "name",
@@ -26040,7 +26280,8 @@
       {
         "name": "pickup_enabled",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "pickup_instructions",
@@ -26056,6 +26297,7 @@
         "name": "pickup_stock_policy",
         "type": "string",
         "null": false,
+        "default": "local",
         "values": [
           "local",
           "any"
@@ -26064,12 +26306,14 @@
       {
         "name": "propagate_all_variants",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": false
       },
       {
         "name": "returns_enabled",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": true
       },
       {
         "name": "seller_id",
@@ -26313,7 +26557,8 @@
       {
         "name": "quantity",
         "type": "integer",
-        "null": true
+        "null": true,
+        "default": 0
       },
       {
         "name": "reason",
@@ -26532,12 +26777,14 @@
       {
         "name": "quantity_accepted",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "quantity_rejected",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "rejection_reason",
@@ -26905,17 +27152,20 @@
       {
         "name": "quantity_received",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "quantity_rejected",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "quantity_shipped",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "stock_transfer_id",
@@ -27072,6 +27322,7 @@
         "name": "status",
         "type": "string",
         "null": true,
+        "default": "draft",
         "values": [
           "draft",
           "ready_to_ship",
@@ -27297,7 +27548,8 @@
       {
         "name": "user_total_amount",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       }
     ],
     "indexes": [
@@ -27359,17 +27611,20 @@
       {
         "name": "amount",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "amount_authorized",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "amount_used",
         "type": "decimal",
-        "null": false
+        "null": false,
+        "default": "0"
       },
       {
         "name": "category_id",
@@ -27806,7 +28061,8 @@
       {
         "name": "default",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "default_country_code",
@@ -29105,7 +29361,8 @@
       {
         "name": "purchase_orders_count",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "state_code",
@@ -29239,7 +29496,8 @@
       {
         "name": "is_default",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": false
       },
       {
         "name": "name",
@@ -29412,6 +29670,7 @@
         "name": "status",
         "type": "string",
         "null": false,
+        "default": "pending",
         "values": [
           "pending",
           "verified",
@@ -29422,7 +29681,8 @@
       {
         "name": "submitted_by_customer",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "submitted_by_id",
@@ -29537,7 +29797,8 @@
       {
         "name": "active",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": true
       },
       {
         "name": "code",
@@ -29778,7 +30039,8 @@
       {
         "name": "credit",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "data",
@@ -30080,7 +30342,8 @@
       {
         "name": "show_rate_in_label",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": true
       },
       {
         "name": "state_code",
@@ -30404,12 +30667,14 @@
       {
         "name": "is_master",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": false
       },
       {
         "name": "media_count",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 0
       },
       {
         "name": "metadata",
@@ -30439,7 +30704,8 @@
       {
         "name": "preorderable",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": false
       },
       {
         "name": "primary_media_id",
@@ -30471,7 +30737,8 @@
       {
         "name": "sku",
         "type": "string",
-        "null": false
+        "null": false,
+        "default": ""
       },
       {
         "name": "tax_category_id",
@@ -30482,7 +30749,8 @@
       {
         "name": "track_inventory",
         "type": "boolean",
-        "null": true
+        "null": true,
+        "default": true
       },
       {
         "name": "units_per_carton",
@@ -30497,7 +30765,8 @@
       {
         "name": "weight",
         "type": "decimal",
-        "null": true
+        "null": true,
+        "default": "0"
       },
       {
         "name": "weight_unit",
@@ -30947,7 +31216,8 @@
       {
         "name": "active",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": true
       },
       {
         "name": "created_at",
@@ -31066,7 +31336,8 @@
       {
         "name": "quantity",
         "type": "integer",
-        "null": false
+        "null": false,
+        "default": 1
       },
       {
         "name": "updated_at",
@@ -31153,12 +31424,14 @@
       {
         "name": "is_default",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": false
       },
       {
         "name": "is_private",
         "type": "boolean",
-        "null": false
+        "null": false,
+        "default": true
       },
       {
         "name": "name",

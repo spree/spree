@@ -57,8 +57,8 @@ export const productTypeCustomFieldDefinitions = snakeCase.table(
   {
     productTypeId: prefixedId(ID_PREFIXES.product_type).notNull(),
     customFieldDefinitionId: prefixedId(ID_PREFIXES.custom_field_definition).notNull(),
-    required: boolean().notNull(),
-    sortOrder: integer().notNull(),
+    required: boolean().notNull().default(false),
+    sortOrder: integer().notNull().default(0),
     ...timestamps,
   },
   (t) => [

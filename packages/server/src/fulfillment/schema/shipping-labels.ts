@@ -23,7 +23,7 @@ export const shippingLabels = snakeCase.table(
     carrier: varchar(),
     service: varchar(),
     trackingNumber: varchar(),
-    cost: money().notNull(),
+    cost: money().notNull().default('0'),
     currency: varchar(),
     format: varchar({ enum: SHIPPING_LABEL_FORMATS }),
     refundedAt: timestamp(),

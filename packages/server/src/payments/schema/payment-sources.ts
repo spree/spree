@@ -17,7 +17,7 @@ export const creditCards = snakeCase.table(
     /** The brand: `visa`. */
     ccType: varchar(),
     lastDigits: varchar(),
-    default: boolean().notNull(),
+    default: boolean().notNull().default(false),
     metadata: metadata(),
     ...timestamps,
     ...softDelete,

@@ -40,9 +40,9 @@ export const sellerRequirements = snakeCase.table(
     name: varchar(),
     type: typeName(SELLER_REQUIREMENT_TYPES, { module: 'Spree::SellerRequirements' }).notNull(),
     description: text(),
-    position: integer().notNull(),
-    active: boolean().notNull(),
-    required: boolean().notNull(),
+    position: integer().notNull().default(0),
+    active: boolean().notNull().default(true),
+    required: boolean().notNull().default(true),
     preferences: preferences(),
     metadata: metadata(),
     ...timestamps,
@@ -75,7 +75,8 @@ export const sellerRequirementSubmissions = snakeCase.table(
     id: prefixedId(ID_PREFIXES.seller_requirement_submission).primaryKey(),
     status: varchar({ enum: SELLER_REQUIREMENT_SUBMISSION_STATUSES })
       .$type<SellerRequirementSubmissionStatus>()
-      .notNull(),
+      .notNull()
+      .default('pending'),
     sellerId: prefixedId(ID_PREFIXES.seller).notNull(),
     sellerRequirementId: prefixedId(ID_PREFIXES.seller_requirement).notNull(),
     submittedById: prefixedId(ID_PREFIXES.admin_user),

@@ -26,7 +26,7 @@ export const apiKeys = snakeCase.table(
     tokenPrefix: varchar(),
     scopes: jsonb().$type<string[]>(),
     /** Whether requests come from a server, on behalf of many shoppers. */
-    serverSide: boolean().notNull(),
+    serverSide: boolean().notNull().default(true),
     lastUsedAt: timestamp(),
     revokedAt: timestamp(),
     ...timestamps,

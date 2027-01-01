@@ -16,7 +16,7 @@ export const orderRoutingRules = snakeCase.table(
     type: typeName(ORDER_ROUTING_RULE_TYPES, { module: 'Spree::OrderRouting::Rules' }).notNull(),
     channelId: prefixedId(ID_PREFIXES.channel).notNull(),
     position: integer().notNull(),
-    active: boolean().notNull(),
+    active: boolean().notNull().default(true),
     preferences: preferences(),
     ...timestamps,
   },

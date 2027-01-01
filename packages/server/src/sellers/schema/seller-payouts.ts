@@ -17,9 +17,12 @@ export const sellerPayouts = snakeCase.table(
   {
     id: prefixedId(ID_PREFIXES.seller_payout).primaryKey(),
     storeId: prefixedId(ID_PREFIXES.store).notNull(),
-    status: varchar({ enum: SELLER_PAYOUT_STATUSES }).$type<SellerPayoutStatus>().notNull(),
+    status: varchar({ enum: SELLER_PAYOUT_STATUSES })
+      .$type<SellerPayoutStatus>()
+      .notNull()
+      .default('pending'),
     sellerId: prefixedId(ID_PREFIXES.seller).notNull(),
-    amount: money().notNull(),
+    amount: money().notNull().default('0'),
     currency: varchar().notNull(),
     provider: typeName(PAYOUT_PROVIDERS, {
       module: 'Spree::PayoutProvider',
@@ -50,14 +53,17 @@ export const sellerTransfers = snakeCase.table(
     id: prefixedId(ID_PREFIXES.seller_transfer).primaryKey(),
     storeId: prefixedId(ID_PREFIXES.store).notNull(),
     kind: varchar({ enum: SELLER_TRANSFER_KINDS }).notNull(),
-    status: varchar({ enum: SELLER_TRANSFER_STATUSES }).$type<SellerTransferStatus>().notNull(),
+    status: varchar({ enum: SELLER_TRANSFER_STATUSES })
+      .$type<SellerTransferStatus>()
+      .notNull()
+      .default('pending'),
     sellerId: prefixedId(ID_PREFIXES.seller).notNull(),
     orderId: prefixedId(ID_PREFIXES.order).notNull(),
     payoutId: prefixedId(ID_PREFIXES.seller_payout),
     reversedFromId: prefixedId(ID_PREFIXES.seller_transfer),
     refundId: prefixedId(ID_PREFIXES.refund),
     storeCreditId: prefixedId(ID_PREFIXES.store_credit),
-    amount: money().notNull(),
+    amount: money().notNull().default('0'),
     currency: varchar().notNull(),
     provider: typeName(PAYOUT_PROVIDERS, {
       module: 'Spree::PayoutProvider',

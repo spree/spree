@@ -14,7 +14,7 @@ export const prices = snakeCase.table(
     currency: varchar(),
     compareAtAmount: money(),
     /** The quantity the price starts at. */
-    minQuantity: integer().notNull(),
+    minQuantity: integer().notNull().default(1),
     ...timestamps,
     ...softDelete,
   },

@@ -8,7 +8,7 @@ export const orderCancellationReasons = snakeCase.table(
     id: prefixedId(ID_PREFIXES.order_cancellation_reason).primaryKey(),
     storeId: prefixedId(ID_PREFIXES.store).notNull(),
     name: varchar().notNull(),
-    active: boolean().notNull(),
+    active: boolean().notNull().default(true),
     metadata: metadata(),
     ...timestamps,
   },

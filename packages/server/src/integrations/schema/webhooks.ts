@@ -20,7 +20,7 @@ export const webhookEndpoints = snakeCase.table(
     storeId: prefixedId(ID_PREFIXES.store).notNull(),
     name: varchar(),
     url: varchar().notNull(),
-    active: boolean().notNull(),
+    active: boolean().notNull().default(true),
     /** Event names, or patterns such as `order.*`. */
     subscriptions: jsonb().$type<string[]>().notNull(),
     disabledReason: varchar(),

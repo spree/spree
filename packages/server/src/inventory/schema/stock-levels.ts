@@ -12,14 +12,14 @@ export const stockLevels = snakeCase.table(
     id: prefixedId(ID_PREFIXES.stock_level).primaryKey(),
     stockLocationId: prefixedId(ID_PREFIXES.stock_location),
     variantId: prefixedId(ID_PREFIXES.variant),
-    countOnHand: integer().notNull(),
-    backorderable: boolean(),
+    countOnHand: integer().notNull().default(0),
+    backorderable: boolean().default(false),
     /** Units that placed orders are waiting for. */
-    allocatedCount: integer().notNull(),
+    allocatedCount: integer().notNull().default(0),
     /** Units held for open checkouts. */
-    reservedCount: integer().notNull(),
+    reservedCount: integer().notNull().default(0),
     /** Units on their way from a supplier or another location. */
-    incomingCount: integer().notNull(),
+    incomingCount: integer().notNull().default(0),
     metadata: metadata(),
     ...timestamps,
     ...softDelete,

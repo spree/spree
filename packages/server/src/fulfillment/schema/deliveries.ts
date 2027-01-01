@@ -8,7 +8,7 @@ export const deliveries = snakeCase.table(
   {
     id: prefixedId(ID_PREFIXES.delivery).primaryKey(),
     storeId: prefixedId(ID_PREFIXES.store).notNull(),
-    status: varchar({ enum: DELIVERY_STATUSES }).notNull(),
+    status: varchar({ enum: DELIVERY_STATUSES }).notNull().default('pending'),
     shippingLabelId: prefixedId(ID_PREFIXES.shipping_label),
     ownerType: typeName<'fulfillment' | 'return'>().notNull(),
     ownerId: polymorphicId(['fulfillment', 'return']).notNull(),

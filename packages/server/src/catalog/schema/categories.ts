@@ -19,7 +19,7 @@ export const categories = snakeCase.table(
     storeId: prefixedId(ID_PREFIXES.store),
     name: varchar().notNull(),
     parentId: prefixedId(ID_PREFIXES.category),
-    position: integer(),
+    position: integer().default(0),
     /** With its ancestors: `clothing/shirts`. */
     permalink: varchar(),
     /**
@@ -82,7 +82,7 @@ export const categoryPublications = snakeCase.table(
     id: prefixedId(ID_PREFIXES.category_publication).primaryKey(),
     categoryId: prefixedId(ID_PREFIXES.category).notNull(),
     channelId: prefixedId(ID_PREFIXES.channel).notNull(),
-    announced: boolean().notNull(),
+    announced: boolean().notNull().default(false),
     publishedAt: timestamp(),
     unpublishedAt: timestamp(),
     ...timestamps,

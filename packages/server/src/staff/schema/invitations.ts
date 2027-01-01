@@ -6,7 +6,10 @@ export const invitations = snakeCase.table(
   'spree_invitations',
   {
     id: prefixedId(ID_PREFIXES.invitation).primaryKey(),
-    status: varchar({ enum: INVITATION_STATUSES }).$type<InvitationStatus>().notNull(),
+    status: varchar({ enum: INVITATION_STATUSES })
+      .$type<InvitationStatus>()
+      .notNull()
+      .default('pending'),
     roleId: prefixedId(ID_PREFIXES.role).notNull(),
     email: varchar().notNull(),
     resourceType: typeName<'seller' | 'store'>().notNull(),

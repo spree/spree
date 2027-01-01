@@ -23,18 +23,20 @@ export const fulfillments = snakeCase.table(
   {
     id: prefixedId(ID_PREFIXES.fulfillment).primaryKey(),
     number: varchar(),
-    status: varchar({ enum: FULFILLMENT_STATUSES }).$type<FulfillmentStatus>(),
+    status: varchar({ enum: FULFILLMENT_STATUSES })
+      .$type<FulfillmentStatus>()
+      .default('unfulfilled'),
     orderId: prefixedId(ID_PREFIXES.order),
     addressId: prefixedId(ID_PREFIXES.address),
     stockLocationId: prefixedId(ID_PREFIXES.stock_location),
     cartId: prefixedId(ID_PREFIXES.cart),
     tracking: varchar(),
-    cost: money(),
-    adjustmentTotal: money(),
-    additionalTaxTotal: money(),
-    discountTotal: money(),
-    includedTaxTotal: money().notNull(),
-    preTaxAmount: money().notNull(),
+    cost: money().default('0'),
+    adjustmentTotal: money().default('0'),
+    additionalTaxTotal: money().default('0'),
+    discountTotal: money().default('0'),
+    includedTaxTotal: money().notNull().default('0'),
+    preTaxAmount: money().notNull().default('0'),
     /**
      * Set by the upgrade to Spree 6 only; the provider of the selected delivery method
      * says how a newer one reaches the buyer.
@@ -71,10 +73,10 @@ export const fulfillmentItems = snakeCase.table(
     orderId: prefixedId(ID_PREFIXES.order),
     fulfillmentId: prefixedId(ID_PREFIXES.fulfillment),
     lineItemId: prefixedId(ID_PREFIXES.line_item),
-    pending: boolean(),
-    quantity: integer(),
+    pending: boolean().default(true),
+    quantity: integer().default(1),
     /** Sent by an exchange or a claim. */
-    replacement: boolean().notNull(),
+    replacement: boolean().notNull().default(false),
     ...timestamps,
   },
   (t) => [

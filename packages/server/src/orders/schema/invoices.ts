@@ -63,7 +63,10 @@ export const invoiceRequests = snakeCase.table(
   {
     id: prefixedId(ID_PREFIXES.invoice_request).primaryKey(),
     storeId: prefixedId(ID_PREFIXES.store).notNull(),
-    status: varchar({ enum: INVOICE_REQUEST_STATUSES }).$type<InvoiceRequestStatus>().notNull(),
+    status: varchar({ enum: INVOICE_REQUEST_STATUSES })
+      .$type<InvoiceRequestStatus>()
+      .notNull()
+      .default('open'),
     orderId: prefixedId(ID_PREFIXES.order).notNull(),
     customerId: prefixedId(ID_PREFIXES.customer),
     billingAddressId: prefixedId(ID_PREFIXES.address),

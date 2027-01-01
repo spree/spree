@@ -59,6 +59,7 @@ function describeColumn(column: Column): RailsColumn {
     type: SQL_TYPES[sqlType] ?? sqlType,
     null: !column.notNull,
   }
+  if (column.hasDefault) facts.default = column.mapToDriverValue(column.default)
   if (column.enumValues) facts.values = [...column.enumValues]
   if (sqlType === 'bigint' && column.columnType === 'PgCustomColumn') {
     facts.type = 'integer'
@@ -164,7 +165,7 @@ describe.each(Object.entries(railsTables))('%s', (tableName, facts) => {
   const table = tableOf(key)
   const columnsLeftOut = leftOut[tableName] ?? {}
 
-  it('has every column, with its type, nullability, id prefix and values', () => {
+  it('has every column, with its type, nullability, default, id prefix and values', () => {
     const columns = Object.values(columnsOf(key))
 
     expect(columns.map(describeColumn).sort((a, b) => a.name.localeCompare(b.name))).toEqual(
