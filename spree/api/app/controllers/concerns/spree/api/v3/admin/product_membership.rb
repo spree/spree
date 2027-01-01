@@ -93,9 +93,7 @@ module Spree
           def apply_collection_sort(collection)
             return super unless collection.distinct_value && sort_param.present?
 
-            collection.with_filters_in_subquery.
-              ransack({ s: ransack_params['s'] }, auth_object: filter_audience).result.
-              with_translation_fallback_order.
+            collection.sort_filtered(ransack_params['s'], auth_object: filter_audience).
               order(Spree::Product.arel_table[:id].asc)
           end
 

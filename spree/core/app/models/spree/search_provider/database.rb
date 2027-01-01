@@ -146,9 +146,9 @@ module Spree
             else
               "#{field} asc"
             end
-          }.join(',')
+          }
+          return scope.sort_filtered(ransack_sort, auth_object: @audience) if scope.distinct_value
 
-          scope = scope.with_filters_in_subquery if scope.distinct_value
           scope.ransack({ s: ransack_sort }, auth_object: @audience).result.with_translation_fallback_order
         end
       end

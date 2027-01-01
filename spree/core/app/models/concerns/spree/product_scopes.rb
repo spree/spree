@@ -393,14 +393,27 @@ module Spree
           order(arel_table[:id].send(order_dir))
       }
 
-      # The same products once each, without order, joins or DISTINCT, so any
-      # sort can follow: PostgreSQL refuses to order a DISTINCT list by a column
-      # it does not select, and a filter on any variant's SKU lends its table to
-      # a sort on the default variant's.
-      def self.with_filters_in_subquery
+      # Sorts a filtered list, showing each product once. The filters move into
+      # a subquery: PostgreSQL refuses to order a DISTINCT list by a column it
+      # does not select, and a filter on any variant's SKU lends its table to a
+      # sort on the default variant's. A sort on a column with many values per
+      # product, such as any variant's SKU, is skipped: it gives a product no
+      # single place.
+      #
+      # @param sorts [Array<String>] Ransack sorts, such as `name asc`
+      # @param auth_object [Symbol, nil] who is sorting
+      # @return [ActiveRecord::Relation]
+      def self.sort_filtered(sorts, auth_object: nil)
         products = all
+        sorts = sorts.reject do |sort|
+          path = sort.split.first.to_s
+          ransackable_attributes(auth_object).exclude?(path) && ransackable_path?(path, auth_object) && !ransack_path_to_one?(path)
+        end
+
         products.except(:joins, :left_outer_joins, :where, :references, :select, :order, :distinct).
-          where(id: products.reorder(nil).reselect(:id))
+          where(id: products.reorder(nil).reselect(:id)).
+          ransack({ s: sorts }, auth_object: auth_object).result.
+          with_translation_fallback_order
       end
 
       # .search_by_name — simple ILIKE on product name

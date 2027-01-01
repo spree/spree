@@ -177,6 +177,15 @@ module Spree
         expect(products.distinct_value).to be_falsey
       end
 
+      it 'lists a product once when sorted by a column with many values per product' do
+        2.times { create_variant(product: product_1) }
+
+        products = described_class.new(store, audience: nil).
+                   search_and_filter(scope: scope, filters: { 'price_gte' => 0 }, sort: 'variants_sku').products
+
+        expect(products.to_a).to contain_exactly(product_1, product_2, product_3)
+      end
+
       it 'lists a product once when filtered by any SKU and sorted by the default one' do
         product_1.default_variant.update!(sku: 'B')
         create_variant(product: product_1).update!(sku: 'A')
