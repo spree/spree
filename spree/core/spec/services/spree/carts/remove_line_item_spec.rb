@@ -119,19 +119,20 @@ module Spree
           expect(Spree::StockReservation.where(cart_id: cart.id)).to be_empty
         end
 
-        it 'returns failure and rolls back the destroy when re-reservation fails' do
-          # Bump the remaining item's quantity above its stock so re-reservation
-          # after the destroy fails. count_on_hand stays > 0 so select_stock_level
-          # still picks the row.
+        # Re-holding the cart fails on the other line, which has run out, but
+        # a removal only gives stock back: it goes through, and the short line
+        # is left for the out-of-stock sweep and completion to catch.
+        it 'removes the line and releases its hold when another line cannot be re-held' do
           other_line_item.update_column(:quantity, 5)
           other_line_item.variant.stock_levels.first.set_count_on_hand(2)
-          line_item_count_before = cart.line_items.count
+          level = line_item.variant.stock_levels.first
 
           result = subject.call(cart: cart, line_item: line_item)
 
-          expect(result).to be_failure
-          expect(result.error.to_s).to include('available')
-          expect(cart.reload.line_items.count).to eq(line_item_count_before)
+          expect(result).to be_success
+          expect(cart.reload.line_items).to eq([other_line_item])
+          expect(Spree::StockReservation.where(line_item_id: line_item.id)).to be_empty
+          expect(level.reload.reserved_count).to eq(0)
         end
       end
 
