@@ -164,6 +164,19 @@ module Spree
         end
       end
 
+      # PostgreSQL refuses a distinct list ordered by a column it does not select.
+      it 'selects the joined column a filtered list is sorted by' do
+        product_1.default_variant.update!(sku: 'B')
+        product_2.default_variant.update!(sku: 'C')
+        product_3.default_variant.update!(sku: 'A')
+
+        products = described_class.new(store, audience: nil).
+                   search_and_filter(scope: scope, filters: { 'price_gte' => 5 }, sort: 'default_variant_sku').products
+
+        expect(products.to_a).to eq([product_3, product_1, product_2])
+        expect(products.to_sql).to match(/SELECT DISTINCT .*sku.* AS distinct_order_0/)
+      end
+
       context 'with custom price sort' do
         subject(:result) { provider.search_and_filter(scope: scope, sort: 'price') }
 

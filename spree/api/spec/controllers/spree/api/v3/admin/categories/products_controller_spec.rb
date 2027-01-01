@@ -66,6 +66,17 @@ RSpec.describe Spree::Api::V3::Admin::Categories::ProductsController, type: :con
       expect(json_response['meta']['count']).to eq(1)
     end
 
+    it 'sorts by price a list filtered by price' do
+      product_a.default_variant.set_price('USD', 30)
+      product_b.default_variant.set_price('USD', 20)
+      product_c.default_variant.set_price('USD', 5)
+
+      get :index, params: { category_id: category.prefixed_id, q: { price_gte: '10' }, sort: '-price' }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['data'].pluck('id')).to eq([product_a.prefixed_id, product_b.prefixed_id])
+    end
+
     it 'returns an empty list for a category with no products' do
       empty = Spree::Category.create!(name: 'Empty', store: store)
       get :index, params: { category_id: empty.prefixed_id }, as: :json

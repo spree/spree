@@ -203,6 +203,26 @@ describe 'Product scopes', type: :model do
       expect(products.price_lte(5)).to be_empty
     end
 
+    it 'leaves the currency the products were asked for in place' do
+      product.default_variant.set_price('EUR', 18)
+
+      expect(products.available(nil, 'EUR').price_gte(10)).to contain_exactly(product)
+    end
+
+    it 'combines with filters on the SKU of the default variant and of any variant', :aggregate_failures do
+      product.default_variant.update!(sku: 'FACE')
+      create_variant(product: product).update!(sku: 'OTHER')
+
+      expect(products.ransack(default_variant_sku_eq: 'OTHER', price_gte: 10).result).to be_empty
+      expect(products.ransack(default_variant_sku_eq: 'FACE', variants_sku_eq: 'OTHER', price_gte: 10).result).to contain_exactly(product)
+    end
+
+    it 'takes bounds no price can reach', :aggregate_failures do
+      expect(products.price_gte('1e1000000000000000000')).to be_empty
+      expect(products.price_lte('1e1000000000000000000')).to contain_exactly(product, cap)
+      expect(products.price_lte('-1e1000000000000000000')).to be_empty
+    end
+
     it 'combines with price sorting' do
       expect(products.price_gte(10).descend_by_price.to_a).to eq([cap, product])
     end

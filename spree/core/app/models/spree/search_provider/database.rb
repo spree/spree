@@ -148,8 +148,22 @@ module Spree
             end
           }.join(',')
 
-          scope.ransack({ s: ransack_sort }, auth_object: @audience).result.with_translation_fallback_order
+          search = scope.ransack({ s: ransack_sort }, auth_object: @audience)
+          select_distinct_sort_columns(search.result.with_translation_fallback_order, search.sorts)
         end
+      end
+
+      # A filtered list is DISTINCT, and PostgreSQL refuses to order one by a
+      # column outside its select list, such as the default variant's SKU. Only
+      # columns that reach one record are carried, so no product repeats.
+      def select_distinct_sort_columns(scope, sorts)
+        return scope unless scope.distinct_value
+
+        columns = sorts.select { |sort| sort.valid? && Spree::Product.ransack_path_to_one?(sort.name) }.map(&:attr)
+        return scope if columns.empty?
+
+        scope = scope.select(Spree::Product.arel_table[Arel.star]) if scope.select_values.empty?
+        scope.select(*columns.each_with_index.map { |column, index| column.as("distinct_order_#{index}") })
       end
 
       # Which grouping a 'manual' sort orders within, inferred from the filter that

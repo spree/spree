@@ -54,11 +54,25 @@ module Spree
       # preload into one query, multiplying variants, prices and pictures. A
       # join rather than a subquery, so bounds from two filters used together
       # apply to the same price.
+      #
+      # Joined under a name of its own: sharing the variants table would take
+      # that name from a Ransack filter on a variant's SKU, and sharing the
+      # prices table would replace the currency +available+ was asked for.
+      #
+      # Bounds stop just outside what a price can be: written out as a number,
+      # "1e1000000000" from a request would take all the memory there is.
       scope :price_between, ->(low, high) {
-        joins(variants: :prices).
-          merge(Price.base_prices.with_currency(Spree::Current.currency)).
-          where(Price.table_name => { amount: low..high }).
-          distinct
+        low, high = [low, high].map do |bound|
+          amount = Price.type_for_attribute(:amount).cast(bound)
+          amount.clamp(-1, Price::MAXIMUM_AMOUNT + 1) unless amount.nil? || amount.nan?
+        end
+        listed = Price.arel_table.alias('listed_prices')
+        listed_sql = Variant.joins(:prices).merge(Price.base_prices.with_currency(Spree::Current.currency)).
+                     select(:product_id, Price.arel_table[:amount]).distinct.to_sql
+        source = Arel::Nodes::TableAlias.new(Arel.sql("(#{listed_sql})"), listed.name)
+        on_product = Arel::Nodes::On.new(listed[:product_id].eq(arel_table[:id]))
+
+        joins(Arel::Nodes::InnerJoin.new(source, on_product)).where(listed[:amount].between(low..high)).distinct
       }
 
       # Needs the variants and stock levels tables joined by the caller.

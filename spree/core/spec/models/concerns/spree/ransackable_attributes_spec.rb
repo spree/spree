@@ -194,6 +194,13 @@ RSpec.describe Spree::RansackableAttributes do
     end
   end
 
+  # Written into the query digit by digit, a huge exponent takes all the memory.
+  it 'keeps a decimal filter with a huge exponent short in the query', :aggregate_failures do
+    %w[1e1000 -1e1000 1e-1000].each do |value|
+      expect(Spree::Product.ransack(price_gteq: value).result.to_sql.length).to be < 600
+    end
+  end
+
   describe '.ransackable_scopes_skip_sanitize_args' do
     let(:store) { @default_store }
 

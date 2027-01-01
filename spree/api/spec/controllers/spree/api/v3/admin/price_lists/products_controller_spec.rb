@@ -48,6 +48,15 @@ RSpec.describe Spree::Api::V3::Admin::PriceLists::ProductsController, type: :con
       expect(json_response['data'].first).not_to have_key('price_list_variants')
     end
 
+    it 'keeps to the products of the list when filtered and sorted by price' do
+      spree_products(:cap).default_variant.set_price('USD', 200)
+
+      get :index, params: { price_list_id: price_list.prefixed_id, q: { price_gte: '80' }, sort: 'price' }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['data'].pluck('id')).to eq([product.prefixed_id])
+    end
+
     # The page renders 25 rows with every variant priced. Resolving the
     # product's own figure through the buy box would ask about stock per
     # variant — 174 stock queries on a page that never shows stock — so the

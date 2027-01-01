@@ -87,6 +87,19 @@ module Spree
             Spree.api.admin_product_serializer
           end
 
+          # A price filter makes this list DISTINCT, and PostgreSQL refuses a
+          # distinct list ordered by the price subquery Ransack would write, so
+          # it is then sorted by the scopes the products index uses.
+          def apply_collection_sort(collection)
+            return super unless collection.distinct_value
+
+            case sort_param
+            when 'price' then collection.reorder(nil).ascend_by_price
+            when '-price' then collection.reorder(nil).descend_by_price
+            else super
+            end
+          end
+
           # @abstract Persist membership for products verified as new members.
           def add_member_products(_products)
             raise NotImplementedError
