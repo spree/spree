@@ -12,20 +12,11 @@ A calculation that is never recorded costs 5¢. Checkout asks again when the car
 
 ## Installation
 
-Add the gem and restart the server:
+Install the extension with the Spree CLI, which restarts the server for you:
 
-<CodeGroup>
-
-```bash Spree CLI (Docker)
+```bash
 spree add stripe_tax
 ```
-
-```ruby Without Spree CLI
-# server/Gemfile — use the same version requirement as your `spree` gem, then run `bundle install`
-gem 'spree_stripe_tax'
-```
-
-</CodeGroup>
 
 `spree add stripe` installs Stripe payments, not Stripe Tax. The gem adds no tables.
 

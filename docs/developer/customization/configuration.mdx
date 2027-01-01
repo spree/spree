@@ -109,7 +109,7 @@ the code runs.
 | `SPREE_MAX_IMPORT_FILE_SIZE` | `104857600` (100 MB) | Largest CSV file an import accepts, in bytes. |
 | `SPREE_IMPORT_JOB_CONCURRENCY` | 75% of `JOB_THREADS`, at least `1` | How many of one import's background jobs may run at once, so a large import can't take every worker. `0` removes the cap. Read by the process that starts the import, so on a separate web and worker deployment set it on the web service. Solid Queue only. |
 | `SPREE_INTEGRATION_LOG_RETENTION_DAYS` | `30` | Days an integration's call log is kept before the daily cleanup deletes it. |
-| `SPREE_EVENTS_LOG_ENABLED` | `true` | Writes every Spree event to the Rails log. |
+| `SPREE_EVENTS_LOG_ENABLED` | `true` | Writes every Spree event to the server log. |
 | `SPREE_DISABLE_MIGRATION_CHECK` | `false` | Silences the boot warning about pending engine migrations. |
 | `SPREE_MAINTENANCE_TASKS_DASHBOARD_ENABLED` | `true` | Set to `false` to refuse maintenance tasks in the dashboard and the Admin API, leaving upgrade steps to `spree upgrade` on the command line. See [Maintenance tasks](/developer/how-to/maintenance-tasks#turning-off-the-dashboard). |
 
@@ -159,7 +159,7 @@ These are Ruby settings, each with an environment variable that turns it off:
 | `update_check_enabled` | `true` | `SPREE_UPDATE_CHECK_DISABLED=true` | The daily check for new Spree releases. |
 | `telemetry_enabled` | `true` | `SPREE_TELEMETRY_DISABLED=true` or `DO_NOT_TRACK=true` | Usage data sent with the update check. When off, the check sends only the running version. |
 | `agent_feedback_reporting_enabled` | `true` | `SPREE_AGENT_FEEDBACK_DISABLED=true`, or either telemetry switch | What AI agents say about the agent tools. |
-| `log_agent_tool_events` | `true` | — | Writes every agent tool event to the Rails log. |
+| `log_agent_tool_events` | `true` | — | Writes every agent tool event to the server log. |
 
 ```ruby server/config/initializers/spree.rb
 Spree::Config[:telemetry_enabled] = false

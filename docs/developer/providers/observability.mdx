@@ -14,19 +14,9 @@ Tempo, Jaeger, Datadog, Honeycomb, New Relic, Dynatrace, and others.
 
 New Spree projects include `spree_opentelemetry` already. To add it to an older project:
 
-<Tabs>
-  <Tab title="Spree CLI">
-    ```bash
-    spree add opentelemetry
-    ```
-  </Tab>
-  <Tab title="Without CLI">
-    ```ruby server/Gemfile
-    # use the same version requirement as your `spree` gem, then run `bundle install`
-    gem 'spree_opentelemetry', '>= 6.0.0'
-    ```
-  </Tab>
-</Tabs>
+```bash
+spree add opentelemetry
+```
 
 Then configure the exporter through the standard OpenTelemetry environment
 variables:
@@ -170,7 +160,7 @@ over the same traces.
 
 ## Correlating logs
 
-To connect log lines to traces, tag your Rails logs with the current trace:
+To connect log lines to traces, tag your logs with the current trace:
 
 ```ruby
 # config/environments/production.rb
@@ -187,11 +177,12 @@ Run Jaeger with an OTLP receiver and point Spree at it:
 docker run --rm -p 16686:16686 -p 4318:4318 jaegertracing/jaeger:latest
 ```
 
-```bash
-OTEL_SERVICE_NAME=spree \
-OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 \
-bin/rails server
+```bash .env
+OTEL_SERVICE_NAME=spree
+OTEL_EXPORTER_OTLP_ENDPOINT=http://host.docker.internal:4318
 ```
+
+Run `spree dev` again, so the containers load the new `.env`. `host.docker.internal` is your machine as seen from a container; on Linux without Docker Desktop, use your machine's address on the Docker network instead, usually `172.17.0.1`.
 
 Place a test order and open [http://localhost:16686](http://localhost:16686)
 to see the trace.

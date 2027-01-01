@@ -46,16 +46,8 @@ If your CDN ignores `Vary` or builds its own cache key (for example Cloudflare C
 
 To enable caching in the development environment:
 
-<CodeGroup>
-
-```bash Spree CLI (Docker)
-spree rails dev:cache
+```bash
+spree exec bin/rails dev:cache
 ```
-
-```bash Without Spree CLI
-bin/rails dev:cache
-```
-
-</CodeGroup>
 
 You will need to restart your web server after this.

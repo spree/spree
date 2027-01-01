@@ -42,17 +42,9 @@ You don't have to use that channel. Companies, catalogs and order terms work on 
 
 To try the whole flow quickly, load the sample data. It adds a demo trade buyer, a wholesale price list (with quantity breaks when the store sells in USD), and a two-level company (*Acme Industrial* with an *Acme EMEA* division) that the buyer belongs to:
 
-<CodeGroup>
-
-```bash Spree CLI
+```bash
 spree sample-data
 ```
-
-```bash Without CLI
-bin/rails spree:load_sample_data
-```
-
-</CodeGroup>
 
 In development the demo buyer signs in as `wholesale@example.com` / `spree123`. Anywhere else, including a project that still runs the prebuilt image, the buyer gets a random password, because sample data can also be loaded into a live store. To sign in there, choose **Forgot password** on the storefront's sign-in page and open the reset email. Where the email goes depends on the setup:
 

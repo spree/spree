@@ -103,7 +103,7 @@ spree sdk generate           # after changing an endpoint or a serializer
 spree sdk generate --check   # in CI: fails when the generated files are out of date
 ```
 
-It runs the extension's `rake spree:openapi:generate` and `rake spree:sdk:serializer_types` (build its test app first, with `bundle exec rake test_app`), then writes `src/generated/<api>/`:
+It generates the extension's OpenAPI documents and serializer types (build its test app first, with `bundle exec rake test_app`), then writes `src/generated/<api>/`:
 
 | File | From |
 | --- | --- |
@@ -112,7 +112,7 @@ It runs the extension's `rake spree:openapi:generate` and `rake spree:sdk:serial
 | `filters.ts` | the list filters (`filter_parameters_for`) |
 | `types/`, `spree.ts` | the response types, from the serializers |
 
-`spree.ts` re-exports the SDK's types beside the package's own, so a `Quote` that nests an order uses the SDK's `Order` rather than a copy. Give the extension's serializers names the SDK does not use: an `OrderSerializer` would clash with the SDK's `Order`, and two serializers of one API ending in the same name are refused. A response with no schema in the document is typed by its resource's name (`quotes` → `Quote`); one whose schema is declared inline, such as `{ data: [...] }`, is typed from it as `<Namespace><Method>Response` (`QuotesStatusesResponse`). A method goes in the namespace of its path's first segment, so a path nested under one of the SDK's own resources, such as `/carts/{cart_id}/quote_attachments`, would make a `carts` namespace that `extend` refuses: put it in one of yours with `sdk_method :presign_attachment, namespace: :quotes` in the operation's rswag spec. `sdk_method` also renames a method; unlike an `operationId`, it leaves the operation's agent tool name alone. Two operations that would make one method are refused. Pass `--no-backend` to generate from the committed documents and types without running the rake tasks.
+`spree.ts` re-exports the SDK's types beside the package's own, so a `Quote` that nests an order uses the SDK's `Order` rather than a copy. Give the extension's serializers names the SDK does not use: an `OrderSerializer` would clash with the SDK's `Order`, and two serializers of one API ending in the same name are refused. A response with no schema in the document is typed by its resource's name (`quotes` → `Quote`); one whose schema is declared inline, such as `{ data: [...] }`, is typed from it as `<Namespace><Method>Response` (`QuotesStatusesResponse`). A method goes in the namespace of its path's first segment, so a path nested under one of the SDK's own resources, such as `/carts/{cart_id}/quote_attachments`, would make a `carts` namespace that `extend` refuses: put it in one of yours with `sdk_method :presign_attachment, namespace: :quotes` in the operation's rswag spec. `sdk_method` also renames a method; unlike an `operationId`, it leaves the operation's agent tool name alone. Two operations that would make one method are refused. Pass `--no-backend` to generate from the committed documents and types without running the tasks.
 
 Re-export what the package offers from its own entry point, and wrap or rename methods there if you want a different shape:
 
@@ -136,5 +136,5 @@ export const quotes = defineAdminExtension('quotes', ({ request }) => ({
 ## See also
 
 - The [Store SDK extending guide](/developer/sdk/extending) covers the same pattern for storefront endpoints — the API is identical, only the base path (`/api/v3/store`) and auth header differ.
-- The [API](/developer/tutorial/model-and-api) and [SDK](/developer/tutorial/storefront) tutorials walk through creating new Spree endpoints end-to-end (Rails controller, serializer, TypeScript types). Everything they show for the Store API applies equivalently for the Admin API.
+- The [API](/developer/tutorial/model-and-api) and [SDK](/developer/tutorial/storefront) tutorials walk through creating new Spree endpoints end-to-end (controller, serializer, TypeScript types). Everything they show for the Store API applies equivalently for the Admin API.
 - For building dashboard UI on top of your custom endpoint, see the [Dashboard](/developer/dashboard/overview) section — start with [Customization Quickstart](/developer/dashboard/customization/quickstart) for in-app changes or [Plugin Overview](/developer/dashboard/plugins/overview) for redistributable packages.

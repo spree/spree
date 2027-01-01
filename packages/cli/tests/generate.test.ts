@@ -219,6 +219,35 @@ describe('nextSteps quoting', () => {
     ])
   })
 
+  it('names commands that work without Docker in direct mode', () => {
+    const result = parseGeneratorOutput(
+      '      insert  config/initializers/spree.rb\n      create  spec/models/spree/brand_spec.rb\n',
+    )
+    expect(nextSteps(result, { direct: true }).map((step) => step.command)).toEqual([
+      'Restart the server',
+      'spree exec env RAILS_ENV=test bin/rails db:create && spree exec env RAILS_ENV=test bundle exec rspec spec/models/spree/brand_spec.rb',
+    ])
+  })
+
+  it("rewrites the generator's own instructions in direct mode", () => {
+    const result = parseGeneratorOutput(
+      [
+        '      create  spec/controllers/spree/api/v3/admin/brands_controller_spec.rb',
+        '  Next steps:',
+        '    2. Apply the migration:  pnpm exec spree migrate',
+        '    5. Run the specs:  pnpm exec spree test spec/controllers/spree/api/v3/',
+      ].join('\n'),
+    )
+    const summary = formatGeneratorSummary('api_resource', result, { direct: true })
+
+    expect(summary).toContain('migration:  spree migrate')
+    expect(summary).toContain(
+      'specs:  spree exec env RAILS_ENV=test bin/rails db:create && spree exec env RAILS_ENV=test bundle exec rspec spec/controllers/spree/api/v3/',
+    )
+    expect(summary).not.toContain('pnpm exec')
+    expect(summary.match(/bundle exec rspec/g)).toHaveLength(1)
+  })
+
   it('leaves ordinary spec paths as they are', () => {
     const steps = nextSteps(parseGeneratorOutput('      create  spec/models/spree/brand_spec.rb\n'))
 
@@ -331,6 +360,7 @@ describe('spree generate output', () => {
     expect(dockerComposeExecOrRun).toHaveBeenCalledWith(
       ['bin/rails', 'generate', 'spree:subscriber', 'OmsOrderSync'],
       '/proj',
+      {},
     )
     expect(dockerComposeStream).not.toHaveBeenCalled()
   })

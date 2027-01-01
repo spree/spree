@@ -55,7 +55,7 @@ pnpm server:dev     # run the stack in the foreground — streams web + worker l
 pnpm server:stop    # full teardown (also stops postgres / redis / meilisearch)
 pnpm server:restart # restart web + worker in place
 pnpm server:logs    # follow web container logs (when the stack runs detached)
-pnpm server:console # open a Rails console inside the container
+pnpm server:console # open the console inside the container
 pnpm server:seed    # re-run database seeds
 pnpm server:build   # update the dev image (pulls the newer Spree base image)
 ```
@@ -79,7 +79,7 @@ Which command after which change:
 |---|---|
 | Ruby code in `spree/*` gems | Nothing — gems are bind-mounted; code reloads on the next request |
 | A new migration in a gem | Nothing — the next `pnpm server:dev` boot applies it (or `cd server && pnpm exec spree migrate` while the stack runs) |
-| Gem dependencies (gemspec / Gemfile / lock drift after `git pull`) | Nothing — the next `pnpm server:dev` boot self-heals via `bundle check || bundle install` (or `cd server && pnpm exec spree bundle install` while the stack runs) |
+| Gem dependencies (gemspec / Gemfile / lock drift after `git pull`) | Nothing — the next `pnpm server:dev` boot self-heals via `bundle check || bundle install` (or `cd server && pnpm exec spree exec bundle install` while the stack runs) |
 | Compose files / `server/.env` | `pnpm server:dev` (force-recreates the containers) |
 | `server/Dockerfile` / `.ruby-version` / starter update that breaks the image build ("lockfile can't be updated because frozen") | `pnpm server:build`, then `pnpm server:dev` — the build script handles the edge-rewritten `Gemfile.lock` automatically |
 | Meilisearch image bump ("database version … is incompatible") | Remove the `server_meilisearch_data` volume, boot, then reindex (`pnpm exec spree task search:reindex`) — the index is derived data |
@@ -110,7 +110,7 @@ The Spree [Rails engines](https://guides.rubyonrails.org/engines.html) live insi
 |---|---|---|
 | `core` | `spree_core` | Models, services, business logic |
 | `api` | `spree_api` | REST APIs |
-| `dashboard` | `spree_dashboard` | Serves a built React dashboard and seller panel from your Rails server |
+| `dashboard` | `spree_dashboard` | Serves a built React dashboard and seller panel from your Spree server |
 | `emails` | `spree_emails` | Transactional emails (optional) |
 | `opentelemetry` | `spree_opentelemetry` | OpenTelemetry tracing (optional) |
 | `providers/stripe` | `spree_stripe` | Stripe payments (optional) |
@@ -187,21 +187,21 @@ After schema changes, re-run `bundle exec rake parallel_setup` to update the wor
 
 ### Integration tests
 
-The React dashboard (`packages/dashboard`) has its own end-to-end test suite running on Playwright against a real Rails backend — see [Dashboard E2E tests](#dashboard-e2e-tests) under TypeScript Development.
+The React dashboard (`packages/dashboard`) has its own end-to-end test suite running on Playwright against a real Spree backend — see [Dashboard E2E tests](#dashboard-e2e-tests) under TypeScript Development.
 
 ### Performance in development mode
 
 Spree runs slower in development because caching is disabled and code reloads on each request. To turn on caching:
 
 ```bash
-cd server && pnpm exec spree rails dev:cache
+cd server && pnpm exec spree exec bin/rails dev:cache
 ```
 
-Restart the Rails server after running this (Ctrl+C the running `pnpm server:dev` and start it again).
+Restart the Spree server after running this (Ctrl+C the running `pnpm server:dev` and start it again).
 
 ## TypeScript Development
 
-The backend setup is the same as for Ruby work — see [Setup](#setup) above. With `pnpm server:setup` done, the Rails backend is running and you can start the packages you want to work on.
+The backend setup is the same as for Ruby work — see [Setup](#setup) above. With `pnpm server:setup` done, the Spree backend is running and you can start the packages you want to work on.
 
 ### Packages
 
@@ -244,7 +244,7 @@ Tests use [Vitest](https://vitest.dev/) with [MSW](https://mswjs.io/) for API mo
 
 ### Working on the React dashboard
 
-The dashboard runs as a Vite dev server (port 5173) that proxies `/api/*` to the Rails backend on port 3000 — required for the auth refresh cookie to work over plain HTTP.
+The dashboard runs as a Vite dev server (port 5173) that proxies `/api/*` to the Spree backend on port 3000 — required for the auth refresh cookie to work over plain HTTP.
 
 ```bash
 # Terminal 1: backend
@@ -267,12 +267,12 @@ See the [dashboard README](https://github.com/spree/spree/blob/main/packages/das
 
 ### Dashboard E2E tests
 
-The React dashboard ships an end-to-end suite running on [Playwright](https://playwright.dev/) against a real Rails backend — no mocks. The spec files exercise the full UI: login, staff invitation, invitee signup. CI runs the same suite via the `dashboard-e2e` job in `.github/workflows/frontend.yml`.
+The React dashboard ships an end-to-end suite running on [Playwright](https://playwright.dev/) against a real Spree backend — no mocks. The spec files exercise the full UI: login, staff invitation, invitee signup. CI runs the same suite via the `dashboard-e2e` job in `.github/workflows/frontend.yml`.
 
-To run locally you need Ruby (the suite boots a real Rails server) and a one-time browser install:
+To run locally you need Ruby (the suite boots a real Spree server) and a one-time browser install:
 
 ```bash
-# Make sure the dummy Rails app exists (one-time, after a fresh checkout).
+# Make sure the dummy app exists (one-time, after a fresh checkout).
 cd spree/api
 bundle install
 bundle exec rake test_app

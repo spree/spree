@@ -648,7 +648,7 @@ failed request when a merchant is editing.
 | `imports.retry_failed_rows` | `validate` | validate | Before failed rows are queued again |
 | `imports.retry_failed_rows` | `after_retry` | lifecycle | After the import returns to processing, before re-dispatch (in transaction) |
 
-Inspect what's available from a Rails console:
+Inspect what's available from the console:
 
 ```ruby
 Spree.hooks.workflows              # => { 'carts.add_item' => 'Spree::Carts::AddItem', ... }

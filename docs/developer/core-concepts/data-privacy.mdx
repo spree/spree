@@ -225,17 +225,9 @@ Recording is on by default and controlled per store with
 `track_price_history`, since a non-EU store has no use for it. Retention
 defaults to 30 days via `price_history_retention_days`; prune with:
 
-<CodeGroup>
-
-```bash Spree CLI (Docker)
+```bash
 spree task price_history:prune
 ```
-
-```bash Without Spree CLI
-bundle exec rake spree:price_history:prune
-```
-
-</CodeGroup>
 
 ## Right of withdrawal
 

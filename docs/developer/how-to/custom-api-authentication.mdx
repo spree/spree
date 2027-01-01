@@ -143,7 +143,7 @@ end
 `find_or_create_user_from_oauth` returns the **user**, not the identity. It creates the `Spree::UserIdentity` row on first login (mapping `provider + uid → user`) and reuses it on subsequent logins — so repeat sign-ins land on the same Spree customer.
 
 <Note>
-Any `access_token` and `refresh_token` you pass in `tokens` are stored on the identity and encrypted at rest with Active Record encryption. Configure the encryption keys in production (`bin/rails db:encryption:init`, then store the output in your encrypted credentials). Without them, Spree stores the tokens in plain text.
+Any `access_token` and `refresh_token` you pass in `tokens` are stored on the identity and encrypted at rest with Active Record encryption. Configure the encryption keys in production (`spree encryption init --print` prints a set; see [Active Record encryption](/developer/deployment/environment_variables#active-record-encryption)). Without them, Spree stores the tokens in plain text.
 </Note>
 
 ## Step 2: Register the Strategy
@@ -354,7 +354,7 @@ A few things worth getting right:
 
 ## Testing
 
-A strategy is a plain Ruby class — test it in isolation without booting a controller:
+A strategy is a plain class — test it in isolation without booting a controller:
 
 ```ruby spec/models/my_app/auth/external_jwt_strategy_spec.rb
 require 'rails_helper'

@@ -17,25 +17,13 @@ An upgrade happens in two places. On your machine you update the code and commit
 
 ### 1. On your machine
 
-<Tabs>
-  <Tab title="Spree CLI">
-    ```bash
-    spree upgrade
-    ```
+```bash
+spree upgrade
+```
 
-    It updates the Spree gems (or pulls the new image), the `@spree/*` packages and the agent skills, then runs the migrations and data steps against your development database.
-  </Tab>
-  <Tab title="Without CLI">
-    ```bash
-    cd server
-    bundle update $(bundle list --name-only | grep ^spree)
-    bin/rails spree:install:migrations db:migrate
-    bin/rails spree:upgrade
-    ```
+It updates the Spree gems (or pulls the new image), the `@spree/*` packages and the agent skills, then runs the migrations and data steps against your development database.
 
-    Update the `@spree/*` packages of your dashboard apps as the [upgrade quickstart](/developer/upgrades/quickstart#how-to-upgrade) shows.
-  </Tab>
-</Tabs>
+If your app does not run in Docker, follow [Apps that don't run in Docker](/developer/upgrades/quickstart#apps-that-dont-run-in-docker) instead.
 
 Review the changes and commit them: `Gemfile.lock`, the new migrations in `db/migrate`, and the `package.json` and lockfile changes.
 
@@ -47,20 +35,11 @@ Build and deploy as you always do. An image built on the Spree base image runs p
 
 Run the data steps against the production database, once, in the app container or a one-off container started from the new image:
 
-<Tabs>
-  <Tab title="Spree CLI">
-    ```bash
-    spree upgrade
-    ```
-  </Tab>
-  <Tab title="Without CLI">
-    ```bash
-    bin/rails spree:upgrade
-    ```
-  </Tab>
-</Tabs>
+```bash
+spree upgrade
+```
 
-Then run the data steps with `spree upgrade` (`bin/rails spree:upgrade` without the CLI), straight after deploying.
+Run them straight after deploying. An image built on the Spree base image carries the CLI; any other image needs it installed. See [Running commands in production](/developer/deployment/docker#running-commands-in-production).
 
 ## Data steps
 
@@ -98,7 +77,7 @@ If your application replaces Spree's OAuth settings with its own `config/initial
 
 A customer account now belongs to one store, like the orders, store credits and groups it owns. The customers table gains a `store_id` column, and the unique index on `email` becomes one on `store_id` and `email`, so the same email can hold a separate account in each store of an installation. OAuth identities gain a `store_id` too, so one social account can sign in to each store as that store's customer.
 
-Customers created before 6.2 have no store, and a customer with no store belongs to no store: they cannot sign in, reset a password, or be found in the Admin API or the dashboard. Run the `assign_customer_stores` step straight after deploying (`spree upgrade`, or `bundle exec rake spree:upgrade`). It gives each customer the store of their latest order, or the default store when they have none, and gives their OAuth identities and tags the same store. A customer whose email or social account that store already holds is left without a store and counted as skipped in the step's run, so you can decide which account to keep. Spree 6.5 makes the column required.
+Customers created before 6.2 have no store, and a customer with no store belongs to no store: they cannot sign in, reset a password, or be found in the Admin API or the dashboard. Run the `assign_customer_stores` step straight after deploying (`spree upgrade`). It gives each customer the store of their latest order, or the default store when they have none, and gives their OAuth identities and tags the same store. A customer whose email or social account that store already holds is left without a store and counted as skipped in the step's run, so you can decide which account to keep. Spree 6.5 makes the column required.
 
 Until the step has run, nobody can register an email that a customer without a store holds, in any store, so the step rarely skips anyone. A skip means two accounts would share an address in that store: either code that bypassed validations wrote one, or two older accounts hold the same email in different casings (`Ada@example.com` and `ada@example.com`), which the step leaves both without a store. Find the customers still without a store (`Spree.customer_class.where(store_id: nil)`) and decide with the person which account to keep. Bring over everything the other one holds (orders, store credit, gift cards, addresses, saved cards) before you erase it.
 
@@ -171,7 +150,7 @@ To add one value without sending the list, use `POST /api/v3/admin/option_types/
 
 Stores that use the Meilisearch provider: the product listing and its filters now honor `seller_id_eq` and `seller_id_in`, as the Database provider does. Before, the provider ignored them, so a seller's page listed every product in the store and counted every product in its facets. Each search document now names the product's seller.
 
-Documents indexed by 6.1 name no seller, so a seller's page lists no products until the index is rebuilt. Run `spree task search:reindex` once after upgrading (`bin/rails spree:search:reindex` without the CLI). Stores on the default Database provider need do nothing.
+Documents indexed by 6.1 name no seller, so a seller's page lists no products until the index is rebuilt. Run `spree task search:reindex` once after upgrading. Stores on the default Database provider need do nothing.
 
 If your application sets its own `search_product_presenter` and does not inherit `SpreeMeilisearch::ProductPresenter`'s document, add `seller_id` to the document first: the seller's prefixed id, or `nil` for the store's own products. Then reindex.
 
@@ -185,13 +164,13 @@ Sorting a list by a field of a record each row belongs to, such as `sort=custome
 
 The `-available_on` (Newest) and `available_on` (Oldest) product sorts read the legacy `available_on` column, which is empty for products published on a channel. Both sorts gave the same order. They now sort by the product's publication date on the current channel, then its `available_on`, then when it was created, so the two directions are always opposite.
 
-Stores that use the Meilisearch provider: each search document now carries that date in a new `listing_date` field. A document holds one date for every channel, so Meilisearch reads the publication date on the store's default channel, whichever channel is searching. Run `spree task search:reindex` once after upgrading (`bin/rails spree:search:reindex` without the CLI). Until then, products indexed by 6.1 have no `listing_date` and sort by when they were created, after any reindexed products, in both directions.
+Stores that use the Meilisearch provider: each search document now carries that date in a new `listing_date` field. A document holds one date for every channel, so Meilisearch reads the publication date on the store's default channel, whichever channel is searching. Run `spree task search:reindex` once after upgrading. Until then, products indexed by 6.1 have no `listing_date` and sort by when they were created, after any reindexed products, in both directions.
 
 ### Stock on a discontinued variant no longer counts as in stock
 
 A product whose only stocked variant is discontinued was listed by the in-stock filter, and the Store API returned it with `in_stock: true`, though no one could buy it. The in-stock and out-of-stock filters and the product's `in_stock` field now leave out discontinued variants. In the dashboard, the out-of-stock filter now lists such a product. Automatic collections with an in-stock rule read stock as before.
 
-Stores that use the Meilisearch provider: each search document records whether the product is in stock when it is indexed. Run `spree task search:reindex` once after upgrading (`bin/rails spree:search:reindex` without the CLI), the same reindex the steps above ask for. Until then, a product indexed by 6.1 whose only stocked variant is discontinued still matches an in-stock search. Later, when a variant's discontinue date passes, its product counts as in stock in Meilisearch until it is next reindexed.
+Stores that use the Meilisearch provider: each search document records whether the product is in stock when it is indexed. Run `spree task search:reindex` once after upgrading, the same reindex the steps above ask for. Until then, a product indexed by 6.1 whose only stocked variant is discontinued still matches an in-stock search. Later, when a variant's discontinue date passes, its product counts as in stock in Meilisearch until it is next reindexed.
 
 ### Product stock scopes return each product once
 
@@ -225,18 +204,9 @@ Webhook endpoints registered before 6.2 do not receive those reports. Run the `a
 
 A refund that an earlier version saved as completed stays completed, even if Stripe later failed or canceled it. The `report_unsettled_stripe_refunds` step finds them. It changes nothing in Spree or in Stripe, and you can run it on its own at any time. It lists each completed refund that Stripe reports as failed, canceled, still pending or waiting for action, with its id, order number, Stripe refund id and amount, and counts them as `stripe_failed`, `stripe_canceled`, `stripe_pending` and `stripe_requires_action`. A completed refund that Stripe does not list, for example one made with another Stripe account, is counted as `not_found_at_stripe`: check it in the Stripe dashboard of that account. Run from the dashboard, it shows only the counts and writes the list to the application log.
 
-<Tabs>
-  <Tab title="Spree CLI">
-    ```bash
-    spree upgrade --step report_unsettled_stripe_refunds
-    ```
-  </Tab>
-  <Tab title="Without CLI">
-    ```bash
-    STEP=report_unsettled_stripe_refunds bin/rails spree:upgrade
-    ```
-  </Tab>
-</Tabs>
+```bash
+spree upgrade --step report_unsettled_stripe_refunds
+```
 
 Then decide what to do with each refund it lists.
 
@@ -256,7 +226,7 @@ Money given back for goods before the seller's earning exists is taken back when
 
 A store credit that a seller's earning was reduced for keeps its amount and cannot be deleted. The Admin API answers such a request with `422` and the code `store_credit_taken_from_seller`; the memo can still be changed.
 
-Before 6.2 only a refund to the payment wrote a reversal. Store credit given before the upgrade for an order whose earning is already written is not reversed afterwards, and a replayed fulfillment event does not reverse it either. Right after the upgrade, list that credit in a Rails console and settle each case with the seller yourself:
+Before 6.2 only a refund to the payment wrote a reversal. Store credit given before the upgrade for an order whose earning is already written is not reversed afterwards, and a replayed fulfillment event does not reverse it either. Right after the upgrade, list that credit in the console and settle each case with the seller yourself:
 
 ```ruby
 Spree::StoreCredit.

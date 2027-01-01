@@ -261,6 +261,6 @@ curl "https://example.com/api/v3/admin/orders/or_m3Rp9wXz?expand=canceler" \
 
 <Note>
 Attribution answers *who*, not *through which surface*. A store upgrading from
-an earlier release should run `rake spree:upgrade:backfill_actor_types` so
+an earlier release should run `spree task upgrade:backfill_actor_types` so
 existing records name the kind of actor they already held.
 </Note>

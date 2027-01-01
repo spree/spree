@@ -17,20 +17,11 @@ Two parts work together:
 
 ## Installation
 
-<CodeGroup>
-
-```bash Spree CLI (Docker)
+```bash
 spree add klaviyo
 ```
 
-```ruby Without Spree CLI
-# server/Gemfile — use the same version requirement as your `spree` gem, then run `bundle install`
-gem 'spree_klaviyo', '>= 6.1.0'
-```
-
-</CodeGroup>
-
-The Spree CLI restarts the server for you. Without it, restart the server yourself. The integration registers itself, so there is nothing to generate and no migrations to run.
+The command restarts the server for you. The integration registers itself, so there is nothing to generate and no migrations to run.
 
 The Klaviyo SDK uses libcurl, which Spree's server image already includes.
 

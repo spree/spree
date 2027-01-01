@@ -11,28 +11,13 @@ This page is the *consumer's* perspective on installing your plugin. Cover it in
 A consumer installing your plugin needs to:
 
 1. **Install the npm package** into their dashboard app, then restart the dev server
-2. **Apply any backend changes** — usually adding a Rails gem and running migrations
+2. **Apply any backend changes** — usually adding a gem and running migrations
 
 The Spree CLI does both in one command:
 
-<Tabs>
-  <Tab title="Spree CLI">
-    ```bash
-    spree add --gem your_plugin --npm @your-scope/your-plugin
-    ```
-  </Tab>
-  <Tab title="Without CLI">
-    ```bash
-    # in apps/dashboard
-    pnpm add @your-scope/your-plugin
-
-    # in server/, if your plugin has a backend
-    bundle add your_plugin
-    bin/rails generate your_plugin:install
-    bin/rails db:migrate
-    ```
-  </Tab>
-</Tabs>
+```bash
+spree add --gem your_plugin --npm @your-scope/your-plugin
+```
 
 Leave out `--gem` for a dashboard-only plugin, or `--npm` for a backend-only one. The CLI asks the consumer to confirm, because your plugin is not in the official [extension list](/developer/cli/commands#extensions). It runs your install generator only if you ship one.
 
@@ -132,7 +117,7 @@ The registries are global singletons, so a key collision is the consumer's probl
 
 - **Namespace your keys** — `key: 'acme-brands'` not `key: 'brands'`.
 - **Namespace locale keys** — `admin.acme_brands.title` not `admin.brands.title`.
-- **Namespace API paths** — your Rails engine should mount under `/api/v3/admin/acme/...`, not `/api/v3/admin/size_guides` (which collides with a core resource of the same name if one ever ships).
+- **Namespace API paths** — your extension gem should mount under `/api/v3/admin/acme/...`, not `/api/v3/admin/size_guides` (which collides with a core resource of the same name if one ever ships).
 
 Registering a key that already exists throws at boot, with a message naming the conflict. That is deliberate: a silently shadowed entry would leave the consumer with a plugin that half works, where a failure at startup points straight at the two plugins stepping on each other.
 

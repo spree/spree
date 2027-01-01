@@ -12,20 +12,11 @@ Stripe is a widely used payment processor that enables secure and seamless trans
 
 Before you can enable Stripe, it must be installed. To do so, you need to run the following command:
 
-<CodeGroup>
-
-```bash Spree CLI (Docker)
+```bash
 spree add stripe
 ```
 
-```ruby Without Spree CLI
-# server/Gemfile — use the same version requirement as your `spree` gem, then run `bundle install`
-gem 'spree_stripe', '>= 6.0.0'
-```
-
-</CodeGroup>
-
-The Spree CLI restarts the server for you. Without it, restart the server yourself.
+The command restarts the server for you.
 
 <Note>New Spree projects include Stripe already, so you can skip this step.</Note>
 

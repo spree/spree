@@ -4,9 +4,10 @@ import type { Command } from 'commander'
 import pc from 'picocolors'
 import { runGeneratorCommand } from '../backend.js'
 import { detectProject, findApiDir } from '../context.js'
-import { dockerComposeExecOrRun, dockerComposeStream } from '../docker.js'
 import { ejectFirst } from '../lib/eject-first.js'
 import { formatGeneratorSummary, GeneratorOutput, shellQuote } from '../lib/generator-output.js'
+import { runBackend, streamBackend } from '../runner.js'
+import type { ProjectContext } from '../types.js'
 
 // Forwarded as-is so `spree generate migration AddX` hits Rails's own
 // generator instead of the non-existent `spree:migration`. `model` is
@@ -51,9 +52,10 @@ export function registerGenerateCommand(program: Command): void {
 
       // A generator's help writes nothing, so it needs no eject. Options after
       // the generator name belong to the generator, so `--yes` only counts
-      // before it — the retry command puts it there.
+      // before it — the retry command puts it there. In direct mode the app
+      // already runs from its source.
       const help = args.some((arg) => arg === '--help' || arg === '-h')
-      if (!help) {
+      if (!help && ctx.mode === 'docker') {
         await ejectFirst(ctx.projectDir, {
           task: 'Running a generator',
           retry: ['spree', 'generate', '--yes', name, ...args].map(shellQuote).join(' '),
@@ -63,9 +65,9 @@ export function registerGenerateCommand(program: Command): void {
 
       const command = runGeneratorCommand(generator, args)
       if (help || flags.verbose) {
-        await dockerComposeExecOrRun(command, ctx.projectDir)
+        await runBackend(ctx, command)
       } else {
-        await generateWithSummary(generator, command, ctx.projectDir)
+        await generateWithSummary(generator, command, ctx)
       }
     })
 }
@@ -94,7 +96,7 @@ const PROMPT_DELAY_MS = 150
 async function generateWithSummary(
   generator: string,
   command: string[],
-  projectDir: string,
+  ctx: ProjectContext,
 ): Promise<void> {
   const output = new GeneratorOutput()
   let promptTimer: NodeJS.Timeout | undefined
@@ -103,7 +105,7 @@ async function generateWithSummary(
   }
 
   try {
-    await dockerComposeStream(command, projectDir, {
+    await streamBackend(ctx, command, {
       onOutput: (chunk, stream) => {
         output.write(chunk, stream)
         // Only stdout carries prompts; a stderr warning mustn't delay or cancel one.
@@ -124,7 +126,8 @@ async function generateWithSummary(
 
   console.log(
     formatGeneratorSummary(generator, output.result(), {
-      pathPrefix: appPathPrefix(projectDir, process.cwd()),
+      direct: ctx.mode === 'direct',
+      pathPrefix: ctx.mode === 'direct' ? '' : appPathPrefix(ctx.projectDir, process.cwd()),
     }),
   )
 }

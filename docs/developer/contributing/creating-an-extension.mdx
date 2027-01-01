@@ -293,7 +293,7 @@ module SpreeReviews
 end
 ```
 
-Subscribers are not discovered automatically. Register them in the extension's initializer — `bin/rails g spree:subscriber` adds the line for you:
+Subscribers are not discovered automatically. Register them in the extension's initializer:
 
 ```ruby config/initializers/spree.rb
 Rails.application.config.after_initialize do
@@ -337,17 +337,24 @@ See [Scaffolding](/developer/dashboard/plugins/scaffolding) and [Backend integra
 
 ## Add the extension to your application
 
-From your Spree application's backend directory, add the gem to the `Gemfile`. Adjust the path to point at your extension:
+The Spree CLI runs your application in a container that sees only the project's `server/` directory, so place the extension inside it, for example in `server/extensions/spree_reviews`. A new project runs a prebuilt image that does not load your `server/` directory, so [eject](/developer/cli/commands#spree-eject) it first if you haven't yet:
 
-```ruby Gemfile
-gem 'spree_reviews', path: '../spree_reviews'
+```bash
+spree eject
+```
+
+Then add the gem to the `Gemfile`:
+
+```ruby server/Gemfile
+gem 'spree_reviews', path: 'extensions/spree_reviews'
 ```
 
 Install it, then copy the extension's migrations into the application and run them:
 
 ```bash
-bundle install
-bin/rails g spree_reviews:install
+spree exec bundle install
+spree generate spree_reviews:install
+spree migrate
 ```
 
 The Store API now serves reviews at `/api/v3/store/reviews`, and the Admin API manages them at `/api/v3/admin/reviews`.

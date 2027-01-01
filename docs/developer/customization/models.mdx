@@ -23,24 +23,11 @@ Two generators write a model. Pick by whether it needs an API:
 
 Most models need an API, because the dashboard and storefronts only talk to Spree through it:
 
-<Tabs>
-  <Tab title="Spree CLI">
-    ```bash
-    spree generate api_resource SizeGuide name:string:index slug:string:uniq active:boolean{true} content:text --id-prefix sg
-    spree migrate
-    spree restart
-    ```
-  </Tab>
-  <Tab title="Without CLI">
-    ```bash
-    cd server
-    bin/rails g spree:api_resource SizeGuide name:string:index slug:string:uniq active:boolean{true} content:text --id-prefix sg
-    bin/rails db:migrate
-    ```
-
-    Then restart the server.
-  </Tab>
-</Tabs>
+```bash
+spree generate api_resource SizeGuide name:string:index slug:string:uniq active:boolean{true} content:text --id-prefix sg
+spree migrate
+spree restart
+```
 
 The restart loads the permissions the generator added to `config/initializers/spree.rb`. The [tutorial](/developer/tutorial/model-and-api) walks through every file it writes and tries the endpoints.
 
@@ -121,18 +108,9 @@ Associating a size guide with products takes four pieces: a column on the produc
 
 <Steps>
   <Step title="Add the column">
-    <Tabs>
-      <Tab title="Spree CLI">
-        ```bash
-        spree generate migration AddSizeGuideToSpreeProducts size_guide:belongs_to
-        ```
-      </Tab>
-      <Tab title="Without CLI">
-        ```bash
-        bin/rails g migration AddSizeGuideToSpreeProducts size_guide:belongs_to
-        ```
-      </Tab>
-    </Tabs>
+    ```bash
+    spree generate migration AddSizeGuideToSpreeProducts size_guide:belongs_to
+    ```
 
     Rails writes the reference as required, with a foreign key to a `size_guides` table. Spree's tables carry the `spree_` prefix, and existing products have no size guide, so change the line to an optional reference that points at `spree_size_guides`. `on_delete: :nullify` makes the database clear the reference when a size guide is deleted:
 
@@ -140,7 +118,7 @@ Associating a size guide with products takes four pieces: a column on the produc
     add_reference :spree_products, :size_guide, foreign_key: { to_table: :spree_size_guides, on_delete: :nullify }
     ```
 
-    Then run the migration with `spree migrate`, or `bin/rails db:migrate` without the CLI.
+    Then run the migration with `spree migrate`.
   </Step>
   <Step title="Add the association">
     Your side goes in your own model:

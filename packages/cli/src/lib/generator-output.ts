@@ -96,6 +96,12 @@ export function shellQuote(arg: string): string {
   return /^[\w@%+=:,./-]+$/.test(arg) ? arg : `'${arg.replaceAll("'", `'\\''`)}'`
 }
 
+// What `spree test` does in a Docker project: create the test database if it is
+// missing, and set RAILS_ENV so an exported development value can't send the
+// specs to the development database.
+const DIRECT_TEST =
+  'spree exec env RAILS_ENV=test bin/rails db:create && spree exec env RAILS_ENV=test bundle exec rspec'
+
 export interface NextStep {
   command: string
   reason?: string
@@ -109,7 +115,7 @@ export interface NextStep {
  */
 export function nextSteps(
   { actions, messages }: GeneratorResult,
-  { pathPrefix = '' }: SummaryOptions = {},
+  { pathPrefix = '', direct = false }: SummaryOptions = {},
 ): NextStep[] {
   const touched = actions
     .filter((action) => action.verb === 'created' || action.verb === 'changed')
@@ -121,7 +127,7 @@ export function nextSteps(
   )
   if (bootFiles.length > 0) {
     steps.push({
-      command: 'spree restart',
+      command: direct ? 'Restart the server' : 'spree restart',
       reason: `${[...new Set(bootFiles)].map((file) => pathPrefix + file).join(', ')} ${bootFiles.length === 1 ? 'loads' : 'load'} only at boot`,
     })
   }
@@ -134,13 +140,18 @@ export function nextSteps(
   // be pasted into a shell, so anything unusual is quoted. `spree test` runs
   // in the container, so these stay relative to the app, without pathPrefix.
   const specs = touched.filter((path) => path.endsWith('_spec.rb')).map(shellQuote)
-  if (specs.length > 0) steps.push({ command: `spree test ${specs.join(' ')}` })
+  if (specs.length > 0) {
+    const test = direct ? DIRECT_TEST : 'spree test'
+    steps.push({ command: `${test} ${specs.join(' ')}` })
+  }
 
   const printed = messages.join('\n')
   return steps.filter((step) => !printed.includes(step.command.split(' ').slice(0, 2).join(' ')))
 }
 
 export interface SummaryOptions {
+  /** The app runs without Docker, where `spree restart` and `spree test` don't work. */
+  direct?: boolean
   /**
    * Leads from where the command was run to the Rails app, e.g. `server/`, so
    * the files listed can be opened from there. Empty when run from the app.
@@ -157,12 +168,23 @@ function withPrefix(target: string, pathPrefix: string): string {
   return pathPrefix && FILE_TARGET.test(target.split(' ')[0]) ? pathPrefix + target : target
 }
 
+// A Spree generator names `spree` commands for a Docker project in its own next
+// steps. Without Docker, `spree` is installed globally and `spree test` is refused.
+function forDirectMode(message: string): string {
+  return message
+    .replaceAll('pnpm exec spree ', 'spree ')
+    .replaceAll('spree test ', `${DIRECT_TEST} `)
+}
+
 /** The short report `spree generate` prints in place of the generator's own output. */
 export function formatGeneratorSummary(
   generator: string,
-  result: GeneratorResult,
+  output: GeneratorResult,
   options: SummaryOptions = {},
 ): string {
+  const result = options.direct
+    ? { ...output, messages: output.messages.map(forDirectMode) }
+    : output
   const pathPrefix = options.pathPrefix ?? ''
   const lines: string[] = []
   const width = Math.max(0, ...result.actions.map((action) => action.verb.length)) + 2
@@ -178,7 +200,7 @@ export function formatGeneratorSummary(
 
   if (result.messages.length > 0) lines.push('', ...result.messages)
 
-  const steps = nextSteps(result, { pathPrefix })
+  const steps = nextSteps(result, { pathPrefix, direct: options.direct })
   if (steps.length > 0) {
     lines.push('', 'Next:')
     for (const { command, reason } of steps) {

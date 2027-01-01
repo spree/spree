@@ -87,17 +87,17 @@ You can also configure the database in `config/database.yml`. The connection poo
 
 ## Switching Databases
 
-The easiest way to switch your existing Spree application to a different database is using the built-in Rails command:
+Projects run on PostgreSQL by default. To switch to a different database, [eject](/developer/cli/commands#spree-eject) the project if you haven't yet, then run:
 
 ```bash
 # Switch to PostgreSQL
-bin/rails db:system:change --to=postgresql
+spree exec bin/rails db:system:change --to=postgresql
 
 # Switch to MySQL
-bin/rails db:system:change --to=mysql
+spree exec bin/rails db:system:change --to=mysql
 
 # Switch to SQLite
-bin/rails db:system:change --to=sqlite3
+spree exec bin/rails db:system:change --to=sqlite3
 ```
 
 This command will:
@@ -106,38 +106,43 @@ This command will:
 
 After running the command, complete the switch:
 
-1. Install the new gem:
+1. Check the connection details in `config/database.yml`. The development compose file starts PostgreSQL, so for MySQL replace its `postgres` service with a MySQL one and point the app at it.
 
-    ```bash
-    bundle install
+    The MySQL gem also needs client libraries that the Spree base image does not include. In `docker-compose.yml`, replace the app's `image: ghcr.io/spree/spree-base:6-build` line with a build that adds them, then run `spree stop`, so the next command builds the image and uses it:
+
+    ```yaml docker-compose.yml
+    build:
+      dockerfile_inline: |
+        FROM ghcr.io/spree/spree-base:6-build
+        USER root
+        RUN apt-get update && apt-get install -y default-libmysqlclient-dev
+        USER rails
     ```
 
-2. Create the new database and run migrations:
+    Do the same in your production `Dockerfile`: install `default-libmysqlclient-dev` in the build stage and `libmariadb3` in the final stage.
+
+2. Install the new gem:
 
     ```bash
-    bin/rails db:create db:migrate
+    spree exec bundle install
     ```
 
-3. Optionally load sample data:
+3. Create the new database and run migrations:
 
     ```bash
-    bin/rails spree_sample:load
+    spree exec bin/rails db:create
+    spree migrate
+    ```
+
+4. Optionally load sample data:
+
+    ```bash
+    spree sample-data
     ```
 
 ## Creating a New App with a Specific Database
 
-When creating a new Spree application with the manual installation method, pass the `-d` flag to `rails new`:
-
-```bash
-# PostgreSQL
-rails new my_store -d postgresql -m https://raw.githubusercontent.com/spree/spree/main/spree/template.rb
-
-# MySQL
-rails new my_store -d mysql -m https://raw.githubusercontent.com/spree/spree/main/spree/template.rb
-
-# SQLite (default, no flag needed)
-rails new my_store -m https://raw.githubusercontent.com/spree/spree/main/spree/template.rb
-```
+[`create-spree-app`](/developer/create-spree-app/quickstart) sets up PostgreSQL. To start on MySQL or SQLite, create the project, then [switch the database](#switching-databases) before you add any data.
 
 ## Cloud Database Services
 

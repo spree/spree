@@ -87,7 +87,7 @@ No local setup? A [free sandbox](https://console.spree.sh) is a hosted store wit
 
 ```text
 my-store/
-├── server/               # The Spree API: a Rails app. Your Ruby code goes here, after `spree eject`
+├── server/               # The Spree API. Your Ruby code goes here, after `spree eject`
 ├── apps/dashboard/       # Admin dashboard (Vite + React). Extend it in src/plugins.ts
 ├── apps/seller-dashboard/ # Seller panel, for marketplaces
 ├── apps/storefront/      # Next.js storefront
@@ -115,7 +115,7 @@ Run every backend command through the CLI. It runs them inside the Docker stack.
 | `spree api endpoints --search refund` | Find an endpoint |
 | `spree api-key create --type secret --scopes write_products` | Create an API key |
 | `spree generate subscriber OrderPlaced order.placed` | Generate code. Also `model`, `api_resource`, `migration` |
-| `spree migrate` / `spree test` / `spree console` / `spree logs` | Database, tests, Rails console, logs |
+| `spree migrate` / `spree test` / `spree console` / `spree logs` | Database, tests, console, logs |
 | `spree add stripe` | Install an extension |
 | `spree upgrade` | Upgrade Spree on your machine. After the deploy, run it again in the production container (an image on the Spree base image) to run the data backfills there |
 

@@ -57,7 +57,7 @@ The tag is the Spree major: `spree-base:6` serves every Spree 6 release, so the 
 
 Both variants include the `spree` CLI, so you can run its operations commands, such as `spree migrate` and `spree task`, [inside your deployed image](/developer/cli/commands#inside-a-deployed-image). See [Running commands in production](#running-commands-in-production).
 
-`spree-image-build gems` installs your gems. `spree-image-build app` copies your Rails app in, builds `apps/dashboard` and `apps/seller-dashboard` (or the stock ones when you have not customized them), and precompiles assets.
+`spree-image-build gems` installs your gems. `spree-image-build app` copies your Spree app in, builds `apps/dashboard` and `apps/seller-dashboard` (or the stock ones when you have not customized them), and precompiles assets.
 
 ### Getting security fixes
 
@@ -282,7 +282,7 @@ Check what a host actually exposes with `docker ps` — every container on the h
 | --- | --- | --- |
 | `DATABASE_URL` | PostgreSQL connection URL | `postgres://user:pass@host:5432/spree` |
 | `SECRET_KEY_BASE` | Signs admin and customer API tokens, secret API keys, file URLs and cookies. Anyone who knows it controls the store | Generate with `openssl rand -hex 64` |
-| `ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY`, `ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY`, `ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT` | Keys Spree encrypts secrets at rest with — see [Active Record encryption](/developer/deployment/environment_variables#active-record-encryption). Never change them once data is encrypted | Generate with `spree encryption init --print` or `bin/rails db:encryption:init` |
+| `ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY`, `ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY`, `ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT` | Keys Spree encrypts secrets at rest with — see [Active Record encryption](/developer/deployment/environment_variables#active-record-encryption). Never change them once data is encrypted | Generate with `spree encryption init --print` |
 | `SPREE_HOST` | **Required.** Public host of your store, used in every URL Spree generates — image and file URLs in API responses, email links, and the address AI assistants sign in at. Without it these point at `localhost` | `store.example.com` |
 | `SOLID_QUEUE_IN_PUMA` | Run background jobs inside the web container (default `true`); set `false` when running a dedicated worker | `true` |
 
@@ -326,16 +326,6 @@ COPY --from=spree-cli /opt/spree-cli /opt/spree-cli
 ENV PATH="/opt/spree-cli/bin:${PATH}" \
   SPREE_CLI_RUNNER="direct"
 ```
-
-Without the CLI, run the backend commands directly:
-
-| Spree CLI | Without the CLI |
-| --- | --- |
-| `spree upgrade` | `bin/rails spree:upgrade` |
-| `spree upgrade --step <id>` | `STEP=<id> bin/rails spree:upgrade` |
-| `spree migrate` | `bin/rails db:migrate` |
-| `spree task search:reindex` | `bin/rails spree:search:reindex` |
-| `spree console` | `bin/rails console` |
 
 ## Official Docker Image
 

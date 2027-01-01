@@ -416,35 +416,19 @@ curl -X PATCH 'https://api.mystore.com/api/v3/admin/store' \
 
 </CodeGroup>
 
-Retention defaults to 30 days, set per store with the `price_history_retention_days` preference. A Rake task prunes anything older:
+Retention defaults to 30 days, set per store with the `price_history_retention_days` preference. Prune anything older with:
 
-<CodeGroup>
-
-```bash Spree CLI (Docker)
+```bash
 spree task price_history:prune
 ```
-
-```bash Without Spree CLI
-bundle exec rake spree:price_history:prune
-```
-
-</CodeGroup>
 
 ### Seeding Existing Prices
 
 After enabling price history on an existing store, seed the current prices as a baseline:
 
-<CodeGroup>
-
-```bash Spree CLI (Docker)
+```bash
 spree task price_history:seed
 ```
-
-```bash Without Spree CLI
-bundle exec rake spree:price_history:seed
-```
-
-</CodeGroup>
 
 ## Related Documentation
 
