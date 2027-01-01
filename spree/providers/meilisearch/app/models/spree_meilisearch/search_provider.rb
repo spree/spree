@@ -24,6 +24,10 @@ module SpreeMeilisearch
     SETTINGS_TASK_TIMEOUT_MS = 5_000
     # The client's default of 50ms is 20 requests a second per waiting job.
     SETTINGS_TASK_POLL_INTERVAL_MS = 250
+    # How far before a reindex starts a product change still counts as made
+    # during it. Covers a transaction that saved before the start and committed
+    # after, and clock drift between the servers that set +updated_at+.
+    REINDEX_CHANGE_MARGIN = 1.minute
 
     def self.indexing_required?
       true
@@ -116,6 +120,7 @@ module SpreeMeilisearch
       full_reindex = scope.nil?
       scope ||= store.products
       @custom_field_schema = storefront_custom_field_schema
+      started_at = Time.current - REINDEX_CHANGE_MARGIN
       ensure_index_settings!
 
       # On a full reindex, clear first so stale docs (e.g. membership docs for
@@ -134,6 +139,8 @@ module SpreeMeilisearch
 
         Rails.logger.info { "[Meilisearch] Enqueued #{documents.size} documents (#{indexed} total) for #{index_name}" }
       end
+
+      requeue_changed_since(started_at)
 
       Rails.logger.info { "[Meilisearch] Reindex complete: #{indexed} documents enqueued for #{index_name}" }
       indexed
@@ -185,6 +192,21 @@ module SpreeMeilisearch
     end
 
     private
+
+    # A product saved or deleted while reindex ran may have had its own job
+    # applied before the batch holding its older document was sent, which then
+    # overwrote it. Meilisearch applies tasks in the order they arrive, so jobs
+    # enqueued after every batch leave the index with the current state.
+    # Reads the whole store, not the caller's scope: the change may have taken
+    # the product out of a filtered scope after its batch was loaded.
+    def requeue_changed_since(started_at)
+      store.products.where(updated_at: started_at..).pluck(:id).each do |product_id|
+        Spree::SearchProvider::IndexJob.perform_later(Spree::Product.name, product_id.to_s, store.id.to_s)
+      end
+      store.products.only_deleted.where(deleted_at: started_at..).find_each do |product|
+        Spree::SearchProvider::RemoveJob.perform_later(product.prefixed_id, store.id.to_s)
+      end
+    end
 
     # Normalize incoming filters to a plain, string-keyed Hash.
     def normalize_filters(filters)
