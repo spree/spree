@@ -34,6 +34,14 @@
   },
   "redirects": [
     {
+      "source": "/developer/storefront/rails/:slug*",
+      "destination": "/developer/storefront/nextjs/quickstart"
+    },
+    {
+      "source": "/v5/developer/storefront/rails/:slug*",
+      "destination": "/developer/storefront/nextjs/quickstart"
+    },
+    {
       "source": "/developer/storefront/nextjs/wholesale",
       "destination": "/developer/storefront/nextjs/b2b"
     },
@@ -175,7 +183,7 @@
     },
     {
       "source": "/developer/tutorial/page-builder",
-      "destination": "/v5/developer/storefront/rails/sections"
+      "destination": "/developer/storefront/nextjs/quickstart"
     },
     {
       "source": "/developer/storefront/storefront",
@@ -183,35 +191,35 @@
     },
     {
       "source": "/developer/storefront/themes",
-      "destination": "/v5/developer/storefront/rails/themes"
+      "destination": "/developer/storefront/nextjs/quickstart"
     },
     {
       "source": "/developer/storefront/sections",
-      "destination": "/v5/developer/storefront/rails/sections"
+      "destination": "/developer/storefront/nextjs/quickstart"
     },
     {
       "source": "/developer/storefront/blocks",
-      "destination": "/v5/developer/storefront/rails/blocks"
+      "destination": "/developer/storefront/nextjs/quickstart"
     },
     {
       "source": "/developer/storefront/pages",
-      "destination": "/v5/developer/storefront/rails/pages"
+      "destination": "/developer/storefront/nextjs/quickstart"
     },
     {
       "source": "/developer/storefront/links",
-      "destination": "/v5/developer/storefront/rails/links"
+      "destination": "/developer/storefront/nextjs/quickstart"
     },
     {
       "source": "/developer/storefront/helper-methods",
-      "destination": "/v5/developer/storefront/rails/helper-methods"
+      "destination": "/developer/storefront/nextjs/quickstart"
     },
     {
       "source": "/developer/storefront/custom-css",
-      "destination": "/v5/developer/storefront/rails/custom-css"
+      "destination": "/developer/storefront/nextjs/quickstart"
     },
     {
       "source": "/developer/storefront/custom-javascript",
-      "destination": "/v5/developer/storefront/rails/custom-javascript"
+      "destination": "/developer/storefront/nextjs/quickstart"
     },
     {
       "source": "/api-reference/introduction",
@@ -240,46 +248,6 @@
     {
       "source": "/developer/multi-tenant/installation",
       "destination": "/developer/how-to/build-a-multi-tenant-saas-platform"
-    },
-    {
-      "source": "/developer/storefront/rails/blocks",
-      "destination": "/v5/developer/storefront/rails/blocks"
-    },
-    {
-      "source": "/developer/storefront/rails/custom-css",
-      "destination": "/v5/developer/storefront/rails/custom-css"
-    },
-    {
-      "source": "/developer/storefront/rails/custom-javascript",
-      "destination": "/v5/developer/storefront/rails/custom-javascript"
-    },
-    {
-      "source": "/developer/storefront/rails/helper-methods",
-      "destination": "/v5/developer/storefront/rails/helper-methods"
-    },
-    {
-      "source": "/developer/storefront/rails/links",
-      "destination": "/v5/developer/storefront/rails/links"
-    },
-    {
-      "source": "/developer/storefront/rails/pages",
-      "destination": "/v5/developer/storefront/rails/pages"
-    },
-    {
-      "source": "/developer/storefront/rails/sections",
-      "destination": "/v5/developer/storefront/rails/sections"
-    },
-    {
-      "source": "/v5/developer/storefront/rails/storefront",
-      "destination": "/developer/storefront/nextjs/quickstart"
-    },
-    {
-      "source": "/developer/storefront/rails/storefront",
-      "destination": "/developer/storefront/nextjs/quickstart"
-    },
-    {
-      "source": "/developer/storefront/rails/themes",
-      "destination": "/v5/developer/storefront/rails/themes"
     },
     {
       "source": "/developer/admin/admin",
@@ -1604,10 +1572,6 @@
     {
       "source": "/developer/recorded-webinars",
       "destination": "/integrations/integrations"
-    },
-    {
-      "source": "/developer/storefront/rails",
-      "destination": "/developer/storefront"
     },
     {
       "source": "/integrations/marketing/google-merchant-center",
