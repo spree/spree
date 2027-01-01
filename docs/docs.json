@@ -174,10 +174,6 @@
       "destination": "/developer/core-concepts/slugs"
     },
     {
-      "source": "/developer/tutorial/storefront",
-      "destination": "/v5/developer/storefront/rails/storefront"
-    },
-    {
       "source": "/developer/tutorial/page-builder",
       "destination": "/v5/developer/storefront/rails/sections"
     },
