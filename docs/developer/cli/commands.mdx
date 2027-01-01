@@ -428,7 +428,7 @@ The CLI can also run inside your production image. When the environment sets `SP
 | `spree seed` | The seeds |
 | `spree exec <command>` | The command, unchanged |
 
-Every other command needs the project's source, so it stops and tells you to run it on your machine.
+Every other command needs the project's source, so it stops and tells you to run it on your machine. `spree generate` runs directly only in an [app that doesn't use Docker](/developer/cli/installation#apps-that-dont-run-in-docker), never where `RAILS_ENV` is `production`.
 
 An image built on the [Spree base image](/developer/deployment/docker#the-spree-base-image) already has `spree` on its path and `SPREE_CLI_RUNNER=direct` set, so these commands work in a running container with no setup. For example, in a shell in your production container:
 

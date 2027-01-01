@@ -108,6 +108,19 @@ After running the command, complete the switch:
 
 1. Check the connection details in `config/database.yml`. The development compose file starts PostgreSQL, so for MySQL replace its `postgres` service with a MySQL one and point the app at it.
 
+    The MySQL gem also needs client libraries that the Spree base image does not include. In `docker-compose.yml`, replace the app's `image: ghcr.io/spree/spree-base:6-build` line with a build that adds them, then run `spree dev`:
+
+    ```yaml docker-compose.yml
+    build:
+      dockerfile_inline: |
+        FROM ghcr.io/spree/spree-base:6-build
+        USER root
+        RUN apt-get update && apt-get install -y default-libmysqlclient-dev
+        USER rails
+    ```
+
+    Do the same in your production `Dockerfile`: install `default-libmysqlclient-dev` in the build stage and `libmariadb3` in the final stage.
+
 2. Install the new gem:
 
     ```bash

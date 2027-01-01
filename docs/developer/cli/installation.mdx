@@ -40,7 +40,7 @@ npx @spree/cli dev
 
 ## Apps that don't run in Docker
 
-The CLI is the way to run every Spree command, also in an app that does not use Docker, such as one created before Spree 5.4. Install the CLI globally (3.9.0 or newer) and set `SPREE_CLI_RUNNER=direct`. Commands then run in the current directory instead of a container:
+The CLI is the way to run every Spree command, also in an app that does not use Docker, such as one created before Spree 5.4. Install the CLI globally (3.9.3 or newer) and set `SPREE_CLI_RUNNER=direct`. Commands then run in the current directory instead of a container:
 
 ```bash
 npm install -g @spree/cli
@@ -50,17 +50,19 @@ cd my-spree-app   # the directory with the Gemfile
 spree console
 ```
 
-`spree migrate`, `spree task`, `spree upgrade`, `spree console`, `spree seed` and `spree exec` work this way, as they do [inside a deployed image](/developer/cli/commands#inside-a-deployed-image). The other commands need a Docker project, so use these instead:
+`spree migrate`, `spree generate`, `spree task`, `spree upgrade`, `spree console`, `spree seed` and `spree exec` work this way. The other commands stop with an error while `SPREE_CLI_RUNNER` is set. For those that need a Docker project, use these instead:
 
 | In a Docker project | In an app without Docker |
 | --- | --- |
 | `spree migrate` | `spree task install:migrations`, then `spree migrate` |
-| `spree generate model SizeGuide` | `spree exec bin/rails generate spree:model SizeGuide` |
 | `spree test` | `spree exec bundle exec rspec` |
 | `spree sample-data` | `spree task load_sample_data` |
 | `spree encryption init --print` | `spree exec bin/rails db:encryption:init` |
-| `spree add <extension>` | Add the gem to your `Gemfile`, run `spree exec bundle install`, then the extension's installer if it has one: `spree exec bin/rails generate <gem>:install` |
+| `spree add <extension>` | Add the gem to your `Gemfile`, run `spree exec bundle install`, then the extension's installer if it has one: `spree generate <gem>:install` |
+| `spree filters types` | `spree exec bin/rails spree:api:filter_tables > filter-tables.json`, then `env -u SPREE_CLI_RUNNER spree filters types --from filter-tables.json --api store --out <file>` |
 | `spree upgrade` | See [upgrading an app that doesn't run in Docker](/developer/upgrades/quickstart#apps-that-dont-run-in-docker) |
+
+Commands that do not use your app's containers, such as `spree api`, `spree docs`, `spree plugin new` and `spree sdk generate`, run without the variable: `env -u SPREE_CLI_RUNNER spree plugin new reviews`.
 
 ## Pair with AI agents
 

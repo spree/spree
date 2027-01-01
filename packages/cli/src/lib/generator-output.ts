@@ -109,7 +109,7 @@ export interface NextStep {
  */
 export function nextSteps(
   { actions, messages }: GeneratorResult,
-  { pathPrefix = '' }: SummaryOptions = {},
+  { pathPrefix = '', direct = false }: SummaryOptions = {},
 ): NextStep[] {
   const touched = actions
     .filter((action) => action.verb === 'created' || action.verb === 'changed')
@@ -121,7 +121,7 @@ export function nextSteps(
   )
   if (bootFiles.length > 0) {
     steps.push({
-      command: 'spree restart',
+      command: direct ? 'Restart the server' : 'spree restart',
       reason: `${[...new Set(bootFiles)].map((file) => pathPrefix + file).join(', ')} ${bootFiles.length === 1 ? 'loads' : 'load'} only at boot`,
     })
   }
@@ -134,13 +134,18 @@ export function nextSteps(
   // be pasted into a shell, so anything unusual is quoted. `spree test` runs
   // in the container, so these stay relative to the app, without pathPrefix.
   const specs = touched.filter((path) => path.endsWith('_spec.rb')).map(shellQuote)
-  if (specs.length > 0) steps.push({ command: `spree test ${specs.join(' ')}` })
+  if (specs.length > 0) {
+    const test = direct ? 'spree exec bundle exec rspec' : 'spree test'
+    steps.push({ command: `${test} ${specs.join(' ')}` })
+  }
 
   const printed = messages.join('\n')
   return steps.filter((step) => !printed.includes(step.command.split(' ').slice(0, 2).join(' ')))
 }
 
 export interface SummaryOptions {
+  /** The app runs without Docker, where `spree restart` and `spree test` don't work. */
+  direct?: boolean
   /**
    * Leads from where the command was run to the Rails app, e.g. `server/`, so
    * the files listed can be opened from there. Empty when run from the app.
@@ -178,7 +183,7 @@ export function formatGeneratorSummary(
 
   if (result.messages.length > 0) lines.push('', ...result.messages)
 
-  const steps = nextSteps(result, { pathPrefix })
+  const steps = nextSteps(result, { pathPrefix, direct: options.direct })
   if (steps.length > 0) {
     lines.push('', 'Next:')
     for (const { command, reason } of steps) {

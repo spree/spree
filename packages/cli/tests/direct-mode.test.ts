@@ -9,6 +9,8 @@ vi.mock('execa', () => ({ execa: vi.fn().mockResolvedValue({ stdout: '' }) }))
 vi.mock('../src/docker', () => ({
   dockerComposeExecOrRun: vi.fn().mockResolvedValue(undefined),
   dockerComposeCapture: vi.fn().mockResolvedValue(''),
+  dockerComposeStream: vi.fn().mockResolvedValue(undefined),
+  streamCommand: vi.fn().mockResolvedValue(undefined),
 }))
 
 vi.mock('@clack/prompts', () => ({
@@ -24,13 +26,19 @@ import { execa } from 'execa'
 import { registerConsoleCommand } from '../src/commands/console'
 import { registerDevCommand } from '../src/commands/dev'
 import { registerExecCommand } from '../src/commands/exec'
+import { registerGenerateCommand } from '../src/commands/generate'
 import { registerMigrateCommand } from '../src/commands/migrate'
 import { registerSeedCommand } from '../src/commands/seed'
 import { registerTaskCommand } from '../src/commands/task'
 import { registerUpgradeCommand } from '../src/commands/upgrade'
 import { registerUserCommand } from '../src/commands/user'
 import { detectProject } from '../src/context'
-import { dockerComposeCapture, dockerComposeExecOrRun } from '../src/docker'
+import {
+  dockerComposeCapture,
+  dockerComposeExecOrRun,
+  dockerComposeStream,
+  streamCommand,
+} from '../src/docker'
 import { DIRECT_COMMANDS, refuseOutsideDirectCommands } from '../src/runner'
 
 let appDir: string
@@ -46,6 +54,7 @@ function program(): Command {
     registerConsoleCommand,
     registerSeedCommand,
     registerExecCommand,
+    registerGenerateCommand,
     registerDevCommand,
     registerUserCommand,
   ]) {
@@ -178,6 +187,42 @@ describe('direct mode', () => {
     vi.mocked(execa).mockRejectedValueOnce(missing)
 
     await expect(run(['exec', 'no-such-tool'])).rejects.toBe(missing)
+  })
+
+  it.each([undefined, '', 'development', 'test'])(
+    'runs a generator here when RAILS_ENV is %j',
+    async (railsEnv) => {
+      vi.stubEnv('RAILS_ENV', railsEnv)
+
+      await run(['generate', 'model', 'Brand'])
+
+      expect(streamCommand).toHaveBeenCalledWith(
+        'bin/rails',
+        ['generate', 'spree:model', 'Brand'],
+        appDir,
+        expect.any(Function),
+      )
+      expect(dockerComposeStream).not.toHaveBeenCalled()
+    },
+  )
+
+  it("shows a generator's full output with --verbose", async () => {
+    vi.stubEnv('RAILS_ENV', undefined)
+    await run(['generate', '--verbose', 'migration', 'AddFoo'])
+    ranHere('bin/rails', ['generate', 'migration', 'AddFoo'])
+  })
+
+  it.each(['production', 'staging'])('refuses a generator when RAILS_ENV is %s', async (env) => {
+    vi.stubEnv('RAILS_ENV', env)
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(process, 'exit').mockImplementation((() => {
+      throw new Error('exit')
+    }) as never)
+
+    await expect(run(['g', 'model', 'Brand'])).rejects.toThrow('exit')
+
+    expect(error.mock.calls[0][0]).toContain("spree generate needs the project's source.")
+    expect(streamCommand).not.toHaveBeenCalled()
   })
 
   it.each([['dev'], ['user', 'create']])(

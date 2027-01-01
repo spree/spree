@@ -219,6 +219,16 @@ describe('nextSteps quoting', () => {
     ])
   })
 
+  it('names commands that work without Docker in direct mode', () => {
+    const result = parseGeneratorOutput(
+      '      insert  config/initializers/spree.rb\n      create  spec/models/spree/brand_spec.rb\n',
+    )
+    expect(nextSteps(result, { direct: true }).map((step) => step.command)).toEqual([
+      'Restart the server',
+      'spree exec bundle exec rspec spec/models/spree/brand_spec.rb',
+    ])
+  })
+
   it('leaves ordinary spec paths as they are', () => {
     const steps = nextSteps(parseGeneratorOutput('      create  spec/models/spree/brand_spec.rb\n'))
 
@@ -331,6 +341,7 @@ describe('spree generate output', () => {
     expect(dockerComposeExecOrRun).toHaveBeenCalledWith(
       ['bin/rails', 'generate', 'spree:subscriber', 'OmsOrderSync'],
       '/proj',
+      {},
     )
     expect(dockerComposeStream).not.toHaveBeenCalled()
   })

@@ -337,7 +337,13 @@ See [Scaffolding](/developer/dashboard/plugins/scaffolding) and [Backend integra
 
 ## Add the extension to your application
 
-The Spree CLI runs your application in a container that sees only the project's `server/` directory, so place the extension inside it, for example in `server/extensions/spree_reviews`. Then add the gem to the `Gemfile`:
+The Spree CLI runs your application in a container that sees only the project's `server/` directory, so place the extension inside it, for example in `server/extensions/spree_reviews`. A new project runs a prebuilt image that does not load your `server/` directory, so [eject](/developer/cli/commands#spree-eject) it first if you haven't yet:
+
+```bash
+spree eject
+```
+
+Then add the gem to the `Gemfile`:
 
 ```ruby server/Gemfile
 gem 'spree_reviews', path: 'extensions/spree_reviews'
