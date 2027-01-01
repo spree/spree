@@ -125,7 +125,7 @@ That's the whole entry-point. Edit it to register what your plugin needs and rem
 
 ## The example endpoints
 
-The generated `client.ts` calls `adminClient.request()` against `/<name>` (relative to `/api/v3/admin`) — those endpoints don't exist by default. You'd add them on the Rails side (a controller, a model, a serializer) for the plugin to do anything end-to-end. The CLI doesn't scaffold the Rails engine today; for now, write that part by hand using the [backend integration docs](/developer/dashboard/customization/backend).
+The generated `client.ts` calls `adminClient.request()` against `/<name>` (relative to `/api/v3/admin`) — those endpoints don't exist by default. You'd add them on the backend (a controller, a model, a serializer) for the plugin to do anything end-to-end. The CLI doesn't scaffold the extension gem today; for now, write that part by hand using the [backend integration docs](/developer/dashboard/customization/backend).
 
 ## Reference
 

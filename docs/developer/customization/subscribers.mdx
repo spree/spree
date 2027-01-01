@@ -87,18 +87,9 @@ A shop offers monogramming. Shoppers type their initials when they add a product
     ```
   </Step>
   <Step title="Generate the subscriber">
-    <Tabs>
-      <Tab title="Spree CLI">
-        ```bash
-        spree generate subscriber MonogramWorkshop order.placed
-        ```
-      </Tab>
-      <Tab title="Without CLI">
-        ```bash
-        bin/rails g spree:subscriber MonogramWorkshop order.placed
-        ```
-      </Tab>
-    </Tabs>
+    ```bash
+    spree generate subscriber MonogramWorkshop order.placed
+    ```
 
     The generator writes the class and a spec, and registers the subscriber in `server/config/initializers/spree.rb`.
   </Step>

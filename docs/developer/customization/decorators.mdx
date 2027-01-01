@@ -22,18 +22,9 @@ That leaves two jobs for a decorator: changing what an existing model method doe
 
 ## Changing what an existing method does
 
-<Tabs>
-  <Tab title="Spree CLI">
-    ```bash
-    spree generate model_decorator Spree::Product
-    ```
-  </Tab>
-  <Tab title="Without CLI">
-    ```bash
-    bin/rails generate spree:model_decorator Spree::Product
-    ```
-  </Tab>
-</Tabs>
+```bash
+spree generate model_decorator Spree::Product
+```
 
 The generator writes `server/app/models/spree/product_decorator.rb`. Override the method, and call `super` to keep the original behavior:
 
@@ -59,18 +50,9 @@ Spree's API controllers expose named hooks, such as `scope`, `permitted_params`,
 
 To restrict a listing beyond what the store scope already does, generate a controller decorator:
 
-<Tabs>
-  <Tab title="Spree CLI">
-    ```bash
-    spree generate controller_decorator Spree::Api::V3::Admin::ProductsController
-    ```
-  </Tab>
-  <Tab title="Without CLI">
-    ```bash
-    bin/rails generate spree:controller_decorator Spree::Api::V3::Admin::ProductsController
-    ```
-  </Tab>
-</Tabs>
+```bash
+spree generate controller_decorator Spree::Api::V3::Admin::ProductsController
+```
 
 Then override `scope`:
 

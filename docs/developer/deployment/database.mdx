@@ -87,17 +87,17 @@ You can also configure the database in `config/database.yml`. The connection poo
 
 ## Switching Databases
 
-The easiest way to switch your existing Spree application to a different database is using the built-in Rails command:
+Projects run on PostgreSQL by default. To switch to a different database, [eject](/developer/cli/commands#spree-eject) the project if you haven't yet, then run:
 
 ```bash
 # Switch to PostgreSQL
-bin/rails db:system:change --to=postgresql
+spree exec bin/rails db:system:change --to=postgresql
 
 # Switch to MySQL
-bin/rails db:system:change --to=mysql
+spree exec bin/rails db:system:change --to=mysql
 
 # Switch to SQLite
-bin/rails db:system:change --to=sqlite3
+spree exec bin/rails db:system:change --to=sqlite3
 ```
 
 This command will:
@@ -106,38 +106,30 @@ This command will:
 
 After running the command, complete the switch:
 
-1. Install the new gem:
+1. Check the connection details in `config/database.yml`. The development compose file starts PostgreSQL, so for MySQL replace its `postgres` service with a MySQL one and point the app at it.
+
+2. Install the new gem:
 
     ```bash
-    bundle install
+    spree exec bundle install
     ```
 
-2. Create the new database and run migrations:
+3. Create the new database and run migrations:
 
     ```bash
-    bin/rails db:create db:migrate
+    spree exec bin/rails db:create
+    spree migrate
     ```
 
-3. Optionally load sample data:
+4. Optionally load sample data:
 
     ```bash
-    bin/rails spree_sample:load
+    spree sample-data
     ```
 
 ## Creating a New App with a Specific Database
 
-When creating a new Spree application with the manual installation method, pass the `-d` flag to `rails new`:
-
-```bash
-# PostgreSQL
-rails new my_store -d postgresql -m https://raw.githubusercontent.com/spree/spree/main/spree/template.rb
-
-# MySQL
-rails new my_store -d mysql -m https://raw.githubusercontent.com/spree/spree/main/spree/template.rb
-
-# SQLite (default, no flag needed)
-rails new my_store -m https://raw.githubusercontent.com/spree/spree/main/spree/template.rb
-```
+[`create-spree-app`](/developer/create-spree-app/quickstart) sets up PostgreSQL. To start on MySQL or SQLite, create the project, then [switch the database](#switching-databases) before you add any data.
 
 ## Cloud Database Services
 

@@ -24,7 +24,7 @@ The upgrade has four parts:
 4. **Review the behavioral changes.** This release changes runtime behavior, not just schema.
 
 <Note>
-  Running a Spree 5 marketplace on `spree_multi_vendor`? Read [Upgrading marketplace to Spree 6](/developer/upgrades/5.6-to-6.0-marketplace) before you start: it changes how you run `spree:upgrade`, and moves vendors, their orders, payouts and Shopify shops after it.
+  Running a Spree 5 marketplace on `spree_multi_vendor`? Read [Upgrading marketplace to Spree 6](/developer/upgrades/5.6-to-6.0-marketplace) before you start: it changes how you run `spree upgrade`, and moves vendors, their orders, payouts and Shopify shops after it.
 </Note>
 
 ## How to upgrade
@@ -40,20 +40,11 @@ gem 'spree_dashboard'
 
 Then upgrade:
 
-<CodeGroup>
-
-```bash Spree CLI (Docker)
+```bash
 spree upgrade
 ```
 
-```bash Without Spree CLI
-# cd backend if you're in the monorepo root
-bundle update
-bundle exec rake spree:install:migrations && bin/rails db:migrate
-bundle exec rake spree:upgrade
-```
-
-</CodeGroup>
+If your app does not run in Docker, follow [Apps that don't run in Docker](/developer/upgrades/quickstart#apps-that-dont-run-in-docker) instead.
 
 Review the changes and commit them: the `Gemfile` and `Gemfile.lock`, the new migrations in `db/migrate`, and the `package.json` and lockfile changes.
 
@@ -66,10 +57,10 @@ Build and deploy as you always do. The Spree image runs pending migrations when 
 Run the data backfills against the production database, once, in the app container or a one-off container started from the new image:
 
 ```bash
-bin/rails spree:upgrade
+spree upgrade
 ```
 
-The Spree 6.0 image does not carry the Spree CLI, so `spree upgrade` is for your machine only. From Spree 6.1, an image built on the Spree base image runs `spree upgrade` on production too; see [Running commands in production](/developer/deployment/docker#running-commands-in-production). You can also start each step from the dashboard, under Settings → Maintenance tasks.
+Inside an image, `spree upgrade` runs only the data backfills. From Spree 6.1, an image built on the Spree base image carries the CLI; see [Running commands in production](/developer/deployment/docker#running-commands-in-production). The Spree 6.0 image does not, so [add the CLI to your own image](/developer/deployment/docker#images-not-built-on-the-base-image) before you deploy. You can also start each step from the dashboard, under Settings → Maintenance tasks.
 
 ### Check the ports your compose files publish
 
@@ -121,7 +112,7 @@ spree upgrade
 
 Dashboard plugins should widen their peer dependency ranges on `@spree/admin-sdk`, `@spree/dashboard-core` and `@spree/dashboard-ui` to `^6.0.0` for the same reason.
 
-Re-running is safe — `spree:upgrade` figures out what still needs to happen and does nothing on data that's already migrated. It also runs every data backfill from earlier upgrades (5.4 → 5.5 and 5.5 → 5.6), so any you missed along the way are caught up. That does not remove the requirement above: upgrade your application to 5.6 first.
+Re-running is safe — `spree upgrade` figures out what still needs to happen and does nothing on data that's already migrated. It also runs every data backfill from earlier upgrades (5.4 → 5.5 and 5.5 → 5.6), so any you missed along the way are caught up. That does not remove the requirement above: upgrade your application to 5.6 first.
 
 ### Watching it, and picking it back up
 
@@ -131,29 +122,20 @@ Three consequences worth knowing before you start:
 
 - **Watch it from the dashboard.** Settings → Maintenance tasks shows each step with a progress bar while it works. On a large store this is the difference between a silent hour and a visible one.
 - **Run it without a shell.** Every step can be started from the dashboard, which is how operators on a managed platform run an upgrade at all.
-- **Re-run one step.** `spree upgrade --step migrate_returns` on your machine, or `STEP=migrate_returns bin/rails spree:upgrade` on production, runs a single step by id — useful when one step needed a data fix and the rest already succeeded.
+- **Re-run one step.** `spree upgrade --step migrate_returns` runs a single step by id, on your machine and on production — useful when one step needed a data fix and the rest already succeeded.
 
-Preview first where it is offered. Steps that can report what they would change without writing show a preview toggle in the dashboard, or take `DRY_RUN=1` on the command line.
+Preview first where it is offered. Steps that can report what they would change without writing show a preview toggle in the dashboard. On the command line, [run the step's task with `DRY_RUN=1`](/developer/how-to/maintenance-tasks#running-the-upgrade).
 
 ## What the upgrade does
 
-Reference material — the data backfills `bundle exec rake spree:upgrade` executes. Every task is idempotent.
+Reference material — the data backfills `spree upgrade` executes, and the command that runs each one on its own. Every task is idempotent.
 
 ### Store preferences as JSON
 
-<CodeGroup>
-
-```bash Spree CLI (Docker)
+```bash
 spree task upgrade:preferences_json
 spree task upgrade:encrypt_secret_preferences
 ```
-
-```bash Without Spree CLI
-bundle exec rake spree:upgrade:preferences_json
-bundle exec rake spree:upgrade:encrypt_secret_preferences
-```
-
-</CodeGroup>
 
 Preferences were stored as YAML; in 6.0 they are JSON. The migration converts every `preferences` column itself, and moves gateway and integration secrets (preferences declared as `:password`) into a new `secret_preferences` column. The first task is a safety net for anything the migration could not reach — a schema changed by hand, or an extension gem installed after the migration ran. The second encrypts the moved secrets; until it runs they stay readable and are encrypted the next time their payment method or integration is saved. It does nothing until [encryption keys](#enable-active-record-encryption) are configured.
 
@@ -162,15 +144,15 @@ See [Preferences are stored as JSON](#preferences-are-stored-as-json) for what c
 ### Convert incomplete orders into carts
 
 ```bash
-bundle exec rake spree:migrate_incomplete_orders_to_carts
+spree task migrate_incomplete_orders_to_carts
 ```
 
-Every order that never completed and was never canceled becomes a `Spree::Cart` with the same token, so in-flight guest and customer checkouts survive the deploy. The cart re-owns the order's line items, fulfillments, payments, payment sessions, reservations and coupon codes; the hollow order row is deleted. Completed and canceled orders are untouched. Orders holding payment sessions convert last, so an interrupted run leaves the riskiest rows for the retry. An order that can't be converted is reported and left in place, and the task then aborts. Re-run it to retry those orders, or pass `SKIP_FAILED_ROWS=true` to accept the gap and continue.
+Every order that never completed and was never canceled becomes a `Spree::Cart` with the same token, so in-flight guest and customer checkouts survive the deploy. The cart re-owns the order's line items, fulfillments, payments, payment sessions, reservations and coupon codes; the hollow order row is deleted. Completed and canceled orders are untouched. Orders holding payment sessions convert last, so an interrupted run leaves the riskiest rows for the retry. An order that can't be converted is reported and left in place, and the task then aborts. Re-run it to retry those orders, or add `SKIP_FAILED_ROWS=true` to the end of the command to accept the gap and continue.
 
 ### Convert legacy adjustments into typed rows
 
 ```bash
-bundle exec rake spree:migrate_adjustments_to_typed_rows
+spree task migrate_adjustments_to_typed_rows
 ```
 
 Rebuilds `spree_adjustments` into `Spree::TaxLine`, `Spree::Discount` and `Spree::Fee` rows. Orders whose typed sums do not reconcile with the stored totals are left untouched and flagged (`metadata['typed_adjustments_frozen']`) for manual review instead of silently changing money.
@@ -178,9 +160,9 @@ Rebuilds `spree_adjustments` into `Spree::TaxLine`, `Spree::Discount` and `Spree
 ### Backfill fulfillment and delivery naming
 
 ```bash
-bundle exec rake spree:migrate_shipping_to_delivery
-bundle exec rake spree:migrate_zones_to_delivery_zones
-bundle exec rake spree:migrate_calculator_bounds_to_delivery_method_rules
+spree task migrate_shipping_to_delivery
+spree task migrate_zones_to_delivery_zones
+spree task migrate_calculator_bounds_to_delivery_method_rules
 ```
 
 Moves stored strings, statuses and class names to the fulfillment/delivery vocabulary (including the calculator link of each delivery method), converts delivery-referenced `Spree::Zone` records into `Spree::DeliveryZone` with typed members (a method with no zone, which shipped nowhere in 5.x, gets its own empty "No destinations" zone so it still ships nowhere until you add its countries; a method created in 6.x without a zone is left shipping everywhere), and converts FlatRate calculator eligibility bounds into `Spree::DeliveryMethodRule` records.
@@ -188,7 +170,7 @@ Moves stored strings, statuses and class names to the fulfillment/delivery vocab
 ### Shipping categories become delivery profiles
 
 ```bash
-bundle exec rake spree:migrate_delivery_profiles
+spree task migrate_delivery_profiles
 ```
 
 Each 5.x shipping category becomes a delivery profile with the products and delivery methods it had. A category that offered the store's full method set folds into the store's default profile, "General". A category that offered fewer methods is kept as its own profile, but it is not the default, so products created after the upgrade go to "General" and its methods. On a store that used the stock "Default" category, "General" offers no live methods, so make the kept profile the default, or give each new product a profile, before you add products.
@@ -196,7 +178,7 @@ Each 5.x shipping category becomes a delivery profile with the products and deli
 ### Remove master variants
 
 ```bash
-bundle exec rake spree:remove_master_variant
+spree task remove_master_variant
 ```
 
 Products now carry a `default_variant_id` foreign key; `is_master` is gone from the models. (The physical column drop lands in 6.3.) Images still pinned to a master variant move to the product's gallery before the master is deleted.
@@ -204,7 +186,7 @@ Products now carry a `default_variant_id` foreign key; `is_master` is gone from 
 ### Categories and collections
 
 ```bash
-bundle exec rake spree:migrate_taxons_to_categories_and_collections
+spree task migrate_taxons_to_categories_and_collections
 ```
 
 Taxons become `Spree::Category` (hierarchy) and automatic taxons become `Spree::Collection` (flat, rule-based). `Spree::Taxon` remains as an alias until 6.3.
@@ -212,7 +194,7 @@ Taxons become `Spree::Category` (hierarchy) and automatic taxons become `Spree::
 ### Move rich text out of Action Text
 
 ```bash
-bundle exec rake spree:migrate_rich_text_to_columns
+spree task migrate_rich_text_to_columns
 ```
 
 Category and collection descriptions, policy bodies, and order and customer internal notes move from `action_text_rich_texts` into text columns on their own tables. Per-locale rows land in the model's translation table.
@@ -231,7 +213,7 @@ Spree::RichTextSanitizer.allowed_attributes += %w[colspan rowspan]
 
 The Action Text rows are left in place as a rollback path and are dropped with the tables in 6.3.
 
-Once this has run, **Spree no longer loads Action Text.** `spree_core` dropped `require 'action_text/engine'` — along with `action_cable/engine`, which nothing in Spree used — and a fresh install no longer creates the tables. The rake task requires Action Text itself, so the upgrade works either way. If your own code uses `has_rich_text`, Action Text view helpers, or Action Cable, require what you need in `config/application.rb` (apps generated from the Spree starter already do):
+Once this has run, **Spree no longer loads Action Text.** `spree_core` dropped `require 'action_text/engine'` — along with `action_cable/engine`, which nothing in Spree used — and a fresh install no longer creates the tables. The task requires Action Text itself, so the upgrade works either way. If your own code uses `has_rich_text`, Action Text view helpers, or Action Cable, require what you need in `config/application.rb` (apps generated from the Spree starter already do):
 
 ```ruby
 require 'action_text/engine'
@@ -241,7 +223,7 @@ require 'action_cable/engine'
 ### Backfill order coupon codes
 
 ```bash
-bundle exec rake spree:backfill_order_coupon_codes
+spree task backfill_order_coupon_codes
 ```
 
 `spree_orders` gains a `coupon_code` column (parity with carts). Historical placed orders applied coupons only through the promotion join tables — this fills the column from the attached coupon-code record (or the applied single-code promotion) so admin filtering and the serializer answer consistently for old orders.
@@ -249,8 +231,8 @@ bundle exec rake spree:backfill_order_coupon_codes
 ### Markets on orders
 
 ```bash
-bundle exec rake spree:markets:migrate_checkout_zones
-bundle exec rake "spree:maintenance_tasks:perform[backfill_order_markets]"
+spree task markets:migrate_checkout_zones
+spree task "maintenance_tasks:perform[backfill_order_markets]"
 ```
 
 A store without a market gets a default one covering its old checkout zone's countries (or its default country), and the checkout zone is cleared. Orders missing a market then get the store default — `market` is required on carts and orders in 6.0.
@@ -258,7 +240,7 @@ A store without a market gets a default one covering its old checkout zone's cou
 ### Decide whether each market's prices include tax
 
 ```bash
-bundle exec rake spree:markets:backfill_tax_inclusive
+spree task markets:backfill_tax_inclusive
 ```
 
 Tax rates no longer say whether they are included in the price; the market does, with `tax_inclusive` (see [Prices include tax per market](#prices-include-tax-per-market-not-per-rate)). This sets each market from the rates that cover its countries: all included in the price sets it to `true`, all added on top to `false`, and a market with no rates keeps its setting. A market whose rates mixed the two is left as it is and named in the output, for you to set by hand.
@@ -268,7 +250,7 @@ It reads each rate's old setting once and then clears it, so running it again la
 ### Fill in the stock level counters
 
 ```bash
-bundle exec rake spree:stock:recount_levels
+spree task stock:recount_levels
 ```
 
 `spree_stock_levels` gains `reserved_count` (units held by checkouts in progress) and `incoming_count` (units on their way on a purchase order placed with a supplier or a transfer in transit). Both are kept by the workflows that change them and start at zero on an existing install; this recomputes them from active reservations and open documents and prints every level it corrected. Until it runs, the dashboard's Inventory page shows zero reserved and incoming for stock that predates the upgrade. Safe to re-run at any time.
@@ -276,7 +258,7 @@ bundle exec rake spree:stock:recount_levels
 ### Name who performed past actions
 
 ```bash
-bundle exec rake spree:upgrade:backfill_actor_types
+spree task upgrade:backfill_actor_types
 ```
 
 Orders, refunds, returns, exchanges, claims, stock receipts and store credits
@@ -293,7 +275,7 @@ were, with a deprecation warning. Safe to re-run at any time.
 ### Stamp the store on tags added in bulk
 
 ```bash
-bundle exec rake spree:upgrade:backfill_tagging_tenants
+spree task upgrade:backfill_tagging_tenants
 ```
 
 Product and order taggings carry the store they belong to, and the admin tag
@@ -305,19 +287,19 @@ re-run at any time.
 ### Move users onto the Customer and AdminUser models
 
 ```bash
-bundle exec rake spree:upgrade:migrate_users_to_customers
+spree task upgrade:migrate_users_to_customers
 ```
 
 Copies your legacy Devise customer table (default `spree_users`) into `spree_customers`, keeping the same ids, and carries existing passwords over so customers and staff can keep signing in. The source table is left in place as a safety net.
 
 <Warning>
-  Passwords carry over only if your application **never configured a Devise pepper**. The task stops if it finds one. Because Devise is no longer loaded in 6.0, the task usually cannot check for itself — it stops until you confirm no pepper was used by re-running it with `CONFIRM_NO_PEPPER=true`. When there are no passwords to carry over, for example an empty `spree_users` table, the task skips this check. If you did use a pepper, single sign-on, or a non-bcrypt password format, skip this step and keep your own customer model by setting `Spree.customer_class`.
+  Passwords carry over only if your application **never configured a Devise pepper**. The task stops if it finds one. Because Devise is no longer loaded in 6.0, the task usually cannot check for itself — it stops until you confirm no pepper was used by running `spree task upgrade CONFIRM_NO_PEPPER=true`, which runs the data backfills again with that confirmation. When there are no passwords to carry over, for example an empty `spree_users` table, the task skips this check. If you did use a pepper, single sign-on, or a non-bcrypt password format, skip this step and keep your own customer model by setting `Spree.customer_class`.
 </Warning>
 
 ### Name countries and states by ISO code
 
 ```bash
-bundle exec rake spree:upgrade:migrate_country_state_codes
+spree task upgrade:migrate_country_state_codes
 ```
 
 Countries and states are no longer database records in 6.0. Addresses, delivery zone members, market countries, stock locations and stores now name them by ISO code (`country_code`, `state_code`), and this task fills those columns from the old `country_id` / `state_id` references. The old `country_iso` / `state_abbr` names still work on addresses until 6.5.
@@ -325,7 +307,7 @@ Countries and states are no longer database records in 6.0. Addresses, delivery 
 ### Record which store owns every uploaded file
 
 ```bash
-bundle exec rake spree:uploads:assign_stores
+spree task uploads:assign_stores
 ```
 
 Every uploaded file now records the store that owns it (`active_storage_blobs.store_id`). New uploads get it when they are made; this task gives existing files the store of the record they are attached to. A file attached in more than one store is listed and left alone for you to resolve. Safe to re-run at any time.
@@ -348,18 +330,10 @@ Setting the keys in `config.active_record.encryption` (rather than only in crede
 
 **2. Generate keys for development and production** — a separate set for each environment:
 
-<CodeGroup>
-
-```bash Spree CLI (Docker)
+```bash
 spree encryption init           # adds a set to your project's .env (never overwrites existing keys)
 spree encryption init --print   # prints a set for your production host
 ```
-
-```bash Without Spree CLI
-bin/rails db:encryption:init    # prints a set; put it in env vars or encrypted credentials
-```
-
-</CodeGroup>
 
 Recreate the containers so they pick up the new `.env` (`spree dev` — `spree restart` keeps the old environment). Set the keys on your production host **before** deploying, and store them in your secret manager.
 
@@ -367,7 +341,7 @@ Recreate the containers so they pick up the new `.env` (`spree dev` — `spree r
 Never change or lose the keys once data is encrypted — the encrypted records become unreadable.
 </Warning>
 
-**3. Encrypt existing rows.** Rows written before the keys were set are plain text. Gateway and integration secrets and the OAuth tokens on user identities stay readable and are encrypted on their next write; run `spree task upgrade:encrypt_secret_preferences` (`bundle exec rake spree:upgrade:encrypt_secret_preferences` without the Spree CLI) to encrypt every gateway and integration secret at once. Webhook endpoint secrets and gateway customer IDs can't be read in plain text once encryption is on — follow [Enabling encryption on an existing installation](/developer/deployment/environment_variables#enabling-encryption-on-an-existing-installation): turn on `support_unencrypted_data` and `extend_queries`, deploy with the keys, run `find_each(&:encrypt)` over `Spree::WebhookEndpoint`, `Spree::GatewayCustomer` and `Spree::UserIdentity`, then turn the two settings off again.
+**3. Encrypt existing rows.** Rows written before the keys were set are plain text. Gateway and integration secrets and the OAuth tokens on user identities stay readable and are encrypted on their next write; run `spree task upgrade:encrypt_secret_preferences` to encrypt every gateway and integration secret at once. Webhook endpoint secrets and gateway customer IDs can't be read in plain text once encryption is on — follow [Enabling encryption on an existing installation](/developer/deployment/environment_variables#enabling-encryption-on-an-existing-installation): turn on `support_unencrypted_data` and `extend_queries`, deploy with the keys, run `find_each(&:encrypt)` over `Spree::WebhookEndpoint`, `Spree::GatewayCustomer` and `Spree::UserIdentity`, then turn the two settings off again.
 
 ## Preferences are stored as JSON
 
@@ -391,7 +365,7 @@ Model preferences moved from YAML to JSON, and secrets moved out of them. Declar
 - **Per-preference helper methods are gone.** Use `preference_type(:name)`, `preference_default(:name)` and `preference_deprecated(:name)` instead of `preferred_<name>_type`, `preferred_<name>_default` and `preferred_<name>_deprecated`. `clear_preferences`, `restore_preferences_for`, `preferences_of_type`, the class methods `preference_getter_method`, `preference_setter_method` and `prefers_query_method`, `Spree::Preferences::ScopedStore`, `Spree::Preferences::Store` and the `Spree::Preference` model are removed.
 - **The `spree_preferences` table is dropped.** The installation id it held is not carried over: the default store generates a new one the next time it is saved. Rows an application wrote there itself are dropped with it: copy any you need before upgrading.
 - **Preferences live only on models.** `Spree::Preferences::Preferable` is included by `Spree::Base` and needs a `preferences` JSON column; including it in a plain Ruby class is no longer supported. A hash stored inside a preference comes back with string keys.
-- **A record whose preferences still hold YAML cannot be read.** The migration converts every row, so this only happens to rows written by older code after it ran. Run `spree task upgrade:preferences_json` (`bundle exec rake spree:upgrade:preferences_json` without the Spree CLI) to convert it.
+- **A record whose preferences still hold YAML cannot be read.** The migration converts every row, so this only happens to rows written by older code after it ran. Run `spree task upgrade:preferences_json` to convert it.
 
 ## The Cart/Order split
 
@@ -792,19 +766,10 @@ Drop `spree_paypal_checkout_orders` only after `migrate_paypal_payments` has run
 
 A store that upgraded to 6.0 before adding `spree_paypal_checkout` is already recorded as upgraded, so the dashboard's upgrade page does not list these steps. Run them by name:
 
-<CodeGroup>
-
-```bash On your machine (Spree CLI)
+```bash
 spree upgrade --step migrate_paypal_payments
 spree upgrade --step register_paypal_webhooks
 ```
-
-```bash On production, or without the CLI
-STEP=migrate_paypal_payments bin/rails spree:upgrade
-STEP=register_paypal_webhooks bin/rails spree:upgrade
-```
-
-</CodeGroup>
 
 ## Klaviyo
 
@@ -841,21 +806,11 @@ Then update the Next.js storefront to a version that makes Adyen sessions payabl
 
 A store already recorded as upgraded to 6.0 does not see these steps on the dashboard's upgrade page. Run them by name:
 
-<CodeGroup>
-
-```bash On your machine (Spree CLI)
+```bash
 spree upgrade --step backfill_settlement_statuses
 spree upgrade --step migrate_adyen_payments
 spree upgrade --step configure_adyen_gateways
 ```
-
-```bash On production, or without the CLI
-STEP=backfill_settlement_statuses bin/rails spree:upgrade
-STEP=migrate_adyen_payments bin/rails spree:upgrade
-STEP=configure_adyen_gateways bin/rails spree:upgrade
-```
-
-</CodeGroup>
 
 ## Removed in 6.0
 
@@ -905,7 +860,7 @@ Two behavior notes for extension authors: `Spree::Metadata` no longer includes t
 
 **Definitions now belong to a store.** They used to be global, shared by every store in an installation. `db:migrate` assigns every existing definition to the default store and gives it a `filter_key` column (the `cf_…` identifier that used to be recomputed on every read). Read them through the store — `store.custom_field_definitions` — rather than the class; the admin endpoint is store-scoped, so a definition belonging to another store now returns 404 instead of being readable and editable.
 
-Single-store installations notice nothing. **A multi-store installation ends up with its whole schema on the default store**, and its other stores start empty: create the fields you want on each store, or run `bin/rake spree:upgrade:backfill_custom_field_definition_stores` first if the migration ran before any store existed. Existing values keep pointing at the definitions they always did, which is why the rows are not copied — copies would render blank anyway. Two definitions whose `namespace`/`key` pair flattens to one `cf_…` key (`("a_b", "c")` and `("a", "b_c")`) can no longer coexist in a store; the migration suffixes the later one and names it in its output so you can rename it.
+Single-store installations notice nothing. **A multi-store installation ends up with its whole schema on the default store**, and its other stores start empty: create the fields you want on each store, or run `spree task upgrade:backfill_custom_field_definition_stores` first if the migration ran before any store existed. Existing values keep pointing at the definitions they always did, which is why the rows are not copied — copies would render blank anyway. Two definitions whose `namespace`/`key` pair flattens to one `cf_…` key (`("a_b", "c")` and `("a", "b_c")`) can no longer coexist in a store; the migration suffixes the later one and names it in its output so you can rename it.
 
 ### Unused services are gone
 
@@ -954,7 +909,7 @@ tell whether an association is required.
 
 This matters more than it looks: `Spree::Current.store` falls back to `Store.default`, and every `Spree::SingleStoreResource` model resolves its own `store` from `Spree::Current.store`. Without a default store, those records now fail validation with "Store must exist" instead of silently attaching to a throwaway store.
 
-Make sure a default store exists before creating store-scoped records, and set `Spree::Current.store` in jobs, rake tasks, and tests that run outside a request.
+Make sure a default store exists before creating store-scoped records, and set `Spree::Current.store` in jobs, tasks, and tests that run outside a request.
 
 ### The `DefaultPrice` concern is gone — `price_in` / `set_price` is the interface
 
@@ -1162,17 +1117,9 @@ Other changes that come with it:
 - **Stripe refuses amounts it cannot take.** Stripe charges three-decimal currencies (Bahraini, Jordanian, Kuwaiti and Omani dinar, Tunisian dinar) only in steps of 0.010, and pays out Hungarian forint and New Taiwan dollars only in whole units. `spree_stripe` now raises a gateway error naming the rule, rather than rounding to a sum other than the one the order records.
 - **Capture records in yen and dinar written before 6.0 may be wrong.** A capture in a currency without two decimals could be recorded in the wrong unit: 100 times too much in yen, a tenth in dinar. New captures are recorded exactly. To list the old records, writing nothing, run:
 
-<CodeGroup>
-
-```bash Spree CLI (Docker)
+```bash
 spree task money:audit_capture_events
 ```
-
-```bash Without Spree CLI
-bundle exec rake spree:money:audit_capture_events
-```
-
-</CodeGroup>
 
 ## Locale codes come from a fixed list
 

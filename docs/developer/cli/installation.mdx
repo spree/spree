@@ -38,6 +38,30 @@ Or use `npx` without installing:
 npx @spree/cli dev
 ```
 
+## Apps that don't run in Docker
+
+The CLI is the way to run every Spree command, also in an app that does not use Docker, such as one created before Spree 5.4. Install the CLI globally (3.9.0 or newer) and set `SPREE_CLI_RUNNER=direct`. Commands then run in the current directory instead of a container:
+
+```bash
+npm install -g @spree/cli
+export SPREE_CLI_RUNNER=direct
+
+cd my-spree-app   # the directory with the Gemfile
+spree console
+```
+
+`spree migrate`, `spree task`, `spree upgrade`, `spree console`, `spree seed` and `spree exec` work this way, as they do [inside a deployed image](/developer/cli/commands#inside-a-deployed-image). The other commands need a Docker project, so use these instead:
+
+| In a Docker project | In an app without Docker |
+| --- | --- |
+| `spree migrate` | `spree task install:migrations`, then `spree migrate` |
+| `spree generate model SizeGuide` | `spree exec bin/rails generate spree:model SizeGuide` |
+| `spree test` | `spree exec bundle exec rspec` |
+| `spree sample-data` | `spree task load_sample_data` |
+| `spree encryption init --print` | `spree exec bin/rails db:encryption:init` |
+| `spree add <extension>` | Add the gem to your `Gemfile`, run `spree exec bundle install`, then the extension's installer if it has one: `spree exec bin/rails generate <gem>:install` |
+| `spree upgrade` | See [upgrading an app that doesn't run in Docker](/developer/upgrades/quickstart#apps-that-dont-run-in-docker) |
+
 ## Pair with AI agents
 
 The CLI's predictable command surface is what AI coding agents drive when working on Spree projects. The [Spree agent skills](/developer/agentic/agent-skills) teach agents these commands and conventions (install them with `spree add ai`), and the Claude Code plugin adds `/spree:doctor` (stack diagnosis) and `/spree:audit-upgrade` (upgrade-readiness audit) on top. See [Agentic Development](/developer/agentic/overview).

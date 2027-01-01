@@ -29,20 +29,10 @@ A preference can't be filtered or sorted in the API, and adding one to a core mo
 
 Preferences are stored in the model's `preferences` column. Add it with a migration:
 
-<Tabs>
-  <Tab title="Spree CLI">
-    ```bash
-    spree generate migration AddPreferencesToSpreeSizeGuides preferences:jsonb
-    spree migrate
-    ```
-  </Tab>
-  <Tab title="Without CLI">
-    ```bash
-    bin/rails generate migration AddPreferencesToSpreeSizeGuides preferences:jsonb
-    bin/rails db:migrate
-    ```
-  </Tab>
-</Tabs>
+```bash
+spree generate migration AddPreferencesToSpreeSizeGuides preferences:jsonb
+spree migrate
+```
 
 `jsonb` is for PostgreSQL, the default database. On MySQL use `preferences:json`.
 
