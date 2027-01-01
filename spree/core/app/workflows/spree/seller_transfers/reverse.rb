@@ -280,21 +280,35 @@ module Spree
       end
 
       # Asked of the provider that made the earning — see
-      # {Spree::SellerTransfer#payout_provider_instance}.
+      # {Spree::SellerTransfer#payout_provider_instance}. The row is read
+      # again first: an earning nobody had sent can be given to another
+      # provider between the write above and this call, and its reversals
+      # go with it. A row that no longer waits was taken on by the job that
+      # sends the earning, so it is left as that job recorded it.
       def execute_reversal
-        @earning.payout_provider_instance.reverse!(reversal)
+        return unless reversal.reload.pending?
+
+        reversal.payout_provider_instance.reverse!(reversal)
       rescue Spree::Core::AmbiguousGatewayError => e
         # Whether the clawback happened is the provider's to say. Recorded as
         # such rather than as a refusal, so an operator reconciling knows which
         # rows are questions and which are simply owed.
-        reversal.update!(status: 'unresolved')
+        record_while_waiting('unresolved')
         Rails.error.report(e, handled: true, context: { seller_transfer_id: reversal.id }, source: 'spree.core')
         failure(reversal, e.message)
       rescue StandardError => e
         # Left retryable: `ExecutePendingJob` asks the provider again.
-        reversal.update!(status: 'processing')
+        record_while_waiting('processing')
         Rails.error.report(e, handled: true, context: { seller_transfer_id: reversal.id }, source: 'spree.core')
         failure(reversal, e.message)
+      end
+
+      # Only on a row still waiting. The job that sends the earning can
+      # finish the reversal while this call is out, and what it recorded
+      # then is the answer.
+      def record_while_waiting(status)
+        Spree::SellerTransfer.retryable.where(id: reversal.id).update_all(status: status, updated_at: Time.current)
+        reversal.reload
       end
     end
   end

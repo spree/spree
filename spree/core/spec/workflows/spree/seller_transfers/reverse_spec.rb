@@ -631,6 +631,91 @@ RSpec.describe Spree::SellerTransfers::Reverse do
     end
   end
 
+  # An earning nobody has sent is given to today's provider by the job that
+  # sends it, and its reversals go with it. A reversal being written at that
+  # moment is asked of the provider its row names by then.
+  describe 'when the earning is given another provider while its reversal is written' do
+    let(:sender) do
+      Class.new(Spree::PayoutProvider::Base) do
+        def self.name = 'TestSendingPayoutProvider'
+
+        # Nothing was sent yet, so there is nothing to take back yet.
+        def reverse!(seller_transfer) = seller_transfer
+      end
+    end
+
+    before do
+      stub_const('TestSendingPayoutProvider', sender)
+      allow(Spree).to receive(:payout_providers).and_return([Spree::PayoutProvider::System, sender])
+      create_seller_transfer(status: 'pending', seller: seller, order: order, amount: 80)
+    end
+
+    def give_to_sender
+      Spree::SellerTransfer.where(order: order).update_all(provider: 'TestSendingPayoutProvider')
+    end
+
+    it 'leaves the reversal waiting for that provider' do
+      allow_any_instance_of(described_class).to receive(:write_reversal).and_wrap_original do |original|
+        original.call.tap { give_to_sender }
+      end
+
+      expect(described_class.call(order: order, amount: 30).value).to be_pending
+    end
+
+    it 'leaves it waiting when the change lands while the earlier provider answers' do
+      allow_any_instance_of(Spree::PayoutProvider::System).to receive(:reverse!).and_wrap_original do |original, row|
+        give_to_sender
+        original.call(row)
+      end
+
+      expect(described_class.call(order: order, amount: 30).value).to be_pending
+    end
+
+    %w[completed unresolved].each do |recorded|
+      it "keeps a reversal the new provider left #{recorded} before the earlier one answered" do
+        allow_any_instance_of(Spree::PayoutProvider::System).to receive(:reverse!).and_wrap_original do |original, row|
+          give_to_sender
+          Spree::SellerTransfer.where(id: row.id).update_all(status: recorded)
+          original.call(row)
+        end
+
+        expect(described_class.call(order: order, amount: 30).value.status).to eq(recorded)
+      end
+    end
+
+    it 'keeps a reversal held for a person while the built-in provider was being asked' do
+      allow_any_instance_of(Spree::PayoutProvider::System).to receive(:reverse!).and_wrap_original do |original, row|
+        Spree::SellerTransfer.where(id: row.id).update_all(status: 'unresolved')
+        original.call(row)
+      end
+
+      expect(described_class.call(order: order, amount: 30).value).to be_unresolved
+    end
+
+    it 'asks nobody about a reversal the sending job has already finished' do
+      allow_any_instance_of(described_class).to receive(:write_reversal).and_wrap_original do |original|
+        original.call.tap { |written| Spree::SellerTransfer.where(id: written.id).update_all(status: 'completed') }
+      end
+      expect_any_instance_of(Spree::PayoutProvider::System).not_to receive(:reverse!)
+
+      described_class.call(order: order, amount: 30)
+    end
+
+    {
+      'was failing' => StandardError,
+      'could not say what happened' => Spree::Core::AmbiguousGatewayError
+    }.each do |answer, error|
+      it "keeps what the sending job recorded while the provider #{answer}" do
+        allow_any_instance_of(Spree::PayoutProvider::System).to receive(:reverse!) do |_provider, row|
+          Spree::SellerTransfer.where(id: row.id).update_all(status: 'completed')
+          raise error, 'gateway down'
+        end
+
+        expect(described_class.call(order: order, amount: 30).value).to be_completed
+      end
+    end
+  end
+
   # A provider that is no longer installed still holds the transfer. Handing
   # the reversal to whichever one the store uses now would mark the row
   # reversed while the money stayed where it was.

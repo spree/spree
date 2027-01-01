@@ -356,6 +356,58 @@ RSpec.describe Spree::SellerPayouts::Sweep do
     end
   end
 
+  # A reversal the earlier provider marked done goes back to waiting when its
+  # earning is given to another provider. That can happen between this sweep
+  # counting the reversal and claiming it.
+  describe 'when a reversal stops being confirmed before it is claimed' do
+    let!(:earning) { earn(40) }
+    let!(:reversal) do
+      create_seller_transfer(kind: 'refund_reversal', status: 'completed', seller: seller, amount: -10,
+                             reversed_from: earning, order: earning.order)
+    end
+
+    let(:handler) { ->(_workflow) { reversal.update!(status: 'pending') } }
+
+    before { Spree.hooks.register('seller_payouts.sweep.validate', handler) }
+    after { Spree.hooks.unregister('seller_payouts.sweep.validate', handler) }
+
+    it 'leaves it for its provider' do
+      described_class.call(seller: seller, currency: 'USD')
+
+      expect(reversal.reload.payout_id).to be_nil
+    end
+
+    it 'settles only what it claimed' do
+      expect(described_class.call(seller: seller, currency: 'USD').value.amount).to eq(40)
+    end
+
+    # Without the reversal the figure is higher, and the provider said what
+    # it can send before anything was claimed.
+    context 'when what is left is more than the provider can send' do
+      let!(:newer) { earn(25) }
+
+      def provider_can_send(amount)
+        allow_any_instance_of(Spree::PayoutProvider::System).to receive(:available_payout).and_return(amount)
+      end
+
+      it 'settles the earnings that still fit, oldest first' do
+        provider_can_send(60)
+
+        payout = described_class.call(seller: seller, currency: 'USD').value
+
+        expect(payout.amount).to eq(40)
+        expect(newer.reload.payout_id).to be_nil
+      end
+
+      it 'settles nothing when none of them fits' do
+        provider_can_send(30)
+
+        expect { described_class.call(seller: seller, currency: 'USD') }.not_to change { Spree::SellerPayout.count }
+        expect(earning.reload.payout_id).to be_nil
+      end
+    end
+  end
+
   # A concurrent sweep can claim rows this one counted, leaving it holding
   # nothing. Asking a provider to move zero is not a settlement.
   describe 'when another sweep claimed everything first' do

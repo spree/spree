@@ -111,7 +111,7 @@ module Spree
       end
 
       def claim_transfers
-        ApplicationRecord.transaction do
+        worth_sending = ApplicationRecord.transaction(requires_new: true) do
           @payout = Spree::SellerPayout.create!(
             store: seller.store,
             seller: seller,
@@ -124,25 +124,31 @@ module Spree
           )
 
           # The claim. A concurrent sweep can only take rows this one has not,
-          # so the same earning is never in two payouts.
-          claimed = Spree::SellerTransfer.where(id: @transfers.map(&:id), payout_id: nil).
+          # so the same earning is never in two payouts. A row that stopped
+          # being confirmed since it was counted is left as well: a reversal
+          # handed to another provider waits for that provider again, and a
+          # payout that took it would count money nobody has taken back.
+          claimed = Spree::SellerTransfer.where(id: @transfers.map(&:id), payout_id: nil, status: 'completed').
                     update_all(payout_id: @payout.id, updated_at: Time.current)
 
-          # Another sweep beat this one to some of them; the amount would be a
-          # lie, so this payout takes only what it actually claimed.
-          restate_amount if claimed != @transfers.size
+          # Some of them were not there to take; the amount would be a lie,
+          # so this payout takes only what it actually claimed.
+          if claimed != @transfers.size
+            restate_amount
+            release_what_no_longer_fits
+          end
+
+          # The threshold was checked against what this sweep hoped to claim.
+          # A restated payout can come to nothing or fall below the minimum,
+          # and then it is not a settlement. Undone here, with its claims, so
+          # a run that stops at any point leaves nothing a later sweep cannot
+          # take.
+          raise ActiveRecord::Rollback if @payout.amount <= 0 || @payout.amount < seller.resolved_minimum_payout_amount
+
+          true
         end
 
-        # The threshold was checked against what this sweep hoped to claim. If
-        # a concurrent one took some of it the figure has changed, and a
-        # restated payout can even come to nothing — which must not be sent: a
-        # provider asked to move zero either errors or moves nothing, and
-        # either way it is not a settlement.
-        # Re-checked, not just tested against zero: a concurrent sweep taking
-        # some of the rows changes the figure the threshold was weighed
-        # against, and a restated payout can fall below a minimum the original
-        # amount cleared.
-        discard_empty_payout if @payout.amount <= 0 || @payout.amount < seller.resolved_minimum_payout_amount
+        halt!(seller) unless worth_sending
       end
 
       # Both the figure and the period: a settlement whose window covers
@@ -156,13 +162,22 @@ module Spree
         )
       end
 
-      # Nothing was claimed, so there is nothing to release and nothing to
-      # record. The earnings this sweep meant to take are already in the payout
-      # that won them.
-      def discard_empty_payout
-        @payout.release_transfers
-        @payout.destroy!
-        halt!(seller)
+      # A reversal that was not there to take raises the figure, possibly
+      # past what the provider said it can send. The newest earnings go back
+      # until it fits, which is the choice the selection made to begin with.
+      def release_what_no_longer_fits
+        return if @available.nil?
+
+        over = @payout.amount - @available
+        released = @payout.transfers.earnings.order(created_at: :desc, id: :desc).take_while do |earning|
+          past = over.positive?
+          over -= earning.settlement_amount if past
+          past
+        end
+        return if released.empty?
+
+        Spree::SellerTransfer.where(id: released.map(&:id)).update_all(payout_id: nil, updated_at: Time.current)
+        restate_amount
       end
 
       def execute_payout
