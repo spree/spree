@@ -94,6 +94,31 @@ RSpec.describe Spree::Exports::Products, type: :model do
     end
   end
 
+  describe '#generate filtered by price' do
+    let(:product) { spree_products(:shirt) }
+    let(:export) { described_class.new(store: store, search_params: { price_gte: 700 }) }
+
+    before do
+      product.default_variant.set_price('USD', 750)
+      product.default_variant.set_price('EUR', 600)
+      export.save!
+    end
+
+    it 'writes the matching products with all their prices' do
+      export.generate
+
+      rows = CSV.parse(export.attachment.download, headers: true)
+      expect(rows.pluck('slug').uniq).to eq [product.slug]
+      expect(rows.pluck('currency')).to include('USD', 'EUR')
+    end
+
+    # One query over every preload multiplies variants, prices and pictures, so
+    # a large store's export never finishes.
+    it 'loads what the rows need in queries of their own' do
+      expect(export.records_to_export.includes(export.scope_includes)).not_to be_eager_loading
+    end
+  end
+
   # The job runs in the locale of whatever asked for the export — a request in
   # the store's own language, or the application's default.
   describe "#generate for a store whose default locale is not the application's" do

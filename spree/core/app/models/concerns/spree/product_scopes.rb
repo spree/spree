@@ -2,6 +2,9 @@ module Spree
   module ProductScopes
     extend ActiveSupport::Concern
 
+    # Each sort a request names costs time, so a longer list is cut.
+    MAX_SORTS = 10
+
     included do
       scope :ascend_by_updated_at, -> { order("#{Product.quoted_table_name}.updated_at ASC") }
       scope :descend_by_updated_at, -> { order("#{Product.quoted_table_name}.updated_at DESC") }
@@ -46,8 +49,33 @@ module Spree
           order(price_expr.desc)
       }
 
+      # A nil bound leaves that side open. Counts the prices a listing shows, as
+      # the price sorts above do.
+      #
+      # Prices are joined here, never left to the caller: an export preloads
+      # prices, and naming their table without a join makes Rails fold every
+      # preload into one query, multiplying variants, prices and pictures. A
+      # join rather than a subquery, so bounds from two filters used together
+      # apply to the same price.
+      #
+      # Joined under a name of its own: sharing the variants table would take
+      # that name from a Ransack filter on a variant's SKU, and sharing the
+      # prices table would replace the currency +available+ was asked for.
+      #
+      # Bounds stop just outside what a price can be: written out as a number,
+      # "1e1000000000" from a request would take all the memory there is.
       scope :price_between, ->(low, high) {
-        where(Price.table_name => { amount: low..high })
+        low, high = [low, high].map do |bound|
+          amount = Price.type_for_attribute(:amount).cast(bound)
+          amount.clamp(-1, Price::MAXIMUM_AMOUNT + 1) unless amount.nil? || amount.nan?
+        end
+        listed = Price.arel_table.alias('listed_prices')
+        listed_sql = Variant.joins(:prices).merge(Price.base_prices.with_currency(Spree::Current.currency)).
+                     select(:product_id, Price.arel_table[:amount]).distinct.to_sql
+        source = Arel::Nodes::TableAlias.new(Arel.sql("(#{listed_sql})"), listed.name)
+        on_product = Arel::Nodes::On.new(listed[:product_id].eq(arel_table[:id]))
+
+        joins(Arel::Nodes::InnerJoin.new(source, on_product)).where(listed[:amount].between(low..high)).distinct
       }
 
       # Needs the variants and stock levels tables joined by the caller.
@@ -94,11 +122,11 @@ module Spree
       private_class_method :product_ids_of
 
       scope :price_lte, ->(price) {
-        where(Price.table_name => { amount: ..price })
+        price_between(nil, price)
       }
 
       scope :price_gte, ->(price) {
-        where(Price.table_name => { amount: price.. })
+        price_between(price, nil)
       }
 
       def self.out_of_stock(out_of_stock = true)
@@ -367,6 +395,30 @@ module Spree
           order(Arel.sql("available_on_sort #{order_dir.upcase}")).
           order(arel_table[:id].send(order_dir))
       }
+
+      # Sorts a filtered list, showing each product once. The filters move into
+      # a subquery: PostgreSQL refuses to order a DISTINCT list by a column it
+      # does not select, and a filter on any variant's SKU lends its table to a
+      # sort on the default variant's. A sort that reaches many records per
+      # product, such as any variant's SKU, is skipped, as it would repeat
+      # products.
+      #
+      # @param sorts [Array<String>] Ransack sorts, such as `name asc`
+      # @param auth_object [Symbol, nil] who is sorting
+      # @return [ActiveRecord::Relation]
+      def self.sort_filtered(sorts, auth_object: nil)
+        products = all
+        sorts = sorts.uniq.first(MAX_SORTS).reject do |sort|
+          # Ransack has no public reader for the associations a sort joined.
+          context = unscoped.ransack({ s: sort }, auth_object: auth_object).context
+          context.instance_variable_get(:@join_dependency).reflections.any?(&:collection?)
+        end
+
+        products.except(:joins, :left_outer_joins, :where, :references, :select, :order, :distinct).
+          where(id: products.reorder(nil).reselect(:id)).
+          ransack({ s: sorts }, auth_object: auth_object).result.
+          with_translation_fallback_order
+      end
 
       # .search_by_name — simple ILIKE on product name
       def self.search_by_name(query)

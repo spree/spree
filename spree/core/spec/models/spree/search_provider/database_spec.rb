@@ -164,6 +164,71 @@ module Spree
         end
       end
 
+      # PostgreSQL refuses a distinct list ordered by a column it does not select.
+      it 'sorts a filtered list by a joined column without DISTINCT' do
+        product_1.default_variant.update!(sku: 'B')
+        product_2.default_variant.update!(sku: 'C')
+        product_3.default_variant.update!(sku: 'A')
+
+        products = described_class.new(store, audience: nil).
+                   search_and_filter(scope: scope, filters: { 'price_gte' => 5 }, sort: 'default_variant_sku').products
+
+        expect(products.to_a).to eq([product_3, product_1, product_2])
+        expect(products.distinct_value).to be_falsey
+      end
+
+      it 'lists a product once when sorted by a column with many values per product' do
+        2.times { create_variant(product: product_1) }
+
+        %w[variants_sku variants_unknown default_variant_product_variants_sku].each do |sort|
+          products = described_class.new(store, audience: nil).
+                     search_and_filter(scope: scope, filters: { 'price_gte' => 0 }, sort: sort).products
+
+          expect(products.to_a).to contain_exactly(product_1, product_2, product_3)
+        end
+      end
+
+      it 'applies only the first sorts of a very long list' do
+        allow(Spree::Product).to receive(:ransack).and_call_original
+        sort = ['name', *Array.new(50) { |index| "unknown_#{index}" }].join(',')
+
+        products = described_class.new(store, audience: nil).
+                   search_and_filter(scope: scope, filters: { 'price_gte' => 0 }, sort: sort).products
+
+        expect(products.map(&:name)).to eq(products.map(&:name).sort)
+        expect(Spree::Product).to have_received(:ransack).at_most(15).times
+      end
+
+      it 'keeps a sort a store adds as a scope or an alias' do
+        product_1.update!(name: 'B')
+        product_2.update!(name: 'C')
+        product_3.update!(name: 'A')
+        %i[sort_by_popularity_desc sort_by_seller_rating_desc].each do |name|
+          allow(Spree::Product).to receive(name) { Spree::Product.order(name: :desc) }
+        end
+        allow(Spree::Product).to receive(:_ransack_aliases).and_return('title' => 'name')
+
+        sorted = %w[-popularity -seller_rating -title].map do |sort|
+          described_class.new(store, audience: nil).
+            search_and_filter(scope: scope, filters: { 'price_gte' => 0 }, sort: sort).products.to_a
+        end
+
+        expect(sorted).to all(eq([product_2, product_1, product_3]))
+      end
+
+      it 'lists a product once when filtered by any SKU and sorted by the default one' do
+        product_1.default_variant.update!(sku: 'B')
+        create_variant(product: product_1).update!(sku: 'A')
+        create_variant(product: product_1).update!(sku: 'Z')
+        product_2.default_variant.update!(sku: 'C')
+        product_3.default_variant.update!(sku: 'AA')
+
+        products = described_class.new(store, audience: nil).
+                   search_and_filter(scope: scope, filters: { 'variants_sku_present' => '1' }, sort: 'default_variant_sku').products
+
+        expect(products.to_a).to eq([product_3, product_1, product_2])
+      end
+
       context 'with custom price sort' do
         subject(:result) { provider.search_and_filter(scope: scope, sort: 'price') }
 

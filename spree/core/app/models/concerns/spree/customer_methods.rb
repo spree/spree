@@ -255,7 +255,7 @@ module Spree
       scope :with_min_total_spent, ->(amount) {
         joins(:orders).where.not(spree_orders: { completed_at: nil }).
           group("#{table_name}.id").
-          having('SUM(spree_orders.total) >= ?', amount.to_d)
+          having('SUM(spree_orders.total) >= ?', Spree::RansackDecimalLimit.cap(amount.to_d))
       }
 
       # Customers with standing for a company: members of the node or of any

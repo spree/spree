@@ -87,6 +87,16 @@ module Spree
             Spree.api.admin_product_serializer
           end
 
+          # A filter that joins makes this list DISTINCT, and PostgreSQL refuses
+          # to order that by a column outside its select list. The id keeps
+          # products that tie in one order across pages.
+          def apply_collection_sort(collection)
+            return super unless collection.distinct_value && sort_param.present?
+
+            collection.sort_filtered(ransack_params['s'], auth_object: filter_audience).
+              order(Spree::Product.arel_table[:id].asc)
+          end
+
           # @abstract Persist membership for products verified as new members.
           def add_member_products(_products)
             raise NotImplementedError
