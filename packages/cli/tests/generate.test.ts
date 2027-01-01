@@ -229,6 +229,23 @@ describe('nextSteps quoting', () => {
     ])
   })
 
+  it("rewrites the generator's own instructions in direct mode", () => {
+    const result = parseGeneratorOutput(
+      [
+        '      create  spec/controllers/spree/api/v3/admin/brands_controller_spec.rb',
+        '  Next steps:',
+        '    2. Apply the migration:  pnpm exec spree migrate',
+        '    5. Run the specs:  pnpm exec spree test spec/controllers/spree/api/v3/',
+      ].join('\n'),
+    )
+    const summary = formatGeneratorSummary('api_resource', result, { direct: true })
+
+    expect(summary).toContain('migration:  spree migrate')
+    expect(summary).toContain('specs:  spree exec bundle exec rspec spec/controllers/spree/api/v3/')
+    expect(summary).not.toContain('pnpm exec')
+    expect(summary.match(/bundle exec rspec/g)).toHaveLength(1)
+  })
+
   it('leaves ordinary spec paths as they are', () => {
     const steps = nextSteps(parseGeneratorOutput('      create  spec/models/spree/brand_spec.rb\n'))
 

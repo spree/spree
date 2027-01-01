@@ -162,12 +162,23 @@ function withPrefix(target: string, pathPrefix: string): string {
   return pathPrefix && FILE_TARGET.test(target.split(' ')[0]) ? pathPrefix + target : target
 }
 
+// A Spree generator names `spree` commands for a Docker project in its own next
+// steps. Without Docker, `spree` is installed globally and `spree test` is refused.
+function forDirectMode(message: string): string {
+  return message
+    .replaceAll('pnpm exec spree ', 'spree ')
+    .replaceAll('spree test ', 'spree exec bundle exec rspec ')
+}
+
 /** The short report `spree generate` prints in place of the generator's own output. */
 export function formatGeneratorSummary(
   generator: string,
-  result: GeneratorResult,
+  output: GeneratorResult,
   options: SummaryOptions = {},
 ): string {
+  const result = options.direct
+    ? { ...output, messages: output.messages.map(forDirectMode) }
+    : output
   const pathPrefix = options.pathPrefix ?? ''
   const lines: string[] = []
   const width = Math.max(0, ...result.actions.map((action) => action.verb.length)) + 2
