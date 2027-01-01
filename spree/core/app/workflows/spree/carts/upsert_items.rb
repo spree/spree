@@ -473,12 +473,18 @@ module Spree
         failure(cart, result.error)
       end
 
-      # Whether every entry removes or shortens an existing line: a batch that
-      # only gives stock back.
+      # Whether the batch only gives stock back: no variant it touches ends up
+      # with more units in the cart than it holds now. Counted per variant,
+      # as stock is, rather than per entry, so a batch that removes a line and
+      # adds it back, or moves units onto another line of the variant, is
+      # judged by what the cart holds afterwards.
       def only_shrinks?
         return @only_shrinks if defined?(@only_shrinks)
 
-        @only_shrinks = applied_order.all? { |item, _| shrinks_line?(item) }
+        @only_shrinks = resolved_items.map(&:variant).uniq(&:id).all? do |variant|
+          held = cart.line_items.select { |line_item| line_item.variant_id == variant.id && line_item.persisted? }.sum(&:quantity)
+          batch_variant_quantity(variant) <= held
+        end
       end
 
       # A removed line's holds went with it (LineItem destroys them); a

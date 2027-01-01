@@ -726,6 +726,39 @@ module Spree
         expect(level.reload.reserved_count).to eq(1)
       end
 
+      it 'keeps a batch that removes a line and adds fewer of it back' do
+        line = cart.line_items.find_by(variant: variant)
+        result = described_class.call(cart: cart, items: [
+          { line_item_id: line.prefixed_id, quantity: 0 },
+          { variant_id: variant.prefixed_id, quantity: 2 }
+        ])
+
+        expect(result).to be_success
+        expect(cart.reload.line_items.find_by(variant: variant).quantity).to eq(2)
+      end
+
+      it 'refuses a batch that removes a line and adds more of it back' do
+        line = cart.line_items.find_by(variant: variant)
+        result = described_class.call(cart: cart, items: [
+          { line_item_id: line.prefixed_id, quantity: 0 },
+          { variant_id: variant.prefixed_id, quantity: 4 }
+        ])
+
+        expect(result).to be_failure
+        expect(cart.reload.line_items.find_by(variant: variant).quantity).to eq(3)
+      end
+
+      it 'refuses a batch that shortens one line and adds another variant' do
+        stock_location.stock_level_or_create(variant).update!(count_on_hand: 10)
+        result = described_class.call(cart: cart, items: [
+          { variant_id: variant.prefixed_id, quantity: 1 },
+          { variant_id: variant2.prefixed_id, quantity: 3 }
+        ])
+
+        expect(result).to be_failure
+        expect(cart.reload.line_items.find_by(variant: variant).quantity).to eq(3)
+      end
+
       it 'still refuses growing a line while another line has run out' do
         result = described_class.call(cart: cart, items: [{ variant_id: variant.prefixed_id, quantity: 4 }])
 
