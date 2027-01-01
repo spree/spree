@@ -75,7 +75,7 @@ Some methods cannot be captured later, iDEAL and BLIK among them: Adyen takes th
 
 ## The storefront
 
-The Next.js storefront renders Adyen's Drop-in and needs no Adyen keys of its own: each payment session carries the client key and environment. `NEXT_PUBLIC_ADYEN_CLIENT_KEY` and `NEXT_PUBLIC_ADYEN_ENVIRONMENT` are read only as fallbacks for older backends.
+The Next.js storefront renders Adyen's Drop-in and needs no Adyen keys of its own: each payment session carries the client key and environment.
 
 - **Return URLs.** A payment method that redirects the shopper (a bank, a 3D Secure check) returns them to the URL the storefront sends, which must be on one of your store's allowed origins. A native app returns through a universal or app link on an allowed origin, never a custom URL scheme.
 - **Apple Pay.** Apple Pay needs Adyen's domain association file at `/.well-known/apple-developer-merchantid-domain-association` on every storefront domain. Download it from Adyen and host it in your storefront, then register the domains with Adyen as its Apple Pay guide describes.

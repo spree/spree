@@ -10,7 +10,8 @@ Business customers buy in the same storefront as everyone else. They use the sam
 | `/account/register/business` | A guest creates their account and registers their company in one form |
 | `/account/company/register` | A signed-in customer registers a company |
 | `/account/confirm-email` | A customer confirms their email address from the link in the email |
-| `/account/company` | The company area: status, members, addresses and orders |
+| `/account/company` | The company area: status, members, addresses, tax details and orders |
+| `/account/company/[id]/tax` | The company's tax numbers and exemption certificates |
 | `/account/quick-order` | Company buyers order many items at once by SKU |
 | Product, cart and checkout pages | Prices or the reason they are hidden, price breaks, order minimums, and the company the purchase is for |
 
@@ -20,9 +21,17 @@ This page needs Spree 6.2. To set up companies, catalogs and order terms on the 
 
 Registration is off by default. Turn on **Settings → Storefront & checkout → Company registration** in the dashboard, or [`company_registration` in the API](/developer/core-concepts/companies#registering-a-company). The storefront then links to the business sign-up from the homepage, the footer, and the sign-in and registration pages. Search engines may index the sign-up page.
 
+![Storefront settings in the dashboard, with Storefront access set to Company members only, Company registration on, and Approve new companies automatically off](/docs/images/developer/storefront/nextjs/b2b/1-registration-setting.webp)
+
+The links appear right away if [Storefront sync](/user/settings/storefront#storefront-sync) is on. Without it, the storefront keeps the store's settings in its cache, so they can take an hour or more to appear.
+
 While the setting is off, those links are hidden and the registration pages say that the store takes no company registrations. Companies your team creates, and invitations to them, work either way.
 
-The form asks for the [custom fields](/developer/core-concepts/custom-fields#fields-shoppers-fill-in) you define for customers and companies, such as a tax number or an industry.
+The form asks for the [custom fields](/developer/core-concepts/custom-fields#fields-shoppers-fill-in) you define for customers and companies, such as an industry. It also has an optional tax number, and starts with the type that is usual in the customer's country, if there is one.
+
+<Frame>
+  <img src="/docs/images/developer/storefront/nextjs/b2b/2-business-sign-up.webp" alt="The business sign-up form, with the customer's name, email and password, then the company name, an optional tax number and an optional Industry field" width="400" />
+</Frame>
 
 The account and the company are created together, or neither is. If something about the company is refused, the message shows beside its field and the customer can correct the form and send it again. This also works if your store [requires customers to confirm their email](/developer/core-concepts/customers#confirming-the-email-address) before they sign in: the company is registered at once and waits for that confirmation.
 
@@ -35,20 +44,55 @@ A registered company can't buy until two things have happened:
 
 The company's page shows its status: waiting for approval, suspended, not approved or closed. While a company waits, its members can already add addresses and invite colleagues, as far as their role allows. Inviting needs a confirmed email.
 
+![The company page of a new company, asking the customer to confirm their email and saying that the company is waiting for approval](/docs/images/developer/storefront/nextjs/b2b/3-waiting-company.webp)
+
+Your team approves the company on its page in the dashboard, under **Companies**:
+
+![A pending company in the dashboard, with the Approve button at the top of the page](/docs/images/developer/storefront/nextjs/b2b/4-approve-company.webp)
+
 <Warning>
 If your storefront [sends customer emails itself](/developer/storefront/nextjs/emails), it also sends the confirmation link. Subscribe its webhook endpoint to `customer.email_confirmation_requested`, and check that this email arrives before you turn registration on. Without it, companies that customers register can never order.
 </Warning>
 
 ## The company area
 
-Customers who belong to a company get a **Company** section in their account:
+Customers who belong to a company get a **Company** section in their account. Someone who can act for several companies or divisions switches between them at the top of each page.
 
-- **Overview:** the company's status and the customer's role. Someone who can act for several companies or divisions switches between them here.
+- **Overview:** the customer's role and, while the company can't buy, its status and what happens next.
 - **Members:** invite colleagues, change their roles, remove them, and revoke invitations.
 - **Addresses:** the shared address book that members choose from at checkout, including the addresses inherited from companies above.
+- **Tax:** the company's tax numbers and exemption certificates.
 - **Orders:** every order placed for the company, or only the customer's own, depending on their role.
 
+![The Members page of a company, listing an Admin and a Buyer, with a form to invite someone and one pending invitation](/docs/images/developer/storefront/nextjs/b2b/5-company-members.webp)
+
 What someone sees and can do comes from the [permission keys](/developer/core-concepts/companies#roles-and-permissions) Spree returns for each company, never from the name of a role. If your store adds roles, the pages follow their permissions without a code change. The rules are functions in `src/lib/companies/`.
+
+## Tax numbers and exemption certificates
+
+The **Tax** page shows what a company is taxed with. Everyone who can see the company can read it. Changing it needs `write_company_profile`, which admins have and buyers don't.
+
+![The Tax page of a company, with a US EIN and an exemption certificate waiting for review](/docs/images/developer/storefront/nextjs/b2b/15-company-tax.webp)
+
+**Tax numbers.** Members add, change and remove the company's numbers, one of each type. An EU VAT number in the wrong format is refused beside its field. Other types are saved as entered, unless your store has a validator for them. The company's next orders use the new number, and past orders keep the one they were placed with.
+
+**Exemption certificates.** A company that doesn't have to pay tax sends its certificate for review:
+
+<Frame>
+  <img src="/docs/images/developer/storefront/nextjs/b2b/16-send-certificate.webp" alt="The certificate form, filled in with a number, a reason, the United States, an issuer and a sample PDF" width="640" />
+</Frame>
+
+- **Reason** lists the store's active [exemption reasons](/developer/how-to/build-a-b2b-store#exemption-reasons). If there are none, nobody can send a certificate.
+- **Where it applies** is everywhere, a country, or one of its states.
+- **Document** is a PDF or an image of up to 4 MB. This limit is the storefront's own. The Store API takes files of up to 10 MB.
+
+A new certificate is **Waiting for review**, and the company's orders are taxed until your team [accepts it in the dashboard](/user/customers/companies#certificates-your-customers-send). After that the page shows **Accepted**, **Expired** or **Not accepted**. A member can withdraw a certificate only while it waits.
+
+A division shows the details of the company it is taxed through, and they can be changed only there. Members see the documents other members sent, if they can edit the company. They never see a file your team attached.
+
+If the billing address a customer enters at checkout changes the tax, checkout shows the new total and asks them to review it before they pay.
+
+To build this yourself, see [Tax numbers from buyers](/developer/core-concepts/companies#tax-numbers-from-buyers) and [Exemption certificates](/developer/core-concepts/companies#exemption-certificates).
 
 ## Prices only for some visitors
 
@@ -63,7 +107,11 @@ The [storefront access](/developer/core-concepts/channels#storefront-access-gati
 
 For a trade store, use **Company members only** (`company_required`). Everyone can browse your products, and only people who buy for an active company see prices. **Prices hidden** (`prices_hidden`) hides them from guests only: anyone who creates an account and signs in sees them.
 
+![A product page for a guest, with links to sign in and to register a company where the price would be](/docs/images/developer/storefront/nextjs/b2b/6-hidden-price.webp)
+
 **Login required** (`login_required`) closes the products as well. Guests get the sign-in page whatever link they follow, and go on to that link once they have signed in. They can still create an account, register a company, accept an invitation, reset a password and read the store's policies, such as the terms linked from the sign-up form. The menus, the sitemap and search show guests nothing from the catalog. Anyone who creates an account can browse, so use **Company members only** if you want to approve buyers first.
+
+![The sign-in page of a store that requires login, with no menus and with links to sign up and to register a company](/docs/images/developer/storefront/nextjs/b2b/7-login-required.webp)
 
 The storefront reads the setting from Spree, so there is nothing to configure. A change shows up within a minute or two.
 
@@ -75,6 +123,8 @@ If a company's [catalog or price list](/developer/how-to/build-a-b2b-store#set-n
 
 - **The product page** lists the breaks of the selected variant under its price, such as "24+ · $18.00 each". It marks the row the buyer will be charged, counting the units already on that line of the cart.
 - **Quick order** shows them in one line under the SKU.
+
+![A product page with two price breaks under the price. The quantity is 24, so the 24+ row is marked](/docs/images/developer/storefront/nextjs/b2b/8-price-breaks.webp)
 
 With a minimum quantity, the list starts at the first quantity the buyer can order: with a minimum of 36, a break at 24 reads "36+".
 
@@ -90,23 +140,41 @@ The rules are those of the [company the customer chose](#choosing-the-company).
 
 A catalog can also set an [order minimum](/developer/how-to/build-a-b2b-store#set-how-much-a-buyer-must-order), the least a whole order must come to. While the cart is below it, the cart page and the cart drawer say how much is missing, such as "Add $60.00 more to reach the $100.00 order minimum." The buyer can still open checkout, but can't place the order until the minimum is met.
 
+![The cart of a company buyer, with the minimum quantity and steps under the item, and a note saying how much is missing to reach the order minimum](/docs/images/developer/storefront/nextjs/b2b/9-cart-minimums.webp)
+
 ## Choosing the company
 
-A customer with one company always buys for it, and sees its name in the cart and at checkout. A customer with several chooses the company in the site header, or in the menu on a phone, and can change it in the cart and at checkout. Members of several companies can also buy for themselves, unless your store sells only to companies. A member of one company with divisions chooses between the company and its divisions.
+Anyone who can buy for a company sees **Buying for** and the company's name in the site header, or in the menu on smaller screens. A customer with one company always buys for it, so the name is plain text:
+
+![The site header for a customer with one company, with Buying for Acme Rentals LLC as plain text](/docs/images/developer/storefront/nextjs/b2b/17-one-company.webp)
+
+A customer with several chooses the company there, and can change it in the cart and at checkout. Members of several companies can also buy for themselves, unless your store sells only to companies. A member of one company with divisions chooses between the company and its divisions.
+
+![A product listing with Buying for Acme Group at the top left of the site header, and the company's prices on each product](/docs/images/developer/storefront/nextjs/b2b/10-choose-company.webp)
+
+<Frame caption="On a phone, the choice is in the menu">
+  <img src="/docs/images/developer/storefront/nextjs/b2b/11-choose-company-phone.webp" alt="The storefront menu on a phone, with the Buying for choice below the categories" width="300" />
+</Frame>
 
 After a change, the cart shows the new company's prices and totals. Items that company can't order, or can't order in that quantity, are marked, and items it has no price for are removed and named. Checkout offers the company's addresses and asks for a [purchase order number](/developer/how-to/build-a-b2b-store#purchase-order-numbers).
+
+![Checkout for Acme Group, with the company's two saved addresses and a purchase order number](/docs/images/developer/storefront/nextjs/b2b/12-company-checkout.webp)
 
 The whole store follows the choice: listings, filters, search, product pages, price breaks, minimum quantities, wishlists and quick order show the chosen company's products and prices. The cart's company comes first, so browsing and the cart never disagree. Without a cart, the storefront remembers the choice in a cookie and gives it to the next cart. It forgets the choice when the customer signs out.
 
 If the customer can no longer buy for the company they chose, for example because it was suspended or they left it, the storefront drops the choice, tells them once, and shows the store as it is without that company.
 
-The storefront sends the company with each request in the [`X-Spree-Company` header](/developer/core-concepts/companies#browsing-for-a-company), and Spree checks it every time. Shared pages such as the sitemap and the Markdown versions of products don't use it.
+The storefront sends the chosen company with each request in the [`X-Spree-Company` header](/developer/core-concepts/companies#browsing-for-a-company), and Spree checks it every time. For a customer with one company it sends nothing, because Spree already uses that company. Shared pages such as the sitemap and the Markdown versions of products don't use it.
 
 ## Quick order and ordering again
 
 Customers who can buy for an active company get a **Quick order** page. They type SKUs and quantities, or paste two columns from a spreadsheet, up to 100 rows. Everything goes to the normal cart at the customer's own prices. Rows that can't be added stay in the form with the reason, and the others are added.
 
-Every past order in the account has a button that puts its items in the cart again, at today's prices. This works for all customers, not only companies. Gift cards and personalized items are left out because they need details from the shopper, and the page names each item it couldn't add.
+![The quick order page with three pasted rows. Two show the product, price and price breaks, and one says that the SKU doesn't exist or isn't in the catalog](/docs/images/developer/storefront/nextjs/b2b/13-quick-order.webp)
+
+Every past order in the account has an **Order all items again** button that puts its items in the cart again, at today's prices. Each item also has an **Order again** link, which opens its product page. This works for all customers, not only companies. Gift cards and personalized items are left out because they need details from the shopper, and the page names each item it couldn't add.
+
+![A past order with the Order all items again button above its items](/docs/images/developer/storefront/nextjs/b2b/14-order-again.webp)
 
 ## Running a separate trade storefront
 

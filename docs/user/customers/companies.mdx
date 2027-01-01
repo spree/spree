@@ -7,11 +7,11 @@ A company is the record of a business that buys from you, rather than of the ind
 
 A company is worth creating as soon as more than one person buys for the same business. Without a company, two buyers from one firm are simply two unrelated shoppers as far as the store is concerned, with nothing tying their orders together and nowhere to record what belongs to the business rather than the individuals.
 
-A company is not a customer group. A group is a label put on customers who are not directly associated with one another, such as the *fifty customers who spent the most last year*, so that a promotion or a catalog can point at them. Reach for a group to give an arbitrary set of customers special deals and pricing, and for a company when the account itself is a business with its own tax registrations, exemptions, and negotiated pricing. See [<u>Groups</u>](/user/customers/customer-groups).
+A company is not a customer group. A group is a label put on customers who are not directly associated with one another, such as the *fifty customers who spent the most last year*, so that a promotion or a catalog can point at them. Reach for a group to give an arbitrary set of customers special deals and pricing, and for a company when the account itself is a business with its own tax registrations, exemptions, and negotiated pricing. See [<u>Customer Groups</u>](/user/customers/customer-groups).
 
 To manage companies, navigate to **Companies** in the admin dashboard.
 
-<Note>Every member of a company is an **Admin** or a **Buyer**. Custom roles, approval workflows and spending limits are part of Spree Enterprise rather than the edition documented here.</Note>
+<Note>Every member of a company is an **Admin** or a **Buyer**. Custom roles, order approvals and spending limits are part of [Spree Enterprise](https://spreecommerce.org/enterprise/).</Note>
 
 ## Reviewing Companies
 
@@ -26,13 +26,11 @@ The list shows one row for every company and every division, with a division's p
 | **Status** | Whether the business can order. See [<u>Approving a Company</u>](#approving-a-company). |
 | **Members** | How many people buy for this part of the business, counting every sub-unit beneath it as well. |
 | **Sub-units** | How many divisions or companies sit directly under it. |
-| **Created at** and **Updated at** | When the record was added and when it last changed. |
+| **Created at** | When the record was added. |
 
-The search box matches names only. **Add filter** offers **Created at** and **Updated at**, **Sort** orders the list by name, kind or either date, and **Columns** chooses which columns are shown.
+The search box matches names only. The **Kind** filter separates the legal entities from the divisions, and the **Status** filter finds the companies waiting for approval. The filter button beside the search box adds more: **Certificates to review** finds the companies that sent you an [<u>exemption certificate</u>](#exemption-certificates) you haven't decided on, and there are filters for when a company was created or last changed. **Sort** orders the list by name, kind, status or date, and **Columns** chooses which columns are shown.
 
-The **Kind** filter separates the legal entities from the divisions. Both kinds start ticked, so the first click removes the kind clicked rather than selecting it, and **Clear all** brings both back.
-
-<Note>A company's **Members** count covers its whole subtree. A company whose buyers all sit in its divisions shows them in this column while its own Members card reads **No members yet**.</Note>
+<Note>A company's **Members** count covers its whole subtree. A company whose buyers all sit in its divisions shows them in this column while its own **Members** section reads **No members yet**.</Note>
 
 ## How to Create a Company
 
@@ -42,15 +40,17 @@ A company is created with a name and nothing else. Everything the business needs
 2. Enter the **Name** of the business, which is the legal entity you invoice.
 3. Click **Create company**.
 
-![A new company's page, with every card still empty](/docs/images/user/customers/companies/2-new-company.png)
+![A new company's page, with every section still empty](/docs/images/user/customers/companies/2-new-company.png)
 
-The company's page opens with every card empty, ready for its sub-units, members, addresses, tax details and exemptions.
+The company is **Active** straight away. Its page opens with every section empty, ready for its sub-units, members, addresses, tax details and exemptions.
 
 ## Approving a Company
 
-To let customers register their own company from your storefront, turn on **Company registration** in [<u>Storefront & Checkout</u>](/user/settings/storefront). New companies wait as **Pending** until your team decides. Use the **Status** filter on the list to find them. To let them in without a review, turn on **Approve new companies automatically** on the same page.
+To let customers register their own company from your storefront, turn on **Company registration** in [<u>Storefront & Checkout</u>](/user/settings/storefront). They can give a tax number as they register, and you find it under [<u>Tax registration</u>](#tax-registration) on the company's page. New companies wait as **Pending** until your team decides. Use the **Status** filter on the list to find them. To let them in without a review, turn on **Approve new companies automatically** on the same page.
 
 Spree emails you about each company that waits, at the **New order notifications** address in [<u>Email settings</u>](/user/settings/emails). The email says who registered it, shows what they filled in and links to the company's page. If that address is empty, no email is sent.
+
+![A pending company, with the Approve button and a notice that its email address isn't confirmed yet](/docs/images/user/customers/companies/8-pending-company.png)
 
 The customer first has to confirm their email address, with a link Spree sends them. The email to you waits until they do. Until then the company's page says **the customer who registered it hasn't confirmed their email address**. You can approve the company all the same: it can see prices and order as soon as the address is confirmed, and Spree then tells the customer it is approved.
 
@@ -64,6 +64,8 @@ A company's status shows under its name on its page:
 | **Denied** | You turned it down. |
 | **Closed** | You no longer do business with it. Its record and orders stay. |
 
+Approving takes effect at once. It does not give the company prices of its own: until you assign it a [<u>catalog</u>](/user/catalogs/catalogs), its buyers pay your normal prices.
+
 To let a company order, click **Approve**, or **Reactivate** if it was denied, suspended or closed. **Deny**, **Suspend** and **Close** are in the menu at the top of the page.
 
 <Note>Suspending or closing a company also stops every sub-unit below it, although each sub-unit keeps showing its own status. Orders already placed are not affected.</Note>
@@ -72,7 +74,7 @@ To let a company order, click **Approve**, or **Reactivate** if it was denied, s
 
 ## Sub-units
 
-![The Sub-units card on a company, listing two divisions and a company](/docs/images/user/customers/companies/3-sub-units-card.png)
+![The Sub-units section on a company, listing two divisions and a company](/docs/images/user/customers/companies/3-sub-units-card.png)
 
 Every company sits at the top of a tree, and each part of the business below it is a sub-unit. A sub-unit is itself either a company or a division, and the choice between them is a question about tax identity rather than about size or importance.
 
@@ -80,7 +82,7 @@ Every company sits at the top of a tree, and each part of the business below it 
 |---|---|---|
 | What it is | A legal entity in its own right | An organizational unit inside one |
 | Tax registrations | Holds its own | Borrows them from the nearest company above it |
-| Exemption certificates | Holds its own | Has no card for them |
+| Exemption certificates | Holds its own | Has no section for them |
 | Members and address book | Its own | Its own |
 | Can sit at the top of a company tree | Yes | No |
 
@@ -90,16 +92,16 @@ The top of every tree has to be a company, since a division with no company abov
 
 ### How to Add a Sub-unit
 
-1. On the company's page, click **Add sub-unit** on the **Sub-units** card.
+1. On the company's page, click **Add sub-unit** in the **Sub-units** section.
 2. Enter the **Name**.
 3. Choose the **Kind**, which starts on **Division**.
 4. Click **Create**.
 
-The sub-unit appears on the card with its kind and its member count, and clicking the row opens its own page. A division's page names the company it belongs to beneath its title, has no **Exemption certificates** card, and shows on its **Tax registration** card which legal entity its purchases are taxed through.
+The sub-unit appears in the list with its kind and its member count, and clicking the row opens its own page. A division's page names the company it belongs to beneath its title, has no **Exemption certificates** section, and shows under **Tax registration** which legal entity its purchases are taxed through.
 
 ## How to Manage a Company
 
-The page is laid out in cards, and a division carries the same ones apart from exemption certificates. The **Sub-units** card is covered above.
+The page is laid out in sections, with the company's name and settings on a card at the side. A division has the same sections apart from exemption certificates. **Sub-units** is covered above.
 
 ### Company
 
@@ -110,32 +112,32 @@ The card holds:
 
 **Save** stays disabled until something changes.
 
-**Require a PO number** suits a business whose own procurement rules will not let an invoice be paid without one. Leaving it switched off lets its buyers check out like anyone else. Buyers can enter the PO number or attach the purchase order itself, as a PDF, a spreadsheet or a photograph of up to 10 MB. The PO number a buyer supplies is carried on the order, so your team can retrieve it when the time comes to invoice.
+**Require a PO number** suits a business whose own procurement rules will not let an invoice be paid without one. Leaving it switched off lets its buyers check out like anyone else. Buyers can enter the PO number or attach the purchase order itself, as a PDF, an image, a Word document, a spreadsheet or a CSV file of up to 10 MB. The PO number a buyer supplies is carried on the order, so your team can retrieve it when the time comes to invoice.
 
 ### Members
 
-![The Members card, with one member and two pending invitations](/docs/images/user/customers/companies/4-members-card.png)
+![The Members section, with an Admin, a Buyer and a pending invitation](/docs/images/user/customers/companies/4-members-card.png)
 
 The people who buy for this part of the business. A member can buy for the node they are on and everything below it, so somebody added at the head office can order for every branch, while somebody added to a branch orders only for that branch.
 
-**Add member** takes an email address and a role. Somebody whose account has confirmed that email joins at once, and capitals and stray spaces in what is typed make no difference. Any other email gets an invitation, because the account may belong to someone else, and is listed under **Pending invitations** with a **Pending** badge until it is taken up. If you pick a customer instead of typing an email, they always join at once, so pick only an account you know is theirs.
+**Add member** takes an existing customer or an email address, and a role. Somebody whose account has confirmed that email joins at once, and capitals and stray spaces in what is typed make no difference. Any other email gets an invitation, because the account may belong to someone else, and is listed under **Pending invitations** with a **Pending** badge until it is taken up. An invitation is valid for 30 days. If you pick a customer instead of typing an email, they always join at once, so pick only an account you know is theirs.
 
 Each member's role shows on their row:
 
 | Role | On the storefront, the member can |
 |---|---|
-| **Admin** | Edit the company and its address book, invite and remove colleagues, change their roles, buy for the company and see every order placed for it |
-| **Buyer** | See the company and its address book, buy for it and see their own orders |
+| **Admin** | Edit the company, its address book and its tax numbers, send exemption certificates, invite and remove colleagues, change their roles, buy for the company and see every order placed for it |
+| **Buyer** | See the company, its address book and its tax details, buy for it and see their own orders |
 
 New members are Buyers unless you choose otherwise. To change a role, take the menu on the member's row and **Change role**. A role reaches the sub-units below as well, so an Admin of the head office is an Admin of every branch.
 
-If no member of a company can manage its members, the card says so. Give someone the Admin role so the business can look after its own people, unless an Admin of a company above it already does. The dashboard warns you before you remove or demote the last one.
+If no member of a company can manage its members, the section says so. Give someone the Admin role so the business can look after its own people, unless an Admin of a company above it already does. The dashboard warns you before you remove or demote the last one.
 
 Removing a member takes the menu on their row and **Remove member**, and the confirmation makes the point that their customer account is not affected. There is no control for moving somebody between sub-units, so a buyer who changes branch is removed from the old one and added on the new one's page.
 
 ### Address Book
 
-![The Address book card, with a head office set as the default for billing and shipping](/docs/images/user/customers/companies/5-address-book.png)
+![The Address book, with a head office as the default for billing and a warehouse as the default for shipping](/docs/images/user/customers/companies/5-address-book.png)
 
 The sites the business ships to and is billed at, each under a label your team will recognize.
 
@@ -148,13 +150,13 @@ The sites the business ships to and is billed at, each under a label your team w
 - **Phone** - A contact number for the site.
 - **Default billing address** and **Default shipping address** - Which purpose this address serves by default.
 
-The street address, city and postal code are required, and which other fields are asked for depends on the country.
+The street address, city and postal code are required, and which other fields are asked for depends on the country. The first address you add is set as the default for both purposes. Both switches also start on for each address you add later, so turn off the ones it should not take over.
 
 A division's address book is its own, but it does not have to be filled in. A division with no addresses of its own offers its buyers the nearest address above it at checkout, so a branch that ships to the head office needs no entry at all. A division showing **No addresses yet** is therefore not necessarily missing anything.
 
 ### Tax Registration
 
-![The Tax registration card, with an EU VAT number](/docs/images/user/customers/companies/6-tax-registration.png)
+![The Tax registration section, with a US EIN that the customer entered](/docs/images/user/customers/companies/6-tax-registration.png)
 
 The VAT or business numbers the company is registered under. A number recorded here appears on the invoices you raise, and it is what makes EU B2B reverse charge possible.
 
@@ -165,28 +167,53 @@ The VAT or business numbers the company is registered under. A number recorded h
 
 One registration of each kind can be held at once, so a business trading in several tax regimes can hold a UK VAT number alongside an EU one. Removing a registration leaves orders already placed with the number they were invoiced under.
 
-Divisions have no button on this card. A division's purchases are taxed through its legal entity, and the card names the company that entity is. Only the nearest company is used. If it holds no registration, the division has none, and a higher company's number is not used.
+Companies can keep their numbers up to date themselves, when they register and later on your storefront, if their role lets them edit the company. Such a number says **Entered by the customer** and counts for tax like one you add, so check it against what you know of the business. When a customer changes a number, an earlier check no longer counts. If they remove one, it disappears from this section, and Spree doesn't notify you.
+
+Divisions have no button here. A division's purchases are taxed through its legal entity, and the section names the company that entity is. Only the nearest company is used. If it holds no registration, the division has none, and a higher company's number is not used.
 
 <Note>A number is only format-checked where the store has a checker for that kind of registration, and a stock Spree store ships one for EU VAT. A registration marked **Not checked** has not been confirmed against the tax authority's own register, which is a separate step from the check made when it is saved.</Note>
 
 ### Exemption Certificates
 
-![An exemption certificate awaiting review, with its reason, country, expiry and document](/docs/images/user/customers/companies/7-exemption-certificate.png)
+![An exemption certificate that the customer sent, awaiting review](/docs/images/user/customers/companies/7-exemption-certificate.png)
 
 The evidence that this business's purchases are not taxed, for example because it buys to resell. A certificate is the record of why tax was not charged, which is what you produce if the decision is ever questioned.
 
 **Add certificate** takes:
 
 - **Certificate number** - The number printed on the certificate. Required.
-- **Reason** - Why the business is exempt: Resale, Government, Charitable, Educational, Manufacturing or Agricultural. Required, and it becomes the tax engine's entity use code.
-- **Country** - Where the certificate holds. Leaving it empty means everywhere.
+- **Reason** - Why the business is exempt, such as Resale or Government. You manage the list in **Settings → Taxes → Exemption reasons**. Required, and it becomes the tax engine's entity use code.
+- **Country** - Where the certificate holds. It starts on **Everywhere**.
 - **Issued on** and **Expires** - The dates on the certificate. Leaving **Expires** empty means one that does not run out.
 - **Issuing authority** - Who issued it.
-- **Certificate document** - A scan of the certificate, as a PDF or an image of up to 10 MB. Only staff can download it.
+- **Certificate document** - A scan of the certificate, as a PDF or an image of up to 10 MB. Members of the company never see a document you attach.
 
-A new certificate arrives as **Awaiting Review** and does not apply until somebody accepts it. Its menu offers **Download document**, **Accept**, **Revoke** and **Delete**, so check the document against the company's details before accepting it.
+A new certificate arrives as **Awaiting Review** and does not apply until somebody accepts it.
 
-Certificates belong to legal entities. A division has no option for adding them and is covered by its company's.
+#### Certificates Your Customers Send
+
+Companies can send you their certificates from your storefront, with a PDF or a picture of the document. These say **Sent by the customer** and wait for you: until you accept one, the company's orders are taxed as usual.
+
+Spree emails you about each one, at the **New order notifications** address in [<u>Email settings</u>](/user/settings/emails). If that address is empty, no email is sent. To see every company with something to decide, open **Companies**, click the filter button, and choose **Certificates to review** and then **Waiting for review**.
+
+![The Companies list, filtered to those with a certificate to review](/docs/images/user/customers/companies/9-certificates-to-review.png)
+
+To review a certificate:
+
+1. Open the company. The **Exemption certificates** section says how many are **To Review** and lists those first.
+2. Open the menu on the certificate's row and choose **Download document**.
+3. Check that the document is valid and names this company, and that its number, country and dates match what the customer entered.
+4. Choose **Accept** to stop charging the tax it covers, or **Revoke** to turn it down.
+
+![The menu of a certificate, with Download document, Accept, Revoke and Delete](/docs/images/user/customers/companies/10-review-certificate.png)
+
+Spree emails the person who sent the certificate when you accept or revoke it. The email gives no reason, so tell them yourself what to send instead.
+
+You can't replace a document a customer sent. If it is the wrong one, revoke the certificate and ask for another. A customer can withdraw a certificate only while it waits for you. A company can have five waiting at once.
+
+<Note>**Revoke** also ends a certificate you accepted earlier. Orders already placed keep the tax they were charged. Keep revoked certificates on file, and use **Delete** only for one added by mistake.</Note>
+
+Certificates belong to legal entities. A division has no option for adding them and is covered by its company's. Customers choose from the reasons in [<u>Settings → Taxes → Exemption reasons</u>](/user/settings/taxes#tax-exemption-reasons).
 
 ## How to Delete a Company
 
@@ -201,14 +228,14 @@ A company that has orders against it, or whose sub-units have, cannot be deleted
 A company decides three things about the orders its buyers place.
 
 - **What they see and what they pay.** A catalog assigned to a company covers that node and everything below it. See [<u>Catalogs</u>](/user/catalogs/catalogs).
-- **Which agreement answers.** A company's catalog beats a customer group's. A buyer whose company, or any company above it, carries a catalog is served by that catalog, and their customer groups are not consulted at all. If no catalog is assigned to the company or to a company above it, the buyer's customer groups apply as usual. When a company catalog exists, putting a company buyer in a group does not reach them with the group's prices, so trade tiers belong on the companies themselves.
+- **Which agreement answers.** A company's catalog beats a customer group's. A buyer whose company, or any company above it, carries a catalog is served by that catalog, and their customer groups are not consulted at all. If no active catalog is assigned to the company or to a company above it, the buyer's customer groups apply as usual. When a company catalog exists, putting a company buyer in a group does not reach them with the group's prices, so trade tiers belong on the companies themselves.
 - **Whether a PO number is demanded.** Covered by the switch on the **Company** card above.
 
 <Note>A company's own tax registration and accepted exemption certificates are what decide the tax on its buyers' orders, which is why both belong on the legal entity rather than on the people who order.</Note>
 
 ## Further Reading
 
-- [<u>Groups</u>](/user/customers/customer-groups) - Labeling arbitrary customers, and why a company's catalog wins
+- [<u>Customer Groups</u>](/user/customers/customer-groups) - Labeling arbitrary customers, and why a company's catalog wins
 - [<u>Customer Profiles</u>](/user/customers/customer-profile) - The buyers themselves, and their own tax registrations
 - [<u>Sell to Businesses</u>](/user/how-to/selling-to-businesses) - Setting up a business buyer from start to finish
 - [<u>Catalogs</u>](/user/catalogs/catalogs) - What a catalog holds and who it reaches

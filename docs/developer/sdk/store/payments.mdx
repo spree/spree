@@ -54,7 +54,7 @@ const payment = await client.carts.payments.create(cartId, {
 
 ## Payment Sessions
 
-Payment sessions provide a unified, provider-agnostic interface for payment processing. They work with any payment gateway (Stripe, Adyen, PayPal, etc.) through a single API.
+Payment sessions provide a unified, provider-agnostic interface for payment processing. They work with any payment gateway (Stripe, Adyen, PayPal, etc.) through a single API. To connect another provider, see [Build a Custom Payment Gateway](/developer/how-to/custom-payment-method).
 
 ```typescript
 const options = { spreeToken: cart.token };

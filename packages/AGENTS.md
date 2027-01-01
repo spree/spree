@@ -39,6 +39,11 @@ pnpm workspace + Turbo, Biome for lint and format (`pnpm lint`, `pnpm lint:fix`,
 - **Detail pages pass the record to `PageHeader`** (`resource` plus its Admin API endpoint, or `jsonPreview` today) so it gets "View as JSON" (`docs/plans/6.0-diagnostics-and-issue-reporting.md`). Seller panel pages pass `resource` only: sellers are not offered "View as JSON".
 - Shell components shared with the seller panel must not require providers the seller panel doesn't mount (it has no `StoreProvider`).
 - The order page shows invoices (`Spree::Invoice`, never editable) in an Invoices section above an order Documents section, each one card with a table like Fees and Taxes, shared by both panels through `dashboard-core`'s `OrderDocumentsCard` (`docs/plans/6.1-invoices-and-receipts.md`, Decision 7).
+- **A change people can see updates the user guide, in the same pull request.** This covers the admin dashboard and the seller panel.
+  - Search `docs/user/` for the page's name and for every label, button or menu you renamed, moved or removed. Correct the steps and the text, and retake each picture that no longer matches the screen.
+  - A new feature is documented with screenshots: what it is for, how to use it step by step, and a picture of each main screen. Add it to the page that covers the area; create a page, listed in `docs/docs.json`, only when none fits.
+  - Take pictures in the running app with the sample catalog and made-up `example.com` people, cropped to what the text is about, and give each one alt text. Save them under `docs/images/user/<section>/<page>/`. Before replacing a picture, search `docs/v5/` for its path: if a Spree 5 page uses it, save the new one under a new name.
+  - When no guide needs a change, say so in the pull request. Follow `docs/AGENTS.md` for the pages themselves.
 - **Agent payment setup renders what the Admin API reports.** The Agentic Shopping settings page lists the requirements each payment method's provider returns and holds no provider logic of its own; the browser never calls a payment provider (`docs/plans/6.2-store-mcp-and-ucp.md`).
 
 ## Bundle size (`docs/plans/6.1-dashboard-code-splitting.md`)

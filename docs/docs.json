@@ -34,6 +34,14 @@
   },
   "redirects": [
     {
+      "source": "/developer/storefront/rails/:slug*",
+      "destination": "/developer/storefront/nextjs/quickstart"
+    },
+    {
+      "source": "/v5/developer/storefront/rails/:slug*",
+      "destination": "/developer/storefront/nextjs/quickstart"
+    },
+    {
       "source": "/developer/storefront/nextjs/wholesale",
       "destination": "/developer/storefront/nextjs/b2b"
     },
@@ -174,48 +182,44 @@
       "destination": "/developer/core-concepts/slugs"
     },
     {
-      "source": "/developer/tutorial/storefront",
-      "destination": "/v5/developer/storefront/rails/storefront"
-    },
-    {
       "source": "/developer/tutorial/page-builder",
-      "destination": "/v5/developer/storefront/rails/sections"
+      "destination": "/developer/storefront/nextjs/quickstart"
     },
     {
       "source": "/developer/storefront/storefront",
-      "destination": "/v5/developer/storefront/rails/storefront"
+      "destination": "/developer/storefront/nextjs/quickstart"
     },
     {
       "source": "/developer/storefront/themes",
-      "destination": "/v5/developer/storefront/rails/themes"
+      "destination": "/developer/storefront/nextjs/quickstart"
     },
     {
       "source": "/developer/storefront/sections",
-      "destination": "/v5/developer/storefront/rails/sections"
+      "destination": "/developer/storefront/nextjs/quickstart"
     },
     {
       "source": "/developer/storefront/blocks",
-      "destination": "/v5/developer/storefront/rails/blocks"
+      "destination": "/developer/storefront/nextjs/quickstart"
     },
     {
       "source": "/developer/storefront/pages",
-      "destination": "/v5/developer/storefront/rails/pages"
+      "destination": "/developer/storefront/nextjs/quickstart"
     },
     {
       "source": "/developer/storefront/links",
-      "destination": "/v5/developer/storefront/rails/links"
+      "destination": "/developer/storefront/nextjs/quickstart"
     },
     {
       "source": "/developer/storefront/helper-methods",
-      "destination": "/v5/developer/storefront/rails/helper-methods"
+      "destination": "/developer/storefront/nextjs/quickstart"
     },
     {
       "source": "/developer/storefront/custom-css",
-      "destination": "/v5/developer/storefront/rails/custom-css"
+      "destination": "/developer/storefront/nextjs/quickstart"
     },
     {
       "source": "/developer/storefront/custom-javascript",
-      "destination": "/v5/developer/storefront/rails/custom-javascript"
+      "destination": "/developer/storefront/nextjs/quickstart"
     },
     {
       "source": "/api-reference/introduction",
@@ -244,42 +248,6 @@
     {
       "source": "/developer/multi-tenant/installation",
       "destination": "/developer/how-to/build-a-multi-tenant-saas-platform"
-    },
-    {
-      "source": "/developer/storefront/rails/blocks",
-      "destination": "/v5/developer/storefront/rails/blocks"
-    },
-    {
-      "source": "/developer/storefront/rails/custom-css",
-      "destination": "/v5/developer/storefront/rails/custom-css"
-    },
-    {
-      "source": "/developer/storefront/rails/custom-javascript",
-      "destination": "/v5/developer/storefront/rails/custom-javascript"
-    },
-    {
-      "source": "/developer/storefront/rails/helper-methods",
-      "destination": "/v5/developer/storefront/rails/helper-methods"
-    },
-    {
-      "source": "/developer/storefront/rails/links",
-      "destination": "/v5/developer/storefront/rails/links"
-    },
-    {
-      "source": "/developer/storefront/rails/pages",
-      "destination": "/v5/developer/storefront/rails/pages"
-    },
-    {
-      "source": "/developer/storefront/rails/sections",
-      "destination": "/v5/developer/storefront/rails/sections"
-    },
-    {
-      "source": "/developer/storefront/rails/storefront",
-      "destination": "/v5/developer/storefront/rails/storefront"
-    },
-    {
-      "source": "/developer/storefront/rails/themes",
-      "destination": "/v5/developer/storefront/rails/themes"
     },
     {
       "source": "/developer/admin/admin",
@@ -1606,10 +1574,6 @@
       "destination": "/integrations/integrations"
     },
     {
-      "source": "/developer/storefront/rails",
-      "destination": "/developer/storefront"
-    },
-    {
       "source": "/integrations/marketing/google-merchant-center",
       "destination": "/integrations/integrations"
     },
@@ -1982,18 +1946,31 @@
                   {
                     "group": "Building a Storefront",
                     "pages": [
+                      "developer/storefront/nextjs/quickstart",
+                      "developer/storefront/nextjs/b2b",
+                      "developer/storefront/nextjs/marketplace",
+                      "developer/storefront/nextjs/multi-region",
+                      "developer/storefront/product-feeds",
+                      "developer/storefront/nextjs/emails",
+                      "developer/storefront/nextjs/architecture",
+                      "developer/storefront/nextjs/customization",
+                      "developer/storefront/nextjs/custom-feature",
+                      "developer/sdk/extending",
                       {
-                        "group": "Store SDK",
+                        "group": "Testing & Deployment",
                         "pages": [
-                          "developer/sdk/quickstart",
-                          "developer/sdk/authentication",
-                          "developer/sdk/configuration",
-                          "developer/sdk/extending"
+                          "developer/storefront/nextjs/wallet-payments",
+                          "developer/storefront/nextjs/testing",
+                          "developer/storefront/nextjs/environment-variables",
+                          "developer/storefront/nextjs/deployment"
                         ]
                       },
                       {
-                        "group": "Working with the Store API",
+                        "group": "Custom Storefront",
                         "pages": [
+                          "developer/sdk/quickstart",
+                          "developer/sdk/configuration",
+                          "developer/sdk/authentication",
                           "developer/sdk/store/products",
                           "developer/sdk/store/cart-checkout",
                           "developer/sdk/store/payments",
@@ -2002,24 +1979,7 @@
                           "developer/sdk/store/wishlists",
                           "developer/sdk/store/invoices-documents"
                         ]
-                      },
-                      {
-                        "group": "Next.js Storefront",
-                        "pages": [
-                          "developer/storefront/nextjs/quickstart",
-                          "developer/storefront/nextjs/architecture",
-                          "developer/storefront/nextjs/multi-region",
-                          "developer/storefront/nextjs/b2b",
-                          "developer/storefront/nextjs/marketplace",
-                          "developer/storefront/nextjs/emails",
-                          "developer/storefront/nextjs/customization",
-                          "developer/storefront/nextjs/wallet-payments",
-                          "developer/storefront/nextjs/testing",
-                          "developer/storefront/nextjs/environment-variables",
-                          "developer/storefront/nextjs/deployment"
-                        ]
-                      },
-                      "developer/storefront/product-feeds"
+                      }
                     ],
                     "icon": "store"
                   },
@@ -2047,7 +2007,6 @@
                       {
                         "group": "Payments",
                         "pages": [
-                          "developer/how-to/custom-payment-method",
                           "integrations/payments/stripe",
                           "integrations/payments/adyen",
                           "integrations/payments/paypal",
@@ -2144,6 +2103,7 @@
                       "developer/how-to/build-a-b2b-store",
                       "developer/how-to/build-a-multi-tenant-saas-platform",
                       "developer/how-to/sell-digital-products",
+                      "developer/how-to/custom-payment-method",
                       "developer/how-to/custom-digital-asset-provider",
                       "developer/how-to/custom-checkout-requirement",
                       "developer/how-to/custom-promotion",

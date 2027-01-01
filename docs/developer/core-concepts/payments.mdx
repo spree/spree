@@ -182,7 +182,7 @@ Extensions add rule kinds by subclassing `Spree::PaymentMethodRule`, implementin
 
 A store can hold more than one payment method of the same provider. Each is a separate account, with its own credentials and webhook endpoint. Give each a `market_rule` with markets that don't overlap: rules never choose between methods, so two methods whose rules both pass are both offered.
 
-The Store API sends each method's `public_preferences`, the configuration a storefront needs to load it. Stripe lists its publishable key there, so the storefront loads Stripe.js with the account the cart was offered. A provider gem makes a preference public by listing it in `public_preference_keys`.
+The Store API sends each method's `public_preferences`, the configuration a storefront needs to load it. Stripe lists its publishable key there, so the storefront loads Stripe.js with the account the cart was offered. A provider gem makes a preference public by listing it in `public_preference_keys`, as [the custom gateway guide](/developer/how-to/custom-payment-method) shows.
 
 <Warning>While a store pays sellers through Stripe Connect, only one Stripe payment method may be active: a seller's connected account belongs to one Stripe platform account. Activating a second one, or switching the store to Stripe Connect while two are active, is refused.</Warning>
 
@@ -1069,7 +1069,7 @@ Both paths can be replaced if your integration needs different behaviour — see
 ## Related Documentation
 
 - [Payments (Store SDK)](/developer/sdk/store/payments) - SDK how-to for payment sessions, payments, and setup sessions
-- [Build a Custom Payment Method](/developer/how-to/custom-payment-method) - Step-by-step guide to creating your own payment gateway integration
+- [Build a Custom Payment Gateway](/developer/how-to/custom-payment-method) - Connect another payment provider and show its form in the storefront
 - [Orders](/developer/core-concepts/orders) - Order lifecycle, payment and fulfillment status
 - [Checkout Customization](/developer/core-concepts/carts) - Customizing the checkout flow
 - [Events](/developer/core-concepts/events) - Subscribe to payment events
