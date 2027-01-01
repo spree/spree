@@ -73,6 +73,7 @@ Then run the data steps with `spree upgrade` (`bin/rails spree:upgrade` without 
 | `add_stripe_refund_webhook_events` | Only with `spree_stripe`. Subscribes your Stripe webhook endpoints to refund events and settles refunds Stripe has finished meanwhile. Run it straight after deploying. See [Stripe refunds wait for Stripe's answer](#stripe-refunds-wait-for-stripes-answer). |
 | `report_unsettled_stripe_refunds` | Only with `spree_stripe`. Lists refunds completed in Spree that Stripe reports as failed, canceled, still pending or waiting for action. Changes nothing. See [Stripe refunds wait for Stripe's answer](#stripe-refunds-wait-for-stripes-answer). |
 | `record_adyen_psp_references` | Only with `spree_adyen`. Copies each Adyen payment's PSP reference from its metadata to its external references. See [Adyen payments keep their PSP reference as an external reference](#adyen-payments-keep-their-psp-reference-as-an-external-reference). |
+| `fill_required_columns` | Fills empty columns that Spree requires and that have one right answer, and lists the others for you to correct before Spree 6.3. See [Empty required columns are filled or listed](#empty-required-columns-are-filled-or-listed). |
 
 ## Behavior changes
 
@@ -378,6 +379,24 @@ en:
 The code is the field's name followed by `_required`, unless you name your own with the new `code:` option, such as `code: 'loyalty_number_expired'`. A field can have several rules, each with its own code. Don't reuse a code Spree reports for something else, such as `payment_required`: checkout treats some of them differently. The text can use `%{label}`, the custom field's label.
 
 Without a translation, the message says that the field is invalid, or that it is required if you gave no code.
+
+### Empty required columns are filled or listed
+
+Columns that Spree always requires, such as the status of a payment or the name of a product option, can still be empty in the database. Spree 6.3 makes them `NOT NULL`, and its migrations stop when they find an empty one. Run the `fill_required_columns` step on 6.2 to prepare:
+
+- It fills what has one right answer. An empty yes/no column becomes no, which is how Spree already reads it. An order, a wishlist or another record that only needs a store gets yours, unless the installation has more than one.
+- It lists the rest as `table.column` with the ids of the rows. That includes products, promotions, payment methods, tax rates and categories without a store, because a store you deleted may have left them behind. Correct or delete those rows, then run the step again until it lists nothing.
+- It never deletes a row, and a dry run changes nothing.
+
+Yes/no columns and most statuses now have a default in the database, so a row your own SQL inserts without them starts as Spree would start it. Statuses that say something happened, such as the `completed` of a refund, have no default: state them in your insert.
+
+### Deleting a store deletes what belongs to it
+
+`store.destroy` now deletes the store's delivery methods, option types, payment methods, products, promotions and stock locations. Before, it left them in the database without a store. If an order contains one of the products or used one of the promotions, `destroy` raises `ActiveRecord::RecordNotDestroyed` and deletes nothing.
+
+A store that has an admin role or a product type still cannot be deleted, as before, and every store set up by the seeds has both. For the role `destroy` raises the same error; for the product type it returns `false`. No API endpoint deletes a store, so this concerns only your own Ruby code.
+
+The same goes for a collection you empty: `store.products = []` and `store.products.delete(product)` now delete the products.
 
 ### Custom ability classes are deprecated
 

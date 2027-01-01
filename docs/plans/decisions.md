@@ -1,3 +1,17 @@
+## 2027-01-01: The database enforces what is true for every row
+
+**Context:** Required columns could be empty and starting values existed only in Ruby, so a row written by TypeScript, SQL or an import was saved incomplete. The migration rules said that a status never has a default in the database.
+
+**Decision:** A boolean is `NOT NULL` with a default. A status is `NOT NULL`, with a default only when its starting value is harmless, such as `draft` or `pending`. The default is the same in the database, in Ruby and in `@spree/server/db`, and tests compare them. Spree 6.2 adds the defaults and an upgrade step; 6.3 adds `NOT NULL`. Deleting a store deletes its delivery methods, option types, payment methods, products, promotions and stock locations instead of leaving them without a store.
+
+**Why:** An insert that forgets a harmless value gets the right one. An insert that forgets `completed` on a refund must fail, because that value says money moved. `db:migrate` runs before the upgrade steps, so `NOT NULL` has to wait for the release after the step that fills the values.
+
+**Rejected:** Filling the values in a migration. A database enum or a check on the values of a status, because extensions add statuses. Refusing to delete a store that still has products.
+
+**Consequences:** `store.destroy` removes the catalog, unless a product or a promotion was used by an order, which keeps everything. Code that writes one of the listed columns must not leave it empty.
+
+**Plan amended:** `6.0-normalize-state-to-status.md` (status defaults).
+
 ## 2026-12-31: Buyers send exemption certificates, staff decide
 
 **Context:** Only staff could add a company's exemption certificates, so buyers sent them by email. The 6.0 plan left this for later because staff had no way to find the certificates waiting for them.
