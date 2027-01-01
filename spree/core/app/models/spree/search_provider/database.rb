@@ -148,31 +148,9 @@ module Spree
             end
           }.join(',')
 
-          scope = without_filter_joins(scope) if scope.distinct_value
-          search = scope.ransack({ s: ransack_sort }, auth_object: @audience)
-          select_distinct_sort_columns(search.result.with_translation_fallback_order, search.sorts)
+          scope = scope.with_filters_in_subquery if scope.distinct_value
+          scope.ransack({ s: ransack_sort }, auth_object: @audience).result.with_translation_fallback_order
         end
-      end
-
-      # The same products, with the filters moved into a subquery. Left joined,
-      # a filter on any variant's SKU lends its table to a sort on the default
-      # variant's, which then repeats a product for each of its variants.
-      def without_filter_joins(scope)
-        scope.except(:joins, :left_outer_joins, :where, :references, :select, :order).
-          where(id: scope.reorder(nil).reselect(:id))
-      end
-
-      # A filtered list is DISTINCT, and PostgreSQL refuses to order one by a
-      # column outside its select list, such as the default variant's SKU. Only
-      # columns that reach one record are carried, so no product repeats.
-      def select_distinct_sort_columns(scope, sorts)
-        return scope unless scope.distinct_value
-
-        columns = sorts.select { |sort| sort.valid? && Spree::Product.ransack_path_to_one?(sort.name) }.map(&:attr)
-        return scope if columns.empty?
-
-        scope = scope.select(Spree::Product.arel_table[Arel.star]) if scope.select_values.empty?
-        scope.select(*columns.each_with_index.map { |column, index| column.as("distinct_order_#{index}") })
       end
 
       # Which grouping a 'manual' sort orders within, inferred from the filter that

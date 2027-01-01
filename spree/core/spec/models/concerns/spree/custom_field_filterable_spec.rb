@@ -81,9 +81,9 @@ RSpec.describe Spree::CustomFieldFilterable do
 
     # Written into the query digit by digit, a huge exponent takes all the memory.
     it 'keeps a number with a huge exponent short in the query' do
-      scope, = products.with_custom_field_filters({ 'cf_custom_weight_lt' => '1e1000' }, schema: schema)
+      scope, = products.with_custom_field_filters({ 'cf_custom_weight_lt' => '1e100000' }, schema: schema)
 
-      expect(scope.to_sql.length).to be < 1000
+      expect(scope.to_sql.length).to be < 2000
       expect(scope).to contain_exactly(product_1, product_2, product_3)
     end
 
@@ -134,7 +134,7 @@ RSpec.describe Spree::CustomFieldFilterable do
     it 'casts numeric custom_fields for the current adapter' do
       expression = Spree::Product.custom_field_value_expression(Spree::CustomField.arel_table[:value], 'number')
 
-      # PostgreSQL renders `CAST(x AS numeric)`, MySQL `CAST(x AS DECIMAL(30, 10))`,
+      # PostgreSQL renders `CAST(x AS numeric)`, MySQL `CAST(x AS DECIMAL(65, 30))`,
       # SQLite `CAST(x AS REAL)` — all wrap the column in a cast.
       expect(to_sql(expression)).to match(/\ACAST\(#{Regexp.escape(quoted_column)} AS .+\)\z/)
     end

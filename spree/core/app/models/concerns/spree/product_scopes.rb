@@ -393,6 +393,16 @@ module Spree
           order(arel_table[:id].send(order_dir))
       }
 
+      # The same products once each, without order, joins or DISTINCT, so any
+      # sort can follow: PostgreSQL refuses to order a DISTINCT list by a column
+      # it does not select, and a filter on any variant's SKU lends its table to
+      # a sort on the default variant's.
+      def self.with_filters_in_subquery
+        products = all
+        products.except(:joins, :left_outer_joins, :where, :references, :select, :order, :distinct).
+          where(id: products.reorder(nil).reselect(:id))
+      end
+
       # .search_by_name — simple ILIKE on product name
       def self.search_by_name(query)
         i18n { name.lower.matches("%#{query.downcase}%") }
