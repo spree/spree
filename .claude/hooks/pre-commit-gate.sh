@@ -355,7 +355,6 @@ while IFS= read -r segment; do
 done < <(echo "$cmd" | tr ';&|' '\n')
 
 [ $trigger -eq 1 ] || exit 0
-commit_c_path="$GIT_C_PATH"
 
 # A push sends a commit only after `pnpm test:changed` passed on the files it
 # holds. A green run records the tree it tested in the git dir. The push runs
@@ -375,6 +374,10 @@ push_dir="${hook_cwd:-${CLAUDE_PROJECT_DIR:-.}}"
 scoped=0
 [[ "$cmd" =~ [\(\)] || "$cmd" =~ (^|[[:space:];&|])(pushd|popd)([[:space:]]|$) ]] && scoped=1
 moved=0
+# Where the first commit or push in the command runs: the lint and typecheck
+# steps at the end check that worktree. Empty when the gate cannot read it.
+lint_dir=""
+lint_dir_set=0
 refuse_push() {
   { echo "Blocked: $1"; echo "$2"; } >&2
   exit 2
@@ -411,12 +414,25 @@ while IFS= read -r segment; do
     esac
     continue
   fi
-  if [ "$GIT_SUB" = commit ]; then moved=1; continue; fi
   c_path="$GIT_C_PATH"
   launcher="${segment%%git[[:space:]]*}"
   if [[ "$launcher" =~ (^|[[:space:]])(GIT_DIR|GIT_WORK_TREE|GIT_COMMON_DIR)= || "$launcher" =~ (^|[[:space:]])env[[:space:]].*(-C|--chdir) ]]; then
     GIT_ROUTED=1
   fi
+  if [ $lint_dir_set -eq 0 ]; then
+    lint_dir_set=1
+    if [ $GIT_ROUTED -eq 0 ] && ! quote_unreadable "$c_path"; then
+      lint_c_path="${c_path//[\"\']/}"
+      lint_c_path="${lint_c_path/#\~/$HOME}"
+      case "$lint_c_path" in
+        *[\$\`]*) ;;
+        /*) lint_dir="$lint_c_path" ;;
+        "") lint_dir="$push_dir" ;;
+        *) lint_dir="${push_dir:+$push_dir/$lint_c_path}" ;;
+      esac
+    fi
+  fi
+  if [ "$GIT_SUB" = commit ]; then moved=1; continue; fi
   if [ $GIT_ROUTED -eq 1 ] || quote_unreadable "$c_path"; then
     refuse_push "$segment" "The gate cannot read where this push runs (a path with spaces, a second -C, --git-dir, --work-tree, GIT_DIR or env -C). Run it as git -C <absolute path without spaces> push."
   fi
@@ -527,14 +543,16 @@ if [ -z "$own_root" ] || [ ! -d "$own_root" ]; then
 fi
 own_root=$(cd "$own_root" && git rev-parse --show-toplevel 2>/dev/null)
 
-# If `git -C <path>` targets a different working tree from this project, skip:
-# the gate's lint/typecheck pass is only meaningful for the repo it was set up
-# in. Running it against an unrelated checkout would either block a foreign
-# commit on Spree-specific lint or pass a check that doesn't apply.
-if [ -n "$commit_c_path" ]; then
-  target_root=$(git -C "$commit_c_path" rev-parse --show-toplevel 2>/dev/null)
-  if [ -n "$target_root" ] && [ "$target_root" != "$own_root" ]; then
-    exit 0
+# A session can start in the main checkout and commit in a worktree, so check
+# the worktree the command runs in. Skip another repository (storefront/, a
+# starter clone): Spree's lint and typecheck don't apply there. If the gate
+# cannot read the directory, it checks the session's project.
+if [ -n "$lint_dir" ]; then
+  target_root=$(git -C "$lint_dir" rev-parse --show-toplevel 2>/dev/null)
+  if [ -n "$target_root" ]; then
+    target_common=$(git -C "$lint_dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+    [ "$target_common" = "$own_common" ] || exit 0
+    own_root="$target_root"
   fi
 fi
 
