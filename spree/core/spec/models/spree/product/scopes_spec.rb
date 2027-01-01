@@ -171,6 +171,43 @@ describe 'Product scopes', type: :model do
     end
   end
 
+  describe '#price_between / #price_gte / #price_lte' do
+    let(:cap) { spree_products(:cap) }
+    let(:products) { Spree::Product.where(id: [product.id, cap.id]) }
+
+    before do
+      product.default_variant.set_price('USD', 20)
+      cap.default_variant.set_price('USD', 50)
+    end
+
+    it 'filters on both bounds without the caller joining prices', :aggregate_failures do
+      expect(products.price_gte(50)).to contain_exactly(cap)
+      expect(products.price_lte(20)).to contain_exactly(product)
+      expect(products.price_between(20, 50)).to contain_exactly(product, cap)
+    end
+
+    it 'returns a product once, and only when one price meets both bounds', :aggregate_failures do
+      second = create_variant(product: product)
+      second.set_price('USD', 60)
+
+      expect(products.price_gte(10).where(id: product.id).to_a).to eq([product])
+      expect(products.price_gte(30).price_lte(55)).to contain_exactly(cap)
+    end
+
+    it 'ignores other currencies and price lists, whose prices a listing does not show', :aggregate_failures do
+      product.default_variant.set_price('EUR', 500)
+      trade = Spree::PriceList.create!(store: store, name: 'Trade')
+      Spree::Price.create!(variant: product.default_variant, currency: 'USD', amount: 1, price_list: trade)
+
+      expect(products.price_gte(100)).to be_empty
+      expect(products.price_lte(5)).to be_empty
+    end
+
+    it 'combines with price sorting' do
+      expect(products.price_gte(10).descend_by_price.to_a).to eq([cap, product])
+    end
+  end
+
   describe '#in_stock / #out_of_stock' do
     let!(:in_stock_product) do
       spree_products(:cap).tap do |p|

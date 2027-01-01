@@ -46,8 +46,19 @@ module Spree
           order(price_expr.desc)
       }
 
+      # A nil bound leaves that side open. Counts the prices a listing shows, as
+      # the price sorts above do.
+      #
+      # Prices are joined here, never left to the caller: an export preloads
+      # prices, and naming their table without a join makes Rails fold every
+      # preload into one query, multiplying variants, prices and pictures. A
+      # join rather than a subquery, so bounds from two filters used together
+      # apply to the same price.
       scope :price_between, ->(low, high) {
-        where(Price.table_name => { amount: low..high })
+        joins(variants: :prices).
+          merge(Price.base_prices.with_currency(Spree::Current.currency)).
+          where(Price.table_name => { amount: low..high }).
+          distinct
       }
 
       # Needs the variants and stock levels tables joined by the caller.
@@ -94,11 +105,11 @@ module Spree
       private_class_method :product_ids_of
 
       scope :price_lte, ->(price) {
-        where(Price.table_name => { amount: ..price })
+        price_between(nil, price)
       }
 
       scope :price_gte, ->(price) {
-        where(Price.table_name => { amount: price.. })
+        price_between(price, nil)
       }
 
       def self.out_of_stock(out_of_stock = true)
