@@ -106,7 +106,7 @@ Nothing is escaped in the text version.
 
 In development and test, a variable that does not exist raises an error instead of printing nothing, so `{{ order.nubmer }}` fails your spec rather than sending a blank. In production it prints nothing. A template that loops endlessly fails that one email instead of stalling your background jobs.
 
-To look at every email with real data, open the mailer previews at `/rails/mailers` on your Spree server.
+To look at a customer email with your store's own data, open it in the dashboard under **Settings → Emails → Templates**. Staff, store-owner and seller emails have no preview: trigger one in development and read it in [Mailpit](https://mailpit.axllent.org) at `http://localhost:8025`.
 
 ## Templates merchants edit in the dashboard
 
