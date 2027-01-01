@@ -156,7 +156,7 @@ module SpreeStripe
         stripe_payment_intent = retrieve_payment_intent(payment_session.external_id)
 
         unless payment_intent_accepted?(stripe_payment_intent)
-          if agent_payment_open?(stripe_payment_intent)
+          if agent_payment_open?(stripe_payment_intent) && !held_for_buyer_action?(payment_session, stripe_payment_intent)
             payment_session.process if stripe_payment_intent.status == 'processing'
           elsif payment_session.can_fail?
             fail_session(payment_session, stripe_payment_intent)

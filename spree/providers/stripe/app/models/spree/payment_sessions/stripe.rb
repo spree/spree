@@ -85,5 +85,13 @@ module Spree
       charge = stripe_charge
       payment.metadata['stripe_charge_id'] = charge.id if charge.present?
     end
+
+    private
+
+    # Checkout refuses to place an order for a buyer whose cart was handed to
+    # another one, so a payment recorded after that goes back.
+    def applies_to_owner?
+      super && !payment_method.agent_payment_cart_replaced?(stripe_payment_intent, owner)
+    end
   end
 end
