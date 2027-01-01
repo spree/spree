@@ -225,7 +225,7 @@ describe('nextSteps quoting', () => {
     )
     expect(nextSteps(result, { direct: true }).map((step) => step.command)).toEqual([
       'Restart the server',
-      'spree exec bundle exec rspec spec/models/spree/brand_spec.rb',
+      'spree exec env RAILS_ENV=test bundle exec rspec spec/models/spree/brand_spec.rb',
     ])
   })
 
@@ -241,7 +241,9 @@ describe('nextSteps quoting', () => {
     const summary = formatGeneratorSummary('api_resource', result, { direct: true })
 
     expect(summary).toContain('migration:  spree migrate')
-    expect(summary).toContain('specs:  spree exec bundle exec rspec spec/controllers/spree/api/v3/')
+    expect(summary).toContain(
+      'specs:  spree exec env RAILS_ENV=test bundle exec rspec spec/controllers/spree/api/v3/',
+    )
     expect(summary).not.toContain('pnpm exec')
     expect(summary.match(/bundle exec rspec/g)).toHaveLength(1)
   })

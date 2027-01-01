@@ -135,7 +135,9 @@ export function nextSteps(
   // in the container, so these stay relative to the app, without pathPrefix.
   const specs = touched.filter((path) => path.endsWith('_spec.rb')).map(shellQuote)
   if (specs.length > 0) {
-    const test = direct ? 'spree exec bundle exec rspec' : 'spree test'
+    // RAILS_ENV is set as `spree test` does, so an exported development value
+    // can't send the specs to the development database.
+    const test = direct ? 'spree exec env RAILS_ENV=test bundle exec rspec' : 'spree test'
     steps.push({ command: `${test} ${specs.join(' ')}` })
   }
 
@@ -167,7 +169,7 @@ function withPrefix(target: string, pathPrefix: string): string {
 function forDirectMode(message: string): string {
   return message
     .replaceAll('pnpm exec spree ', 'spree ')
-    .replaceAll('spree test ', 'spree exec bundle exec rspec ')
+    .replaceAll('spree test ', 'spree exec env RAILS_ENV=test bundle exec rspec ')
 }
 
 /** The short report `spree generate` prints in place of the generator's own output. */

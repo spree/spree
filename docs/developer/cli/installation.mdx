@@ -56,7 +56,7 @@ spree console
 | --- | --- |
 | `spree migrate` | `spree task install:migrations`, then `spree migrate` |
 | `spree dev` | Start your app's own server: `spree exec bin/dev` if the app has that file, otherwise `spree exec bin/rails server` |
-| `spree test` | `spree exec bundle exec rspec` |
+| `spree test` | `spree exec env RAILS_ENV=test bundle exec rspec` |
 | `spree sample-data` | `spree task load_sample_data` |
 | `spree encryption init --print` | `spree exec bin/rails db:encryption:init` |
 | `spree add <extension>` | Add the gem to your `Gemfile`, run `spree exec bundle install`, then the extension's installer if it has one: `spree generate <gem>:install` |
