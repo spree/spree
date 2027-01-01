@@ -96,6 +96,12 @@ export function shellQuote(arg: string): string {
   return /^[\w@%+=:,./-]+$/.test(arg) ? arg : `'${arg.replaceAll("'", `'\\''`)}'`
 }
 
+// What `spree test` does in a Docker project: create the test database if it is
+// missing, and set RAILS_ENV so an exported development value can't send the
+// specs to the development database.
+const DIRECT_TEST =
+  'spree exec env RAILS_ENV=test bin/rails db:create && spree exec env RAILS_ENV=test bundle exec rspec'
+
 export interface NextStep {
   command: string
   reason?: string
@@ -135,9 +141,7 @@ export function nextSteps(
   // in the container, so these stay relative to the app, without pathPrefix.
   const specs = touched.filter((path) => path.endsWith('_spec.rb')).map(shellQuote)
   if (specs.length > 0) {
-    // RAILS_ENV is set as `spree test` does, so an exported development value
-    // can't send the specs to the development database.
-    const test = direct ? 'spree exec env RAILS_ENV=test bundle exec rspec' : 'spree test'
+    const test = direct ? DIRECT_TEST : 'spree test'
     steps.push({ command: `${test} ${specs.join(' ')}` })
   }
 
@@ -169,7 +173,7 @@ function withPrefix(target: string, pathPrefix: string): string {
 function forDirectMode(message: string): string {
   return message
     .replaceAll('pnpm exec spree ', 'spree ')
-    .replaceAll('spree test ', 'spree exec env RAILS_ENV=test bundle exec rspec ')
+    .replaceAll('spree test ', `${DIRECT_TEST} `)
 }
 
 /** The short report `spree generate` prints in place of the generator's own output. */
