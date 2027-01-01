@@ -100,7 +100,7 @@ module Spree
       def custom_field_numeric_cast_type
         case connection.adapter_name
         when /PostgreSQL/i then 'numeric'
-        when /Mysql|Trilogy/i then 'DECIMAL(30, 10)'
+        when /Mysql|Trilogy/i then 'DECIMAL(65, 30)'
         else 'REAL'
         end
       end
