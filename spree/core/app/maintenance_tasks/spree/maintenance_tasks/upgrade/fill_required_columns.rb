@@ -156,7 +156,7 @@ module Spree
         def keep_one_default_wishlist(store_id)
           defaults = Spree::Wishlist.where(store_id: store_id, is_default: true).where.not(customer_id: nil)
           defaults.group(:customer_id).having('COUNT(*) > 1').maximum(:id).each do |customer_id, newest_id|
-            defaults.where(customer_id: customer_id).where.not(id: newest_id).update_all(is_default: false)
+            defaults.where(customer_id: customer_id, id: ...newest_id).update_all(is_default: false)
           end
         end
 
