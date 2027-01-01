@@ -1,6 +1,6 @@
 ---
 title: Identity & SSO
-description: Single sign-on with OpenID Connect is built into Spree — connect your existing identity provider for staff and customer authentication without custom code.
+description: Single sign-on with OpenID Connect is built into Spree — connect your existing identity provider for staff sign-in without custom code.
 ---
 
 Enterprises already have an identity provider. Staff accounts live in it, security policy is enforced through it, and a commerce platform that demands its own password database is a liability. Spree ships OpenID Connect support in core.
@@ -9,12 +9,31 @@ Enterprises already have an identity provider. Staff accounts live in it, securi
 
 Connect your identity provider so back-office users sign in to the dashboard through your existing SSO — sessions, MFA and offboarding stay governed by the system your security team already operates.
 
+Any OpenID Connect issuer works, such as Microsoft Entra ID, Okta, Google Workspace, Keycloak or Auth0. Register it in an initializer:
+
+```ruby server/config/initializers/spree.rb
+Rails.application.config.after_initialize do
+  Spree.admin_authentication_strategies.add(
+    :entra,
+    Spree::Authentication::Strategies::OidcStrategy.configure(
+      issuer: 'https://login.microsoftonline.com/<tenant>/v2.0',
+      client_id: ENV['ENTRA_CLIENT_ID'],
+      client_secret: ENV['ENTRA_CLIENT_SECRET'],
+      redirect_uri: 'https://api.mystore.com/api/v3/admin/auth/callback/entra',
+      label: 'Microsoft Entra ID'
+    )
+  )
+end
+```
+
+- The `redirect_uri` ends with the key you register, here `entra`. Add the same address to your identity provider.
+- The `label` names the button on the dashboard login page.
+- A staff member needs an account in Spree first. Their first sign-in links it by email, and someone without an account is refused.
+- Linking needs an email your provider marks as verified. Microsoft Entra ID leaves that mark out for work accounts, so add `trust_unverified_email: true` for it. Never do so for a provider where people can set their own email address.
+- To turn off password sign-in, call `Spree.admin_authentication_strategies.remove(:email)` in the same block.
+
 ## Customer authentication
 
-Storefront customer authentication supports the same standards, so a merchant running a customer identity platform can keep it as the source of truth for shopper accounts.
+The storefront has no built-in redirect to an identity provider. A merchant running a customer identity platform can still keep it as the source of truth for shopper accounts: your storefront signs the shopper in there, then exchanges the token for a Spree session through a small strategy class you write.
 
-## Bring your identity provider
-
-Any OpenID Connect issuer works. This guide will walk through connecting the common ones and the configuration each needs.
-
-For wiring a custom or non-OIDC JWT issuer into the Store and Admin APIs directly, see [integrating a third-party identity provider](/developer/how-to/custom-api-authentication).
+For that, and for connecting an issuer without OpenID Connect to the Store or Admin API, see [integrating a third-party identity provider](/developer/how-to/custom-api-authentication).

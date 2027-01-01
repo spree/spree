@@ -26,7 +26,6 @@ All of them keep the answer in a [custom field](/developer/core-concepts/custom-
 
 - **Paths start at the root of your project**, the folder [`create-spree-app`](/developer/create-spree-app/quickstart) made. Storefront file names link to the same file in [spree/storefront](https://github.com/spree/storefront). If your storefront has a repository of its own, leave out `apps/storefront/`.
 - **Changes in `server/` need a backend built from your own source.** Run [`spree eject`](/developer/cli/commands#spree-eject) once, if you haven't yet. After you change an initializer or a locale file, run [`spree restart`](/developer/cli/commands#spree-restart).
-- **The rules need Spree 6.2.** In 6.1, `add_requirement` takes no `code:`, and needs a `message:` that is the same in every language.
 - **The storefront needs the changes from December 28, 2026** ([#463](https://github.com/spree/storefront/pull/463) and [#466](https://github.com/spree/storefront/pull/466)). In an older copy, the message for a `code` of your own does not show beside the input, and wallet buttons such as Apple Pay can charge before Spree refuses the order. [Pull in the updates](/developer/storefront/nextjs/customization#tracking-upstream-updates) first.
 - **Custom fields are data, not code.** Create them in every environment you use, such as staging and production, before you deploy a rule that depends on them. Without the field, shoppers have nowhere to give the answer, so the rule stops their checkout.
 

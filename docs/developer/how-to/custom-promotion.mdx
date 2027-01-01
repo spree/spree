@@ -70,9 +70,9 @@ Accept **both** `Spree::Cart` and `Spree::Order` in `applicable?`. Promotions ar
 Rules use Spree's preference system for configuration. Each preference creates getter/setter methods automatically:
 
 ```ruby server/app/models/spree/promotion/rules/minimum_quantity.rb
-preference :amount, :decimal, default: 100.00
-preference :operator, :string, default: 'gte'
-preference :category_ids, :array, default: []
+preference :amount, :money, default: 100
+preference :operator, :string, choices: %w[gte gt], default: 'gte'
+preference :category_ids, :array, of: :id, model: 'Spree::Category', default: []
 
 # These create:
 # preferred_amount / preferred_amount=
@@ -80,7 +80,7 @@ preference :category_ids, :array, default: []
 # preferred_category_ids / preferred_category_ids=
 ```
 
-Available types: `:string`, `:integer`, `:decimal`, `:boolean`, `:array`.
+An `:array` needs `of:`, which names the type of its items. See [Model Preferences](/developer/customization/model-preferences#declaring-the-full-type) for every type and option.
 
 ### Step 2: Register the Rule
 
@@ -99,7 +99,7 @@ The API names your rule by its **shorthand** — the class name demodulized and 
 ```typescript Admin SDK
 await adminClient.promotions.rules.create('promo_xxx', {
   type: 'minimum_quantity',
-  preferences: { amount: 3 },
+  preferences: { quantity: 3 },
 })
 ```
 
@@ -107,7 +107,7 @@ await adminClient.promotions.rules.create('promo_xxx', {
 curl -X POST 'https://api.mystore.com/api/v3/admin/promotions/promo_xxx/promotion_rules' \
   -H 'X-Spree-API-Key: sk_xxx' \
   -H 'Content-Type: application/json' \
-  -d '{ "type": "minimum_quantity", "preferences": { "amount": 3 } }'
+  -d '{ "type": "minimum_quantity", "preferences": { "quantity": 3 } }'
 ```
 
 </CodeGroup>
@@ -136,7 +136,7 @@ module Spree
   class Promotion
     module Rules
       class Brand < Spree::PromotionRule
-        preference :brand_names, :array, default: []
+        preference :brand_names, :array, of: :string, default: []
 
         def applicable?(promotable)
           promotable.is_a?(Spree::Order) || promotable.is_a?(Spree::Cart)
@@ -232,6 +232,7 @@ module Spree
           order = options[:order]
           return false unless order.customer.present?
 
+          # A method of your own on the customer
           order.customer.add_loyalty_points(preferred_points, source: promotion)
           true
         end
@@ -271,9 +272,9 @@ module MyApp
   module Adjusters
     class GiftWrap < Spree::Adjusters::Base
       def update
-        if order.gift_wrap?
+        if order.get_custom_field('checkout.gift_wrap')&.serialize_value == true
           order.fees.find_or_initialize_by(kind: 'gift_wrap').update!(
-            amount: 5.99, label: 'Gift wrapping'
+            amount: '5.99', label: 'Gift wrapping'
           )
         else
           order.fees.where(kind: 'gift_wrap').destroy_all
@@ -290,6 +291,8 @@ Rails.application.config.after_initialize do
 end
 ```
 
+The example reads a yes or no [custom field](/developer/core-concepts/custom-fields) that shoppers fill in at checkout. A fee's `kind` must be one of `Spree::Fee::KINDS`; add your own with `Spree::Fee::KINDS << 'engraving'` in the same block.
+
 The contract is one method: `update`. It runs on every recalculation, so it must be idempotent — write the rows that should exist, remove the ones that shouldn't (that's why the example uses `find_or_initialize_by` keyed by `kind` rather than `create`). The `order` it receives is the cart during checkout. Adjusters don't run once an order is placed — a placed order's discount, fee and tax rows are frozen and only re-summed, so post-placement changes go through the admin discount and fee endpoints.
 
 There's no totals bookkeeping to do: after all adjusters run, Spree re-sums the typed rows into the order totals and the tax provider estimates tax on the result — a fee you write here gets taxed in the same pass, like any other fee.
@@ -299,7 +302,7 @@ Discount rows are limited to two kinds, `promotion` and `manual`, and promotion 
 ## Testing
 
 ```ruby server/spec/models/spree/promotion/rules/minimum_quantity_spec.rb
-require 'spec_helper'
+require 'rails_helper'
 
 RSpec.describe Spree::Promotion::Rules::MinimumQuantity do
   let(:rule) { described_class.new(preferred_quantity: 3) }
@@ -327,7 +330,7 @@ end
 ```
 
 ```ruby server/spec/models/spree/promotion/actions/tiered_discount_spec.rb
-require 'spec_helper'
+require 'rails_helper'
 
 RSpec.describe Spree::Promotion::Actions::TieredDiscount do
   let(:promotion) { create(:promotion) }

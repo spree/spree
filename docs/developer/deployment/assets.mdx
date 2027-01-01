@@ -1,6 +1,6 @@
 ---
 title: Assets
-description: Store uploaded files and images on AWS S3 or Cloudflare R2, how Spree serves them through its own host, and the CORS setup dashboard uploads need.
+description: Store uploaded files and images on AWS S3, Cloudflare R2 or another S3-compatible service, how Spree serves them through its own host, and the CORS setup dashboard uploads need.
 ---
 
 By default, files are stored on the local filesystem. For production, use a cloud storage service.
@@ -27,7 +27,7 @@ The host is your [`SPREE_HOST`](/developer/deployment/environment_variables#urls
 
 ## AWS S3
 
-Set the following environment variables:
+Set the following environment variables. Spree switches to S3 only when both keys are set; an IAM role alone is not enough.
 
 | Variable | Default | Description |
 | --- | --- | --- |

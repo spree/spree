@@ -44,7 +44,7 @@ Run `tsup` on publish, ship `dist/`:
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "files": ["dist", "src/locales"],
+  "files": ["dist", "src"],
   "scripts": {
     "build": "tsup src/index.tsx --format cjs,esm --dts --external react",
     "prepublishOnly": "pnpm build"
@@ -52,7 +52,7 @@ Run `tsup` on publish, ship `dist/`:
 }
 ```
 
-Pre-built JS is friendlier to consumers using non-Vite bundlers and means your code runs regardless of the host's TS config.
+Pre-built JS is friendlier to consumers using non-Vite bundlers and means your code runs regardless of the host's TS config. Keep `src` in `files`: the host reads your Tailwind classes from it (see [below](#export-the-tailwind-source)).
 
 ### Option B — Ship source
 
@@ -103,9 +103,9 @@ The CLI scaffold (`spree plugin new`) writes this field for you. If you're hand-
 
 ## Export the Tailwind source
 
-`spreeDashboardPlugin` uses `require.resolve(...)` to find your package, then walks `src/` for Tailwind class scanning. As long as you ship `src/`, it works — Tailwind picks up `className="..."` strings from your built code without you publishing CSS.
+`spreeDashboardPlugin` uses `require.resolve(...)` to find your package, then scans its `src/` folder for Tailwind classes. As long as you ship `src/`, it works — Tailwind picks up `className="..."` strings from your source without you publishing CSS.
 
-If you only ship `dist/` and your built code mangles class names (Tailwind can't see `text-${variant}-500`), use static class names or expose a `tailwind.config.js` content array.
+Only `src/` is scanned. A package that ships `dist/` alone renders without its styles. Write whole class names: Tailwind can't see one built at runtime, such as `text-${variant}-500`.
 
 ## Versioning with Changesets
 
@@ -129,7 +129,7 @@ pnpm build
 pnpm publish --access public
 ```
 
-Set `"private": false` and remove the `"publishConfig.access": "restricted"` if your scaffold has it.
+Remove `"private": true` from the scaffold's `package.json` first: npm refuses to publish a private package.
 
 ## Avoiding lock-step releases
 

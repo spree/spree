@@ -131,15 +131,11 @@ module MyStore
     def validate(record)
       return unless record.address1.to_s.match?(/\A\s*P\.?O\.? Box/i)
 
-      record.errors.add(:address1, :po_box_not_deliverable)
+      record.errors.add(:address1, :po_box_not_deliverable, message: 'cannot be a PO box')
     end
   end
 end
 ```
-
-Register your own classes from `config.to_prepare` rather than an initializer —
-the registry holds classes, and a reloadable constant registered once at boot
-goes stale on the next reload.
 
 ### The external reference validator registry
 
@@ -166,6 +162,9 @@ Rails.application.config.to_prepare do
   Spree.validators.external_references.register(MyErp::CustomerNumberValidator)
 end
 ```
+
+Spree adds no validators of its own here, so register yours in `to_prepare`, which also
+picks up changes to the class in development.
 
 Add the error to `:base`. The Admin API then answers a refused key with `422`, the code `invalid_external_reference` and the validator's message.
 

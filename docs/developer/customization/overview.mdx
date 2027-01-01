@@ -76,7 +76,7 @@ Before you add a database column, check whether one of these three fits. None of
 | **For** | Data people curate or fill in | Data your code keeps | Keys another system knows a record by |
 | **Shape** | Declared once, typed and validated | Any JSON, no declaration | One key per system |
 | **Dashboard** | Edit forms, columns and filters | Raw JSON | Shown on the record |
-| **Store API** | When marked `storefront_visible`; shoppers can write it when marked `storefront_writable` | Never | Never |
+| **Store API** | When marked `storefront_visible`; shoppers can write it when marked `storefront_writable` | Accepted on some writes, never returned | Never |
 | **Webhooks and events** | Storefront-visible fields on orders, items and customers | Never | Never |
 | **Finding records** | Filters and sorting, opted in with `searchable` or `sortable` | No | Look up or upsert a record by its key |
 

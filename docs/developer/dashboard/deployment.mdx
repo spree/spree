@@ -46,7 +46,7 @@ VITE_SPREE_API_URL=https://api.mystore.com pnpm build
 This is the **cross-origin** topology, with three requirements:
 
 1. **HTTPS on both sides.** The refresh cookie is issued with `SameSite=None; Secure` in production, and browsers drop `Secure` cookies over HTTP. There is no insecure-production mode.
-2. **Allowed Origins.** Add the dashboard's URL (e.g. `https://dashboard.mystore.com`) to **Settings → Allowed Origins** in the Spree admin — the API rejects cross-origin requests until then.
+2. **Allowed origins.** Add the dashboard's URL (e.g. `https://dashboard.mystore.com`) to **Settings → Allowed origins** in the Spree admin — the API rejects cross-origin requests until then.
 3. **SPA fallback.** Every path must rewrite to `index.html` so the router owns the URL (`/* → /index.html` on your host: `_redirects` on Netlify, `vercel.json` rewrites, `try_files $uri /index.html;` on nginx).
 
 A middle ground also works: serve `dist/` and proxy `/api/*` + `/rails/*` to Spree from one domain behind your own nginx/Caddy/ingress — same-origin simplicity without baking the bundle into the image.
@@ -61,13 +61,13 @@ dockerfilePath: ./server/Dockerfile
 dockerContext: .
 ```
 
-That's the whole setup — one service, one origin, **your customized dashboard** (it builds from your `apps/dashboard`, not the stock bundle) at `https://your-service.onrender.com/dashboard`. No `VITE_SPREE_API_URL`, no Allowed Origins entry, no extra service, no build commands to maintain — migrations run from the image entrypoint on boot. Redeploys rebuild on every push, and what Render builds is byte-for-byte what `spree build --production` builds locally.
+That's the whole setup — one service, one origin, **your customized dashboard** (it builds from your `apps/dashboard`, not the stock bundle) at `https://your-service.onrender.com/dashboard`. No `VITE_SPREE_API_URL`, no allowed origin to add, no extra service, no build commands to maintain — migrations run from the image entrypoint on boot. Redeploys rebuild on every push, and what Render builds is byte-for-byte what `spree build --production` builds locally.
 
 If you prefer the dashboard on Render's CDN instead, add a static-site service by hand using the cross-origin recipe above.
 
 ## Any other static host
 
-The same three ingredients, by hand: build with `VITE_SPREE_API_URL` set, upload `dist/`, configure the `/* → /index.html` rewrite. Then add the origin to Allowed Origins.
+The same three ingredients, by hand: build with `VITE_SPREE_API_URL` set, upload `dist/`, configure the `/* → /index.html` rewrite. Then add the origin under **Settings → Allowed origins**.
 
 ## Checklist (cross-origin only)
 
@@ -75,6 +75,6 @@ Single-node deployments skip all of this — one origin needs none of it.
 
 - [ ] `VITE_SPREE_API_URL` points at the production API (baked at build time — one build per environment)
 - [ ] HTTPS on the dashboard *and* the API
-- [ ] Dashboard origin added to **Settings → Allowed Origins**
+- [ ] Dashboard origin added to **Settings → Allowed origins**
 - [ ] All paths rewrite to `index.html`
 - [ ] No secrets in any `VITE_` variable

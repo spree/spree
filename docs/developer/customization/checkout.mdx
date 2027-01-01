@@ -104,7 +104,7 @@ Apart from `custom_field_required`, don't reuse a code that Spree reports itself
 `payment_required` or `out_of_stock`. Checkout treats some of them differently.
 
 <Note>
-  `code:` was added in Spree 6.2. In 6.1, `add_requirement` needs a `message:` instead, which is the same in every language. `message:` still works in 6.2, but is [deprecated](/developer/upgrades/6.1-to-6.2).
+  `add_requirement` still takes a `message:`, which is the same in every language. It is deprecated and removed in Spree 6.5. See [Checkout requirement messages are translations](/developer/upgrades/6.1-to-6.2#checkout-requirement-messages-are-translations).
 </Note>
 
 ### Good to know

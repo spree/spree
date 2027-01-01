@@ -25,7 +25,7 @@ Providers are stateless strategy objects. They never store credentials themselve
 
 ## 1. Store credentials in an integration
 
-```ruby
+```ruby server/app/models/spree_acme_carrier/integration.rb
 module SpreeAcmeCarrier
   class Integration < Spree::Integration
     preference :api_key, :password
@@ -69,7 +69,7 @@ Implement `#estimates` — it receives a `Spree::Stock::Package` and returns an 
 
 (Single-quote providers can implement `#estimate` returning one `Estimate` or `nil` instead — the base class wraps it.)
 
-```ruby
+```ruby server/app/models/spree_acme_carrier/delivery_rate_provider.rb
 module SpreeAcmeCarrier
   class DeliveryRateProvider < Spree::DeliveryRateProvider::Base
     def self.integration_class = 'SpreeAcmeCarrier::Integration'
@@ -110,8 +110,8 @@ module SpreeAcmeCarrier
     # Digesting the payload itself keeps the key complete as the request grows.
     def quotes_for(package)
       request = {
-        from: package.stock_location.slice(:address1, :city, :zipcode, :country_id),
-        to: package.owner.ship_address.slice(:address1, :city, :zipcode, :country_id),
+        from: package.stock_location.slice(:address1, :city, :zipcode, :country_code),
+        to: package.owner.ship_address.slice(:address1, :city, :postal_code, :country_code),
         parcel: { weight: package.weight.to_f }
       }
       key = [:acme_quotes, store.id, Digest::SHA256.hexdigest(request.to_json)]
@@ -166,8 +166,7 @@ end
 
 ## 3. Register both classes
 
-```ruby
-# config/initializers/spree.rb
+```ruby server/config/initializers/spree.rb
 Rails.application.config.after_initialize do
   Spree.delivery_rate_providers << SpreeAcmeCarrier::DeliveryRateProvider
   Spree.integrations << 'SpreeAcmeCarrier::Integration'
@@ -180,7 +179,7 @@ Registration is what makes a provider selectable: Spree validates `rate_provider
 
 ## 4. Use it
 
-A merchant connects the integration under **Settings → Integrations**, then picks the provider on a delivery method under **Settings → Delivery methods**. The provider field only appears once more than one provider is available, so stores without a carrier integration never see it.
+A merchant connects the integration under **Settings → Integrations**, then picks the provider on a delivery method under **Settings → Delivery profiles**. The provider field only appears once more than one provider is available, so stores without a carrier integration never see it.
 
 One delivery method is the carrier connection: every service your provider returns becomes its own option at checkout, so a single "Acme shipping" method is usually all a merchant creates. The method's carrier-services card narrows which services are offered, renames them ("Acme 1 day"), and adds per-service or method-wide markup.
 
@@ -197,10 +196,16 @@ Spree owns the endpoint: every integration gets one at
 that URL into the carrier's webhook settings. Your job is one method on the
 integration:
 
-```ruby
+```ruby server/app/models/spree_acme_carrier/integration.rb
 class SpreeAcmeCarrier::Integration < Spree::Integration
   preference :api_key, :password
   preference :webhook_secret, :password
+
+  STATUS_MAP = {
+    'moving' => 'in_transit',
+    'with_driver' => 'out_for_delivery',
+    'delivered' => 'delivered'
+  }.freeze
 
   # Verify the signature against your secret, translate the payload, return
   # UpdateTracking arguments plus the tracking code to match on — or nil for
@@ -228,7 +233,7 @@ end
 The endpoint does the rest: signature failures answer `401` so a misconfigured
 sender notices, unmatched tracking codes and `nil` events are acknowledged with
 `200` so the carrier never retries a payload that cannot succeed, and matched
-events run through `Fulfillments::UpdateTracking` — reporting `delivered` also
+events run through `Spree::Deliveries::UpdateTracking` — reporting `delivered` also
 confirms receipt on the fulfillment, and an update carrying only a scan leaves
 an earlier estimate alone.
 

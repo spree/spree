@@ -81,7 +81,7 @@ curl 'https://api.mystore.com/api/v3/admin/payout_providers' \
 
 ### Admission and review settings
 
-Four more preferences decide who gets to trade and what they hear from you. They
+These preferences decide who gets to trade and what they hear from you. They
 sit on the same **Settings → Marketplace** screen, and are writable through the
 Admin API like the payout ones.
 
@@ -197,7 +197,7 @@ await adminClient.sellerRequirements.create({
 // Collect a VAT number through a custom field definition on Spree::Seller
 await adminClient.sellerRequirements.create({
   type: 'required_custom_fields',
-  custom_field_definition_ids: ['cfd_xxx'],
+  custom_field_definition_ids: ['cfdef_xxx'],
   required: true,
 })
 ```
@@ -459,9 +459,9 @@ Commission is what the marketplace takes from a sale. You configure **rates**; S
 // Discover the rule kinds this marketplace has registered
 const { data: ruleTypes } = await adminClient.commissionRates.ruleTypes()
 
-// 8% on one seller's electronics, with a floor and a cap per currency
+// 8% on everything one seller sells
 await adminClient.commissionRates.create({
-  name: 'Electronics — Bright Sparks',
+  name: 'Bright Sparks',
   kind: 'percentage',
   value: 8,
   rules: [
@@ -508,7 +508,7 @@ curl 'https://api.mystore.com/api/v3/admin/commission_lines?q[seller_id_eq]=sel_
 
 There is no write path. Correcting a charge is a reversal, not an edit.
 
-In the EU the fee is a separate supply from the sale, so it is taxed separately — that is what `default_commission_tax_rate` from step 1 is for, and a rate or a tax provider can name its own.
+In the EU the fee is a separate supply from the sale, so it is taxed separately — that is what [`default_commission_tax_rate`](#admission-and-review-settings) is for, and a rate or a tax provider can name its own.
 
 **Read more:** [Commissions](/developer/core-concepts/commissions) covers the four rule types, gross-versus-net, how delivery is treated, currency floors and caps, and commission tax in full. [Commission rates](/user/sellers/commission-rates) is the operator's screen.
 
@@ -680,7 +680,7 @@ A provider is a stateless class registered in `Spree.payout_providers` and chose
 | `Spree::PayoutProvider::System` (default) | No — keeps the books | The operator marks each payout paid, with the bank reference |
 | Stripe Connect (`spree_stripe`) | Yes — transfers each earning to the seller's connected account as goods ship | A Stripe webhook, when the money lands |
 
-Providers that need a seller to hold an account with them answer `requires_payout_account?` and implement `onboarding_url` — which is what the `payout_account` requirement from step 2 drives. Those links are short-lived and single-use, so the seller panel asks for a fresh one at the moment of clicking rather than minting one while drawing the checklist.
+Providers that need a seller to hold an account with them answer `requires_payout_account?` and implement `onboarding_url` — which is what the [`payout_account` requirement](#the-kinds-that-ship) drives. Those links are short-lived and single-use, so the seller panel asks for a fresh one at the moment of clicking rather than minting one while drawing the checklist.
 
 A connected provider confirms settlements through `POST /api/v3/webhooks/payouts/:payment_method_id` — separate from the payment webhook, because providers scope seller-account events to their own subscription and signing secret.
 
@@ -808,7 +808,7 @@ The panel ships as a shell you render from a thin host app that you own. Two way
 
 ```bash New project
 npx create-spree-app my-marketplace
-# Both panels are scaffolded automatically — no prompt to answer
+# Answer yes to "Include Seller Panel?", or pass --seller-dashboard
 ```
 
 ```bash Existing project
@@ -817,13 +817,13 @@ npx spree add seller-dashboard
 
 </CodeGroup>
 
-A new project always gets both admin SPAs, so the starter's Docker image bakes both in; a store that never invites a seller simply leaves `/sellers` unvisited. Either way the host app lands at `apps/seller-dashboard/` with its own `package.json`, Vite config and a `src/plugins.ts` for your customizations. Then:
+Either way the host app lands at `apps/seller-dashboard/` with its own `package.json`, Vite config and a `src/plugins.ts` for your customizations. Then:
 
 ```bash
 cd apps/seller-dashboard && pnpm dev
 ```
 
-It serves on port **5174** (the admin dashboard is on 5173, so both run side by side).
+It takes the first free port from 5173 up, so next to a running admin dashboard it serves on **5174**.
 
 `.env.local` holds one setting — the Spree server the dev proxy forwards `/api` to:
 
@@ -842,7 +842,7 @@ Do **not** set `VITE_SPREE_API_URL` in development. It switches the SDK to absol
 | Onboarding | The checklist, submissions, payout-account link |
 | Products | List, create, edit, submit for review |
 | Orders | List, detail, fulfillments, deliveries, labels, returns, exchanges, claims |
-| Money | Earnings, payouts |
+| Money | Invoices, earnings, payouts |
 | Profile | Public profile, tax identifiers |
 | Settings | Team, delivery methods, package types, stock locations, policies |
 | Auth | Login, forgot/reset password, invitation acceptance |
@@ -851,7 +851,7 @@ Sellers cannot see other sellers, the marketplace's own catalog, or anything bel
 
 ### Deploying it
 
-By default the seller panel, same as dashboard is build with Spree docker image and is server via `/sellers` path. You can also deploy it as a static bundle on a CDN or static host. The entire process is baked into the default `Dockerfile` which you get when you scaffold a new project with `create-spree-app`. The `spree build --production` command builds both panels and bakes them into the image, so you can run it as-is. This also automatically resolves CORS issues, since the panel is served from the same origin as the API. 
+By default the seller panel, like the admin dashboard, is built into the Spree Docker image and served at `/sellers`. You can also deploy it as a static bundle on a CDN or static host. The entire process is baked into the default `Dockerfile` which you get when you scaffold a new project with `create-spree-app`. The `spree build --production` command builds both panels and bakes them into the image, so you can run it as-is. This also automatically resolves CORS issues, since the panel is served from the same origin as the API. 
 
 ### Customizing it
 
@@ -859,12 +859,11 @@ By default the seller panel, same as dashboard is build with Spree docker image 
 
 ```tsx apps/seller-dashboard/src/plugins.ts
 import { defineDashboardPlugin } from '@spree/seller-dashboard'
-import { PayoutsPage } from './pages/payouts'
+import { TeamAuditCard } from './slots/team-audit-card'
 
 defineDashboardPlugin({
   nav: {
-    add: [{ key: 'payouts', label: 'Payouts', path: '/payouts', position: 300 }],
-    remove: ['team'],
+    remove: ['earnings'],
   },
   slots: {
     'seller.team.after': [{ id: 'audit', component: TeamAuditCard }],
@@ -876,14 +875,13 @@ Import everything from `@spree/seller-dashboard` — it re-exports both the fram
 
 | What you want | How |
 |---|---|
-| Add or remove a nav entry | `nav.add` / `nav.remove` in `defineDashboardPlugin` |
+| Remove a nav entry | `nav.remove` in `defineDashboardPlugin` |
 | Inject a widget into a built-in page | A [slot](/developer/dashboard/customization/slots) |
-| Add a page | A [route](/developer/dashboard/customization/routes) plus a nav entry |
 | Add a table column | The [table registry](/developer/dashboard/customization/tables) |
 | Change wording | [Translations](/developer/dashboard/customization/translations) merged with `i18n.addResourceBundle` |
 | Install a third-party plugin | `npm add <plugin>` and restart — the Vite plugin picks it up from your dependencies |
 
-The seller panel exposes slots on its product, order, payout, profile, and team pages — `seller.product.form_sidebar`, `seller.order.form_sidebar`, `seller.payout.form_sidebar`, `seller.profile.form_main` and `seller.profile.form_sidebar`, plus `seller.team.actions` and `seller.team.after`. The operator's side has its own: `seller.form_main` and `seller.form_sidebar` on the admin dashboard's seller page, and `seller_payout.form_main` and `seller_payout.form_sidebar` on its payout page. See the [slots catalog](/developer/dashboard/slots-catalog#seller-panel-slots) for each one's context. To put a widget anywhere else in the panel, add a route.
+The seller panel exposes slots on its product, order, payout, profile, stock location, package type and team screens, such as `seller.product.form_main`, `seller.product.form_sidebar`, `seller.order.form_sidebar`, `seller.payout.form_sidebar`, `seller.profile.form_main` and `seller.profile.form_sidebar`, plus `seller.team.actions` and `seller.team.after`. The operator's side has its own: `seller.form_main` and `seller.form_sidebar` on the admin dashboard's seller page, and `seller_payout.form_main` and `seller_payout.form_sidebar` on its payout page. See the [slots catalog](/developer/dashboard/slots-catalog#seller-panel-slots) for each one's context. Unlike the admin dashboard, the seller panel does not support adding new pages yet.
 
 <Note>
 **White-labelling is theming and copy, not a branding config object.** There is no logo or brand-name setting to fill in. You restyle by owning the Tailwind layer in your host app, and you re-word by overriding translation keys. Both are real customization paths — there is simply no shortcut that skips them.
@@ -944,11 +942,12 @@ The chosen seller travels as `X-Spree-Seller-Id`. The store is derived from the 
 | `profile`, `taxIdentifiers`, `policies` | The seller's own identity and legal documents |
 | `team`, `invitations` | The seller hires and manages their own staff |
 | `products` | Full CRUD plus `submit`, `draft`, `archive` and their bulk equivalents |
-| `orders` | List and detail, plus `cancel`, `address`, nested `fulfillments`, `deliveries`, `labels`, `returns`, `exchanges`, `claims`, `notes` |
+| `orders` | List and detail, plus `cancel`, `address`, nested `fulfillments` (with their `deliveries` and `labels`), `returns`, `exchanges`, `claims`, `invoices`, `invoiceRequests`, `documents`, `notes` |
+| `returns`, `exchanges`, `claims`, `invoices` | Lists across all the seller's orders. `invoices` can also be resent or deleted |
 | `balances`, `transfers`, `payouts` | Read-only — written by fulfilment and the sweep, never by the seller |
 | `deliveryMethods`, `packageTypes`, `stockLocations` | How and from where they ship |
 | `imports`, `exports`, `files` | Bulk listing by CSV, and CSV of what they sold |
-| `productTypes`, `deliveryProfiles`, `deliveryZones`, `returnReasons`, `claimReasons`, `trackingCarriers`, `countries` | Read-only marketplace vocabulary a seller picks from |
+| `productTypes`, `deliveryProfiles`, `deliveryZones`, `returnReasons`, `claimReasons`, `orderCancellationReasons`, `trackingCarriers`, `markets`, `countries` | Read-only marketplace vocabulary a seller picks from |
 | `optionTypes` | The marketplace's options a seller builds variants from. `create` and `optionValues.create` add to them when the store's `seller_option_additions` allows it; a seller never updates or deletes one |
 
 Two asymmetries are worth noticing, because both are deliberate:

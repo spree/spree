@@ -35,7 +35,7 @@ A splitter subclasses `Spree::Stock::Splitter::Base` and implements `#split(pack
 
 ### Step 1: Create the Splitter Class
 
-```ruby app/models/spree/stock/splitter/refrigerated.rb
+```ruby server/app/models/spree/stock/splitter/refrigerated.rb
 module Spree
   module Stock
     module Splitter
@@ -87,9 +87,9 @@ So the splitter's job is "look at each package's contents, decide which contents
 
 ### Step 2: Register the Splitter
 
-Splitters are registered globally on `Rails.application.config.spree.stock_splitters` — every order runs through the full chain. Add yours in `config/initializers/spree.rb`:
+Splitters are registered globally on `Rails.application.config.spree.stock_splitters` — every order runs through the full chain. Add yours in an initializer:
 
-```ruby config/initializers/spree.rb
+```ruby server/config/initializers/spree.rb
 Rails.application.config.after_initialize do
   Rails.application.config.spree.stock_splitters << Spree::Stock::Splitter::Refrigerated
 end
@@ -101,7 +101,7 @@ Spree assigns its default chain in its own `after_initialize`, which runs after 
 
 If you'd rather control the full chain (uncommon — the defaults are well-chosen), assign instead of append:
 
-```ruby
+```ruby server/config/initializers/spree.rb
 Rails.application.config.after_initialize do
   Rails.application.config.spree.stock_splitters = [
     Spree::Stock::Splitter::DeliveryProfile,
@@ -122,7 +122,7 @@ Splitters run in array order, each feeding the next. Two practical rules:
 
 Splitter tests are unit tests — instantiate a `Packer`, hand the splitter a hand-built package, assert on the output. There's no factory required.
 
-```ruby spec/models/spree/stock/splitter/refrigerated_spec.rb
+```ruby server/spec/models/spree/stock/splitter/refrigerated_spec.rb
 require 'rails_helper'
 
 RSpec.describe Spree::Stock::Splitter::Refrigerated, type: :model do
@@ -171,12 +171,12 @@ end
 
 ### Step 4 (optional): Add a Variant-side Predicate
 
-The example above relies on `variant.refrigerated?`. In a real plugin you'd back that with a [Custom Field](/developer/core-concepts/custom-fields) on `Spree::Variant` — say a boolean custom field with key `refrigerated` — and define the predicate as a thin reader:
+The example above relies on `variant.refrigerated?`. In a real plugin you'd back that with a [Custom Field](/developer/core-concepts/custom-fields) on `Spree::Variant` — say a boolean custom field with namespace `logistics` and key `refrigerated` — and define the predicate as a thin reader:
 
-```ruby app/models/spree/variant_decorator.rb
+```ruby server/app/models/spree/variant_decorator.rb
 Spree::Variant.class_eval do
   def refrigerated?
-    custom_fields.find_by(namespace: 'logistics', key: 'refrigerated')&.value == 'true'
+    get_custom_field('logistics.refrigerated')&.serialize_value == true
   end
 end
 ```
@@ -198,14 +198,14 @@ Splitters and routing run in series, not in parallel — every package a splitte
 |---|---|---|
 | 1 | Routing | `Strategy::Rules#for_allocation` ranks all eligible locations |
 | 2 | Per-location packing | One `Packer` per location runs the full splitter chain |
-| 3 | Cross-location dedup | `Prioritizer.Adjuster` walks packages in rank order, assigns each unit to the first package with on-hand stock |
+| 3 | Cross-location dedup | `Spree::Stock::Prioritizer` walks packages in rank order, assigns each unit to the first package with on-hand stock |
 | 4 | Rate estimation | `Estimator` attaches delivery rates |
 
 Practical implications:
 
 - **Splitter output feeds the Prioritizer.** A splitter that produces 3 packages from one location adds 3 candidates to the Prioritizer's pool. The Prioritizer keeps each unit in the highest-ranked package that still has it on hand and prunes empties.
 - **Splitters can produce backordered-only packages.** That's fine — the `Backordered` splitter is the canonical example. The Prioritizer treats backordered packages as a fallback after exhausting on-hand options across all higher-ranked locations.
-- **A splitter can't see which location ranked higher.** It runs per-location with no awareness of the rank. If you need rank-aware splitting (rare), do it in a custom strategy's `build_packages`, not a splitter.
+- **A splitter can't see which location ranked higher.** It runs per-location with no awareness of the rank. If you need rank-aware splitting (rare), do it in a custom strategy's `for_allocation`, not a splitter.
 
 ## Next Steps
 

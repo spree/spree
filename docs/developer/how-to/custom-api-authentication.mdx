@@ -3,10 +3,6 @@ title: Integrate a Third-Party Identity Provider
 description: Step-by-step guide to plugging a custom identity provider (Auth0, Okta, Firebase, Cognito, or any JWT issuer) into the Spree Store and Admin APIs.
 ---
 
-import { Since } from '/snippets/since.mdx';
-
-<Since version="5.5" />
-
 ## Overview
 
 Both Spree APIs — the customer-facing **Store API** and the back-office **Admin API** — ship with the same pluggable authentication system. You register a **strategy class** for a named provider, and the existing login endpoints dispatch to it — no controller patching, no route overrides, no fork.
@@ -65,7 +61,7 @@ The third-party JWT proves identity **once, at login**. After that, the client u
 
 Subclass `Spree::Authentication::Strategies::BaseStrategy` and implement two methods: `provider` (a string identifier) and `authenticate` (returns a `Spree::ServiceModule::Result`).
 
-```ruby app/models/my_app/auth/external_jwt_strategy.rb
+```ruby server/app/models/my_app/auth/external_jwt_strategy.rb
 module MyApp
   module Auth
     class ExternalJwtStrategy < Spree::Authentication::Strategies::BaseStrategy
@@ -148,7 +144,7 @@ Any `access_token` and `refresh_token` you pass in `tokens` are stored on the id
 
 ## Step 2: Register the Strategy
 
-Add the strategy to a registry in `config/initializers/spree.rb`. **This is the only line that decides which API the provider serves** — `store_authentication_strategies` for customer login, `admin_authentication_strategies` for staff login. Register with both to allow the same provider on either surface. The key you choose here is what clients send as `provider` in the login payload.
+Add the strategy to a registry in `server/config/initializers/spree.rb`. **This is the only line that decides which API the provider serves** — `store_authentication_strategies` for customer login, `admin_authentication_strategies` for staff login. Register with both to allow the same provider on either surface. The key you choose here is what clients send as `provider` in the login payload.
 
 <CodeGroup>
 
@@ -176,7 +172,9 @@ end
 
 </CodeGroup>
 
-Both registries are a `Spree::Authentication::StrategyRegistry` with the same API:
+The seller panel has a registry of its own, `Spree.seller_authentication_strategies`, which works the same way.
+
+Each registry is a `Spree::Authentication::StrategyRegistry` with the same API:
 
 | Method | Purpose |
 |---|---|
@@ -214,7 +212,6 @@ Content-Type: application/json
 
 ```http Admin API
 POST /api/v3/admin/auth/login
-X-Spree-API-Key: sk_your_secret_key
 Content-Type: application/json
 
 {
@@ -232,15 +229,15 @@ The response is the standard Spree auth payload. The difference is the refresh t
 ```json Store API
 {
   "token":         "<Spree HS256 JWT, aud=store_api>",
-  "refresh_token": "rt_xxxxxxxxxxxx",
-  "user":          { "id": "user_...", "email": "...", "...": "..." }
+  "refresh_token": "<Spree refresh token>",
+  "user":          { "id": "cust_...", "email": "...", "...": "..." }
 }
 ```
 
 ```json Admin API
 {
   "token": "<Spree HS256 JWT, aud=admin_api>",
-  "user":  { "id": "user_...", "email": "...", "...": "..." }
+  "user":  { "id": "adm_...", "email": "...", "...": "..." }
 }
 ```
 
@@ -248,7 +245,7 @@ The refresh token arrives as a `Set-Cookie: spree_admin_refresh_token=…; HttpO
 
 </CodeGroup>
 
-From here, the client sends `Authorization: Bearer <Spree JWT>` on every subsequent call. When the JWT expires (default: 1 hour), it rotates via the refresh endpoint — the Store API takes the refresh token in the body of `POST /api/v3/store/auth/refresh`; the Admin API drives `POST /api/v3/admin/auth/refresh` entirely from the cookie (see [Admin Auth & Cookie Refresh](/api-reference/admin-api/authentication)).
+From here, the client sends `Authorization: Bearer <Spree JWT>` on every subsequent call. When the JWT expires (by default after 1 hour for customers and 5 minutes for staff), it rotates via the refresh endpoint — the Store API takes the refresh token in the body of `POST /api/v3/store/auth/refresh`; the Admin API drives `POST /api/v3/admin/auth/refresh` entirely from the cookie (see [Admin Auth & Cookie Refresh](/api-reference/admin-api/authentication)).
 
 The SDKs wrap the same exchange — `@spree/sdk` for the Store API, `@spree/admin-sdk` for the Admin API:
 
@@ -326,9 +323,10 @@ end
 
 ```http Store API
 POST /api/v3/store/auth/logout
+X-Spree-API-Key: pk_your_publishable_key
 Content-Type: application/json
 
-{ "refresh_token": "rt_xxxxxxxxxxxx" }
+{ "refresh_token": "<Spree refresh token>" }
 ```
 
 ```http Admin API
@@ -340,7 +338,7 @@ Content-Type: application/json
 
 </CodeGroup>
 
-This revokes the Spree refresh token. The Spree JWT itself remains valid until it expires naturally (short-lived by design — default 1 hour). Spree does **not** call the IdP's revocation endpoint; if you need single sign-out, do that from the client.
+This revokes the Spree refresh token. The Spree JWT itself remains valid until it expires naturally (short-lived by design — 1 hour for customers and 5 minutes for staff by default). Spree does **not** call the IdP's revocation endpoint; if you need single sign-out, do that from the client.
 
 ## Security Notes
 
@@ -356,7 +354,7 @@ A few things worth getting right:
 
 A strategy is a plain class — test it in isolation without booting a controller:
 
-```ruby spec/models/my_app/auth/external_jwt_strategy_spec.rb
+```ruby server/spec/models/my_app/auth/external_jwt_strategy_spec.rb
 require 'rails_helper'
 
 RSpec.describe MyApp::Auth::ExternalJwtStrategy do
@@ -371,7 +369,12 @@ RSpec.describe MyApp::Auth::ExternalJwtStrategy do
   end
 
   before do
-    stub_request(:get, ENV['EXTERNAL_IDP_JWKS_URL']).to_return(body: jwks.to_json)
+    stub_const('ENV', ENV.to_h.merge(
+      'EXTERNAL_IDP_ISSUER'   => 'https://idp.example',
+      'EXTERNAL_IDP_AUDIENCE' => 'spree',
+      'EXTERNAL_IDP_JWKS_URL' => 'https://idp.example/jwks.json'
+    ))
+    stub_request(:get, 'https://idp.example/jwks.json').to_return(body: jwks.to_json)
   end
 
   subject(:result) do
@@ -407,4 +410,4 @@ end
 - `Spree::Api::V3::Store::AuthController` — `spree/api/app/controllers/spree/api/v3/store/auth_controller.rb`
 - `Spree::Api::V3::Admin::AuthController` — `spree/api/app/controllers/spree/api/v3/admin/auth_controller.rb`
 - `Spree::Api::V3::JwtAuthentication` — `spree/api/app/controllers/concerns/spree/api/v3/jwt_authentication.rb`
-- See also: [Staff & Roles](/developer/core-concepts/staff-roles) for the admin login flow, [Customers](/developer/core-concepts/customers) for storefront auth, and [Authentication](/developer/providers/sso) for `Spree.customer_class` integration.
+- See also: [Staff & Roles](/developer/core-concepts/staff-roles) for the admin login flow, [Customers](/developer/core-concepts/customers) for storefront auth, and [Identity & SSO](/developer/providers/sso) for staff sign-in with the built-in OpenID Connect strategy.

@@ -685,10 +685,6 @@ end
 
 Some charges happen when the buyer is not at the checkout, such as a subscription renewal. Features that make such charges offer only payment methods that declare this capability. Declare it when your provider can charge a saved payment source without the buyer:
 
-<Note>
-Subscriptions, the first feature to use this capability, arrive in Spree 6.2. Declaring it now lets your gateway take part from that release on.
-</Note>
-
 ```ruby server/app/models/my_gateway.rb
 class MyGateway < Spree::PaymentMethod
   # ... existing code ...

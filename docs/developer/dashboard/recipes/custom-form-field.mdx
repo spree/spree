@@ -11,7 +11,7 @@ Two ways to get a custom field onto the product form, both saved by the page's s
 
 ## Path A: custom field definition — no code
 
-Create a definition for products (Settings → Custom fields, the in-place "Set up" button on the Custom Fields card, or the API):
+Create a definition for products (Settings → Custom fields, the in-place **Set up custom fields** button on the Custom fields card, or the API):
 
 ```bash
 npx spree api post custom_field_definitions --data '{
@@ -23,7 +23,7 @@ npx spree api post custom_field_definitions --data '{
 }'
 ```
 
-That's the whole feature. The **Custom Fields card** on the product form now renders a textarea for it; the value rides the form's `custom_fields[]` and persists when the merchant hits **Save**. Field types: `short_text`, `long_text`, `rich_text`, `number`, `boolean`, `json`.
+That's the whole feature. The **Custom Fields card** on the product form now renders a textarea for it; the value rides the form's `custom_fields[]` and persists when the merchant hits **Save**. Field types: `short_text`, `long_text`, `rich_text`, `number`, `boolean`, `json`, `date`, `date_time`, `choice`.
 
 ### Optional: replace the input widget
 
@@ -61,7 +61,7 @@ Use this when your plugin adds an actual column and API attribute.
 ### 1. Backend
 
 ```ruby
-class AddTechSpecsToSpreeProducts < ActiveRecord::Migration[7.2]
+class AddTechSpecsToSpreeProducts < ActiveRecord::Migration[8.1]
   def change
     add_column :spree_products, :tech_specs, :text, null: false, default: ''
   end
@@ -195,7 +195,7 @@ In the seller panel the same slots and form keys start with `seller.` — `selle
 
 ### Validation
 
-Extension fields are validated by the **server** — a backend validation failing returns a 422, and the host form's error mapping puts the message inline on your field (that's the `errors.tech_specs` read in the component). This mirrors how Vendure and Saleor treat extension-field validation: the backend is authoritative; the client renders what it says.
+Extension fields are validated by the **server** — a backend validation failing returns a 422, and the host form's error mapping puts the message inline on your field (that's the `errors.tech_specs` read in the component). The backend is authoritative; the client renders what it says.
 
 ### Which forms support this
 

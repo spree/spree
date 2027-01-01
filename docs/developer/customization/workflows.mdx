@@ -751,8 +751,7 @@ workflows: `MyStore::Subscriptions::Cancel.call(...)`, not `subscription.cancel!
 Transition callbacks hide side effects inside a save, cannot take arguments, and
 have no compensation story.
 
-As of 6.0 this is not just advice for new models — Spree has no state machines
-left. Every status a record can hold is declared with `Spree::HasStatus`, and
+This is not just advice for new models: Spree has no state machines of its own. Every status a record can hold is declared with `Spree::HasStatus`, and
 every move between two of them is a workflow you can hook.
 
 ## Statuses
@@ -763,10 +762,15 @@ every move between two of them is a workflow you can hook.
 class MyStore::Subscription < Spree.base_class
   include Spree::HasStatus
   has_status :trialing, :active, :paused, :canceled, default: :trialing
+
+  publishes_event :renewed
 end
 ```
 
-That gives you an inclusion validation, a predicate per value
+`publishes_event` declares the event the workflow above publishes. In development and
+test, publishing an event that no model declares raises an error.
+
+`has_status` gives you an inclusion validation, a predicate per value
 (`subscription.paused?`), a scope per value (`Subscription.paused`) and
 `with_status(:active, :trialing)` for several at once. It deliberately does
 *not* give you a transition graph — deciding which moves are legal is the

@@ -80,7 +80,7 @@ jobs:
         IMAGE_TAG: ${{ github.sha }}
       run: |
         # Build a docker container and push it to ECR
-        docker build -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG .
+        docker build --pull -f server/Dockerfile -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG .
         docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
         echo "image=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" >> $GITHUB_OUTPUT
         echo "image-tag=$IMAGE_TAG" >> $GITHUB_OUTPUT
@@ -184,7 +184,7 @@ jobs:
           --overrides '{
             "containerOverrides": [{
               "name": "web",
-              "command": ["bundle", "exec", "rails", "db:migrate"]
+              "command": ["spree", "migrate"]
             }]
           }' \
           --launch-type FARGATE \
@@ -235,11 +235,13 @@ Optional secrets for email delivery, file storage, and error tracking:
 | Secret Name | Variable | Description |
 |---|---|---|
 | `spree/smtp-password` | `SMTP_PASSWORD` | SMTP auth password |
+| `spree/aws-access-key-id` | `AWS_ACCESS_KEY_ID` | Access key of an IAM user that can read and write your S3 bucket |
+| `spree/aws-secret-access-key` | `AWS_SECRET_ACCESS_KEY` | Secret key of that IAM user |
 | `spree/sentry-dsn` | `SENTRY_DSN` | Sentry DSN for error tracking |
 
-<Tip>
-  S3 file storage credentials are not needed as environment variables when your ECS task role has the appropriate S3 permissions. Use IAM roles instead of access keys when possible.
-</Tip>
+<Warning>
+  S3 file storage needs the access keys, even when your ECS task role can reach the bucket: Spree switches to S3 only when both are set. Without them, uploads go to the container's own disk and are lost when the task is replaced. Add both secrets to the `secrets` of each task definition below, and set `AWS_REGION` and `AWS_BUCKET` in its `environment`.
+</Warning>
 
 ## ECS Task Definitions
 
@@ -401,13 +403,6 @@ Switches to [split mode](/developer/deployment/quickstart#web-and-worker): backg
           "awslogs-region": "${AWS_REGION}",
           "awslogs-stream-prefix": "ecs"
         }
-      },
-      "healthCheck": {
-        "command": ["CMD-SHELL", "pgrep -f solid_queue || exit 1"],
-        "interval": 30,
-        "timeout": 5,
-        "retries": 3,
-        "startPeriod": 60
       }
     }
   ]
@@ -470,7 +465,7 @@ No default admin account is created. Seeding prints a one-time setup link where 
 
 ### Database Migrations
 
-The GitHub Actions workflow above runs migrations automatically on deploy. To run migrations manually:
+The web container runs pending migrations when it starts, and the GitHub Actions workflow above runs them once more after the deploy. To run migrations manually:
 
 ```bash
 aws ecs run-task \
@@ -479,7 +474,7 @@ aws ecs run-task \
   --overrides '{
     "containerOverrides": [{
       "name": "web",
-      "command": ["bundle", "exec", "rails", "db:migrate"]
+      "command": ["spree", "migrate"]
     }]
   }' \
   --launch-type FARGATE \

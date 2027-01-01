@@ -99,10 +99,8 @@ export function SyncToErpItem({ resource }: Props) {
 
   return (
     <DropdownMenuItem
-      onSelect={(event) => {
-        event.preventDefault()
-        mutation.mutate()
-      }}
+      closeOnClick={false}
+      onClick={() => mutation.mutate()}
       disabled={mutation.isPending}
     >
       <RefreshCw className="size-4" />
@@ -124,7 +122,7 @@ defineDashboardPlugin({
 })
 ```
 
-The `event.preventDefault()` keeps the dropdown open if the mutation fails — without it, the menu closes on click and the toast appears with no context.
+`closeOnClick={false}` keeps the dropdown open while the request runs — without it, the menu closes on click and the toast appears with no context.
 
 ## Confirm before acting
 
@@ -150,12 +148,7 @@ export function ResetCartItem({ resource }: { resource: { id: string } }) {
 
   return (
     <>
-      <DropdownMenuItem
-        onSelect={(event) => {
-          event.preventDefault()
-          setOpen(true)
-        }}
-      >
+      <DropdownMenuItem closeOnClick={false} onClick={() => setOpen(true)}>
         Reset cart
       </DropdownMenuItem>
       <Dialog open={open} onOpenChange={setOpen}>

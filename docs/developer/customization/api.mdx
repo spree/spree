@@ -136,7 +136,7 @@ The most commonly customized Store API serializers:
 | `payment_serializer` | `Spree::Api::V3::PaymentSerializer` |
 | `fulfillment_serializer` | `Spree::Api::V3::FulfillmentSerializer` |
 
-Each has an Admin API twin prefixed `admin_` (`admin_product_serializer` is `Spree::Api::V3::Admin::ProductSerializer`), and most have a Seller API twin prefixed `seller_` (`Spree::Api::V3::Seller::ProductSerializer`). See `Spree::Api::ApiDependencies` for the full list.
+Each has an Admin API twin prefixed `admin_` (`admin_product_serializer` is `Spree::Api::V3::Admin::ProductSerializer`), and some have a Seller API twin prefixed `seller_`, such as `seller_product_serializer` (`Spree::Api::V3::Seller::ProductSerializer`). See `Spree::Api::ApiDependencies` for the full list.
 
 ## Adding New Endpoints
 

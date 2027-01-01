@@ -95,7 +95,7 @@ i18n.addResourceBundle('en', 'translation', en, true, true)
 
 // 2. Declare the table our list page renders with <ResourceTable>.
 defineTable('my-plugin', {
-  title: i18n.t('admin.my_plugin.table.title'),
+  title: i18n.t('admin.my-plugin_plugin.table.title'),
   defaultSort: { field: 'name', direction: 'asc' },
   columns: [/* … */],
 })
@@ -106,16 +106,16 @@ defineTable('my-plugin', {
 defineDashboardPlugin({
   nav: [{
     key: 'my-plugin',
-    label: i18n.t('admin.my_plugin.title'),
+    label: i18n.t('admin.my-plugin_plugin.nav'),
     path: '/my-plugin',
     icon: PackageIcon,
-    position: 250,
+    position: 50,
   }],
   slots: {
     'product.form_sidebar': [{
       id: 'my-plugin-card',
       component: MyPluginCard as never,
-      position: 50,
+      position: 250,
     }],
   },
 })

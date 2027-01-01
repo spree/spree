@@ -39,6 +39,7 @@ the code runs.
 |---|---|---|
 | `SPREE_DASHBOARD_URL` | — | Origin where the dashboard is hosted. Used for every link that sends someone into it — invitation emails, SSO redirects, and the first-run setup link printed by `db:seed`. |
 | `SPREE_SELLER_PANEL_URL` | — | Origin where the marketplace seller panel is hosted, when it isn't this app's own `/sellers` mount. Unset uses `/sellers`; with no panel deployed, seller links open the dashboard. |
+| `SPREE_OAUTH_ADDITIONAL_ORIGINS` | — | Comma-separated origins, such as `https://admin.example.com`, where AI assistants may sign in to the Admin API besides `SPREE_HOST`. |
 | `SPREE_STORE_SCOPE_GUARD` | `log` | Tripwire for queries that miss a store scope, in development and test only. `log` warns, `raise` fails, `off` disables. Never active in production. |
 
 ## Carts

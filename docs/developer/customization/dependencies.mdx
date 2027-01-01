@@ -62,7 +62,7 @@ changes between releases.
 
 ### Replacing a workflow
 
-Workflow-backed seams end in `_workflow` (`cart_add_item_workflow`,
+Dependencies backed by a workflow end in `_workflow` (`cart_add_item_workflow`,
 `carts_complete_workflow`, `payment_capture_workflow`, …). A replacement
 subclasses the workflow and overrides `perform`:
 
@@ -199,7 +199,7 @@ This will output all dependencies with their current values:
 [CORE]
 cart_add_item_workflow          Spree::Carts::AddItem
 carts_create_service            Spree::Carts::Create
-cart_recalculate_workflow       Spree::Carts::Recalculate [OVERRIDDEN]
+cart_recalculate_workflow       MyApp::CartRecalculate [OVERRIDDEN]
 ...
 
 [API]
@@ -251,7 +251,7 @@ You can also inspect dependencies programmatically:
 ```ruby
 # Check all current values
 Spree::Dependencies.current_values
-# => [{name: :cart_add_item_workflow, current: MyApp::CartAddItem, default: 'Spree::Carts::AddItem', overridden: true}, ...]
+# => [{name: :cart_add_item_workflow, current: 'MyApp::CartAddItem', default: 'Spree::Carts::AddItem', overridden: true}, ...]
 
 # Check if a specific dependency is overridden
 Spree::Dependencies.overridden?(:cart_add_item_workflow)
@@ -259,16 +259,16 @@ Spree::Dependencies.overridden?(:cart_add_item_workflow)
 
 # Get override information (where it was set)
 Spree::Dependencies.override_info(:cart_add_item_workflow)
-# => {value: MyApp::CartAddItem, source: "config/initializers/spree.rb:15", set_at: 2024-01-15 10:30:00}
+# => {value: 'MyApp::CartAddItem', source: "config/initializers/spree.rb:15", set_at: 2024-01-15 10:30:00}
 
 # Validate all dependencies resolve to valid classes
 Spree::Dependencies.validate!
 # => true (or raises Spree::DependencyError)
 ```
 
-## Seams backed by a workflow
+## Dependencies backed by a workflow
 
-Seams backed by a [workflow](/developer/customization/workflows) use a
+Dependencies backed by a [workflow](/developer/customization/workflows) use a
 `*_workflow` name, not `*_service`:
 
 | Legacy name | Current name |
@@ -286,10 +286,12 @@ Seams backed by a [workflow](/developer/customization/workflows) use a
 | `gift_card_apply_service` | `gift_card_apply_workflow` |
 | `gift_card_remove_service` | `gift_card_remove_workflow` |
 | `gift_card_redeem_service` | `gift_card_redeem_workflow` |
+| `company_add_member_service` | `company_add_member_workflow` |
+| `company_invitation_accept_service` | `company_invitation_accept_workflow` |
 
 <Warning>
 The legacy names stay readable, but **assigning to one no longer has any
-effect** — the override is recorded and a deprecation warning names the seam to
+effect** — the override is recorded and a deprecation warning names the one to
 port to. A class written against the old service contract isn't interchangeable
 with the workflow the new call sites use, so applying it silently would break
 checkout in ways that are hard to trace.
@@ -298,11 +300,13 @@ If you override any of these, move to the `*_workflow` name and make sure your
 class subclasses the workflow.
 </Warning>
 
-Two seams are plain renames with an unchanged contract, so an override set
+Two dependencies are plain renames with an unchanged contract, so an override set
 under the old name is still applied (with a deprecation warning):
 `checkout_add_store_credit_service` → `store_credit_apply_service` and
-`checkout_remove_store_credit_service` → `store_credit_remove_service`. All
-legacy names are removed in Spree 6.3.
+`checkout_remove_store_credit_service` → `store_credit_remove_service`.
+
+The two `company_*` names are removed in Spree 6.5, and all other legacy names
+in Spree 6.3.
 
 ## Backwards compatibility
 
@@ -314,11 +318,11 @@ Spree::Dependencies.carts_create_service = 'MyStore::CartCreate'
 result = Spree::Dependencies.carts_create_service.constantize
 
 # New syntax (recommended)
-Spree.carts_create_service = MyStore::CartCreate
+Spree.carts_create_service = 'MyStore::CartCreate'
 result = Spree.carts_create_service
 ```
 
-Both syntaxes can coexist, but the new syntax is recommended as it's more concise and provides better error messages at assignment time.
+Both syntaxes can coexist, but the new syntax is recommended as it's more concise and gives you the class itself.
 
 ## Default values
 

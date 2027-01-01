@@ -3,10 +3,6 @@ title: Build Custom Order Routing
 description: Step-by-step guide to extending Spree's order routing — write custom rules to add new signals, or a custom strategy to replace the algorithm entirely.
 ---
 
-import { Since } from '/snippets/since.mdx';
-
-<Since version="5.5" />
-
 ## Overview
 
 Order routing decides which [Stock Location](/developer/core-concepts/inventory#stock-locations) fulfills an order when Spree builds the order's fulfillments (`Order#rebuild_fulfillments!`) — orders created or edited by staff through the Admin API or dashboard, and items added to an order after it was placed. Storefront checkout does not go through it: a cart builds its fulfillments with `Spree::Stock::Coordinator`, and completing checkout copies them onto the order. Spree gives you two extension points:
@@ -31,21 +27,32 @@ A rule is one input to the rules-walking algorithm. Each rule subclasses `Spree:
 
 ### Step 1: Create the Rule Class
 
-```ruby app/models/spree/order_routing/rules/closest_location.rb
+This rule prefers a location in the customer's state, then one in the customer's country:
+
+```ruby server/app/models/spree/order_routing/rules/closest_location.rb
 module Spree
   module OrderRouting
     module Rules
       class ClosestLocation < Spree::OrderRoutingRule
-        preference :max_distance_km, :integer, default: 1000
+        preference :same_country_only, :boolean, default: false
 
         def rank(order, locations)
-          target = order.ship_address&.coordinates
-          return locations.map { |l| LocationRanking.new(location: l, rank: nil) } if target.nil?
+          address = order.ship_address
 
-          locations.map do |loc|
-            distance = loc.distance_from(target)
-            ranked = distance && distance <= preferred_max_distance_km ? distance.to_i : nil
-            LocationRanking.new(location: loc, rank: ranked)
+          locations.map do |location|
+            LocationRanking.new(location: location, rank: address && rank_for(location, address))
+          end
+        end
+
+        private
+
+        def rank_for(location, address)
+          if location.country_code != address.country_code
+            preferred_same_country_only ? nil : 2
+          elsif location.state_code.present? && location.state_code == address.state_code
+            0
+          else
+            1
           end
         end
       end
@@ -66,17 +73,25 @@ end
 Rules use Spree's preference system for configuration, the same way [Promotion Rules](/developer/how-to/custom-promotion#using-preferences) do. Each preference creates getter/setter methods automatically:
 
 ```ruby
-preference :max_distance_km, :integer, default: 1000
+preference :same_country_only, :boolean, default: false
 
 # Creates:
-# preferred_max_distance_km / preferred_max_distance_km=
+# preferred_same_country_only / preferred_same_country_only=
 ```
 
-Available types: `:string`, `:integer`, `:decimal`, `:boolean`, `:array`.
+See [Model Preferences](/developer/customization/model-preferences#declaring-the-full-type) for every type and option.
 
 ### Step 2: Activate the Rule on a Channel
 
-Every routing rule belongs to a Channel. Pick the channel(s) you want it active on and insert a row:
+First register the rule, so it passes the `type` validation and appears in the dashboard's pickers:
+
+```ruby server/config/initializers/spree.rb
+Rails.application.config.after_initialize do
+  Spree.order_routing.rules << Spree::OrderRouting::Rules::ClosestLocation
+end
+```
+
+Every routing rule belongs to a Channel. Pick the channel(s) you want it active on and insert a row. A channel holds one rule of each kind:
 
 ```ruby
 store   = Spree::Store.default
@@ -86,15 +101,8 @@ Spree::OrderRouting::Rules::ClosestLocation.create!(
   store: store,
   channel: channel,
   position: 0,                    # before the seeded preferred_location rule
-  preferred_max_distance_km: 500
+  preferred_same_country_only: true
 )
-```
-
-Register the rule kind so it's available to add and passes the `type` validation. Spree's autoloader picks up the model under `app/models/`; the registry is the curated allowlist (it also drives admin pickers):
-
-```ruby
-# config/initializers/spree.rb
-Spree.order_routing.rules << 'AcmeFresh::OrderRouting::RefrigeratedRule'.constantize
 ```
 
 To activate the rule across multiple channels, create one row per channel. That keeps each channel's rule list explicit and lets you tune per-channel preferences independently.
@@ -118,18 +126,19 @@ Practical implications:
 
 ### Step 3: Test the Rule
 
-```ruby spec/models/spree/order_routing/rules/closest_location_spec.rb
+```ruby server/spec/models/spree/order_routing/rules/closest_location_spec.rb
 require 'rails_helper'
 
 RSpec.describe Spree::OrderRouting::Rules::ClosestLocation, type: :model do
   let(:store) { @default_store }
   let(:channel) { store.default_channel }
-  let(:near)  { create(:stock_location, latitude: 40.71, longitude: -74.00) }   # NYC
-  let(:far)   { create(:stock_location, latitude: 34.05, longitude: -118.24) }  # LA
-  let(:order) { build(:order, store: store, ship_address: build(:address, latitude: 40.75, longitude: -73.99)) }
+  let(:address) { build(:address, country_code: 'US', state_code: 'NY') }
+  let(:near)  { create(:stock_location, country_code: 'US', state_code: 'NY') }
+  let(:far)   { create(:stock_location, country_code: 'US', state_code: 'CA') }
+  let(:order) { build(:order, store: store, ship_address: address) }
 
   subject(:rule) do
-    described_class.new(store: store, channel: channel, position: 99, preferred_max_distance_km: 5000)
+    described_class.new(store: store, channel: channel, position: 99)
   end
 
   it 'ranks the closer location lower' do
@@ -147,7 +156,7 @@ end
 
 ### Common Pitfalls
 
-- **Forgetting `position`.** `position` is required and `acts_as_list`-scoped per channel. Use a number that doesn't collide with the seeded `1` / `2` / `3` (low for "before the defaults", `100+` for "after the defaults").
+- **Forgetting `position`.** Without one, the rule goes to the end of the channel's list, after the defaults. Use a number that doesn't collide with the seeded `1` / `2` / `3` (low for "before the defaults", `100+` for "after the defaults").
 - **Returning fewer rankings than locations.** Always return one entry per input location, including abstains (`nil` rank). The reducer needs to see every location.
 - **Trying to "block" a location.** Rules rank, they don't filter. To exclude a location, lower its rank to a value worse than every other rule produces, or abstain everywhere except the locations you want and rely on a later rule to cover the rest.
 
@@ -159,16 +168,16 @@ A strategy is a complete algorithm — when rules-walking doesn't fit your probl
 
 The contract is `Spree::OrderRouting::Strategy::Base`. There are no defaults — you implement all four methods:
 
-| Method | When it fires | Returns |
+| Method | Meant for | Returns |
 |---|---|---|
 | `#for_allocation` | The order's fulfillments are built (`Order#rebuild_fulfillments!`) | `Array<Spree::Stock::Package>` |
 | `#for_sale(fulfillment:)` | A fulfillment ships | (side effect) |
 | `#for_release` | An in-flight order is canceled before shipping | (side effect) |
 | `#for_cancellation` | A shipped order is canceled (return) | (side effect) |
 
-The four methods bracket the lifecycle: allocation → sale, allocation → release, or allocation → cancellation. Whatever your algorithm does at allocation time, the other three are where you reverse or settle it.
+Spree calls only `#for_allocation` today. The other three are part of the contract but are not called yet, so don't rely on them to tell your system about a shipment or a cancellation. Use an [event subscriber](/developer/customization/subscribers) on `fulfillment.fulfilled` and `order.canceled` for that, and have it call the methods below.
 
-```ruby app/models/acme/oms/strategy.rb
+```ruby server/app/models/acme/oms/strategy.rb
 module Acme
   module Oms
     class Strategy < Spree::OrderRouting::Strategy::Base
@@ -201,12 +210,13 @@ module Acme
         {
           order_number: order.number,
           line_items: order.line_items.map { |li| { sku: li.variant.sku, qty: li.quantity } },
-          ship_to: order.ship_address&.country&.iso
+          ship_to: order.ship_address&.country_code
         }
       end
 
       def build_package(assignment)
-        location = Spree::StockLocation.find_by!(code: assignment.location_code)
+        # The OMS's code for the warehouse, kept as an external reference
+        location = order.store.stock_locations.with_external_id('acme_oms', assignment.location_code).first!
         units = Spree::Stock::InventoryUnitBuilder.new(order).units
                   .select { |unit| assignment.variant_ids.include?(unit.variant_id) }
 
@@ -225,7 +235,7 @@ end
 
 Notes:
 
-- **Strategies are plain classes**, not database models. Live under `app/models/` so the autoloader picks them up; or anywhere on the load path if you'd rather organize them as services.
+- **Strategies are plain classes**, not database models. Put them under `server/app/models/` so the autoloader picks them up; or anywhere on the load path if you'd rather organize them as services.
 - **`for_allocation` returns `Spree::Stock::Package` objects.** The order's `rebuild_fulfillments!` turns those into `Spree::Fulfillment`s by calling `package.to_fulfillment`. Returning fulfillments directly will break the call site.
 - **Reuse the existing primitives.** `Spree::Stock::Packer`, `Spree::Stock::Estimator`, and `Spree::Stock::InventoryUnitBuilder` handle packing, delivery rate estimation, and building the units to pack. Custom strategies are about the location decision, not re-implementing the packing pipeline.
 
@@ -233,9 +243,10 @@ Notes:
 
 First register the class so it's selectable (this is the allowlist the model validation checks against, and the source for admin strategy pickers):
 
-```ruby
-# config/initializers/spree.rb
-Spree.order_routing.strategies << 'Acme::Oms::Strategy'.constantize
+```ruby server/config/initializers/spree.rb
+Rails.application.config.after_initialize do
+  Spree.order_routing.strategies << Acme::Oms::Strategy
+end
 ```
 
 Then select it — set on `Spree::Store` (default) or `Spree::Channel` (override). Setting an unregistered strategy fails validation. Ruby code may name the class; the Admin API and the dashboard name a strategy by its shorthand, `api_type` (the class name's last segment, underscored — `rules` for the built-in one). Override `self.api_type` on your strategy to give it a distinct, stable shorthand:
@@ -267,19 +278,23 @@ Resolution order: the channel's `order_routing_strategy` → the store's `order_
 
 Strategy tests are integration tests — build an order, instantiate the strategy, exercise the four methods, assert on the resulting packages and mocked side effects.
 
-```ruby spec/models/acme/oms/strategy_spec.rb
+```ruby server/spec/models/acme/oms/strategy_spec.rb
 require 'rails_helper'
 
 RSpec.describe Acme::Oms::Strategy, type: :model do
   let(:store)    { @default_store }
   let(:variant)  { create(:variant) }
-  let(:location) { create(:stock_location, code: 'NYC') }
-  let(:order)    { create(:order_with_line_items, store: store, line_items_attributes: [{ variant: variant, quantity: 1 }]) }
+  let(:location) { create(:stock_location) }
+  let(:order)    { create(:order_with_line_items, store: store, variants: [variant]) }
 
-  before { location.stock_item_or_create(variant).update!(count_on_hand: 10) }
+  before do
+    location.set_external_id('acme_oms', 'NYC')
+    location.stock_level_or_create(variant).update!(count_on_hand: 10)
+  end
 
   subject(:strategy) { described_class.new(order: order) }
 
+  # stub_oms_decision is a helper of your own that stubs the OMS client.
   describe '#for_allocation' do
     it 'returns packages from the OMS-chosen locations' do
       stub_oms_decision(assignments: [{ location_code: 'NYC', variant_ids: [variant.id] }])
@@ -298,9 +313,8 @@ end
 
 ### Common Pitfalls
 
-- **Forgetting the lifecycle hooks.** `for_release` and `for_cancellation` raise `NotImplementedError` by default. If your algorithm doesn't need post-allocation hooks, override them as no-ops explicitly.
+- **Forgetting the other three methods.** `for_sale`, `for_release` and `for_cancellation` raise `NotImplementedError` by default. If your algorithm doesn't need them, override them as no-ops explicitly.
 - **Ignoring inventory.** Even custom strategies should query `Spree::StockLocation.active` and respect the order's reserved units. Hardcoding `Spree::StockLocation.first` will work in tests and break in production.
-- **Side effects in `for_sale` / `for_release`.** These fire while the order or fulfillment is changing status, so the order may already be partially mutated. Treat the methods as side-effect endpoints; pull what you need from the `order` and `fulfillment` arguments — don't reload state mid-call.
 
 ## Coexistence with Stock Reservations
 
@@ -316,7 +330,7 @@ Stock reservations and order routing are independent systems — they make decis
 
 What this means for you when writing custom rules and strategies:
 
-- **Don't read `StockReservation` from inside a routing rule's `#rank`.** The reservations were created against arbitrary stock_items at cart time and don't reflect the routing decision.
+- **Don't read `StockReservation` from inside a routing rule's `#rank`.** The reservations were created against arbitrary stock levels at cart time and don't reflect the routing decision.
 - **Don't relocate reservations from a custom strategy's `for_allocation`.** Reservations belong to the cart workflows that create and release them; moving them from a strategy races against those workflows.
 - **`AvailabilityValidator` is the safety net.** If a routing decision picks a location that's actually short on stock, the validator catches it before the order completes.
 

@@ -7,7 +7,7 @@ description: Deploy your Spree project to Render — one Docker service, one Pos
 
 Every [create-spree-app](/developer/create-spree-app/quickstart) project ships a ready Render Blueprint (`render.yaml` at the project root). It deploys the whole app in the [single-node topology](/developer/deployment/quickstart#single-node-vs-distributed): **one Docker service built straight from your repository** plus a managed PostgreSQL — nothing else:
 
-- **Web** — one container running the Spree API and background jobs
+- **Web** — one container running the Spree API, the admin dashboard, the seller panel and background jobs
 - **PostgreSQL** — the only backing service
 
 Migrations run automatically on boot. Render builds the same image `spree build --production` builds locally.
@@ -55,7 +55,7 @@ For production workloads, we recommend:
 
 | Service | Plan | Resources | Auto-scaling |
 |---|---|---|---|
-| **Web** | Pro | 4 GB RAM, 2 CPU | 1–2 instances |
+| **Web** | Pro | 4 GB RAM, 2 CPU | 2–3 instances |
 | **Worker** (optional split) | Standard | 2 GB RAM, 1 CPU | — |
 | **PostgreSQL** | Pro 4 GB | 4 GB RAM, 1 CPU | — |
 

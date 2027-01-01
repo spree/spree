@@ -36,7 +36,7 @@ The split matters when you publish a plugin: it consumes `-core` and `-ui` and n
 
 ## How customization plugs in
 
-Five global, in-memory registries hold the things you add or modify:
+Global, in-memory registries hold the things you add or modify:
 
 | Registry | Adds | Surfaced by |
 |---|---|---|
@@ -45,10 +45,12 @@ Five global, in-memory registries hold the things you add or modify:
 | Route registry | Custom pages mounted under `/$storeId/*` | Catch-all dispatcher route |
 | Slot registry | Components injected into named slots in built-in pages | `<Slot name="...">` |
 | Table registry | Columns (and their filters) on built-in list tables | `<ResourceTable>` |
+| `formFields` | Your own fields on built-in forms | The form's Save button |
+| `customFieldComponents` | Your own input for one custom field | The Custom Fields card |
 
 Each is a module singleton with mutators to add, remove, and patch entries (nav can also insert relative to an existing entry or nest children under one). The consumer components subscribe to changes, so registering late still updates the UI on the next render.
 
-The facade `defineDashboardPlugin({ nav, routes, slots, … })` groups all five into one declarative call — convenient for plugins, optional for in-app customizations (you can call `nav.add()` directly).
+The facade `defineDashboardPlugin({ nav, routes, slots, … })` groups them into one declarative call — convenient for plugins, optional for in-app customizations (you can call `nav.add()` directly).
 
 ## Auth, context, providers
 

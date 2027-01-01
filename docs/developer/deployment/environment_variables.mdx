@@ -5,6 +5,8 @@ description: Reference for Spree deployment environment variables — database, 
 
 Spree uses environment variables for all deployment configuration. No secrets or credentials are stored in the codebase.
 
+This page lists the variables a deployment needs. Limits, expiries, rate limits and other Spree settings, such as `SPREE_MAX_UPLOAD_SIZE` or `SPREE_DASHBOARD_URL`, are listed in [Configuration](/developer/customization/configuration).
+
 ## Required
 
 These two variables are all a production deployment strictly needs:
@@ -20,7 +22,9 @@ You'll almost always want to set [`SPREE_HOST`](#urls-and-hosts) too — without
 
 ## Active Record encryption
 
-Spree encrypts sensitive values at rest with [Active Record encryption](https://guides.rubyonrails.org/active_record_encryption.html): payment gateway and integration secrets (API keys and webhook signing secrets), webhook endpoint signing secrets, payment gateway customer IDs, and the OAuth tokens stored on user identities. It does so only when encryption keys are configured — without them, these values are stored in plain text and a production app logs a warning at boot.
+Spree encrypts sensitive values at rest with [Active Record encryption](https://guides.rubyonrails.org/active_record_encryption.html): payment gateway and integration secrets (API keys and webhook signing secrets), webhook endpoint signing secrets, payment gateway customer IDs, the OAuth tokens stored on user identities, and the IP addresses kept with API keys and refresh tokens. It does so only when encryption keys are configured — without them, these values are stored in plain text and a production app logs a warning at boot.
+
+The key a store signs its requests to AI agents with is created only when encryption is configured, so without the keys the store cannot sign them.
 
 | Variable | Description |
 | --- | --- |
@@ -45,11 +49,11 @@ Never change or lose the keys once data is encrypted — records encrypted with 
 
 ### Enabling encryption on an existing installation
 
-Records written before the keys were set are stored in plain text. OAuth tokens on user identities stay readable and are encrypted on their next write. Webhook endpoint secrets and gateway customer IDs are not readable in plain text once encryption is on, so enable encryption with plaintext support first, then encrypt the existing rows:
+Records written before the keys were set are stored in plain text. Payment gateway and integration secrets, OAuth tokens on user identities and IP addresses stay readable and are encrypted on their next write. Webhook endpoint secrets and gateway customer IDs are not readable in plain text once encryption is on, so enable encryption with plaintext support first, then encrypt the existing rows:
 
-1. Allow reading and looking up plaintext rows in `config/application.rb`:
+1. Allow reading and looking up plaintext rows:
 
-   ```ruby
+   ```ruby server/config/application.rb
    config.active_record.encryption.support_unencrypted_data = true
    config.active_record.encryption.extend_queries = true
    ```
@@ -59,6 +63,12 @@ Records written before the keys were set are stored in plain text. OAuth tokens 
 
    ```ruby
    [Spree::WebhookEndpoint, Spree::GatewayCustomer, Spree::UserIdentity].each { |model| model.find_each(&:encrypt) }
+   ```
+
+   Then encrypt the payment gateway and integration secrets:
+
+   ```bash
+   spree task upgrade:encrypt_secret_preferences
    ```
 
 4. Remove the two settings from step 1 and deploy again.
@@ -104,9 +114,11 @@ Background jobs (emails, image processing, webhooks, imports) run inside the web
 | Variable | Default | Description |
 | --- | --- | --- |
 | `SOLID_QUEUE_IN_PUMA` | `true` | Run background jobs inside the web container. Set to `false` when you run a dedicated worker service (`bin/jobs`) |
-| `JOB_THREADS` | `3` | How many background jobs run concurrently. Raise it on a dedicated worker; the database connection pool sizes itself from this |
-| `JOB_CONCURRENCY` | `1` | Number of worker processes — the scaling knob for a dedicated worker |
-| `SPREE_IMPORT_JOB_CONCURRENCY` | 75% of `JOB_THREADS` | How much of the job capacity a single CSV import may occupy, so imports can't starve other work. `0` removes the cap |
+| `JOB_THREADS` | `3` | How many background jobs run concurrently. Raise it on a dedicated worker; the database connection pool sizes itself from this. The development containers use `10` |
+| `JOB_IMAGE_THREADS` | `1` | How many images are resized or analyzed concurrently, in a pool of their own. Each one can hold hundreds of MB of memory. On a dedicated worker, set it to that machine's CPU count |
+| `VIPS_CONCURRENCY` | — | Threads the image library uses for one resize. Set it to `1` when you raise `JOB_IMAGE_THREADS` |
+| `JOB_CONCURRENCY` | `1` | Number of worker processes — the scaling knob for a dedicated worker. It applies to both pools |
+| `SPREE_IMPORT_JOB_CONCURRENCY` | 75% of `JOB_THREADS`, at least `1` | How much of the job capacity a single CSV import may occupy, so imports can't starve other work. `0` removes the cap |
 | `MISSION_CONTROL_USER` / `MISSION_CONTROL_PASSWORD` | — | Login for the `/jobs` dashboard (HTTP Basic auth). Required in production — the dashboard stays locked without them |
 
 ## Email (SMTP)
@@ -115,12 +127,12 @@ Background jobs (emails, image processing, webhooks, imports) run inside the web
 This configuration powers all emails Spree sends — customer transactional emails (order confirmation, shipping notification; on by default) and staff notifications. A storefront can optionally take over customer emails via webhooks — see [Emails](/developer/deployment/emails).
 </Tip>
 
-Spree works with any SMTP provider (Resend, Postmark, Mailgun, SendGrid, Amazon SES, etc.). Set `SMTP_HOST` to enable email delivery — when not set, production email delivery is disabled (in development, emails are captured by Mailpit at `http://localhost:8025` instead of being sent). See [Emails](/developer/deployment/emails) for the full guide.
+Spree works with any SMTP provider (Resend, Postmark, Mailgun, SendGrid, Amazon SES, etc.). Set `SMTP_HOST` to enable email delivery — when not set, no email is delivered in production (in development, emails are captured by Mailpit at `http://localhost:8025` instead of being sent). See [Emails](/developer/deployment/emails) for the full guide.
 
 | Variable | Default | Description |
 | --- | --- | --- |
 | `SMTP_HOST` | — | SMTP server address (e.g., `smtp.sendgrid.net`) |
-| `SMTP_PORT` | `587` | SMTP server port |
+| `SMTP_PORT` | `587` | SMTP server port. Ports `465` and `2465` connect with TLS from the start, other ports switch to it with STARTTLS |
 | `SMTP_USERNAME` | — | SMTP auth username |
 | `SMTP_PASSWORD` | — | SMTP auth password |
 | `SMTP_FROM_ADDRESS` | — | Default "from" email address |
@@ -137,9 +149,20 @@ Links in emails use the host configured via [`SPREE_HOST`](#urls-and-hosts).
 | `SPREE_UPDATE_CHECK_DISABLED` | — | Set to `1` to stop the daily update check entirely; the dashboard's update notice never appears |
 | `SPREE_AGENT_FEEDBACK_DISABLED` | — | Set to `1` to stop sending AI agents' feedback on the MCP tools to the Spree team. See [Agent feedback](/developer/deployment/usage-data#agent-feedback) |
 
+## First admin account
+
+Seeding a new database prints a one-time link where you create the first admin account. For a scripted install, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` before the database is seeded, and Spree creates the account instead. These variables are read only then.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | — | Login of the first admin account. Both are needed |
+| `ADMIN_FIRST_NAME` / `ADMIN_LAST_NAME` | `Spree` / `Admin` | Name on that account |
+| `STORE_COUNTRY` | `US` | Two-letter code of the store's country |
+| `STORE_LOCALE` / `STORE_CURRENCY` | the country's own | The store's language and currency |
+
 ## File Storage (S3 / Cloudflare R2)
 
-By default, uploaded files (product images, assets) are stored on the local filesystem. Set the appropriate credentials to use cloud storage instead — Spree auto-detects the provider based on which credentials are present. See [Asset Storage](/developer/deployment/assets) for the full guide.
+By default, uploaded files (product images, assets) are stored on the local filesystem. Set the appropriate credentials to use cloud storage instead — Spree auto-detects the provider based on which credentials are present. When several sets are present, the first one in the order below is used. See [Asset Storage](/developer/deployment/assets) for the full guide.
 
 ### Amazon S3
 
@@ -159,6 +182,39 @@ By default, uploaded files (product images, assets) are stored on the local file
 | `CLOUDFLARE_SECRET_ACCESS_KEY` | — | R2 secret key |
 | `CLOUDFLARE_BUCKET` | `spree-production` | R2 bucket name |
 
+### OVHcloud Object Storage
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `OVH_ACCESS_KEY_ID` | — | Access key |
+| `OVH_SECRET_ACCESS_KEY` | — | Secret key |
+| `OVH_REGION` | `gra` | Region |
+| `OVH_BUCKET` | `spree-production` | Bucket name |
+| `OVH_ENDPOINT` | `https://s3.<OVH_REGION>.io.cloud.ovh.net` | Endpoint URL |
+
+### DigitalOcean Spaces
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `DO_SPACES_ACCESS_KEY_ID` | — | Access key |
+| `DO_SPACES_SECRET_ACCESS_KEY` | — | Secret key |
+| `DO_SPACES_REGION` | `nyc3` | Region |
+| `DO_SPACES_BUCKET` | `spree-production` | Space name |
+| `DO_SPACES_ENDPOINT` | `https://<DO_SPACES_REGION>.digitaloceanspaces.com` | Endpoint URL |
+
+### Other S3-compatible storage
+
+For any other provider with an S3-compatible API, such as Backblaze B2, Wasabi, Hetzner, Scaleway or MinIO.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `S3_ENDPOINT` | — | Endpoint URL |
+| `S3_ACCESS_KEY_ID` | — | Access key |
+| `S3_SECRET_ACCESS_KEY` | — | Secret key |
+| `S3_REGION` | `us-east-1` | Region |
+| `S3_BUCKET` | `spree-production` | Bucket name |
+| `S3_FORCE_PATH_STYLE` | `true` | Puts the bucket name in the URL path instead of the host name. Set to `false` if your provider needs the host name |
+
 ## Search (Meilisearch)
 
 Optional. When configured, Spree uses [Meilisearch](/integrations/search/meilisearch) for product search, filtering, and faceted navigation instead of SQL.
@@ -168,22 +224,20 @@ Optional. When configured, Spree uses [Meilisearch](/integrations/search/meilise
 | `MEILISEARCH_URL` | `http://localhost:7700` | Meilisearch server URL |
 | `MEILISEARCH_API_KEY` | — | Meilisearch master key. Not needed for local development — only required when Meilisearch is started with `MEILI_MASTER_KEY`. In production always start Meilisearch with a master key and set this to match: without one, anyone who can reach port 7700 can read, rewrite or delete the index. The master key is the control to rely on; keeping the port unpublished or bound to `127.0.0.1` is defence in depth, not a substitute — on Linux a `ports:` entry bypasses `ufw`/`firewalld`, and Docker engines older than 28.0.1 can leak even unpublished ports to the LAN ([why](/developer/deployment/docker#published-ports-and-firewalls)). |
 
-After setting these, add the `spree_meilisearch` gem, enable the provider and reindex:
-
-```ruby
-# config/initializers/spree.rb
-Spree.search_provider = 'SpreeMeilisearch::SearchProvider'
-```
+Setting `MEILISEARCH_URL` turns the provider on: the app `create-spree-app` generates, and the official image, include the `spree_meilisearch` gem and the setting. Then build the index:
 
 ```bash
 spree task search:reindex
 ```
 
+If your app lacks them, see [Meilisearch](/integrations/search/meilisearch).
+
 ## Error Tracking (Sentry)
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `SENTRY_DSN` | — | [Sentry](https://sentry.io/) DSN. When set, errors are reported to Sentry |
+| `SENTRY_DSN` | — | [Sentry](https://sentry.io/) DSN. When set, errors are reported to Sentry from the `production` and `staging` environments |
+| `SENTRY_REPORT_ON_DEVELOPMENT` | — | Set to any value to report errors from development too |
 
 ## SSL
 
@@ -203,3 +257,6 @@ These variables are used when running the `server/` app locally (not via `DATABA
 | `DATABASE_HOST` | `localhost` | PostgreSQL host |
 | `DATABASE_PORT` | `5432` | PostgreSQL port |
 | `DATABASE_USERNAME` | `postgres` | PostgreSQL user |
+| `DATABASE_NAME` | `spree_development` | Development database |
+| `DATABASE_NAME_TEST` | `spree_test` | Test database |
+| `RAILS_PROTOCOL` | `http` | Protocol of generated URLs in development. Set to `https` when a proxy or tunnel serves your machine over HTTPS |

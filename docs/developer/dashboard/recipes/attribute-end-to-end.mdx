@@ -14,17 +14,18 @@ It's the full version of the [custom form field recipe](/developer/dashboard/rec
 
 ## First: should this be a custom field instead?
 
-**Default to a [custom field definition](/developer/dashboard/recipes/custom-form-field#path-a-custom-field-definition-no-code).** It needs zero code — declare the field, and the product form renders and saves it. That covers most plugin data and everything merchants define themselves.
+**Default to a [custom field definition](/developer/dashboard/recipes/custom-form-field#path-a-custom-field-definition-no-code).** It needs zero code — declare the field, and the product form renders and saves it. Mark it `sortable` or `searchable`, and it can also be a column, a sort and a filter in the products list (see [Searching, sorting and filtering](/developer/core-concepts/custom-fields#searching-sorting-and-filtering)). That covers most plugin data and everything merchants define themselves.
 
-Graduate to a real database column only when the attribute needs **list operations or database guarantees**:
+Graduate to a real database column only when the attribute needs **database guarantees or your own code**:
 
 | You need… | Custom field | Real column |
 |---|---|---|
 | Editing on the product form | ✅ zero code | ✅ this recipe |
-| Filtering / sorting the products list in Admin | ❌ | ✅ via Ransack |
+| Filtering / sorting the products list in Admin | ✅ `searchable` / `sortable` | ✅ via Ransack |
+| Your own validation, a database index, a custom table cell | ❌ | ✅ |
 | Merchants defining the field themselves at runtime | ✅ | ❌ |
 
-Lead time is a column because its whole point is the query: *"show me everything that ships slow, slowest first."*
+Lead time is a column here because we want all three: a validation, an index and a cell that reads "14 d".
 
 ## 1. Backend
 
@@ -192,7 +193,7 @@ Then the UI: open a product — the Lead time card sits in the sidebar; edit it 
 | Filter panel entry works | `filterable: true` + `filterType` + Ransack allowlist |
 | Inline validation message | the backend validation (422 → mapped onto the field) |
 
-Two `ColumnDef` extras worth knowing: `ransackAttribute` points the predicate somewhere other than the column key (the built-in `sku` column filters through `master_sku`), and `displayable: false` makes a filter-only field that never renders as a column.
+Two `ColumnDef` extras worth knowing: `ransackAttribute` points the predicate somewhere other than the column key (the `sku` column of the orders table filters through `line_items_variant_sku`), and `displayable: false` makes a filter-only field that never renders as a column.
 
 ## Reference
 
