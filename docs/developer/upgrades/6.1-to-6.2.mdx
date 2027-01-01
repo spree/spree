@@ -389,6 +389,10 @@ Move each rule your class added to where Spree 6 expects it:
 - **Row-level restrictions**, such as a support agent who sees only one market's orders. Scope the records in the controller that reads them.
 - **Record-state rules**, such as "a completed order cannot be deleted". Put them on the model, so they also bind secret API keys.
 
+### Spree's email previews at `/rails/mailers` are gone
+
+Spree no longer ships Action Mailer previews. Preview customer emails in the dashboard, under **Settings → Emails → Templates**. In development, read staff and seller emails in Mailpit. Previews you wrote for your own mailers keep working, unless they use `Spree::PreviewData`, which is removed too.
+
 ### Spree's test factories are deprecated
 
 Spree's own specs no longer use Factory Bot. They read shared records from fixtures, which are inserted once per spec file instead of once per test, and create the rest with `create!`. Spree's factories still ship and work until 7.0, and loading them now logs a deprecation warning. Factories you wrote for your own models are not affected.
