@@ -140,13 +140,8 @@ module Spree
           apply_custom_field_sort(scope, parsed)
         else
           # Standard Ransack sort: 'name' → 'name asc', '-name' → 'name desc'
-          ransack_sort = sort.split(',').map { |field|
-            if field.start_with?('-')
-              "#{field[1..]} desc"
-            else
-              "#{field} asc"
-            end
-          }
+          fields = sort.split(',').uniq.first(Spree::ProductScopes::MAX_SORTS)
+          ransack_sort = fields.map { |field| field.start_with?('-') ? "#{field[1..]} desc" : "#{field} asc" }
           return scope.sort_filtered(ransack_sort, auth_object: @audience) if scope.distinct_value
 
           scope.ransack({ s: ransack_sort }, auth_object: @audience).result.with_translation_fallback_order

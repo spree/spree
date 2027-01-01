@@ -188,6 +188,17 @@ module Spree
         end
       end
 
+      it 'applies only the first sorts of a very long list' do
+        allow(Spree::Product).to receive(:ransack).and_call_original
+        sort = ['name', *Array.new(50) { |index| "unknown_#{index}" }].join(',')
+
+        products = described_class.new(store, audience: nil).
+                   search_and_filter(scope: scope, filters: { 'price_gte' => 0 }, sort: sort).products
+
+        expect(products.map(&:name)).to eq(products.map(&:name).sort)
+        expect(Spree::Product).to have_received(:ransack).at_most(15).times
+      end
+
       it 'keeps a sort a store adds as a scope or an alias' do
         product_1.update!(name: 'B')
         product_2.update!(name: 'C')

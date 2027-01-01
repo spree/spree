@@ -2,6 +2,9 @@ module Spree
   module ProductScopes
     extend ActiveSupport::Concern
 
+    # Each sort a request names costs time, so a longer list is cut.
+    MAX_SORTS = 10
+
     included do
       scope :ascend_by_updated_at, -> { order("#{Product.quoted_table_name}.updated_at ASC") }
       scope :descend_by_updated_at, -> { order("#{Product.quoted_table_name}.updated_at DESC") }
@@ -405,7 +408,7 @@ module Spree
       # @return [ActiveRecord::Relation]
       def self.sort_filtered(sorts, auth_object: nil)
         products = all
-        sorts = sorts.reject do |sort|
+        sorts = sorts.uniq.first(MAX_SORTS).reject do |sort|
           # Ransack has no public reader for the associations a sort joined.
           context = unscoped.ransack({ s: sort }, auth_object: auth_object).context
           context.instance_variable_get(:@join_dependency).reflections.any?(&:collection?)
