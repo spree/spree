@@ -770,14 +770,37 @@ module Spree
       end
 
       it 'refuses a batch that shortens one line and adds another variant' do
-        stock_location.stock_level_or_create(variant).update!(count_on_hand: 10)
+        variant3 = create_variant(sku: 'SKU-3', product: spree_products(:elsewhere))
+        stock_location.stock_level_or_create(variant3).update!(count_on_hand: 10, backorderable: false)
         result = described_class.call(cart: cart, items: [
           { variant_id: variant.prefixed_id, quantity: 1 },
-          { variant_id: variant2.prefixed_id, quantity: 3 }
+          { variant_id: variant3.prefixed_id, quantity: 3 }
         ])
 
         expect(result).to be_failure
         expect(cart.reload.line_items.find_by(variant: variant).quantity).to eq(3)
+        expect(cart.line_items.find_by(variant: variant3)).to be_nil
+      end
+
+      # The removal is vetoed, so the cart keeps its line and the other entry
+      # grows the variant: judged by the entries alone the batch would shrink.
+      it 'refuses a batch whose removal is vetoed while another entry grows the variant' do
+        stock_location.stock_level_or_create(variant).update!(count_on_hand: 10)
+        kept = cart.line_items.find_by(variant: variant)
+        second = Spree::LineItem.create!(cart: cart, order: nil, variant: variant, quantity: 1, price: 10,
+                                         metadata: { 'note' => 'second' })
+        Spree.hooks.register('carts.upsert_items.validate') { |flow| flow.reject!('keep it') if flow.quantity.zero? }
+
+        result = described_class.call(cart: cart, items: [
+          { line_item_id: kept.prefixed_id, quantity: 0 },
+          { line_item_id: second.prefixed_id, quantity: 4 }
+        ])
+
+        expect(result).to be_failure
+        expect(kept.reload.quantity).to eq(3)
+        expect(second.reload.quantity).to eq(1)
+      ensure
+        Spree.hooks.clear!
       end
 
       it 'still refuses growing a line while another line has run out' do

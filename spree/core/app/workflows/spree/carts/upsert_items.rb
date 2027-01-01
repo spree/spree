@@ -313,9 +313,9 @@ module Spree
       end
 
       def apply_items
-        # Read before the lines change: afterwards a shortened line already
-        # holds its new quantity and no longer looks shortened.
-        only_shrinks?
+        # What the cart holds of each variant before any entry applies, for
+        # the stock fallback to compare the applied cart against.
+        units_before_batch
 
         # Lines that shrink go first, so a batch moving units between two lines
         # of a variant is checked for stock against what it frees up. Each
@@ -473,18 +473,23 @@ module Spree
         failure(cart, result.error)
       end
 
-      # Whether the batch only gives stock back: no variant it touches ends up
-      # with more units in the cart than it holds now. Counted per variant,
-      # as stock is, rather than per entry, so a batch that removes a line and
-      # adds it back, or moves units onto another line of the variant, is
-      # judged by what the cart holds afterwards.
+      # Whether the batch only gave stock back: no variant ends up with more
+      # units in the cart than it held before the batch. Read from the lines
+      # as they were saved, not from the entries as sent: a removal a
+      # :validate handler vetoed, or a line added back under another entry,
+      # counts as what it left in the cart. Counted per variant, as stock is.
       def only_shrinks?
-        return @only_shrinks if defined?(@only_shrinks)
-
-        @only_shrinks = resolved_items.map(&:variant).uniq(&:id).all? do |variant|
-          held = cart.line_items.select { |line_item| line_item.variant_id == variant.id && line_item.persisted? }.sum(&:quantity)
-          batch_variant_quantity(variant) <= held
+        units_by_variant(cart.line_items.reset).all? do |variant_id, units|
+          units <= units_before_batch.fetch(variant_id, 0)
         end
+      end
+
+      def units_before_batch
+        @units_before_batch ||= units_by_variant(cart.line_items)
+      end
+
+      def units_by_variant(line_items)
+        line_items.select(&:persisted?).group_by(&:variant_id).transform_values { |lines| lines.sum(&:quantity) }
       end
 
       # A removed line's holds went with it (LineItem destroys them); a
