@@ -622,6 +622,7 @@ et:
     received: Vastu võetud
     refund: Tagasimakse
     refund_amount: Tagasimakse summa
+    refund_outcome_unknown: Selle tellimuse tagasimakse ei saanud makseteenuse pakkujalt vastust. Enne tellimuse tühistamist kontrollige pakkujalt, kas see läks läbi.
     registration: Registreeru või vormista ost külalisena
     remove: Eemalda
     remove_gift_card_on_completed_order_error: Te ei saa kinkekaarti eemaldada pärast tellimuse esitamist

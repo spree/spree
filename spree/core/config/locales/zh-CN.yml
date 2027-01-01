@@ -750,6 +750,7 @@ zh-CN:
     received: 已收到
     refund: 退款
     refund_amount: 退款金额
+    refund_outcome_unknown: 此订单的一笔退款未收到支付服务商的回复。取消订单前，请先向服务商确认退款是否已完成。
     registration: 注册
     remove: 移出
     remove_gift_card_on_completed_order_error: 订单下达后您无法移除礼品卡

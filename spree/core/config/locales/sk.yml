@@ -661,6 +661,7 @@ sk:
         name: Trhy
     query: Dopyt
     refund_amount: Suma vrátenia
+    refund_outcome_unknown: Vrátenie peňazí pri tejto objednávke nedostalo od poskytovateľa platieb žiadnu odpoveď. Pred zrušením objednávky overte u poskytovateľa, či prebehlo.
     registration: Registrácia
     remove: Odstráň
     remove_gift_card_on_completed_order_error: Po zadaní objednávky nie je možné odstrániť darčekovú kartu

@@ -700,6 +700,7 @@ ja:
     received: 受信した
     refund: 払い戻し
     refund_amount: 返金額
+    refund_outcome_unknown: この注文の返金に決済プロバイダーから応答がありませんでした。注文をキャンセルする前に、返金が完了したかプロバイダーに確認してください。
     registration: 登録
     remove: 削除
     remove_gift_card_on_completed_order_error: 注文確定後にギフトカードを削除することはできません

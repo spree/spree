@@ -661,6 +661,7 @@ lv:
     received: Saņemts
     refund: Atmaksāt
     refund_amount: Atmaksas summa
+    refund_outcome_unknown: Šī pasūtījuma atmaksai netika saņemta atbilde no maksājumu pakalpojumu sniedzēja. Pirms pasūtījuma atcelšanas pārbaudiet pie pakalpojumu sniedzēja, vai tā notika.
     registration: Reģistrācija
     rejected: Atraidīts
     remove: Dzēst

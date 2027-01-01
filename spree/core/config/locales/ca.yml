@@ -664,6 +664,7 @@ ca:
     received: Rebut
     refund: Retornar
     refund_amount: Import del reemborsament
+    refund_outcome_unknown: Un reemborsament d'aquesta comanda no ha rebut resposta del proveïdor de pagaments. Comproveu amb el proveïdor si s'ha fet abans de cancel·lar la comanda.
     registration: Registre
     remove: Eliminar
     remove_gift_card_on_completed_order_error: No podeu eliminar la targeta de regal després de fer la comanda

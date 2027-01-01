@@ -791,6 +791,7 @@ it:
     reference: Riferimento
     refund: Rimborso
     refund_amount: Importo del rimborso
+    refund_outcome_unknown: Un rimborso di questo ordine non ha ricevuto risposta dal fornitore di pagamento. Verifica con il fornitore se è andato a buon fine prima di annullare l'ordine.
     refunds: Rimborsi
     registration: Registrazione
     rejected: Rifiutato

@@ -326,6 +326,7 @@ es-CL:
         description: El pedido incluye producto(s) específico(s) con valor(es) de opción
         name: Opción valor(es)
     refund_amount: Monto del reembolso
+    refund_outcome_unknown: Un reembolso de este pedido no recibió respuesta del proveedor de pagos. Consulta con el proveedor si se realizó antes de cancelar el pedido.
     remove: Quitar
     remove_gift_card_on_completed_order_error: No puedes quitar la tarjeta de regalo después de realizar el pedido
     resellable: Reusable

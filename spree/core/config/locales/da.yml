@@ -738,6 +738,7 @@ da:
     reference: Reference
     refund: Tilbagebetal
     refund_amount: Refunderingsbeløb
+    refund_outcome_unknown: En refusion på denne ordre fik intet svar fra betalingsudbyderen. Tjek hos udbyderen, om den gik igennem, før du annullerer ordren.
     registration: Registrering
     remove: Fjern
     remove_gift_card_on_completed_order_error: Du kan ikke fjerne gavekortet, efter at ordren er afgivet

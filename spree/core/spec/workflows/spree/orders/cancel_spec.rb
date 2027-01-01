@@ -216,6 +216,18 @@ module Spree
 
         expect(result).to be_success
       end
+
+      # A sibling's unanswered refund comes out of the sibling's share, so it
+      # must not stop this order from being canceled and refunded.
+      it "is not held up by another order's refund whose outcome is unknown" do
+        sibling_refund = create_refund(payment: split.payment, amount: 1, status: 'requested', transaction_id: nil)
+        sibling_refund.update_columns(order_id: spree_orders(:other_placed).id)
+        allow(Spree.refund_create_workflow).to receive(:call).and_return(Spree::ServiceModule::Result.new(true, nil, nil))
+
+        result = subject.call(order: order, canceler: user, refund_payments: true, refund_amount: '25.00')
+
+        expect(result).to be_success
+      end
     end
 
     # Every completed payment is settled through the gateway's own cancel verb,
@@ -414,6 +426,26 @@ module Spree
         expect(order.errors[:base]).to include(I18n.t('spree.payment_requested_awaiting_provider'))
         expect(order.reload).not_to be_canceled
         expect(payment.reload).to be_requested
+      end
+    end
+
+    describe 'a refund whose outcome at the provider is unknown' do
+      let(:order) { spree_orders(:other_placed) }
+      let!(:payment) { create_payment(response_code: 'BGS-6', order: order, amount: order.total, status: 'completed') }
+
+      before { create_refund(payment: payment, amount: order.total, status: 'requested', transaction_id: nil) }
+
+      it 'refuses a refunding cancellation, which would read the held amount as given back' do
+        result = subject.call(order: order, canceler: user, refund_payments: true)
+
+        expect(result).to be_failure
+        expect(order.errors[:base]).to include(I18n.t('spree.refund_outcome_unknown'))
+        expect(order.reload).not_to be_canceled
+      end
+
+      it 'still cancels when the money is kept' do
+        expect(subject.call(order: order, canceler: user)).to be_success
+        expect(order.reload).to be_canceled
       end
     end
 

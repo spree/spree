@@ -1622,6 +1622,7 @@ nl:
     refund_amount_negative: Het terugbetalingsbedrag kan niet negatief zijn.
     refund_amount_required: Voer een bedrag groter dan nul in, want de klant heeft op deze retour nog geld tegoed.
     refund_exceeds_balance: Dat is meer dan het bedrag dat nog kan worden terugbetaald.
+    refund_outcome_unknown: Een terugbetaling op deze bestelling kreeg geen antwoord van de betaalprovider. Controleer bij de provider of deze is gelukt voordat je de bestelling annuleert.
     refunds: Terugbetalingen
     registration: Registratie
     rejected: Afgewezen

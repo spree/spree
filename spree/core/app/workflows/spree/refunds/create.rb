@@ -7,8 +7,11 @@ module Spree
     # with no transaction_id is recoverable, a gateway credit with no record
     # is not. A refund the gateway refuses stays, failed and with its reason,
     # so staff see why (credit_allowed leaves failed rows out, so it does not
-    # block a retry). Any other failure destroys the uncredited row; a crash
-    # between the two leaves the row for reconciliation.
+    # block a retry). An unknown outcome (AmbiguousGatewayError) keeps the row
+    # requested, still holding the balance, for reconciliation against the
+    # provider — the money may have moved, and a repeat would refund it twice.
+    # Any other failure destroys the uncredited row; a crash between the two
+    # leaves the row for reconciliation.
     class Create < Spree::Workflow
       include Spree::InstrumentsGatewayCalls
 
@@ -141,6 +144,7 @@ module Spree
       def credit_at_gateway
         refund.perform!
       rescue Spree::Core::GatewayError => error
+        @outcome_unknown = error.is_a?(Spree::Core::AmbiguousGatewayError)
         if gateway_refusal?(error)
           refund.update_columns(status: 'failed', failure_reason: error.message, updated_at: Time.current)
           refund.publish_event('refund.failed')
@@ -151,8 +155,12 @@ module Spree
       # Runs when a step after create_refund fails. Only an uncredited row is
       # destroyed — a present transaction_id means the money moved, and the
       # record must survive whatever failed afterwards. A refused refund stays
-      # as the record of why.
+      # as the record of why. A refund whose outcome is unknown stays
+      # requested: the provider may have paid it, and destroying the row would
+      # free the balance for a second refund of the same money.
       def destroy_uncredited_refund
+        return if @outcome_unknown
+
         refund.destroy! if refund&.transaction_id.blank? && !refund.failed?
       end
     end

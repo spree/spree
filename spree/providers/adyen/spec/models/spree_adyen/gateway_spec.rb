@@ -275,6 +275,90 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
       expect(response.authorization).to eq('REFUND000000001')
     end
 
+    it 'refuses another refund while one is unanswered, then moves to a fresh key once it is settled' do
+      unanswered = create_refund(status: 'requested', payment: payment, amount: 1, transaction_id: nil)
+      stub_request(:post, refunds_url).with(headers: { 'Idempotency-Key' => key('refund', 0) }).
+        to_return(adyen_json({ 'message' => 'Internal error' }, status: 500))
+
+      expect do
+        gateway.credit(Spree::Money.new(1, currency: payment.currency), nil, payment.response_code, originator: unanswered)
+      end.to raise_error(Spree::Core::AmbiguousGatewayError)
+
+      refund = create_refund(
+        reason: Spree::RefundReason.create!(name: 'Goodwill 4'),
+        status: 'requested',
+        payment: payment.reload,
+        amount: 2,
+        transaction_id: nil
+      )
+      WebMock.reset!
+      expect do
+        gateway.credit(Spree::Money.new(2, currency: payment.currency), nil, payment.response_code, originator: refund)
+      end.to raise_error(Spree::Core::GatewayError, I18n.t('spree.adyen.errors.refund_unanswered'))
+      expect(a_request(:post, refunds_url)).not_to have_been_made
+
+      # Staff found Adyen refused it: settled as failed, the next refund goes
+      # out on a key past the unanswered one.
+      unanswered.update_columns(status: 'failed')
+      stub = stub_request(:post, refunds_url).with(headers: { 'Idempotency-Key' => key('refund', 1) }).
+             to_return(adyen_json({ 'pspReference' => 'REFUND000000004' }, status: 201))
+
+      gateway.credit(Spree::Money.new(2, currency: payment.currency), nil, payment.reload.response_code, originator: refund)
+
+      expect(stub).to have_been_requested.once
+    end
+
+    it 'counts a refused refund once while it is still requested, so later refunds keep distinct keys' do
+      # Refund A: Adyen refused it and the refusal is counted, but core has not
+      # marked it failed yet. Refund B, sent meanwhile, is held back.
+      refused = create_refund(status: 'requested', payment: payment, amount: 1, transaction_id: nil)
+      payment.update_columns(metadata: payment.metadata.merge('adyen_refusals' => { 'refund' => 1 }))
+
+      second = create_refund(reason: Spree::RefundReason.create!(name: 'Goodwill 5'), status: 'requested',
+                             payment: payment, amount: 2, transaction_id: nil)
+      expect do
+        gateway.credit(Spree::Money.new(2, currency: payment.currency), nil, payment.response_code, originator: second)
+      end.to raise_error(Spree::Core::GatewayError, I18n.t('spree.adyen.errors.refund_unanswered'))
+      second.update_columns(status: 'failed')
+
+      refused.update_columns(status: 'failed')
+      third = create_refund(reason: Spree::RefundReason.create!(name: 'Goodwill 6'), status: 'requested',
+                            payment: payment, amount: 3, transaction_id: nil)
+      third_stub = stub_request(:post, refunds_url).with(headers: { 'Idempotency-Key' => key('refund', 1) }).
+                   to_return(adyen_json({ 'pspReference' => 'REFUND000000006' }, status: 201))
+      gateway.credit(Spree::Money.new(3, currency: payment.currency), nil, payment.response_code, originator: third)
+
+      expect(third_stub).to have_been_requested.once
+    end
+
+    it 'raises the unknown outcome even when recording it fails' do
+      refund = create_refund(status: 'requested', payment: payment, amount: 1, transaction_id: nil)
+      stub_request(:post, refunds_url).to_return(adyen_json({ 'message' => 'Internal error' }, status: 500))
+      allow(gateway).to receive(:count_refusal).and_raise(ActiveRecord::ConnectionTimeoutError)
+      allow(Rails.error).to receive(:report)
+
+      expect do
+        gateway.credit(Spree::Money.new(1, currency: payment.currency), nil, payment.response_code, originator: refund)
+      end.to raise_error(Spree::Core::AmbiguousGatewayError)
+      expect(Rails.error).to have_received(:report).
+        with(instance_of(ActiveRecord::ConnectionTimeoutError), hash_including(source: 'spree.adyen'))
+    end
+
+    it 'adds an unknown outcome to a count another refund raised meanwhile, rather than overwriting it' do
+      refund = create_refund(status: 'requested', payment: payment, amount: 1, transaction_id: nil)
+      stub_request(:post, refunds_url).to_return do
+        Spree::Payment.where(id: payment.id).update_all(metadata: payment.metadata.merge('adyen_refusals' => { 'refund' => 1 }))
+        adyen_json({ 'message' => 'Internal error' }, status: 500)
+      end
+      # Re-read under the row lock, not from the copy loaded when the call began.
+      expect_any_instance_of(Spree::Payment).to receive(:with_lock).and_call_original
+
+      expect do
+        gateway.credit(Spree::Money.new(1, currency: payment.currency), nil, payment.response_code, originator: refund)
+      end.to raise_error(Spree::Core::AmbiguousGatewayError)
+      expect(payment.reload.metadata.dig('adyen_refusals', 'refund')).to eq(2)
+    end
+
     it 'repeats the key of a refund retried after a timeout' do
       refund = create_refund(
         reason: Spree::RefundReason.create!(name: 'Goodwill 3'),

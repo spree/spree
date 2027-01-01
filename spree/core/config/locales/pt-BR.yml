@@ -542,6 +542,7 @@ pt-BR:
     reference: Referência
     refund: Extorno
     refund_amount: Valor do reembolso
+    refund_outcome_unknown: Um reembolso deste pedido não recebeu resposta do provedor de pagamento. Verifique com o provedor se ele foi concluído antes de cancelar o pedido.
     refunds: Extornos
     registration: Registro
     rejected: Rejeitado

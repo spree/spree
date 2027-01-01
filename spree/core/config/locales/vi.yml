@@ -735,6 +735,7 @@ vi:
     reference: Tham khảo
     refund: Thối
     refund_amount: Số tiền hoàn lại
+    refund_outcome_unknown: Một khoản hoàn tiền của đơn hàng này không nhận được phản hồi từ nhà cung cấp thanh toán. Hãy kiểm tra với nhà cung cấp xem khoản hoàn tiền đã thực hiện chưa trước khi hủy đơn hàng.
     registration: Đăng ký
     remove: Xóa
     remove_gift_card_on_completed_order_error: Bạn không thể gỡ thẻ quà tặng sau khi đơn hàng đã được đặt
