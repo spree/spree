@@ -398,8 +398,7 @@ module Spree
       # does not select, and a filter on any variant's SKU lends its table to a
       # sort on the default variant's. A sort that reaches many records per
       # product, such as any variant's SKU, is skipped, as it would repeat
-      # products. Ransack joins an association even for an unknown name that
-      # starts with it, so the start of the name decides.
+      # products.
       #
       # @param sorts [Array<String>] Ransack sorts, such as `name asc`
       # @param auth_object [Symbol, nil] who is sorting
@@ -408,10 +407,7 @@ module Spree
         products = all
         sorts = sorts.reject do |sort|
           name = sort.split.first.to_s
-          path = _ransack_aliases.fetch(name, name)
-          next if ransackable_attributes(auth_object).include?(path) || ransack_path_to_one?(path)
-
-          ransackable_associations(auth_object).any? { |association| path.start_with?("#{association}_") }
+          ransack_path_to_many?(_ransack_aliases.fetch(name, name), auth_object)
         end
 
         products.except(:joins, :left_outer_joins, :where, :references, :select, :order, :distinct).

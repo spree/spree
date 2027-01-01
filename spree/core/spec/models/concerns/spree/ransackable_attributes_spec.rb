@@ -122,6 +122,17 @@ RSpec.describe Spree::RansackableAttributes do
     end
   end
 
+  describe '.ransack_path_to_many?' do
+    it 'tells a path that repeats rows from one that does not' do
+      %w[variants_sku variants_unknown default_variant_product_variants_sku].each do |path|
+        expect(Spree::Product.ransack_path_to_many?(path)).to be(true), path
+      end
+      %w[name default_variant_sku seller_rating popularity].each do |path|
+        expect(Spree::Product.ransack_path_to_many?(path)).to be(false), path
+      end
+    end
+  end
+
   describe '.ransack_path_to_one?' do
     it 'holds only where every association on the way leads to one record' do
       expect(Spree::Order.ransack_path_to_one?('customer_email')).to be(true)
