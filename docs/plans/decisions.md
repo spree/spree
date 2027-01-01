@@ -278,6 +278,20 @@ A reversal needs an earning to reverse. Money given back before the earning is w
 
 **Plans amended:** `6.2-store-mcp-and-ucp.md`.
 
+## 2026-12-24: The storefront's package builds the order an agent's webhook carries
+
+**Context:** Step 5 of the store MCP plan has Rails post an agent's order to that agent as a Universal Commerce Protocol order. The code that writes that object, for `get_order`, is TypeScript in `@spree/mcp`.
+
+**Decision:** Rails cuts the Store API order down to a list of allowed fields and posts it to `/mcp/orders` on the storefront. The package answers with the UCP order. Rails signs the answer and posts it to the agent.
+
+**Why:** The order's shape, and its amounts in minor units, are written once, so a webhook and `get_order` cannot disagree.
+
+**Rejected:** a second copy of the mapping in Ruby.
+
+**Consequences:** A store whose storefront does not serve `/mcp/orders` sends no order webhooks. A storefront that is down delays them, and the retries cover it. `Spree::GuardedFetch.post` can reach an internal storefront when the installation allows the host; an agent's address never can.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md`.
+
 ## 2026-12-24: An agent payment handler lists its instruments as objects
 
 **Context:** The store MCP plan's contract made `Spree::AgentPayments::Handler#instruments` a list of type names. Stripe's handler schema requires a `config` on two of its three instruments: the business profile for Link and the merchant identifiers for Apple Pay.

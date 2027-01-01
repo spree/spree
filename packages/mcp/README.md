@@ -73,6 +73,19 @@ The profile lists the store's public signing key in `keys`, when the store has o
 
 The profile names `<storefront URL setting>/mcp` as the endpoint. Set the storefront URL in the dashboard under Settings → Storefront.
 
+## Report orders to agents
+
+Your Spree API tells an agent when an order that began in it changes. Before it does, it posts the order to `/mcp/orders` on your storefront URL setting, and `serveUcpOrder` answers with the same order as a UCP order. The API puts the agent's own checkout id on that answer, signs it and posts it to the agent. Without this route, no order updates are sent.
+
+```ts
+// app/mcp/orders/route.ts (Next.js)
+import { serveUcpOrder } from '@spree/mcp/store'
+
+export { serveUcpOrder as POST }
+```
+
+It reads no order and needs no key: a caller only gets back the order it sent.
+
 ## Tools
 
 An agent can fill a cart, start a checkout and enter the shopper's email, address, delivery option and discount codes. A checkout answers `incomplete` while the agent can still send something, with a message for each gap. Then the agent either pays with `complete_checkout`, when the checkout is `ready_for_complete`, or gives the shopper the `continue_url` of one that `requires_escalation`, and the shopper pays on your storefront.

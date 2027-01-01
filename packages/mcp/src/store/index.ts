@@ -1,5 +1,6 @@
 export type { StoreMcpHandlerOptions } from './handler'
 export { createStoreMcpHandler } from './handler'
+export { serveUcpOrder } from './order-webhook'
 export type { UcpProfile } from './profile'
 export { buildUcpProfile, serveUcpProfile } from './profile'
 export type { Localization, StoreOperations } from './store'
