@@ -108,7 +108,7 @@ After running the command, complete the switch:
 
 1. Check the connection details in `config/database.yml`. The development compose file starts PostgreSQL, so for MySQL replace its `postgres` service with a MySQL one and point the app at it.
 
-    The MySQL gem also needs client libraries that the Spree base image does not include. In `docker-compose.yml`, replace the app's `image: ghcr.io/spree/spree-base:6-build` line with a build that adds them, then run `spree dev`:
+    The MySQL gem also needs client libraries that the Spree base image does not include. In `docker-compose.yml`, replace the app's `image: ghcr.io/spree/spree-base:6-build` line with a build that adds them, then run `spree stop`, so the next command builds the image and uses it:
 
     ```yaml docker-compose.yml
     build:

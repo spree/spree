@@ -17,8 +17,8 @@ import {
 } from './docker.js'
 import type { ProjectContext } from './types.js'
 
-// The commands that work inside a deployed image. Every other command, except
-// those in SOURCE_COMMANDS below, needs the project's source, and anything it wrote there would be lost on the next
+// The commands that work inside a deployed image. Every other command needs
+// the project's source, and anything it wrote there would be lost on the next
 // deploy. A new command is left out unless it belongs on production.
 export const DIRECT_COMMANDS: readonly string[] = [
   'migrate',
