@@ -63,9 +63,9 @@ A tax rate is the number itself, plus where it applies. Whether it is already in
 | Field | Description | Example |
 |---|---|---|
 | `name` | What appears on the invoice | `VAT 20%` |
-| `amount` | The rate as a decimal | `0.2` for 20% |
+| `rate` or `rate_percent` | The rate, as a fraction or as a percentage. Send one of them | `0.2` or `20` for 20% |
 | `country_code` / `state_code` | Where it applies | `DE`, or `US` + `CA` |
-| `tax_category` | What it applies to | `Standard` |
+| `tax_category_id` | The tax category it applies to | `taxcat_xxx` |
 
 <CodeGroup>
 
@@ -74,7 +74,7 @@ const { data: rates } = await adminClient.taxRates.list()
 
 await adminClient.taxRates.create({
   name: 'VAT 20%',
-  amount: '0.2',
+  rate: '0.2',
   country_code: 'GB',
   tax_category_id: 'taxcat_xxx',
 })
@@ -91,7 +91,7 @@ curl -X POST 'https://api.mystore.com/api/v3/admin/tax_rates' \
   -H 'Content-Type: application/json' \
   -d '{
     "name": "VAT 20%",
-    "amount": "0.2",
+    "rate": "0.2",
     "country_code": "GB",
     "tax_category_id": "taxcat_xxx"
   }'
@@ -149,7 +149,7 @@ Whatever works out the tax, the record is the same: a tax line per charge, sayin
 | `label` | What the customer sees — `VAT 20%` |
 | `rate` | The rate applied — `"0.2"` |
 | `included` | Whether the tax was already inside the displayed price |
-| `amount` / `display_amount` | The tax charged |
+| `amount` | The tax charged |
 | `line_item_id` / `fulfillment_id` / `fee_id` | What was taxed — exactly one is set |
 | `return_line_item_id` / `claim_line_item_id` / `exchange_line_item_id` | After the sale: the return, claim or exchange line the tax belongs to |
 | `credit` | `true` for tax given back on a return, claim or exchange |

@@ -65,7 +65,7 @@ const { token, user } = await client.customers.create({
   last_name: 'Doe',
 })
 // token => JWT token for subsequent authenticated requests
-// user => { id: "cus_abc123", email: "john@example.com", first_name: "John", ... }
+// user => { id: "cust_abc123", email: "john@example.com", first_name: "John", ... }
 ```
 
 ```bash cURL
@@ -218,7 +218,7 @@ curl -X POST 'https://api.mystore.com/api/v3/store/password_resets' \
 
 </CodeGroup>
 
-The optional `redirect_url` parameter specifies where the password reset link in the email should point to. The token will be appended as a query parameter (e.g., `https://myshop.com/reset-password?token=...`). If the store has Allowed Origins configured, the `redirect_url` must match one of them.
+The optional `redirect_url` parameter specifies where the password reset link in the email should point to. The token will be appended as a query parameter (e.g., `https://myshop.com/reset-password?token=...`). It is ignored unless it matches one of the store's Allowed Origins.
 
 This fires a `customer.password_reset_requested` event with the reset token in the payload. If you're using the `spree_emails` package, the email is sent automatically. Otherwise, subscribe to this event to send the reset email yourself (see [Events](/developer/core-concepts/events)).
 
@@ -315,7 +315,7 @@ On success, the subscriber is marked verified. If the subscription is linked to 
 // Get current customer
 const customer = await client.customer.get()
 // {
-//   id: "cus_xxx",
+//   id: "cust_xxx",
 //   email: "john@example.com",
 //   first_name: "John",
 //   last_name: "Doe",
@@ -356,14 +356,17 @@ Authenticated customers have access to these resources:
 | [**Addresses**](/developer/core-concepts/addresses#the-customer-address-book) | Billing and shipping addresses with default selection |
 | [**Orders**](/developer/core-concepts/orders#reading-an-order) | Past order history |
 | **Credit Cards** | Saved credit cards for checkout |
-| **Payment Sources** | Other saved payment methods (PayPal, Klarna, etc.) |
 | **Store Credits** | Balance assigned by the store, usable at checkout |
 | **Gift Cards** | Gift cards owned by or assigned to the customer |
 | **Wishlists** | Saved product lists |
+| **Tax identifiers** | The customer's own tax numbers, one per kind |
+| **Digital links** | Download links for purchased files |
+| [**Data requests**](/developer/core-concepts/data-privacy#subject-requests) | A copy of their data, or its erasure |
+| **Connected applications** | Applications the customer allowed to use their account, which they can disconnect |
 
 ## Guest Checkout
 
-Customers don't need to register to purchase. Guest checkout uses an order token (`X-Spree-Token`) to identify the cart. See [Carts](/developer/core-concepts/carts) for details.
+Customers don't need to register to purchase. Guest checkout uses a cart token (`X-Spree-Token`) to identify the cart. See [Carts](/developer/core-concepts/carts) for details.
 
 ## Related Documentation
 

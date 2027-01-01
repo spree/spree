@@ -26,10 +26,15 @@ flowchart LR
 | Products | Yes | Yes |
 | Product translations | Yes | Yes |
 | Customers | Yes | Yes |
+| [Price list](/developer/core-concepts/pricing) prices | Yes | Yes |
+| Purchase orders | Yes | Yes |
 | Orders | — | Yes |
+| [Invoices](/developer/core-concepts/invoices) | — | Yes |
+| Carts | — | Yes |
 | Gift cards | — | Yes |
 | Coupon codes | — | Yes |
 | Newsletter subscribers | — | Yes |
+| [Reports](/developer/core-concepts/reporting) | — | Yes |
 
 Orders are export-only on purpose. An order is a financial record of something that happened; inventing them from a spreadsheet would let the books say something that never occurred.
 
@@ -179,6 +184,7 @@ Imports and exports emit [events](/developer/core-concepts/events) as they progr
 | `import.created` | An import has been uploaded |
 | `import.progress` | A batch of rows has been processed |
 | `import.completed` | Every row has been attempted |
+| `import_row.completed` / `import_row.failed` | One row was imported / was refused |
 | `export.created` | An export has been requested (generation starts in the background) |
 
 There is no event when an export's file is ready — poll the export until `done` is `true`.

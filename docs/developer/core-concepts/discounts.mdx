@@ -42,7 +42,7 @@ erDiagram
 |---|---|---|
 | What it is | A campaign rule | A row on one order |
 | Exists | Before any order | Only once money comes off |
-| How many | One | One per order it applies to |
+| How many | One | One for each item or fulfillment it reduces |
 | Can change later | Yes — edit or end it | No — it's a financial record |
 | Set up by | A merchant, in advance | Created automatically, or by staff |
 
@@ -54,7 +54,7 @@ erDiagram
 | `kind` | `promotion` or `manual` |
 | `code` | The coupon code used, if there was one |
 | `value` / `value_type` | The rule behind it — `"10"` and `percent` |
-| `amount` / `display_amount` | What actually came off, as a negative amount |
+| `amount` | What actually came off, as a negative amount |
 | `promotion_id` | The promotion responsible, for promotion discounts |
 | `line_item_id` / `fulfillment_id` | What it reduced |
 
@@ -69,12 +69,12 @@ The Store API summarizes the promotions applied to a cart or order under `discou
 ```typescript Store SDK
 const cart = await client.carts.get(cartId)
 
-cart.display_discount_total // "-$12.00"
+cart.discount_total // "-12.00"
 
 cart.discounts.forEach((discount) => {
   discount.name           // "Summer Sale"
   discount.code           // "SUMMER20", when a code was used
-  discount.display_amount // "-$12.00"
+  discount.amount // "-12.00"
   discount.promotion_id   // "promo_xxx"
 })
 ```

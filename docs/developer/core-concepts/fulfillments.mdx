@@ -52,8 +52,10 @@ erDiagram
 | `status` | See [statuses](#statuses) below |
 | `tracking` / `tracking_url` | The first consignment's tracking number and link, summarised for convenience |
 | `deliveries` | Every consignment this batch travels as — see [consignments](#where-the-parcel-actually-is) |
-| `labels` | Postage bought or uploaded for it |
-| `cost` / `display_cost` | Delivery cost for this fulfillment |
+| `labels` | Postage bought or uploaded for it (Admin API) |
+| `fulfillment_type` | `shipping`, `digital`, `pickup` or `pickup_point` — see [delivery types](#delivery-types) |
+| `items` | Which line items, and how many units of each, are in it |
+| `cost` | Delivery cost for this fulfillment |
 | `delivery_rates` | The options the customer can choose from |
 | `selected_delivery_rate_id` | The chosen option |
 | `fulfilled_at` | When it went out |
@@ -85,6 +87,7 @@ fulfillment's own `status`:
 
 | Value | Meaning |
 |---|---|
+| `pending` | No news from the carrier yet |
 | `pre_transit` | Label made, carrier hasn't got it yet |
 | `in_transit` | On its way |
 | `out_for_delivery` | On the van |
@@ -221,7 +224,7 @@ Each fulfillment on a cart offers delivery rates. The customer picks one per ful
 const cart = await client.carts.get(cartId)
 
 cart.fulfillments[0].delivery_rates
-// => [{ id: 'dr_xxx', name: 'DHL Express', display_cost: '$12.00',
+// => [{ id: 'dr_xxx', name: 'DHL Express', cost: '12.00',
 //       estimated_delivery_date: '2026-08-07' }, ...]
 
 await client.carts.fulfillments.update(cartId, cart.fulfillments[0].id, {

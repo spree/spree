@@ -69,20 +69,22 @@ erDiagram
 | `slug` | URL identifier, e.g. `spree-tote` | Yes |
 | `status` | `draft`, `active` or `archived`. A marketplace adds `proposed` and `rejected` — see [Seller submissions](#seller-submissions) | No |
 | `available_on` | When it goes on sale | No |
-| `discontinue_on` | When it comes off | No |
 | `meta_title` / `meta_description` / `meta_keywords` | SEO fields | Yes |
 | `purchasable` | Whether it can be added to a cart | No |
 | `in_stock` | Whether any variant that is not discontinued has stock | No |
 | `backorderable` | Whether it can be ordered while out of stock | No |
 | `preorder` / `preorder_ships_at` | Whether it's sold ahead of availability, and when it ships | No |
 | `available` | Whether it's on sale right now, by date and status | No |
-| `price` / `original_price` | The [default variant's](#the-default-variant) price, and its compare-at price | No |
+| `price` / `original_price` | The [default variant's](#the-default-variant) price, and the regular price when a [price list](/developer/core-concepts/pricing) changed it (null otherwise). The compare-at price is `price.compare_at_amount` | No |
 | `default_variant_id` | Which variant represents the product | No |
 | `variant_count` | How many variants it has | No |
+| `gift_card` | Whether the product is a [gift card](/developer/core-concepts/store-credits-gift-cards), whose variants are denominations | No |
+| `seller_id` | The marketplace seller who lists it, or null | No |
+| `storefront_url` | The product's page on the storefront, or null when the store has no storefront URL | No |
 | `thumbnail_url` | First image — always returned, no expand needed | No |
 | `tags` | Tags, for filtering | No |
 
-The Admin API adds the operational fields on top: `product_type_id`, `delivery_profile_id`, `tax_category_id`, `seller_id`, `metadata`, `created_at` / `updated_at` / `deleted_at`.
+The Admin API adds the operational fields on top: `status`, `product_type_id`, `delivery_profile_id`, `tax_category_id`, `market_availability` / `market_ids`, `metadata`, `created_at` / `updated_at` / `deleted_at`.
 
 ## Listing Products
 
@@ -150,8 +152,8 @@ const product = await client.products.get('spree-tote')
 const detailed = await client.products.get('spree-tote', {
   expand: ['variants', 'media', 'option_types', 'categories'],
 })
-// detailed.variants => [{ id: "var_xxx", sku: "TOTE-S-R", price: { amount: "15.99", currency: "USD" }, ... }]
-// detailed.media => [{ id: "img_xxx", original_url: "https://cdn...", position: 1 }]
+// detailed.variants => [{ id: "variant_xxx", sku: "TOTE-S-R", price: { amount: "15.99", currency: "USD" }, ... }]
+// detailed.media => [{ id: "media_xxx", original_url: "https://cdn...", position: 1 }]
 // detailed.option_types => [{ name: "size", label: "Size", position: 1, kind: "..." }]
 // detailed.option_values => [{ name: "small", label: "S", option_type_name: "size", ... }]  // separate top-level array when expanded
 ```
@@ -251,9 +253,9 @@ Update, clone, or archive a product (deleting soft-deletes it):
 <CodeGroup>
 
 ```typescript Admin SDK
-await client.products.update('prod_xxx', { name: 'Premium Tee', status: 'active' })
-await client.products.clone('prod_xxx')   // duplicate as a new draft
-await client.products.delete('prod_xxx')  // soft-delete
+await adminClient.products.update('prod_xxx', { name: 'Premium Tee', status: 'active' })
+await adminClient.products.clone('prod_xxx')   // duplicate as a new draft
+await adminClient.products.delete('prod_xxx')  // soft-delete
 ```
 
 ```bash CLI
@@ -378,14 +380,14 @@ spree api patch /seller/products/prod_xxx/archive
 <CodeGroup>
 
 ```typescript Admin SDK
-await client.products.approve('prod_xxx')
-await client.products.reject('prod_xxx', { reason: 'Please add a photo showing scale.' })
+await adminClient.products.approve('prod_xxx')
+await adminClient.products.reject('prod_xxx', { reason: 'Please add a photo showing scale.' })
 
 // The review queue
-const pending = await client.products.list({ status_eq: 'proposed' })
+const pending = await adminClient.products.list({ status_eq: 'proposed' })
 
 // Who decided, and when
-const product = await client.products.get('prod_xxx', { expand: ['submission'] })
+const product = await adminClient.products.get('prod_xxx', { expand: ['submission'] })
 product.submission?.reviewed_by_name
 ```
 
@@ -431,12 +433,12 @@ const filters = await client.products.filters()
 //     { id: "price", type: "price_range", min: 9.99, max: 199.99, currency: "USD" },
 //     { id: "availability", type: "availability", options: [{ id: "in_stock", count: 42 }] },
 //     { id: "opt_xxx", type: "option", name: "size", label: "Size", kind: "...",
-//       options: [{ id: "optv_xxx", name: "small", label: "Small", count: 12 }, ...] },
+//       options: [{ id: "optval_xxx", name: "small", label: "Small", count: 12 }, ...] },
 //     { id: "categories", type: "category",
 //       options: [{ id: "ctg_xxx", name: "Clothing", permalink: "clothing", count: 45 }] },
 //   ],
 //   sort_options: [{ id: "price" }, ...],
-//   default_sort: "best_selling",
+//   default_sort: "manual",
 //   total_count: 120,
 // }
 
@@ -468,7 +470,7 @@ That distinction is worth holding onto, because everything purchasable lives on 
 | `sku` | Stock keeping unit |
 | `barcode` | The barcode, usually the GTIN printed on the packaging (UPC, EAN or ISBN-13). Returned as stored, so check it is a valid GTIN before publishing it as `gtin` in structured data |
 | `price` | Price in the current currency |
-| `original_price` | Compare-at price, for showing a reduction |
+| `original_price` | The regular price, when a price list changed `price`. Null otherwise |
 | `weight`, `height`, `width`, `depth` | Used for delivery rates and labels |
 | `in_stock` / `purchasable` | Whether it can be bought right now |
 | `backorderable` | Whether it can be ordered while out of stock |
@@ -483,10 +485,6 @@ Variants also carry the customs attributes — `hs_code`, `country_of_origin`, `
 
 There's no such thing as a product without one. A book with no size or colour still has a single variant holding its SKU, price and stock — you simply never show a picker for it.
 
-<Note>
-Earlier versions of Spree had a special "master variant" alongside the real ones, which meant every query had to remember to exclude it. **That concept is gone.** A product's variants are all real, all purchasable, and all the same kind of thing.
-</Note>
-
 ### The default variant
 
 `default_variant_id` names the variant that represents the product — the price shown on a listing page, and what "add to cart" means before anyone picks anything.
@@ -496,7 +494,7 @@ Earlier versions of Spree had a special "master variant" alongside the real ones
 ```typescript Store SDK
 const product = await client.products.get('spree-tote')
 
-product.default_variant_id // "var_xxx"
+product.default_variant_id // "variant_xxx"
 product.price              // that variant's price
 product.variant_count      // 6
 ```
@@ -599,7 +597,7 @@ Create option types (and their values) via the Admin API. Sending `option_values
 <CodeGroup>
 
 ```typescript Admin SDK
-const optionType = await client.optionTypes.create({
+const optionType = await adminClient.optionTypes.create({
   name: 'size',
   label: 'Size',
   option_values: [
@@ -725,7 +723,7 @@ Media can be attached to a product or to individual variants. When displaying a 
 
 ### Thumbnails
 
-Every product response includes a `thumbnail_url` field — the URL to the first image, ready to use without any expands. Similarly, each variant includes a `thumbnail_url` URL and an `media_count` counter.
+Every product response includes a `thumbnail_url` field — the URL to the first image, ready to use without any expands. Similarly, each variant includes a `thumbnail_url` URL and a `media_count` counter.
 
 Use these fields for product listing pages to avoid loading all images:
 
@@ -807,7 +805,8 @@ The API automatically returns the correct price based on the current currency an
 | Field | Description |
 |-------|-------------|
 | `price` | Current selling price |
-| `original_price` | Compare-at price (for showing strikethrough discounts) |
+| `price.compare_at_amount` | Compare-at price, for showing a strikethrough price |
+| `original_price` | The regular price, when a price list changed `price`. Null otherwise |
 
 See the [Pricing](/developer/core-concepts/pricing) guide for details on Price Lists, Price Rules, and market-specific pricing.
 
@@ -949,8 +948,9 @@ const { data: categories } = await client.categories.list()
 // Get a category by permalink
 const category = await client.categories.get('clothing/shirts')
 
-// List products in a category
-const { data: products } = await client.categories.products.list('clothing/shirts', {
+// List products in a category and its subcategories
+const { data: products } = await client.products.list({
+  in_category: category.id,
   limit: 12,
 })
 ```
@@ -968,8 +968,8 @@ curl 'https://api.mystore.com/api/v3/store/categories' \
 curl 'https://api.mystore.com/api/v3/store/categories/clothing/shirts' \
   -H 'X-Spree-API-Key: pk_xxx'
 
-# List products in a category
-curl 'https://api.mystore.com/api/v3/store/categories/clothing/shirts/products?limit=12' \
+# List products in a category and its subcategories
+curl 'https://api.mystore.com/api/v3/store/products?q[in_category]=ctg_xxx&limit=12' \
   -H 'X-Spree-API-Key: pk_xxx'
 ```
 
@@ -979,7 +979,7 @@ curl 'https://api.mystore.com/api/v3/store/categories/clothing/shirts/products?l
 Category `name` and `description` fields are translatable.
 </Info>
 
-Collections work the same way from a storefront's point of view:
+Collections have their own product listing, which follows the collection's sort order:
 
 <CodeGroup>
 
@@ -1194,7 +1194,7 @@ Product `status` (`draft` / `active` / `archived`) is the **outer gate**: a Draf
 
 ### Reading publications
 
-Publications appear in the API under `publications` when expanded (`product_publications`, the name before 6.1, still works until 6.6); the same data is available through the `channels` association as a flat list of joined channels.
+Publications appear in the API under `publications` when expanded (the deprecated name `product_publications` works until 6.6); the same data is available through the `channels` association as a flat list of joined channels.
 
 <CodeGroup>
 
@@ -1213,21 +1213,19 @@ curl 'https://api.mystore.com/api/v3/admin/products/prod_abc?expand=publications
 
 ```json Response
 {
-  "data": {
-    "id": "prod_abc",
-    "status": "active",
-    "channels": [
-      { "id": "ch_online", "code": "online", "name": "Online Store" }
-    ],
-    "publications": [
-      {
-        "id": "pp_xyz",
-        "channel_id": "ch_online",
-        "published_at": "2026-07-01T00:00:00Z",
-        "unpublished_at": null
-      }
-    ]
-  }
+  "id": "prod_abc",
+  "status": "active",
+  "channels": [
+    { "id": "ch_online", "code": "online", "name": "Online Store" }
+  ],
+  "publications": [
+    {
+      "id": "pp_xyz",
+      "channel_id": "ch_online",
+      "published_at": "2026-07-01T00:00:00Z",
+      "unpublished_at": null
+    }
+  ]
 }
 ```
 
@@ -1335,6 +1333,7 @@ The Store API returns an empty list, or `404` for a single product, rather than 
 | Channel | The product has a publication on the channel the request resolves to. Call `GET /api/v3/store/channel` with the same headers to see which channel that is. |
 | Publication window | The publication's `published_at` is empty or in the past, and its `unpublished_at` is empty or in the future. A product scheduled for later is still returned if one of its variants takes pre-orders. |
 | Price | At least one variant has a base price, with an amount, in the request's currency. Prices from [price lists](/developer/core-concepts/pricing) don't count. The store's `show_products_without_price` setting turns this check off. |
+| Market | The product is [sold in the request's market](/developer/core-concepts/markets#product-availability-by-market). |
 | Catalog | If the buyer's company, the customer's groups or the channel resolve to [catalogs](/developer/core-concepts/catalogs) that name specific products, the product is in one of them. |
 
 The request's currency comes from the `X-Spree-Currency` header, then the `currency` parameter, then the market's or the store's default currency. See [Localization](/api-reference/store-api/localization).

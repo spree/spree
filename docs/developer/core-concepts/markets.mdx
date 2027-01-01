@@ -315,8 +315,6 @@ curl -X PATCH 'https://api.mystore.com/api/v3/admin/products/prod_xxx' \
 
 `all_except` and `only` need at least one market, and switching between them has to send `market_ids` again, since the same markets mean the opposite under the other mode. Setting the mode back to `all` clears the list. On a marketplace, sellers set the same two fields on their own products through the Seller API, choosing from `GET /api/v3/seller/markets`.
 
-With Meilisearch as the search provider, run `spree task search:reindex` once after upgrading, so products indexed before market availability existed carry their restrictions in the index too.
-
 ## Setting Up Markets
 
 Markets are managed in the admin dashboard under **Settings → Markets**. When you run `spree seed`, Spree automatically creates a default market for each store.
@@ -370,13 +368,13 @@ Update or remove a market the same way:
 <CodeGroup>
 
 ```typescript Admin SDK
-await client.markets.update('market_xxx', { tax_inclusive: true })
-await client.markets.delete('market_xxx')
+await client.markets.update('mkt_xxx', { tax_inclusive: true })
+await client.markets.delete('mkt_xxx')
 ```
 
 ```bash CLI
-spree api patch /markets/market_xxx -d '{"tax_inclusive": true}'
-spree api delete /markets/market_xxx
+spree api patch /markets/mkt_xxx -d '{"tax_inclusive": true}'
+spree api delete /markets/mkt_xxx
 ```
 
 </CodeGroup>

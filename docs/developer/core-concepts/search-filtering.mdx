@@ -1,6 +1,6 @@
 ---
 title: Search & Filtering
-description: "Use Ransack-style query parameters to search, filter, sort, and paginate products, taxons, and other resources through the Spree Store API."
+description: "Use Ransack-style query parameters to search, filter, sort, and paginate products, categories, and other resources through the Spree Store API."
 ---
 
 ## Overview
@@ -9,7 +9,7 @@ Spree provides powerful search, filtering, and sorting capabilities for products
 
 - Full-text search across product names, SKUs, and searchable custom fields
 - Attribute-based filtering (price range, availability, stock status)
-- Category and taxon filtering
+- Category filtering
 - Faceted search with filter counts
 - Flexible sorting options (including sortable product custom fields via `sort=cf_{namespace}_{key}`)
 
@@ -237,7 +237,7 @@ The Store API uses query parameters prefixed with `q[]` for filtering any resour
 |-----------|-------------|---------|
 | `eq` | Equals | `q[status_eq]=active` |
 | `not_eq` | Not equals | `q[status_not_eq]=archived` |
-| `in` | In array | `q[id_in][]=1&q[id_in][]=2` |
+| `in` | In array | `q[id_in][]=prod_xxx&q[id_in][]=prod_yyy` |
 
 ### String Predicates
 
@@ -266,7 +266,7 @@ The Store API uses query parameters prefixed with `q[]` for filtering any resour
 | `present` | Is not NULL and not empty | `q[image_present]=true` |
 
 <Info>
-Only attributes explicitly allowed by each resource can be used for filtering. Attempting to filter on unsupported fields will be silently ignored.
+Only attributes explicitly allowed by each resource can be used for filtering. Filters on other fields are ignored without an error. A text predicate (such as `cont` or `start`) on a field that isn't text is refused with `422`.
 </Info>
 
 ### Making a field filterable

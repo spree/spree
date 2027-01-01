@@ -37,15 +37,15 @@ erDiagram
 | `total_quantity` | Total number of items |
 | `payment_status` | See [statuses](#statuses) below |
 | `fulfillment_status` | See [statuses](#statuses) below |
-| `item_total` / `display_item_total` | Sum of line item prices |
-| `delivery_total` / `display_delivery_total` | Delivery cost |
-| `tax_total` / `display_tax_total` | Total tax |
-| `discount_total` / `display_discount_total` | Total discount |
-| `total` / `display_total` | Order total |
-| `amount_due` / `display_amount_due` | Still outstanding |
+| `item_total` | Sum of line item prices |
+| `delivery_total` | Delivery cost |
+| `tax_total` | Total tax |
+| `discount_total` | Total discount |
+| `total` | Order total |
+| `amount_due` | Still outstanding |
 | `completed_at` | When the order was placed |
 
-Every amount comes in two forms: `total` is the raw value (`"135.60"`) and [`display_total` is formatted for the currency](/api-reference/store-api/monetary-amounts) (`"$135.60"`). Render the `display_` one.
+Every amount is a decimal string, such as `"135.60"`. Format it with `formatMoney` from `@spree/sdk`, in the record's `currency` and `locale`. The ready-made `display_*` copies, such as `display_total`, are deprecated and will be removed in Spree 6.5. See [Monetary Amounts](/api-reference/store-api/monetary-amounts).
 
 ## Statuses
 
@@ -97,7 +97,7 @@ A customer can fetch their own order; guests use the order token they got at che
 const order = await client.orders.get('or_xxx')
 
 // The signed-in customer's order history
-const orders = await client.customers.orders.list({ per_page: 20 })
+const orders = await client.customer.orders.list({ limit: 20 })
 ```
 
 ```bash cURL
@@ -154,7 +154,7 @@ await adminClient.orders.refunds.create('or_xxx', {
 ```
 
 ```bash cURL
-curl 'https://api.mystore.com/api/v3/admin/orders?filter[payment_status_eq]=paid' \
+curl 'https://api.mystore.com/api/v3/admin/orders?q[payment_status_eq]=paid' \
   -H 'X-Spree-API-Key: sk_xxx'
 
 curl -X PATCH 'https://api.mystore.com/api/v3/admin/orders/or_xxx/cancel' \
@@ -288,7 +288,7 @@ return or claim can apply its change inside a larger step that may still fail.
 The event's `balance_delta` is how far the change moved the order total, and
 `previous_total` and `new_total` are the totals on either side of it.
 
-```ruby config/initializers/spree.rb
+```ruby server/config/initializers/spree.rb
 Spree.hooks.register('order_changes.add_action.validate') do |workflow|
   if workflow.kind == 'add_item' && workflow.order_change.order.completed_at < 1.day.ago
     workflow.reject!('Orders can only gain items on the day they were placed')
@@ -302,7 +302,7 @@ Every placed order keeps a timeline of what happened to it, which the dashboard 
 
 To put a step of your own on the timeline, register its event with a builder that names the order as the entry's `subject`. Return `nil` for an event that says nothing about an order:
 
-```ruby config/initializers/spree.rb
+```ruby server/config/initializers/spree.rb
 Spree.activity_kinds.register('loyalty.points_awarded', category: 'loyalty') do |event|
   order = Spree::Order.find_by_prefix_id(event.payload['order_id'])
   next unless order

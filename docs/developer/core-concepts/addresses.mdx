@@ -48,7 +48,7 @@ erDiagram
 <Note>
 Countries and states are named by their **ISO codes** — `country_code: "US"`, `state_code: "CA"` — never by an ID. A code means the same thing everywhere, so you can send one without looking anything up first.
 
-The older names `country_iso` and `state_abbr` still work but are going away. Use `country_code` and `state_code` in new code.
+The older names `country_iso` and `state_abbr` still work but are removed in Spree 6.5. Use `country_code` and `state_code` in new code.
 </Note>
 
 ## Address forms that adapt
@@ -180,7 +180,7 @@ An address is **copied onto the order** when the cart completes, not linked to. 
 
 Spree checks that required fields are present and that the state and postal code make sense for the country. Anything it rejects comes back as a `422` naming the field, so you can put the message next to the input.
 
-For real-world verification — that a street exists, that a unit number is missing — connect an address validation service. See [Providers](/developer/providers/overview).
+For real-world verification — that a street exists, that a unit number is missing — register your own address validator that calls a validation service. See [Validations](/developer/customization/validations).
 
 ## How geography flows through a purchase
 

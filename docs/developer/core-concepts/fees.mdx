@@ -30,7 +30,7 @@ erDiagram
 |---|---|
 | `label` | What the customer sees — `Gift wrapping` |
 | `kind` | What sort of charge it is — see below |
-| `amount` / `display_amount` | The charge |
+| `amount` | The charge |
 | `line_item_id` | Set when the fee is for one item |
 | `fulfillment_id` | Set when the fee is for one parcel |
 
@@ -101,10 +101,10 @@ const cart = await client.carts.get(cartId)
 
 cart.fees.forEach((fee) => {
   fee.label          // "Gift wrapping"
-  fee.display_amount // "$5.00"
+  fee.amount // "5.00"
 })
 
-cart.display_fee_total // "$7.50"
+cart.fee_total // "7.50"
 ```
 
 ```bash cURL
@@ -149,7 +149,7 @@ For any of this to work, the goods have to be described in the language customs 
 <CodeGroup>
 
 ```typescript Admin SDK
-await adminClient.products.variants.update('prod_xxx', 'var_xxx', {
+await adminClient.products.variants.update('prod_xxx', 'variant_xxx', {
   hs_code: '6109.10',
   country_of_origin: 'PT',
   customs_description: 'Cotton t-shirt',
@@ -157,7 +157,7 @@ await adminClient.products.variants.update('prod_xxx', 'var_xxx', {
 ```
 
 ```bash cURL
-curl -X PATCH 'https://api.mystore.com/api/v3/admin/products/prod_xxx/variants/var_xxx' \
+curl -X PATCH 'https://api.mystore.com/api/v3/admin/products/prod_xxx/variants/variant_xxx' \
   -H 'X-Spree-API-Key: sk_xxx' \
   -H 'Content-Type: application/json' \
   -d '{

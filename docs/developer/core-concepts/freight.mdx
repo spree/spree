@@ -190,8 +190,8 @@ priced by the **Freight** rate provider. That provider quotes nothing and says
 so: it returns a rate with no price, carrying the freight summary the merchant
 will send to the forwarder in place of an amount.
 
-Such a rate comes back with `unpriced: true`, and every money field on it reads
-**"Quoted after review"** rather than a figure. That matters: a zero cost
+Such a rate comes back with `unpriced: true`, and its amounts are not real
+prices. Show a message such as **"Quoted after review"** in place of a figure. That matters: a zero cost
 rendering as "Free" over a container of goods is a promise the merchant cannot
 keep. Unpriced rates are also sorted after every priced one and are never
 preselected, so a buyer with a real parcel option still sees it first.
@@ -203,10 +203,10 @@ const rates = fulfillment.delivery_rates
 
 rates.forEach((rate) => {
   if (rate.unpriced) {
-    rate.display_total       // "Quoted after review"
+    // Show "Quoted after review", not the amount
     rate.freight_summary     // what the forwarder will quote against
   } else {
-    rate.display_total       // "$24.00"
+    rate.total               // "24.00"
   }
 })
 ```
@@ -224,8 +224,7 @@ once the forwarder has quoted it.
 
 <Note>
 How a wholesale buyer **pays** — deposits, net terms, credit limits — is a
-separate subject and is not part of freight in 6.0. Partial payments are
-generally available and predate this work. See
+separate subject and is not part of freight. See
 [payments](/developer/core-concepts/payments).
 </Note>
 

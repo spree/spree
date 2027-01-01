@@ -1,6 +1,6 @@
 ---
 title: Architecture
-description: How Spree fits together — the catalog, the cart, the order, and fulfillment — and the two APIs you build against.
+description: How Spree fits together — the catalog, the cart, the order, and fulfillment — and the APIs you build against.
 ---
 
 ## Overview
@@ -100,9 +100,11 @@ flowchart TB
 | [**Store API**](/api-reference/store-api/introduction) | Anything a customer touches — browsing, cart, checkout, their account | [Publishable key](/api-reference/store-api/authentication), plus a customer token once signed in |
 | [**Admin API**](/api-reference/admin-api/introduction) | Anything staff or systems touch — catalog, orders, settings | [Secret key](/api-reference/admin-api/authentication) with scopes, or a staff token |
 
+A marketplace has a third one: the [Seller API](/api-reference/seller-api/introduction), which lets each [seller](/developer/core-concepts/sellers) manage their own products and orders.
+
 The split is about exposure, not convenience. A publishable key is safe in browser code because it can only reach what a shopper is allowed to see. A secret key never belongs in a browser.
 
-Both APIs share the same filtering, pagination and error shapes, so what you learn on one carries to the other. Both return **prefixed IDs** — `prod_86Rf07xd4z`, `cart_k5nR8xLq` — so an ID tells you what it points at.
+The APIs share the same filtering, pagination and error shapes, so what you learn on one carries to the other. They all return **prefixed IDs** — `prod_86Rf07xd4z`, `cart_k5nR8xLq` — so an ID tells you what it points at.
 
 <Note>
 Money is always a **string**: `"135.60"`, never `135.60`. JavaScript can't represent every decimal exactly — `0.1 + 0.2` gives `0.30000000000000004` — which is not something you want inside a price. Every amount also comes formatted for its currency as `display_total`, `display_price` and so on. Render the `display_` one.
@@ -110,7 +112,7 @@ Money is always a **string**: `"135.60"`, never `135.60`. JavaScript can't repre
 
 ## Building on top
 
-Spree assumes you'll extend it, and gives you three ways in that survive an upgrade:
+Spree assumes you'll extend it, and gives you four ways in that survive an upgrade:
 
 | Approach | Use it for | Guide |
 |---|---|---|
@@ -121,11 +123,11 @@ Spree assumes you'll extend it, and gives you three ways in that survive an upgr
 
 For merchant-managed data, reach for [custom fields](/developer/core-concepts/custom-fields) before anything heavier — they're queryable and editable in the dashboard without touching code.
 
-## Multi-store, multi-market, multi-seller
+## One store, many channels, markets and sellers
 
-One Spree installation can run more than one business:
+One Spree installation runs one store, which can sell in many ways:
 
-- **[Stores](/developer/core-concepts/stores)** are separate businesses — their own catalog, orders, customers and settings. Data does not cross between them.
+- **[The store](/developer/core-concepts/stores)** is the business — its catalog, orders, customers and settings. For several separate businesses in one app, see [Running multiple storefronts](/developer/core-concepts/stores#running-multiple-storefronts).
 - **[Channels](/developer/core-concepts/channels)** are the ways one store sells: a website, a mobile app, a retail till.
 - **[Markets](/developer/core-concepts/markets)** are the regions a store sells into, each with its currency, locale and tax treatment.
 - **[Sellers](/developer/core-concepts/sellers)** let one store list goods from many vendors, for a marketplace.

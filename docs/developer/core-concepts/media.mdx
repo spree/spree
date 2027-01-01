@@ -224,9 +224,7 @@ Variants belonging to a different product are silently dropped — the API rejec
 
 #### Storefront gallery resolution
 
-The Store API's `media` field on a product returns its gallery — product-level media when present, falling back to legacy variant-pinned images during the transition. On a variant, `media` returns the assets linked to that variant via `variant_ids`, falling back to direct variant uploads.
-
-This dual rendering means existing storefronts keep working during the upgrade; new uploads attach to the product, and you opt into a [one-shot migration](/v5/developer/upgrades/5.4-to-5.5) to re-home legacy variant-pinned data when convenient.
+The Store API's `media` field on a product returns its gallery — product-level media when present, otherwise the images uploaded directly to its variants. On a variant, `media` returns the assets linked to that variant via `variant_ids`, falling back to direct variant uploads.
 
 ### Video
 
@@ -374,6 +372,7 @@ When an image is uploaded, Spree automatically generates optimized versions in t
 | `medium` | 400x400 | Product cards, category pages |
 | `large` | 720x720 | Product detail pages |
 | `xlarge` | 2000x2000 | Zoom, high-resolution displays |
+| `og_image` | 1200x630 | Link previews on social networks |
 
 All variants are cropped to fill the exact dimensions and converted to WebP format.
 
@@ -418,7 +417,7 @@ On the product detail page, [expand media and variants](/api-reference/store-api
 
 ```typescript Store SDK
 const product = await client.products.get('spree-tote', {
-  expand: ['media', 'variants'],
+  expand: ['media', 'variants.media'],
 })
 
 // Product media gallery
@@ -428,7 +427,7 @@ product.media // [{ id, media_type, product_id, variant_ids, original_url, mini_
 product.variants?.forEach(variant => {
   variant.thumbnail_url // "https://cdn.../tote-red.webp" — present in the response, null when the variant has no media
   variant.media_count  // 3 — quick check without loading media
-  variant.media        // full media array (only with ?expand=media)
+  variant.media        // full media array (only with ?expand=variants.media)
 })
 ```
 
@@ -463,7 +462,8 @@ curl 'https://api.mystore.com/api/v3/store/products/spree-tote?expand=media,vari
   "small_url": "https://cdn.example.com/images/small.webp",
   "medium_url": "https://cdn.example.com/images/medium.webp",
   "large_url": "https://cdn.example.com/images/large.webp",
-  "xlarge_url": "https://cdn.example.com/images/xlarge.webp"
+  "xlarge_url": "https://cdn.example.com/images/xlarge.webp",
+  "og_image_url": "https://cdn.example.com/images/og_image.webp"
 }
 ```
 
@@ -474,7 +474,7 @@ curl 'https://api.mystore.com/api/v3/store/products/spree-tote?expand=media,vari
 | `thumbnail_url` | Product | Yes | URL to the product's first media |
 | `thumbnail_url` | Variant | Yes | URL to the variant's first media |
 | `media_count` | Variant | Yes | Number of media items (counter cache) |
-| `media` | Product, Variant | No | Full media array (requires `?expand=media`) |
+| `media` | Product, Variant | No | Full media array (requires `?expand=media`, or `?expand=variants.media` for variants) |
 
 ### Media Object Fields
 
@@ -494,7 +494,7 @@ curl 'https://api.mystore.com/api/v3/store/products/spree-tote?expand=media,vari
 | `video_url` | string \| null | Uploaded video file URL |
 | `poster_url` | string \| null | Still frame for a video |
 | `original_url` | string \| null | Full-size image URL (inline disposition) |
-| `mini_url` ... `xlarge_url` | string \| null | Named variant URLs |
+| `mini_url` ... `xlarge_url`, `og_image_url` | string \| null | Named variant URLs |
 
 The Admin API adds the fields the library needs:
 
@@ -554,7 +554,7 @@ Spree supports two storage service types:
 
 | Service | Purpose | Examples |
 |---------|---------|---------|
-| Public storage | Product images, logos, taxon images | S3 public bucket, CDN |
+| Public storage | Product images, logos, category images | S3 public bucket, CDN |
 | Private storage | CSV exports, digital downloads | S3 private bucket |
 
 <Info>

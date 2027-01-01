@@ -161,7 +161,7 @@ Requirements come in three flavours, which is what lets one mechanism cover very
 | **Attested** | The seller confirms something — accepting terms |
 | **Verified** | The seller submits something and the marketplace rules on it — a document, an operator review |
 
-Shipped out of the box: accepting terms, completing the profile, a billing address, a returns address, a way to ship, the box they ship in, and a minimum number of products. Also available are generic document upload, attestation, operator review, and required custom fields.
+Shipped out of the box: accepting terms, completing the profile, a billing address, a returns address, a way to ship, the box they ship in, and a minimum number of products. Also available are a payout account, a published policy, generic document upload, attestation, operator review, and required custom fields.
 
 A seller sees their checklist and its progress:
 
@@ -474,7 +474,7 @@ Reconciliation against provider statements, KYC operations and seller tax report
 
 ## The seller panel
 
-Sellers get their own application — not access to the marketplace's dashboard. It's a separate API with its own sign-in, and every request is scoped to the seller making it, so no endpoint even takes a seller ID.
+Sellers get their own application — not access to the marketplace's dashboard. It's a separate API with its own sign-in, and every request is scoped to the seller making it, so no endpoint takes a seller ID. The `X-Spree-Seller-Id` header only chooses between the sellers whose team you are on.
 
 That last point is the security property worth relying on: a seller cannot ask for another seller's data, because there's nowhere in the request to name one.
 
