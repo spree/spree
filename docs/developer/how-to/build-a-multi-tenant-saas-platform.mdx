@@ -103,7 +103,7 @@ What each step does:
 - **`spree_multi_tenant:stamp`** writes one migration that adds a `store_id` column to every table that needs one and makes unique indexes per store. Review it before you migrate.
 
 <Warning>
-**Personal data is encrypted, so the app needs encryption keys to boot.** Projects created with Spree 6 already have them in `.env`; older projects can add them with [`spree encryption init`](/developer/cli/commands#spree-encryption-init). Keep them in your secret manager: losing them makes the encrypted data unreadable. If the database already holds customers and orders, convert them with `bin/rails spree_enterprise:encryption:backfill`, as the gem's installer explains.
+**Personal data is encrypted, so the app needs encryption keys to boot.** Projects created with Spree 6 already have them in `.env`; older projects can add them with [`spree encryption init`](/developer/cli/commands#spree-encryption-init). Keep them in your secret manager: losing them makes the encrypted data unreadable. If the database already holds customers and orders, convert them with `spree exec bin/rails spree_enterprise:encryption:backfill`, as the gem's installer explains.
 </Warning>
 
 ### Build the production image
