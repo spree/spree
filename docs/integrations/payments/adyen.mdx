@@ -8,7 +8,7 @@ Adyen is a global payment platform. Spree's Adyen integration takes payments thr
 
 ## Installation
 
-The integration ships with Spree as the `spree_adyen` gem and needs Ruby 3.3 or newer.
+The integration ships with Spree as the `spree_adyen` gem. New projects already include it. If yours does not, add it:
 
 ```bash
 spree add adyen
@@ -64,7 +64,7 @@ It does this again whenever you change the API key, merchant account, test mode 
 
 Adyen follows the capture setting of the payment method, or the store's when the method has none:
 
-- **At checkout**: Adyen takes the money when the shopper pays, even when its merchant account has a **Capture delay** set. On `spree_adyen` 6.0.7 and earlier, leave **Capture delay**, under **Settings → Merchant account settings**, at **Immediate**: those versions record the payment as captured while Adyen still holds it.
+- **At checkout**: Adyen takes the money when the shopper pays, even when its merchant account has a **Capture delay** set.
 - **On dispatch** or **Manually**: Adyen authorises the payment at checkout, and Spree captures it when the order is dispatched or when staff capture it from the dashboard.
 
 Adyen holds Klarna, Riverty and Affirm payments for a capture request whatever its own capture delay says. With capture **At checkout**, Spree records them as authorised and asks Adyen to capture them as soon as the order is placed; the payment shows **Capture requested** until Adyen confirms.
@@ -86,11 +86,11 @@ If you build your own storefront, follow the same flow with the Store API's paym
 
 ## Saved cards
 
-A signed-in shopper sees a **Save for my next payment** checkbox on card payments. Cards are saved only when they tick it, and are offered again inside Drop-in at their next checkout. Guests' cards are never saved. Cards saved under the 5.x integration keep showing.
+A signed-in shopper sees a **Save for my next payment** checkbox on card payments. Cards are saved only when they tick it, and are offered again inside Drop-in at their next checkout. Guests' cards are never saved.
 
 A shopper can also save a card without buying anything, from their account, through a payment setup session. Spree saves the card from the token Adyen returns with the session's result.
 
-When a shopper or staff remove a saved card in Spree, Spree deletes it at Adyen too, in a background job, so Drop-in stops offering it. On `spree_adyen` 6.0.7 and earlier, removing a card left it stored at Adyen, so cards removed then still appear in Drop-in; delete them in your Customer Area if needed.
+When a shopper or staff remove a saved card in Spree, Spree deletes it at Adyen too, in a background job, so Drop-in stops offering it.
 
 ### Charging a saved card from the admin
 
@@ -102,7 +102,6 @@ Staff can take an Adyen payment for a draft order or an unpaid order using a car
 - A refused charge is marked as failed with Adyen's reason, for example **Not enough balance**. Choose **Authorize** in the payment's menu to try the same card again, or **Capture** to take the money in one go, or add a payment with another card.
 - Charging a card while the customer is away needs their consent, given when the card is saved. Make sure your storefront's terms say you may charge saved cards for orders placed on the customer's behalf.
 
-Available from `spree_adyen` 6.1. Earlier versions refuse such a payment and mark it as failed.
 
 ## What to watch for
 

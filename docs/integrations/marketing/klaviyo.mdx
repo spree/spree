@@ -278,7 +278,7 @@ With the script loaded, the storefront sends Viewed Product, Added to Cart and S
 
 The storefront also identifies the shopper by email when they sign in, sign up or enter their email at checkout. That joins the browser's anonymous history to the profile Spree sends, since only the browser holds Klaviyo's visitor cookie.
 
-The reference storefront has no newsletter sign-up form. If yours adds one, call Klaviyo's `identify` with the email when the form is submitted, as well as subscribing through Spree:
+The newsletter form in the storefront's footer subscribes the shopper through Spree, but does not identify them to Klaviyo's script. To join their browsing history at that point too, call Klaviyo's `identify` with the email when the form is submitted:
 
 ```typescript
 window.klaviyo?.identify({ email })

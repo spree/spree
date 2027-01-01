@@ -57,7 +57,7 @@ failing at checkout. An active integration keeps its previous key.
 | Setting | What it does |
 |---|---|
 | **API key** | Your EasyPost key. Decides test or production mode |
-| **Webhook secret** | Shared secret that signs carrier tracking updates |
+| **Webhook signing secret** | Shared secret that signs carrier tracking updates |
 | **Customs signer** | The person at your company taking legal responsibility for declarations |
 | **Customs contents type** | What international parcels usually contain — merchandise, gift, sample, returned goods |
 | **Incoterm** | Who pays duties on arrival. `DAP` bills the recipient, `DDP` bills you |
@@ -69,8 +69,8 @@ Otherwise the carrier bills you and the margin disappears quietly.
 
 ### 4. Add a delivery method that uses it
 
-Create a delivery method under **Settings → Delivery** and set its rate
-provider to EasyPost. The method now quotes live rates instead of a
+Open a delivery profile under **Settings → Delivery profiles**, add a delivery
+method and set its **Rate provider** to EasyPost. The method now quotes live rates instead of a
 calculator: at checkout each carrier service comes back as its own option, so
 one method can offer Ground, 2-Day and Overnight.
 
@@ -98,8 +98,14 @@ pointing at your store:
 https://your-store.com/api/v3/webhooks/fulfillments/<integration_id>
 ```
 
-The integration id is shown on the integration's page in Spree. Set a secret
-on the EasyPost webhook and paste the same value into **Webhook secret**.
+Read the integration id from the Admin API:
+
+```bash
+spree api get /integrations
+```
+
+Set a secret on the EasyPost webhook and paste the same value into
+**Webhook signing secret**.
 
 <Warning>
 Without a webhook secret, Spree refuses every incoming update. That is

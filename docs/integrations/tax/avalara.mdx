@@ -16,6 +16,8 @@ Install the extension with the Spree CLI, which restarts the server for you:
 spree add avatax
 ```
 
+<Note>New Spree projects include the Avalara extension already, so you can skip this step.</Note>
+
 The gem adds no database tables of its own. Its call log is kept in a table Spree core provides, so `spree upgrade` adds it when you upgrade Spree. If you are moving from the 5.x extension (`spree_avatax_official`), see [Upgrading from Spree 5](#upgrading-from-spree-5).
 
 ## Connect Avalara
@@ -111,11 +113,7 @@ For business buyers, record exemptions in Spree on the company. Open the company
 
 ![A company's exemption certificates in Spree](/images/integrations/avalara/4-exemption-certificates.png)
 
-Avalara decides an exemption by its entity use code. Adding the Avalara integration adds an exemption reason for each code at **Settings → Taxes → Exemption reasons**, such as **Resale (G)** and **Educational org (M)**, so pick those on certificates. You can rename them, since Avalara reads only the code, and one you delete stays deleted: switching the integration off and on does not add it again. The reasons every store starts with, such as **Educational institution**, keep Spree's own codes: apart from **Resale**, Avalara does not define them, so they are sent as `L` (other). Move their certificates to an Avalara reason, or change their codes. A store whose integration was added before it did this gets them with:
-
-```bash
-spree exec bin/rails spree_avalara:upgrade:exemption_reasons
-```
+Avalara decides an exemption by its entity use code. Adding the Avalara integration adds an exemption reason for each code at **Settings → Taxes → Exemption reasons**, such as **Resale (G)** and **Educational org (M)**, so pick those on certificates. You can rename them, since Avalara reads only the code, and one you delete stays deleted: switching the integration off and on does not add it again. The reasons every store starts with, such as **Educational institution**, keep Spree's own codes: apart from **Resale**, Avalara does not define them, so they are sent as `L` (other). Move their certificates to an Avalara reason, or change their codes.
 
 | Code | Exemption | Applies in |
 |---|---|---|
@@ -141,7 +139,6 @@ spree exec bin/rails spree_avalara:upgrade:exemption_reasons
 | `U` | Renewable energy | United States |
 | `W` | Multiple points of use | United States |
 
-Earlier versions of the reason form offered `N` as an educational organization. If you gave a reason for schools code `N`, change it to `M`, or Avalara files those sales as sales to a local government.
 
 A buyer who does not belong to a company has no exemption certificates in Spree. Record their certificate in the Avalara admin console instead, under their customer code: the customer's ID as Spree shows it, or their email address for a guest. Avalara applies it to their sales automatically.
 
