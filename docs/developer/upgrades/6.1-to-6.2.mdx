@@ -110,6 +110,10 @@ If your storefront has `SPREE_MARKETPLACE_ENABLED=true`, turn on **Settings → 
 
 Sellers, their orders and payouts, and the Store API's seller endpoints don't depend on it.
 
+### The storefront has no payment variables
+
+The current Next.js storefront gets each payment provider's public key from Spree. It no longer reads `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_PAYPAL_CLIENT_ID`, `NEXT_PUBLIC_ADYEN_CLIENT_KEY` or `NEXT_PUBLIC_ADYEN_ENVIRONMENT`. Once the current storefront is deployed, remove them from its environment. See [Environment Variables](/developer/storefront/nextjs/environment-variables) for the variables it reads.
+
 ### Product feeds are generated in the background
 
 Product feeds are no longer built on every request. A background job writes each Google feed as one file per market and language, and keeps the files in private storage. It runs when a feed is created or activated, ten minutes after a product, price or stock change, and every four hours. The `schedule_data_feeds` data step schedules the four-hourly run.
