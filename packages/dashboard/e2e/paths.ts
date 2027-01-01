@@ -17,6 +17,12 @@ export const TEST_INTEGRATION_INITIALIZER = resolve(
   E2E_DIR,
   '../../../spree/api/spec/dummy/config/initializers/zz_dashboard_e2e_integration.rb',
 )
+// Storefronts for the agentic shopping spec to check, which the test app cannot
+// reach. Written and removed alongside the files above.
+export const AGENT_STOREFRONTS_INITIALIZER = resolve(
+  E2E_DIR,
+  '../../../spree/api/spec/dummy/config/initializers/zz_dashboard_e2e_agent_storefronts.rb',
+)
 // What the slot probes' fields write (src/testing/slot-probes.tsx), permitted
 // the way an extension permits its own attributes. Written and removed
 // alongside the files above.

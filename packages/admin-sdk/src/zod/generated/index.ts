@@ -7,6 +7,9 @@ export { AdminUserSchema, type AdminUser } from './AdminUser';
 export { AgentPaymentHandlerSchema, type AgentPaymentHandler } from './AgentPaymentHandler';
 export { AgentPaymentRequirementSchema, type AgentPaymentRequirement } from './AgentPaymentRequirement';
 export { AgentPaymentTestResultSchema, type AgentPaymentTestResult } from './AgentPaymentTestResult';
+export { AgenticShoppingGuideSchema, type AgenticShoppingGuide } from './AgenticShoppingGuide';
+export { AgenticShoppingPaymentMethodSchema, type AgenticShoppingPaymentMethod } from './AgenticShoppingPaymentMethod';
+export { AgenticShoppingStepSchema, type AgenticShoppingStep } from './AgenticShoppingStep';
 export { AllowedOriginSchema, type AllowedOrigin } from './AllowedOrigin';
 export { ApiKeySchema, type ApiKey } from './ApiKey';
 export { AppliedPromotionSchema, type AppliedPromotion } from './AppliedPromotion';
@@ -188,6 +191,7 @@ export { StockTransferItemSchema, type StockTransferItem } from './StockTransfer
 export { StoreSchema, type Store } from './Store';
 export { StoreCreditSchema, type StoreCredit } from './StoreCredit';
 export { StoreCreditEventSchema, type StoreCreditEvent } from './StoreCreditEvent';
+export { StorefrontSchema, type Storefront } from './Storefront';
 export { SupplierSchema, type Supplier } from './Supplier';
 export { TagSchema, type Tag } from './Tag';
 export { TaxCategorySchema, type TaxCategory } from './TaxCategory';

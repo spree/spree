@@ -3,6 +3,16 @@ zh-TW:
   spree:
     api:
       account_deactivated: 此帳號已停用，請聯絡管理員以恢復存取權。
+      agentic_shopping:
+        agent_address_mismatch: 您的店面向 AI 代理提供了其他地址。請檢查它是否已連接到此商店。
+        agent_routes_missing: 您的店面尚未回應 AI 代理。請將其更新到最新版本。
+        delivery_methods_missing: 新增配送方式。
+        policies_blank: 您的部分政策尚未填寫內容。
+        policies_missing: 撰寫商店政策。
+        storefront_key_not_server_side: 您店面的 API 金鑰不是伺服器端金鑰。請建立伺服器端金鑰，並讓店面使用它。
+        storefront_redirects: 您的店面 URL 會重新導向到其他地址。請儲存重新導向後的地址。
+        storefront_unreachable: Spree 無法讀取您的店面。請檢查它是否在線並向公眾開放。
+        storefront_url_missing: 儲存您的店面 URL。
       api_key_server_side_staff_only: 只有已登入的工作人員才能在伺服器端建立 API 金鑰。
       cannot_delete: "%{model} 無法刪除"
       cannot_modify_seller_import: 此匯入屬於賣家，可在此檢視，但只有該賣家能重試或刪除它。

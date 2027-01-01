@@ -619,6 +619,8 @@ import type {
   StoreCreditApplyParams,
   StoreCreditListResponse,
   StoreDataSources,
+  StorefrontRenewKeyParams,
+  StorefrontUpdateParams,
   StorePayoutProvider,
   StoreUpdateParams,
   SupplierCreateParams,
@@ -648,6 +650,7 @@ import type {
   Activity,
   Address,
   AdminUser,
+  AgenticShoppingGuide,
   AgentPaymentTestResult,
   AllowedOrigin,
   ApiKey,
@@ -786,6 +789,7 @@ import type {
   Store,
   StoreCredit,
   StoreCreditEvent,
+  Storefront,
   Supplier,
   Tag,
   TaxCategory,
@@ -1487,6 +1491,89 @@ export class AdminClient {
         ...options,
         params: { packages: params?.packages?.join(',') },
       }),
+  }
+
+  readonly agenticShopping = {
+    /**
+     * What is left to do before shoppers' AI agents can browse the store and
+     * pay in it. Spree keeps its check of the storefront for five minutes;
+     * `refresh` asks the storefront again.
+     *
+     * @example
+     * ```ts
+     * const guide = await client.agenticShopping.get()
+     * const unfinished = guide.steps.filter((step) => step.status === 'needs_action')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/settings/get-the-agentic-shopping-guide | API reference}
+     */
+    get: (
+      params?: { refresh?: boolean },
+      options?: RequestOptions,
+    ): Promise<AgenticShoppingGuide> =>
+      this.request<AgenticShoppingGuide>('GET', '/agentic_shopping', {
+        ...options,
+        params: { refresh: params?.refresh },
+      }),
+  }
+
+  /**
+   * The address customers shop at, and whether the storefront clears its cache
+   * when the catalog changes.
+   */
+  readonly storefront = {
+    /**
+     * @example
+     * ```ts
+     * const { status } = await client.storefront.get()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/settings/get-the-storefront | API reference}
+     */
+    get: (options?: RequestOptions): Promise<Storefront> =>
+      this.request<Storefront>('GET', '/storefront', options),
+
+    /**
+     * Saves the storefront URL, allows it to call the Store API and turns
+     * storefront sync on. The first answer carries the key the storefront
+     * needs. Settings such as `guest_checkout` sent without a URL are only
+     * saved.
+     *
+     * @example
+     * ```ts
+     * // The first time, the answer carries the key to set as SPREE_WEBHOOK_SECRET
+     * // in the storefront's environment variables.
+     * const { secret_key } = await client.storefront.update({
+     *   storefront_url: 'https://shop.example.com',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/settings/update-the-storefront | API reference}
+     */
+    update: (params: StorefrontUpdateParams, options?: RequestOptions): Promise<Storefront> =>
+      this.request<Storefront>('PATCH', '/storefront', { ...options, body: params }),
+
+    /**
+     * Sends the storefront a test event. Read the status again for its answer.
+     *
+     * @example
+     * ```ts
+     * const storefront = await client.storefront.check()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/settings/check-storefront-sync | API reference}
+     */
+    check: (options?: RequestOptions): Promise<Storefront> =>
+      this.request<Storefront>('POST', '/storefront/check', options),
+
+    /**
+     * Gives the storefront a new key. The current one, named by the `key_id` of
+     * {@link get}, stops working at once.
+     *
+     * @example
+     * ```ts
+     * const { secret_key } = await client.storefront.renewKey({ key_id: '9f86d081884c7d65' })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/settings/get-a-new-storefront-sync-key | API reference}
+     */
+    renewKey: (params: StorefrontRenewKeyParams, options?: RequestOptions): Promise<Storefront> =>
+      this.request<Storefront>('POST', '/storefront/renew_key', { ...options, body: params }),
   }
 
   // ============================================

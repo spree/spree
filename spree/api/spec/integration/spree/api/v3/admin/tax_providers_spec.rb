@@ -35,6 +35,7 @@ RSpec.describe 'Admin Tax Providers API', type: :request, swagger_doc: 'api-refe
       DESC
       admin_scope :read, :settings
       agent_tool true
+      agent_open_world
 
       admin_sdk_example 'tax-providers/tax-codes'
 

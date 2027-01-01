@@ -48,7 +48,7 @@ RSpec.describe SpreeStripe::Gateway::AgentPayments do
     it 'names Stripe’s reason when it refuses the read' do
       stub_profile(status: 400, body: { error: { code: 'business_network_region_not_supported', message: 'Not in your region.' } })
 
-      expect(requirement('stripe_profile')).to have_attributes(status: 'unmet', message: include('Not in your region.'))
+      expect(requirement('stripe_profile_unreadable')).to have_attributes(status: 'unmet', message: include('Not in your region.'))
     end
 
     it 'is unmet in a country where Stripe takes no agent payments' do

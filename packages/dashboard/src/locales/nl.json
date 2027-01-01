@@ -5159,7 +5159,9 @@
             "count_one": "{{count}} persoon verbonden",
             "count_other": "{{count}} personen verbonden",
             "connected": "Verbonden"
-          }
+          },
+          "shopping_hint": "Wil je dat klanten bij je kopen via AI-assistenten?",
+          "shopping_link": "Naar Winkelen via AI-agents"
         },
         "oauth_clients": {
           "title": "OAuth-clients",
@@ -5233,9 +5235,9 @@
             "title": "Winkelsynchronisatie",
             "description": "Je webwinkel bewaart pagina's in een cache zodat ze snel laden. Winkelsynchronisatie leegt die cache zodra je producten, collecties, categorieën, verkopers of winkelgegevens wijzigt, zodat klanten je wijzigingen meteen zien.",
             "status": {
-              "off": "Uit",
+              "sync_off": "Uit",
               "needs_update": "Moet bijgewerkt worden",
-              "paused": "Gepauzeerd",
+              "sync_paused": "Gepauzeerd",
               "checking": "Controleren…",
               "unknown": "Nog niet gecontroleerd",
               "working": "Werkt",
@@ -5245,9 +5247,9 @@
               "unreachable": "Werkt niet"
             },
             "help": {
-              "off": "Zet het aan zodat je wijzigingen meteen zichtbaar zijn. Tot die tijd verschijnen ze pas als de cache verloopt.",
+              "sync_off": "Zet het aan zodat je wijzigingen meteen zichtbaar zijn. Tot die tijd verschijnen ze pas als de cache verloopt.",
               "needs_update": "Het adres van je webwinkel of de wijzigingen waarop hij let zijn veranderd. Werk de synchronisatie bij zodat de cache geleegd blijft worden.",
-              "paused": "Winkelsynchronisatie is gepauzeerd, dus je wijzigingen verschijnen pas als de cache verloopt.",
+              "sync_paused": "Winkelsynchronisatie is gepauzeerd, dus je wijzigingen verschijnen pas als de cache verloopt.",
               "unknown": "Controleer of je webwinkel antwoordt.",
               "key_missing": "Je webwinkel heeft zijn synchronisatiesleutel nog niet. Voeg hem toe aan de omgevingsvariabelen van je webwinkel als SPREE_WEBHOOK_SECRET, deploy opnieuw en controleer dan opnieuw.",
               "key_mismatch": "Je webwinkel heeft een andere synchronisatiesleutel. Zet SPREE_WEBHOOK_SECRET in zijn omgevingsvariabelen op de huidige sleutel, deploy opnieuw en controleer dan opnieuw.",
@@ -5273,6 +5275,98 @@
             "new_key_confirm": {
               "title": "Nieuwe synchronisatiesleutel maken?",
               "message": "De huidige sleutel werkt dan niet meer. Spree toont de nieuwe één keer: zet hem als SPREE_WEBHOOK_SECRET in je webwinkel en deploy opnieuw."
+            }
+          }
+        },
+        "agentic_shopping": {
+          "title": "Winkelen via AI-agents",
+          "description": "Laat klanten je producten vinden en kopen via AI-assistenten zoals ChatGPT en Claude.",
+          "ai_agents_hint": "Wil je dat een assistent je helpt je winkel te beheren?",
+          "ai_agents_link": "Naar AI-agents",
+          "status": {
+            "done": "Klaar",
+            "needs_action": "Actie nodig",
+            "optional": "Optioneel"
+          },
+          "requirements": {
+            "storefront_url_missing": "Sla je storefront-URL op.",
+            "storefront_unreachable": "Spree kon je storefront niet lezen. Controleer of deze online en openbaar toegankelijk is.",
+            "storefront_redirects": "Je storefront-URL verwijst door naar een ander adres. Sla het adres op waarnaar wordt doorverwezen.",
+            "agent_routes_missing": "Je storefront beantwoordt AI-assistenten nog niet. Werk deze bij naar de nieuwste versie.",
+            "storefront_key_not_server_side": "De API-sleutel van je storefront is niet server-side. Maak een server-side sleutel aan en laat de storefront die gebruiken.",
+            "agent_address_mismatch": "Je storefront geeft AI-assistenten een ander adres. Controleer of deze met deze winkel is verbonden.",
+            "provider_unavailable": "Spree kon deze betaalprovider niet controleren. {{message}}",
+            "stripe_profile_met": "Je Stripe-profiel is klaar.",
+            "stripe_profile_unmet": "Maak een Stripe-profiel aan voor dit account.",
+            "stripe_country_met": "Stripe accepteert in jouw land betalingen van AI-agents.",
+            "stripe_country_unmet": "Stripe accepteert in het land van je account geen betalingen van AI-agents.",
+            "stripe_country_unknown": "Spree kon het land van je Stripe-account niet lezen. Controleer of Stripe daar betalingen van AI-agents accepteert.",
+            "stripe_agents": "Koppel in Stripe elke AI-agent waarmee je wilt verkopen. Spree kan dit niet voor je controleren.",
+            "stripe_apple_pay_met": "Apple Pay wordt aan AI-agents aangeboden.",
+            "stripe_apple_pay_optional": "Om Apple Pay aan AI-agents aan te bieden, voeg je je Apple Pay-verkopers-ID's toe aan deze betaalmethode en de certificaten ervan in Stripe."
+          },
+          "steps": {
+            "storefront": {
+              "title": "Storefront",
+              "description": "AI-assistenten bereiken je winkel via je storefront en sturen klanten daarheen om af te rekenen.",
+              "connect": "Storefront verbinden",
+              "change": "Storefront-URL wijzigen",
+              "address": "Adres voor agents",
+              "address_help": "AI-assistenten openen je winkel op dit adres. Het is openbaar en bevat geen sleutel.",
+              "copy": "Adres kopiëren",
+              "check": "Opnieuw controleren",
+              "checked": "Laatst gecontroleerd",
+              "api_keys": "Naar API-sleutels",
+              "product_feeds_hint": "ChatGPT en Google kunnen je producten ook uit een bestand tonen.",
+              "product_feeds_link": "Naar Productfeeds",
+              "connect_help": "Verbind de winkelsite waar je klanten kopen. Nog geen winkelsite? Het volgende scherm helpt je er een te publiceren."
+            },
+            "shopper_information": {
+              "title": "Wat agents klanten kunnen vertellen",
+              "description": "AI-assistenten beantwoorden vragen over retouren, privacy en bezorging op basis van deze instellingen.",
+              "policies": "Beleid",
+              "delivery_methods": "Bezorgmethoden",
+              "policy_written": "Assistenten kunnen er vragen mee beantwoorden.",
+              "write": "Schrijven",
+              "add_delivery_method": "Bezorgmethode toevoegen",
+              "delivery_methods_hint": "Voeg minstens één bezorgmethode toe die klanten kunnen zien, zodat assistenten kunnen vertellen hoe bestellingen aankomen.",
+              "delivery_methods_done": "Assistenten kunnen klanten vertellen hoe bestellingen aankomen.",
+              "manage_policies": "Naar Beleid"
+            },
+            "payment": {
+              "title": "Betalen in agents",
+              "description": "Laat klanten in de assistent betalen. Anders ronden ze hun aankoop af in je kassa.",
+              "empty": "Je kassa biedt nog geen betaalmethoden aan.",
+              "manage": "Naar Betalingen",
+              "checkout_only": "Alleen te betalen in je kassa: {{names}}.",
+              "switch_label": "{{name}} aanbieden aan AI-agents",
+              "test": "Testbetaling uitvoeren",
+              "test_help": "Draait in de testmodus van de provider. Er wordt geen geld overgemaakt en geen bestelling aangemaakt.",
+              "test_succeeded": "De testbetaling is gelukt.",
+              "test_failed": "De testbetaling is mislukt: {{message}}",
+              "test_unsupported": "Deze betaalmethode kan geen testbetaling uitvoeren. Heeft de provider een testmodus, schakel die dan in en probeer het opnieuw.",
+              "offered": "Klanten kunnen er in de assistent mee betalen.",
+              "ready": "Klaar. Zet de methode aan om die aan AI-agents aan te bieden.",
+              "set_up": "Instellen",
+              "sheet_title": "{{name}} in AI-assistenten",
+              "sheet_description": "Rond af wat ontbreekt en probeer een testbetaling. Zet de methode daarna aan in de lijst.",
+              "checklist": "Wat er nodig is",
+              "open": "Openen",
+              "test_title": "Testbetaling",
+              "edit_method": "Betaalmethode bewerken"
+            },
+            "try_it": {
+              "title": "Probeer het",
+              "description": "Voeg je winkel toe aan een chat-app en winkel er zoals een klant dat zou doen.",
+              "no_address": "Je winkel heeft eerst een adres voor agents nodig. Rond de stappen hierboven af.",
+              "claude": "Open in Claude Customize → Connectors en kies Add custom connector.",
+              "chatgpt": "Open in ChatGPT Plugins → Add en kies Add custom MCP server.",
+              "paste": "Plak het adres van je winkel voor agents",
+              "ask": "Stel een vraag over je winkel, bijvoorbeeld:",
+              "sample": "Wat verkoopt {{store}} en hoe lang duurt de bezorging?",
+              "copy_sample": "Vraag kopiëren",
+              "add_app": "Open je chat-app",
+              "sign_in": "Kies geen aanmelding als de app vraagt hoe je je aanmeldt."
             }
           }
         }
@@ -5509,7 +5603,14 @@
         "updated": "Beleid bijgewerkt"
       },
       "no_content": "Nog niets geschreven",
-      "search_placeholder": "Zoeken op naam…"
+      "search_placeholder": "Zoeken op naam…",
+      "hints": {
+        "terms": "Vertel wie de winkel beheert, hoe bestellingen worden aanvaard en welke regels voor een aankoop gelden.",
+        "privacy": "Vertel welke klantgegevens je verzamelt, waarom, met wie je ze deelt en hoe klanten om verwijdering vragen.",
+        "returns": "Vertel hoeveel dagen klanten hebben om een artikel te retourneren, wie dat betaalt en wanneer ze hun geld terugkrijgen.",
+        "shipping": "Vertel waar je bezorgt, hoe lang het duurt, wat het kost en wat er gebeurt als een pakket te laat of kwijt is.",
+        "other": "Schrijf het in gewone woorden, zodat klanten en AI-assistenten het antwoord snel vinden."
+      }
     },
     "post_sale": {
       "claims_empty": "Nog geen claims.",
@@ -6551,7 +6652,8 @@
         "ai_agents": "AI-agents met toegang tot deze winkel",
         "oauth_clients": "OAuth-clients registreren en configureren",
         "storefront": "Storefront-URL, wie mag rondkijken, afrekenen en adresvelden",
-        "system_info": "Versies en configuratie om bij een bugrapport te voegen"
+        "system_info": "Versies en configuratie om bij een bugrapport te voegen",
+        "agentic_shopping": "Laat klanten bij je kopen via AI-assistenten"
       },
       "groups": {
         "audit": "Audit",
@@ -6597,7 +6699,8 @@
         "ai_agents": "AI-agents",
         "oauth_clients": "OAuth-clients",
         "storefront": "Storefront en afrekenen",
-        "system_info": "Systeeminformatie"
+        "system_info": "Systeeminformatie",
+        "agentic_shopping": "Winkelen via AI-agents"
       },
       "breadcrumbs": {
         "marketplace": "Marktplaats"

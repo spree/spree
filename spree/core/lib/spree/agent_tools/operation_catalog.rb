@@ -40,7 +40,7 @@ module Spree
       #   @return [Hash{String => String, nil}] 6.0.0 parameter => its name now
       Entry = Struct.new(:name, :verb, :path, :description, :summary, :permission, :resource_key,
                          :path_params, :body_properties, :body_required, :path_descriptions,
-                         :listed, :legacy_parameters, keyword_init: true) do
+                         :listed, :legacy_parameters, :open_world, keyword_init: true) do
         # @return [Boolean] a read opted in to the catalog
         def read?
           verb == 'get'

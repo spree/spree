@@ -61,6 +61,7 @@ RSpec.describe Spree::AllowedOrigin, type: :model do
   describe '.normalize_origin' do
     it 'normalizes bare hosts to https origins' do
       expect(described_class.normalize_origin('MyShop.example.com/checkout?x=1')).to eq('https://myshop.example.com')
+      expect(described_class.normalize_origin('shop.example.com/?next=https://a.example.com')).to eq('https://shop.example.com')
     end
 
     it 'strips only the scheme default port' do
@@ -73,6 +74,7 @@ RSpec.describe Spree::AllowedOrigin, type: :model do
     it 'returns nil for unparseable input' do
       expect(described_class.normalize_origin('not a url')).to be_nil
       expect(described_class.normalize_origin('')).to be_nil
+      expect(described_class.normalize_origin('ftp://shop.example.com')).to be_nil
     end
   end
 

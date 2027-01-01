@@ -113,6 +113,8 @@ module Spree
         request_errors: request_errors,
         response_body: response_body,
         success: is_success,
+        # The job reads the URL and key from this same endpoint instance.
+        configuration_version: webhook_endpoint.configuration_version,
         delivered_at: Time.current
       )
 
