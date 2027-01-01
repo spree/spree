@@ -294,11 +294,11 @@ module Spree
     has_many :order_cancellation_reasons, class_name: 'Spree::OrderCancellationReason', inverse_of: :store, dependent: :destroy
     has_many :tax_exemption_reasons, class_name: 'Spree::TaxExemptionReason', inverse_of: :store, dependent: :destroy
 
-    # :nullify (not :destroy) — clearing the collection must not cascade into
-    # Promotion#not_used? / payment records; orphaned rows are detached, not deleted.
-    has_many :payment_methods, class_name: 'Spree::PaymentMethod', dependent: :nullify
+    has_many :payment_methods, class_name: 'Spree::PaymentMethod', dependent: :destroy
 
-    has_many :products, class_name: 'Spree::Product', dependent: :nullify
+    # A product on a placed order refuses to be destroyed, and so does a promotion
+    # one used, which keeps the store too.
+    has_many :products, class_name: 'Spree::Product', dependent: :destroy
     # The media library: every file uploaded to this store, whether or not it
     # has been placed on a product yet.
     has_many :media, class_name: 'Spree::Media', dependent: :destroy_async
@@ -310,8 +310,7 @@ module Spree
     has_many :fulfillment_items, through: :variants, class_name: 'Spree::FulfillmentItem'
     has_many :inventory_units, through: :variants, class_name: 'Spree::FulfillmentItem', source: :fulfillment_items, deprecated: true
     has_many :option_value_variants, through: :variants, class_name: 'Spree::OptionValueVariant'
-    # Detached like products, which their values are attached to, rather than deleted.
-    has_many :option_types, class_name: 'Spree::OptionType', dependent: :nullify, inverse_of: :store
+    has_many :option_types, class_name: 'Spree::OptionType', dependent: :destroy, inverse_of: :store
     has_many :option_values, through: :option_types, class_name: 'Spree::OptionValue'
 
     has_many :store_credits, class_name: 'Spree::StoreCredit'
@@ -349,7 +348,7 @@ module Spree
     end
 
     has_many :delivery_zones, class_name: 'Spree::DeliveryZone', dependent: :destroy
-    has_many :delivery_methods, class_name: 'Spree::DeliveryMethod', dependent: :nullify
+    has_many :delivery_methods, class_name: 'Spree::DeliveryMethod', dependent: :destroy
     has_many :delivery_profiles, class_name: 'Spree::DeliveryProfile', dependent: :destroy
     has_many :delivery_origin_groups, through: :delivery_profiles, class_name: 'Spree::DeliveryOriginGroup'
 
@@ -357,7 +356,7 @@ module Spree
     def default_delivery_profile
       Spree::DeliveryProfile.default_for(self)
     end
-    has_many :stock_locations, class_name: 'Spree::StockLocation', dependent: :nullify
+    has_many :stock_locations, class_name: 'Spree::StockLocation', dependent: :destroy
 
     # The store's packaging vocabulary. The default row is the box it usually
     # ships in — the tare and dimensions every parcel quote is built on, read
@@ -381,7 +380,7 @@ module Spree
     # ordering and leave the suppliers behind.
     has_many :purchase_orders, class_name: 'Spree::PurchaseOrder', dependent: :destroy, inverse_of: :store
     has_many :suppliers, class_name: 'Spree::Supplier', dependent: :destroy, inverse_of: :store
-    has_many :promotions, class_name: 'Spree::Promotion', dependent: :nullify
+    has_many :promotions, class_name: 'Spree::Promotion', dependent: :destroy
 
     has_many :tax_categories, class_name: 'Spree::TaxCategory', dependent: :destroy, inverse_of: :store
     has_many :tax_rates, class_name: 'Spree::TaxRate', dependent: :destroy, inverse_of: :store
