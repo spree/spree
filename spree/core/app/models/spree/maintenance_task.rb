@@ -190,6 +190,18 @@ module Spree
 
     private
 
+    # Tells the operator what the task found. The CLI runs a task inline, so the
+    # line reaches the terminal; a run from the dashboard logs it.
+    #
+    # @param line [String]
+    def report(line)
+      if run&.initiated_via == 'cli'
+        $stdout.puts(line)
+      else
+        Rails.logger.info("[#{self.class.name.demodulize.underscore}] #{line}")
+      end
+    end
+
     # Rake tasks are defined by the Rakefile, which a web process never loads —
     # a task fired from the dashboard has to load the engine's tasks itself.
     #

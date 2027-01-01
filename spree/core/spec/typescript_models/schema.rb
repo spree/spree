@@ -72,6 +72,17 @@ module TypescriptModels
     # SQLite has no jsonb.
     COLUMN_TYPES = { jsonb: :json }.freeze
 
+    # Other specs define models of their own, which stay loaded.
+    #
+    # @param models [Array<Class>]
+    # @return [Array<Class>] those that core defines
+    def self.from_core(models)
+      app = Spree::Core::Engine.root.join('app').to_s
+      models.select { |model| model.name&.safe_constantize == model && Object.const_source_location(model.name)&.first.to_s.start_with?(app) }
+    end
+
+    delegate :from_core, to: :class
+
     # @return [String] the file's contents
     def render
       "#{JSON.pretty_generate({ id_prefixes: id_prefixes, **data })}\n"
@@ -210,11 +221,6 @@ module TypescriptModels
     def class_names(model, column)
       names = types(model, column).to_h { |type| [type.api_type, type.name] }
       names.reject { |api_type, name| name == "Spree::#{api_type.camelize}" }.sort.to_h.presence
-    end
-
-    # Other specs define models of their own, which stay loaded.
-    def from_core(models)
-      models.select { |model| model.name&.safe_constantize == model && Object.const_source_location(model.name)&.first.to_s.start_with?(Spree::Core::Engine.root.join('app').to_s) }
     end
 
     # The types the association can point at, with the id prefix of each.

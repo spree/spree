@@ -16,17 +16,6 @@ module Spree
           report("#{email} holds no role. Invite them again to the store or seller they work for.")
           tally(:without_role)
         end
-
-        private
-
-        # The CLI runs a task inline, so each line reaches the operator there.
-        def report(line)
-          if run&.initiated_via == 'cli'
-            $stdout.puts(line)
-          else
-            Rails.logger.info("[staff_without_role] #{line}")
-          end
-        end
       end
     end
   end

@@ -1,4 +1,5 @@
 require 'spec_helper'
+require_relative '../../typescript_models/schema'
 
 # A row written by SQL or TypeScript has to start as one that Ruby writes
 # (docs/plans/6.2-database-constraints.md).
@@ -11,13 +12,10 @@ RSpec.describe 'Database defaults' do
     spree_shipping_labels.status spree_tax_lines.included
   ]
 
-  # Other specs define models of their own, which stay loaded.
   def core_models
     Rails.application.eager_load!
-    root = Spree::Core::Engine.root.join('app').to_s
-    ActiveRecord::Base.descendants.select do |model|
-      !model.abstract_class? && model.base_class? && model.table_exists? &&
-        Object.const_source_location(model.name.to_s)&.first.to_s.start_with?(root)
+    TypescriptModels::Schema.from_core(ActiveRecord::Base.descendants).select do |model|
+      !model.abstract_class? && model.base_class? && model.table_exists?
     end
   end
 
