@@ -173,28 +173,6 @@ module Spree::RansackableAttributes
         target.ransackable_attributes.include?(rest) || target.ransack_path_to_one?(rest)
       end
     end
-
-    # Whether sorting by a path joins an association with many records
-    # (`variants_sku`), which repeats rows. Ransack joins an association even
-    # when the rest of the path is unknown, so that counts too.
-    #
-    # @param path [String]
-    # @param auth_object [Symbol, nil]
-    # @return [Boolean]
-    def self.ransack_path_to_many?(path, auth_object = nil)
-      return false if ransackable_attributes(auth_object).include?(path)
-
-      ransackable_associations(auth_object).any? do |name|
-        next false unless path.start_with?("#{name}_")
-
-        reflection = reflect_on_association(name.to_sym)
-        next false if reflection.nil? || reflection.polymorphic?
-        next true if reflection.collection?
-
-        target = reflection.klass
-        target.respond_to?(:ransack_path_to_many?) && target.ransack_path_to_many?(path.delete_prefix("#{name}_"), auth_object)
-      end
-    end
   end
 
   # In `class_methods`, not `included`, so a model that opts a scope out of

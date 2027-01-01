@@ -406,8 +406,9 @@ module Spree
       def self.sort_filtered(sorts, auth_object: nil)
         products = all
         sorts = sorts.reject do |sort|
-          name = sort.split.first.to_s
-          ransack_path_to_many?(_ransack_aliases.fetch(name, name), auth_object)
+          # Ransack has no public reader for the associations a sort joined.
+          context = unscoped.ransack({ s: sort }, auth_object: auth_object).context
+          context.instance_variable_get(:@join_dependency).reflections.any?(&:collection?)
         end
 
         products.except(:joins, :left_outer_joins, :where, :references, :select, :order, :distinct).

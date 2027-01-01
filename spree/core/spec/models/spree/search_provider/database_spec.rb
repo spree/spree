@@ -180,7 +180,7 @@ module Spree
       it 'lists a product once when sorted by a column with many values per product' do
         2.times { create_variant(product: product_1) }
 
-        %w[variants_sku variants_unknown].each do |sort|
+        %w[variants_sku variants_unknown default_variant_product_variants_sku].each do |sort|
           products = described_class.new(store, audience: nil).
                      search_and_filter(scope: scope, filters: { 'price_gte' => 0 }, sort: sort).products
 
@@ -192,10 +192,12 @@ module Spree
         product_1.update!(name: 'B')
         product_2.update!(name: 'C')
         product_3.update!(name: 'A')
-        allow(Spree::Product).to receive(:sort_by_popularity_desc) { Spree::Product.order(name: :desc) }
+        %i[sort_by_popularity_desc sort_by_seller_rating_desc].each do |name|
+          allow(Spree::Product).to receive(name) { Spree::Product.order(name: :desc) }
+        end
         allow(Spree::Product).to receive(:_ransack_aliases).and_return('title' => 'name')
 
-        sorted = %w[-popularity -title].map do |sort|
+        sorted = %w[-popularity -seller_rating -title].map do |sort|
           described_class.new(store, audience: nil).
             search_and_filter(scope: scope, filters: { 'price_gte' => 0 }, sort: sort).products.to_a
         end
