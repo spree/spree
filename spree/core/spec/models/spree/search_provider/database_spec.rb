@@ -180,10 +180,12 @@ module Spree
       it 'lists a product once when sorted by a column with many values per product' do
         2.times { create_variant(product: product_1) }
 
-        products = described_class.new(store, audience: nil).
-                   search_and_filter(scope: scope, filters: { 'price_gte' => 0 }, sort: 'variants_sku').products
+        %w[variants_sku variants_unknown].each do |sort|
+          products = described_class.new(store, audience: nil).
+                     search_and_filter(scope: scope, filters: { 'price_gte' => 0 }, sort: sort).products
 
-        expect(products.to_a).to contain_exactly(product_1, product_2, product_3)
+          expect(products.to_a).to contain_exactly(product_1, product_2, product_3)
+        end
       end
 
       it 'lists a product once when filtered by any SKU and sorted by the default one' do
