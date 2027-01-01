@@ -72,6 +72,13 @@ RSpec.describe Spree::CustomFieldFilterable do
       expect(filter({'cf_custom_weight_lt' => '3'}).first).to contain_exactly(product_2)
     end
 
+    it 'matches a long number exactly' do
+      long = '12345678901234567890123456789012'
+      product_1.set_custom_field(weight, long)
+
+      expect(filter({ 'cf_custom_weight_eq' => long }).first).to contain_exactly(product_1)
+    end
+
     # Written into the query digit by digit, a huge exponent takes all the memory.
     it 'keeps a number with a huge exponent short in the query' do
       scope, = products.with_custom_field_filters({ 'cf_custom_weight_lt' => '1e1000' }, schema: schema)

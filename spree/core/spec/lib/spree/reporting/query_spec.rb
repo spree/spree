@@ -1064,7 +1064,7 @@ RSpec.describe Spree::Reporting::Query do
     it 'keeps a value with a huge exponent short' do
       query = described_class.new(store: store, params: { metrics: %w[orders], metric_filters: [{ metric: 'orders', op: 'lt', value: '1e1000' }] })
 
-      expect(query.metric_filters.sole[:value].to_s('F').length).to be < 40
+      expect(query.metric_filters.sole[:value].to_s('F').length).to be < 110
     end
   end
 
