@@ -37,7 +37,7 @@ Apple Pay and Google Pay require HTTPS **and a publicly-reachable URL** — Stri
 
 ## The Spree backend must also be publicly reachable
 
-The storefront's server-side fetches go to `SPREE_API_URL`, but image URLs and a few other backend-served paths (e.g. the Apple Pay domain-verification file under `/.well-known/apple-developer-merchantid-domain-association`) are fetched by the browser directly and must resolve from the public internet.
+The storefront's server fetches from `SPREE_API_URL`, and resizes most pictures itself. A few images, such as an SVG store logo, are fetched from Spree by the browser directly, so Spree's address must also resolve from the public internet.
 
 Point `SPREE_API_URL` at a hosted Spree (e.g. `*.spree.sh`, `*.vendo.dev`, your own staging) or expose your local Spree with another tunnel:
 
@@ -45,8 +45,8 @@ Point `SPREE_API_URL` at a hosted Spree (e.g. `*.spree.sh`, `*.vendo.dev`, your 
 cloudflared tunnel --url http://localhost:3000
 ```
 
-When tunneling a local Spree app, allow the tunnel host in the backend's `.env`:
+A local Spree app already accepts requests from Cloudflare and ngrok tunnels. For a tunnel on another domain, allow its host in the backend's environment:
 
 ```env
-RAILS_DEVELOPMENT_HOSTS=.trycloudflare.com
+RAILS_DEVELOPMENT_HOSTS=.tunnel.example.com
 ```

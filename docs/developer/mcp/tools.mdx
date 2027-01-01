@@ -6,7 +6,7 @@ description: "Every tool the MCP server offers, what it is for and which permiss
 
 The server ships general tools for finding, reporting, files and records, and one tool for each action the Admin API offers — cancel an order, capture a payment, approve a seller. An assistant is only ever shown the ones you approved, so a connection for products alone sees a fraction of them.
 
-The catalog is not a mirror of the API's 500-odd operations. Plain reads and writes of a record go through the generic tools under [creating, changing and deleting records](#creating-changing-and-deleting-records), and each [action](#actions) is a tool of its own, built from the Admin API operation it runs.
+The catalog is not a mirror of the API's more than 600 operations. Plain reads and writes of a record go through the generic tools under [creating, changing and deleting records](#creating-changing-and-deleting-records), and each [action](#actions) is a tool of its own, built from the Admin API operation it runs.
 
 <Note>
   The **Permission** column is what you have to approve for the tool to be offered. A dash means it has no permission of its own and is checked per record instead: `search_resources` is offered to everyone, but only finds what you approved.
@@ -146,6 +146,10 @@ Every Admin API action that is not a plain create, update or delete is a tool, n
 
 | Tool | Permission |
 | --- | --- |
+| `companies_approve` | `write_customers` |
+| `companies_close` | `write_customers` |
+| `companies_deny` | `write_customers` |
+| `companies_suspend` | `write_customers` |
 | `company_tax_identifiers_validate` | `write_customers` |
 | `tax_exemption_certificates_revoke` | `write_customers` |
 | `tax_exemption_certificates_verify` | `write_customers` |
@@ -159,6 +163,12 @@ Every Admin API action that is not a plain create, update or delete is a tool, n
 | `customers_bulk_add_to_groups` | `write_customers` |
 | `customers_bulk_remove_from_groups` | `write_customers` |
 | `customers_bulk_remove_tags` | `write_customers` |
+
+### Data Feeds
+
+| Tool | Permission |
+| --- | --- |
+| `data_feeds_regenerate` | `write_settings` |
 
 ### Deliveries
 
@@ -300,7 +310,7 @@ Every Admin API action that is not a plain create, update or delete is a tool, n
 | `tax_providers_tax_codes` | `read_settings` |
 
 <Note>
-  Tools named in Spree 6.0.0 that no longer appear here — `fulfillments_create`, `refunds_create`, `variants_create` and the like, which are now `create_resource` calls — still answer through 6.0.x, as do the 6.0.0 argument names. A call that uses one says what to send instead. `deliveries_update_tracking` no longer answers: in 6.0.0 it marked the delivery delivered and dropped its tracking fields.
+  Tools named in Spree 6.0.0 that no longer appear here — `fulfillments_create`, `refunds_create`, `variants_create` and the like, which are now `create_resource` calls — still answer, as do the 6.0.0 argument names, until they are removed in Spree 6.3. A call that uses one says what to send instead. `deliveries_update_tracking` no longer answers: in 6.0.0 it marked the delivery delivered and dropped its tracking fields.
 </Note>
 
 ## Resources

@@ -3,20 +3,12 @@ title: Invoices and Documents
 description: Show a buyer the invoices and documents on their order, let them download each file, ask for an invoice and add their own paperwork with the Spree SDK
 ---
 
-import { Since } from '/snippets/since.mdx';
-
-<Since version="6.1" />
-
 An order carries two kinds of paperwork:
 
 - **Invoices** - The order's invoices, receipts and credit notes.
 - **Documents** - Any other file on the order, such as the buyer's purchase order or a specification.
 
 A storefront lists both on the buyer's order page, lets the buyer download each file, ask for an invoice, and add documents of their own. For what these records are and who issues them, see [Invoices & Order Documents](/developer/core-concepts/invoices).
-
-<Note>
-These clients are part of Spree 6.1. Use `@spree/sdk` 6.1.0 or later against a Spree 6.1 server: the SDK shares Spree's version number, and earlier releases have neither the clients nor the endpoints.
-</Note>
 
 Every call on this page takes the order's ID and the buyer's credentials: a customer's JWT in `token`, or a guest's order token in `spreeToken`. See [Guests](#guests).
 

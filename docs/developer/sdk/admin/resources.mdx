@@ -10,21 +10,21 @@ For the underlying HTTP surface — every endpoint with the API key scope it req
 
 ```typescript
 // Top-level
-const order = await client.orders.get('order_xxx')
+const order = await client.orders.get('or_xxx')
 
 // Nested — parent ID first
-const payments = await client.orders.payments.list('order_xxx')
-await client.orders.payments.capture('order_xxx', 'payment_xxx')
+const payments = await client.orders.payments.list('or_xxx')
+await client.orders.payments.capture('or_xxx', 'py_xxx')
 
 // Nested create
-await client.customers.addresses.create('cus_xxx', {
+await client.customers.addresses.create('cust_xxx', {
   first_name: 'Jane',
   last_name: 'Doe',
   address1: '350 Fifth Avenue',
   city: 'New York',
   postal_code: '10118',
-  country_iso: 'US',
-  state_abbr: 'NY',
+  country_code: 'US',
+  state_code: 'NY',
   is_default_shipping: true,
 })
 ```
@@ -33,63 +33,104 @@ await client.customers.addresses.create('cus_xxx', {
 
 | Client | Endpoints |
 |---|---|
-| `client.products` | CRUD, `clone`, and bulk operations (`bulkStatusUpdate`, `bulkAddToCategories` / `bulkRemoveFromCategories`, `bulkAddToChannels` / `bulkRemoveFromChannels`, `bulkAddTags` / `bulkRemoveTags`, `bulkDestroy`). Nested: `media`, `variants` (with their own `media`). |
+| `client.products` | CRUD, `clone`, the status changes `activate` / `draft` / `archive` / `approve` / `reject`, and bulk operations (`bulkStatusUpdate`, `bulkAddToCategories` / `bulkRemoveFromCategories`, `bulkAddToCollections` / `bulkRemoveFromCollections`, `bulkAddToChannels` / `bulkRemoveFromChannels`, `bulkAddTags` / `bulkRemoveTags`, `bulkDestroy`). Nested: `media`, `variants` (with their own `media`), `digitalAssets`, `publications`, `translations`. |
 | `client.variants` | Top-level variant search across products (`list`, `get`). |
 | `client.optionTypes` | CRUD on option types and their values. |
-| `client.categories` | List categories. |
+| `client.productTypes` | CRUD plus `applyToProducts`. |
+| `client.categories` | CRUD plus `reposition`. Nested: `products`, `publications`. |
+| `client.collections` | CRUD. Nested: `products`, `exclusions`, `publications`. |
+| `client.collectionRules` | Lookup of available rule `types`. |
+| `client.media` | CRUD on the media library, and `usage`. |
 | `client.tags` | Autocomplete tag names per taggable type. |
-| `client.taxCategories` | CRUD on tax categories. |
+| `client.translations` | Translation `coverage` and `batch` updates. |
 
 ## Orders & fulfillment
 
 | Client | Endpoints |
 |---|---|
-| `client.orders` | List, get, create, update, delete, `complete`, `cancel`, `approve`, `resendConfirmation`. Nested: `items`, `payments` (incl. `capture` / `void`), `fulfillments` (incl. `fulfill` / `cancel` / `split`), `refunds`, `giftCards`, `storeCredits`, `adjustments`. |
+| `client.orders` | List, get, create, update, delete, `complete`, `cancel`, `approve`, `resendConfirmation`, `resendDigitalLinks`. Nested: `items`, `payments` (incl. `capture` / `authorize` / `void`), `fulfillments` (incl. `fulfill` / `markDelivered` / `cancel` / `split`, and their `deliveries` and `labels`), `refunds`, `returns`, `exchanges`, `claims`, `orderChanges`, `invoices`, `invoiceRequests`, `documents`, `activities`, `giftCards`, `storeCredits`, `discounts`, `discountCodes`, `fees`, `taxLines`. |
+| `client.carts` | List and read carts that never became an order. |
+| `client.orderGroups` | List and read marketplace checkouts that became several orders. |
+| `client.returns` | List and read across orders. `client.exchanges` and `client.claims` do the same for exchanges and claims. |
+| `client.invoices` | List, get, update, delete, `resend`. |
+| `client.digitalLinks` | List, get, `reset`. |
+| `client.deliveryMethods` | CRUD plus `calculators`. Nested: `rules`. |
+| `client.deliveryProfiles` | CRUD. Nested: `originGroups`. |
+| `client.deliveryZones` | CRUD on delivery zones. |
+| `client.packageTypes` | CRUD on package types. |
 
-## Customers
+## Customers & companies
 
 | Client | Endpoints |
 |---|---|
-| `client.customers` | CRUD plus bulk group operations (`bulkAddToGroups` / `bulkRemoveFromGroups`) and bulk tags. Nested: `addresses`, `creditCards`, `storeCredits`. |
+| `client.customers` | CRUD plus bulk group operations (`bulkAddToGroups` / `bulkRemoveFromGroups`), bulk tags, `export` and `anonymize`. Nested: `addresses`, `creditCards`, `paymentSources`, `storeCredits`, `taxIdentifiers`, `activities`. |
 | `client.customerGroups` | CRUD on customer groups. |
+| `client.companies` | CRUD plus `approve`, `deny`, `suspend`, `close`. Nested: `addresses`, `memberships`, `roles`, `invitations`, `taxIdentifiers`, `taxExemptionCertificates`. |
+| `client.catalogs` | CRUD plus `activate` / `deactivate`, `assign`, `importProducts`. Nested: `products`, `quantityRules`, `orderMinimums`. |
+| `client.dataRequests` | List and create customer data requests. |
+| `client.consentRecords` | List recorded consents. |
 
 ## Pricing & promotions
 
 | Client | Endpoints |
 |---|---|
 | `client.prices` | CRUD plus `bulkUpsert` / `bulkDestroy` for variant prices. |
-| `client.priceLists` | CRUD, `activate` / `deactivate`, and price-list rule types. |
+| `client.priceLists` | CRUD, `activate` / `deactivate`, and price-list rule types. Nested: `products`. |
 | `client.promotions` | CRUD. Nested: `actions`, `rules`, `couponCodes`. |
 | `client.promotionActions` | Lookup of available action `types` and `calculators`. |
 | `client.promotionRules` | Lookup of available rule `types`. |
 | `client.giftCards` | CRUD on gift cards. |
 | `client.giftCardBatches` | List, get, and create gift card batches. |
+| `client.storeCredits` | List and read across customers. Nested: `events`. |
 
 ## Inventory
 
 | Client | Endpoints |
 |---|---|
 | `client.stockLocations` | CRUD on stock locations. |
-| `client.stockItems` | List, get, update, delete stock items. |
-| `client.stockTransfers` | CRUD plus the lifecycle: `markReady`, `markInTransit`, `receive`, `cancel`. |
+| `client.stockLevels` | List, get, update, delete, `bulkUpsert`. |
+| `client.stockMovements` | List and read stock changes. |
+| `client.stockReservations` | List stock held for carts. |
+| `client.stockTransfers` | CRUD plus the lifecycle: `markReady`, `markInTransit`, `markDraft`, `close`, `cancel`. Receive stock with the nested `stockReceipts.create`. |
 | `client.suppliers` | CRUD on the suppliers you buy from. |
-| `client.purchaseOrders` | CRUD plus `markOrdered`, `receive`, `cancel`. |
+| `client.purchaseOrders` | CRUD plus `markOrdered`, `markDraft`, `close`, `cancel`. Receive stock with the nested `stockReceipts.create`. |
+
+## Marketplace
+
+| Client | Endpoints |
+|---|---|
+| `client.sellers` | CRUD plus `invite`, `approve`, `reject`, `suspend`, `onboarding`, `reopenOnboarding`, `balances`, `settle`. Nested: `team`, `invitations`, `requirementSubmissions`. |
+| `client.sellerRequirements` | CRUD plus `types`. |
+| `client.commissionRates` | CRUD plus `ruleTypes`. |
+| `client.commissionLines` | List and read commissions. |
+| `client.sellerTransfers` | List and read transfers. |
+| `client.sellerPayouts` | List, get, `complete`. Nested: `invoices`. |
 
 ## Sales channels
 
 | Client | Endpoints |
 |---|---|
-| `client.channels` | CRUD plus `addProducts` / `removeProducts`. |
+| `client.channels` | CRUD plus `addProducts` / `removeProducts`, `addCategories` / `removeCategories`, `addCollections` / `removeCollections`. Nested: `orderRoutingRules`. |
 | `client.markets` | CRUD on markets. |
+| `client.dataFeeds` | CRUD plus `types` and `regenerate` for product feeds. |
 
 ## Store configuration
 
 | Client | Endpoints |
 |---|---|
 | `client.store` | Store profile (`get`, `update`). |
-| `client.paymentMethods` | CRUD plus `types` (available gateway types). |
+| `client.businessEntities` | CRUD on the companies you sell and invoice as. |
+| `client.paymentMethods` | CRUD plus `types` (available gateway types), `ruleTypes` and `testAgentPayment`. Nested: `rules`. |
+| `client.taxCategories` | CRUD on tax categories. |
+| `client.taxRates` | CRUD on tax rates. |
+| `client.taxProviders` | List tax providers and their `taxCodes`. |
+| `client.integrations` | CRUD plus `types` and `test`. Nested: `logs`. |
+| `client.policies` | CRUD on store policies. |
+| `client.emailTemplates` | List, get, `preview`, `sendTest`, `publish`, `revert`. Nested: `draft`, `revisions`, `sampleRecords`. |
+| `client.returnReasons` | CRUD. `client.claimReasons`, `client.refundReasons`, `client.orderCancellationReasons` and `client.taxExemptionReasons` work the same way. |
 | `client.countries` | List and read countries (for address dropdowns). |
 | `client.customFieldDefinitions` | CRUD on [custom field](/developer/core-concepts/custom-fields) definitions. |
+| `client.imports` | Create and track CSV imports: `completeMapping`, `retryFailedRows`. Nested: `rows`. |
 | `client.exports` | Create and track CSV exports (products, orders, customers, …). |
 | `client.files` | File uploads — `files.upload()` returns the `signed_id` other endpoints take. See [Uploads](/api-reference/admin-api/uploads). |
 
@@ -97,24 +138,27 @@ await client.customers.addresses.create('cus_xxx', {
 
 | Client | Endpoints |
 |---|---|
-| `client.auth` | Login (email/password or identity provider), cookie-driven refresh, logout, invitation lookup/acceptance — see [Authentication](/developer/sdk/admin/authentication). |
+| `client.auth` | Login (email/password or identity provider), cookie-driven refresh, logout, password reset, first-run setup, invitation lookup/acceptance — see [Authentication](/developer/sdk/admin/authentication). |
 | `client.me` | Current admin user + permissions. |
 | `client.adminUsers` | List, get, update, delete admin users. |
-| `client.invitations` | Staff invitations — list, get, create, delete, `resend`. |
-| `client.roles` | List and read roles. |
-| `client.apiKeys` | CRUD plus `revoke` for API keys. |
+| `client.invitations` | Staff invitations — list, get, create, delete, `resend`, `acceptanceLink`. |
+| `client.roles` | CRUD on roles. `client.permissions` lists what a role can grant. |
+| `client.apiKeys` | CRUD plus `revoke` and `current` for API keys. |
+| `client.oauth` | OAuth clients and the access people gave them. Nested: `applications`. |
 | `client.allowedOrigins` | CRUD on CORS allowed origins. |
 | `client.webhookEndpoints` | CRUD, `sendTest`, `enable` / `disable`. Nested: `deliveries` (list, get, `redeliver`). |
-| `client.dashboard` | Sales analytics. |
+| `client.webhookEvents` | List the events an endpoint can subscribe to. |
+| `client.reporting` | Run a report (`query`) and read what can be asked (`schema`). Nested: `savedReports`. |
+| `client.dashboard` | The dashboard's `counters`, such as orders to fulfill. |
 
 ## Custom fields
 
-Resources that support [custom fields](/developer/core-concepts/custom-fields) (products, variants, orders, customers, categories, option types) expose a `customFields` accessor taking the parent ID first:
+Resources that support [custom fields](/developer/core-concepts/custom-fields) (products, variants, orders, customers, categories, collections, option types, sellers) expose a `customFields` accessor taking the parent ID first:
 
 ```typescript
 await client.products.customFields.list('prod_xxx')
 await client.products.customFields.create('prod_xxx', {
-  custom_field_definition_id: 'cfd_xxx',
+  custom_field_definition_id: 'cfdef_xxx',
   value: 'limited-edition',
 })
 ```

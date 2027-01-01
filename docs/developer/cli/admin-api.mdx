@@ -4,13 +4,13 @@ sidebarTitle: "Admin API CLI"
 description: "Use spree api for generic get/post/patch/delete calls, schema introspection, and zero-config credentials — built for scripts and AI agents."
 ---
 
-The `spree api` command group turns the CLI into a first-class Admin API client: generic HTTP verbs against any endpoint, schema introspection without leaving the terminal, and credentials that resolve automatically — from a local dev project to a production store profile. It works against any Spree 5.5+ instance and is designed to be driven by both humans and AI coding agents.
+The `spree api` command group turns the CLI into a first-class Admin API client: generic HTTP verbs against any endpoint, schema introspection without leaving the terminal, and credentials that resolve automatically — from a local dev project to a production store profile. It works against any Spree store and is designed to be driven by both humans and AI coding agents.
 
 ```bash
 spree api get /products -q status_eq=active --sort -created_at --limit 10
-spree api get /orders/ord_x8k2J9aQ --expand items,payments
+spree api get /orders/or_x8k2J9aQ --expand items,payments
 spree api post /products -d '{"name":"Classic Tee","prices":[{"currency":"USD","amount":"29.99"}]}'
-spree api patch /orders/ord_x8k2J9aQ/cancel
+spree api patch /orders/or_x8k2J9aQ/cancel
 spree api endpoints --resource orders
 spree api schema "POST /orders/{id}/refunds"
 spree api status
@@ -48,7 +48,7 @@ Auto-minted keys carry `read_all` only. Writes always require an explicitly crea
 spree api-key create --type secret --scopes read_orders,write_products
 ```
 
-For remote stores, create a secret key in the admin under **Settings → API Keys** and save it as a profile — the key is read from a prompt, never from a flag:
+For remote stores, create a secret key in the admin under **Settings → API keys** and save it as a profile — the key is read from a prompt, never from a flag:
 
 ```bash
 spree auth login --profile prod --base-url https://store.example.com
@@ -59,7 +59,7 @@ spree auth logout --profile prod
 
 ### Use with a sandbox
 
-A [free sandbox](https://console.spree.sh) works like any remote store. Create a secret key in the sandbox admin under **Settings → API Keys**, then save it as a profile:
+A [free sandbox](https://console.spree.sh) works like any remote store. Create a secret key in the sandbox admin under **Settings → API keys**, then save it as a profile:
 
 ```bash
 spree auth login --profile sandbox --base-url https://your-store.spree.sh
@@ -105,12 +105,21 @@ Request bodies are flat JSON (no root wrapping), inline, from a file, or from st
 
 ```bash
 spree api post /products -d '{"name":"Classic Tee","prices":[{"currency":"USD","amount":"29.99"}]}'
-spree api post /orders/ord_x8k2J9aQ/refunds -d @refund.json
+spree api post /orders/or_x8k2J9aQ/refunds -d @refund.json
 cat prices.json | spree api post /prices/bulk_upsert -d -
 spree api delete /products/prod_86Rf07xd
 ```
 
 Mutations automatically carry an `Idempotency-Key`, so retries are safe.
+
+### Uploading a file
+
+`spree api upload` stores a file and prints the upload, with the `signed_id` other endpoints take. See [Uploads](/api-reference/admin-api/uploads).
+
+```bash
+spree api upload shirt.jpg
+spree api upload invoice.pdf --private    # private storage: documents, imports, digital products
+```
 
 ### Creating products
 
@@ -120,7 +129,7 @@ A product is a catalog grouping; everything purchasable — SKU, price, stock, w
 spree api post /products -d '{"name":"Classic Tee","prices":[{"currency":"USD","amount":"29.99"}]}'
 ```
 
-For a product with options, send the `variants` array, each with its own `options` and `prices` (and optionally `stock_items`):
+For a product with options, send the `variants` array, each with its own `options` and `prices` (and optionally `stock_levels`):
 
 ```bash
 spree api post /products -d '{

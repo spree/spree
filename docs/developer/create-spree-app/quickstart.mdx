@@ -17,14 +17,14 @@ The CLI walks you through an interactive setup:
 3. **Set up AI coding agents** (default: yes) — installs the [Spree agent skills](/developer/agentic/agent-skills), which teach agents how to work with Spree, and connects Claude Code, Cursor and VS Code to the [Spree docs MCP server](/developer/agentic/docs-mcp) so they can search the latest docs
 4. **Start Docker services** immediately (default: yes)
 
-Once complete, your store is running at [http://localhost:3000](http://localhost:3000) — setup pulls the latest Spree image, seeds the database, and configures API keys, then prints a summary with your admin credentials and keys. If you skipped starting services, the first `pnpm dev` completes setup automatically. Press Ctrl+C to stop following the logs: the commands to start the store again (`pnpm dev`, which also finishes an interrupted setup) or stop its containers (`pnpm spree stop`) are printed.
+Once complete, your store is running at [http://localhost:3000](http://localhost:3000) — setup pulls the latest Spree image, seeds the database, and configures API keys, then prints a summary with your API keys and a one-time link to create your admin account. If you skipped starting services, the first `pnpm dev` completes setup automatically. Press Ctrl+C to stop following the logs: the commands to start the store again (`pnpm dev`, which also finishes an interrupted setup) or stop its containers (`pnpm spree stop`) are printed.
 
 The **admin dashboard** is included in every project (skip it with `--no-dashboard` and the API still serves the built-in one at `/dashboard`). The installer asks whether to add the **seller panel** — a dedicated panel where marketplace vendors manage their products, orders and settings. Answer yes only if you run a marketplace; you can add it later with `spree add seller-dashboard`.
 
 ## Prerequisites
 
-- [Node.js](https://nodejs.org/) 20 or later, with npm 9 or later (check with `node -v` and `npm -v`)
-- [Docker](https://docs.docker.com/get-docker/) (for running the Spree backend, PostgreSQL, and Meilisearch)
+- [Node.js](https://nodejs.org/) 22.12 or later, with npm 9 or later (check with `node -v` and `npm -v`)
+- [Docker](https://docs.docker.com/get-docker/) (for running the Spree backend and PostgreSQL)
 
 ## CLI Flags
 
@@ -51,7 +51,7 @@ npx create-spree-app@latest my-store --no-seller-dashboard --no-storefront --no-
 | `--use-pnpm` | Use pnpm as package manager |
 
 <Tip>
-  The package manager is auto-detected from how you run the command. If you use `pnpm dlx create-spree-app`, pnpm will be used automatically.
+  The project uses pnpm unless you choose another package manager with a flag. If you start it with `yarn create spree-app`, it uses Yarn. You don't need pnpm installed: without it, the CLI runs pnpm through `npx`.
 </Tip>
 
 <Tip>
@@ -73,9 +73,9 @@ my-store/
 │   ├── seller-dashboard/     # Seller panel, for marketplaces (unless --no-seller-dashboard)
 │   └── storefront/           # Next.js storefront (unless --no-storefront)
 │       └── .env.local        # API URL + publishable key
-├── .env                      # SECRET_KEY_BASE, encryption keys, SPREE_PORT, SPREE_VERSION_TAG, SPREE_SAMPLE_DATA
+├── .env                      # SECRET_KEY_BASE, encryption keys, ports, SPREE_VERSION_TAG
 ├── .spree/                   # CLI credentials — gitignored, created on first run
-├── docker-compose.yml        # Spree backend (prebuilt image) + Postgres + Meilisearch
+├── docker-compose.yml        # Spree backend (prebuilt image) + Postgres + Mailpit
 ├── docker-compose.dev.yml    # Alternative: build from local server/
 ├── render.yaml               # Render Blueprint — one Docker service built from this repo
 ├── .dockerignore             # Keeps the production build context to sources
@@ -95,8 +95,9 @@ my-store/
 
 - **Spree** — one `web` container running the `ghcr.io/spree/spree:latest` image on the configured port (default `3000`); background jobs run in-process via Solid Queue (stored in Postgres — job dashboard at `/jobs`)
 - **PostgreSQL 18** — database with persistent volume
-- **Meilisearch** — search engine
-- Health checks on postgres, meilisearch, and web
+- **Mailpit** — catches the emails Spree sends, readable at [http://localhost:8025](http://localhost:8025)
+- **Meilisearch** — optional and commented out. Product search runs on the database by default; to use [Meilisearch](/integrations/search/meilisearch), uncomment it
+- Health checks on postgres and web
 
 ## Customizing the Spree API
 
@@ -109,12 +110,12 @@ npx spree eject
 This replaces `docker-compose.yml` with a version that builds from `server/`, rebuilds the image, and restarts services. Your data is copied to the new development database, unless one is left from an earlier eject, which is kept. You can then:
 
 - **Add gems** to `server/Gemfile`
-- **Override models** with decorators in `server/app/models/`
+- **Extend models** with [model extensions](/developer/customization/models#extending-a-spree-model)
 - **Add controllers** in `server/app/controllers/`
 - **Configure Spree** in `server/config/initializers/spree.rb`
 - **Add migrations** with `spree generate migration AddFooToSpreeBars foo:string` (runs inside the container)
 
-See the [Customization Guide](/developer/customization) for more details.
+See the [Customization Guide](/developer/customization/overview) for more details.
 
 ### Spree CLI Commands
 
@@ -130,8 +131,7 @@ The project includes [@spree/cli](/developer/cli/installation) for managing your
 | `spree add seller-dashboard` | Add the marketplace seller panel to an existing project |
 | `spree add ai` | Install the Spree agent skills and connect coding agents to the Spree docs MCP server |
 | `spree build --production` | Build the production image — the Spree API plus your dashboard, in one |
-| `spree logs` | View backend logs |
-| `spree logs worker` | View background jobs logs |
+| `spree logs` | View backend logs, background jobs included |
 | `spree console` | Open the console |
 
 ## After Setup
@@ -144,7 +144,7 @@ No default admin account is created. On the first run, `spree dev` opens a one-t
 
 ### Store API
 
-The REST API is available at [http://localhost:3000/api/v3/store](http://localhost:3000/api/v3/store). See the [API Reference](/api-reference) for details.
+The REST API is available at [http://localhost:3000/api/v3/store](http://localhost:3000/api/v3/store). See the [API Reference](/api-reference/store-api/introduction) for details.
 
 ### Storefront
 
@@ -170,7 +170,7 @@ This updates the server (the Docker image, or the Spree gems on an ejected proje
 To pin a specific version, edit `SPREE_VERSION_TAG` in `.env`:
 
 ```
-SPREE_VERSION_TAG=5.4
+SPREE_VERSION_TAG=6.2.0
 ```
 
 ## Deployment
@@ -180,7 +180,7 @@ The project deploys as **one image**: `server/Dockerfile` builds the Spree API t
 - **Render** — the `render.yaml` at the project root is a ready Blueprint: one Docker service built straight from your repo, migrations run on boot.
 - **Anywhere else** — `spree build --production` builds the same image locally; push it to a registry and run it on any Docker host.
 
-See the [Deployment Guide](/developer/deployment) and the [dashboard deployment docs](/developer/dashboard/deployment).
+See the [Deployment Guide](/developer/deployment/quickstart) and the [dashboard deployment docs](/developer/dashboard/deployment).
 
 ## Troubleshooting
 
@@ -204,9 +204,9 @@ npx create-spree-app@latest my-store
     Customize and extend the Storefront
   </Card>
   <Card title="Spree SDK" icon="code" href="/developer/sdk/quickstart">
-    TypeScript SDK for the Store and Admin APIs
+    TypeScript SDK for the Store API
   </Card>
-  <Card title="API Reference" icon="book" href="/api-reference">
+  <Card title="API Reference" icon="book" href="/api-reference/store-api/introduction">
     Explore the REST API endpoints
   </Card>
   <Card title="Core Concepts" icon="brain" href="/developer/core-concepts/architecture">

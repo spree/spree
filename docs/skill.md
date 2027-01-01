@@ -50,7 +50,7 @@ It installs the agent skills and connects the docs MCP server for Claude Code, C
 
 | Tool | What it gives an agent |
 |---|---|
-| [Agent skills](https://github.com/spree/agent-skills) | 39 skills, loaded on demand: conventions, the customization decision tree, the v3 APIs, generators, SDKs, the dashboard and upgrades. They work in Claude Code, Codex, Cursor, Copilot and 60+ other tools. Outside a scaffolded project: `npx skills add spree/agent-skills` |
+| [Agent skills](https://github.com/spree/agent-skills) | 40 skills, loaded on demand: conventions, the customization decision tree, the v3 APIs, generators, SDKs, the dashboard and upgrades. They work in Claude Code, Codex, Cursor, Copilot and 60+ other tools. Outside a scaffolded project: `npx skills add spree/agent-skills` |
 | Claude Code plugin | The skills plus `/spree:doctor`, `/spree:audit-upgrade` and two safety hooks that block destructive database commands and flag hardcoded secrets. Install with `/plugin marketplace add spree/agent-skills`, then `/plugin install spree@spree`. Use the plugin or the skills install, not both |
 | Docs MCP server | Search and read the latest docs: `claude mcp add --transport http spree-docs https://spreecommerce.org/docs/mcp` |
 | `AGENTS.md` | Generated in every scaffolded project. It tells an agent where the local docs are and to run every command through the Spree CLI |
@@ -69,7 +69,7 @@ https://your-store.com/api/v3/admin/mcp
 
 - **Connect.** Register the assistant in the dashboard under **Settings → AI Agents**, then paste the address into Claude, ChatGPT, Cursor or any MCP client. A person signs in and approves what the assistant may do. An older store adds the server with `spree add mcp`.
 - **Permissions.** An assistant acts for the person who connected it and never gets more than that person has. It is only shown the tools that were approved. Revoke access under **Settings → AI Agents**.
-- **Tools.** Start with `describe_resource` to learn what exists, then `search_resources` and `get_resource`. Use `describe_reporting` and `query_report` for numbers. Write with `create_resource`, `update_resource` and `delete_resource`. Each action has its own tool, such as `orders_cancel` or `payments_capture`. The server has around 100 tools, and a write asks the client to confirm first.
+- **Tools.** Start with `describe_resource` to learn what exists, then `search_resources` and `get_resource`. Use `describe_reporting` and `query_report` for numbers. Write with `create_resource`, `update_resource` and `delete_resource`. Each action has its own tool, such as `orders_cancel` or `payments_capture`. The server has more than 100 tools, and a write asks the client to confirm first.
 - **Never offered.** API keys, integrations and webhooks; roles and staff accounts; gift card and discount codes; erasing a customer.
 - **No person to sign in?** A script or a scheduled job uses an API key with the Admin API or `spree api`. The MCP server does not accept an API key.
 - **Your own tools.** Every documented Admin API action in your application or an extension becomes a tool, with the same permission checks.
@@ -92,7 +92,7 @@ my-store/
 ├── apps/seller-dashboard/ # Seller panel, for marketplaces
 ├── apps/storefront/      # Next.js storefront
 ├── .env                  # Secrets, port, Spree version
-└── docker-compose.yml    # Spree backend, Postgres, Meilisearch
+└── docker-compose.yml    # Spree backend, Postgres, Mailpit
 ```
 
 Local addresses:
@@ -179,12 +179,12 @@ const client = createClient({ baseUrl: 'http://localhost:3000', publishableKey: 
 const cart = await client.carts.create()
 const options = { spreeToken: cart.token }
 
-await client.carts.items.create(cart.id, { variant_id: 'var_abc123', quantity: 2 }, options)
+await client.carts.items.create(cart.id, { variant_id: 'variant_abc123', quantity: 2 }, options)
 await client.carts.update(cart.id, { email: 'john@example.com', shipping_address: { /* ... */ } }, options)
 
 // Choose a delivery rate for each fulfillment.
 const { fulfillments } = await client.carts.get(cart.id, {}, options)
-await client.carts.fulfillments.update(cart.id, fulfillments[0].id, { selected_delivery_rate_id: 'rate_xxx' }, options)
+await client.carts.fulfillments.update(cart.id, fulfillments[0].id, { selected_delivery_rate_id: 'dr_xxx' }, options)
 
 // Take payment. With a provider such as Stripe, confirm the session with their SDK first.
 const session = await client.carts.paymentSessions.create(cart.id, { payment_method_id: 'pm_xxx' }, options)
@@ -235,7 +235,7 @@ Spree::Checkout::Registry.add_requirement(
 )
 ```
 
-The cart reports the requirement until the storefront writes the value in `custom_fields` on the cart. The message comes from the field's label. For any other check, use a `code:` of your own and put its text at `spree.checkout_requirements.<code>` in your locale files. (Spree 6.1 has no `code:` and needs a `message:` string.) Like all Ruby code in `server/`, this needs `spree eject` first. For a step with its own storefront section, follow https://spreecommerce.org/docs/developer/how-to/custom-checkout-requirement.md.
+The cart reports the requirement until the storefront writes the value in `custom_fields` on the cart. The message comes from the field's label. For any other check, use a `code:` of your own and put its text at `spree.checkout_requirements.<code>` in your locale files. Like all Ruby code in `server/`, this needs `spree eject` first. For a step with its own storefront section, follow https://spreecommerce.org/docs/developer/how-to/custom-checkout-requirement.md.
 
 ## Customize in this order
 

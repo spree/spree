@@ -1,6 +1,6 @@
 ---
 title: Multi-Region
-description: How the Spree Next.js Storefront serves multiple countries, currencies, and languages from a single deployment via URL segments and edge middleware
+description: How the Spree Next.js Storefront serves multiple countries, currencies, and languages from a single deployment via URL segments and middleware
 ---
 
 The storefront serves multiple countries, currencies, and languages from a single deployment. Region is encoded in the URL, detected automatically for first-time visitors by middleware, and mapped to a [Spree Market](/developer/core-concepts/markets) — the model that bundles a country, currency, and locale — so every server-side fetch resolves prices and content for the right region.
@@ -12,28 +12,34 @@ Every route is prefixed with a country and locale segment:
 ```
 /us/en/products          # US market, English
 /de/de/products          # German market, German
-/uk/en/products          # UK market, English
+/gb/en/products          # UK market, English
 ```
 
 The `[country]` and `[locale]` segments are the first two dynamic params of the App Router tree (`src/app/[country]/[locale]/…`). Because region lives in the path, every URL is shareable and independently cacheable, and search engines index each region separately.
 
 ## The middleware
 
-A visitor who lands on a bare path (no region prefix) is redirected to the correct `/{country}/{locale}/…` URL by an edge middleware. It's wired in `src/proxy.ts`:
+A visitor who lands on a bare path (no region prefix) is redirected to the correct `/{country}/{locale}/…` URL by a middleware. It's wired in `src/proxy.ts`, shown here without the other checks that file makes:
 
 ```typescript
+import { SUPPORTED_LOCALES } from '@/i18n/locales'
 import { createSpreeMiddleware } from '@/lib/spree/middleware'
 import { getDefaultCountry, getDefaultLocale } from '@/lib/store'
 
-export const proxy = createSpreeMiddleware({
+const spreeMiddleware = createSpreeMiddleware({
   defaultCountry: getDefaultCountry(),
   defaultLocale: getDefaultLocale(),
+  supportedLocales: SUPPORTED_LOCALES,
 })
 
-export const config = {
-  matcher: ['/((?!api/|_next/static|_next/image|favicon.ico|.*\\..*$).*)'],
+export async function proxy(request: NextRequest): Promise<NextResponse> {
+  // ...
+  const response = spreeMiddleware(request)
+  // ...
 }
 ```
+
+The same `proxy` function also serves the Markdown version of a page, sends guests to sign in on a store that requires it, and answers with a real 404 when a product, category or seller doesn't exist.
 
 `createSpreeMiddleware` (from `src/lib/spree`) does three things:
 
@@ -41,7 +47,7 @@ export const config = {
 - **Detects** the visitor's country and locale (see below).
 - **Syncs** `spree_country` and `spree_locale` cookies with the URL segments, so server-side fetches via `getLocaleOptions()` resolve the same market the URL asks for.
 
-Requests that already carry a `/{country}/{locale}` prefix pass through untouched — the middleware only refreshes the cookies to match.
+A request that already carries a valid `/{country}/{locale}` prefix is not redirected — the middleware only updates the cookies to match. An unknown country, or a language with no message bundle, redirects to the default, and account pages redirect a visitor who is not signed in to the sign-in page.
 
 ### Detection chain
 
@@ -50,7 +56,7 @@ For a request without a region prefix, each value is resolved from the first sou
 | Value | Resolution order |
 |-------|------------------|
 | **Country** | `spree_country` cookie → `x-vercel-ip-country` / `cf-ipcountry` geo header → default |
-| **Locale** | `spree_locale` cookie → `Accept-Language` header (primary tag) → default |
+| **Locale** | `spree_locale` cookie → `Accept-Language` header (the most preferred language the storefront has a bundle for) → default |
 
 Geo headers are set by the hosting edge — `x-vercel-ip-country` on Vercel, `cf-ipcountry` behind Cloudflare. On a host that provides neither, detection falls back to `Accept-Language` for locale and the configured default for country. A returning visitor's cookie always wins, so a manual region change sticks.
 
@@ -62,9 +68,10 @@ Geo headers are set by the hosting edge — `x-vercel-ip-country` on Vercel, `cf
 |--------|-------------|---------|
 | `defaultCountry` | Fallback country ISO when nothing else matches | `us` |
 | `defaultLocale` | Fallback locale when nothing else matches | `en` |
+| `supportedLocales` | Locales the storefront has a message bundle for. Any other locale redirects to the default | — |
 | `staticRoutes` | Path prefixes to skip | `['/_next', '/api', '/dev', '/favicon.ico']` |
 
-In the storefront these defaults come from `NEXT_PUBLIC_DEFAULT_COUNTRY` and `NEXT_PUBLIC_DEFAULT_LOCALE` (see [Environment Variables](/developer/storefront/nextjs/environment-variables)). The `matcher` in `proxy.ts` additionally excludes API routes, Next.js internals, and any path with a file extension, so the middleware only runs on page navigations.
+In the storefront these defaults come from `NEXT_PUBLIC_DEFAULT_COUNTRY` and `NEXT_PUBLIC_DEFAULT_LOCALE` (see [Environment Variables](/developer/storefront/nextjs/environment-variables)). The `matcher` in `proxy.ts` additionally excludes API routes, `/mcp`, Next.js internals, and any path with a file extension other than `.md`.
 
 ## Languages
 
@@ -92,7 +99,7 @@ This one registry drives the message loader, the middleware's list of allowed lo
 
 ## Switching regions
 
-A visitor changes region from the **Region and language** dropdown in the header and footer (`RegionPreferences` in `src/components/layout/`). It lists the countries of every market, each with its flag and currency, and the languages the chosen country's market offers. Choosing a country switches the language to that market's default; the visitor can then pick any other language the market offers.
+A visitor changes region from the **Region and language** dropdown in the header, the mobile menu and the footer (`RegionPreferences` in `src/components/layout/`). It lists the countries of every market, each with its flag and currency, and the languages the chosen country's market offers. Choosing a country switches the language to that market's default; the visitor can then pick any other language the market offers.
 
 Saving first moves an open cart to the new market's currency and language; if that fails, the dropdown shows an error and the visitor stays where they are. It then stores the choice in the `spree_country` / `spree_locale` cookies, so it persists across future visits, and navigates to the matching URL prefix. The country picker is `CountrySelect` in `src/components/ui/country-select.tsx`, which you can reuse anywhere a flag-labelled country list fits.
 

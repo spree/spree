@@ -12,7 +12,7 @@ import type { PaginatedResponse } from '@spree/admin-sdk'
 
 const client = createAdminClient({
   baseUrl: 'https://api.mystore.com',
-  token: 'sk_YOUR_SECRET_KEY', // or a JWT from /auth/login
+  secretKey: 'sk_YOUR_SECRET_KEY', // or `jwtToken`, a JWT from /auth/login
 })
 
 interface SizeGuide {
@@ -91,7 +91,7 @@ The extension documents its endpoints with rswag specs (see [documenting your ex
 ```json package.json
 {
   "name": "my-quotes-extension",
-  "peerDependencies": { "@spree/admin-sdk": "^6.0.3" },
+  "peerDependencies": { "@spree/admin-sdk": "^6.2.0" },
   "spree": { "extension": "../my_extension" }
 }
 ```

@@ -23,7 +23,7 @@ const category = await client.categories.get('clothing/shirts', {
 
 import { Since } from '/snippets/since.mdx';
 
-## Sales Channels <Since version="5.5" />
+## Sales Channels
 
 Select which [sales channel](/developer/core-concepts/channels) scopes a request. The SDK sends the value as the `X-Spree-Channel` header. Pass either the channel `code` (e.g. `online`, `pos`, `wholesale`) or the prefixed ID (`ch_…`) — `code` is preferred since it's merchant-meaningful and stable across environments. When omitted, the store's default channel is used.
 
@@ -43,6 +43,8 @@ client.setChannel('wholesale')
 const products = await client.products.list({}, { channel: 'pos' })
 ```
 
+The channel scopes product visibility (only products published on that channel are returned), pricing fallback (per-channel pricing rules), and order attribution (a cart created with `channel: 'pos'` gets `order.channel_id` set to the POS channel).
+
 ## Buying Company <Since version="6.2" />
 
 Name the [company](/developer/core-concepts/companies#browsing-for-a-company) a signed-in customer buys for. The SDK sends its ID as the `X-Spree-Company` header, and products, prices, price breaks and quantity rules follow that company. A customer with one company doesn't need it.
@@ -58,8 +60,6 @@ client.setCompany(undefined) // e.g. on sign-out
 <Warning>
 On a server that shares one client between shoppers, pass `company` with each request. `setCompany` would apply one shopper's company to everyone.
 </Warning>
-
-The channel scopes product visibility (only products published on that channel are returned), pricing fallback (per-channel pricing rules), and order attribution (a cart created with `channel: 'pos'` gets `order.channel_id` set to the POS channel).
 
 ## Server-side Storefronts
 
@@ -125,6 +125,8 @@ const client = createClient({
 All monetary values in the API are returned as **strings** (e.g., `"29.99"`, `"0.0"`), not numbers. This preserves decimal precision and avoids floating-point rounding issues.
 
 ```typescript
+import { formatMoney, sumMoney } from '@spree/sdk';
+
 const order = await client.orders.get('or_abc123', {}, { token });
 
 // Monetary fields are strings
@@ -133,16 +135,18 @@ order.item_total;    // "99.99"
 order.delivery_total;    // "10.00"
 order.tax_total;     // "20.00"
 
-// Display fields include currency formatting
-order.display_total; // "$129.99"
+// Format an amount for the customer, in the order's currency and language
+formatMoney(order.total, order.currency, order.locale); // "$129.99"
 
-// Convert to number when needed for calculations
-const total = parseFloat(order.total);
+// Calculate without turning amounts into numbers
+sumMoney([order.item_total, order.delivery_total], order.currency); // "109.99"
 ```
+
+The `display_*` fields, such as `display_total`, are deprecated and are removed in Spree 6.5. See [Monetary Amounts](/api-reference/store-api/monetary-amounts) for every money helper.
 
 This applies to all monetary fields across all types: `Order`, `LineItem`, `Fulfillment`, `Payment`, `GiftCard`, `Price`, etc.
 
-## Country, Currency and Locale Codes <Since version="6.0" />
+## Country, Currency and Locale Codes
 
 `CountryCode`, `CurrencyCode` and `LocaleCode` list every code Spree accepts. Each one is both a type and a set of values, so you can autocomplete a code or loop over the list. Your editor shows each code's name, for example "US Dollar" for `CurrencyCode.USD`. The Store, Admin and Seller SDKs all export them.
 
@@ -185,7 +189,7 @@ const category: Category = await client.categories.get('clothing');
 
 ## Available Types
 
-All types are exported as unprefixed names (e.g., `Product`, `Order`). Legacy `Store*` prefixed aliases (e.g., `StoreProduct`) are still available for backward compatibility.
+All types are exported as unprefixed names (e.g., `Product`, `Order`).
 
 ### Core Types
 - `Product` - Product data
@@ -209,7 +213,8 @@ All types are exported as unprefixed names (e.g., `Product`, `Order`). Legacy `S
 - `DeliveryMethod` - Delivery method
 - `CreditCard` - Saved credit card
 - `GiftCard` - Gift card
-- `Discount` - Discount applied to a cart or order
+- `AppliedPromotion` - Discount applied to a cart or order
+- `Fee` - Fee or duty on a cart or order
 
 ### Product Types
 - `Media` - Product media (images, videos)
@@ -234,7 +239,7 @@ All types are exported as unprefixed names (e.g., `Product`, `Order`). Legacy `S
 - `PaginatedResponse<T>` - Paginated API response
 - `ListResponse<T>` - List API response
 - `AuthTokens` - JWT tokens from login
-- `AddressParams` - Address input parameters
+- `AddressCreateParams`, `AddressUpdateParams` - Address input parameters
 - `UpdateCartParams` - Cart update parameters
 - `CreatePaymentParams` - Direct payment creation parameters
 - `CreatePaymentSessionParams` - Payment session creation parameters
@@ -252,7 +257,7 @@ All generated SDK types are TypeScript `interface`s, which means you can extend 
 If you've customized the `ProductSerializer` in your app to include a `size_guide_id` attribute:
 
 ```ruby
-# app/serializers/my_store/product_serializer.rb
+# server/app/serializers/my_store/product_serializer.rb
 module MyStore
   class ProductSerializer < Spree::Api::V3::ProductSerializer
     typelize size_guide_id: :string
@@ -263,7 +268,7 @@ module MyStore
   end
 end
 
-# config/initializers/spree.rb
+# server/config/initializers/spree.rb
 Spree.api.product_serializer = MyStore::ProductSerializer
 ```
 

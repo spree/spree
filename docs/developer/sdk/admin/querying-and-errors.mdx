@@ -131,4 +131,4 @@ For cookie-authenticated apps, register an `onUnauthorized` handler to transpare
 
 ## Retries
 
-The SDK retries failed idempotent requests (GET/HEAD, plus requests carrying an idempotency key) with exponential backoff and jitter — transient network errors and retryable statuses recover without any code on your side.
+The SDK retries failed requests, reads and writes alike, up to twice with exponential backoff and jitter — transient network errors and retryable statuses recover without any code on your side. Each write carries an `Idempotency-Key` the SDK adds, so a retry never runs it twice. Configure this with `retry` when you create the client, or turn it off with `retry: false`.
