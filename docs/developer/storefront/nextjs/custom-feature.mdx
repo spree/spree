@@ -1,0 +1,535 @@
+---
+title: Add a Custom Feature
+description: Build a feature from the database to the Next.js storefront - your own Store API endpoint, a cached read, a form, translations and a test
+---
+
+This guide adds **product questions** to the storefront. Shoppers ask a question on the product page, your team answers it, and the answer appears for everyone.
+
+It covers the parts most features need: your own data, reading it, and letting shoppers send something back.
+
+![Questions and answers on a product page, with two answered questions above the form for a new one](/docs/images/developer/storefront/nextjs/custom-feature/1-product-questions.webp)
+
+You need a project made with [`create-spree-app`](/developer/create-spree-app/quickstart). Run `spree` commands from its root, and `pnpm` commands from `apps/storefront/`.
+
+<Info>
+  Not every feature needs code on both sides. For extra product information, such as materials or care instructions, use [custom fields](/developer/core-concepts/custom-fields): the storefront already shows them on the product page.
+</Info>
+
+## Step 1: Add the endpoint
+
+Generate the model, its table, and its Store and Admin API endpoints:
+
+```bash
+spree generate api_resource ProductQuestion product:belongs_to email:string body:text answer:text --writable --id-prefix pq
+```
+
+`--writable` lets the Store API create records, not only read them. The generated code treats every field the same, so change these files before you use it.
+
+**The migration.** A new question has no answer yet, so let `answer` be empty:
+
+```ruby server/db/migrate/XXXXXXXXXXXXXX_create_spree_product_questions.rb
+class CreateSpreeProductQuestions < ActiveRecord::Migration[8.1]
+  def change
+    create_table :spree_product_questions do |t|
+      t.references :store, null: false, foreign_key: { to_table: :spree_stores, on_delete: :cascade }
+
+      t.string :email, null: false
+      t.text :body, null: false
+      t.text :answer
+      t.references :product, null: false, foreign_key: { to_table: :spree_products, on_delete: :cascade }
+      t.timestamps
+    end
+  end
+end
+```
+
+**The model.** Check what shoppers send, and name the questions that are ready to show:
+
+```ruby server/app/models/spree/product_question.rb
+module Spree
+  class ProductQuestion < Spree.base_class
+    include Spree::SingleStoreResource
+
+    has_prefix_id :pq
+    publishes_lifecycle_events
+    belongs_to :product, class_name: 'Spree::Product'
+
+    validates :email, presence: true, format: { with: URI::MailTo::EMAIL_REGEXP }
+    validates :body, presence: true, length: { maximum: 1000 }
+
+    scope :answered, -> { where.not(answer: [nil, '']) }
+
+    self.whitelisted_ransackable_attributes = %w[product_id]
+    self.whitelisted_ransackable_associations = %w[]
+    self.whitelisted_ransackable_scopes = %w[]
+  end
+end
+```
+
+`product_id` is the only field callers can filter by.
+
+**The Store API.** Leave `email` out of the serializer, because anyone can read what it returns:
+
+```ruby server/app/serializers/spree/api/v3/product_question_serializer.rb
+module Spree
+  module Api
+    module V3
+      class ProductQuestionSerializer < BaseSerializer
+        attributes :body, :answer
+      end
+    end
+  end
+end
+```
+
+In the controller, return answered questions only, don't accept an answer from a shopper, and limit how many questions one visitor can send:
+
+```ruby server/app/controllers/spree/api/v3/store/product_questions_controller.rb
+module Spree
+  module Api
+    module V3
+      module Store
+        class ProductQuestionsController < ResourceController
+          rate_limit to: 5, within: 1.minute, store: Rails.cache, only: :create,
+                     by: :client_ip, with: -> { render_rate_limited(limit: 5) }
+
+          request_params :product_question do |body|
+            body.attribute :product_id, :id, required: true, on: :create
+            body.attribute :email, :string, required: true, on: :create
+            body.attribute :body, :string, required: true, on: :create
+          end
+
+          protected
+
+          def scope
+            super.answered
+          end
+
+          def model_class
+            Spree::ProductQuestion
+          end
+
+          def serializer_class
+            Spree::Api::V3::ProductQuestionSerializer
+          end
+        end
+      end
+    end
+  end
+end
+```
+
+Shoppers only list and create questions, so remove the other actions from the Store API route:
+
+```ruby server/config/routes.rb
+namespace :store do
+  resources :product_questions, only: [:index, :create]
+end
+```
+
+**The Admin API.** Your team needs the email address and the product, and must be able to save a question without an answer:
+
+```ruby server/app/serializers/spree/api/v3/admin/product_question_serializer.rb
+module Spree
+  module Api
+    module V3
+      module Admin
+        class ProductQuestionSerializer < V3::ProductQuestionSerializer
+          attributes :email, :created_at, :updated_at
+
+          attribute :product_id do |question|
+            question.product.prefixed_id
+          end
+        end
+      end
+    end
+  end
+end
+```
+
+```ruby server/app/controllers/spree/api/v3/admin/product_questions_controller.rb
+request_params :product_question do |body|
+  body.attribute :product_id, :id, required: true, on: :create
+  body.attribute :email, :string, required: true, on: :create
+  body.attribute :body, :string, required: true, on: :create
+  body.attribute :answer, :string, nullable: true
+end
+```
+
+Create the table, and restart the server so it loads the new files:
+
+```bash
+spree migrate
+spree restart
+```
+
+The generator also wrote specs in `server/spec/`. Update them to your rules, for example that the Store API never returns an email address.
+
+See [Customizing the Spree API](/developer/customization/api) for everything a controller and a serializer can do.
+
+## Step 2: Describe the data
+
+The SDK has types for Spree's own resources. Write one for yours, with the fields the Store API returns:
+
+```typescript apps/storefront/src/types/product-question.ts
+export interface ProductQuestion {
+  id: string;
+  body: string;
+  answer: string;
+}
+```
+
+## Step 3: Read and write it
+
+All Store API calls live in `src/lib/data/` and run on the storefront's server. `getClient().request` calls [your own endpoints](/developer/sdk/extending) the way the SDK calls the built-in ones:
+
+```typescript apps/storefront/src/lib/data/product-questions.ts
+"use server";
+
+import { type PaginatedResponse, SpreeError } from "@spree/sdk";
+import { cacheLife, cacheTag } from "next/cache";
+import { getSharedReadToken } from "@/lib/data/storefront-access";
+import { getBuyerIpOptions, getClient, getLiveAccessToken } from "@/lib/spree";
+import type { ProductQuestion } from "@/types/product-question";
+
+async function cachedProductQuestions(
+  productId: string,
+  token?: string,
+): Promise<ProductQuestion[]> {
+  "use cache: remote";
+  cacheLife("tenMinutes");
+  cacheTag("product-questions", `product-questions:${productId}`);
+  const response = await getClient().request<
+    PaginatedResponse<ProductQuestion>
+  >("GET", "/product_questions", {
+    params: { "q[product_id_eq]": productId, limit: 10 },
+    ...(token ? { token } : {}),
+  });
+  return response.data;
+}
+
+/** The answered questions about a product. */
+export async function getProductQuestions(
+  productId: string,
+): Promise<ProductQuestion[]> {
+  return cachedProductQuestions(productId, await getSharedReadToken());
+}
+
+export type AskQuestionResult =
+  | { success: true }
+  | { success: false; error: "invalid" | "failed" };
+
+/** Sends a shopper's question for the store to answer. */
+export async function askProductQuestion(input: {
+  productId: string;
+  email: string;
+  body: string;
+}): Promise<AskQuestionResult> {
+  try {
+    const [token, buyerIpOptions] = await Promise.all([
+      getLiveAccessToken(),
+      getBuyerIpOptions(),
+    ]);
+    await getClient().request("POST", "/product_questions", {
+      body: {
+        product_id: input.productId,
+        email: input.email,
+        body: input.body,
+      },
+      ...buyerIpOptions,
+      ...(token ? { token } : {}),
+    });
+    return { success: true };
+  } catch (error) {
+    if (error instanceof SpreeError && error.status === 422) {
+      return { success: false, error: "invalid" };
+    }
+    console.error("Product question failed", error);
+    return { success: false, error: "failed" };
+  }
+}
+```
+
+The two functions work differently:
+
+- **Reading is cached** for ten minutes and shared by all shoppers, so a popular product doesn't call Spree for every visit. `getSharedReadToken` adds the shopper's sign-in only when your store [requires one](/developer/storefront/nextjs/b2b#prices-only-for-some-visitors).
+- **Writing is never cached.** `getBuyerIpOptions` passes on the shopper's IP address, so the limit from step 1 counts each shopper separately. That needs a publishable key marked as [server-side](/developer/sdk/configuration#server-side-storefronts), which new keys are by default. Without one, all shoppers share one limit.
+
+The write returns a result instead of raising an error, so the form can show the right message. Browsers can call the function directly, so let Spree check the input, as the model does here.
+
+## Step 4: Build the components
+
+The form runs in the browser. It uses the storefront's own inputs and button, so it follows [your theme](/developer/storefront/nextjs/customization#styling):
+
+```tsx apps/storefront/src/components/products/AskQuestionForm.tsx
+"use client";
+
+import { useTranslations } from "next-intl";
+import { type FormEvent, useId, useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { askProductQuestion } from "@/lib/data/product-questions";
+
+export function AskQuestionForm({ productId }: { productId: string }) {
+  const t = useTranslations("productQuestions");
+  const id = useId();
+  const [message, setMessage] = useState<"sent" | "invalid" | "failed">();
+  const [isPending, startTransition] = useTransition();
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    startTransition(async () => {
+      const result = await askProductQuestion({
+        productId,
+        email: String(data.get("email")),
+        body: String(data.get("body")),
+      });
+      if (result.success) form.reset();
+      setMessage(result.success ? "sent" : result.error);
+    });
+  };
+
+  return (
+    <form className="max-w-xl space-y-5" onSubmit={handleSubmit}>
+      <div className="space-y-2">
+        <Label htmlFor={`${id}-body`}>{t("question")}</Label>
+        <Textarea id={`${id}-body`} name="body" maxLength={1000} required />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor={`${id}-email`}>{t("email")}</Label>
+        <Input
+          id={`${id}-email`}
+          name="email"
+          type="email"
+          autoComplete="email"
+          required
+        />
+      </div>
+      <Button type="submit" disabled={isPending}>
+        {t("send")}
+      </Button>
+      <p aria-live="polite" className="text-sm font-light">
+        {message && t(message)}
+      </p>
+    </form>
+  );
+}
+```
+
+The list renders on the server:
+
+```tsx apps/storefront/src/components/products/ProductQuestions.tsx
+import { unstable_rethrow } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { AskQuestionForm } from "@/components/products/AskQuestionForm";
+import { getProductQuestions } from "@/lib/data/product-questions";
+import type { ProductQuestion } from "@/types/product-question";
+
+export async function ProductQuestions({
+  productId,
+  locale,
+}: {
+  productId: string;
+  locale: string;
+}) {
+  const t = await getTranslations({
+    locale: locale as Locale,
+    namespace: "productQuestions",
+  });
+
+  let questions: ProductQuestion[] = [];
+  try {
+    questions = await getProductQuestions(productId);
+  } catch (error) {
+    // The product page still works without its questions.
+    unstable_rethrow(error);
+    console.error("Product questions failed to load", error);
+  }
+
+  return (
+    <section
+      aria-labelledby="product-questions-title"
+      className="w-full space-y-8 px-5 pb-16 md:px-8 md:pb-24"
+    >
+      <h2
+        className="text-2xl font-light tracking-tight text-foreground md:text-3xl"
+        id="product-questions-title"
+      >
+        {t("title")}
+      </h2>
+      {questions.length > 0 && (
+        <dl className="max-w-3xl divide-y divide-border border-y border-border">
+          {questions.map((question) => (
+            <div className="space-y-2 py-5" key={question.id}>
+              <dt className="text-body text-foreground">{question.body}</dt>
+              <dd className="whitespace-pre-line text-body font-light text-muted-foreground">
+                {question.answer}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <AskQuestionForm productId={productId} />
+    </section>
+  );
+}
+```
+
+React shows what shoppers typed as text, never as HTML.
+
+## Step 5: Translate it
+
+Add the texts to `messages/en.json`:
+
+```json apps/storefront/messages/en.json
+{
+  "productQuestions": {
+    "title": "Questions and answers",
+    "question": "Your question",
+    "email": "Email address",
+    "send": "Send question",
+    "sent": "Thank you. We'll publish the answer here.",
+    "invalid": "Enter a question and a valid email address.",
+    "failed": "Your question wasn't sent. Please try again."
+  }
+}
+```
+
+Add the same keys to every other file in `messages/`, then check that none is missing:
+
+```bash
+pnpm run check:locales
+```
+
+## Step 6: Add it to the product page
+
+Import the component and place it after `<ProductDetails />`:
+
+```tsx apps/storefront/src/app/[country]/[locale]/(storefront)/products/[slug]/page.tsx
+import { ProductQuestions } from "@/components/products/ProductQuestions";
+
+// …inside the returned markup, after <ProductDetails … />:
+<Suspense fallback={null}>
+  <ProductQuestions productId={product.id} locale={locale} />
+</Suspense>
+```
+
+`Suspense` lets the product appear first, without waiting for the questions.
+
+To give a feature [its own page](/developer/storefront/nextjs/customization#adding-new-pages) instead, call the same data function from a new `page.tsx`.
+
+## Step 7: Try it
+
+Start the storefront with `pnpm dev`, open a product and send a question. It doesn't appear yet, because it has no answer.
+
+Answer it through the Admin API. You need a secret key that can read and write product questions, from **Settings → API keys** in the dashboard:
+
+<Tabs>
+  <Tab title="Admin SDK">
+    ```typescript
+    const { data } = await adminClient.request<{ data: { id: string }[] }>('GET', '/product_questions')
+
+    await adminClient.request('PATCH', `/product_questions/${data[0].id}`, {
+      body: { answer: 'Yes. Put the lid on the top rack.' },
+    })
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl 'http://localhost:3000/api/v3/admin/product_questions' \
+      -H 'X-Spree-API-Key: sk_xxx'
+
+    curl -X PATCH 'http://localhost:3000/api/v3/admin/product_questions/pq_EfhxLZ9ck8' \
+      -H 'X-Spree-API-Key: sk_xxx' \
+      -H 'Content-Type: application/json' \
+      -d '{ "answer": "Yes. Put the lid on the top rack." }'
+    ```
+  </Tab>
+</Tabs>
+
+The answer appears on the product page once the cached list expires, within about ten minutes.
+
+To let your team answer in the dashboard, add a page for it as in the [dashboard tutorial](/developer/tutorial/dashboard).
+
+## Step 8: Test it
+
+Test the data function without a server by replacing the client:
+
+```typescript apps/storefront/src/lib/data/__tests__/product-questions.test.ts
+import { SpreeError } from "@spree/sdk";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const request = vi.fn();
+
+vi.mock("@/lib/spree", () => ({
+  getClient: () => ({ request }),
+  getBuyerIpOptions: async () => ({ buyerIp: "203.0.113.7" }),
+  getLiveAccessToken: async () => undefined,
+}));
+vi.mock("@/lib/data/storefront-access", () => ({
+  getSharedReadToken: async () => undefined,
+}));
+
+import { askProductQuestion } from "../product-questions";
+
+const question = {
+  productId: "prod_1",
+  email: "jane@example.com",
+  body: "Is it oven safe?",
+};
+
+describe("askProductQuestion", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("sends the question with the shopper's IP address", async () => {
+    request.mockResolvedValue({});
+
+    await expect(askProductQuestion(question)).resolves.toEqual({
+      success: true,
+    });
+    expect(request).toHaveBeenCalledWith("POST", "/product_questions", {
+      body: {
+        product_id: "prod_1",
+        email: "jane@example.com",
+        body: "Is it oven safe?",
+      },
+      buyerIp: "203.0.113.7",
+    });
+  });
+
+  it("reports a question Spree refuses", async () => {
+    request.mockRejectedValue(
+      new SpreeError(
+        { error: { code: "validation_error", message: "Email is invalid" } },
+        422,
+      ),
+    );
+
+    await expect(askProductQuestion(question)).resolves.toEqual({
+      success: false,
+      error: "invalid",
+    });
+  });
+});
+```
+
+Then run the checks the storefront's own CI runs:
+
+```bash
+pnpm test
+pnpm run check
+pnpm run typecheck
+```
+
+See [Testing](/developer/storefront/nextjs/testing) for tests that run in a browser against a real backend.
+
+## Related
+
+- [Customization](/developer/storefront/nextjs/customization) - Theme, components and the data layer.
+- [Custom Endpoints](/developer/sdk/extending) - Calling your endpoints from any TypeScript app.
+- [Tutorial](/developer/tutorial/model-and-api) - A feature that also has a dashboard page and events.
+- [Add a checkout step or requirement](/developer/how-to/custom-checkout-requirement) - Changing the checkout.

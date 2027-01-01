@@ -1990,6 +1990,8 @@
                       "developer/storefront/nextjs/emails",
                       "developer/storefront/nextjs/architecture",
                       "developer/storefront/nextjs/customization",
+                      "developer/storefront/nextjs/custom-feature",
+                      "developer/sdk/extending",
                       {
                         "group": "Testing & Deployment",
                         "pages": [
@@ -2011,8 +2013,7 @@
                           "developer/sdk/store/markets",
                           "developer/sdk/store/account",
                           "developer/sdk/store/wishlists",
-                          "developer/sdk/store/invoices-documents",
-                          "developer/sdk/extending"
+                          "developer/sdk/store/invoices-documents"
                         ]
                       }
                     ],

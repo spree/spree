@@ -1,55 +1,126 @@
 ---
-title: Quickstart
+title: Next.js Storefront
 sidebarTitle: Next.js Quickstart
-description: Get started with the Spree Next.js Storefront
+description: A complete storefront for shoppers, business buyers and marketplaces. See what it includes, and run it locally in a few minutes
 ---
 
-The [Spree Storefront](https://github.com/spree/storefront) is a production-ready, headless e-commerce storefront built with Next.js 16, React 19, and the Spree Commerce API v3.
+The [Spree Storefront](https://github.com/spree/storefront) is a complete online store built with Next.js. It sells to shoppers, business buyers and marketplace customers from the same code. Turn on what you need in the dashboard, and change the rest in your own project.
 
-## Tech Stack
+![The storefront's home page, with the store's categories in the header and a large picture of the New Arrivals collection](/docs/images/developer/storefront/nextjs/quickstart/1-home.webp)
 
-- **Next.js 16** - App Router, Server Actions, Turbopack
-- **React 19** - Server Components
-- **Tailwind CSS 4** - Utility-first styling
-- **TypeScript 5** - Full type safety
-- **[@spree/sdk](https://github.com/spree/spree/tree/main/packages/sdk)** - Official Spree Commerce SDK
-- **Sentry** - Error tracking and performance monitoring
-
-## Features
-
-- **Server-First Architecture** - All API calls happen server-side, API keys never exposed to the browser
-- **Secure Authentication** - JWT tokens stored in httpOnly cookies
-- **Product Catalog** - Browse, search, and filter with faceted navigation
-- **Shopping Cart** - Server-side state management
-- **Multi-Step Checkout** - Guest and signed-in users, multi-fulfillment, coupon codes, gift cards, store credit
-- **Stripe Payments** - Credit Cards, Apple Pay, Google Pay, Klarna, Affirm, SEPA and more via [Spree Stripe](https://github.com/spree/spree_stripe)
-- **Google Tag Manager** and **GA4 Ecommerce** event tracking
-- **Customer Account** - Profile, order history, address book, gift cards, saved payment methods
-- **Multi-Region** - Country and currency switching via URL segments
-- **Selling to Businesses** - Business sign-up, a company area, company prices and quick order [in the same store](/developer/storefront/nextjs/b2b)
-- **Running a Marketplace** - Seller directory, seller profiles and "Sold by" links, and one checkout for [products from several sellers](/developer/storefront/nextjs/marketplace)
-- **Responsive Design** - Mobile-first Tailwind CSS
-
-## Prerequisites
-
-- Node.js 20+
-- A running Spree Commerce 5.4+ instance
-
-## Installation
-
-### Recommended: create-spree-app
-
-The fastest way to get a full project — Spree backend, this Next.js storefront, and the `spree` CLI, wired together — is [`create-spree-app`](/developer/create-spree-app/quickstart):
+Start a new project with Spree, the dashboard and this storefront:
 
 ```bash
 npx create-spree-app my-store
 ```
 
-The storefront is included by default (pass `--no-storefront` to skip it). It's scaffolded into `apps/storefront/` with its `.env.local` already pointing at the backend, so it boots against real data with no manual key wiring.
+Already running Spree? [Connect the storefront to it](#standalone).
+
+## Three ways to sell
+
+Use one of these, or all of them in the same store:
+
+<CardGroup cols={3}>
+  <Card title="Sell to shoppers" icon="shopping-bag" href="#what-shoppers-get">
+    Catalog, search, one-page checkout, customer accounts, wishlists and gift cards.
+  </Card>
+  <Card title="Sell to businesses" icon="building" href="/developer/storefront/nextjs/b2b">
+    Company accounts, company prices, volume discounts, payment by invoice and quick order.
+  </Card>
+  <Card title="Run a marketplace" icon="store" href="/developer/storefront/nextjs/marketplace">
+    Seller directory and profiles, and one checkout for products from several sellers.
+  </Card>
+</CardGroup>
+
+### What shoppers get
+
+- **Search and browsing** - Suggestions while typing, filters, sorting, and category and collection pages. Connect [Meilisearch](/integrations/search/meilisearch) for larger catalogs.
+- **Product pages** - Zoomable pictures, a picker for sizes and colors, and your own [custom fields](/developer/core-concepts/custom-fields).
+- **One-page checkout** - For guests and signed-in customers, with saved addresses, coupon codes, gift cards, store credit and store pickup.
+- **Customer accounts** - Orders and reordering, invoices, addresses, saved cards, gift cards, store credit and a wishlist.
+- **Newsletter and store policies** - A sign-up form in the footer, and policy pages customers can agree to at checkout.
+
+### What business buyers get
+
+- **Company accounts** - Businesses register, you approve them, and they manage their own members, addresses and tax documents.
+- **Their own prices** - Company prices and quantity discounts, with minimum quantities where you set them. You can also hide prices until a buyer signs in.
+- **Faster ordering** - Quick order by SKU, ordering again from a past order, purchase order numbers and [payment by invoice](/user/settings/payments).
+
+Read [Selling to Businesses](/developer/storefront/nextjs/b2b) for how each part works, or [build a B2B store](/developer/how-to/build-a-b2b-store) from the start.
+
+### What marketplace customers get
+
+- **Sellers they can get to know** - A directory, a profile for each seller with their policies and products, and **Sold by** on product pages.
+- **One purchase** - Products from several sellers in one cart, paid for once.
+
+Read [Running a Marketplace](/developer/storefront/nextjs/marketplace) for the storefront, or [build a marketplace](/developer/how-to/build-a-marketplace) from the start.
+
+## Payments
+
+Three payment providers have their forms built in. Connect one in the dashboard and it appears at checkout:
+
+| Provider | Ways to pay |
+|---|---|
+| [Stripe](/integrations/payments/stripe) | Cards, Apple Pay, Google Pay, Link, Klarna, Affirm, SEPA, iDEAL, BLIK and Przelewy24. Also one-tap wallet buttons and saved cards |
+| [Adyen](/integrations/payments/adyen) | Cards, Apple Pay, Google Pay, Klarna, iDEAL, BLIK and Bancontact |
+| [PayPal](/integrations/payments/paypal) | PayPal, Pay Later, Venmo in the US, and cards without a PayPal account |
+
+What a customer sees depends on their country, the currency and what you turned on with the provider. Payment methods without an online provider, such as **Pay by invoice**, work too.
+
+Each provider's code loads only when a shopper uses it.
+
+## Everything else included
+
+<CardGroup cols={2}>
+  <Card title="Countries, currencies and languages" icon="globe" href="/developer/storefront/nextjs/multi-region">
+    Each market has its own web address, prices and language. Six languages included: English, German, Spanish, French, Dutch and Polish.
+  </Card>
+  <Card title="Shopping with AI assistants" icon="sparkles" href="/developer/mcp/store">
+    Assistants can search your catalog, fill a cart and hand it over to the shopper.
+  </Card>
+  <Card title="Product feeds" icon="rss" href="/developer/storefront/product-feeds">
+    List your products in Google Merchant Center and ChatGPT.
+  </Card>
+  <Card title="Emails" icon="mail" href="/developer/storefront/nextjs/emails">
+    Order, shipping and account emails in your store's design.
+  </Card>
+  <Card title="Search engines" icon="search">
+    Sitemaps, structured data, and links between the language versions of a page.
+  </Card>
+  <Card title="Analytics and monitoring" icon="chart-line" href="/developer/storefront/nextjs/environment-variables">
+    Google Tag Manager, Google Analytics 4, Klaviyo, Vercel Analytics and Sentry.
+  </Card>
+</CardGroup>
+
+## Built to be changed
+
+The code is yours. It's written in TypeScript with Next.js 16, React 19, Tailwind CSS 4 and the [Store SDK](/developer/sdk/quickstart).
+
+- **Fast by default** - Pages are cached and rendered on the server. With [storefront sync](/user/settings/storefront#storefront-sync), changes in the dashboard show right away.
+- **Safe by default** - The browser never sees your API key, and sign-in tokens stay in cookies that scripts can't read.
+- **Your design** - Change the [colors, fonts and components](/developer/storefront/nextjs/customization).
+- **Your features** - Follow [Add a Custom Feature](/developer/storefront/nextjs/custom-feature) from the database to the product page.
+
+## Requirements
+
+- Node.js 20 or newer
+- Spree 6.1 or newer. The company area, seller pages, product feeds and carts from AI assistants need Spree 6.2
+
+## Installation
+
+### With a new project
+
+[`create-spree-app`](/developer/create-spree-app/quickstart) sets up the Spree backend, this storefront and the `spree` CLI together:
+
+```bash
+npx create-spree-app my-store
+```
+
+The storefront is in `apps/storefront/`, already connected to your backend, so you can skip to [Development](#development). Pass `--no-storefront` to leave it out.
 
 ### Standalone
 
-To run the storefront on its own — against an existing Spree backend, or to work on the storefront repo directly — clone it and install:
+To use a Spree backend you already have, clone the storefront:
 
 ```bash
 git clone https://github.com/spree/storefront.git
@@ -57,52 +128,64 @@ cd storefront
 pnpm install
 ```
 
-Then follow [Configuration](#configuration) to point it at your Spree API. If you plan to customize and track upstream changes, [fork first](/developer/storefront/nextjs/customization#tracking-upstream-updates).
+Then [configure it](#configuration). If you plan to change the code and keep getting updates, [set up your own repository first](/developer/storefront/nextjs/customization#tracking-upstream-updates).
 
 ## Configuration
 
-Copy the environment file:
+Copy the example file:
 
 ```bash
 cp .env.example .env.local
 ```
 
-Update `.env.local` with your Spree API credentials:
+Then set these three values. Create the publishable key in the dashboard under **Settings → API keys**:
 
-```env
+```env .env.local
 SPREE_API_URL=http://localhost:3000
-SPREE_PUBLISHABLE_KEY=your_publishable_api_key_here
-```
-
-<Note>
-  These are server-side only variables — no `NEXT_PUBLIC_` prefix needed since all API calls happen in Server Actions.
-</Note>
-
-For local development, also point the public site URL at your dev server. The copied file sets a placeholder (`https://your-store.com`), and the storefront uses it for canonical URLs and links instead of its `localhost` fallback:
-
-```env
+SPREE_PUBLISHABLE_KEY=pk_xxx
 NEXT_PUBLIC_SITE_URL=http://localhost:3001
 ```
 
-See [Environment Variables](/developer/storefront/nextjs/environment-variables) for every optional variable (payments, Sentry, GTM, etc.).
+`NEXT_PUBLIC_SITE_URL` is the storefront's own address. The example file has a placeholder, which would end up in links and page addresses.
+
+[Environment Variables](/developer/storefront/nextjs/environment-variables) lists every optional setting.
 
 ## Development
+
+From the storefront's folder:
 
 ```bash
 pnpm dev
 ```
 
-Open [http://localhost:3001](http://localhost:3001) in your browser.
+Open [http://localhost:3001](http://localhost:3001).
 
 <Note>
-  Testing Apple Pay / Google Pay locally needs a public HTTPS URL. See [Wallet Payments in Development](/developer/storefront/nextjs/wallet-payments).
+  Apple Pay and Google Pay need a public HTTPS address, even for testing. See [Wallet Payments in Development](/developer/storefront/nextjs/wallet-payments).
 </Note>
 
-## Production Build
+## Production build
 
 ```bash
 pnpm build
-npm start
+pnpm start
 ```
 
-See the [Deployment](/developer/storefront/nextjs/deployment) guide for Vercel, Docker, and other hosting options.
+[Deployment](/developer/storefront/nextjs/deployment) covers Vercel, Docker and your own Node.js server.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Make it yours" icon="palette" href="/developer/storefront/nextjs/customization">
+    Change the theme, components and pages.
+  </Card>
+  <Card title="Add a custom feature" icon="puzzle" href="/developer/storefront/nextjs/custom-feature">
+    Build something new from the database to the product page.
+  </Card>
+  <Card title="See how it works" icon="layers" href="/developer/storefront/nextjs/architecture">
+    Folders, caching, sign-in and webhooks.
+  </Card>
+  <Card title="Put it online" icon="rocket" href="/developer/storefront/nextjs/deployment">
+    Deploy to Vercel, Docker or your own server.
+  </Card>
+</CardGroup>
