@@ -396,19 +396,22 @@ module Spree
       # Sorts a filtered list, showing each product once. The filters move into
       # a subquery: PostgreSQL refuses to order a DISTINCT list by a column it
       # does not select, and a filter on any variant's SKU lends its table to a
-      # sort on the default variant's. Only a column with one value per product
-      # is sorted by: any other, such as any variant's SKU, would repeat
-      # products, and so would an unknown name that starts like one.
+      # sort on the default variant's. A sort that reaches many records per
+      # product, such as any variant's SKU, is skipped, as it would repeat
+      # products. Ransack joins an association even for an unknown name that
+      # starts with it, so the start of the name decides.
       #
       # @param sorts [Array<String>] Ransack sorts, such as `name asc`
       # @param auth_object [Symbol, nil] who is sorting
       # @return [ActiveRecord::Relation]
       def self.sort_filtered(sorts, auth_object: nil)
         products = all
-        sorts = sorts.select do |sort|
-          path = sort.split.first.to_s
-          ransackable_attributes(auth_object).include?(path) ||
-            (ransackable_path?(path, auth_object) && ransack_path_to_one?(path))
+        sorts = sorts.reject do |sort|
+          name = sort.split.first.to_s
+          path = _ransack_aliases.fetch(name, name)
+          next if ransackable_attributes(auth_object).include?(path) || ransack_path_to_one?(path)
+
+          ransackable_associations(auth_object).any? { |association| path.start_with?("#{association}_") }
         end
 
         products.except(:joins, :left_outer_joins, :where, :references, :select, :order, :distinct).

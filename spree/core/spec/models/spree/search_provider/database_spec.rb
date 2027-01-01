@@ -188,6 +188,21 @@ module Spree
         end
       end
 
+      it 'keeps a sort a store adds as a scope or an alias' do
+        product_1.update!(name: 'B')
+        product_2.update!(name: 'C')
+        product_3.update!(name: 'A')
+        allow(Spree::Product).to receive(:sort_by_popularity_desc) { Spree::Product.order(name: :desc) }
+        allow(Spree::Product).to receive(:_ransack_aliases).and_return('title' => 'name')
+
+        sorted = %w[-popularity -title].map do |sort|
+          described_class.new(store, audience: nil).
+            search_and_filter(scope: scope, filters: { 'price_gte' => 0 }, sort: sort).products.to_a
+        end
+
+        expect(sorted).to all(eq([product_2, product_1, product_3]))
+      end
+
       it 'lists a product once when filtered by any SKU and sorted by the default one' do
         product_1.default_variant.update!(sku: 'B')
         create_variant(product: product_1).update!(sku: 'A')
