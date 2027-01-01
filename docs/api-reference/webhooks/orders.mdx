@@ -37,6 +37,8 @@ Order payloads include nested `items`, `fulfillments`, `payments`, `discounts`, 
   "email": "customer@example.com",
   "customer_note": null,
   "po_number": null,
+  "po_document_filename": null,
+  "po_document_byte_size": null,
   "currency": "USD",
   "locale": "en",
   "total_quantity": 3,
@@ -68,6 +70,7 @@ Order payloads include nested `items`, `fulfillments`, `payments`, `discounts`, 
   "gift_card_total": "0.00",
   "display_gift_card_total": "$0.00",
   "covered_by_store_credit": false,
+  "shipping_eq_billing_address": false,
   "total": "99.99",
   "display_total": "$99.99",
   "amount_due": "0.00",
@@ -146,7 +149,7 @@ if (event.name === 'cart.created' || event.name === 'cart.updated' || event.name
 
 ## Order Group Events
 
-Events: `order_group.created`, `order_group.updated`, `order_group.deleted`, `order_group.completed`
+Events: `order_group.created`, `order_group.updated`, `order_group.deleted`, `order_group.completed`, `order_group.resend_confirmation_email`
 
 When one checkout creates several orders (for example, one per seller), they belong to an order group. `order_group.completed` fires once every order in the group is placed. The payload includes the group's `number`, `email`, `currency`, `total`, `item_total`, `fulfillment_status`, `payment_status`, `completed_at`, the addresses, and the nested `orders`, each with its `custom_fields` and its items' `custom_fields`. Its `metadata` contains `notify_customer`, as on `order.placed`.
 
@@ -179,6 +182,8 @@ Line item payloads include nested `option_values` and `digital_links`.
   "name": "Spree Tote Bag",
   "slug": "spree-tote-bag",
   "options_text": "Size: M, Color: Black",
+  "gift_card": false,
+  "recipient": null,
   "preorder": false,
   "preorder_ships_at": null,
   "price": "29.99",
@@ -244,6 +249,7 @@ Events: `invoice.created`, `invoice.updated`, `invoice.deleted`, `invoice.sent`
   "issuer_name": "Acme GmbH",
   "file_filename": "FV-2026-11-42.pdf",
   "file_byte_size": 48210,
+  "file_content_type": "application/pdf",
   "download_url": "/api/v3/store/orders/or_m3Rp9wXz/invoices/inv_8mXz3wPq/download"
 }
 ```

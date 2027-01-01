@@ -4,10 +4,6 @@ sidebarTitle: "Uploads"
 description: "How to upload images, documents and CSV files to Spree, get a signed_id, and attach the file to products, imports, logos and other records."
 ---
 
-import { Since } from '/snippets/since.mdx';
-
-<Since version="6.0" />
-
 Endpoints that use a file never take its bytes. You upload the file to the files endpoint first, get back a `signed_id`, and pass that `signed_id` to the endpoint that uses the file:
 
 1. Upload the file with `POST /api/v3/admin/files` (or `POST /api/v3/seller/files` in the [Seller API](/api-reference/seller-api/introduction)).

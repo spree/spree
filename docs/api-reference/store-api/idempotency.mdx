@@ -128,6 +128,7 @@ Only a final answer is cached. These responses are **not cached**, so a retry wi
 - `gateway_error` with `payment_in_progress` in `details.code`, since an earlier payment held the cart
 - `422` errors with `cart_changed`, as the code or in `details.code`, so payment can be asked for again once the buyer has seen the new total
 - `403` errors with `company_not_active`, so a retry can succeed once the company can trade
+- errors with `email_confirmation_required`, so a retry can succeed once the customer has confirmed their address
 
 ## SDK Usage
 
@@ -157,13 +158,6 @@ await client.carts.items.create(cartId, {
 - **Don't use idempotency keys for GET requests.** GET requests are naturally idempotent and the API ignores the header on read-only endpoints.
 - **Let keys expire naturally.** Cached responses expire after 24 hours. Don't rely on idempotency keys for longer-term deduplication.
 
-## Relationship with Optimistic Locking
+## Concurrent Requests
 
-The Store API also uses [optimistic locking](/api-reference/store-api/introduction) via the `state_lock_version` field on orders. These mechanisms complement each other:
-
-| Mechanism | Prevents | Scope |
-|-----------|----------|-------|
-| **Idempotency keys** | Duplicate operations from retries | Per-request deduplication |
-| **Optimistic locking** (`state_lock_version`) | Concurrent modifications | Conflict detection between clients |
-
-Use both together for robust checkout flows: idempotency keys protect against network retries, while `state_lock_version` detects when another client has modified the order.
+Requests that change the same cart run one after another: the second waits for the first to finish. If it waits too long, it answers `409` with `cart_already_updated`, and while the cart is being completed every other change answers `409` with `completion_in_progress`. Neither is cached, so retry with the same key.

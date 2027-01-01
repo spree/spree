@@ -111,9 +111,9 @@ const products = await client.products.list({
   in_categories: ['ctg_abc123', 'ctg_def456'],
 })
 
-// Categories at a specific depth
+// Top-level categories only
 const categories = await client.categories.list({
-  depth_eq: 1,
+  depth_eq: 0,
 })
 ```
 
@@ -126,7 +126,7 @@ curl -G 'http://localhost:3000/api/v3/store/products' \
 # Top-level categories only
 curl -G 'http://localhost:3000/api/v3/store/categories' \
   -H 'X-Spree-Api-Key: pk_xxx' \
-  --data-urlencode 'q[depth_eq]=1'
+  --data-urlencode 'q[depth_eq]=0'
 ```
 
 </CodeGroup>
@@ -208,7 +208,7 @@ curl -G 'http://localhost:3000/api/v3/store/products' \
 
 | Value | Description |
 |-------|-------------|
-| `manual` | Manual sort order (default, uses taxon position) |
+| `manual` | Manual sort order (default, uses the position in the category) |
 | `best_selling` | Best selling products first |
 | `price` | Price low to high |
 | `-price` | Price high to low |
@@ -242,7 +242,7 @@ curl -G 'http://localhost:3000/api/v3/store/categories' \
   -d 'sort=name'
 
 # Customer orders by most recent
-curl -G 'http://localhost:3000/api/v3/store/customer/orders' \
+curl -G 'http://localhost:3000/api/v3/store/customers/me/orders' \
   -H 'X-Spree-Api-Key: pk_xxx' \
   -H 'Authorization: Bearer <token>' \
   -d 'sort=-completed_at'
@@ -320,9 +320,9 @@ Use the `fields` parameter to request only specific fields in the response. This
 <CodeGroup>
 
 ```typescript SDK
-// Only return name, slug, and price
+// Only return name, slug, price, and stock status
 const products = await client.products.list({
-  fields: ['name', 'slug', 'price', 'display_price'],
+  fields: ['name', 'slug', 'price', 'in_stock'],
 })
 
 // Works on single resources too
@@ -334,7 +334,7 @@ const product = await client.products.get('spree-tote', {
 ```bash cURL
 curl -G 'http://localhost:3000/api/v3/store/products' \
   -H 'X-Spree-Api-Key: pk_xxx' \
-  -d 'fields=name,slug,price,display_price'
+  -d 'fields=name,slug,price,in_stock'
 ```
 
 </CodeGroup>
@@ -346,8 +346,8 @@ curl -G 'http://localhost:3000/api/v3/store/products' \
       "id": "prod_86Rf07xd4z",
       "name": "Spree Tote",
       "slug": "spree-tote",
-      "price": "15.99",
-      "display_price": "$15.99"
+      "price": { "amount": "15.99", "currency": "USD", ... },
+      "in_stock": true
     }
   ],
   "meta": { ... }

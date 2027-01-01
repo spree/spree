@@ -106,11 +106,11 @@ This convention applies to all monetary fields across all resources, including b
 |----------|----------------|
 | **Product / Variant** | `price`, `compare_at_amount`, `cost_price` |
 | **Price** | `amount`, `compare_at_amount` |
-| **Order** | `total`, `item_total`, `ship_total`, `tax_total`, `adjustment_total`, `promo_total`, `included_tax_total`, `additional_tax_total` |
-| **Line Item** | `price`, `total`, `adjustment_total`, `promo_total`, `pre_tax_amount`, `discounted_amount`, `compare_at_amount` |
+| **Order** | `total`, `item_total`, `delivery_total`, `tax_total`, `adjustment_total`, `discount_total`, `included_tax_total`, `additional_tax_total` |
+| **Line Item** | `price`, `total`, `adjustment_total`, `discount_total`, `pre_tax_amount`, `discounted_amount`, `compare_at_amount` |
 | **Payment** | `amount` |
 | **Refund** | `amount` |
-| **Shipment** | `cost` |
+| **Fulfillment** | `cost` |
 | **Gift Card** | `amount`, `amount_used`, `amount_authorized`, `amount_remaining` |
 | **Store Credit** | `amount`, `amount_used`, `amount_remaining` |
 

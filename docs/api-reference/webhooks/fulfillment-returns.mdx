@@ -14,7 +14,7 @@ Events: `fulfillment.created`, `fulfillment.updated`, `fulfillment.deleted`, `fu
 
 `fulfillment.fulfilled` fires when a fulfillment is handed over — shipped, collected, or made available for download. Its `metadata` contains `notify_customer`, which tells you whether the customer should be emailed about it. `fulfillment.delivered` carries the same key.
 
-Fulfillment payloads include nested `deliveries`, `delivery_method`, `stock_location`, and `delivery_rates`.
+Fulfillment payloads include nested `deliveries`, `delivery_method`, `stock_location`, `pickup_location`, and `delivery_rates`.
 
 <CodeGroup>
 
@@ -55,6 +55,7 @@ Fulfillment payloads include nested `deliveries`, `delivery_method`, `stock_loca
     "id": "sloc_2wMn7xRt",
     "..."
   },
+  "pickup_location": null,
   "delivery_rates": []
 }
 ```
@@ -89,8 +90,10 @@ The returned items are not included. Fetch the return from the API with `expand=
   "status": "received",
   "order_id": "or_m3Rp9wXz",
   "reason_id": "rar_9xPq4wMn",
-  "refund_total": "0.0",
+  "refund_total": "0.00",
   "display_refund_total": "$0.00",
+  "refund_tax_total": "0.00",
+  "display_refund_tax_total": "$0.00",
   "approved_at": "2025-01-18T10:00:00Z",
   "received_at": "2025-01-20T10:00:00Z",
   "refunded_at": null,
@@ -124,7 +127,7 @@ Events: `exchange.created`, `exchange.updated`, `exchange.deleted`, `exchange.re
   "status": "approved",
   "order_id": "or_m3Rp9wXz",
   "reason_id": "rar_9xPq4wMn",
-  "price_difference": "0.0",
+  "price_difference": "0.00",
   "display_price_difference": "$0.00",
   "approved_at": "2025-01-18T10:00:00Z",
   "received_at": null,

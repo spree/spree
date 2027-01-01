@@ -20,7 +20,7 @@ Debugging a failing request? The [Spree CLI](/developer/cli/admin-api) is the fa
 }
 ```
 
-Validation errors include a `details` field with per-field error messages:
+Validation errors include a `details` field that lists the errors of each field. Every error has a `code`, for showing your own text, and a ready-made `message`. Show the `message` when `specific` is `true`, because it says more than the code does:
 
 ```json
 {
@@ -28,8 +28,8 @@ Validation errors include a `details` field with per-field error messages:
     "code": "validation_error",
     "message": "Email is invalid and Phone can't be blank",
     "details": {
-      "email": ["is invalid"],
-      "phone": ["can't be blank"]
+      "email": [{ "code": "invalid", "message": "is invalid", "specific": false }],
+      "phone": [{ "code": "blank", "message": "can't be blank", "specific": false }]
     }
   }
 }
@@ -65,10 +65,10 @@ Some specialized errors carry structured `details` (for example, scope errors in
 | `401` | Unauthorized | Missing or invalid API key, expired or invalid JWT token |
 | `403` | Forbidden | Authenticated but lacks a scope (API key) or role permission (JWT) |
 | `404` | Not Found | Resource doesn't exist, isn't accessible to the calling key, or belongs to a different store |
-| `409` | Conflict | Resource was modified by a concurrent request (optimistic locking) |
+| `409` | Conflict | Another request holds the order (see [Concurrent updates](#concurrent-updates)) |
 | `410` | Gone | The path names API v1 or v2, which Spree 6 does not serve. The error code is `api_version_removed`. |
 | `422` | Unprocessable Content | Validation failed, invalid state transition, business rule violation |
-| `429` | Too Many Requests | Login/refresh rate limit exceeded |
+| `429` | Too Many Requests | The key's request limit, or the sign-in or refresh limit, was exceeded |
 
 ## Authentication & authorization
 
@@ -77,6 +77,7 @@ Some specialized errors carry structured `details` (for example, scope errors in
 | `authentication_required` | 401 | Request reached a protected endpoint with no credentials. The message says so when the key is a publishable key (`pk_`), or was sent in the `Authorization` header instead of `X-Spree-Api-Key`. |
 | `authentication_failed` | 401 | Login email/password was wrong |
 | `invalid_token` | 401 | API key or JWT token is invalid or expired |
+| `account_deactivated` | 403 | The staff account is switched off |
 | `invalid_refresh_token` | 401 | Refresh token is invalid or expired |
 | `access_denied` | 403 | Caller lacks permission. For API-key callers, `details.required_scope` indicates the missing scope (see [Authentication](/api-reference/admin-api/authentication#permissions)). For JWT callers, `details.required_permission` names the permission key the user's role is missing; a denial without it is a record-level rule. |
 | `current_password_invalid` | 422 | Current password is wrong (when changing password) |
@@ -94,16 +95,17 @@ Some specialized errors carry structured `details` (for example, scope errors in
 |---|---|---|
 | `validation_error` | 422 | Model validation failed. Inspect `details` for field-specific messages. |
 | `parameter_missing` | 400 | A required parameter is missing |
-| `parameter_invalid` | 400 | A parameter has an invalid value |
+| `parameter_invalid` | 422 | A parameter has an invalid value, or a filter doesn't fit its field |
+| `invalid_money_format` | 422 | An amount isn't a decimal string. See [Monetary amounts](/api-reference/admin-api/monetary-amounts#writing) |
 
 ## Orders
 
 | Code | Status | Description |
 |---|---|---|
-| `cart_cannot_transition` | 422 | Order state machine refused the transition (e.g., completing an order without an address or payment) |
-| `cart_already_updated` | 409 | Order was modified by a concurrent request. Refetch and retry. See [optimistic locking](#optimistic-locking) below. |
-| `cart_invalid_state` | 422 | Order is in a state that doesn't allow this operation |
-| `cart_empty` | 422 | Cannot complete an order with no line items |
+| `order_cannot_complete` | 422 | The draft order can't be completed. The message says why |
+| `cart_already_updated` | 409 | Another request held the order for too long. Retry. See [Concurrent updates](#concurrent-updates) below. |
+| `insufficient_stock` | 422 | The item can't be added, usually because there isn't enough stock |
+| `discount_not_editable` | 422 | The discount can't be changed or removed on this order |
 
 ## Customers
 
@@ -122,14 +124,12 @@ Some specialized errors carry structured `details` (for example, scope errors in
 
 | Code | Status | Description |
 |---|---|---|
-| `invalid_taggable_type` | 422 | The `taggable_type` query param isn't one of the allowed values (`Spree::Product`, `Spree::Order`, `Spree::User`). |
+| `invalid_taggable_type` | 422 | The `taggable_type` query param isn't one of the allowed values (`product`, `order`, `customer`). |
 
 ## Payments
 
 | Code | Status | Description |
 |---|---|---|
-| `payment_failed` | 422 | Payment was declined by the gateway |
-| `payment_processing_error` | 422 | Spree couldn't process the payment due to an internal error |
 | `gateway_error` | 422 | Payment gateway returned an error |
 
 ## Examples
@@ -170,7 +170,7 @@ curl -X POST 'https://store.example.com/api/v3/admin/customers' \
     "code": "validation_error",
     "message": "Email can't be blank",
     "details": {
-      "email": ["can't be blank"]
+      "email": [{ "code": "blank", "message": "can't be blank", "specific": false }]
     }
   }
 }
@@ -179,7 +179,7 @@ curl -X POST 'https://store.example.com/api/v3/admin/customers' \
 ### Customer with completed orders
 
 ```bash
-curl -X DELETE 'https://store.example.com/api/v3/admin/customers/cus_xxx' \
+curl -X DELETE 'https://store.example.com/api/v3/admin/customers/cust_xxx' \
   -H 'X-Spree-Api-Key: sk_xxx'
 ```
 
@@ -205,7 +205,7 @@ curl -X PATCH 'https://store.example.com/api/v3/admin/orders/or_xxx' \
 {
   "error": {
     "code": "cart_already_updated",
-    "message": "Order was modified by another request. Refetch and retry."
+    "message": "..."
   }
 }
 ```
@@ -222,7 +222,7 @@ try {
 } catch (error) {
   if (error instanceof SpreeError) {
     console.log(error.code)    // 'cart_already_updated'
-    console.log(error.message) // 'Order was modified by another request...'
+    console.log(error.message)
     console.log(error.status)  // 409
     console.log(error.details) // undefined or { ... }
   }
@@ -245,7 +245,7 @@ try {
 }
 ```
 
-**Retry on optimistic-lock conflicts**:
+**Retry when another request held the order**:
 
 ```typescript
 async function updateOrderWithRetry(id, params, attempts = 3) {
@@ -269,15 +269,15 @@ try {
   await client.customers.create(customerData)
 } catch (error) {
   if (error instanceof SpreeError && error.details) {
-    for (const [field, messages] of Object.entries(error.details)) {
-      setFieldError(field, (messages as string[]).join(', '))
+    for (const [field, errors] of Object.entries(error.details)) {
+      setFieldError(field, (errors as { message: string }[]).map(({ message }) => message).join(', '))
     }
   }
 }
 ```
 
-## Optimistic locking
+## Concurrent updates
 
-Orders use a `state_lock_version` column to detect concurrent modifications. Every state-changing operation increments it; if two callers update the same order simultaneously, the second write fails with `cart_already_updated` (409) — refetch and retry.
+Requests that change the same order run one after another: the second waits for the first to finish, then applies on top of it. If it waits too long, it answers `cart_already_updated` (409) and changes nothing, so it is safe to retry.
 
-This protects against race conditions when multiple clients (or the same client, retried) try to mutate the same order. Combined with idempotency at the integration level (e.g., dedupe webhook deliveries by event ID), it makes admin order management safe under concurrency.
+The last write wins: Spree does not compare the order with the copy you read. If your change depends on the current state, fetch the order again first.

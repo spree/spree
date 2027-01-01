@@ -10,7 +10,7 @@ Every event is delivered in the same envelope, with the record in `data`. See [W
 
 ## Product Events
 
-Events: `product.created`, `product.updated`, `product.deleted`, `product.drafted`, `product.proposed`, `product.approved`, `product.rejected`, `product.activated`, `product.archived`, `product.out_of_stock`, `product.back_in_stock`
+Events: `product.created`, `product.updated`, `product.deleted`, `product.drafted`, `product.proposed`, `product.approved`, `product.rejected`, `product.activated`, `product.archived`, `product.out_of_stock`, `product.back_in_stock`, `product.published`, `product.unpublished`
 
 Product event payloads include pricing, stock status, and availability flags. Variants, media, option types, categories, and custom fields are not included.
 
@@ -28,6 +28,8 @@ Product event payloads include pricing, stock status, and availability flags. Va
   "meta_keywords": null,
   "variant_count": 3,
   "default_variant_id": "variant_k5nR8xLq",
+  "gift_card": false,
+  "storefront_url": "https://shop.example.com/products/spree-tote-bag",
   "buy_box_variant_id": null,
   "seller_id": null,
   "thumbnail_url": "https://cdn.example.com/images/tote-bag.jpg",
@@ -81,6 +83,8 @@ Variant event payloads include pricing, stock status, and `option_values`. Media
   "product_id": "prod_86Rf07xd4z",
   "seller_id": null,
   "sku": "SPR-TOTE-BLK",
+  "barcode": null,
+  "gift_card": false,
   "options_text": "Size: M, Color: Black",
   "track_inventory": true,
   "media_count": 2,

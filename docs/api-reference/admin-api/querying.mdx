@@ -45,7 +45,7 @@ The SDK automatically wraps filter keys in `q[...]` and appends `[]` for array v
 | `end` | Ends with | `slug_end: 'sale'` | `q[slug_end]=sale` |
 | `lt` / `lteq` | Less than / less than or equal | `total_lteq: 50` | `q[total_lteq]=50` |
 | `gt` / `gteq` | Greater than / greater than or equal | `total_gteq: 100` | `q[total_gteq]=100` |
-| `in` | In a list | `status_in: ['complete', 'canceled']` | `q[status_in][]=complete&q[status_in][]=canceled` |
+| `in` | In a list | `status_in: ['placed', 'canceled']` | `q[status_in][]=placed&q[status_in][]=canceled` |
 | `null` / `not_null` | Is null / not null | `completed_at_not_null: true` | `q[completed_at_not_null]=true` |
 | `eq` on a true/false field | Is true, or is false | `accepts_email_marketing_eq: false` | `q[accepts_email_marketing_eq]=false` |
 
@@ -73,14 +73,14 @@ Resource ID filters accept Stripe-style prefixed IDs directly. The server decode
 ```typescript SDK
 // All orders for a specific customer
 const orders = await client.orders.list({
-  user_id_eq: 'cus_UkLWZg9DAJ',
+  customer_id_eq: 'cust_UkLWZg9DAJ',
 })
 ```
 
 ```bash cURL
 curl -G 'https://store.example.com/api/v3/admin/orders' \
   -H 'X-Spree-Api-Key: sk_xxx' \
-  --data-urlencode 'q[user_id_eq]=cus_UkLWZg9DAJ'
+  --data-urlencode 'q[customer_id_eq]=cust_UkLWZg9DAJ'
 ```
 
 </CodeGroup>
@@ -184,7 +184,7 @@ const orders = await client.orders.list({
 
 // Multiple sort keys (priority left to right)
 const customers = await client.customers.list({
-  sort: '-total_spent,email',
+  sort: '-created_at,email',
 })
 ```
 
@@ -196,7 +196,7 @@ curl -G 'https://store.example.com/api/v3/admin/orders' \
 
 </CodeGroup>
 
-Sortable columns are limited to those whitelisted on the model (Ransack's `whitelisted_ransackable_attributes`). Sorting on a virtual column (e.g., a serializer-computed field like `display_total_spent`) is not supported.
+Sortable columns are limited to those whitelisted on the model (Ransack's `whitelisted_ransackable_attributes`). Sorting on a virtual column (e.g., a computed field like a customer's `total_spent`) is not supported.
 
 ## Pagination
 
@@ -269,7 +269,7 @@ const order = await client.orders.get('or_xxx', {
 })
 
 // Nested expand
-const customer = await client.customers.get('cus_xxx', {
+const customer = await client.customers.get('cust_xxx', {
   expand: ['addresses', 'store_credits'],
 })
 ```
@@ -288,7 +288,7 @@ Use dot notation up to 4 levels deep:
 
 ```typescript
 const order = await client.orders.get('or_xxx', {
-  expand: ['items.variant.product', 'fulfillments.tracking'],
+  expand: ['items.variant.product', 'fulfillments.delivery_method'],
 })
 ```
 
@@ -300,7 +300,7 @@ Each endpoint documents its supported expand keys in the OpenAPI reference. Comm
 
 | Resource | Common expands |
 |---|---|
-| Orders | `items`, `fulfillments`, `payments`, `customer`, `discounts`, `adjustments`, `billing_address`, `shipping_address` |
+| Orders | `items`, `fulfillments`, `payments`, `customer`, `returns`, `channel`, `billing_address`, `shipping_address` |
 | Customers | `addresses`, `store_credits`, `orders` |
 | Products | `variants`, `media`, `option_types`, `categories` |
 
