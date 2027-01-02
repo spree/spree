@@ -1073,7 +1073,8 @@ export function ResourceTable<T extends Record<string, any>>({
         {/* Nothing to page through in an empty table. */}
         {framed && !!meta?.count && pagination}
       </Card>
-      {!framed && pagination}
+      {/* Takes back the gap above it, so its line falls where the next row's would. */}
+      {!framed && !!pagination && <div className="-mt-3">{pagination}</div>}
       {/* Clears the fixed bottom bar so it can't cover the pagination or the
           last row while a selection is active. Carries the same safe-area
           inset the bar pads itself by, or the home indicator's worth of bar
