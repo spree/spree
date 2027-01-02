@@ -589,6 +589,12 @@ steps:
       retry those orders, or pass SKIP_FAILED_ROWS=true to accept the gap and
       continue.
 
+      Once a run has succeeded, or the 6.0 boundary is stamped, the step does
+      nothing: every incomplete order left is a 6.0 draft, such as one staff
+      created in the dashboard, or an order a run with SKIP_FAILED_ROWS=true
+      left behind. Orders a 6.0 checkout created are never
+      converted. Idempotent.
+
   - id: migrate_calculator_bounds_to_delivery_method_rules
     name: "Convert calculator eligibility bounds to delivery method rules"
     task: "spree:migrate_calculator_bounds_to_delivery_method_rules"

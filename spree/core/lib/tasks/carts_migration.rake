@@ -9,6 +9,11 @@
 # Completed and canceled orders are untouched (their cart_id stays nil).
 # Orders holding payment sessions convert last so an interrupted run leaves
 # the riskiest rows for the retry. Idempotent — converted orders are gone.
+#
+# Once the conversion has finished (the 6.0 boundary is stamped, or an earlier
+# run succeeded), every incomplete order was made by 6.0, staff draft orders
+# included, so the task does nothing. Orders a 6.0 checkout created are never
+# converted.
 namespace :spree do
   desc 'Detach cart-phase fulfillment items from orders they never belonged to'
   # Early 6.0 builds wrote the cart's id into fulfillment_items.order_id during
@@ -25,6 +30,14 @@ namespace :spree do
 
   desc 'Convert incomplete legacy orders into Spree::Cart rows'
   task migrate_incomplete_orders_to_carts: :environment do
+    step = Spree::MaintenanceTasks::Upgrade::IncompleteOrdersToCarts
+    if step.finished?
+      puts 'migrate_incomplete_orders_to_carts skipped: the conversion already succeeded, so incomplete ' \
+           'orders left now (6.0 drafts, or orders a run with SKIP_FAILED_ROWS=true left behind) stay orders.'
+      next
+    end
+
+    started_at = Time.current
     batch_size = ENV.fetch('BATCH_SIZE', 250).to_i
     stats = Hash.new(0)
     failures = []
@@ -33,7 +46,7 @@ namespace :spree do
     # survives until 6.3 as legacy data), so read it anonymously.
     state_changes = Class.new(ActiveRecord::Base) { self.table_name = 'spree_state_changes' }
 
-    incomplete = Spree::Order.unscoped.where(completed_at: nil, canceled_at: nil)
+    incomplete = step.legacy_orders
     with_sessions_ids = incomplete.joins(:payment_sessions).distinct.ids
     plain_ids = incomplete.where.not(id: with_sessions_ids).ids
 
@@ -154,6 +167,7 @@ namespace :spree do
 
       puts 'Continuing anyway (SKIP_FAILED_ROWS=true).'
     end
+    step.record_direct_run!(started_at: started_at)
     puts 'migrate_incomplete_orders_to_carts done.'
   end
 end

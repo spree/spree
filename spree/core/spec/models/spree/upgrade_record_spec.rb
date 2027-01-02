@@ -29,6 +29,25 @@ RSpec.describe Spree::UpgradeRecord do
       expect(described_class.current_version).to eq('5.10')
     end
   end
+
+  describe '.reached?' do
+    it 'is false before anything is recorded' do
+      expect(described_class.reached?('6.0')).to be(false)
+    end
+
+    it 'is false below the boundary' do
+      described_class.stamp!('5.6', source: 'walk')
+
+      expect(described_class.reached?('6.0')).to be(false)
+    end
+
+    it 'is true at or above the boundary' do
+      described_class.stamp!('6.1', source: 'install')
+
+      expect(described_class.reached?('6.0')).to be(true)
+      expect(described_class.reached?('6.1')).to be(true)
+    end
+  end
 end
 
 RSpec.describe Spree::Upgrade do

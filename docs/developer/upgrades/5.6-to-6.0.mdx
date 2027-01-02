@@ -149,6 +149,8 @@ spree task migrate_incomplete_orders_to_carts
 
 Every order that never completed and was never canceled becomes a `Spree::Cart` with the same token, so in-flight guest and customer checkouts survive the deploy. The cart re-owns the order's line items, fulfillments, payments, payment sessions, reservations and coupon codes; the hollow order row is deleted. Completed and canceled orders are untouched. Orders holding payment sessions convert last, so an interrupted run leaves the riskiest rows for the retry. An order that can't be converted is reported and left in place, and the task then aborts. Re-run it to retry those orders, or add `SKIP_FAILED_ROWS=true` to the end of the command to accept the gap and continue.
 
+Once this step has succeeded, whether through `spree task`, `spree:upgrade` or the admin dashboard, or `spree:upgrade` has finished the 6.0 upgrade, the task does nothing. Running the upgrade again never touches draft orders staff create in 6.0. Orders created by a 6.0 checkout are never converted. An order left behind with `SKIP_FAILED_ROWS=true` stays an order after that point.
+
 ### Convert legacy adjustments into typed rows
 
 ```bash

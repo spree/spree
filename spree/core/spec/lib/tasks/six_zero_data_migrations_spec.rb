@@ -1336,6 +1336,97 @@ describe '6.0 data migration tasks' do
       run_task('spree:migrate_incomplete_orders_to_carts')
       expect { run_task('spree:migrate_incomplete_orders_to_carts') }.not_to change(Spree::Cart, :count)
     end
+
+    # Re-running spree:upgrade on a 6.0 store must not turn staff drafts into carts.
+    context 'when the 6.0 boundary is stamped' do
+      before { Spree::UpgradeRecord.stamp!('6.0', source: 'walk') }
+
+      it 'leaves draft orders alone' do
+        expect { run_task('spree:migrate_incomplete_orders_to_carts') }.not_to change(Spree::Cart, :count)
+        expect(Spree::Order.unscoped.exists?(incomplete_order.id)).to be(true)
+      end
+
+      it 'records no orders left unconverted' do
+        run = Spree::MaintenanceTasks::Start.call(
+          task_name: Spree::MaintenanceTasks::Upgrade::IncompleteOrdersToCarts.name,
+          initiated_via: 'cli',
+          inline: true
+        ).value.reload
+
+        expect(run).to be_succeeded
+        expect(run.tallies).not_to include('orders_left_unconverted')
+        expect(Spree::Order.unscoped.exists?(incomplete_order.id)).to be(true)
+      end
+    end
+
+    # A dashboard run stamps no boundary, and a walk can stop at a later step.
+    it 'leaves draft orders made after a run succeeded' do
+      start = lambda do
+        Spree::MaintenanceTasks::Start.call(
+          task_name: Spree::MaintenanceTasks::Upgrade::IncompleteOrdersToCarts.name,
+          initiated_via: 'cli',
+          inline: true
+        ).value.reload
+      end
+      expect(start.call).to be_succeeded
+      draft = Spree::Order.create!(store: store, currency: 'USD', email: 'draft@example.com')
+
+      expect { expect(start.call).to be_succeeded }.not_to change(Spree::Cart, :count)
+      expect(Spree::Order.unscoped.exists?(draft.id)).to be(true)
+    end
+
+    # `spree task` runs the rake body directly, outside the runner.
+    it 'leaves draft orders made after a direct run succeeded' do
+      run_task('spree:migrate_incomplete_orders_to_carts')
+      draft = Spree::Order.create!(store: store, currency: 'USD', email: 'draft@example.com')
+
+      expect { run_task('spree:migrate_incomplete_orders_to_carts') }.not_to change(Spree::Cart, :count)
+      expect(Spree::Order.unscoped.exists?(draft.id)).to be(true)
+    end
+
+    it 'records a direct run while another run of the step is queued' do
+      Spree::MaintenanceTaskRun.create!(
+        task_name: Spree::MaintenanceTasks::Upgrade::IncompleteOrdersToCarts.name,
+        status: 'enqueued',
+        initiated_via: 'dashboard'
+      )
+      run_task('spree:migrate_incomplete_orders_to_carts')
+      draft = Spree::Order.create!(store: store, currency: 'USD', email: 'draft@example.com')
+
+      expect { run_task('spree:migrate_incomplete_orders_to_carts') }.not_to change(Spree::Cart, :count)
+      expect(Spree::Order.unscoped.exists?(draft.id)).to be(true)
+    end
+
+    it 'records one run when the runner starts the step' do
+      expect do
+        Spree::MaintenanceTasks::Start.call(
+          task_name: Spree::MaintenanceTasks::Upgrade::IncompleteOrdersToCarts.name,
+          initiated_via: 'cli',
+          inline: true
+        )
+      end.to change(Spree::MaintenanceTaskRun, :count).by(1)
+    end
+
+    it 'converts legacy orders when only an earlier boundary is stamped' do
+      Spree::UpgradeRecord.stamp!('5.6', source: 'walk')
+
+      run_task('spree:migrate_incomplete_orders_to_carts')
+
+      expect(Spree::Cart.find_by(token: incomplete_order.token)).to be_present
+      expect(Spree::Order.unscoped.exists?(incomplete_order.id)).to be(false)
+    end
+
+    # 5.x never set cart_id or order_group_id, so only a 6.0 checkout made these.
+    it 'leaves draft orders a 6.0 checkout created' do
+      from_cart = spree_orders(:empty).tap { |order| order.update_columns(cart_id: spree_carts(:empty).id) }
+      group = Spree::OrderGroup.create!(currency: 'USD', email: 'buyer@example.com', store: store)
+      in_group = spree_orders(:other_empty).tap { |order| order.update_columns(order_group_id: group.id) }
+
+      run_task('spree:migrate_incomplete_orders_to_carts')
+
+      expect(Spree::Order.unscoped.where(id: [from_cart.id, in_group.id]).count).to eq(2)
+      expect(Spree::Order.unscoped.exists?(incomplete_order.id)).to be(false)
+    end
   end
 
   describe 'spree:markets:migrate_checkout_zones' do
