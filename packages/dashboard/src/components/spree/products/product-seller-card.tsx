@@ -42,7 +42,7 @@ export function ProductSellerCard({ product }: { product: Product }) {
           <Link
             to={'/$storeId/sellers/$sellerId' as string}
             params={{ sellerId: product.seller_id }}
-            className="truncate font-medium text-foreground no-underline"
+            className="truncate font-medium text-foreground no-underline transition-colors hover:text-link"
           >
             {name}
           </Link>

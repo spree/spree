@@ -236,7 +236,9 @@ function StockLevelRow({ item }: { item: StockLevel }) {
             params={{ storeId, productId }}
             className="group block min-w-0 rounded-md outline-none focus-visible:shadow-field-focus"
           >
-            <span className="font-medium text-base group-hover:underline">{variantLabel}</span>
+            <span className="font-medium text-base transition-colors group-hover:text-link">
+              {variantLabel}
+            </span>
             {sku && <span className="block text-muted-foreground text-xs">SKU {sku}</span>}
           </Link>
         ) : (

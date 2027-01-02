@@ -247,7 +247,11 @@ function Row({
             <span className="inline-block size-5 shrink-0" />
           )}
 
-          <button type="button" className="truncate text-left hover:underline" onClick={onEdit}>
+          <button
+            type="button"
+            className="truncate text-left transition-colors hover:text-link"
+            onClick={onEdit}
+          >
             {node.name}
           </button>
         </div>

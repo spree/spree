@@ -475,7 +475,7 @@ const SOURCE_PROSE = [
   '[&_h1]:font-semibold [&_h2]:font-semibold [&_h3]:font-semibold [&_h4]:font-semibold',
   '[&_ul]:my-2 [&_ul]:list-disc [&_ul]:ps-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:ps-5',
   '[&_blockquote]:my-2 [&_blockquote]:border-s-2 [&_blockquote]:ps-3',
-  '[&_a]:underline [&_a]:underline-offset-3',
+  '[&_a]:link',
   '[&_img]:h-auto [&_img]:max-w-full',
   '[&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:whitespace-pre [&_pre]:font-mono [&_pre]:text-xs',
 ].join(' ')

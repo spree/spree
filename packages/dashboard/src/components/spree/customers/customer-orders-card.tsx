@@ -94,7 +94,7 @@ export function CustomerOrdersCard({
                       <Link
                         to={'/$storeId/orders/$orderId' as string}
                         params={{ orderId: order.id }}
-                        className="font-medium text-foreground no-underline"
+                        className="font-medium text-foreground no-underline transition-colors hover:text-link"
                       >
                         #{order.number}
                       </Link>

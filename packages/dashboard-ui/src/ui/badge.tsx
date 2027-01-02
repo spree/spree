@@ -34,7 +34,7 @@ const badgeVariants = cva(
           'border-border bg-card/50 text-foreground/75 [a]:hover:bg-accent [a]:hover:text-muted-foreground',
         ghost:
           'border-transparent hover:bg-accent hover:text-muted-foreground dark:hover:bg-accent/50',
-        link: 'border-transparent text-primary underline-offset-4 hover:underline',
+        link: 'border-transparent text-link hover:text-link-hover',
       },
     },
     defaultVariants: {

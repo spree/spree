@@ -333,7 +333,7 @@ function DownloadTitle({ title, onDownload }: { title: string; onDownload?: () =
       type="button"
       onClick={onDownload}
       aria-label={t('admin.order_documents.download_file', { name: title })}
-      className="cursor-pointer rounded-sm text-left outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+      className="cursor-pointer rounded-sm text-left outline-none transition-colors hover:text-link focus-visible:ring-2 focus-visible:ring-ring/50"
     >
       {title}
     </button>

@@ -137,7 +137,7 @@ defineTable<Product>('products', {
           <Link
             to={'/$storeId/sellers/$sellerId' as string}
             params={{ sellerId: product.seller_id }}
-            className="no-underline"
+            className="no-underline transition-colors hover:text-link"
           >
             {product.seller_name}
           </Link>

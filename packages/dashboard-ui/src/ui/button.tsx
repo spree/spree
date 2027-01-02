@@ -29,7 +29,7 @@ const buttonVariants = cva(
         // their own, but still need the red tint on hover rather than ghost's
         // neutral grey — several had been reproducing exactly this by hand.
         'destructive-ghost': 'text-destructive hover:bg-destructive/10 hover:text-destructive',
-        link: 'text-primary underline-offset-4 hover:underline',
+        link: 'text-link hover:text-link-hover',
       },
       size: {
         default: 'h-9 px-4 py-1.5',

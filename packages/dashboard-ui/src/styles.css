@@ -788,10 +788,8 @@
 
 @utility link {
   /* The one treatment for an inline textual link — a link in prose, in help
-     text, inside an alert or an empty state. Colour rather than a permanent
-     underline, because the dashboard puts links inside dense body copy where
-     a rule under every one reads as noise; the underline arrives on hover so
-     the affordance is still there when the pointer looks for it.
+     text, inside an alert or an empty state. Colour and a firmer weight mark
+     it, never an underline; on hover it gets a soft highlight.
 
      NOT for links that are really something else: a table row, a breadcrumb,
      a nav item, a card wrapped in an anchor, a button rendered as `<a>`.
@@ -801,15 +799,21 @@
      +shadow: a text link has no border to recolour, so it needs an outline
      that follows the text box instead. */
   color: var(--link);
+  font-weight: var(--font-weight-medium);
   text-decoration-line: none;
-  text-underline-offset: 3px;
   border-radius: var(--radius-sm);
+  box-decoration-break: clone;
+  transition-property: color, background-color, box-shadow;
+  transition-duration: 100ms;
 
-  /* Gated: a tap counts as hover on touch and leaves the underline stuck on. */
+  /* Gated: a tap counts as hover on touch and leaves the highlight stuck on.
+     The shadow widens the highlight without moving the text around it. */
   @media (hover: hover) and (pointer: fine) {
     &:hover {
+      --link-highlight: color-mix(in oklab, var(--link) 10%, transparent);
       color: var(--link-hover);
-      text-decoration-line: underline;
+      background-color: var(--link-highlight);
+      box-shadow: 0 0 0 3px var(--link-highlight);
     }
   }
 

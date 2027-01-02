@@ -48,7 +48,7 @@ export function OrderIssuedGiftCardsCard({ order }: { order: Order }) {
                   to="/$storeId/loyalty/gift-cards"
                   params={{ storeId }}
                   search={{ edit: giftCard.id } as never}
-                  className="font-medium hover:underline"
+                  className="font-medium transition-colors hover:text-link"
                 >
                   {giftCard.code}
                 </Link>

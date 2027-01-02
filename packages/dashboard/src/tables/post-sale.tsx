@@ -18,7 +18,7 @@ function numberCell(record: { number: string; order_id?: string | null }) {
     <Link
       to={'/$storeId/orders/$orderId' as string}
       params={{ orderId: record.order_id }}
-      className="font-medium text-foreground no-underline"
+      className="font-medium text-foreground no-underline transition-colors hover:text-link"
     >
       {record.number}
     </Link>

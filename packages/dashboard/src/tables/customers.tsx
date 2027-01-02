@@ -26,7 +26,7 @@ defineTable('customers', {
         <Link
           to={'/$storeId/customers/$customerId' as string}
           params={{ customerId: c.id }}
-          className="font-medium text-foreground no-underline"
+          className="font-medium text-foreground no-underline transition-colors hover:text-link"
         >
           {erasedFieldValue(c.email, c.anonymized)}
         </Link>

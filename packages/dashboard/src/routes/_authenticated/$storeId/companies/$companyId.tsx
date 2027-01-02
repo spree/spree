@@ -306,7 +306,7 @@ function AncestorBreadcrumb({ company }: { company: Company }) {
           <Link
             to={'/$storeId/companies/$companyId' as string}
             params={{ storeId, companyId: ancestor.id }}
-            className="no-underline hover:underline"
+            className="no-underline transition-colors hover:text-link"
           >
             {ancestor.name}
           </Link>
@@ -424,7 +424,7 @@ function DivisionTaxPointerCard({ legalEntity }: { legalEntity?: { id: string; n
             <Link
               to={'/$storeId/companies/$companyId' as string}
               params={{ storeId, companyId: legalEntity.id }}
-              className="font-medium text-foreground no-underline hover:underline"
+              className="font-medium text-foreground no-underline transition-colors hover:text-link"
             >
               {legalEntity.name}
             </Link>

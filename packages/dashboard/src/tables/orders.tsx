@@ -45,7 +45,7 @@ defineTable('orders', {
         <Link
           to={'/$storeId/orders/$orderId' as string}
           params={{ orderId: order.id }}
-          className="font-medium text-foreground no-underline"
+          className="font-medium text-foreground no-underline transition-colors hover:text-link"
         >
           #{order.number}
         </Link>
@@ -227,7 +227,7 @@ defineTable('orders', {
           <Link
             to={'/$storeId/sellers/$sellerId' as string}
             params={{ sellerId: order.seller_id }}
-            className="no-underline"
+            className="no-underline transition-colors hover:text-link"
           >
             {order.seller?.name ?? order.seller_id}
           </Link>
@@ -253,7 +253,7 @@ defineTable('orders', {
           <Link
             to={'/$storeId/orders' as string}
             search={orderGroupSearch(order.order_group_id)}
-            className="no-underline"
+            className="no-underline transition-colors hover:text-link"
           >
             {i18n.t('admin.fields.order.order_group.view')}
           </Link>

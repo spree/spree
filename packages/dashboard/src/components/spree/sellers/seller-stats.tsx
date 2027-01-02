@@ -152,7 +152,7 @@ function StatLink({
       to={to as never}
       params={params as never}
       search={search as never}
-      className="text-foreground no-underline hover:underline"
+      className="text-foreground no-underline transition-colors hover:text-link"
     >
       {children}
     </Link>

@@ -148,7 +148,7 @@ export function InventorySection({ form, stockLocationHref }: InventorySectionPr
               {r.stockLocationId && stockLocationHref ? (
                 <a
                   href={stockLocationHref(r.stockLocationId)}
-                  className="inline-flex items-center gap-1 hover:underline"
+                  className="inline-flex items-center gap-1 transition-colors hover:text-link"
                 >
                   {r.stockLocationName}
                   <ExternalLinkIcon className="size-3 text-muted-foreground" />

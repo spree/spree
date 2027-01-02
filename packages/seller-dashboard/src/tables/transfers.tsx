@@ -24,7 +24,7 @@ function OrderCell({ transfer }: { transfer: Transfer }) {
     <Link
       to="/$sellerId/orders/$orderId"
       params={{ sellerId, orderId: transfer.order_id }}
-      className="no-underline"
+      className="no-underline transition-colors hover:text-link"
     >
       {transfer.order_number ?? transfer.order_id}
     </Link>

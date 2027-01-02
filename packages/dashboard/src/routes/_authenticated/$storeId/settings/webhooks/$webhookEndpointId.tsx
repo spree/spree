@@ -616,7 +616,7 @@ function DeliveryDetailSheet({
                           href={delivery.webhook_endpoint_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="font-mono text-xs break-all text-foreground underline-offset-2 hover:underline"
+                          className="font-mono text-xs break-all text-foreground transition-colors hover:text-link"
                         >
                           {delivery.webhook_endpoint_url}
                         </a>

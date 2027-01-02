@@ -72,7 +72,7 @@ export function CollectionExclusionsCard({ collectionId }: { collectionId: strin
                     <Link
                       to="/$storeId/products/$productId"
                       params={{ storeId, productId: exclusion.product_id }}
-                      className="truncate text-sm hover:underline"
+                      className="truncate text-sm transition-colors hover:text-link"
                     >
                       {name}
                     </Link>

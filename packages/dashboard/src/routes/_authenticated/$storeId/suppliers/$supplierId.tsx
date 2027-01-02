@@ -258,7 +258,7 @@ function PurchaseOrdersSection({ supplier }: { supplier: Supplier }) {
                       <Link
                         to="/$storeId/purchase-orders/$purchaseOrderId"
                         params={{ storeId, purchaseOrderId: order.id }}
-                        className="font-medium tabular-nums hover:underline"
+                        className="font-medium tabular-nums transition-colors hover:text-link"
                       >
                         {order.number}
                       </Link>

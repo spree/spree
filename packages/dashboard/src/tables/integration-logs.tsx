@@ -33,7 +33,7 @@ defineTable<IntegrationLog>('integration-logs', {
           // The row-click target: the page opens the call through
           // `useRowClickBridge('data-integration-log-id', …)`.
           data-integration-log-id={log.id}
-          className="font-mono text-xs underline-offset-2 hover:underline focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="font-mono text-xs transition-colors hover:text-link focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {log.operation}
         </button>

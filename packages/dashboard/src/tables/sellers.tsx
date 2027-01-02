@@ -25,7 +25,7 @@ defineTable<Seller>('sellers', {
         <Link
           to={'/$storeId/sellers/$sellerId' as string}
           params={{ sellerId: seller.id }}
-          className="font-medium text-foreground no-underline"
+          className="font-medium text-foreground no-underline transition-colors hover:text-link"
         >
           {seller.name}
         </Link>

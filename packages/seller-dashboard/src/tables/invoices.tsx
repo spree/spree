@@ -40,7 +40,7 @@ function OrderCell({ invoice }: { invoice: Invoice }) {
     <Link
       to="/$sellerId/orders/$orderId"
       params={{ sellerId, orderId: invoice.order_id }}
-      className="text-foreground no-underline"
+      className="text-foreground no-underline transition-colors hover:text-link"
     >
       {invoice.order_number}
     </Link>

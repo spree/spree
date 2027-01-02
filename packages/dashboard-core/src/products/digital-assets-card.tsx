@@ -367,7 +367,7 @@ export function DigitalAssetsCard({
                             href={asset.download_url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="hover:underline"
+                            className="transition-colors hover:text-link"
                           >
                             {asset.filename ?? t('admin.digital_assets.untitled')}
                           </a>

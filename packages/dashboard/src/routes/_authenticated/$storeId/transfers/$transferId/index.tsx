@@ -147,7 +147,7 @@ function WarehouseLink({
       to="/$storeId/settings/stock-locations"
       params={{ storeId }}
       search={{ edit: id }}
-      className="text-foreground hover:underline"
+      className="text-foreground transition-colors hover:text-link"
     >
       {name}
     </Link>

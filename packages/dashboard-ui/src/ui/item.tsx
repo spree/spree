@@ -129,10 +129,7 @@ function ItemTitle({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="item-title"
-      className={cn(
-        'line-clamp-1 flex w-fit items-center gap-2 text-base font-medium underline-offset-4',
-        className,
-      )}
+      className={cn('line-clamp-1 flex w-fit items-center gap-2 text-base font-medium', className)}
       {...props}
     />
   )
@@ -143,7 +140,7 @@ function ItemDescription({ className, ...props }: React.ComponentProps<'p'>) {
     <p
       data-slot="item-description"
       className={cn(
-        'line-clamp-2 text-left text-base font-normal text-muted-foreground group-data-[size=xs]/item:text-xs [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary',
+        'line-clamp-2 text-left text-base font-normal text-muted-foreground group-data-[size=xs]/item:text-xs [&>a]:link',
         className,
       )}
       {...props}

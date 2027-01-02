@@ -69,7 +69,7 @@ defineTable<SellerTransfer>('seller-transfers', {
           <Link
             to={'/$storeId/sellers/$sellerId' as string}
             params={{ sellerId: transfer.seller_id }}
-            className="no-underline"
+            className="no-underline transition-colors hover:text-link"
           >
             {transfer.seller_name ?? transfer.seller_id}
           </Link>
@@ -86,7 +86,7 @@ defineTable<SellerTransfer>('seller-transfers', {
           <Link
             to={'/$storeId/orders/$orderId' as string}
             params={{ orderId: transfer.order_id }}
-            className="no-underline"
+            className="no-underline transition-colors hover:text-link"
           >
             {transfer.order_number ?? transfer.order_id}
           </Link>
@@ -183,7 +183,7 @@ defineTable<SellerPayout>('seller-payouts', {
           <Link
             to={'/$storeId/sellers/$sellerId' as string}
             params={{ sellerId: payout.seller_id }}
-            className="no-underline"
+            className="no-underline transition-colors hover:text-link"
           >
             {payout.seller_name ?? payout.seller_id}
           </Link>

@@ -69,7 +69,7 @@ export function CategoryList({
                   <TagIcon className="size-4 shrink-0 text-blue-400" />
                   <button
                     type="button"
-                    className="truncate text-left hover:underline"
+                    className="truncate text-left transition-colors hover:text-link"
                     onClick={() => onEdit(category)}
                   >
                     {category.pretty_name ?? category.name}

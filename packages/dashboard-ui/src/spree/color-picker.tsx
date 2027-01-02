@@ -189,7 +189,7 @@ export function ColorPicker({
                   setText('')
                   onChange(null)
                 }}
-                className="text-xs text-muted-foreground underline-offset-2 hover:underline"
+                className="text-xs text-muted-foreground transition-colors hover:text-link"
               >
                 {t('admin.actions.clear')}
               </button>

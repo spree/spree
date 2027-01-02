@@ -38,7 +38,7 @@ defineTable<WebhookDelivery>('webhook-deliveries', {
           // Acts as the row-click target. The detail sheet opens via the
           // parent's `useRowClickBridge('data-webhook-delivery-id', …)`.
           data-webhook-delivery-id={delivery.id}
-          className="font-mono text-xs underline-offset-2 hover:underline focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="font-mono text-xs transition-colors hover:text-link focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {delivery.event_name}
         </button>
