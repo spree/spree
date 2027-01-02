@@ -45,6 +45,16 @@ module Spree
       all.map(&:version).max_by { |version| Spree::Upgrade.version_parts(version) }
     end
 
+    # Whether this installation has completed the given boundary or a later
+    # one, by a walk, a fresh install or a manual stamp.
+    #
+    # @param version [String] two-segment release, e.g. "6.0"
+    # @return [Boolean]
+    def self.reached?(version)
+      current = current_version
+      current.present? && Spree::Upgrade.compare(current, version.to_s) >= 0
+    end
+
     # Records a completed boundary. Idempotent — re-running a walk that has
     # already been stamped updates when it happened rather than failing.
     #
