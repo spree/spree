@@ -202,7 +202,9 @@ function MetricTab({
               // refuses to shrink below its content and defeats the truncation
               // on the label and figure inside.
               'relative flex min-w-0 flex-col justify-start gap-2 rounded-[calc(var(--radius-card)-0.5rem)] px-4 py-3.5 text-left outline-none transition-colors duration-100 focus-visible:shadow-field-focus',
-              selected ? 'bg-tint-blue-bg' : 'hover:bg-accent',
+              selected
+                ? 'bg-tint-blue-bg ring-1 ring-blue-500/70 ring-inset'
+                : 'hover:bg-accent active:bg-accent-strong',
             )}
           >
             <MetricTile metric={metric} total={total} compare={compare} labelRef={labelRef} />

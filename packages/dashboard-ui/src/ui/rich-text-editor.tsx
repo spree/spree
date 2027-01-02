@@ -388,7 +388,7 @@ function ToolbarButton({
       aria-label={title}
       aria-pressed={active}
       className={cn(
-        'inline-flex items-center justify-center rounded-md p-1.5 text-muted-foreground hover:bg-accent-strong-hover hover:text-foreground transition-colors disabled:opacity-40 disabled:pointer-events-none',
+        'inline-flex items-center justify-center rounded-md p-1.5 text-muted-foreground hover:bg-accent-strong-hover hover:text-foreground active:bg-accent-strong-hover active:text-foreground transition-colors disabled:opacity-40 disabled:pointer-events-none',
         active && 'bg-accent-strong text-foreground',
       )}
     >
