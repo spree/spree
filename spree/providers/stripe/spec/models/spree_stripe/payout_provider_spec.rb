@@ -71,8 +71,8 @@ RSpec.describe SpreeStripe::PayoutProvider do
       # "The currency of source_transaction's balance transaction (usd) must be
       # the same as the transfer currency (gbp)".
       context 'when the charge settled in another currency than the sale' do
-        let(:order) { create(:order, store: store, seller: seller, total: 100, currency: 'GBP') }
-        let(:seller_transfer) { create(:seller_transfer, seller: seller, order: order, amount: 42.5, currency: 'GBP') }
+        let(:order) { spree_orders(:empty).tap { |o| o.update!(seller: seller, total: 100, currency: 'GBP') } }
+        let(:seller_transfer) { create_seller_transfer(seller: seller, order: order, amount: 42.5, currency: 'GBP') }
         let(:charge) do
           Stripe::StripeObject.construct_from(
             id: 'ch_1', amount: 10_000, currency: 'gbp',
@@ -97,8 +97,8 @@ RSpec.describe SpreeStripe::PayoutProvider do
       # settlement currency (a yen sale settled in dollars, say) rounds to
       # nothing, which Stripe refuses. The figures here only need that ratio.
       context 'when its share of the settled charge rounds to nothing' do
-        let(:order) { create(:order, store: store, seller: seller, total: 100, currency: 'GBP') }
-        let(:seller_transfer) { create(:seller_transfer, seller: seller, order: order, amount: BigDecimal('0.01'), currency: 'GBP') }
+        let(:order) { spree_orders(:empty).tap { |o| o.update!(seller: seller, total: 100, currency: 'GBP') } }
+        let(:seller_transfer) { create_seller_transfer(seller: seller, order: order, amount: BigDecimal('0.01'), currency: 'GBP') }
         let(:charge) do
           Stripe::StripeObject.construct_from(
             id: 'ch_1', amount: 10_000, currency: 'gbp',
@@ -119,8 +119,8 @@ RSpec.describe SpreeStripe::PayoutProvider do
       # Stripe settles what was captured, so a partly captured charge is shared
       # out by its captured amount, not the amount first authorised.
       context 'when the charge was only partly captured' do
-        let(:order) { create(:order, store: store, seller: seller, total: 100, currency: 'GBP') }
-        let(:seller_transfer) { create(:seller_transfer, seller: seller, order: order, amount: 20, currency: 'GBP') }
+        let(:order) { spree_orders(:empty).tap { |o| o.update!(seller: seller, total: 100, currency: 'GBP') } }
+        let(:seller_transfer) { create_seller_transfer(seller: seller, order: order, amount: 20, currency: 'GBP') }
         let(:charge) do
           Stripe::StripeObject.construct_from(
             id: 'ch_1', amount: 10_000, amount_captured: 5_000, currency: 'gbp',
@@ -139,8 +139,8 @@ RSpec.describe SpreeStripe::PayoutProvider do
       # An earning larger than what was captured cannot be funded from the
       # charge; sending part of it would complete the row and short the seller.
       context 'when the earning exceeds what was captured' do
-        let(:order) { create(:order, store: store, seller: seller, total: 100, currency: 'GBP') }
-        let(:seller_transfer) { create(:seller_transfer, seller: seller, order: order, amount: 20, currency: 'GBP') }
+        let(:order) { spree_orders(:empty).tap { |o| o.update!(seller: seller, total: 100, currency: 'GBP') } }
+        let(:seller_transfer) { create_seller_transfer(seller: seller, order: order, amount: 20, currency: 'GBP') }
         let(:charge) do
           Stripe::StripeObject.construct_from(
             id: 'ch_1', amount: 10_000, amount_captured: 1_000, currency: 'gbp',
@@ -161,9 +161,9 @@ RSpec.describe SpreeStripe::PayoutProvider do
       # One minor unit over what was captured, at a rate that would round the
       # excess away once converted.
       context 'when the earning exceeds what was captured by the smallest unit' do
-        let(:order) { create(:order, store: store, seller: seller, total: 100, currency: 'GBP') }
+        let(:order) { spree_orders(:empty).tap { |o| o.update!(seller: seller, total: 100, currency: 'GBP') } }
         let(:seller_transfer) do
-          create(:seller_transfer, seller: seller, order: order, amount: BigDecimal('100.01'), currency: 'GBP')
+          create_seller_transfer(seller: seller, order: order, amount: BigDecimal('100.01'), currency: 'GBP')
         end
         let(:charge) do
           Stripe::StripeObject.construct_from(
@@ -181,8 +181,8 @@ RSpec.describe SpreeStripe::PayoutProvider do
 
       # Stripe moves three-decimal currencies only in steps of 0.010.
       context 'when the charge settled in a three-decimal currency' do
-        let(:order) { create(:order, store: store, seller: seller, total: 100, currency: 'GBP') }
-        let(:seller_transfer) { create(:seller_transfer, seller: seller, order: order, amount: 42.5, currency: 'GBP') }
+        let(:order) { spree_orders(:empty).tap { |o| o.update!(seller: seller, total: 100, currency: 'GBP') } }
+        let(:seller_transfer) { create_seller_transfer(seller: seller, order: order, amount: 42.5, currency: 'GBP') }
         let(:charge) do
           Stripe::StripeObject.construct_from(
             id: 'ch_1', amount: 10_000, currency: 'gbp',
@@ -440,14 +440,14 @@ RSpec.describe SpreeStripe::PayoutProvider do
     # its transfer moved that currency, and Stripe reads a reversal's amount
     # in the transfer's own currency.
     context 'when the earning was sent in the charge\'s settlement currency' do
-      let(:order) { create(:order, store: store, seller: seller, total: 100, currency: 'GBP') }
+      let(:order) { spree_orders(:empty).tap { |o| o.update!(seller: seller, total: 100, currency: 'GBP') } }
       let(:earning) do
-        create(:seller_transfer, :completed, seller: seller, order: order, amount: 42.5, currency: 'GBP',
-                                             reference: 'tr_1')
+        create_seller_transfer(status: 'completed', seller: seller, order: order, amount: 42.5, currency: 'GBP',
+                               reference: 'tr_1')
       end
       let(:reversal) do
-        create(:seller_transfer, :reversal, seller: seller, order: order, reversed_from: earning,
-                                            amount: -10.25, currency: 'GBP')
+        create_seller_transfer(kind: 'refund_reversal', seller: seller, order: order, reversed_from: earning,
+                               amount: -10.25, currency: 'GBP')
       end
       let(:transfer) do
         Stripe::StripeObject.construct_from(id: 'tr_1', amount: 5397, amount_reversed: 0, currency: 'usd')
@@ -515,12 +515,12 @@ RSpec.describe SpreeStripe::PayoutProvider do
       # recording the unrounded part, nor a different figure on retry.
       context 'when the request rounds down' do
         let(:earning) do
-          create(:seller_transfer, :completed, seller: seller, order: order, amount: 1, currency: 'GBP',
-                                               reference: 'tr_1')
+          create_seller_transfer(status: 'completed', seller: seller, order: order, amount: 1, currency: 'GBP',
+                                 reference: 'tr_1')
         end
         let(:reversal) do
-          create(:seller_transfer, :reversal, seller: seller, order: order, reversed_from: earning,
-                                              amount: BigDecimal('-0.51'), currency: 'GBP')
+          create_seller_transfer(kind: 'refund_reversal', seller: seller, order: order, reversed_from: earning,
+                                 amount: BigDecimal('-0.51'), currency: 'GBP')
         end
         let(:transfer) do
           Stripe::StripeObject.construct_from(id: 'tr_1', amount: 127, amount_reversed: 0, currency: 'usd')
