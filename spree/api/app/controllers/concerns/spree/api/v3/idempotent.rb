@@ -128,18 +128,35 @@ module Spree
         # Takes the key for this request. A cache that cannot take the claim
         # at all (unreachable, or a store without atomic writes) must not
         # refuse every keyed write, so only a claim another request visibly
-        # holds turns this one away.
+        # holds, or is taking at this moment, turns this one away.
         #
         # @return [Boolean] whether the request may run
         def claim_idempotency_key
-          token = SecureRandom.hex(16)
+          with_idempotency_claim_lock do
+            token = SecureRandom.hex(16)
 
-          if Rails.cache.write(idempotency_lock_key, token, unless_exist: true, expires_in: IDEMPOTENCY_LOCK_TTL)
-            @idempotency_claim = token
-            return true
+            if Rails.cache.write(idempotency_lock_key, token, unless_exist: true, expires_in: IDEMPOTENCY_LOCK_TTL)
+              @idempotency_claim = token
+              next true
+            end
+
+            read_idempotency_entry(idempotency_lock_key).blank?
           end
+        end
 
-          read_idempotency_entry(idempotency_lock_key).blank?
+        # Solid Cache locks the key's row, and a new key has no row to lock, so
+        # several requests arriving together could each take it. On PostgreSQL
+        # a lock of the database stands in for the row until the transaction
+        # that writes it ends. False while another request is taking the key.
+        def with_idempotency_claim_lock
+          return yield unless defined?(SolidCache::Store) && Rails.cache.is_a?(SolidCache::Store)
+
+          Spree.base_class.with_connection do |connection|
+            next yield unless connection.adapter_name.match?(/postg/i) && connection.advisory_locks_enabled?
+
+            lock_id = Digest::SHA256.digest(idempotency_lock_key).unpack1('q>')
+            connection.transaction { connection.select_value("SELECT pg_try_advisory_xact_lock(#{lock_id})") && yield }
+          end
         end
 
         # Lets go of the key only if this request still holds it: once the
