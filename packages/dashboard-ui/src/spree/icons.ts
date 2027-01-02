@@ -11,9 +11,11 @@
 export {
   AlertTriangleIcon,
   ArchiveIcon,
+  ArrowDownIcon,
   ArrowLeftIcon,
   ArrowLeftRightIcon,
   ArrowUpDownIcon,
+  ArrowUpIcon,
   ArrowUpRightIcon as ExternalLinkIcon,
   BadgeCheckIcon,
   BanIcon,

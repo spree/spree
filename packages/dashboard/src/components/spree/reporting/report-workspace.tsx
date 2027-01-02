@@ -10,9 +10,11 @@ interface ReportWorkspaceProps {
   query: ReportingQuery
   result: ReportingResult | undefined
   error?: Error | null
+  /** Shown between the controls and the report. */
+  notice?: string
 }
 
-/** Builder beside a live preview — the layout both the new and the saved report pages share. */
+/** Controls above a live report — the layout both the new and the saved report pages share. */
 export function ReportWorkspace({
   draft,
   onChange,
@@ -20,10 +22,12 @@ export function ReportWorkspace({
   query,
   result,
   error,
+  notice,
 }: ReportWorkspaceProps) {
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
+    <div className="flex flex-col gap-4">
       <ReportBuilder draft={draft} onChange={onChange} schema={schema} />
+      {notice && <p className="text-base text-muted-foreground">{notice}</p>}
       <ReportView query={query} schema={schema} result={result} error={error} />
     </div>
   )

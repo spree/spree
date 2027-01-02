@@ -8,10 +8,6 @@ import {
 } from '@spree/dashboard-core'
 import {
   Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
   Checkbox,
   cn,
   type DateRange,
@@ -22,18 +18,25 @@ import {
   DropdownMenuTrigger,
   Field,
   FieldLabel,
-  FieldLegend,
-  FieldSet,
+  fieldTriggerClassName,
   Input,
-  Item,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  SearchInput,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Switch,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from '@spree/dashboard-ui'
-import { PlusIcon, XIcon } from '@spree/dashboard-ui/icons'
+import { ArrowUpDownIcon, ChevronsUpDownIcon, PlusIcon, XIcon } from '@spree/dashboard-ui/icons'
 import { format, parse } from 'date-fns'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { categoryAutocompleteProps } from '../../../hooks/use-categories'
 import { channelAutocompleteProps, useChannels } from '../../../hooks/use-channels'
@@ -62,7 +65,7 @@ interface ReportBuilderProps {
 }
 
 /**
- * Sidebar editor for a report draft, driven entirely by the reporting schema:
+ * The row of controls above a report, driven entirely by the reporting schema:
  * which metrics exist, which dimensions they can be grouped or filtered by,
  * which time presets the server knows. Nothing in here names a metric.
  */
@@ -72,26 +75,10 @@ export function ReportBuilder({ draft, onChange, schema }: ReportBuilderProps) {
   const dimension = findDimension(schema, draft.dimension)
   const timeDimension = isTimeDimension(dimension)
 
+  // A filter added from the menu opens straight away, ready for its values.
+  const [addedFilter, setAddedFilter] = useState<string | null>(null)
+
   const update = (patch: Partial<ReportDraft>) => onChange({ ...draft, ...patch })
-
-  // Metrics from different families cannot be combined in one query, so the
-  // picker groups them by family — the alternative is a flat run of 27
-  // checkboxes where the refusal only arrives after an impossible pair.
-  // Picking across families switches the report rather than being refused.
-  const metricGroups =
-    schema.families?.length > 0
-      ? schema.families
-          .map((family) => ({
-            name: family.name,
-            label: family.label,
-            metrics: schema.metrics.filter((metric) => family.metrics.includes(metric.name)),
-          }))
-          .filter((group) => group.metrics.length > 0)
-      : [{ name: 'all', label: '', metrics: schema.metrics }]
-
-  // Whichever family the current selection belongs to; null while nothing is
-  // picked, so every family reads as equally available.
-  const activeFamily = familyOfMetrics(schema, draft.metrics)?.name ?? null
 
   const groupableDimensions = schema.dimensions.filter((d) =>
     draft.metrics.every((metric) => d.compatible_metrics.includes(metric)),
@@ -158,10 +145,6 @@ export function ReportBuilder({ draft, onChange, schema }: ReportBuilderProps) {
     { value: 'asc', label: t('admin.reports.builder.sort_asc') },
   ]
 
-  function toggleMetric(name: string, checked: boolean) {
-    onChange(draftWithMetric(draft, schema, name, checked))
-  }
-
   function setDimension(value: string) {
     const next = value === NONE ? null : value
     const definition = findDimension(schema, next)
@@ -191,6 +174,7 @@ export function ReportBuilder({ draft, onChange, schema }: ReportBuilderProps) {
   }
 
   function addFilter(name: string) {
+    setAddedFilter(name)
     update({ filters: [...draft.filters, { dimension: name, values: [] }] })
   }
 
@@ -202,112 +186,87 @@ export function ReportBuilder({ draft, onChange, schema }: ReportBuilderProps) {
     update({ filters: draft.filters.filter((_, i) => i !== index) })
   }
 
+  const sortMetric =
+    draft.sortMetric && draft.metrics.includes(draft.sortMetric)
+      ? draft.sortMetric
+      : (draft.metrics[0] ?? null)
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('admin.reports.builder.title')}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-6">
-        <FieldSet className="flex flex-col gap-4">
-          <FieldLegend variant="label" className="mb-0">
-            {t('admin.reports.builder.metrics')}
-          </FieldLegend>
-          {metricGroups.map((group) => (
-            <div key={group.name} className="flex flex-col gap-2">
-              {metricGroups.length > 1 && (
-                <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  {group.label}
-                </span>
-              )}
-              {group.metrics.map((metric) => {
-                const id = `metric-${metric.name}`
-                // A metric outside the report's current family stays clickable:
-                // ticking it switches the report to that family, which is what
-                // a merchant means by it.
-                const otherFamily = activeFamily !== null && group.name !== activeFamily
-                // Greyed out only when the breakdown or a filter this report
-                // already carries cannot break this metric down.
-                const incompatible =
-                  !otherFamily &&
-                  [dimension, ...draft.filters.map((f) => findDimension(schema, f.dimension))].some(
-                    (d) => d && !d.compatible_metrics.includes(metric.name),
-                  )
-                return (
-                  <Field key={metric.name} orientation="horizontal">
-                    <Checkbox
-                      id={id}
-                      checked={draft.metrics.includes(metric.name)}
-                      disabled={incompatible}
-                      onCheckedChange={(checked) => toggleMetric(metric.name, checked)}
-                    />
-                    <FieldLabel
-                      htmlFor={id}
-                      title={
-                        otherFamily
-                          ? t('admin.reports.builder.switches_family', { family: group.label })
-                          : (metric.description ?? undefined)
-                      }
-                      className={cn('font-normal', incompatible && 'text-muted-foreground')}
-                    >
-                      {metric.label}
-                    </FieldLabel>
-                  </Field>
-                )
-              })}
-            </div>
-          ))}
-          {draft.metrics.length === 0 ? (
-            <p className="text-xs text-destructive">{t('admin.reports.builder.no_metrics')}</p>
-          ) : (
-            metricGroups.length > 1 && (
-              <p className="text-xs text-muted-foreground">
-                {t('admin.reports.builder.one_family_only')}
-              </p>
-            )
-          )}
-        </FieldSet>
-
-        <Field>
-          <FieldLabel>{t('admin.reports.builder.group_by')}</FieldLabel>
-          <OptionSelect
-            items={dimensionOptions}
-            value={draft.dimension ?? NONE}
-            onValueChange={(value) => setDimension(value as string)}
-            label={t('admin.reports.builder.group_by')}
+    <section
+      aria-label={t('admin.reports.builder.title')}
+      className="flex flex-wrap items-start gap-x-4 gap-y-3"
+    >
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 max-sm:basis-full">
+        <OptionSelect
+          items={presetOptions}
+          value={presetValue}
+          onValueChange={setPreset}
+          label={t('admin.reports.builder.time_range')}
+          inline
+        />
+        {presetValue === CUSTOM_RANGE && (
+          <DateRangePicker
+            value={customRange}
+            onChange={(range) => setTimeRange(dateRangeValue(range))}
+            timezone={timezone}
           />
-        </Field>
-
-        {timeDimension && grainOptions.length > 0 && (
-          <Field>
-            <FieldLabel>{t('admin.reports.builder.grain')}</FieldLabel>
-            <OptionSelect
-              items={grainOptions}
-              value={draft.grain}
-              onValueChange={(value) => update({ grain: value as ReportingGrain })}
-              label={t('admin.reports.builder.grain')}
-            />
-          </Field>
         )}
 
-        <Field>
-          <FieldLabel>{t('admin.reports.builder.time_range')}</FieldLabel>
-          <OptionSelect
-            items={presetOptions}
-            value={presetValue}
-            onValueChange={(value) => setPreset(value as string)}
-            label={t('admin.reports.builder.time_range')}
-          />
-          {presetValue === CUSTOM_RANGE && (
-            <DateRangePicker
-              value={customRange}
-              onChange={(range) => setTimeRange(dateRangeValue(range))}
-              timezone={timezone}
-            />
-          )}
-        </Field>
+        <MetricsPicker draft={draft} onChange={onChange} schema={schema} />
 
-        <Field orientation="horizontal">
-          <Checkbox
+        <OptionSelect
+          items={dimensionOptions}
+          value={draft.dimension ?? NONE}
+          onValueChange={setDimension}
+          label={t('admin.reports.builder.group_by')}
+          inline
+        />
+
+        {timeDimension && grainOptions.length > 0 && (
+          <OptionSelect
+            items={grainOptions}
+            value={draft.grain}
+            onValueChange={(value) => update({ grain: value as ReportingGrain })}
+            label={t('admin.reports.builder.grain')}
+            inline
+          />
+        )}
+
+        {draft.filters.map((filter, index) => (
+          <FilterChip
+            key={filter.dimension}
+            filter={filter}
+            dimension={findDimension(schema, filter.dimension)}
+            defaultOpen={filter.dimension === addedFilter}
+            onChange={(values) => setFilter(index, { ...filter, values })}
+            onRemove={() => removeFilter(index)}
+          />
+        ))}
+
+        {filterableDimensions.length > 0 && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button variant="outline" size="sm">
+                  <PlusIcon className="size-4" />
+                  {t('admin.reports.builder.add_filter')}
+                </Button>
+              }
+            />
+            <DropdownMenuContent align="start">
+              {filterableDimensions.map((d) => (
+                <DropdownMenuItem key={d.name} onClick={() => addFilter(d.name)}>
+                  {d.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
+
+      <div className="flex items-center gap-4">
+        <Field orientation="horizontal" className="min-h-8 w-auto">
+          <Switch
             id="report-compare"
             checked={draft.compare}
             onCheckedChange={(checked) => update({ compare: checked })}
@@ -316,108 +275,258 @@ export function ReportBuilder({ draft, onChange, schema }: ReportBuilderProps) {
             {t('admin.reports.builder.compare')}
           </FieldLabel>
         </Field>
-
-        <FieldSet className="flex flex-col gap-3">
-          <FieldLegend variant="label" className="mb-0">
-            {t('admin.reports.builder.filters')}
-          </FieldLegend>
-          {draft.filters.map((filter, index) => {
-            const definition = findDimension(schema, filter.dimension)
-            return (
-              <Item
-                key={filter.dimension}
-                variant="outline"
-                className="flex-col items-stretch gap-1.5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-base font-medium">
-                    {definition?.label ?? filter.dimension}
-                  </span>
-                  {
-                    <Button
-                      type="button"
-                      variant="destructive-ghost"
-                      size="icon-sm"
-                      aria-label={t('admin.reports.builder.remove_filter')}
-                      onClick={() => removeFilter(index)}
-                    >
-                      <XIcon className="size-4" />
-                    </Button>
-                  }
-                </div>
-                <FilterValues
-                  dimension={definition}
-                  values={filter.values}
-                  onChange={(values) => setFilter(index, { ...filter, values })}
+        {draft.dimension && !timeDimension && (
+          <Popover>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" size="sm" aria-label={t('admin.reports.builder.sort')}>
+                    <ArrowUpDownIcon className="size-4" />
+                  </Button>
+                </PopoverTrigger>
+              </TooltipTrigger>
+              <TooltipContent>{t('admin.reports.builder.sort')}</TooltipContent>
+            </Tooltip>
+            <PopoverContent align="end" className="flex w-72 flex-col gap-4 p-4">
+              <Field>
+                <FieldLabel>{t('admin.reports.builder.sort')}</FieldLabel>
+                <OptionSelect
+                  items={metricOptions}
+                  value={sortMetric}
+                  onValueChange={(value) => update({ sortMetric: value })}
+                  label={t('admin.reports.builder.sort')}
+                  disabled={metricOptions.length === 0}
                 />
-              </Item>
+              </Field>
+              <Field>
+                <FieldLabel>{t('admin.reports.builder.direction')}</FieldLabel>
+                <OptionSelect
+                  items={directionOptions}
+                  value={draft.sortDirection}
+                  onValueChange={(value) => update({ sortDirection: value as 'asc' | 'desc' })}
+                  label={t('admin.reports.builder.direction')}
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="report-limit">{t('admin.reports.builder.limit')}</FieldLabel>
+                <Input
+                  id="report-limit"
+                  type="number"
+                  min={1}
+                  max={schema.limits.max}
+                  value={draft.limit}
+                  onChange={(event) => {
+                    const next = Number.parseInt(event.target.value, 10)
+                    if (Number.isFinite(next))
+                      update({ limit: Math.min(Math.max(next, 1), schema.limits.max) })
+                  }}
+                />
+              </Field>
+            </PopoverContent>
+          </Popover>
+        )}
+      </div>
+    </section>
+  )
+}
+
+/** A compact field that names its setting and shows the current choice. */
+function ToolbarTrigger({
+  label,
+  children,
+  className,
+  ...props
+}: React.ComponentProps<'button'> & { label: string }) {
+  return (
+    <button
+      type="button"
+      data-size="sm"
+      className={cn(fieldTriggerClassName, 'w-auto max-w-full', className)}
+      {...props}
+    >
+      <span className="text-muted-foreground">{label}</span>
+      <span className="flex min-w-0 items-center gap-1 truncate">{children}</span>
+      <ChevronsUpDownIcon className="size-3.5 text-muted-foreground" />
+    </button>
+  )
+}
+
+/**
+ * Metrics from different families cannot be combined in one query, so they are
+ * listed by family. Picking one from another family switches the report to it.
+ */
+function MetricsPicker({ draft, onChange, schema }: ReportBuilderProps) {
+  const { t } = useTranslation()
+  const [search, setSearch] = useState('')
+  const [leadingFamily, setLeadingFamily] = useState<string | null>(null)
+  const dimensions = [draft.dimension, ...draft.filters.map((filter) => filter.dimension)].map(
+    (name) => findDimension(schema, name),
+  )
+  const activeFamily = familyOfMetrics(schema, draft.metrics)?.name ?? null
+  const grouped = schema.families?.length > 1
+
+  const term = search.trim().toLowerCase()
+  const matching = schema.metrics.filter((metric) => metric.label.toLowerCase().includes(term))
+  const groups = (
+    schema.families?.length > 0
+      ? schema.families.map((family) => ({
+          name: family.name,
+          label: family.label,
+          metrics: matching.filter((metric) => family.metrics.includes(metric.name)),
+        }))
+      : [{ name: 'all', label: '', metrics: matching }]
+  )
+    .filter((group) => group.metrics.length > 0)
+    .sort((a, b) => Number(b.name === leadingFamily) - Number(a.name === leadingFamily))
+
+  const [first, ...others] = draft.metrics.map(
+    (name) => schema.metrics.find((metric) => metric.name === name)?.label ?? name,
+  )
+
+  return (
+    <Popover
+      onOpenChange={(open) => {
+        if (!open) return
+        setSearch('')
+        // The report's own family comes first. Settled on opening, so the list
+        // does not reorder under the pointer when a pick switches families.
+        setLeadingFamily(activeFamily)
+      }}
+    >
+      <PopoverTrigger asChild>
+        <ToolbarTrigger
+          label={t('admin.reports.builder.metrics')}
+          aria-invalid={draft.metrics.length === 0 || undefined}
+        >
+          {first}
+          {others.length > 0 && <span className="text-muted-foreground">+{others.length}</span>}
+        </ToolbarTrigger>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-80 max-w-[calc(100vw-1rem)] p-0">
+        <div className="border-b border-border p-2">
+          <SearchInput
+            value={search}
+            onValueChange={setSearch}
+            placeholder={t('admin.common.search_placeholder')}
+            aria-label={t('admin.common.search_placeholder')}
+            clearLabel={t('admin.actions.clear')}
+          />
+        </div>
+        <div className="flex max-h-80 flex-col gap-3 overflow-y-auto p-2">
+          {groups.map((group) => {
+            const otherFamily = activeFamily !== null && group.name !== activeFamily
+            return (
+              <div key={group.name} className="flex flex-col">
+                {grouped && (
+                  <span className="px-2 py-1 text-xs font-medium text-muted-foreground">
+                    {group.label}
+                  </span>
+                )}
+                {group.metrics.map((metric) => {
+                  const id = `metric-${metric.name}`
+                  // Greyed out only when the breakdown or a filter this report
+                  // already carries cannot break this metric down.
+                  const incompatible =
+                    !otherFamily &&
+                    dimensions.some((d) => d && !d.compatible_metrics.includes(metric.name))
+                  return (
+                    <Field
+                      key={metric.name}
+                      orientation="horizontal"
+                      className="rounded-lg px-2 hover:bg-accent"
+                    >
+                      <Checkbox
+                        id={id}
+                        checked={draft.metrics.includes(metric.name)}
+                        disabled={incompatible}
+                        onCheckedChange={(checked) =>
+                          onChange(draftWithMetric(draft, schema, metric.name, checked))
+                        }
+                      />
+                      <FieldLabel
+                        htmlFor={id}
+                        title={
+                          otherFamily
+                            ? t('admin.reports.builder.switches_family', { family: group.label })
+                            : (metric.description ?? undefined)
+                        }
+                        className={cn(
+                          'flex-1 py-1.5 font-normal',
+                          incompatible && 'text-muted-foreground',
+                        )}
+                      >
+                        {metric.label}
+                      </FieldLabel>
+                    </Field>
+                  )
+                })}
+              </div>
             )
           })}
-          {filterableDimensions.length > 0 && (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button variant="outline" size="sm" className="self-start">
-                    <PlusIcon className="size-4" />
-                    {t('admin.reports.builder.add_filter')}
-                  </Button>
-                }
-              />
-              <DropdownMenuContent align="start">
-                {filterableDimensions.map((d) => (
-                  <DropdownMenuItem key={d.name} onClick={() => addFilter(d.name)}>
-                    {d.label}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+          {groups.length === 0 && (
+            <p className="p-2 text-base text-muted-foreground">{t('admin.common.no_results')}</p>
           )}
-        </FieldSet>
-
-        {draft.dimension && !timeDimension && (
-          <div className="grid grid-cols-2 gap-3">
-            <Field className="col-span-2">
-              <FieldLabel>{t('admin.reports.builder.sort')}</FieldLabel>
-              <OptionSelect
-                items={metricOptions}
-                value={
-                  draft.sortMetric && draft.metrics.includes(draft.sortMetric)
-                    ? draft.sortMetric
-                    : (draft.metrics[0] ?? null)
-                }
-                onValueChange={(value) => update({ sortMetric: value as string })}
-                label={t('admin.reports.builder.sort')}
-                disabled={metricOptions.length === 0}
-              />
-            </Field>
-            <Field>
-              <FieldLabel>{t('admin.reports.builder.direction')}</FieldLabel>
-              <OptionSelect
-                items={directionOptions}
-                value={draft.sortDirection}
-                onValueChange={(value) => update({ sortDirection: value as 'asc' | 'desc' })}
-                label={t('admin.reports.builder.direction')}
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="report-limit">{t('admin.reports.builder.limit')}</FieldLabel>
-              <Input
-                id="report-limit"
-                type="number"
-                min={1}
-                max={schema.limits.max}
-                value={draft.limit}
-                onChange={(event) => {
-                  const next = Number.parseInt(event.target.value, 10)
-                  if (Number.isFinite(next))
-                    update({ limit: Math.min(Math.max(next, 1), schema.limits.max) })
-                }}
-              />
-            </Field>
-          </div>
+        </div>
+        {grouped && (
+          <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
+            {t('admin.reports.builder.one_family_only')}
+          </p>
         )}
-      </CardContent>
-    </Card>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+/** One filter: a capsule showing what it narrows to, which opens its values. */
+function FilterChip({
+  filter,
+  dimension,
+  defaultOpen,
+  onChange,
+  onRemove,
+}: {
+  filter: ReportFilter
+  dimension: ReportingSchemaDimension | undefined
+  defaultOpen: boolean
+  onChange: (values: string[]) => void
+  onRemove: () => void
+}) {
+  const { t } = useTranslation()
+  const label = dimension?.label ?? filter.dimension
+  // Only a fixed list of values has names here; records show how many are picked.
+  const summary = dimension?.values?.length
+    ? dimension.values
+        .filter((value) => filter.values.includes(value.name))
+        .map((value) => value.label)
+        .join(', ')
+    : filter.values.length || ''
+
+  return (
+    <span className="inline-flex h-8 max-w-full items-center rounded-full bg-secondary pe-1.5 text-base has-focus-visible:shadow-field-focus">
+      <Popover defaultOpen={defaultOpen}>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            className="flex h-full min-w-0 cursor-pointer items-center gap-1.5 rounded-s-full ps-3 pe-1.5 outline-none hover:bg-accent-strong focus-visible:bg-accent-strong"
+          >
+            <span className="text-muted-foreground">{label}</span>
+            {summary && <span className="truncate font-medium tabular-nums">{summary}</span>}
+          </button>
+        </PopoverTrigger>
+        <PopoverContent align="start" className="flex w-80 flex-col gap-3 p-4">
+          <span className="text-base font-medium">{label}</span>
+          <FilterValues dimension={dimension} values={filter.values} onChange={onChange} />
+        </PopoverContent>
+      </Popover>
+      <button
+        type="button"
+        aria-label={`${t('admin.reports.builder.remove_filter')}: ${label}`}
+        onClick={onRemove}
+        className="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-accent-strong hover:text-foreground focus-visible:bg-accent-strong"
+      >
+        <XIcon className="size-3" />
+      </button>
+    </span>
   )
 }
 
@@ -552,21 +661,24 @@ function OptionSelect({
   onValueChange,
   label,
   disabled,
+  inline = false,
 }: {
   items: Array<{ value: string; label: string }>
   value: string | null
   onValueChange: (value: string) => void
   label: string
   disabled?: boolean
+  /** Toolbar look: as wide as its text, with the label inside. */
+  inline?: boolean
 }) {
   return (
-    <Select
-      items={items}
-      value={value}
-      onValueChange={(next) => onValueChange(next as string)}
-      disabled={disabled}
-    >
-      <SelectTrigger aria-label={label}>
+    <Select items={items} value={value} onValueChange={onValueChange} disabled={disabled}>
+      <SelectTrigger
+        aria-label={label}
+        size={inline ? 'sm' : 'default'}
+        className={cn(inline && 'w-auto max-w-full')}
+      >
+        {inline && <span className="text-muted-foreground">{label}</span>}
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

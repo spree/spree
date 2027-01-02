@@ -65,6 +65,23 @@ export const ReportView = memo(function ReportView({
   const compare = query.compare === 'previous_period'
   const metrics = useMemo(() => resolveMetrics(query.metrics, schema), [query.metrics, schema])
 
+  if (query.metrics.length === 0) {
+    return (
+      <Card>
+        <CardContent>
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <ChartColumnIcon />
+              </EmptyMedia>
+              <EmptyTitle>{t('admin.reports.builder.no_metrics')}</EmptyTitle>
+            </EmptyHeader>
+          </Empty>
+        </CardContent>
+      </Card>
+    )
+  }
+
   if (error) {
     return (
       <Card>
@@ -280,7 +297,7 @@ function ResultTable({
                   )}
                   <TableCell>
                     {renderLabel(row)}
-                    {shareMetric && (
+                    {maxShare > 0 && (
                       <Progress className="mt-2 max-w-xs" value={sharePercent(share, maxShare)} />
                     )}
                   </TableCell>

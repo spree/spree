@@ -25,6 +25,7 @@ export {
   resolveDateRangePreset,
 } from './lib/date-range-presets'
 export { dropAreaClassName } from './lib/drop-area'
+export { fieldTriggerClassName } from './lib/field-trigger'
 export { sameRichText, shouldEmitRichTextChange } from './lib/same-rich-text'
 export { tabPillClassName, tabTrackClassName } from './lib/tab-styles'
 export { cn } from './lib/utils'
