@@ -1,6 +1,5 @@
 import type * as React from 'react'
 import { cn } from '../lib/utils'
-import { ExternalLinkIcon } from './icons'
 
 /**
  * A link that leaves the dashboard — documentation, a storefront, a carrier's
@@ -42,15 +41,16 @@ export function ExternalLink({
         // `--link` rather than the accent: this is body-copy text, and the
         // accent fails 4.5:1 on both the card and the page.
         'link inline-flex items-center gap-1',
-        // Sized relative to the text it sits in, so the arrow stays in
-        // proportion whether the link is in a heading or a caption.
-        '[&>svg]:size-[1em] [&>svg]:shrink-0',
         className,
       )}
       {...props}
     >
       {children}
-      <ExternalLinkIcon aria-hidden />
+      {/* A text arrow, so it takes the link's size and weight. The escape after
+          it stops phones from drawing it as an emoji. */}
+      <span aria-hidden className="shrink-0">
+        {'\u2197\uFE0E'}
+      </span>
     </a>
   )
 }

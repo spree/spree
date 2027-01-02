@@ -54,7 +54,7 @@ export function SectionHeading({
           {docsPath && (
             <>
               {description ? ' ' : null}
-              <ExternalLink href={docsUrl(docsPath)} className="text-base">
+              <ExternalLink href={docsUrl(docsPath)} className="ml-0 text-base">
                 {t('admin.common.learn_more')}
               </ExternalLink>
             </>

@@ -801,19 +801,20 @@
   color: var(--link);
   font-weight: var(--font-weight-medium);
   text-decoration-line: none;
-  border-radius: var(--radius-sm);
+  /* Room for the highlight. The negative margin takes it back, so the
+     text stays in line with what is around it. */
+  margin: -2px -5px;
+  padding: 2px 5px;
+  border-radius: var(--radius-md);
   box-decoration-break: clone;
-  transition-property: color, background-color, box-shadow;
+  transition-property: color, background-color;
   transition-duration: 100ms;
 
-  /* Gated: a tap counts as hover on touch and leaves the highlight stuck on.
-     The shadow widens the highlight without moving the text around it. */
+  /* Gated: a tap counts as hover on touch and leaves the highlight stuck on. */
   @media (hover: hover) and (pointer: fine) {
     &:hover {
-      --link-highlight: color-mix(in oklab, var(--link) 10%, transparent);
       color: var(--link-hover);
-      background-color: var(--link-highlight);
-      box-shadow: 0 0 0 3px var(--link-highlight);
+      background-color: color-mix(in oklab, var(--link) 10%, transparent);
     }
   }
 

@@ -272,7 +272,7 @@ export function PageHeader({
               {docsPath && (
                 <>
                   {description ? ' ' : null}
-                  <ExternalLink href={docsUrl(docsPath)}>
+                  <ExternalLink href={docsUrl(docsPath)} className="ml-0">
                     {t('admin.common.learn_more')}
                   </ExternalLink>
                 </>
