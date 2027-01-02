@@ -292,7 +292,7 @@ export function PricesCard({
       </CardHeader>
       <CardContent>
         {currencyResolved ? (
-          <div className="border rounded overflow-hidden">
+          <div className="overflow-hidden rounded-xl border border-border-card">
             <ProductBulkPriceEditor form={form} currency={currency} productName={productName} />
           </div>
         ) : (
@@ -1002,7 +1002,7 @@ export function InventoryCard({
         {actions && <CardAction>{actions}</CardAction>}
       </CardHeader>
       <CardContent>
-        <div className="border rounded overflow-hidden">
+        <div className="overflow-hidden rounded-xl border border-border-card">
           <InventorySection form={form} stockLocationHref={stockLocationHref} />
         </div>
       </CardContent>
@@ -1040,8 +1040,10 @@ export function SEOCard({ form, product }: FormCardProps & { product?: Product }
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <Item variant="outline" className="flex-col items-stretch gap-1">
-          <p className="text-base font-medium text-blue-700 truncate">{previewTitle}</p>
-          <p className="text-xs text-green-700 truncate">example.com/products/{previewSlug}</p>
+          <p className="text-base font-medium text-link truncate">{previewTitle}</p>
+          <p className="text-xs text-(--status-green-fg) truncate">
+            example.com/products/{previewSlug}
+          </p>
           {metaDescription && (
             <p className="text-xs text-muted-foreground line-clamp-2">{metaDescription}</p>
           )}

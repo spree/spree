@@ -42,6 +42,80 @@ function pageNumbers(page: number, pages: number): (number | null)[] {
   return [1, null, ...range(page - 1, page + 1), null, pages]
 }
 
+/**
+ * The page numbers with an arrow at each end. Numbers show when the nearest
+ * `@container` is wide enough; otherwise it reads "Page 2 of 9".
+ */
+export function PageNav({
+  page,
+  pages,
+  onPageChange,
+  disabled = false,
+}: {
+  page: number
+  pages: number
+  onPageChange: (page: number) => void
+  disabled?: boolean
+}) {
+  const { t } = useTranslation()
+
+  return (
+    <nav
+      aria-label={t('admin.common.page_of', { page: page, total: pages })}
+      className="flex items-center gap-0.5"
+    >
+      <Button
+        type="button"
+        size="icon-sm"
+        variant="ghost"
+        className="size-9 sm:size-8"
+        disabled={disabled || page <= 1}
+        onClick={() => onPageChange(page - 1)}
+      >
+        <span className="sr-only">{t('admin.components.pagination.previous_page')}</span>
+        <ChevronLeftIcon className="rtl:rotate-180" />
+      </Button>
+      <span className="whitespace-nowrap px-1.5 @2xl:hidden">
+        {t('admin.common.page_of', { page: page, total: pages })}
+      </span>
+      <div className="hidden items-center gap-0.5 @2xl:flex">
+        {pageNumbers(page, pages).map((number, index) =>
+          number === null ? (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a gap has no identity but its place
+            <span key={`gap-${index}`} aria-hidden className="w-8 text-center">
+              …
+            </span>
+          ) : (
+            <Button
+              key={number}
+              type="button"
+              size="sm"
+              variant="ghost"
+              aria-label={t('admin.common.page_of', { page: number, total: pages })}
+              aria-current={number === page ? 'page' : undefined}
+              className="min-w-8 px-2 font-normal aria-[current=page]:bg-accent-strong aria-[current=page]:font-medium aria-[current=page]:text-foreground"
+              onClick={() => number !== page && onPageChange(number)}
+            >
+              {number}
+            </Button>
+          ),
+        )}
+      </div>
+      <Button
+        type="button"
+        size="icon-sm"
+        variant="ghost"
+        className="size-9 sm:size-8"
+        disabled={disabled || page >= pages}
+        onClick={() => onPageChange(page + 1)}
+      >
+        <span className="sr-only">{t('admin.components.pagination.next_page')}</span>
+        <ChevronRightIcon className="rtl:rotate-180" />
+      </Button>
+    </nav>
+  )
+}
+
 export function Pagination({
   meta,
   onPageChange,
@@ -90,61 +164,7 @@ export function Pagination({
             </Select>
           </div>
         )}
-        {showPageNav && (
-          <nav
-            aria-label={t('admin.common.page_of', { page: meta.page, total: meta.pages })}
-            className="flex items-center gap-0.5"
-          >
-            <Button
-              type="button"
-              size="icon-sm"
-              variant="ghost"
-              className="size-9 sm:size-8"
-              disabled={!meta.previous}
-              onClick={() => meta.previous && onPageChange(meta.previous)}
-            >
-              <span className="sr-only">{t('admin.components.pagination.previous_page')}</span>
-              <ChevronLeftIcon className="rtl:rotate-180" />
-            </Button>
-            <span className="whitespace-nowrap px-1.5 @2xl:hidden">
-              {t('admin.common.page_of', { page: meta.page, total: meta.pages })}
-            </span>
-            <div className="hidden items-center gap-0.5 @2xl:flex">
-              {pageNumbers(meta.page, meta.pages).map((number, index) =>
-                number === null ? (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: a gap has no identity but its place
-                  <span key={`gap-${index}`} aria-hidden className="w-8 text-center">
-                    …
-                  </span>
-                ) : (
-                  <Button
-                    key={number}
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    aria-label={t('admin.common.page_of', { page: number, total: meta.pages })}
-                    aria-current={number === meta.page ? 'page' : undefined}
-                    className="min-w-8 px-2 font-normal aria-[current=page]:bg-accent-strong aria-[current=page]:font-medium aria-[current=page]:text-foreground"
-                    onClick={() => number !== meta.page && onPageChange(number)}
-                  >
-                    {number}
-                  </Button>
-                ),
-              )}
-            </div>
-            <Button
-              type="button"
-              size="icon-sm"
-              variant="ghost"
-              className="size-9 sm:size-8"
-              disabled={!meta.next}
-              onClick={() => meta.next && onPageChange(meta.next)}
-            >
-              <span className="sr-only">{t('admin.components.pagination.next_page')}</span>
-              <ChevronRightIcon className="rtl:rotate-180" />
-            </Button>
-          </nav>
-        )}
+        {showPageNav && <PageNav page={meta.page} pages={meta.pages} onPageChange={onPageChange} />}
       </div>
     </div>
   )

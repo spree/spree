@@ -453,7 +453,7 @@ export function VariantsSection({
           )}
 
           {fields.length > 0 && !awaitingOptionValues && (
-            <div className="overflow-hidden rounded-lg border border-border-subtle">
+            <div className="overflow-hidden rounded-card border border-border-subtle">
               <DndContext
                 sensors={sensors}
                 collisionDetection={closestCenter}

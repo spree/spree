@@ -2,6 +2,7 @@ import { PlusIcon, XIcon } from 'lucide-react'
 import { useMemo } from 'react'
 import { Alert, AlertDescription } from '../ui/alert'
 import { Button } from '../ui/button'
+import { PageNav } from '../ui/pagination'
 import {
   DataGrid,
   type DataGridColumn,
@@ -58,12 +59,12 @@ export interface BulkPriceTableLabels {
   countSummary?: string
   /** Shown when the loading flag is set. */
   loading: string
-  /** Page-of indicator template, e.g. "Page {page} of {total}". `{page}` and `{total}` are substituted. */
-  pageOf: string
-  /** Previous-page button label. */
-  prev: string
-  /** Next-page button label. */
-  next: string
+  /** @deprecated The page numbers carry their own labels. Removed in 6.5. */
+  pageOf?: string
+  /** @deprecated The page numbers carry their own labels. Removed in 6.5. */
+  prev?: string
+  /** @deprecated The page numbers carry their own labels. Removed in 6.5. */
+  next?: string
   /** Shown when not loading and rows.length === 0 and no search query. */
   emptyMessage?: string
   /** Shown when not loading and rows.length === 0 and a search query is set. */
@@ -314,13 +315,17 @@ export function BulkPriceTable({
   const isEmpty = !isLoading && rows.length === 0
   const hasSearch = !!search && search.length > 0
 
+  // Searching or paging means the table fills a dialog, so it scrolls between
+  // the two bars. Without them it scrolls with the page it sits on.
+  const scrollable = showToolbar || showPagination
+
   return (
     // Padding lives on the toolbar and the pager, not on this wrapper: the
     // grid between them should run to the container's edges, the way a
     // table in a card does.
-    <div className="flex h-full flex-col gap-3">
+    <div className="flex h-full flex-col">
       {error && (
-        <Alert variant="destructive" className="mx-3 w-auto shrink-0">
+        <Alert variant="destructive" className="mx-5 my-3 w-auto shrink-0">
           <CircleAlertIcon />
           <AlertDescription>{error}</AlertDescription>
         </Alert>
@@ -329,9 +334,9 @@ export function BulkPriceTable({
         // Always-mounted toolbar. Conditionally rendering the search input
         // would unmount it whenever a deferred query refetches into the
         // loading state, blurring the field mid-keystroke.
-        <div className="flex shrink-0 items-center justify-between gap-3 px-3">
+        <div className="flex shrink-0 items-center justify-between gap-3 px-5 py-3">
           {labels.countSummary !== undefined && (
-            <p className="text-xs text-muted-foreground">{labels.countSummary}</p>
+            <p className="text-base text-muted-foreground">{labels.countSummary}</p>
           )}
           {onSearchChange !== undefined && labels.searchPlaceholder !== undefined && (
             <SearchInput
@@ -339,7 +344,7 @@ export function BulkPriceTable({
               value={search ?? ''}
               onValueChange={onSearchChange}
               clearLabel={labels.clearSearch}
-              className="h-9 max-w-sm"
+              className="ms-auto h-9 max-w-sm"
             />
           )}
         </div>
@@ -350,9 +355,9 @@ export function BulkPriceTable({
           nests two scrollbars over the same content. */}
       <div className="min-h-0 flex-1">
         {isLoading ? (
-          <p className="text-base text-muted-foreground">{labels.loading}</p>
+          <p className="p-5 text-base text-muted-foreground">{labels.loading}</p>
         ) : isEmpty ? (
-          <p className="text-base text-muted-foreground">
+          <p className="p-5 text-base text-muted-foreground">
             {hasSearch
               ? (labels.emptySearchMessage ?? labels.emptyMessage ?? '')
               : (labels.emptyMessage ?? '')}
@@ -368,35 +373,21 @@ export function BulkPriceTable({
               ) : null
             }
             aria-label={labels.gridAriaLabel}
+            scrollable={scrollable}
+            // Closes a table that ends above the bottom of the dialog.
+            className={scrollable ? 'min-w-[56rem] [&_tbody_tr:last-child>*]:border-b' : undefined}
           />
         )}
       </div>
 
       {showPagination && (
-        <div className="flex shrink-0 items-center justify-between gap-2 px-3 pb-3 text-xs text-muted-foreground">
-          <span>
-            {labels.pageOf.replace('{page}', String(page)).replace('{total}', String(totalPages))}
-          </span>
-          <div className="flex gap-1">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => onPageChange(Math.max(1, page - 1))}
-              disabled={page === 1 || isLoading}
-            >
-              {labels.prev}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => onPageChange(Math.min(totalPages, page + 1))}
-              disabled={page === totalPages || isLoading}
-            >
-              {labels.next}
-            </Button>
-          </div>
+        <div className="@container flex shrink-0 justify-end border-t border-border-subtle px-5 py-3 text-base text-muted-foreground tabular-nums">
+          <PageNav
+            page={page}
+            pages={totalPages}
+            onPageChange={onPageChange}
+            disabled={isLoading}
+          />
         </div>
       )}
     </div>

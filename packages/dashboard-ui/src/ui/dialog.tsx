@@ -112,8 +112,9 @@ function DialogContent({
       <DialogOverlay className={cn(fullScreen && 'bg-background dark:bg-background')} />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
+        data-full-screen={fullScreen || undefined}
         className={cn(
-          'fixed top-1/2 left-1/2 z-50 flex w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-card text-foreground text-base shadow-lg duration-100 outline-none sm:max-w-[min(500px,calc(100%-2rem))] data-[starting-style]:opacity-0 data-[starting-style]:scale-95 data-[ending-style]:opacity-0 data-[ending-style]:scale-95 transition-[opacity,transform,translate,scale]',
+          'group/dialog fixed top-1/2 left-1/2 z-50 flex w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-card text-foreground text-base shadow-lg duration-100 outline-none sm:max-w-[min(500px,calc(100%-2rem))] data-[starting-style]:opacity-0 data-[starting-style]:scale-95 data-[ending-style]:opacity-0 data-[ending-style]:scale-95 transition-[opacity,transform,translate,scale]',
           fullScreen && 'inset-3 w-auto max-w-none translate-x-0 translate-y-0 sm:max-w-none',
           className,
         )}
@@ -141,7 +142,12 @@ function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn('flex flex-col gap-1.5 border-b border-border-subtle p-5', className)}
+      className={cn(
+        'flex flex-col gap-1.5 border-b border-border-subtle p-5',
+        // In a full-screen dialog the header is one bar: title, then actions.
+        'group-data-full-screen/dialog:min-h-16 group-data-full-screen/dialog:shrink-0 group-data-full-screen/dialog:flex-row group-data-full-screen/dialog:items-center group-data-full-screen/dialog:justify-between group-data-full-screen/dialog:gap-3 group-data-full-screen/dialog:px-5 group-data-full-screen/dialog:py-3 max-sm:group-data-full-screen/dialog:flex-wrap',
+        className,
+      )}
       {...props}
     />
   )
@@ -170,6 +176,7 @@ function DialogFooter({
       data-slot="dialog-footer"
       className={cn(
         'flex flex-col-reverse gap-2 border-t border-border-subtle bg-muted/50 px-5 py-4 sm:flex-row sm:justify-end',
+        'group-data-full-screen/dialog:min-h-16 group-data-full-screen/dialog:shrink-0 group-data-full-screen/dialog:flex-row group-data-full-screen/dialog:items-center group-data-full-screen/dialog:justify-between group-data-full-screen/dialog:gap-3 group-data-full-screen/dialog:px-5 group-data-full-screen/dialog:py-3',
         className,
       )}
       {...props}

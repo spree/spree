@@ -6,6 +6,7 @@ import {
   type TranslatableResourceType,
   useResourceTranslations,
 } from '../../../hooks/use-translations'
+import { NoLocalesEmpty } from './no-locales-empty'
 import { ResourceTranslationsDialog } from './resource-translations-dialog'
 
 interface ResourceTranslationsCardProps {
@@ -59,7 +60,7 @@ export function ResourceTranslationsCard({
       </CardHeader>
       <CardContent>
         {targetLocales.length === 0 ? (
-          <p className="text-base text-muted-foreground">{t('admin.translations.no_locales')}</p>
+          <NoLocalesEmpty className="py-4" />
         ) : (
           <p className="text-base text-muted-foreground">
             {t('admin.translations.coverage_summary', {

@@ -308,7 +308,7 @@ export function StorefrontConnectSheet({
           </form>
 
           {showSync && (
-            <div className="overflow-hidden rounded-lg border">
+            <div className="overflow-hidden rounded-card border border-border-card">
               <StorefrontSyncCard />
             </div>
           )}

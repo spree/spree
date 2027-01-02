@@ -151,9 +151,6 @@ export function ProductBulkPriceEditor({ form, currency, productName }: Props) {
         compareAt: t('admin.pages.products.price_lists.edit_prices.columns.compare_at_price'),
         variantDefault: t('admin.pages.products.price_lists.edit_prices.variant_default'),
         loading: t('admin.common.loading'),
-        pageOf: t('admin.common.page_of', { page: '{page}', total: '{total}' }),
-        prev: t('admin.common.prev'),
-        next: t('admin.common.next'),
         emptyMessage: t('admin.pages.products.edit.bulk_prices.no_variants'),
         gridAriaLabel: t('admin.pages.products.price_lists.edit_prices.grid_aria'),
         priceAriaTemplate: t('admin.pages.products.price_lists.edit_prices.price_aria', {

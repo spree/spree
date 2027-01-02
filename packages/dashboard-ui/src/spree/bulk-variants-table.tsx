@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { cn } from '../lib/utils'
 import {
   DataGrid,
   type DataGridColumn,
@@ -449,7 +450,7 @@ export function BulkVariantsTable({
       rows={rows}
       columns={columns}
       getRowId={(row) => row.id}
-      className={minWidth}
+      className={cn(minWidth, '[&_tbody_tr:last-child>*]:border-b')}
       aria-label={labels.gridAriaLabel}
       // Sets a min-width well past any viewport, so it has to scroll itself.
       scrollable

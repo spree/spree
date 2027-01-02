@@ -153,14 +153,14 @@ export function BulkPriceEditorDialog({
       modal
     >
       <DialogContent fullScreen showCloseButton={false}>
-        <DialogHeader className="flex flex-row items-center justify-between gap-3 space-y-0 border-b p-3">
-          <div className="min-w-0">
+        <DialogHeader>
+          <div className="min-w-0 max-sm:pe-10">
             <DialogTitle className="truncate">{title}</DialogTitle>
             {isDirty && <p className="mt-0.5 text-xs text-muted-foreground">{dirtySummary}</p>}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 max-sm:w-full">
             <Select value={currency} onValueChange={handleCurrencyChange}>
-              <SelectTrigger size="sm" className="w-28">
+              <SelectTrigger size="sm" className="w-28 max-sm:min-w-0 max-sm:flex-1">
                 <SelectValue>{(code: CurrencyCode) => <CurrencyLabel code={code} />}</SelectValue>
               </SelectTrigger>
               <SelectContent>
@@ -194,6 +194,7 @@ export function BulkPriceEditorDialog({
               type="button"
               size="icon-sm"
               variant="ghost"
+              className="max-sm:absolute max-sm:end-4 max-sm:top-3"
               onClick={() => handleOpenChange(false)}
               aria-label={t('admin.actions.close')}
             >

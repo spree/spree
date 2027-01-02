@@ -11,9 +11,6 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  Empty,
-  EmptyDescription,
-  EmptyTitle,
   Pagination,
   Progress,
   ResourceNameCell,
@@ -38,6 +35,7 @@ import { useDeferredValue, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { ImportWizardDialog } from '../../../../components/spree/imports/import-wizard-dialog'
+import { NoLocalesEmpty } from '../../../../components/spree/translations/no-locales-empty'
 import { ResourceTranslationsDialog } from '../../../../components/spree/translations/resource-translations-dialog'
 import {
   isTranslatableResourceType,
@@ -178,12 +176,7 @@ function TranslationsPage() {
                 <Skeleton className="h-28 w-full" />
               </div>
             ) : targetLocales.length === 0 ? (
-              <Empty className="py-10">
-                <EmptyTitle>{t('admin.pages.translations.no_locales_title')}</EmptyTitle>
-                <EmptyDescription>
-                  {t('admin.pages.translations.no_locales_description')}
-                </EmptyDescription>
-              </Empty>
+              <NoLocalesEmpty className="py-10" />
             ) : (
               <Table>
                 <TableHeader>

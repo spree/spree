@@ -187,11 +187,9 @@ function ImportWizard({
 
   return (
     <>
-      <DialogHeader className="h-14 shrink-0 flex-row items-center gap-3 space-y-0 border-b border-border-subtle bg-background px-4 py-0">
+      <DialogHeader>
         <div className="flex min-w-0 items-center gap-3">
-          <DialogTitle className="truncate text-base">
-            {t('admin.imports.wizard_title')}
-          </DialogTitle>
+          <DialogTitle className="truncate">{t('admin.imports.wizard_title')}</DialogTitle>
           {imp && (
             <>
               <span aria-hidden className="h-4 w-px shrink-0 bg-border" />
@@ -239,7 +237,7 @@ function ImportWizard({
           progress list off-screen. */}
       <DialogBody className="flex min-h-0 flex-1 gap-8 overflow-hidden p-0">
         <StepIndicator status={imp?.status ?? 'mapping'} />
-        <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto py-8 pe-8 ps-8 md:ps-0">
+        <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto p-5 md:py-6 md:ps-0">
           {isError ? (
             <div className="flex flex-col items-center gap-3 py-12 text-center">
               <AlertTriangleIcon className="size-8 text-destructive" />
@@ -278,7 +276,7 @@ function ImportWizard({
           a long mapping table or failed-rows list would otherwise push the
           button below the fold. */}
       {(isMapping || isCompleted) && imp && (
-        <DialogFooter className="h-16 shrink-0 flex-row items-center justify-between border-border-subtle bg-background px-4 py-0 sm:justify-between">
+        <DialogFooter>
           <span className="text-muted-foreground text-base">
             {isMapping && missingRequired.length > 0
               ? t('admin.imports.mapping.missing_required', {
@@ -345,7 +343,7 @@ function StepIndicator({ status }: { status: string }) {
 
   return (
     <WizardProgress
-      className="hidden w-56 shrink-0 py-8 ps-8 md:flex"
+      className="hidden w-52 shrink-0 py-6 ps-5 md:flex"
       current={steps[activeIndex]}
       steps={steps.map((step) => ({ key: step, label: t(`admin.imports.steps.${step}`) }))}
     />

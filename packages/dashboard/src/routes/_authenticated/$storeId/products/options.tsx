@@ -564,7 +564,7 @@ function OptionValuesFieldArray({
         )}
       </div>
 
-      <div className="overflow-hidden rounded-md border border-border bg-card">
+      <div className="overflow-hidden rounded-card border border-border-card bg-card">
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
           <SortableContext
             items={valuesArray.fields.map((f) => f._key)}
@@ -611,32 +611,30 @@ function OptionValuesFieldArray({
                     onRemove={() => valuesArray.remove(index)}
                   />
                 ))}
-                <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={totalColCount} className="h-auto p-0">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        valuesArray.append({
-                          name: '',
-                          label: '',
-                          color_code: null,
-                          image_signed_id: null,
-                          image_url: null,
-                          image_cleared: false,
-                        })
-                      }
-                      className="flex w-full items-center justify-center gap-2 px-3 py-3 text-base font-medium text-foreground transition-colors hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <PlusIcon className="size-4" />
-                      {t('admin.pages.products.options.add_value')}
-                    </button>
-                  </TableCell>
-                </TableRow>
               </TableBody>
             </Table>
           </SortableContext>
         </DndContext>
       </div>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="self-start"
+        onClick={() =>
+          valuesArray.append({
+            name: '',
+            label: '',
+            color_code: null,
+            image_signed_id: null,
+            image_url: null,
+            image_cleared: false,
+          })
+        }
+      >
+        <PlusIcon className="size-4" />
+        {t('admin.pages.products.options.add_value')}
+      </Button>
       {customFieldsSheet.sheet}
     </div>
   )
