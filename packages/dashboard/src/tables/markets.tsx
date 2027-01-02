@@ -129,7 +129,7 @@ defineTable<Market>('markets', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('admin.markets.search_placeholder'),
   defaultSort: { field: 'position', direction: 'asc' },
-  emptyIcon: <GlobeIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <GlobeIcon />,
   emptyMessage: i18n.t('admin.markets.empty'),
   columns: [
     {

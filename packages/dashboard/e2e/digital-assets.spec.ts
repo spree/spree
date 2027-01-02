@@ -19,8 +19,8 @@ test.describe('product digital files', () => {
     // Scope to the Digital files card — the Media card on the same page also
     // has a hidden file input, so target this card's own input by its title.
     const digitalCard = page
-      .locator('[data-slot="card"]')
-      .filter({ has: page.locator('[data-slot="card-title"]', { hasText: /^Digital files$/ }) })
+      .locator('[data-slot="section"]')
+      .filter({ has: page.locator('[data-slot="section-title"]', { hasText: /^Digital files$/ }) })
     await expect(digitalCard).toHaveCount(1)
 
     // The empty card is a dropzone; clicking it opens the file picker.

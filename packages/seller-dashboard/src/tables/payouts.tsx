@@ -24,7 +24,7 @@ defineTable<Payout>('seller-payouts', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('payouts.search_placeholder'),
   defaultSort: { field: 'created_at', direction: 'desc' },
-  emptyIcon: <HandCoinsIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <HandCoinsIcon />,
   emptyMessage: i18n.t('payouts.empty'),
   columns: [
     {

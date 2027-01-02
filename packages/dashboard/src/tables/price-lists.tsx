@@ -13,7 +13,7 @@ defineTable<PriceList>('price-lists', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('admin.common.search_placeholder'),
   defaultSort: { field: 'position', direction: 'asc' },
-  emptyIcon: <TagsIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <TagsIcon />,
   emptyMessage: i18n.t('admin.common.no_results'),
   columns: [
     {

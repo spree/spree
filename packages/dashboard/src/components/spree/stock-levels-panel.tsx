@@ -8,6 +8,8 @@ import {
   cn,
   FieldError,
   Input,
+  insetRowClassName,
+  Pagination,
   Switch,
   Table,
   TableBody,
@@ -44,7 +46,6 @@ export function StockLevelsPanel({ stockLocationId }: { stockLocationId: string 
     limit: 25,
   })
   const items = data?.data ?? []
-  const totalPages = data?.meta?.pages ?? 1
 
   // Group by product so multi-variant products read as one card with sub-rows
   // instead of as N unrelated rows. Sort: low stock first, then product name.
@@ -54,8 +55,8 @@ export function StockLevelsPanel({ stockLocationId }: { stockLocationId: string 
   )
 
   return (
-    <div className="rounded-md border">
-      <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
+    <div className="overflow-hidden rounded-xl border border-border-card">
+      <div className="flex items-center justify-between gap-2 border-border-subtle border-b mx-5 py-3">
         <div>
           <h3 className="text-base font-medium">{t('admin.stock_locations.stock_levels.title')}</h3>
           <p className="text-xs text-muted-foreground">
@@ -69,51 +70,25 @@ export function StockLevelsPanel({ stockLocationId }: { stockLocationId: string 
             setSearch(e.target.value)
             setPage(1)
           }}
-          className="h-8 w-56"
+          className="w-56"
         />
       </div>
       {isFetching && items.length === 0 ? (
-        <div className="px-4 py-6 text-base text-muted-foreground">{t('admin.common.loading')}</div>
+        <div className="px-5 py-6 text-base text-muted-foreground">{t('admin.common.loading')}</div>
       ) : items.length === 0 ? (
-        <div className="px-4 py-6 text-base text-muted-foreground">
+        <div className="px-5 py-6 text-base text-muted-foreground">
           {search
             ? t('admin.stock_locations.stock_levels.empty_search')
             : t('admin.stock_locations.stock_levels.empty')}
         </div>
       ) : (
-        <div className="divide-y">
+        <div className="divide-inset">
           {groups.map((group) => (
             <ProductGroup key={group.productId} group={group} defaultOpen={groups.length <= 5} />
           ))}
         </div>
       )}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between border-t px-4 py-2">
-          <span className="text-xs text-muted-foreground">
-            {t('admin.common.page_of', { page, total: totalPages })}
-          </span>
-          <div className="flex gap-1">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page === 1 || isFetching}
-            >
-              {t('admin.common.prev')}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={page === totalPages || isFetching}
-            >
-              {t('admin.common.next')}
-            </Button>
-          </div>
-        </div>
-      )}
+      {data?.meta && <Pagination meta={data.meta} onPageChange={setPage} inset />}
     </div>
   )
 }
@@ -156,7 +131,9 @@ function ProductGroup({ group, defaultOpen }: { group: StockLevelGroup; defaultO
 
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-      <CollapsibleTrigger className="flex w-full items-center gap-2 px-4 py-2 text-left hover:bg-accent">
+      <CollapsibleTrigger
+        className={cn(insetRowClassName, 'flex items-center gap-2 py-1 text-left hover:bg-accent')}
+      >
         <ChevronRightIcon
           className={cn(
             'size-4 shrink-0 text-muted-foreground transition-transform duration-200 ease-out motion-reduce:transition-none',
@@ -236,7 +213,9 @@ function StockLevelRow({ item }: { item: StockLevel }) {
             params={{ storeId, productId }}
             className="group block min-w-0 rounded-md outline-none focus-visible:shadow-field-focus"
           >
-            <span className="font-medium text-base group-hover:underline">{variantLabel}</span>
+            <span className="font-medium text-base transition-colors group-hover:text-link">
+              {variantLabel}
+            </span>
             {sku && <span className="block text-muted-foreground text-xs">SKU {sku}</span>}
           </Link>
         ) : (

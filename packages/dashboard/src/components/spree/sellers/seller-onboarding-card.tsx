@@ -130,7 +130,7 @@ export function SellerOnboardingCard({ seller, canEdit }: { seller: Seller; canE
       <Collapsible open={expanded}>
         <CollapsibleContent>
           {data ? (
-            <ul className="divide-y divide-border-subtle border-border-subtle border-t">
+            <ul className="divide-inset before:mx-5 before:block before:h-px before:bg-border-subtle">
               {data.requirements.map((requirement) => (
                 <RequirementRow
                   key={requirement.id}
@@ -141,7 +141,7 @@ export function SellerOnboardingCard({ seller, canEdit }: { seller: Seller; canE
               ))}
             </ul>
           ) : (
-            <CardContent className="border-border-subtle border-t">
+            <CardContent className="mx-5 border-border-subtle border-t px-0">
               <p className="text-muted-foreground text-base">{t('admin.common.loading')}</p>
             </CardContent>
           )}
@@ -202,7 +202,7 @@ function RequirementRow({
 
   return (
     <li>
-      <Item className="flex-nowrap items-start gap-2 rounded-none border-0 px-3.5 py-3">
+      <Item className="flex-nowrap items-start gap-2 rounded-none border-0 px-5 py-3.5">
         {/* The icon lines itself up with the title, with or without notes below. */}
         <ItemMedia className="group-has-data-[slot=item-description]/item:translate-y-0">
           <StatusIcon status={requirement.status} waived={submission?.status === 'waived'} />
@@ -313,7 +313,7 @@ function RequirementRow({
                 })}
               </SheetDescription>
             </SheetHeader>
-            <div className="min-h-0 flex-1 overflow-y-auto p-4">
+            <div className="min-h-0 flex-1 overflow-y-auto p-5">
               {policy.body_html ? (
                 <div
                   className="prose prose-sm dark:prose-invert max-w-none"

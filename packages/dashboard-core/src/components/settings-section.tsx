@@ -38,7 +38,7 @@ export function SettingsSection({
       </div>
       <Card className={className}>
         {/* Inside the card, as the first line of what it holds. */}
-        {description && <p className="px-4 pt-4 text-muted-foreground text-base">{description}</p>}
+        {description && <p className="px-5 pt-4 text-muted-foreground text-base">{description}</p>}
         {children}
       </Card>
     </section>

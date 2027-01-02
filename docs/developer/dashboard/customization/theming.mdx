@@ -58,9 +58,10 @@ you set both:
 | Token | What it colours |
 |---|---|
 | `--background` / `--foreground` | The page, and text on it |
+| `--sheet` | The large panel a page's content sits on. The same as `--card` in light mode, a step darker in dark mode |
 | `--card` / `--card-foreground` | Cards, and text on them |
 | `--popover` / `--popover-foreground` | Menus, dropdowns, popovers |
-| `--muted` / `--muted-foreground` | Recessed surfaces and secondary text |
+| `--muted` / `--muted-foreground` | Table headers and other quiet fills, and secondary text |
 
 ### Brand and interaction
 
@@ -81,6 +82,31 @@ status families used by badges and callouts — each with `-bg`, `-border` and
 
 `--status-green-*`, `--status-amber-*`, `--status-red-*`, `--status-blue-*`
 
+### Tints
+
+Six decorative hues colour the small tiles behind icons and people's initials.
+They tell one kind of thing from another, such as orders from payments, and
+never show a status. Each has `-bg`, `-border` and `-fg`:
+
+`--tint-blue-*`, `--tint-violet-*`, `--tint-pink-*`, `--tint-orange-*`,
+`--tint-green-*`, `--tint-teal-*`
+
+`--tint-neutral-*` is a grey one, used for the icon of an empty state.
+
+In your own pages, use `IconTile` from `@spree/dashboard-ui`, or the `tint` prop
+of a section's heading:
+
+```tsx
+<IconTile tint="green">
+  <WalletIcon />
+</IconTile>
+
+<SectionTitle tint="green">
+  <WalletIcon />
+  Payments
+</SectionTitle>
+```
+
 ### Borders and structure
 
 | Token | What it colours |
@@ -94,7 +120,9 @@ status families used by badges and callouts — each with `-bg`, `-border` and
 
 The sidebar has its own family so you can give the chrome a different tone from
 the content: `--sidebar`, `--sidebar-foreground`, `--sidebar-primary`,
-`--sidebar-accent` and its hover steps, `--sidebar-border`, `--sidebar-ring`.
+`--sidebar-accent` and its hover steps, `--sidebar-active` and
+`--sidebar-active-foreground` for the current page, `--sidebar-border`,
+`--sidebar-ring`.
 
 ### Charts
 
@@ -124,7 +152,7 @@ Typography is set in a `@theme inline` block and overridden the same way:
 
 @theme inline {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --text-base: 0.9375rem;
+  --text-base: 1rem;
 }
 ```
 
@@ -146,7 +174,8 @@ Use the utilities rather than raw `var(--token)` — a page built from
 `bg-card` and `text-muted-foreground` inherits every future change, including
 dark mode.
 
-For inline text links there is a `.link` class carrying the canonical treatment:
+For inline text links there is a `.link` class: the link colour at medium weight,
+with a soft highlight on hover.
 
 ```tsx
 <Link to="/$storeId/settings/store" params={{ storeId }} className="link">

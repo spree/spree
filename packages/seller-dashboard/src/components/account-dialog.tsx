@@ -88,7 +88,7 @@ export function AccountDialog({
           </DialogBody>
         ) : isLoading || !me ? (
           <DialogBody className="flex flex-col gap-4">
-            <Skeleton className="h-16 w-16 rounded-md" />
+            <Skeleton className="h-16 w-16 rounded-full" />
             <Skeleton className="h-9 w-full" />
             <Skeleton className="h-9 w-full" />
             <Skeleton className="h-9 w-full" />

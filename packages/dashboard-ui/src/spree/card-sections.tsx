@@ -25,7 +25,8 @@ export function CardSection({
       {title && (
         <div className="flex items-center justify-between gap-2">
           <h3 className="font-medium text-base">{title}</h3>
-          {action}
+          {/* Keeps the heading as tall as one without a button. */}
+          {action && <div className="-my-1.5">{action}</div>}
         </div>
       )}
       {children}

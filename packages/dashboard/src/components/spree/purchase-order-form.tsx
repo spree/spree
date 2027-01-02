@@ -217,7 +217,6 @@ export function PurchaseOrderForm({
               value={expectedAt}
               onChange={(value) => setExpectedAt(value ?? undefined)}
               placeholder={t('admin.purchase_orders.fields.expected_at_placeholder')}
-              className="shadow-none"
             />
           </Field>
 
@@ -229,7 +228,6 @@ export function PurchaseOrderForm({
               value={cancelBy}
               onChange={(value) => setCancelBy(value ?? undefined)}
               placeholder={t('admin.purchase_orders.fields.cancel_by_placeholder')}
-              className="shadow-none"
             />
           </Field>
 
@@ -257,7 +255,7 @@ export function PurchaseOrderForm({
   const itemsCard = (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="orange">
           <PackageIcon />
           {t('admin.purchase_orders.items_title')}
           {lines.length > 0 && <Badge variant="outline">{lines.length}</Badge>}

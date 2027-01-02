@@ -1,9 +1,6 @@
 import type { OauthAccessToken, OauthApplication } from '@spree/admin-sdk'
-import { getInitials, Subject, usePermissions } from '@spree/dashboard-core'
+import { PersonAvatar, Subject, usePermissions } from '@spree/dashboard-core'
 import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
   Badge,
   Card,
   CardContent,
@@ -124,12 +121,11 @@ function ConnectionRow({ application, connection, canRevoke }: ConnectionRowProp
     <TableRow>
       <TableCell>
         <div className="flex items-center gap-3">
-          <Avatar className="size-8">
-            {owner?.avatar_url && <AvatarImage src={owner.avatar_url} alt="" />}
-            <AvatarFallback className="bg-muted text-xs">
-              {getInitials(owner?.full_name, owner?.email ?? '?')}
-            </AvatarFallback>
-          </Avatar>
+          <PersonAvatar
+            name={owner?.full_name}
+            email={owner?.email}
+            avatarUrl={owner?.avatar_url}
+          />
           <div className="flex flex-col leading-tight">
             <span className="font-medium text-foreground">{name}</span>
             {owner?.full_name && owner.email && (

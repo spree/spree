@@ -190,7 +190,7 @@ function Table({
   // the rule under it: it floats over the rows rather than capping a frame.
   const bandClasses = band
     ? cn(
-        '[&_thead_th]:shadow-none [&_thead_tr:first-child_th:first-child]:rounded-s-[10px] [&_thead_tr:first-child_th:last-child]:rounded-e-[10px] [&_thead_tr:first-child_th:only-child]:rounded-[10px]',
+        '[&_thead_th]:shadow-none [&_thead_tr:first-child_th:first-child]:rounded-s-xl [&_thead_tr:first-child_th:last-child]:rounded-e-xl [&_thead_tr:first-child_th:only-child]:rounded-xl',
         // Each row's fill and divider hang off its first cell — a row's own
         // pseudo-element would become an extra table column — and stretch
         // across the row, which is their positioning box. The divider runs
@@ -199,7 +199,7 @@ function Table({
         // it, so neighbouring filled rows read as separate rounded shapes
         // split by a 2px gap.
         '[&_tbody_tr]:relative [&_tbody_tr]:isolate [&_tbody_tr:hover]:bg-transparent [&_tbody_td]:border-b-0',
-        "[&_tbody_td:first-child]:before:absolute [&_tbody_td:first-child]:before:inset-x-0 [&_tbody_td:first-child]:before:top-0.5 [&_tbody_td:first-child]:before:bottom-0 [&_tbody_td:first-child]:before:-z-10 [&_tbody_td:first-child]:before:rounded-[10px] [&_tbody_td:first-child]:before:content-['']",
+        "[&_tbody_td:first-child]:before:absolute [&_tbody_td:first-child]:before:inset-x-0 [&_tbody_td:first-child]:before:top-0.5 [&_tbody_td:first-child]:before:bottom-0 [&_tbody_td:first-child]:before:-z-10 [&_tbody_td:first-child]:before:rounded-xl [&_tbody_td:first-child]:before:content-['']",
         "[&_tbody_tr:not(:first-child)>td:first-child]:after:absolute [&_tbody_tr:not(:first-child)>td:first-child]:after:inset-x-0 [&_tbody_tr:not(:first-child)>td:first-child]:after:top-0 [&_tbody_tr:not(:first-child)>td:first-child]:after:h-px [&_tbody_tr:not(:first-child)>td:first-child]:after:bg-border-subtle [&_tbody_tr:not(:first-child)>td:first-child]:after:content-['']",
         '[&_tbody_tr:hover>td:first-child]:before:bg-muted [&_tbody_tr:has([data-popup-open])>td:first-child]:before:bg-accent-strong/40',
         '[&_tbody_tr[data-selected]>td:first-child]:before:bg-accent-strong/75 [&_tbody_tr[data-selected]:hover>td:first-child]:before:bg-accent-strong-hover',
@@ -489,7 +489,7 @@ function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
   return (
     <th
       className={cn(
-        'text-left text-base font-normal text-muted-foreground bg-muted px-3 py-2.5 h-9 sm:p-2 whitespace-nowrap first:pl-4 last:pr-4',
+        'text-left text-base font-normal text-muted-foreground bg-muted px-3 py-2.5 h-10 sm:px-2.5 sm:py-2 whitespace-nowrap first:pl-5 last:pr-5',
         'shadow-[inset_0_1px_0_0_var(--border-subtle),inset_0_-1px_0_0_var(--border-subtle)]',
         className,
       )}
@@ -521,7 +521,7 @@ function TableCell({ className, ...props }: React.ComponentProps<'td'>) {
         // `h-16` on touch is a floor, not a fixed height: a table cell treats
         // `height` as a minimum, so a row with a thumbnail or a wrapped
         // second line still grows past it.
-        'h-16 py-3 px-3 sm:h-auto sm:py-3 sm:px-2 border-b border-border-subtle align-middle text-base first:pl-4 last:pr-4',
+        'h-16 py-3 px-3 sm:h-auto sm:py-3.5 sm:px-2.5 border-b border-border-subtle align-middle text-base first:pl-5 last:pr-5',
         // Compact rows (the columns menu's density choice, set on <html>) fit
         // about half as many again on a laptop screen. Desktop only: on touch
         // the row stays a full-size target.

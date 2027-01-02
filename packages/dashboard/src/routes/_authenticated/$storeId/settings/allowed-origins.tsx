@@ -200,7 +200,7 @@ function CreateAllowedOriginSheet({
           <SheetDescription>{t('admin.allowed_origins.create_description')}</SheetDescription>
         </SheetHeader>
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
-          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
             <AllowedOriginFormFields form={form} />
           </div>
           <SheetFooter>
@@ -267,10 +267,10 @@ function EditAllowedOriginSheet({
           <SheetDescription>{t('admin.allowed_origins.edit_description')}</SheetDescription>
         </SheetHeader>
         {isLoading ? (
-          <div className="p-4 text-base text-muted-foreground">{t('admin.common.loading')}</div>
+          <div className="p-5 text-base text-muted-foreground">{t('admin.common.loading')}</div>
         ) : (
           <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
-            <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+            <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
               <AllowedOriginFormFields form={form} />
             </div>
             <SheetFooter>

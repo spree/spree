@@ -9,7 +9,7 @@ defineTable<DeliveryMethod>('seller-delivery-methods', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('delivery_methods.search_placeholder'),
   defaultSort: { field: 'name', direction: 'asc' },
-  emptyIcon: <TruckIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <TruckIcon />,
   emptyMessage: i18n.t('delivery_methods.empty.title'),
   columns: [
     {

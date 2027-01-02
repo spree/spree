@@ -18,7 +18,7 @@ defineTable<CustomFieldDefinition>('custom-field-definitions', {
   searchParam: 'search',
   searchPlaceholder: t('admin.custom_field_definitions.search_placeholder'),
   defaultSort: { field: 'resource_type', direction: 'asc' },
-  emptyIcon: <TagIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <TagIcon />,
   emptyMessage: t('admin.custom_field_definitions.empty'),
   columns: [
     {

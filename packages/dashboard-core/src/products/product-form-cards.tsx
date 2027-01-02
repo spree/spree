@@ -35,6 +35,8 @@ import {
   CardAction,
   CardContent,
   CardHeader,
+  CardSection,
+  CardSections,
   CardTitle,
   Checkbox,
   ContextMenu,
@@ -45,18 +47,24 @@ import {
   CurrencyLabel,
   cn,
   DragHandle,
+  dropAreaClassName,
   Field,
   FieldError,
   FieldLabel,
   Input,
   Item,
   RichTextEditor,
+  Section,
+  SectionActions,
+  SectionHeader,
+  SectionTitle,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
   StatusCard as SharedStatusCard,
+  Skeleton,
   Switch,
   Textarea,
   toastManager,
@@ -65,11 +73,7 @@ import {
 import {
   BanknoteIcon,
   DownloadIcon,
-  EyeIcon,
   FilmIcon,
-  FolderTreeIcon,
-  GiftIcon,
-  GlobeIcon,
   ImageIcon,
   ImagePlusIcon,
   InfoIcon,
@@ -77,8 +81,6 @@ import {
   Loader2Icon,
   PencilIcon,
   PlayIcon,
-  ReceiptTextIcon,
-  SearchIcon,
   TrashIcon,
   WarehouseIcon,
 } from '@spree/dashboard-ui/icons'
@@ -237,11 +239,11 @@ export function VariantsCard({
 
 export function PricesCard({
   form,
-  productName,
   currencies: currenciesProp,
   defaultCurrency: defaultCurrencyProp,
 }: FormCardProps & {
-  productName: string
+  /** @deprecated No longer shown: the page already names the product. Removed in 6.5. */
+  productName?: string
   /**
    * A panel with no store context supplies these itself. The operator's has a
    * StoreProvider; a seller's tenant is a seller and the store is derived
@@ -266,40 +268,42 @@ export function PricesCard({
   const currencyResolved = Boolean(defaultCurrencyProp ?? store?.defaultCurrency)
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
-        <CardTitle>
+    <Section>
+      <SectionHeader>
+        <SectionTitle tint="green">
           <BanknoteIcon className="size-4" />
           {t('admin.common.prices')}
-        </CardTitle>
+        </SectionTitle>
         {currencies.length > 1 && (
-          <Select
-            value={currency}
-            onValueChange={(next) => setCurrency(currencies.find((code) => code === next) ?? null)}
-          >
-            <SelectTrigger size="sm" className="w-28">
-              <SelectValue>{(code: CurrencyCode) => <CurrencyLabel code={code} />}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {currencies.map((c) => (
-                <SelectItem key={c} value={c}>
-                  <CurrencyLabel code={c} />
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <SectionActions>
+            <Select
+              value={currency}
+              onValueChange={(next) =>
+                setCurrency(currencies.find((code) => code === next) ?? null)
+              }
+            >
+              <SelectTrigger size="sm" className="w-28">
+                <SelectValue>{(code: CurrencyCode) => <CurrencyLabel code={code} />}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {currencies.map((c) => (
+                  <SelectItem key={c} value={c}>
+                    <CurrencyLabel code={c} />
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </SectionActions>
         )}
-      </CardHeader>
-      <CardContent>
+      </SectionHeader>
+      <Card className="overflow-hidden">
         {currencyResolved ? (
-          <div className="border rounded overflow-hidden">
-            <ProductBulkPriceEditor form={form} currency={currency} productName={productName} />
-          </div>
+          <ProductBulkPriceEditor form={form} currency={currency} />
         ) : (
-          <div className="m-3 h-24 animate-pulse rounded-md bg-muted" />
+          <Skeleton className="m-5 h-16" />
         )}
-      </CardContent>
-    </Card>
+      </Card>
+    </Section>
   )
 }
 
@@ -621,15 +625,15 @@ export function MediaCard({
 
   return (
     <>
-      <Card className="scroll-mt-[calc(var(--spacing-header-height)+1.5rem)]">
-        {/* While selecting, the bar's checkbox, count and action sit on one
-            centred line at the title row's height. */}
-        <CardHeader className={selecting ? 'items-center' : undefined}>
+      <Section className="scroll-mt-[calc(var(--spacing-header-height)+1.5rem)]">
+        <SectionHeader>
           {selecting ? (
             <>
-              {/* The card keeps its name while the bar stands in for it. */}
-              <CardTitle className="sr-only">{t('admin.pages.products.section_media')}</CardTitle>
-              <div className="flex items-center gap-2 font-medium text-base">
+              {/* The section keeps its name while the bar stands in for it. */}
+              <SectionTitle className="sr-only">
+                {t('admin.pages.products.section_media')}
+              </SectionTitle>
+              <div className="flex flex-1 items-center gap-2 font-medium text-base">
                 <Checkbox
                   checked={allSelected}
                   indeterminate={!allSelected}
@@ -640,129 +644,147 @@ export function MediaCard({
                 />
                 {t('admin.products.media.selected_count', { count: selectedIndices.length })}
               </div>
-              <CardAction className="flex">
+              <SectionActions>
                 <Button
                   type="button"
                   variant="destructive-ghost"
                   size="sm"
-                  // A 28px button in a row sized for the title would push the
-                  // header taller than its resting height.
-                  className="-my-[3.5px]"
                   onClick={handleBulkDelete}
                 >
                   <TrashIcon className="size-4" />
                   {t('admin.actions.remove')}
                 </Button>
-              </CardAction>
+              </SectionActions>
             </>
           ) : (
-            <CardTitle>
-              <ImageIcon className="size-4" />
-              {t('admin.pages.products.section_media')}
-            </CardTitle>
+            <>
+              <SectionTitle>
+                <ImageIcon className="size-4" />
+                {t('admin.pages.products.section_media')}
+              </SectionTitle>
+              <SectionActions className="flex-wrap">
+                {/* Only a panel with a library to browse offers this. */}
+                {mediaLibrary && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setPickingFromLibrary(true)}
+                  >
+                    <LibraryIcon />
+                    {t('admin.products.media.add_from_library')}
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setAddingVideo(true)}
+                >
+                  <FilmIcon />
+                  {t('admin.products.media.add_video')}
+                </Button>
+                <Slot
+                  name={`${formKey}.media.actions`}
+                  context={{ productId, addMedia: appendMedia }}
+                />
+              </SectionActions>
+            </>
           )}
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {(items.length > 0 || pending.length > 0) && (
-            <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-              <SortableContext items={sortableIds} strategy={rectSortingStrategy}>
-                <div className="grid grid-cols-4 gap-3">
-                  {items.map((media, index) => (
-                    <SortableMediaThumbnail
-                      key={sortableIds[index]}
-                      sortableId={sortableIds[index]}
-                      previewUrl={media.previewUrl ?? null}
-                      downloadUrl={media.downloadUrl}
-                      alt={media.alt ?? ''}
-                      mediaType={media.media_type ?? 'image'}
-                      selected={selected.has(sortableIds[index])}
-                      selecting={selecting}
-                      onToggleSelect={() => toggleSelected(sortableIds[index])}
-                      onDelete={() => handleDelete(index)}
-                      onEdit={() => setEditingIndex(index)}
-                    />
-                  ))}
-                  {pending.map((upload) => (
-                    <div
-                      key={upload.id}
-                      className="relative aspect-square overflow-hidden rounded-xl border border-border bg-muted"
-                    >
-                      {upload.file.type.startsWith('video/') ? (
-                        <video
-                          src={upload.preview}
-                          muted
-                          playsInline
-                          preload="metadata"
-                          className="size-full object-cover opacity-60"
-                        />
-                      ) : (
-                        <img
-                          src={upload.preview}
-                          alt=""
-                          className="size-full object-cover opacity-60"
-                        />
-                      )}
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        {upload.progress === 'error' ? (
-                          <span className="text-xs text-destructive font-medium">
-                            {t('admin.products.media.upload_status_failed')}
-                          </span>
+        </SectionHeader>
+        {items.length > 0 || pending.length > 0 ? (
+          <Card>
+            <CardContent>
+              <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+                <SortableContext items={sortableIds} strategy={rectSortingStrategy}>
+                  <div className="grid grid-cols-4 gap-3">
+                    {items.map((media, index) => (
+                      <SortableMediaThumbnail
+                        key={sortableIds[index]}
+                        sortableId={sortableIds[index]}
+                        previewUrl={media.previewUrl ?? null}
+                        downloadUrl={media.downloadUrl}
+                        alt={media.alt ?? ''}
+                        mediaType={media.media_type ?? 'image'}
+                        selected={selected.has(sortableIds[index])}
+                        selecting={selecting}
+                        onToggleSelect={() => toggleSelected(sortableIds[index])}
+                        onDelete={() => handleDelete(index)}
+                        onEdit={() => setEditingIndex(index)}
+                      />
+                    ))}
+                    {pending.map((upload) => (
+                      <div
+                        key={upload.id}
+                        className="relative aspect-square overflow-hidden rounded-xl border border-border bg-muted"
+                      >
+                        {upload.file.type.startsWith('video/') ? (
+                          <video
+                            src={upload.preview}
+                            muted
+                            playsInline
+                            preload="metadata"
+                            className="size-full object-cover opacity-60"
+                          />
                         ) : (
-                          <Loader2Icon className="size-5 animate-spin text-muted-foreground" />
+                          <img
+                            src={upload.preview}
+                            alt=""
+                            className="size-full object-cover opacity-60"
+                          />
                         )}
+                        <div className="absolute inset-0 flex items-center justify-center">
+                          {upload.progress === 'error' ? (
+                            <span className="text-xs text-destructive font-medium">
+                              {t('admin.products.media.upload_status_failed')}
+                            </span>
+                          ) : (
+                            <Loader2Icon className="size-5 animate-spin text-muted-foreground" />
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              </SortableContext>
-            </DndContext>
-          )}
-
+                    ))}
+                    {/* With media in place, the drop area is one more tile. */}
+                    <button
+                      type="button"
+                      onDrop={handleDrop}
+                      onDragOver={handleDragOver}
+                      className={cn(dropAreaClassName, 'aspect-square p-2')}
+                      aria-label={t('admin.products.media.drop_hint')}
+                      title={t('admin.products.media.file_types_hint')}
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      <ImagePlusIcon className="size-6 text-muted-foreground" />
+                    </button>
+                  </div>
+                </SortableContext>
+              </DndContext>
+            </CardContent>
+          </Card>
+        ) : (
           <button
             type="button"
             onDrop={handleDrop}
             onDragOver={handleDragOver}
-            className="flex w-full flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border p-6 text-center transition-colors hover:border-foreground/30 cursor-pointer"
+            className={cn(dropAreaClassName, 'rounded-card')}
             onClick={() => fileInputRef.current?.click()}
           >
-            <ImagePlusIcon className="size-8 text-muted-foreground" />
+            <ImagePlusIcon className="size-6 text-muted-foreground" />
             <p className="text-base text-muted-foreground">{t('admin.products.media.drop_hint')}</p>
             <p className="text-xs text-muted-foreground">
               {t('admin.products.media.file_types_hint')}
             </p>
           </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept={ACCEPTED_MEDIA.map((type) => (type.endsWith('/') ? `${type}*` : type)).join(
-              ',',
-            )}
-            multiple
-            className="hidden"
-            onChange={(e) => e.target.files && handleFiles(e.target.files)}
-          />
-
-          <div className="flex flex-wrap gap-2 self-start">
-            {/* Only a panel with a library to browse offers this. */}
-            {mediaLibrary && (
-              <Button type="button" variant="outline" onClick={() => setPickingFromLibrary(true)}>
-                <LibraryIcon />
-                {t('admin.products.media.add_from_library')}
-              </Button>
-            )}
-
-            <Button type="button" variant="outline" onClick={() => setAddingVideo(true)}>
-              <FilmIcon />
-              {t('admin.products.media.add_video')}
-            </Button>
-
-            <Slot
-              name={`${formKey}.media.actions`}
-              context={{ productId, addMedia: appendMedia }}
-            />
-          </div>
-        </CardContent>
-      </Card>
+        )}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept={ACCEPTED_MEDIA.map((type) => (type.endsWith('/') ? `${type}*` : type)).join(',')}
+          multiple
+          className="hidden"
+          onChange={(e) => e.target.files && handleFiles(e.target.files)}
+        />
+      </Section>
       <AddVideoDialog open={addingVideo} onOpenChange={setAddingVideo} onAdd={handleAddVideo} />
       {/* Not merely closed — the dialog reads the store context on mount, and
           a panel without one has no library to pick from anyway. */}
@@ -993,20 +1015,18 @@ export function InventoryCard({
   if (giftCard) return null
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
+    <Section>
+      <SectionHeader>
+        <SectionTitle tint="orange">
           <WarehouseIcon className="size-4" />
           {t('admin.pages.products.section_inventory')}
-        </CardTitle>
-        {actions && <CardAction>{actions}</CardAction>}
-      </CardHeader>
-      <CardContent>
-        <div className="border rounded overflow-hidden">
-          <InventorySection form={form} stockLocationHref={stockLocationHref} />
-        </div>
-      </CardContent>
-    </Card>
+        </SectionTitle>
+        {actions && <SectionActions>{actions}</SectionActions>}
+      </SectionHeader>
+      <Card className="overflow-hidden">
+        <InventorySection form={form} stockLocationHref={stockLocationHref} />
+      </Card>
+    </Section>
   )
 }
 
@@ -1025,6 +1045,13 @@ export function SEOCard({ form, product }: FormCardProps & { product?: Product }
   const metaDescription = form.watch('meta_description')
   const name = form.watch('name')
   const { errors } = form.formState
+  const invalid = Boolean(errors.slug || errors.meta_title || errors.meta_description)
+  const [editing, setEditing] = useState(false)
+
+  // A refused value has to be in view to be put right.
+  useEffect(() => {
+    if (invalid) setEditing(true)
+  }, [invalid])
 
   const previewTitle = metaTitle || product?.name || name || ''
   const previewSlug =
@@ -1033,53 +1060,71 @@ export function SEOCard({ form, product }: FormCardProps & { product?: Product }
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          <SearchIcon className="size-4" />
-          {t('admin.pages.products.section_seo')}
-        </CardTitle>
+        <CardTitle>{t('admin.pages.products.section_seo')}</CardTitle>
+        <CardAction>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="-my-1.5"
+            aria-label={t('admin.products.seo.edit')}
+            aria-expanded={editing}
+            onClick={() => setEditing((open) => !open)}
+          >
+            <PencilIcon />
+          </Button>
+        </CardAction>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <Item variant="outline" className="flex-col items-stretch gap-1">
-          <p className="text-base font-medium text-blue-700 truncate">{previewTitle}</p>
-          <p className="text-xs text-green-700 truncate">example.com/products/{previewSlug}</p>
+        <div className="flex flex-col gap-1">
+          <p className="text-base font-medium text-link truncate">{previewTitle}</p>
+          <p className="text-xs text-(--status-green-fg) truncate">
+            example.com/products/{previewSlug}
+          </p>
           {metaDescription && (
             <p className="text-xs text-muted-foreground line-clamp-2">{metaDescription}</p>
           )}
-        </Item>
+        </div>
 
-        <Field>
-          <FieldLabel htmlFor="product-slug">{t('admin.fields.slug.label')}</FieldLabel>
-          <Input
-            id="product-slug"
-            placeholder={t('admin.products.seo.slug_placeholder')}
-            aria-invalid={!!errors.slug || undefined}
-            {...form.register('slug')}
-          />
-          <FieldError errors={[errors.slug]} />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="product-meta-title">{t('admin.fields.meta_title.label')}</FieldLabel>
-          <Input
-            id="product-meta-title"
-            placeholder={t('admin.products.seo.meta_title_placeholder')}
-            aria-invalid={!!errors.meta_title || undefined}
-            {...form.register('meta_title')}
-          />
-          <FieldError errors={[errors.meta_title]} />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="product-meta-description">
-            {t('admin.fields.meta_description.label')}
-          </FieldLabel>
-          <Textarea
-            id="product-meta-description"
-            rows={3}
-            placeholder={t('admin.products.seo.meta_description_placeholder')}
-            aria-invalid={!!errors.meta_description || undefined}
-            {...form.register('meta_description')}
-          />
-          <FieldError errors={[errors.meta_description]} />
-        </Field>
+        {editing && (
+          <>
+            <Field>
+              <FieldLabel htmlFor="product-slug">{t('admin.fields.slug.label')}</FieldLabel>
+              <Input
+                id="product-slug"
+                placeholder={t('admin.products.seo.slug_placeholder')}
+                aria-invalid={!!errors.slug || undefined}
+                {...form.register('slug')}
+              />
+              <FieldError errors={[errors.slug]} />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="product-meta-title">
+                {t('admin.fields.meta_title.label')}
+              </FieldLabel>
+              <Input
+                id="product-meta-title"
+                placeholder={t('admin.products.seo.meta_title_placeholder')}
+                aria-invalid={!!errors.meta_title || undefined}
+                {...form.register('meta_title')}
+              />
+              <FieldError errors={[errors.meta_title]} />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="product-meta-description">
+                {t('admin.fields.meta_description.label')}
+              </FieldLabel>
+              <Textarea
+                id="product-meta-description"
+                rows={3}
+                placeholder={t('admin.products.seo.meta_description_placeholder')}
+                aria-invalid={!!errors.meta_description || undefined}
+                {...form.register('meta_description')}
+              />
+              <FieldError errors={[errors.meta_description]} />
+            </Field>
+          </>
+        )}
       </CardContent>
     </Card>
   )
@@ -1092,6 +1137,7 @@ export function SEOCard({ form, product }: FormCardProps & { product?: Product }
 export function StatusCard({
   form,
   reviewActions,
+  children,
 }: FormCardProps & {
   /**
    * Approve / Reject, supplied by the panel that can run them. Rendered only
@@ -1099,6 +1145,8 @@ export function StatusCard({
    * unchanged.
    */
   reviewActions?: React.ReactNode
+  /** Further parts of the card, such as `MarketAvailabilitySection`. */
+  children?: React.ReactNode
 }) {
   const { t } = useTranslation()
   const status = useWatch({ control: form.control, name: 'status' })
@@ -1124,7 +1172,6 @@ export function StatusCard({
       control={form.control as Control<ProductFormValues>}
       name="status"
       title={t('admin.fields.status.label')}
-      icon={<EyeIcon className="size-4" />}
       label={t('admin.fields.status.label')}
       disabled={awaitingDecision}
       description={awaitingDecision ? t('admin.pages.products.status_under_review') : undefined}
@@ -1133,7 +1180,9 @@ export function StatusCard({
         value,
         label: t(`admin.pages.products.status_options.${value}`),
       }))}
-    />
+    >
+      {children}
+    </SharedStatusCard>
   )
 }
 
@@ -1230,10 +1279,7 @@ export function CategorizationCard({ form }: FormCardProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          <FolderTreeIcon className="size-4" />
-          {t('admin.pages.products.section_categorization')}
-        </CardTitle>
+        <CardTitle>{t('admin.pages.products.section_categorization')}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {client.productTypes && (
@@ -1395,7 +1441,6 @@ function MarketAvailabilityFields({ form }: FormCardProps) {
   return (
     <div className="flex flex-col gap-3">
       <Field>
-        <FieldLabel>{t('admin.fields.product.market_availability.label')}</FieldLabel>
         <Controller
           name="market_availability"
           control={form.control}
@@ -1455,6 +1500,18 @@ function MarketAvailabilityFields({ form }: FormCardProps) {
   )
 }
 
+/** The markets as one part of a card, after the product's status. */
+export function MarketAvailabilitySection({ form }: FormCardProps) {
+  const { t } = useTranslation()
+  if (!getApiClient().markets) return null
+
+  return (
+    <CardSection title={t('admin.pages.products.market_availability.title')}>
+      <MarketAvailabilityFields form={form} />
+    </CardSection>
+  )
+}
+
 /**
  * The Markets card, shared by the operator's dashboard and the seller panel.
  * Renders nothing for a panel whose client registers no markets.
@@ -1467,10 +1524,7 @@ export function MarketAvailabilityCard({ form }: FormCardProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          <GlobeIcon className="size-4" />
-          {t('admin.pages.products.market_availability.title')}
-        </CardTitle>
+        <CardTitle>{t('admin.pages.products.market_availability.title')}</CardTitle>
       </CardHeader>
       <CardContent>
         <MarketAvailabilityFields form={form} />
@@ -1496,44 +1550,61 @@ export function GiftCardCard({ form, locked = false }: FormCardProps & { locked?
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          <GiftIcon className="size-4" />
-          {t('admin.fields.product.gift_card.label')}
-        </CardTitle>
+        <CardTitle>{t('admin.fields.product.gift_card.label')}</CardTitle>
       </CardHeader>
       <CardContent>
-        <Field>
-          <div className="flex items-center justify-between gap-4">
-            <FieldLabel htmlFor="product-gift-card">
-              {t('admin.fields.product.gift_card.switch')}
-            </FieldLabel>
-            <Controller
-              name="gift_card"
-              control={form.control}
-              render={({ field }) => (
-                <Switch
-                  id="product-gift-card"
-                  checked={!!field.value}
-                  onCheckedChange={field.onChange}
-                  disabled={locked}
-                />
-              )}
-            />
-          </div>
-          <span className="text-muted-foreground text-xs">
-            {t(
-              locked
-                ? 'admin.fields.product.gift_card.locked'
-                : 'admin.fields.product.gift_card.help',
-            )}
-          </span>
-        </Field>
+        <GiftCardField form={form} locked={locked} />
       </CardContent>
     </Card>
   )
 }
 
-export function TaxCard({ form }: FormCardProps) {
+/** The switch as one part of a card, after the product's tax. */
+export function GiftCardSection({ form, locked = false }: FormCardProps & { locked?: boolean }) {
+  return (
+    <section>
+      <GiftCardField form={form} locked={locked} />
+    </section>
+  )
+}
+
+function GiftCardField({ form, locked }: FormCardProps & { locked: boolean }) {
+  const { t } = useTranslation()
+  return (
+    <Field>
+      <div className="flex items-center justify-between gap-4">
+        <FieldLabel htmlFor="product-gift-card">
+          {t('admin.fields.product.gift_card.switch')}
+        </FieldLabel>
+        <Controller
+          name="gift_card"
+          control={form.control}
+          render={({ field }) => (
+            <Switch
+              id="product-gift-card"
+              checked={!!field.value}
+              onCheckedChange={field.onChange}
+              disabled={locked}
+            />
+          )}
+        />
+      </div>
+      <span className="text-muted-foreground text-xs">
+        {t(
+          locked ? 'admin.fields.product.gift_card.locked' : 'admin.fields.product.gift_card.help',
+        )}
+      </span>
+    </Field>
+  )
+}
+
+export function TaxCard({
+  form,
+  children,
+}: FormCardProps & {
+  /** Further parts of the card, such as `GiftCardSection`; they stay when the tax does not apply. */
+  children?: React.ReactNode
+}) {
   const { t } = useTranslation()
   const { data: taxCategoriesResponse } = useTaxCategories()
   const taxCategories = taxCategoriesResponse?.data ?? []
@@ -1565,86 +1636,95 @@ export function TaxCard({ form }: FormCardProps) {
     return variant.sku?.trim() || t('admin.products.variants.default_variant')
   }
 
-  if (giftCard) return null
+  if (giftCard && !children) return null
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>
-          <ReceiptTextIcon className="size-4" />
-          {t('admin.fields.tax.label')}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <Field>
-          <FieldLabel>{t('admin.fields.tax_category_id.label')}</FieldLabel>
-          <Controller
-            name="tax_category_id"
-            control={form.control}
-            render={({ field }) => (
-              <Select value={field.value ?? ''} onValueChange={(v) => field.onChange(v || null)}>
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder={t('admin.products.tax_category_placeholder')}>
-                    {(v) =>
-                      taxCategories.find((c) => c.id === v)?.name ??
-                      t('admin.products.tax_category_placeholder')
-                    }
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {taxCategories.map((cat) => (
-                    <SelectItem key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          />
-        </Field>
-
-        {showApplyToVariantsNotice && (
-          <Alert variant="info">
-            <InfoIcon />
-            <AlertDescription>{t('admin.products.tax.apply_to_variants_help')}</AlertDescription>
-          </Alert>
-        )}
-
-        {overrides.length > 0 && (
-          <Item variant="outline" className="flex-col items-stretch gap-1">
-            <p className="font-medium">{t('admin.products.tax.variant_overrides_heading')}</p>
-            <p className="text-muted-foreground">
-              {t('admin.products.tax.variant_overrides_description')}
-            </p>
-            <ul className="mt-2 space-y-2">
-              {overrides.map(({ variant, index }) => {
-                const categoryName =
-                  taxCategories.find((c) => c.id === variant.tax_category_id)?.name ??
-                  variant.tax_category_id
-                return (
-                  <li
-                    key={variant.id ?? `variant-tax-${index}`}
-                    className="flex flex-wrap items-center justify-between gap-2"
+      {!giftCard && (
+        <CardHeader>
+          <CardTitle>{t('admin.fields.tax.label')}</CardTitle>
+        </CardHeader>
+      )}
+      <CardSections>
+        {!giftCard && (
+          <section className="flex flex-col gap-4">
+            <Field>
+              <FieldLabel>{t('admin.fields.tax_category_id.label')}</FieldLabel>
+              <Controller
+                name="tax_category_id"
+                control={form.control}
+                render={({ field }) => (
+                  <Select
+                    value={field.value ?? ''}
+                    onValueChange={(v) => field.onChange(v || null)}
                   >
-                    <span>
-                      {labelForVariant(variant)}
-                      <span className="text-muted-foreground"> — {categoryName}</span>
-                    </span>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => clearVariantTaxOverride(index)}
-                    >
-                      {t('admin.products.tax.clear_variant_override')}
-                    </Button>
-                  </li>
-                )
-              })}
-            </ul>
-          </Item>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder={t('admin.products.tax_category_placeholder')}>
+                        {(v) =>
+                          taxCategories.find((c) => c.id === v)?.name ??
+                          t('admin.products.tax_category_placeholder')
+                        }
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {taxCategories.map((cat) => (
+                        <SelectItem key={cat.id} value={cat.id}>
+                          {cat.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </Field>
+
+            {showApplyToVariantsNotice && (
+              <Alert variant="info">
+                <InfoIcon />
+                <AlertDescription>
+                  {t('admin.products.tax.apply_to_variants_help')}
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {overrides.length > 0 && (
+              <Item variant="outline" className="flex-col items-stretch gap-1">
+                <p className="font-medium">{t('admin.products.tax.variant_overrides_heading')}</p>
+                <p className="text-muted-foreground">
+                  {t('admin.products.tax.variant_overrides_description')}
+                </p>
+                <ul className="mt-2 space-y-2">
+                  {overrides.map(({ variant, index }) => {
+                    const categoryName =
+                      taxCategories.find((c) => c.id === variant.tax_category_id)?.name ??
+                      variant.tax_category_id
+                    return (
+                      <li
+                        key={variant.id ?? `variant-tax-${index}`}
+                        className="flex flex-wrap items-center justify-between gap-2"
+                      >
+                        <span>
+                          {labelForVariant(variant)}
+                          <span className="text-muted-foreground"> — {categoryName}</span>
+                        </span>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => clearVariantTaxOverride(index)}
+                        >
+                          {t('admin.products.tax.clear_variant_override')}
+                        </Button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </Item>
+            )}
+          </section>
         )}
-      </CardContent>
+        {children}
+      </CardSections>
     </Card>
   )
 }

@@ -45,7 +45,7 @@ export function SellerStockLocationsCard({ seller }: { seller: Seller }) {
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="orange">
           <WarehouseIcon />
           {t('admin.settings_nav.items.stock_locations')}
           {count > 0 && <Badge variant="outline">{count}</Badge>}
@@ -110,9 +110,7 @@ export function SellerStockLocationsCard({ seller }: { seller: Seller }) {
               </TableBody>
             </Table>
             {data?.meta && data.meta.pages > 1 && (
-              <CardContent>
-                <Pagination meta={data.meta} onPageChange={setPage} />
-              </CardContent>
+              <Pagination inset meta={data.meta} onPageChange={setPage} />
             )}
           </>
         )}

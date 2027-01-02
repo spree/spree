@@ -34,7 +34,7 @@ export function CommissionLinesCard({ order }: { order: Order }) {
     return (
       <Section>
         <SectionHeader>
-          <SectionTitle>
+          <SectionTitle tint="green">
             <PercentIcon className="size-4" />
             {t('admin.orders.detail.commission_lines.title')}
           </SectionTitle>
@@ -52,7 +52,7 @@ export function CommissionLinesCard({ order }: { order: Order }) {
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="green">
           <PercentIcon className="size-4" />
           {t('admin.orders.detail.commission_lines.title')}
         </SectionTitle>

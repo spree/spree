@@ -1,17 +1,16 @@
-import type { DeliveryMethod, DeliveryProfile, DeliveryZone } from '@spree/admin-sdk'
+import type { DeliveryProfile, DeliveryZone } from '@spree/admin-sdk'
 import { Can, Subject } from '@spree/dashboard-core'
-import { Button } from '@spree/dashboard-ui'
-import { PlusIcon, SplitIcon } from '@spree/dashboard-ui/icons'
+import { Button, Section, SectionActions, SectionHeader, SectionTitle } from '@spree/dashboard-ui'
+import { PlusIcon, TruckIcon } from '@spree/dashboard-ui/icons'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAllDeliveryMethods } from '../../../hooks/use-delivery-methods'
 import { useProfileDeliveryZones } from '../../../hooks/use-delivery-zones'
 import { DeliveryDigitalMethodsCard } from './delivery-digital-methods-card'
 import { DeliveryMethodSheet } from './delivery-method-sheet'
-import { DeliveryOriginGroupDialog } from './delivery-origin-group-dialog'
 import { DeliveryOriginGroupSection } from './delivery-origin-group-section'
 import { DeliveryPickupCard } from './delivery-pickup-card'
-import { DeliveryZoneCard, UnrestrictedMethodsCard } from './delivery-zone-card'
+import { DeliveryZoneList } from './delivery-zone-list'
 import { DeliveryZoneSheet } from './delivery-zone-sheet'
 import { useMethodSheetNavigation } from './use-method-sheet-navigation'
 
@@ -39,7 +38,6 @@ export function DeliveryZonesAndMethodsSection({
   const { data: zones, isLoading: zonesLoading } = useProfileDeliveryZones(profile.id)
   const { data: allMethods, isLoading: methodsLoading } = useAllDeliveryMethods()
   const [zoneSheet, setZoneSheet] = useState<{ zoneId?: string; groupId?: string } | null>(null)
-  const [splitting, setSplitting] = useState(false)
 
   const methods = (allMethods ?? []).filter((method) => method.delivery_profile_id === profile.id)
   const pickupMethods = methods.filter((method) => method.pickup || method.pickup_point)
@@ -73,26 +71,6 @@ export function DeliveryZonesAndMethodsSection({
 
   return (
     <>
-      <div className="flex items-center justify-between">
-        <h2 className="font-medium text-base">{t('admin.delivery_profiles.detail.zones_title')}</h2>
-        <div className="flex items-center gap-2">
-          <Can I="update" a={Subject.DeliveryProfile}>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setSplitting(true)}>
-              <SplitIcon className="size-4" />
-              {t('admin.delivery_origin_groups.split_cta')}
-            </Button>
-          </Can>
-          {!split && (
-            <Can I="create" a={Subject.DeliveryZone}>
-              <Button type="button" variant="outline" size="sm" onClick={() => setZoneSheet({})}>
-                <PlusIcon className="size-4" />
-                {t('admin.delivery_zones.add_cta')}
-              </Button>
-            </Can>
-          )}
-        </div>
-      </div>
-
       {split ? (
         groups.map((group) => (
           <DeliveryOriginGroupSection
@@ -108,11 +86,27 @@ export function DeliveryZonesAndMethodsSection({
           />
         ))
       ) : (
-        <FlatZoneList
-          zones={zones ?? []}
-          methods={shippingMethods}
-          onEditZone={(zoneId) => setZoneSheet({ zoneId })}
-        />
+        <Section>
+          <SectionHeader>
+            <SectionTitle tint="orange">
+              <TruckIcon />
+              {t('admin.delivery_profiles.detail.zones_title')}
+            </SectionTitle>
+            <Can I="create" a={Subject.DeliveryZone}>
+              <SectionActions>
+                <Button type="button" variant="outline" size="sm" onClick={() => setZoneSheet({})}>
+                  <PlusIcon className="size-4" />
+                  {t('admin.delivery_zones.add_cta')}
+                </Button>
+              </SectionActions>
+            </Can>
+          </SectionHeader>
+          <DeliveryZoneList
+            zones={zones ?? []}
+            methods={shippingMethods}
+            onEditZone={(zoneId) => setZoneSheet({ zoneId })}
+          />
+        </Section>
       )}
 
       <DeliveryPickupCard methods={pickupMethods} />
@@ -130,47 +124,7 @@ export function DeliveryZonesAndMethodsSection({
         />
       )}
 
-      {splitting && (
-        <DeliveryOriginGroupDialog
-          deliveryProfileId={profile.id}
-          open
-          onOpenChange={(open) => !open && setSplitting(false)}
-        />
-      )}
-
       <MethodSheetOutlet profile={profile} zones={zones ?? []} search={search} />
-    </>
-  )
-}
-
-/**
- * The zones of one profile with no origin-group framing at all — what a
- * merchant who never split their origins sees, and what they return to after
- * deleting the second group.
- */
-function FlatZoneList({
-  zones,
-  methods,
-  onEditZone,
-}: {
-  zones: DeliveryZone[]
-  methods: DeliveryMethod[]
-  onEditZone: (zoneId: string) => void
-}) {
-  const unrestricted = methods.filter((method) => !method.delivery_zone_id)
-
-  return (
-    <>
-      {zones.map((zone) => (
-        <DeliveryZoneCard
-          key={zone.id}
-          zone={zone}
-          methods={methods.filter((method) => method.delivery_zone_id === zone.id)}
-          onEdit={() => onEditZone(zone.id)}
-        />
-      ))}
-
-      <UnrestrictedMethodsCard methods={unrestricted} />
     </>
   )
 }

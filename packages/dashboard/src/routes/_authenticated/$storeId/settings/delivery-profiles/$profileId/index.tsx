@@ -1,15 +1,22 @@
 import type { DeliveryProfile } from '@spree/admin-sdk'
-import { PageHeader, Slot } from '@spree/dashboard-core'
-import { ErrorState, ResourceLayout } from '@spree/dashboard-ui'
+import { PageHeader, Slot, Subject, usePermissions } from '@spree/dashboard-core'
+import {
+  Badge,
+  DropdownMenuItem,
+  ErrorState,
+  ResourceLayout,
+  useConfirm,
+} from '@spree/dashboard-ui'
+import { StarIcon } from '@spree/dashboard-ui/icons'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod/v4'
 import { DeliveryProfileGeneralCard } from '../../../../../../components/spree/shipping/delivery-profile-general-card'
-import { DeliveryProfileOriginsCard } from '../../../../../../components/spree/shipping/delivery-profile-origins-card'
 import { DeliveryZonesAndMethodsSection } from '../../../../../../components/spree/shipping/delivery-zones-and-methods-section'
 import {
   useDeleteDeliveryProfile,
   useDeliveryProfile,
+  useUpdateDeliveryProfile,
 } from '../../../../../../hooks/use-delivery-profiles'
 
 /**
@@ -56,12 +63,25 @@ function DeliveryProfileDetailBody({ profile }: { profile: DeliveryProfile }) {
   const { storeId } = Route.useParams()
   const search = Route.useSearch()
   const navigate = useNavigate()
+  const confirm = useConfirm()
+  const { permissions } = usePermissions()
   const deleteMutation = useDeleteDeliveryProfile()
+  const updateMutation = useUpdateDeliveryProfile(profile.id)
 
   // PageHeader owns the confirmation; this runs once the user has confirmed.
   async function handleDelete() {
     await deleteMutation.mutateAsync(profile.id)
     navigate({ to: '/$storeId/settings/delivery-profiles', params: { storeId } })
+  }
+
+  async function handleMakeDefault() {
+    const ok = await confirm({
+      title: t('admin.delivery_profiles.default_confirm.title'),
+      message: t('admin.delivery_profiles.default_confirm.message', { name: profile.name }),
+      confirmLabel: t('admin.delivery_profiles.make_default'),
+    })
+    if (!ok) return
+    await updateMutation.mutateAsync({ default: true }).catch(() => undefined)
   }
 
   return (
@@ -70,6 +90,25 @@ function DeliveryProfileDetailBody({ profile }: { profile: DeliveryProfile }) {
         <PageHeader
           title={profile.name}
           backTo="settings/delivery-profiles"
+          badges={
+            <>
+              <Badge variant="outline">
+                {t(`admin.delivery_profiles.kinds.${profile.kind}`, { defaultValue: profile.kind })}
+              </Badge>
+              {profile.default && (
+                <Badge variant="secondary">{t('admin.delivery_profiles.default_badge')}</Badge>
+              )}
+            </>
+          }
+          dropdownItems={
+            !profile.default &&
+            permissions.can('update', Subject.DeliveryProfile) && (
+              <DropdownMenuItem onClick={handleMakeDefault} disabled={updateMutation.isPending}>
+                <StarIcon className="size-4" />
+                {t('admin.delivery_profiles.make_default')}
+              </DropdownMenuItem>
+            )
+          }
           resource={profile}
           endpoint={`/api/v3/admin/delivery_profiles/${profile.id}`}
           onDelete={profile.default ? undefined : handleDelete}
@@ -89,7 +128,6 @@ function DeliveryProfileDetailBody({ profile }: { profile: DeliveryProfile }) {
       sidebar={
         <>
           <DeliveryProfileGeneralCard profile={profile} />
-          <DeliveryProfileOriginsCard profile={profile} />
           <Slot name="delivery_profile.form_sidebar" context={{ deliveryProfile: profile }} />
         </>
       }

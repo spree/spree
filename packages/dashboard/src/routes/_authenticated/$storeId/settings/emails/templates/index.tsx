@@ -14,16 +14,22 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  cn,
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
   ErrorState,
   Item,
   ItemActions,
   ItemContent,
   ItemDescription,
   ItemTitle,
+  insetRowClassName,
   ResourceLayout,
   Skeleton,
 } from '@spree/dashboard-ui'
-import { ChevronRightIcon } from '@spree/dashboard-ui/icons'
+import { ChevronRightIcon, MailIcon } from '@spree/dashboard-ui/icons'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { EmailsTabs } from '../../../../../../components/spree/email-templates/emails-tabs'
@@ -66,8 +72,15 @@ function EmailTemplatesPage() {
             <Skeleton className="h-96 w-full" />
           ) : data.data.length === 0 ? (
             <Card>
-              <CardContent className="py-10 text-center text-base text-muted-foreground">
-                {t('admin.email_templates.list.empty')}
+              <CardContent>
+                <Empty className="py-4">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <MailIcon />
+                    </EmptyMedia>
+                    <EmptyTitle>{t('admin.email_templates.list.empty')}</EmptyTitle>
+                  </EmptyHeader>
+                </Empty>
               </CardContent>
             </Card>
           ) : (
@@ -105,7 +118,7 @@ function TemplateGroup({
         </CardDescription>
       </CardHeader>
       <CardContent className="p-0">
-        <ul className="divide-y divide-border-subtle">
+        <ul className="divide-inset">
           {templates.map((template) => (
             <li key={template.id}>
               <Item
@@ -115,7 +128,7 @@ function TemplateGroup({
                     params={{ storeId, templateId: template.id }}
                   />
                 }
-                className="flex-nowrap gap-3 rounded-none border-0 px-3.5 py-3 hover:bg-accent"
+                className={cn(insetRowClassName, 'flex-nowrap gap-3 border-0 hover:bg-accent')}
               >
                 <ItemContent className="min-w-0 gap-0">
                   <ItemTitle>{emailTemplateName(t, template.key)}</ItemTitle>

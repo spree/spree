@@ -10,7 +10,7 @@ const badgeVariants = cva(
   // specificity, so the one Tailwind emits last wins regardless of the order
   // they appear in the class list — which silently erased the outline
   // variant's border. Each variant states its own border colour instead.
-  'group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-sm border px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-100 ease-out focus-visible:border-ring focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ring)_15%,transparent)] has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3!',
+  'group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-100 ease-out focus-visible:border-ring focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ring)_15%,transparent)] has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3!',
   {
     variants: {
       variant: {
@@ -34,7 +34,7 @@ const badgeVariants = cva(
           'border-border bg-card/50 text-foreground/75 [a]:hover:bg-accent [a]:hover:text-muted-foreground',
         ghost:
           'border-transparent hover:bg-accent hover:text-muted-foreground dark:hover:bg-accent/50',
-        link: 'border-transparent text-primary underline-offset-4 hover:underline',
+        link: 'border-transparent text-link hover:text-link-hover',
       },
     },
     defaultVariants: {
@@ -63,8 +63,8 @@ function Badge({
 
 /**
  * Semantic tone of a status, independent of how it is drawn. `StatusBadge`
- * renders it as a coloured dot, `Badge` as a tinted pill — same vocabulary,
- * two presentations.
+ * renders it as a dot in a quiet pill, `Badge` as a stronger fill — same
+ * vocabulary, two weights.
  */
 type StatusTone = 'success' | 'warning' | 'destructive' | 'info' | 'neutral'
 
@@ -218,6 +218,14 @@ const dotToneClasses: Record<StatusTone, string> = {
   neutral: 'bg-muted-foreground/50',
 }
 
+const pillToneClasses: Record<StatusTone, string> = {
+  success: 'border-success-border/60 bg-success-surface text-success',
+  warning: 'border-warning-border/60 bg-warning-surface text-warning',
+  destructive: 'border-danger-border/60 bg-danger-surface text-danger',
+  info: 'border-info-border/60 bg-info-surface text-info',
+  neutral: 'border-border bg-secondary text-muted-foreground',
+}
+
 /**
  * Bare status dot. Decorative by construction — it carries no accessible name,
  * so it must always sit beside text that says the same thing. Use it to align
@@ -243,13 +251,12 @@ function StatusDot({
 }
 
 /**
- * Status indicator: a coloured dot beside the label, rather than a tinted pill.
+ * Status indicator: a coloured dot and the label in a softly tinted pill.
  *
- * A table column of pills reads as a column of coloured blocks — the eye lands
- * on the fills instead of the words, and a row where three statuses sit side by
- * side becomes a bar chart of nothing. A dot puts the colour where it belongs:
- * a small mark that the label does the talking for. Colour is never the only
- * channel, since the label is always rendered.
+ * The fill is the ramp's quiet `surface` step rather than a `Badge`'s, so a
+ * table column of statuses can be scanned by colour without turning into a
+ * column of solid blocks. Colour is never the only channel, since the label is
+ * always rendered.
  *
  * Stays headless: pass a translated `label` from the app layer; without one it
  * humanizes the code itself (`balance_due` → `balance due`) as a best-effort
@@ -271,16 +278,18 @@ function StatusBadge({
   tone?: StatusTone
   className?: string
 }) {
+  const resolvedTone = tone ?? statusToneMap[status] ?? 'neutral'
   return (
     <span
       data-slot="status-badge"
       data-status={status}
       className={cn(
-        'inline-flex w-fit shrink-0 items-center gap-1.5 whitespace-nowrap text-base capitalize',
+        'inline-flex h-6 w-fit shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border pr-2.5 pl-2 text-xs font-medium capitalize',
+        pillToneClasses[resolvedTone],
         className,
       )}
     >
-      <StatusDot status={status} tone={tone} />
+      <StatusDot status={status} tone={resolvedTone} className="size-1.5" />
       {label ?? status.replace(/_/g, ' ')}
     </span>
   )

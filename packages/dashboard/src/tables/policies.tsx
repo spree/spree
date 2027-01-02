@@ -11,7 +11,7 @@ defineTable<Policy>('policies', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('admin.policies.search_placeholder'),
   defaultSort: { field: 'name', direction: 'asc' },
-  emptyIcon: <ScrollTextIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <ScrollTextIcon />,
   emptyMessage: i18n.t('admin.policies.empty'),
   columns: [
     {

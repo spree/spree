@@ -11,7 +11,7 @@ defineTable<PanelPackageType>('package-types', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('admin.package_types.search_placeholder'),
   defaultSort: { field: 'name', direction: 'asc' },
-  emptyIcon: <PackageIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <PackageIcon />,
   emptyMessage: i18n.t('admin.package_types.empty'),
   columns: [
     {

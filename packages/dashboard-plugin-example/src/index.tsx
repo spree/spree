@@ -69,7 +69,7 @@ defineTable<Brand>('brands', {
         <Link
           to="/$storeId/brands/$brandId"
           params={{ brandId: b.id }}
-          className="font-medium text-foreground no-underline"
+          className="font-medium text-foreground no-underline transition-colors hover:text-link"
         >
           {b.name}
         </Link>

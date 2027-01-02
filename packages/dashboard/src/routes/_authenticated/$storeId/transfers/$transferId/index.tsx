@@ -2,6 +2,7 @@ import type { StockTransfer } from '@spree/admin-sdk'
 import {
   adminClient,
   Can,
+  DetailList,
   PageHeader,
   ReadRow,
   RecordMetadataCard,
@@ -147,7 +148,7 @@ function WarehouseLink({
       to="/$storeId/settings/stock-locations"
       params={{ storeId }}
       search={{ edit: id }}
-      className="text-foreground hover:underline"
+      className="text-foreground transition-colors hover:text-link"
     >
       {name}
     </Link>
@@ -170,7 +171,7 @@ function SummaryCard({ transfer }: { transfer: StockTransfer }) {
         <CardTitle>{t('admin.stock_transfers.details_title')}</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="flex flex-col gap-3">
+        <DetailList>
           <ReadRow label={t('admin.stock_transfers.fields.source')}>
             <WarehouseLink
               storeId={storeId}
@@ -231,7 +232,7 @@ function SummaryCard({ transfer }: { transfer: StockTransfer }) {
               )}
             </>
           )}
-        </div>
+        </DetailList>
       </CardContent>
     </Card>
   )
@@ -245,7 +246,7 @@ function PlannedItemsCard({ transfer }: { transfer: StockTransfer }) {
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="orange">
           <PackageIcon />
           {t('admin.stock_transfers.items_title')}
         </SectionTitle>
@@ -348,7 +349,7 @@ function LinesCard({ transfer }: { transfer: StockTransfer }) {
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="orange">
           <PackageIcon />
           {t('admin.stock_transfers.items_title')}
         </SectionTitle>

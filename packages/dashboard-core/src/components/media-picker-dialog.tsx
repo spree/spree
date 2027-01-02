@@ -13,6 +13,10 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
   SearchInput,
 } from '@spree/dashboard-ui'
 import {
@@ -414,7 +418,7 @@ export function MediaPickerDialog<T extends MediaPickerOption>({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2">
               <SearchInput
@@ -482,7 +486,7 @@ export function MediaPickerDialog<T extends MediaPickerOption>({
               onDrop={handleDrop}
               className={cn(
                 'flex flex-col items-center justify-center gap-2 rounded-card border border-dashed border-border px-4 py-6 text-center transition-colors',
-                dragging && 'border-blue-500 bg-blue-50/70 dark:bg-blue-500/10',
+                dragging && 'border-blue-500 bg-blue-500/10',
               )}
             >
               <input
@@ -519,9 +523,16 @@ export function MediaPickerDialog<T extends MediaPickerOption>({
               <Loader2Icon className="size-5 animate-spin" />
             </div>
           ) : results.length === 0 ? (
-            <p className="p-6 text-center text-muted-foreground text-base">
-              {filtered ? t('admin.media_picker.no_results') : t('admin.media_picker.empty')}
-            </p>
+            <Empty className="py-8">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <ImageIcon />
+                </EmptyMedia>
+                <EmptyTitle>
+                  {filtered ? t('admin.media_picker.no_results') : t('admin.media_picker.empty')}
+                </EmptyTitle>
+              </EmptyHeader>
+            </Empty>
           ) : view === 'grid' ? (
             <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
               {results.map((media) => (

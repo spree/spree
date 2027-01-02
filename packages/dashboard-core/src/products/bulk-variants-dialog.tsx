@@ -218,7 +218,7 @@ export function BulkVariantsDialog({ form, open, onOpenChange, readOnly = false 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : handleCancel())} modal>
       <DialogContent fullScreen showCloseButton={false}>
-        <DialogHeader className="flex flex-row items-center justify-between gap-3 space-y-0 border-b p-3">
+        <DialogHeader>
           <DialogTitle className="truncate">
             {t('admin.products.variants.bulk_edit.title')}
           </DialogTitle>

@@ -57,7 +57,7 @@ export function FulfillmentDeliveries({
   return (
     <>
       {/* Inset like the card's other sections, so the rules stop short of its edges. */}
-      <ul className="mx-4 divide-y divide-border-subtle border-border-subtle border-b">
+      <ul className="mx-5 divide-y divide-border-subtle border-border-subtle border-b">
         {deliveries.map((delivery) => (
           <li key={delivery.id}>
             <Item className="flex-nowrap gap-2 rounded-none border-0 px-0 py-3.5">

@@ -6,7 +6,9 @@ import {
   AttachmentDescription,
   AttachmentMedia,
   AttachmentTitle,
+  Button,
   cn,
+  dropAreaClassName,
   Field,
   FieldDescription,
   FieldLabel,
@@ -240,7 +242,7 @@ export function FileUploadField({
           <label
             htmlFor={inputId}
             className={cn(
-              'relative flex cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-border border-dashed px-4 py-8 text-center transition-colors hover:bg-accent/50',
+              dropAreaClassName,
               'has-[:focus-visible]:border-ring has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50',
               disabled && 'pointer-events-none opacity-60',
             )}
@@ -255,9 +257,10 @@ export function FileUploadField({
             <span className="text-muted-foreground text-base">
               {dropLabel ?? t('admin.components.file_upload.drop_label')}
             </span>
-            <span className="mt-1 inline-flex h-8 items-center rounded-md border border-border bg-background px-3 font-medium text-base hover:bg-accent">
-              {browseLabel ?? t('admin.components.file_upload.browse')}
-            </span>
+            {/* A span: the label around it is what opens the picker. */}
+            <Button asChild variant="outline" size="sm" className="mt-1">
+              <span>{browseLabel ?? t('admin.components.file_upload.browse')}</span>
+            </Button>
             {input}
           </label>
         )}

@@ -39,7 +39,11 @@ function CardHeader({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot="card-header"
       className={cn(
-        'group/card-header @container/card-header grid auto-rows-min items-center gap-1 group-data-[size=sm]/card:px-3.5 has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto] mx-4 pt-3 pb-2 rounded-t-[calc(var(--radius-card)-1px)]',
+        'group/card-header @container/card-header grid auto-rows-min items-center gap-1 group-data-[size=sm]/card:px-4 has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto] mx-5 pt-4 pb-1 rounded-t-[calc(var(--radius-card)-1px)]',
+        // Content without its own inset (a table) leaves the gap to the header.
+        'has-[+[data-slot=card-content].p-0]:pb-3',
+        // A card that is only a header closes evenly.
+        'last:pb-4',
         className,
       )}
       {...props}
@@ -53,7 +57,10 @@ function CardTitle({ className, ...props }: React.ComponentProps<'div'>) {
       data-slot="card-title"
       // Same size and weight as SheetTitle and DialogTitle: a card, a sheet
       // and a dialog heading are the same rank of thing.
-      className={cn('text-base font-semibold flex items-center gap-2', className)}
+      className={cn(
+        'text-base font-semibold flex items-center gap-2 [&>svg:first-child]:text-tint-blue',
+        className,
+      )}
       {...props}
     />
   )
@@ -70,11 +77,19 @@ function CardDescription({ className, ...props }: React.ComponentProps<'div'>) {
 }
 
 function CardAction({ className, ...props }: React.ComponentProps<'div'>) {
-  return <div data-slot="card-action" className={cn('ml-auto', className)} {...props} />
+  return (
+    <div
+      data-slot="card-action"
+      // A button is taller than the title beside it. The negative margin keeps
+      // a header with one as tall as a header without.
+      className={cn('-my-1.5 ml-auto', className)}
+      {...props}
+    />
+  )
 }
 
 function CardContent({ className, ...props }: React.ComponentProps<'div'>) {
-  return <div data-slot="card-content" className={cn('p-4', className)} {...props} />
+  return <div data-slot="card-content" className={cn('p-5', className)} {...props} />
 }
 
 function CardFooter({ className, ...props }: React.ComponentProps<'div'>) {
@@ -84,7 +99,7 @@ function CardFooter({ className, ...props }: React.ComponentProps<'div'>) {
       className={cn(
         // Side margin, not padding, so the top rule stops short of the card's
         // edges and reads as a divider inside it.
-        'mx-4 flex items-center py-4 bg-transparent border-t border-border-subtle',
+        'mx-5 flex items-center py-4 bg-transparent border-t border-border-subtle',
         className,
       )}
       {...props}

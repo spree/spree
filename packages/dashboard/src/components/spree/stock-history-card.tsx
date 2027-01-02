@@ -281,7 +281,7 @@ function MovementCause({ movement }: { movement: StockMovement }) {
   if (!cause.href) return <span>{text}</span>
 
   return (
-    <Link to={cause.href} className="font-medium hover:underline">
+    <Link to={cause.href} className="font-medium transition-colors hover:text-link">
       {text}
     </Link>
   )

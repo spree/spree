@@ -89,7 +89,7 @@ export function AddLineItemDialog({
           <SheetDescription>{t('admin.orders.detail.variant_search.description')}</SheetDescription>
         </SheetHeader>
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden">
-          <div className="flex-1 overflow-y-auto p-4">
+          <div className="flex-1 overflow-y-auto p-5">
             <FieldGroup>
               <Field>
                 <FieldLabel>{t('admin.orders.detail.variant_search.label')}</FieldLabel>

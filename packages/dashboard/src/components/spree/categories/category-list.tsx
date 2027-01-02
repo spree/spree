@@ -51,7 +51,7 @@ export function CategoryList({
           <TableHead className="w-12" />
         </TableHeaderRow>
       </TableHeader>
-      <TableBody className="bg-card">
+      <TableBody>
         {loading ? (
           <TableSkeletonRows colSpan={3} />
         ) : categories.length === 0 ? (
@@ -66,10 +66,10 @@ export function CategoryList({
             <TableRow key={category.id}>
               <TableCell>
                 <div className="flex items-center gap-2">
-                  <TagIcon className="size-4 shrink-0 text-blue-400" />
+                  <TagIcon className="size-4 shrink-0 text-muted-foreground" />
                   <button
                     type="button"
-                    className="truncate text-left hover:underline"
+                    className="truncate text-left transition-colors hover:text-link"
                     onClick={() => onEdit(category)}
                   >
                     {category.pretty_name ?? category.name}

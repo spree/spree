@@ -15,7 +15,7 @@ defineTable<CommissionRate>('commission-rates', {
   // show it in that order and nothing else. Sorting by another column would
   // show a sequence the engine does not follow.
   defaultSort: { field: 'position', direction: 'asc' },
-  emptyIcon: <HandCoinsIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <HandCoinsIcon />,
   emptyMessage: i18n.t('admin.commission_rates.empty'),
   columns: [
     {

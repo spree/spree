@@ -64,7 +64,7 @@ export function NewOrderItems({
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="orange">
           <PackageIcon />
           {t('admin.pages.orders.new.section_items')}
         </SectionTitle>

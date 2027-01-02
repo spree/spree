@@ -48,7 +48,7 @@ test.describe('browser translation', () => {
     // Found by attributes from here on: a translator rewrites text, not markup.
     const tiles = page.locator('[data-slot="media-thumbnail"]')
     await expect(tiles).toHaveCount(2)
-    const card = page.locator('[data-slot="card"]').filter({ has: tiles.first() })
+    const card = page.locator('[data-slot="section"]').filter({ has: tiles.first() })
     const selectAll = card.getByRole('checkbox', { name: /select all media/i })
     // The bar's count is the text beside its select-all checkbox.
     const count = selectAll.locator('xpath=..')
@@ -78,7 +78,7 @@ test.describe('browser translation', () => {
     await expect(selectAll).toHaveCount(0)
     // The selection bar keeps a screen-reader-only title, which still counts as
     // visible to Playwright, so check it is the shown one.
-    const title = card.locator('[data-slot="card-title"]')
+    const title = card.locator('[data-slot="section-title"]')
     await expect(title).toHaveText('Media')
     await expect(title).toBeVisible()
     await expect(title).not.toHaveClass(/(?:^|\s)sr-only(?:\s|$)/)

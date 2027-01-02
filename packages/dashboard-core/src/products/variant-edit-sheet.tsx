@@ -213,7 +213,7 @@ export function VariantEditSheet({
 
         {/* Portaled out of the Variants card, so it needs its own fieldset. */}
         <fieldset disabled={readOnly} className="contents">
-          <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-6">
+          <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-6">
             <FormSection title={t('admin.products.variants.sheet.identity')}>
               <Field>
                 <FieldLabel htmlFor={`variant-${variantIndex}-sku`}>

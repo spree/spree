@@ -104,15 +104,17 @@ export async function addOptionToVariants(
 }
 
 /**
- * Scope a locator to the product edit page's named card. `<CardTitle>` is a
- * `<div>` (not a heading), so we anchor on the `data-slot` shadcn emits.
+ * Scope a locator to the product edit page's named card, or to its named
+ * section, whose heading sits above the card.
  * Title matches are exact to avoid catching "Categorization" when the caller
  * asked for "Categories" or similar prefix collisions.
  */
 export function card(page: Page, title: RegExp): Locator {
-  return page
-    .locator('[data-slot="card"]')
-    .filter({ has: page.locator('[data-slot="card-title"]', { hasText: title }) })
+  return page.locator('[data-slot="card"], [data-slot="section"]').filter({
+    has: page.locator('[data-slot="card-title"], [data-slot="section-title"]', {
+      hasText: title,
+    }),
+  })
 }
 
 export const variantsCard = (page: Page) => card(page, /^Variants$/)
@@ -185,7 +187,8 @@ export const customFieldsCard = (page: Page) => card(page, /^Custom fields$/)
 export const inventoryCard = (page: Page) => card(page, /^Inventory$/)
 export const pricesCard = (page: Page) => card(page, /^Prices$/)
 export const publishingCard = (page: Page) => card(page, /^Publishing$/)
-export const marketsCard = (page: Page) => card(page, /^Markets$/)
+/** The markets a product is sold in, set below its status. */
+export const marketsCard = (page: Page) => card(page, /^Status$/)
 
 /**
  * DataGrid `<MoneyCell>` and `<NumberCell>` render `<input readonly>` until

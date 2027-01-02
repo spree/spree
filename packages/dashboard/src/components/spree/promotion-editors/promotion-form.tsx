@@ -23,7 +23,14 @@ import {
   StoreDatePicker,
   useMoneyLocale,
 } from '@spree/dashboard-core'
-import { Alert, AlertDescription, DropdownMenuItem, Item, useConfirm } from '@spree/dashboard-ui'
+import {
+  Alert,
+  AlertDescription,
+  DropdownMenuItem,
+  Item,
+  PageNav,
+  useConfirm,
+} from '@spree/dashboard-ui'
 import { CircleAlertIcon, PlusIcon, SparklesIcon, TrashIcon } from '@spree/dashboard-ui/icons'
 import i18n from 'i18next'
 import { useEffect, useState } from 'react'
@@ -949,7 +956,7 @@ function RuleRow({
       <button
         type="button"
         onClick={onEdit}
-        className="min-w-0 flex-1 rounded-s-card px-3.5 py-3 text-left outline-none focus-visible:shadow-field-focus"
+        className="min-w-0 flex-1 rounded-s-card px-5 py-3.5 text-left outline-none focus-visible:shadow-field-focus"
       >
         <div className="text-base font-medium">
           {typeLabel('promotion_rule', draft.type, definition?.label)}
@@ -1326,7 +1333,8 @@ function ActionsCard({
               <Button
                 type="button"
                 variant="outline"
-                className="w-full"
+                size="sm"
+                className="self-start"
                 onClick={() =>
                   setEditorState({
                     mode: 'new',
@@ -1390,7 +1398,7 @@ function ActionRow({
       <button
         type="button"
         onClick={onEdit}
-        className="min-w-0 flex-1 rounded-s-card px-3.5 py-3 text-left outline-none focus-visible:shadow-field-focus"
+        className="min-w-0 flex-1 rounded-s-card px-5 py-3.5 text-left outline-none focus-visible:shadow-field-focus"
       >
         <div className="text-base font-medium">{title}</div>
         {detail && <div className="truncate text-xs text-muted-foreground">{detail}</div>}
@@ -1494,7 +1502,7 @@ function CouponCodesSheet({
 
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {codes.length === 0 ? (
-            <p className="px-4 py-6 text-base text-muted-foreground">
+            <p className="px-5 py-6 text-base text-muted-foreground">
               {t('admin.promotions.coupon_codes.empty')}
             </p>
           ) : (
@@ -1513,7 +1521,7 @@ function CouponCodesSheet({
                       <TableRow key={c.id}>
                         <TableCell>
                           <code
-                            className={`font-mono text-xs ${used ? 'text-muted-foreground line-through' : ''}`}
+                            className={`font-medium text-xs ${used ? 'text-muted-foreground line-through' : ''}`}
                           >
                             {c.code}
                           </code>
@@ -1534,30 +1542,13 @@ function CouponCodesSheet({
           )}
 
           {totalPages > 1 && (
-            <div className="flex items-center justify-between border-t px-4 py-2">
-              <span className="text-xs text-muted-foreground">
-                {t('admin.common.page_of', { page, total: totalPages })}
-              </span>
-              <div className="flex gap-1">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={page === 1 || isFetching}
-                >
-                  {t('admin.common.prev')}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={page === totalPages || isFetching}
-                >
-                  {t('admin.common.next')}
-                </Button>
-              </div>
+            <div className="@container flex justify-end border-t border-border-subtle px-5 py-3 text-base text-muted-foreground tabular-nums">
+              <PageNav
+                page={page}
+                pages={totalPages}
+                onPageChange={setPage}
+                disabled={isFetching}
+              />
             </div>
           )}
         </div>

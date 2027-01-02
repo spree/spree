@@ -56,15 +56,15 @@ export function PayoutInvoicesCard({
       </CardHeader>
 
       {isError && (
-        <p className="px-6 pb-6 text-base text-destructive" role="alert">
+        <p className="px-5 pb-5 text-base text-destructive" role="alert">
           {t('admin.errors.failed_to_load')}
         </p>
       )}
       {isLoading ? (
-        <p className="px-6 pb-6 text-base text-muted-foreground">{t('admin.common.loading')}</p>
+        <p className="px-5 pb-5 text-base text-muted-foreground">{t('admin.common.loading')}</p>
       ) : invoices.length === 0 ? (
         !isError && (
-          <p className="px-6 pb-6 text-base text-muted-foreground">
+          <p className="px-5 pb-5 text-base text-muted-foreground">
             {t('admin.payouts.invoices.empty')}
           </p>
         )

@@ -1,6 +1,8 @@
 import type { Integration, IntegrationLog } from '@spree/admin-sdk'
 import {
+  DetailList,
   PageHeader,
+  ReadRow,
   type ResourceSearch,
   ResourceTable,
   resourceSearchSchema,
@@ -25,7 +27,7 @@ import {
   useRowClickBridge,
 } from '@spree/dashboard-ui'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { lazy, type ReactNode, Suspense } from 'react'
+import { lazy, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod/v4'
 import {
@@ -192,7 +194,7 @@ function CallDetailSheet({
         <SheetHeader>
           <SheetTitle>{t('admin.integrations.logs.detail_title')}</SheetTitle>
         </SheetHeader>
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
           {isLoading ? (
             <Skeleton className="h-40 w-full" />
           ) : !log ? (
@@ -205,41 +207,34 @@ function CallDetailSheet({
           ) : (
             <>
               <Card>
-                <CardContent className="p-0">
-                  <dl className="divide-y divide-border-subtle">
-                    <DetailRow
-                      label={t('admin.integrations.logs.columns.operation')}
-                      value={<code className="font-mono text-xs">{log.operation}</code>}
-                    />
-                    <DetailRow
-                      label={t('admin.fields.status.label')}
-                      value={
-                        isFailedCall(log) ? (
-                          <StatusBadge
-                            status="failed"
-                            label={t('admin.integrations.logs.status.failed')}
-                          />
-                        ) : (
-                          <StatusBadge
-                            status="complete"
-                            label={t('admin.integrations.logs.status.succeeded')}
-                          />
-                        )
-                      }
-                    />
-                    <DetailRow
-                      label={t('admin.integrations.logs.columns.code')}
-                      value={<code className="font-mono text-xs">{callOutcome(log)}</code>}
-                    />
-                    <DetailRow
-                      label={t('admin.integrations.logs.columns.duration')}
-                      value={t('admin.integrations.logs.duration', { count: log.duration_ms })}
-                    />
-                    <DetailRow
-                      label={t('admin.integrations.logs.columns.time')}
-                      value={<RelativeTime iso={log.created_at} />}
-                    />
-                  </dl>
+                <CardContent>
+                  <DetailList>
+                    <ReadRow label={t('admin.integrations.logs.columns.operation')}>
+                      <code className="font-mono text-xs">{log.operation}</code>
+                    </ReadRow>
+                    <ReadRow label={t('admin.fields.status.label')}>
+                      {isFailedCall(log) ? (
+                        <StatusBadge
+                          status="failed"
+                          label={t('admin.integrations.logs.status.failed')}
+                        />
+                      ) : (
+                        <StatusBadge
+                          status="complete"
+                          label={t('admin.integrations.logs.status.succeeded')}
+                        />
+                      )}
+                    </ReadRow>
+                    <ReadRow label={t('admin.integrations.logs.columns.code')}>
+                      <code className="font-mono text-xs">{callOutcome(log)}</code>
+                    </ReadRow>
+                    <ReadRow label={t('admin.integrations.logs.columns.duration')}>
+                      {t('admin.integrations.logs.duration', { count: log.duration_ms })}
+                    </ReadRow>
+                    <ReadRow label={t('admin.integrations.logs.columns.time')}>
+                      <RelativeTime iso={log.created_at} />
+                    </ReadRow>
+                  </DetailList>
                 </CardContent>
               </Card>
               {/* The API leaves the bodies out for a role without the permission they need. */}
@@ -258,7 +253,7 @@ function CallDetailSheet({
                 </>
               ) : (
                 <Card>
-                  <CardContent className="p-4 text-base text-muted-foreground">
+                  <CardContent className="p-5 text-base text-muted-foreground">
                     {t('admin.integrations.logs.bodies_hidden')}
                   </CardContent>
                 </Card>
@@ -291,20 +286,11 @@ function BodyCard({ title, copyLabel, body }: { title: string; copyLabel: string
             <JsonValueView value={body} />
           </Suspense>
         ) : (
-          <pre className="overflow-x-auto rounded-md border border-border bg-muted/40 p-3 font-mono text-xs break-all whitespace-pre-wrap">
+          <pre className="overflow-x-auto rounded-xl border border-border-card bg-muted/40 p-4 font-mono text-xs break-all whitespace-pre-wrap">
             {String(body)}
           </pre>
         )}
       </CardContent>
     </Card>
-  )
-}
-
-function DetailRow({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="flex flex-row items-start justify-between gap-4 px-4 py-3">
-      <dt className="text-base text-muted-foreground">{label}</dt>
-      <dd className="max-w-full text-right text-base">{value}</dd>
-    </div>
   )
 }

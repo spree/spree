@@ -7,12 +7,14 @@ import {
   CardHeader,
   CardTitle,
   cn,
+  IconTile,
   Item,
   ItemActions,
   ItemContent,
   ItemMedia,
   ItemTitle,
   Skeleton,
+  type Tint,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -36,7 +38,7 @@ import { useTranslation } from 'react-i18next'
 
 /** One line per counter, inset so the hover reads as a rounded row like the
  *  list tables. */
-const OPERATIONS_ROW_CLASS = 'flex-nowrap gap-3 px-2 py-1.5'
+const OPERATIONS_ROW_CLASS = 'flex-nowrap gap-3 rounded-xl px-2 py-2'
 
 /** `orders_to_fulfill` reads as "Orders to fulfill" when nobody has translated
  *  it — better than a raw key for an extension's own counter. */
@@ -65,9 +67,14 @@ const COUNTER_TONES: Record<string, 'destructive' | 'warning'> = {
   low_stock_items: 'warning',
 }
 
-const TONE_ICON_CLASS = { destructive: 'text-danger', warning: 'text-warning' } as const
-
 type CounterGroup = 'orders' | 'post_sale' | 'inventory' | 'other'
+
+const GROUP_TINTS: Record<CounterGroup, Tint> = {
+  orders: 'blue',
+  post_sale: 'violet',
+  inventory: 'orange',
+  other: 'teal',
+}
 
 /** A counter's heading follows the list it opens, so an extension's counter
  *  lands under the right one without the dashboard knowing its key. */
@@ -132,8 +139,8 @@ export function OperationsCard({
     ) : (
       Array.from({ length: skeletonRows }, (_, index) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: placeholders have no identity
-        <div key={index} className="flex items-center gap-3 px-2 py-1.5">
-          <Skeleton className="size-7 rounded-md" />
+        <div key={index} className="flex items-center gap-3 px-2 py-2">
+          <Skeleton className="size-8 rounded-lg" />
           <Skeleton className="h-4 flex-1" />
           <Skeleton className="h-4 w-8" />
         </div>
@@ -162,6 +169,7 @@ export function OperationsCard({
           <CounterRow
             key={counter.key}
             counter={counter}
+            tint={GROUP_TINTS[group]}
             link={linkFor(counter)}
             lowStockThreshold={lowStockThreshold}
           />
@@ -176,17 +184,19 @@ export function OperationsCard({
         <CardTitle>{t('admin.pages.home.operations.title')}</CardTitle>
         <CardDescription>{t('admin.pages.home.operations.subtitle')}</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-1 px-2 pt-0 pb-2">{body}</CardContent>
+      <CardContent className="flex flex-col gap-1 px-3 pt-1 pb-3">{body}</CardContent>
     </Card>
   )
 }
 
 function CounterRow({
   counter,
+  tint,
   link,
   lowStockThreshold,
 }: {
   counter: DashboardCounter
+  tint: Tint
   link: LinkProps | undefined
   lowStockThreshold: number
 }) {
@@ -215,19 +225,13 @@ function CounterRow({
 
   const row = (
     <Item render={target ? <Link {...target} /> : undefined} className={OPERATIONS_ROW_CLASS}>
-      <ItemMedia variant="icon" className="size-7 rounded-md border">
-        <Icon
-          className={cn(
-            'text-muted-foreground',
-            idle && 'opacity-60',
-            tone && TONE_ICON_CLASS[tone],
-          )}
-        />
+      <ItemMedia>
+        <IconTile tint={tint} className={cn(idle && 'opacity-50 grayscale')}>
+          <Icon />
+        </IconTile>
       </ItemMedia>
       <ItemContent className="min-w-0 flex-row items-baseline gap-2">
-        <ItemTitle className={cn('font-normal', idle && 'text-muted-foreground')}>
-          {label}
-        </ItemTitle>
+        <ItemTitle className={cn(idle && 'font-normal text-muted-foreground')}>{label}</ItemTitle>
         {hint && <span className="shrink-0 text-xs text-muted-foreground">{hint}</span>}
         {description && <span className="sr-only">{description}</span>}
       </ItemContent>

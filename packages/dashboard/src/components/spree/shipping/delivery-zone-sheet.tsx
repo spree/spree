@@ -146,14 +146,10 @@ export function DeliveryZoneSheet({
               ? (zone?.name ?? t('admin.delivery_zones.edit_sheet_title'))
               : t('admin.delivery_zones.add_sheet_title')}
           </SheetTitle>
-          <SheetDescription>
-            {editing
-              ? t('admin.delivery_zones.edit_description')
-              : t('admin.delivery_zones.create_description')}
-          </SheetDescription>
+          <SheetDescription>{t('admin.delivery_zones.sheet_description')}</SheetDescription>
         </SheetHeader>
         {loading ? (
-          <div className="p-4 text-base text-muted-foreground">{t('admin.common.loading')}</div>
+          <div className="p-5 text-base text-muted-foreground">{t('admin.common.loading')}</div>
         ) : (
           <form
             onSubmit={(event) => {
@@ -165,7 +161,7 @@ export function DeliveryZoneSheet({
             }}
             className="flex min-h-0 flex-1 flex-col"
           >
-            <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+            <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
               <DeliveryZoneFormFields
                 form={form}
                 siblingZones={siblingZones.filter((sibling) => sibling.id !== zoneId)}
@@ -231,6 +227,7 @@ function DeliveryZoneFormFields({
         <Input
           id="name"
           autoFocus
+          placeholder={t('admin.delivery_zones.name_placeholder')}
           aria-invalid={!!errors.name || undefined}
           {...form.register('name')}
         />

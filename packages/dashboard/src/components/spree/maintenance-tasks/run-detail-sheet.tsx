@@ -1,4 +1,4 @@
-import { Can, Subject } from '@spree/dashboard-core'
+import { Can, DetailList, ReadRow, Subject } from '@spree/dashboard-core'
 import {
   Badge,
   Button,
@@ -62,7 +62,7 @@ export function RunDetailSheet({
         </SheetHeader>
 
         <div className="flex min-h-0 flex-1 flex-col">
-          <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-4">
+          <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-5">
             {isLoading && !run && (
               <p className="text-muted-foreground text-base">
                 {t('admin.maintenance_tasks.run.loading')}
@@ -101,14 +101,13 @@ export function RunDetailSheet({
                     <h3 className="font-medium text-base">
                       {t('admin.maintenance_tasks.run.results')}
                     </h3>
-                    <dl className="flex flex-col gap-1 text-base">
+                    <DetailList>
                       {Object.entries(run.tallies).map(([key, count]) => (
-                        <div key={key} className="flex justify-between gap-4">
-                          <dt className="text-muted-foreground">{humanizeName(key)}</dt>
-                          <dd className="tabular-nums">{count}</dd>
-                        </div>
+                        <ReadRow key={key} label={humanizeName(key)}>
+                          {count}
+                        </ReadRow>
                       ))}
-                    </dl>
+                    </DetailList>
                   </section>
                 )}
 
@@ -136,14 +135,13 @@ export function RunDetailSheet({
                     <h3 className="font-medium text-base">
                       {t('admin.maintenance_tasks.run.arguments')}
                     </h3>
-                    <dl className="flex flex-col gap-1 text-base">
+                    <DetailList>
                       {Object.entries(run.arguments).map(([key, value]) => (
-                        <div key={key} className="flex justify-between gap-4">
-                          <dt className="text-muted-foreground">{key}</dt>
-                          <dd className="break-all">{String(value)}</dd>
-                        </div>
+                        <ReadRow key={key} label={key}>
+                          {String(value)}
+                        </ReadRow>
                       ))}
-                    </dl>
+                    </DetailList>
                   </section>
                 )}
               </>
@@ -181,34 +179,27 @@ function DetailRows({
   const { t } = useTranslation()
 
   return (
-    <dl className="flex flex-col gap-1 text-base">
+    <DetailList>
       {run.admin_user && (
-        <Row label={t('admin.maintenance_tasks.run.initiated_by')}>{run.admin_user.email}</Row>
+        <ReadRow label={t('admin.maintenance_tasks.run.initiated_by')}>
+          {run.admin_user.email}
+        </ReadRow>
       )}
       {run.started_at && (
-        <Row label={t('admin.maintenance_tasks.run.started')}>
+        <ReadRow label={t('admin.maintenance_tasks.run.started')}>
           <RelativeTime iso={run.started_at} />
-        </Row>
+        </ReadRow>
       )}
       {run.ended_at && (
-        <Row label={t('admin.maintenance_tasks.run.ended')}>
+        <ReadRow label={t('admin.maintenance_tasks.run.ended')}>
           <RelativeTime iso={run.ended_at} />
-        </Row>
+        </ReadRow>
       )}
       {run.duration != null && (
-        <Row label={t('admin.maintenance_tasks.run.duration')}>
+        <ReadRow label={t('admin.maintenance_tasks.run.duration')}>
           {t('admin.maintenance_tasks.run.seconds', { count: Math.round(run.duration) })}
-        </Row>
+        </ReadRow>
       )}
-    </dl>
-  )
-}
-
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex justify-between gap-4">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd>{children}</dd>
-    </div>
+    </DetailList>
   )
 }

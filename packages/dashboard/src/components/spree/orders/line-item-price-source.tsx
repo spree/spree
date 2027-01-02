@@ -19,7 +19,7 @@ export function LineItemPriceSource({ lineItem }: { lineItem: LineItem }) {
       <Link
         to="/$storeId/products/catalogs/$catalogId"
         params={{ storeId, catalogId: lineItem.catalog_id }}
-        className="hover:text-foreground hover:underline"
+        className="transition-colors hover:text-link"
       >
         {t('admin.orders.detail.priced_by', {
           name: lineItem.catalog_name ?? lineItem.catalog_id,
@@ -31,7 +31,7 @@ export function LineItemPriceSource({ lineItem }: { lineItem: LineItem }) {
       <Link
         to="/$storeId/products/price-lists/$priceListId"
         params={{ storeId, priceListId: lineItem.price_list_id }}
-        className="hover:text-foreground hover:underline"
+        className="transition-colors hover:text-link"
       >
         {t('admin.orders.detail.priced_by', {
           name: lineItem.price_list_name ?? lineItem.price_list_id,

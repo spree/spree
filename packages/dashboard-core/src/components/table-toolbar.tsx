@@ -185,6 +185,9 @@ export function TableToolbar({
   const [filterOpen, setFilterOpen] = useState(false)
   // The rule the panel opens on when its chip is clicked; null opens the field list.
   const [panelRule, setPanelRule] = useState<FilterRule | null>(null)
+  // Part of the panel's key, so that opening it again while it is still fading
+  // out starts at the field list rather than on the filter it just set.
+  const [openings, setOpenings] = useState(0)
 
   const allCols = allColumns ?? columns
   // Memoize so `FilterPanel`'s `useMemo` deps stay stable across parent
@@ -309,6 +312,7 @@ export function TableToolbar({
                 open={filterOpen}
                 onOpenChange={(next) => {
                   setFilterOpen(next)
+                  if (next) setOpenings((count) => count + 1)
                   // Cleared on opening too: Apply closes the panel through
                   // `open`, which does not call this, so the trigger is the
                   // first chance to forget the chip that opened it last.
@@ -335,7 +339,7 @@ export function TableToolbar({
                   calendar. */}
                 <PopoverContent align="start" className="w-auto max-w-[calc(100vw-1rem)] p-0">
                   <FilterPanel
-                    key={panelRule?.id ?? ''}
+                    key={`${openings}-${panelRule?.id ?? ''}`}
                     initialRule={panelRule}
                     columns={panelColumns}
                     filters={filters}
@@ -378,7 +382,7 @@ export function TableToolbar({
             {/* The search term as a chip, mobile only — the field it came from is
               hidden there, so this is the only way to see or clear it. */}
             {search && (
-              <span className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-md border border-border bg-card py-1 pr-1 pl-2.5 text-base shadow-xs lg:hidden">
+              <span className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-border bg-card py-1 pr-1 pl-3 text-base shadow-xs lg:hidden">
                 <span className="text-muted-foreground">
                   {t('admin.components.table_toolbar.search_placeholder')}
                 </span>
@@ -553,14 +557,14 @@ function FilterChip({
     // control invites the reader to look for the control elsewhere.
     //
     // So it wears the outline button's own surface — `bg-card`, `shadow-xs`,
-    // `rounded-md` — rather than a `bg-muted` of its own. A filled chip beside
+    // its capsule shape — rather than a `bg-muted` of its own. A filled chip beside
     // outlined controls reads as a different kind of object, when the only
     // real difference is that this one is set, which its value already says.
-    <span className="inline-flex h-11 shrink-0 items-center gap-0.5 rounded-md border border-border bg-card pr-1 text-base shadow-xs lg:h-[2.125rem]">
+    <span className="inline-flex h-11 shrink-0 items-center gap-0.5 rounded-full border border-border bg-card pr-1.5 text-base shadow-xs lg:h-[2.125rem]">
       {onEdit ? (
         <button
           type="button"
-          className="inline-flex h-full items-center gap-1.5 rounded-l-md pl-2.5 pr-1 transition-colors hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="inline-flex h-full items-center gap-1.5 rounded-l-full pl-3 pr-1 transition-colors hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           onClick={onEdit}
         >
           <span className="text-muted-foreground">{label}</span>

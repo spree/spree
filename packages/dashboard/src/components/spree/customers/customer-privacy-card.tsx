@@ -6,16 +6,7 @@ import {
   useAuth,
   useStore,
 } from '@spree/dashboard-core'
-import {
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  toastManager,
-  useConfirm,
-} from '@spree/dashboard-ui'
+import { Button, CollapsibleCard, toastManager, useConfirm } from '@spree/dashboard-ui'
 import { DownloadIcon, ShieldIcon } from '@spree/dashboard-ui/icons'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -80,12 +71,15 @@ export function CustomerPrivacyCard({ customer }: { customer: Customer }) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('admin.customers.privacy.title')}</CardTitle>
-        <CardDescription>{t('admin.customers.privacy.description')}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+    <CollapsibleCard
+      title={t('admin.customers.privacy.title')}
+      icon={<ShieldIcon className="size-4" />}
+      defaultOpen={anonymized}
+    >
+      <div className="flex flex-col gap-3">
+        <p className="text-base text-muted-foreground">
+          {t('admin.customers.privacy.description')}
+        </p>
         {customer.email_marketing_consent_updated_at && (
           <p className="text-base text-muted-foreground">
             {t('admin.customers.privacy.consent_updated', {
@@ -129,7 +123,7 @@ export function CustomerPrivacyCard({ customer }: { customer: Customer }) {
             )}
           </Button>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </CollapsibleCard>
   )
 }

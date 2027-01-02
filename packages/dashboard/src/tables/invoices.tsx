@@ -17,7 +17,7 @@ defineTable<Invoice>('invoices', {
   searchParam: 'number_cont',
   searchPlaceholder: i18n.t('admin.invoices.search_placeholder'),
   defaultSort: { field: 'issued_on', direction: 'desc' },
-  emptyIcon: <ReceiptTextIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <ReceiptTextIcon />,
   emptyMessage: i18n.t('admin.invoices.empty'),
   columns: [
     {
@@ -30,7 +30,7 @@ defineTable<Invoice>('invoices', {
           <Link
             to={'/$storeId/orders/$orderId' as string}
             params={{ orderId: invoice.order_id }}
-            className="font-medium text-foreground no-underline"
+            className="font-medium text-foreground no-underline transition-colors hover:text-link"
           >
             {invoice.number}
           </Link>
@@ -38,7 +38,7 @@ defineTable<Invoice>('invoices', {
           <Link
             to={'/$storeId/sellers/payouts/$payoutId' as string}
             params={{ payoutId: invoice.seller_payout_id }}
-            className="font-medium text-foreground no-underline"
+            className="font-medium text-foreground no-underline transition-colors hover:text-link"
           >
             {invoice.number}
           </Link>

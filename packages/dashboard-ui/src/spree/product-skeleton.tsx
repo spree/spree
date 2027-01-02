@@ -11,11 +11,11 @@ export function ProductSkeleton() {
             viewport, which is what the real header does. */}
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <Skeleton className="h-8 w-full max-w-48" />
-          <Skeleton className="h-5 w-20 rounded-md" />
+          <Skeleton className="h-5 w-20 rounded-full" />
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <Skeleton className="h-8 w-20 rounded-lg" />
-          <Skeleton className="h-8 w-16 rounded-lg" />
+          <Skeleton className="h-8 w-20 rounded-full" />
+          <Skeleton className="h-8 w-16 rounded-full" />
         </div>
       </div>
       <div className="grid grid-cols-12 gap-6">

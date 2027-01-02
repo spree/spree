@@ -60,7 +60,7 @@ export function MediaPreview({
     return (
       <div
         className={cn(
-          'aspect-video w-full shrink-0 overflow-hidden rounded-lg border border-border bg-black',
+          'aspect-video w-full shrink-0 overflow-hidden rounded-xl border border-border bg-black',
           stage && 'max-w-5xl',
         )}
       >
@@ -84,7 +84,7 @@ export function MediaPreview({
         playsInline
         preload="metadata"
         className={cn(
-          'shrink-0 rounded-lg bg-black',
+          'shrink-0 rounded-xl bg-black',
           stage ? cn('max-w-full', stageHeight) : cn('w-full', className),
         )}
       />
@@ -99,7 +99,7 @@ export function MediaPreview({
       disabled={!canSetFocalPoint}
       onClick={onFocalPointClick}
       className={cn(
-        'group relative shrink-0 overflow-hidden rounded-lg border border-border bg-muted disabled:cursor-default',
+        'group relative shrink-0 overflow-hidden rounded-xl border border-border bg-muted disabled:cursor-default',
         stage ? 'inline-block max-w-full border-0 bg-transparent' : 'block w-full',
         canSetFocalPoint && 'cursor-crosshair',
       )}

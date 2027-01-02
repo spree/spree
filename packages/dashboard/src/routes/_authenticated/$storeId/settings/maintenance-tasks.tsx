@@ -1,5 +1,6 @@
 import {
   adminClient,
+  PageHeader,
   ResourceTable,
   resourceSearchSchema,
   Subject,
@@ -7,12 +8,16 @@ import {
 } from '@spree/dashboard-core'
 import {
   Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
   useRowClickBridge,
 } from '@spree/dashboard-ui'
+import { LockIcon } from '@spree/dashboard-ui/icons'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -46,22 +51,28 @@ function MaintenanceTasksRoute() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader />
-      <Empty>{t('admin.maintenance_tasks.unavailable')}</Empty>
+      <TasksHeader />
+      <Empty>
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <LockIcon />
+          </EmptyMedia>
+          <EmptyTitle>{t('admin.maintenance_tasks.unavailable')}</EmptyTitle>
+        </EmptyHeader>
+      </Empty>
     </div>
   )
 }
 
-function PageHeader() {
+function TasksHeader() {
   const { t } = useTranslation()
 
   return (
-    <header className="flex flex-col gap-1">
-      <h1 className="font-semibold text-lg leading-tight sm:text-xl">
-        {t('admin.maintenance_tasks.title')}
-      </h1>
-      <p className="text-muted-foreground text-base">{t('admin.maintenance_tasks.description')}</p>
-    </header>
+    <PageHeader
+      sticky={false}
+      title={t('admin.maintenance_tasks.title')}
+      description={t('admin.maintenance_tasks.description')}
+    />
   )
 }
 
@@ -92,7 +103,7 @@ function MaintenanceTasksPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader />
+      <TasksHeader />
 
       <Tabs
         value={search.tab ?? 'upgrade'}

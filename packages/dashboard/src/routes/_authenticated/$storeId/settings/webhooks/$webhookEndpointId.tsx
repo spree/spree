@@ -7,8 +7,10 @@ import type {
 import {
   adminClient,
   Can,
+  DetailList,
   mapSpreeErrorsToForm,
   PageHeader,
+  ReadRow,
   type ResourceSearch,
   ResourceTable,
   resourceSearchSchema,
@@ -450,33 +452,28 @@ function DetailsCard({ endpoint }: { endpoint: WebhookEndpoint }) {
       <CardHeader>
         <CardTitle>{t('admin.pages.settings.webhooks.detail.details_title')}</CardTitle>
       </CardHeader>
-      <CardContent className="p-0">
-        <dl className="flex flex-col divide-y divide-border-subtle">
-          <DetailRow
-            label={t('admin.pages.settings.webhooks.detail.subscriptions')}
-            value={
-              endpoint.subscriptions && endpoint.subscriptions.length > 0 ? (
-                <div className="flex max-w-[16rem] flex-wrap justify-end gap-1">
-                  {endpoint.subscriptions.map((s) => (
-                    <Badge key={s} variant="secondary" className="font-mono text-[10px]">
-                      {s}
-                    </Badge>
-                  ))}
-                </div>
-              ) : (
-                <Badge variant="secondary">{t('admin.pages.settings.webhooks.events_all')}</Badge>
-              )
-            }
-          />
-          <DetailRow
-            label={t('admin.fields.created_at.label')}
-            value={<RelativeTime iso={endpoint.created_at} />}
-          />
-          <DetailRow
-            label={t('admin.fields.updated_at.label')}
-            value={<RelativeTime iso={endpoint.updated_at} />}
-          />
-        </dl>
+      <CardContent>
+        <DetailList>
+          <ReadRow label={t('admin.pages.settings.webhooks.detail.subscriptions')}>
+            {endpoint.subscriptions && endpoint.subscriptions.length > 0 ? (
+              <div className="flex max-w-[16rem] flex-wrap justify-end gap-1">
+                {endpoint.subscriptions.map((s) => (
+                  <Badge key={s} variant="secondary" className="font-mono text-[10px]">
+                    {s}
+                  </Badge>
+                ))}
+              </div>
+            ) : (
+              <Badge variant="secondary">{t('admin.pages.settings.webhooks.events_all')}</Badge>
+            )}
+          </ReadRow>
+          <ReadRow label={t('admin.fields.created_at.label')}>
+            <RelativeTime iso={endpoint.created_at} />
+          </ReadRow>
+          <ReadRow label={t('admin.fields.updated_at.label')}>
+            <RelativeTime iso={endpoint.updated_at} />
+          </ReadRow>
+        </DetailList>
       </CardContent>
     </Card>
   )
@@ -518,7 +515,7 @@ function EditEndpointSheet({
           )}
         </SheetHeader>
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
-          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
             <WebhookEndpointFormFields form={form} />
           </div>
           <SheetFooter>
@@ -581,84 +578,74 @@ function DeliveryDetailSheet({
             {t('admin.pages.settings.webhooks.deliveries.detail_sheet_title')}
           </SheetTitle>
         </SheetHeader>
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
           {isLoading || !delivery ? (
             <Skeleton className="h-40 w-full" />
           ) : (
             <>
               <Card>
-                <CardContent className="p-0">
-                  <dl className="divide-y divide-border-subtle">
-                    <DetailRow
-                      label={t('admin.pages.settings.webhooks.deliveries.detail.event')}
-                      value={<code className="font-mono text-xs">{delivery.event_name}</code>}
-                    />
-                    <DetailRow
-                      label={t('admin.fields.status.label')}
-                      value={
-                        <Badge
-                          variant={
-                            statusKey === 'success'
-                              ? 'default'
-                              : failed
-                                ? 'destructive'
-                                : 'secondary'
-                          }
-                        >
-                          {t(`admin.pages.settings.webhooks.deliveries.status.${statusKey}`)}
-                        </Badge>
-                      }
-                    />
-                    <DetailRow
-                      label={t('admin.pages.settings.webhooks.deliveries.detail.url')}
-                      value={
-                        <a
-                          href={delivery.webhook_endpoint_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-mono text-xs break-all text-foreground underline-offset-2 hover:underline"
-                        >
-                          {delivery.webhook_endpoint_url}
-                        </a>
-                      }
-                    />
+                <CardContent>
+                  <DetailList>
+                    <ReadRow label={t('admin.pages.settings.webhooks.deliveries.detail.event')}>
+                      <code className="font-mono text-xs">{delivery.event_name}</code>
+                    </ReadRow>
+                    <ReadRow label={t('admin.fields.status.label')}>
+                      <Badge
+                        variant={
+                          statusKey === 'success' ? 'default' : failed ? 'destructive' : 'secondary'
+                        }
+                      >
+                        {t(`admin.pages.settings.webhooks.deliveries.status.${statusKey}`)}
+                      </Badge>
+                    </ReadRow>
+                    <ReadRow label={t('admin.pages.settings.webhooks.deliveries.detail.url')}>
+                      <a
+                        href={delivery.webhook_endpoint_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-mono text-xs break-all text-foreground transition-colors hover:text-link"
+                      >
+                        {delivery.webhook_endpoint_url}
+                      </a>
+                    </ReadRow>
                     {delivery.delivered_at && (
-                      <DetailRow
+                      <ReadRow
                         label={t('admin.pages.settings.webhooks.deliveries.detail.delivered_at')}
-                        value={<RelativeTime iso={delivery.delivered_at} />}
-                      />
+                      >
+                        <RelativeTime iso={delivery.delivered_at} />
+                      </ReadRow>
                     )}
                     {delivery.response_code != null && (
-                      <DetailRow
+                      <ReadRow
                         label={t('admin.pages.settings.webhooks.deliveries.detail.response_code')}
-                        value={<code className="font-mono text-xs">{delivery.response_code}</code>}
-                      />
+                      >
+                        <code className="font-mono text-xs">{delivery.response_code}</code>
+                      </ReadRow>
                     )}
                     {delivery.execution_time != null && (
-                      <DetailRow
+                      <ReadRow
                         label={t('admin.pages.settings.webhooks.deliveries.detail.execution_time')}
-                        value={
-                          <code className="font-mono text-xs">{delivery.execution_time}ms</code>
-                        }
-                      />
+                      >
+                        <code className="font-mono text-xs">{delivery.execution_time}ms</code>
+                      </ReadRow>
                     )}
                     {delivery.error_type && (
-                      <DetailRow
+                      <ReadRow
                         label={t('admin.pages.settings.webhooks.deliveries.detail.error_type')}
-                        value={<code className="font-mono text-xs">{delivery.error_type}</code>}
-                      />
+                      >
+                        <code className="font-mono text-xs">{delivery.error_type}</code>
+                      </ReadRow>
                     )}
                     {delivery.request_errors && (
-                      <DetailRow
+                      <ReadRow
                         label={t('admin.pages.settings.webhooks.deliveries.detail.request_errors')}
-                        value={
-                          <code className="font-mono text-xs break-all whitespace-pre-wrap">
-                            {delivery.request_errors}
-                          </code>
-                        }
-                      />
+                      >
+                        <code className="font-mono text-xs break-all whitespace-pre-wrap">
+                          {delivery.request_errors}
+                        </code>
+                      </ReadRow>
                     )}
-                  </dl>
+                  </DetailList>
                 </CardContent>
               </Card>
 
@@ -695,7 +682,7 @@ function DeliveryDetailSheet({
                     />
                   </CardHeader>
                   <CardContent className="flex flex-col gap-2">
-                    <pre className="overflow-x-auto rounded-md border border-border bg-muted/40 p-3 font-mono text-xs break-all whitespace-pre-wrap">
+                    <pre className="overflow-x-auto rounded-xl border border-border-card bg-muted/40 p-4 font-mono text-xs break-all whitespace-pre-wrap">
                       {truncatedResponse}
                     </pre>
                     {delivery.response_body.length > RESPONSE_BODY_LIMIT && (
@@ -736,15 +723,6 @@ function DeliveryDetailSheet({
         )}
       </SheetContent>
     </Sheet>
-  )
-}
-
-function DetailRow({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="flex flex-row items-start justify-between gap-4 px-4 py-3">
-      <dt className="text-base text-muted-foreground">{label}</dt>
-      <dd className="max-w-full text-right text-base">{value}</dd>
-    </div>
   )
 }
 

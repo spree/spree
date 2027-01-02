@@ -11,7 +11,7 @@ defineTable<DeliveryProfile>('delivery-profiles', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('admin.delivery_profiles.search_placeholder'),
   defaultSort: { field: 'position', direction: 'asc' },
-  emptyIcon: <TruckIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <TruckIcon />,
   emptyMessage: i18n.t('admin.delivery_profiles.empty'),
   columns: [
     {

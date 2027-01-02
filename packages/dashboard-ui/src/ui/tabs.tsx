@@ -1,5 +1,6 @@
 import { Tabs as TabsPrimitive } from '@base-ui/react/tabs'
 import type * as React from 'react'
+import { tabPillClassName, tabTrackClassName } from '../lib/tab-styles'
 import { cn } from '../lib/utils'
 
 function Tabs({
@@ -20,25 +21,16 @@ function Tabs({
   )
 }
 
-/**
- * The track a set of tabs sits in, a glass capsule in the manner of a macOS
- * segmented control. The selected pill is an indicator that slides between
- * tabs; until it has measured its tab, the selected tab draws the same pill
- * itself.
- */
-// The track: the recessed surface, edged by the faint divider rule. Flat — no
-// blur or sheen, which a control this small would only muddy.
-const TAB_TRACK = 'bg-track-recessed shadow-[inset_0_0_0_1px_var(--border-subtle)]'
-
-// The selected tab's surface: a flat pill set off by its fill and a card's
-// edge, never a drop shadow. A card's white in the light; in the dark the
-// strong accent, the step a dark surface lifts to.
-const TAB_RAISED = 'bg-card shadow-[0_0_0_1px_var(--card-edge)] dark:bg-accent-strong'
-
 // Capsules side by side; a vertical stack keeps rounded rectangles, which read
 // better as a column.
 const TAB_SHAPE = 'rounded-full group-data-[orientation=vertical]/tabs:rounded-lg'
 
+/**
+ * The track a set of tabs sits in, a pale capsule in the manner of a
+ * segmented control. The selected pill is an indicator that slides between
+ * tabs; until it has measured its tab, the selected tab draws the same pill
+ * itself.
+ */
 function TabsList({
   className,
   children,
@@ -48,8 +40,9 @@ function TabsList({
     <TabsPrimitive.List
       data-slot="tabs-list"
       className={cn(
-        'group/tabs-list relative inline-flex w-fit items-center justify-center gap-0.5 rounded-full p-0.5 text-muted-foreground group-data-[orientation=vertical]/tabs:rounded-xl',
-        TAB_TRACK,
+        'group/tabs-list relative inline-flex w-fit items-center justify-center gap-1 text-muted-foreground',
+        tabTrackClassName,
+        'group-data-[orientation=vertical]/tabs:rounded-xl',
         'group-data-[orientation=vertical]/tabs:h-auto group-data-[orientation=vertical]/tabs:w-full group-data-[orientation=vertical]/tabs:flex-col',
         className,
       )}
@@ -58,7 +51,7 @@ function TabsList({
       <TabsPrimitive.Indicator
         data-slot="tabs-indicator"
         className={cn(
-          TAB_RAISED,
+          tabPillClassName,
           TAB_SHAPE,
           'absolute top-(--active-tab-top) left-(--active-tab-left) h-(--active-tab-height) w-(--active-tab-width)',
           // The switch's curve, so the two controls move alike.
@@ -87,7 +80,7 @@ function TabsTrigger({
       className={cn(
         // min-h-7 + py-1 keeps the hit area past the 24px WCAG target size at
         // every text size; the old h-[calc(100%-1px)] left it to the parent.
-        'relative z-10 inline-flex min-h-7 flex-1 cursor-pointer items-center justify-center gap-1.5 px-3 py-1 text-base font-medium whitespace-nowrap',
+        'relative z-10 inline-flex min-h-7 flex-1 cursor-pointer items-center justify-center gap-1.5 px-4 py-1 text-base font-medium whitespace-nowrap',
         'transition-[color,background-color,box-shadow] duration-150 ease-out outline-none motion-reduce:transition-none',
         TAB_SHAPE,
         'group-data-[orientation=vertical]/tabs:w-full group-data-[orientation=vertical]/tabs:justify-start',
@@ -100,7 +93,7 @@ function TabsTrigger({
         // The selected tab draws its own pill until the indicator has
         // measured it, so the selection never depends on that rendering;
         // then it turns clear and the sliding indicator shows through.
-        cn(TAB_RAISED, 'not-data-[active]:bg-transparent not-data-[active]:shadow-none'),
+        cn(tabPillClassName, 'not-data-[active]:bg-transparent not-data-[active]:shadow-none'),
         'data-[active]:text-foreground',
         'group-has-[>[data-slot=tabs-indicator]:not([hidden])]/tabs-list:bg-transparent group-has-[>[data-slot=tabs-indicator]:not([hidden])]/tabs-list:shadow-none',
         // Same focus treatment as Button, so a keyboard user sees one
@@ -114,7 +107,8 @@ function TabsTrigger({
     >
       {children}
       {count !== undefined && (
-        <span className="rounded-full bg-accent-strong-hover px-1.5 py-0.5 text-xs text-foreground tabular-nums">
+        <span className="-ms-0.5 tabular-nums">
+          <span aria-hidden>· </span>
           {count}
         </span>
       )}

@@ -13,11 +13,6 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptySkeleton,
-  EmptyTitle,
   Field,
   FieldDescription,
   FieldError,
@@ -163,19 +158,8 @@ export function TaxIdentifiersCard({
 
       {isLoading || identifiers.length === 0 ? (
         <Card>
-          <CardContent>
-            {isLoading ? (
-              <EmptySkeleton className="p-4" label={t('admin.common.loading')} />
-            ) : (
-              <Empty className="p-4">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <FileTextIcon />
-                  </EmptyMedia>
-                  <EmptyTitle>{t('admin.tax_identifiers.empty')}</EmptyTitle>
-                </EmptyHeader>
-              </Empty>
-            )}
+          <CardContent className="py-4 text-muted-foreground">
+            {isLoading ? t('admin.common.loading') : t('admin.tax_identifiers.empty')}
           </CardContent>
         </Card>
       ) : (
@@ -350,7 +334,7 @@ function TaxIdentifierSheet({
           }}
           className="flex min-h-0 flex-1 flex-col"
         >
-          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
             <FieldGroup>
               {errors.root?.message && !rootIsRepeated && (
                 <p className="text-destructive text-base" role="alert">

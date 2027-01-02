@@ -11,7 +11,7 @@ defineTable<CustomerGroup>('customer-groups', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('admin.customers.groups.table.search_placeholder'),
   defaultSort: { field: 'name', direction: 'asc' },
-  emptyIcon: <UsersRoundIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <UsersRoundIcon />,
   emptyMessage: i18n.t('admin.customers.groups.table.empty'),
   columns: [
     {

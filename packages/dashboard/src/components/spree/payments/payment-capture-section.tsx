@@ -47,7 +47,7 @@ export function PaymentCaptureSection({ store }: { store: Store }) {
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="green">
           <HandCoinsIcon />
           {t('admin.pages.settings.payments.capture_title')}
         </SectionTitle>

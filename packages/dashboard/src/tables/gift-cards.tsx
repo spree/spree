@@ -36,7 +36,7 @@ defineTable<GiftCard>('gift-cards', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('admin.gift_cards.table.search_placeholder'),
   defaultSort: { field: 'created_at', direction: 'desc' },
-  emptyIcon: <GiftIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <GiftIcon />,
   emptyMessage: i18n.t('admin.gift_cards.table.empty'),
   columns: [
     {

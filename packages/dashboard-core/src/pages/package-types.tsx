@@ -261,7 +261,7 @@ function CreatePackageTypeSheet({
           <SheetDescription>{t('admin.package_types.create_description')}</SheetDescription>
         </SheetHeader>
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
-          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
             <PackageTypeFormFields form={form} />
             <HostFormSlot
               form={form}
@@ -332,7 +332,7 @@ function EditPackageTypeSheet({
           <SheetDescription>{t('admin.package_types.edit_description')}</SheetDescription>
         </SheetHeader>
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
-          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
             <PackageTypeFormFields form={form} />
             <HostFormSlot
               form={form}

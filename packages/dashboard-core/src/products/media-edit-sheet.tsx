@@ -371,7 +371,7 @@ export function MediaEditSheet({
                   className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                     selected
                       ? 'border-primary bg-primary text-primary-foreground'
-                      : 'border-border bg-background text-muted-foreground hover:border-muted-foreground hover:text-foreground'
+                      : 'border-border bg-card text-muted-foreground hover:border-muted-foreground hover:text-foreground'
                   }`}
                 >
                   {selected && <CheckIcon className="size-3" />}

@@ -835,7 +835,6 @@
           "title": "Groupes de clients"
         },
         "last_order_placed": "Dernière commande passée",
-        "no_internal_notes": "Aucune note interne",
         "not_subscribed_to_marketing": "Non abonné au marketing",
         "orders_table": {
           "date": "Date",
@@ -1010,7 +1009,10 @@
     "delivery_methods": {
       "add_sheet_title": "Nouvelle méthode de livraison",
       "cards": {
-        "estimate": "Estimation de livraison"
+        "estimate": "Estimation de livraison",
+        "more": "Autres réglages",
+        "more_hint": "Expédition, catégorie de taxe, nom interne et lien de suivi",
+        "price": "Prix"
       },
       "carrier_rates": "Tarifs transporteur",
       "carrier_rates_hint": "Les prix proviennent de {{name}} au paiement, calculés en direct pour chaque commande.",
@@ -1051,7 +1053,7 @@
         "deleted": "Méthode de livraison supprimée",
         "updated": "Méthode de livraison mise à jour"
       },
-      "no_zone_restriction": "Aucune restriction",
+      "no_zone_restriction": "Partout",
       "provider_needs_connection": "Connectez {{name}} pour l’utiliser",
       "provider_unavailable": "{{name}} (indisponible)",
       "rule_summary": {
@@ -1112,26 +1114,22 @@
         "collect_from_hint": "Emplacements où les clients peuvent retirer leur commande. Les modifications prennent effet immédiatement.",
         "delete_label": "Supprimer le profil",
         "digital_empty": "Aucune méthode de livraison numérique.",
-        "digital_hint": "Livré sans expédition ni retrait.",
         "digital_title": "Livraison numérique",
         "general_title": "Général",
         "hidden_badge": "Masquée",
         "load_failed_title": "Impossible de charger ce profil d’expédition",
         "no_methods": "Aucune méthode de livraison ici pour le moment.",
         "no_stock_locations": "Aucun emplacement — ajoutez-en un dans Paramètres → Emplacements.",
-        "no_zone_hint": "Ces méthodes sont proposées partout où ce profil s’applique.",
-        "no_zone_title": "Aucune restriction de zone",
+        "no_zone_hint": "Proposées à toutes les adresses, quelle que soit la zone.",
+        "no_zone_title": "Partout",
         "no_zones": "Aucune zone pour le moment — ajoutez-en une pour proposer des méthodes de livraison.",
         "offer_pickup": "Proposer le retrait",
         "origins_title": "Expédié depuis",
         "pickup_empty": "Aucune méthode de retrait — les clients ne peuvent pas retirer de commandes sur ce profil.",
-        "pickup_hint": "Les clients retirent ces commandes en personne. Le retrait n’a pas de destination, les zones ne s’appliquent donc pas.",
         "pickup_title": "Retrait",
         "zones_title": "Zones et méthodes de livraison"
       },
       "empty": "Aucun profil de livraison pour le moment.",
-      "is_default_hint": "Les produits sans profil propre sont expédiés avec celui-ci.",
-      "kind_immutable_hint": "Le type est fixé à la création du profil.",
       "kinds": {
         "digital": "Numérique",
         "shipping": "Expédition"
@@ -1152,13 +1150,13 @@
       "add_postal_rule": "Ajouter une règle",
       "add_sheet_title": "Nouvelle zone de livraison",
       "all_states": "Toutes les régions",
-      "create_description": "Regroupez pays, états ou codes postaux en une zone desservie.",
+      "countries_selected_one": "{{count}} pays",
+      "countries_selected_other": "{{count}} pays",
       "create_label": "Créer la zone",
       "delete_confirm": {
         "message": "Supprimer « {{name}} » ? Ses modes de livraison seront supprimés avec elle.",
         "title": "Supprimer la zone"
       },
-      "edit_description": "Les membres ci-dessous remplacent la liste complète à l’enregistrement.",
       "edit_sheet_title": "Modifier la zone",
       "from_placeholder": "De",
       "in_another_zone": "Dans une autre zone",
@@ -1170,19 +1168,18 @@
         "deleted": "Zone de livraison supprimée",
         "updated": "Zone de livraison mise à jour"
       },
-      "no_postal_rules_hint": "Aucune règle de code postal pour le moment.",
+      "name_placeholder": "ex. Europe",
+      "no_postal_rules_hint": "Facultatif. Permet de ne couvrir que certains codes postaux d’un pays.",
       "no_regions_found": "Aucun pays ne correspond à votre recherche.",
       "no_states": "Ce pays n’a pas de régions.",
       "not_in_any_market": "Dans aucun marché",
-      "postal_rules_count_one": "{{count}} règle",
-      "postal_rules_count_other": "{{count}} règles",
       "postal_rules_title": "Règles de code postal",
       "prefix_placeholder": "Préfixe",
       "region_search_placeholder": "Rechercher des pays et régions à livrer",
       "regions_title": "Pays et régions",
       "remove_postal_rule": "Supprimer la règle",
       "select_country": "Choisir un pays",
-      "selection_summary": "{{countries}} pays, {{states}} régions, {{rules}} règles de code postal",
+      "sheet_description": "Choisissez les pays et régions desservis par cette zone.",
       "states_selected_one": "{{count}} région",
       "states_selected_other": "{{count}} régions",
       "states_summary": "{{selected}} régions sur {{total}}",
@@ -1909,7 +1906,6 @@
           "label": "Code"
         },
         "delivery_zone": {
-          "help": "Où cette méthode est proposée. Sans zone, elle s’applique partout où le profil s’étend.",
           "label": "Zone de livraison"
         },
         "fulfillment_provider": {
@@ -1924,7 +1920,6 @@
           "label": "Majoration %"
         },
         "rate_provider": {
-          "help": "D'où proviennent les prix de cette méthode. Le fournisseur intégré calcule avec le calculateur ci-dessous ; les transporteurs fournissent des tarifs en temps réel.",
           "label": "Fournisseur de tarifs"
         },
         "service_label": {
@@ -4185,11 +4180,11 @@
         "create_label": "Créer un client",
         "detail": {
           "add_address": "Ajouter une adresse",
-          "addresses_empty": "Aucune adresse enregistrée.",
+          "addresses_empty": "Aucune adresse enregistrée",
           "edit_address": "Modifier l'adresse",
           "edit_credit": "Modifier l'avoir en boutique",
           "issue_credit": "Émettre un avoir en boutique",
-          "orders_empty": "Aucune commande pour le moment.",
+          "orders_empty": "Aucune commande pour le moment",
           "section_addresses": "Adresses",
           "section_internal_note": "Note interne",
           "section_orders": "Commandes",
@@ -7184,7 +7179,6 @@
       "load_error": "Impossible de charger les traductions",
       "locale": "Langue",
       "manage": "Gérer les traductions",
-      "no_locales": "Ajoutez d autres langues à votre boutique pour traduire ce produit.",
       "original": "Original",
       "save": "Enregistrer les traductions",
       "save_error": "Impossible d enregistrer les traductions",

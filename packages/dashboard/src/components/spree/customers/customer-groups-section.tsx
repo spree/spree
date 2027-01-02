@@ -3,11 +3,7 @@ import { ResourceMultiAutocomplete, useStore } from '@spree/dashboard-core'
 import {
   Badge,
   Button,
-  Card,
-  CardAction,
-  CardContent,
-  CardHeader,
-  CardTitle,
+  CardSection,
   Field,
   FieldLabel,
   Sheet,
@@ -17,7 +13,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@spree/dashboard-ui'
-import { PencilIcon, UsersIcon } from '@spree/dashboard-ui/icons'
+import { PencilIcon } from '@spree/dashboard-ui/icons'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -26,49 +22,39 @@ import {
 } from '../../../hooks/use-customer-groups'
 import { useUpdateCustomerGroups } from '../../../hooks/use-customers'
 
-export function CustomerGroupsCard({ customer }: { customer: Customer }) {
+/** The groups a customer belongs to, as one part of their profile card. */
+export function CustomerGroupsSection({ customer }: { customer: Customer }) {
   const { t } = useTranslation()
   const [editOpen, setEditOpen] = useState(false)
   const groups = customer.customer_groups ?? []
 
   return (
-    <>
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            {t('admin.customers.detail.groups.title')}
-            {groups.length > 0 && <Badge variant="outline">{groups.length}</Badge>}
-          </CardTitle>
-          <CardAction>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => setEditOpen(true)}
-              aria-label={t('admin.actions.edit')}
-            >
-              <PencilIcon className="size-4" />
-            </Button>
-          </CardAction>
-        </CardHeader>
-        <CardContent>
-          {groups.length === 0 ? (
-            <p className="text-base text-muted-foreground">
-              {t('admin.customers.detail.groups.empty')}
-            </p>
-          ) : (
-            <div className="flex flex-wrap gap-1.5">
-              {groups.map((group) => (
-                <Badge key={group.id} variant="secondary" className="gap-1.5">
-                  <UsersIcon className="size-3 text-muted-foreground" />
-                  {group.name}
-                </Badge>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+    <CardSection
+      title={t('admin.customers.detail.groups.title')}
+      action={
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={() => setEditOpen(true)}
+          aria-label={t('admin.customers.detail.groups.edit_title')}
+        >
+          <PencilIcon className="size-4" />
+        </Button>
+      }
+    >
+      {groups.length === 0 ? (
+        <p className="text-muted-foreground">{t('admin.customers.detail.groups.empty')}</p>
+      ) : (
+        <div className="flex flex-wrap gap-1.5 pt-1">
+          {groups.map((group) => (
+            <Badge key={group.id} variant="secondary">
+              {group.name}
+            </Badge>
+          ))}
+        </div>
+      )}
       <EditGroupsSheet customer={customer} open={editOpen} onOpenChange={setEditOpen} />
-    </>
+    </CardSection>
   )
 }
 
@@ -127,7 +113,7 @@ function EditGroupsSheet({
           <SheetTitle>{t('admin.customers.detail.groups.edit_title')}</SheetTitle>
           <SheetDescription>{t('admin.customers.detail.groups.edit_description')}</SheetDescription>
         </SheetHeader>
-        <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+        <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
           {error && (
             <p className="text-base text-destructive" role="alert">
               {error}

@@ -21,24 +21,22 @@ export const DELIVERY_PROFILE_CREATE_DEFAULTS: DeliveryProfileCreateValues = {
   stock_location_ids: [],
 }
 
-/** The general card on the profile detail page — kind is read-only once set. */
-export const deliveryProfileGeneralSchema = z.object({
-  name: z.string().min(1),
-})
-
-export type DeliveryProfileGeneralValues = z.infer<typeof deliveryProfileGeneralSchema>
-
 /**
- * Origins card. `scope` is display-only state: "all" clears the id list, so
- * an empty list still means every store location on the wire.
+ * The settings card on the profile detail page. `scope` is display-only state:
+ * "all" clears the id list, so an empty list still means every store location
+ * on the wire.
  */
-export const deliveryProfileLocationsSchema = z.object({
+export const deliveryProfileSettingsSchema = z.object({
+  name: z.string().min(1),
   scope: z.enum(['all', 'selected']),
   stock_location_ids: z.array(z.string()),
 })
 
-export type DeliveryProfileLocationsValues = z.infer<typeof deliveryProfileLocationsSchema>
+export type DeliveryProfileSettingsValues = z.infer<typeof deliveryProfileSettingsSchema>
 
-export function deliveryProfileLocationsToParams(values: DeliveryProfileLocationsValues) {
-  return { stock_location_ids: values.scope === 'all' ? [] : values.stock_location_ids }
+export function deliveryProfileSettingsToParams(values: DeliveryProfileSettingsValues) {
+  return {
+    name: values.name,
+    stock_location_ids: values.scope === 'all' ? [] : values.stock_location_ids,
+  }
 }

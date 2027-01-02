@@ -154,7 +154,7 @@ export function MetadataSheet({
           <SheetTitle>{title}</SheetTitle>
           {description && <SheetDescription>{description}</SheetDescription>}
         </SheetHeader>
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="flex-1 overflow-y-auto p-5">
           <MetadataList {...listProps} />
         </div>
       </SheetContent>

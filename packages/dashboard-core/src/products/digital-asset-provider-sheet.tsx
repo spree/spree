@@ -64,7 +64,7 @@ export function DigitalAssetProviderSheet({ productId, provider, onOpenChange, o
           <SheetTitle>{provider.name}</SheetTitle>
         </SheetHeader>
 
-        <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-4">
+        <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-5">
           <ProviderSettingsFields
             schema={provider.settings_schema}
             values={values}

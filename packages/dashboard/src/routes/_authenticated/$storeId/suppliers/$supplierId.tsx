@@ -198,7 +198,7 @@ function PurchaseOrdersSection({ supplier }: { supplier: Supplier }) {
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="orange">
           <TruckIcon />
           {t('admin.purchase_orders.title')}
           {meta?.count ? <Badge variant="outline">{meta.count}</Badge> : null}
@@ -258,7 +258,7 @@ function PurchaseOrdersSection({ supplier }: { supplier: Supplier }) {
                       <Link
                         to="/$storeId/purchase-orders/$purchaseOrderId"
                         params={{ storeId, purchaseOrderId: order.id }}
-                        className="font-medium tabular-nums hover:underline"
+                        className="font-medium tabular-nums transition-colors hover:text-link"
                       >
                         {order.number}
                       </Link>

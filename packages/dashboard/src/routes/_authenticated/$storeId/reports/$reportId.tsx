@@ -158,19 +158,15 @@ function ReportDetail({
           />
         }
         main={
-          <div className="flex flex-col gap-4">
-            {report.seeded && (
-              <p className="text-base text-muted-foreground">{t('admin.reports.seeded_hint')}</p>
-            )}
-            <ReportWorkspace
-              draft={draft}
-              onChange={setDraft}
-              schema={schema}
-              query={query}
-              result={result}
-              error={error}
-            />
-          </div>
+          <ReportWorkspace
+            draft={draft}
+            onChange={setDraft}
+            schema={schema}
+            query={query}
+            result={result}
+            error={error}
+            notice={report.seeded && dirty ? t('admin.reports.seeded_hint') : undefined}
+          />
         }
       />
       {dialog === 'rename' && (

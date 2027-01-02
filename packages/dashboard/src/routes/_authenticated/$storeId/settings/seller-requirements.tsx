@@ -226,7 +226,7 @@ function CreateRequirementSheet({
         <SheetHeader>
           <SheetTitle>{t('admin.seller_requirements.add_title')}</SheetTitle>
         </SheetHeader>
-        <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+        <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
           {saveError && (
             // `role="alert"`: the message appears after a failed save, so a
             // screen reader has to be told rather than the operator being
@@ -380,7 +380,7 @@ function EditRequirementForm({
         <SheetHeader>
           <SheetTitle>{requirement?.name ?? t('admin.seller_requirements.edit_title')}</SheetTitle>
         </SheetHeader>
-        <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+        <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
           {saveError && (
             // `role="alert"`: the message appears after a failed save, so a
             // screen reader has to be told rather than the operator being

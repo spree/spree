@@ -256,7 +256,7 @@ function CreateOptionTypeSheet({
           <SheetDescription>{t('admin.products.options.create_description')}</SheetDescription>
         </SheetHeader>
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
-          <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-4">
+          <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-5">
             {form.formState.errors.root?.message && (
               <p className="text-base text-destructive" role="alert">
                 {form.formState.errors.root.message}
@@ -376,10 +376,10 @@ function EditOptionTypeSheet({
           </div>
         </SheetHeader>
         {isLoading ? (
-          <div className="p-4 text-base text-muted-foreground">{t('admin.common.loading')}</div>
+          <div className="p-5 text-base text-muted-foreground">{t('admin.common.loading')}</div>
         ) : (
           <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
-            <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-4">
+            <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-5">
               {form.formState.errors.root?.message && (
                 <p className="text-base text-destructive" role="alert">
                   {form.formState.errors.root.message}
@@ -564,7 +564,7 @@ function OptionValuesFieldArray({
         )}
       </div>
 
-      <div className="overflow-hidden rounded-md border border-border bg-card">
+      <div className="overflow-hidden rounded-card border border-border-card bg-card">
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
           <SortableContext
             items={valuesArray.fields.map((f) => f._key)}
@@ -611,32 +611,30 @@ function OptionValuesFieldArray({
                     onRemove={() => valuesArray.remove(index)}
                   />
                 ))}
-                <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={totalColCount} className="h-auto p-0">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        valuesArray.append({
-                          name: '',
-                          label: '',
-                          color_code: null,
-                          image_signed_id: null,
-                          image_url: null,
-                          image_cleared: false,
-                        })
-                      }
-                      className="flex w-full items-center justify-center gap-2 px-3 py-3 text-base font-medium text-foreground transition-colors hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <PlusIcon className="size-4" />
-                      {t('admin.pages.products.options.add_value')}
-                    </button>
-                  </TableCell>
-                </TableRow>
               </TableBody>
             </Table>
           </SortableContext>
         </DndContext>
       </div>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="self-start"
+        onClick={() =>
+          valuesArray.append({
+            name: '',
+            label: '',
+            color_code: null,
+            image_signed_id: null,
+            image_url: null,
+            image_cleared: false,
+          })
+        }
+      >
+        <PlusIcon className="size-4" />
+        {t('admin.pages.products.options.add_value')}
+      </Button>
       {customFieldsSheet.sheet}
     </div>
   )
@@ -835,14 +833,14 @@ function OptionValueImageField({
   }
 
   return (
-    <div className="relative size-10">
+    <div className="relative size-9">
       <button
         type="button"
         onPointerDown={(e) => e.stopPropagation()}
         onClick={() => (preview ? setZoomOpen(true) : fileInputRef.current?.click())}
         disabled={uploading}
         className={cn(
-          'relative size-10 shrink-0 overflow-hidden rounded-md border border-border bg-muted',
+          'relative size-9 shrink-0 overflow-hidden rounded-xl border border-border bg-muted',
           'transition-colors hover:border-foreground/30',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           'disabled:cursor-not-allowed disabled:opacity-50',
@@ -882,7 +880,7 @@ function OptionValueImageField({
               aria-label={t('admin.a11y.remove_image')}
               className={cn(
                 'absolute -right-1.5 -top-1.5 flex size-4 items-center justify-center rounded-full',
-                'border border-border bg-background text-muted-foreground shadow-xs',
+                'border border-border bg-card text-muted-foreground shadow-xs',
                 'transition-colors hover:bg-destructive hover:text-destructive-foreground hover:border-destructive',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 'disabled:cursor-not-allowed disabled:opacity-50',

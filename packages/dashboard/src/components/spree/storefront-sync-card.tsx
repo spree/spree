@@ -105,7 +105,7 @@ export function StorefrontSyncCard({ className }: { className?: string }) {
   }
 
   return (
-    <Item className={cn('rounded-none border-0 px-3.5 py-3', className)}>
+    <Item className={cn('rounded-none border-0 px-5 py-3.5', className)}>
       <ItemMedia variant="icon">
         <ZapIcon />
       </ItemMedia>

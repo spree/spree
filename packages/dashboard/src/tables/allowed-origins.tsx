@@ -11,7 +11,7 @@ defineTable<AllowedOrigin>('allowed-origins', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('admin.allowed_origins.search_placeholder'),
   defaultSort: { field: 'origin', direction: 'asc' },
-  emptyIcon: <GlobeLockIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <GlobeLockIcon />,
   emptyMessage: i18n.t('admin.allowed_origins.empty'),
   columns: [
     {

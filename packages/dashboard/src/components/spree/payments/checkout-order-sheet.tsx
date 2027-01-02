@@ -24,6 +24,7 @@ import {
   Empty,
   EmptyDescription,
   EmptyHeader,
+  EmptyMedia,
   EmptyTitle,
   Item,
   ItemContent,
@@ -37,6 +38,7 @@ import {
   SheetTitle,
   toastManager,
 } from '@spree/dashboard-ui'
+import { CreditCardIcon } from '@spree/dashboard-ui/icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { type CSSProperties, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -103,10 +105,13 @@ export function CheckoutOrderSheet({
             {t('admin.pages.settings.payments.checkout_order.description')}
           </SheetDescription>
         </SheetHeader>
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="flex-1 overflow-y-auto p-5">
           {rows.length === 0 ? (
             <Empty>
               <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <CreditCardIcon />
+                </EmptyMedia>
                 <EmptyTitle>
                   {t('admin.pages.settings.payments.checkout_order.empty.title')}
                 </EmptyTitle>

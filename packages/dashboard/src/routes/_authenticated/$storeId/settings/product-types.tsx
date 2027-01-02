@@ -257,7 +257,7 @@ function CreateProductTypeSheet({
           <SheetDescription>{t('admin.product_types.create_description')}</SheetDescription>
         </SheetHeader>
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
-          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
             <ProductTypeFormFields form={form} />
             <HostFormSlot
               form={form}
@@ -351,10 +351,10 @@ function EditProductTypeSheet({
           <SheetDescription>{t('admin.product_types.edit_description')}</SheetDescription>
         </SheetHeader>
         {isLoading ? (
-          <div className="p-4 text-base text-muted-foreground">{t('admin.common.loading')}</div>
+          <div className="p-5 text-base text-muted-foreground">{t('admin.common.loading')}</div>
         ) : (
           <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
-            <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+            <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
               <ProductTypeFormFields form={form} />
               <HostFormSlot
                 form={form}
@@ -417,7 +417,7 @@ function ApplyToProductsSection({
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-dashed p-3">
+    <div className="flex flex-col gap-2 rounded-xl border border-dashed p-4">
       <span className="font-medium text-base">
         {t('admin.product_types.affects_new_only.title')}
       </span>

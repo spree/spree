@@ -254,6 +254,9 @@ function DataGridShell<T extends RowData>({
             // first body row's top border would stack beside that shadow, so
             // the one rule between the header and the body is the shadow.
             '[&_thead_th]:border-b-0 [&_tbody_tr:first-child>*]:border-t-0',
+            // The grid fills the card or dialog around it, so its outer columns
+            // line up with that frame's own content.
+            '[&_td:first-child>*]:pl-5 [&_td[colspan]]:pl-5 [&_td[colspan]>*]:pl-0 [&_th:first-child]:pl-5 [&_th:last-child]:pr-5 [&_td:last-child_input]:pr-5',
             className,
           )}
           aria-label={ariaLabel}
@@ -313,7 +316,7 @@ function DataGridShell<T extends RowData>({
                     // The table-level classes zero this cell's own top and
                     // bottom borders: a border sits outside the padding box and
                     // the shadow inside, so leaving both draws two rules at rest.
-                    className="h-8 bg-muted px-3 text-left font-medium text-nowrap shadow-[inset_0_-1px_0_0_var(--border)]"
+                    className="h-9 bg-muted px-3 text-left font-medium text-nowrap shadow-[inset_0_-1px_0_0_var(--border)]"
                   >
                     {header.isPlaceholder
                       ? null

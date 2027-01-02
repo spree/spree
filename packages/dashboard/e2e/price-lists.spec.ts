@@ -514,7 +514,9 @@ test.describe('price lists', () => {
       await next.click()
 
       // The page changed, and nothing was written on the way.
-      await expect(page.getByText(/page 2 of/i)).toBeVisible({ timeout: 15_000 })
+      await expect(page.getByRole('navigation', { name: /page 2 of/i })).toBeVisible({
+        timeout: 15_000,
+      })
       expect(writes).toEqual([])
       await expect(
         page
@@ -744,8 +746,8 @@ test.describe('price lists', () => {
     // Use the DataGrid textbox role + commit-by-blur pattern that the rest
     // of the product e2e suite uses.
     const pricesCard = page
-      .locator('[data-slot="card"]')
-      .filter({ has: page.locator('[data-slot="card-title"]', { hasText: /^Prices$/ }) })
+      .locator('[data-slot="section"]')
+      .filter({ has: page.locator('[data-slot="section-title"]', { hasText: /^Prices$/ }) })
     const priceCell = pricesCard.getByRole('textbox', { name: /^price for/i }).first()
     await expect(priceCell).toBeVisible({ timeout: 15_000 })
     await priceCell.dblclick()

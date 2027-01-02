@@ -1,8 +1,5 @@
 import type { LocaleCode } from '@spree/core'
 import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -29,12 +26,12 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '../hooks/use-auth'
 import { useSwitchAdminLocale } from '../hooks/use-switch-admin-locale'
 import { COMMUNITY_URL, DOCS_BASE_URL } from '../lib/docs'
-import { getInitials } from '../lib/formatters'
 import { i18n } from '../lib/i18n'
 import {
   DEVELOPER_INSPECTOR_HOTKEY,
   useOptionalDeveloperInspector,
 } from '../providers/developer-inspector-provider'
+import { PersonAvatar } from './person-avatar'
 
 /**
  * The account menu, sitting at the foot of the primary sidebar.
@@ -72,8 +69,6 @@ export function SidebarUser({
 
   if (!user) return null
 
-  const initials = getInitials(user.full_name, user.email)
-
   // Persists to the account, mirrors it into the auth context, and reloads —
   // see useSwitchAdminLocale for why all three steps are required.
   const handleSelectLocale = (code: LocaleCode) => {
@@ -93,12 +88,12 @@ export function SidebarUser({
             : 'flex w-full items-center gap-2 rounded-xl p-1.5 outline-hidden transition-colors duration-100 hover:bg-sidebar-accent data-[state=open]:bg-sidebar-accent'
         }
       >
-        <Avatar className="size-7 shrink-0 rounded-lg">
-          {user.avatar_url && <AvatarImage src={user.avatar_url} alt="" />}
-          <AvatarFallback className="rounded-lg bg-primary text-xs text-primary-foreground dark:bg-accent dark:text-foreground">
-            {initials}
-          </AvatarFallback>
-        </Avatar>
+        <PersonAvatar
+          name={user.full_name}
+          email={user.email}
+          avatarUrl={user.avatar_url}
+          className="size-7"
+        />
         {!inBar && !isCollapsed && (
           <>
             <span className="min-w-0 flex-1 truncate text-left font-medium text-base text-foreground">
@@ -124,12 +119,7 @@ export function SidebarUser({
         sideOffset={8}
       >
         <div className="flex items-center gap-2 p-1.5">
-          <Avatar className="size-8 rounded-lg">
-            {user.avatar_url && <AvatarImage src={user.avatar_url} alt="" />}
-            <AvatarFallback className="rounded-lg bg-primary text-xs text-primary-foreground dark:bg-accent dark:text-foreground">
-              {initials}
-            </AvatarFallback>
-          </Avatar>
+          <PersonAvatar name={user.full_name} email={user.email} avatarUrl={user.avatar_url} />
           <div className="grid min-w-0 flex-1 text-base leading-tight">
             <span className="truncate font-medium text-foreground">
               {user.full_name || user.email}

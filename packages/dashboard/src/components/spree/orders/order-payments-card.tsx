@@ -17,6 +17,7 @@ import {
   Button,
   Card,
   CardContent,
+  cn,
   Dialog,
   DialogBody,
   DialogContent,
@@ -41,6 +42,7 @@ import {
   ItemDescription,
   ItemMedia,
   ItemTitle,
+  insetRowClassName,
   RelativeTime,
   Section,
   SectionActions,
@@ -236,7 +238,7 @@ export function PaymentsCard({ order }: { order: Order }) {
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="green">
           <CreditCardIcon className="size-4" />
           {t('admin.pages.orders.detail.section_payments')}
           {payments.length > 0 && <Badge variant="outline">{payments.length}</Badge>}
@@ -287,7 +289,7 @@ export function PaymentsCard({ order }: { order: Order }) {
             </p>
           </CardContent>
         ) : (
-          <ul className="divide-y divide-border-subtle">
+          <ul className="divide-inset">
             {payments.map((payment) => (
               <PaymentItem
                 key={payment.id}
@@ -311,9 +313,8 @@ export function PaymentsCard({ order }: { order: Order }) {
             ))}
           </ul>
         )}
-        <div className="border-t border-border-subtle">
-          <OrderTotals order={order} />
-        </div>
+        <div className="mx-5 border-border-subtle border-t" />
+        <OrderTotals order={order} />
         <OrderAdjustmentActions order={order} />
       </Card>
       {viewed && (
@@ -391,7 +392,12 @@ function PaymentItem({
 
   return (
     <li data-testid="payment-item">
-      <Item className="relative flex-nowrap items-start gap-3 rounded-none border-0 px-3.5 py-3 has-[[data-payment-open]:hover]:bg-muted/50">
+      <Item
+        className={cn(
+          insetRowClassName,
+          'relative flex-nowrap items-start gap-3 border-0 has-[[data-payment-open]:hover]:bg-muted/50',
+        )}
+      >
         <ItemMedia className="mt-0.5">
           <PaymentSourceIcon payment={payment} />
         </ItemMedia>

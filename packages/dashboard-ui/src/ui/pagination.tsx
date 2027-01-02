@@ -1,11 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { cn } from '../lib/utils'
-import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  ChevronsLeftIcon,
-  ChevronsRightIcon,
-} from '../spree/icons'
+import { ChevronLeftIcon, ChevronRightIcon } from '../spree/icons'
 import { Button } from './button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './select'
 
@@ -26,10 +21,99 @@ interface PaginationProps {
   onPageSizeChange?: (size: number) => void
   pageSizeOptions?: number[]
   /**
-   * For the foot of a card whose table runs edge to edge: a divider above and
-   * padding on every side, so the range and buttons don't touch the card edge.
+   * For the foot of a card whose table runs edge to edge: even padding on both
+   * sides, so the range and buttons don't touch the card edge.
    */
   inset?: boolean
+}
+
+/**
+ * The page numbers to offer: the first, the last and those around the current
+ * one, with `null` where numbers are left out. Long lists always give seven
+ * entries, so the buttons stay in place while paging.
+ */
+function pageNumbers(page: number, pages: number): (number | null)[] {
+  const range = (from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, index) => from + index)
+
+  if (pages <= 7) return range(1, pages)
+  if (page <= 4) return [...range(1, 5), null, pages]
+  if (page >= pages - 3) return [1, null, ...range(pages - 4, pages)]
+  return [1, null, ...range(page - 1, page + 1), null, pages]
+}
+
+/**
+ * The page numbers with an arrow at each end. Numbers show when the nearest
+ * `@container` is wide enough; otherwise it reads "Page 2 of 9".
+ */
+export function PageNav({
+  page,
+  pages,
+  onPageChange,
+  disabled = false,
+}: {
+  page: number
+  pages: number
+  onPageChange: (page: number) => void
+  disabled?: boolean
+}) {
+  const { t } = useTranslation()
+
+  return (
+    <nav
+      aria-label={t('admin.common.page_of', { page: page, total: pages })}
+      className="flex items-center gap-0.5"
+    >
+      <Button
+        type="button"
+        size="icon-sm"
+        variant="ghost"
+        className="size-9 sm:size-8"
+        disabled={disabled || page <= 1}
+        onClick={() => onPageChange(page - 1)}
+      >
+        <span className="sr-only">{t('admin.components.pagination.previous_page')}</span>
+        <ChevronLeftIcon className="rtl:rotate-180" />
+      </Button>
+      <span className="whitespace-nowrap px-1.5 @2xl:hidden">
+        {t('admin.common.page_of', { page: page, total: pages })}
+      </span>
+      <div className="hidden items-center gap-0.5 @2xl:flex">
+        {pageNumbers(page, pages).map((number, index) =>
+          number === null ? (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a gap has no identity but its place
+            <span key={`gap-${index}`} aria-hidden className="w-8 text-center">
+              …
+            </span>
+          ) : (
+            <Button
+              key={number}
+              type="button"
+              size="sm"
+              variant="ghost"
+              aria-label={t('admin.common.page_of', { page: number, total: pages })}
+              aria-current={number === page ? 'page' : undefined}
+              className="min-w-8 px-2 font-normal aria-[current=page]:bg-accent-strong aria-[current=page]:font-medium aria-[current=page]:text-foreground"
+              onClick={() => number !== page && onPageChange(number)}
+            >
+              {number}
+            </Button>
+          ),
+        )}
+      </div>
+      <Button
+        type="button"
+        size="icon-sm"
+        variant="ghost"
+        className="size-9 sm:size-8"
+        disabled={disabled || page >= pages}
+        onClick={() => onPageChange(page + 1)}
+      >
+        <span className="sr-only">{t('admin.components.pagination.next_page')}</span>
+        <ChevronRightIcon className="rtl:rotate-180" />
+      </Button>
+    </nav>
+  )
 }
 
 export function Pagination({
@@ -48,28 +132,26 @@ export function Pagination({
   return (
     <div
       className={cn(
-        'flex items-center justify-between',
-        inset ? 'border-border-subtle border-t px-4 py-2.5' : 'ps-2 py-2',
+        '@container flex items-center justify-between gap-4 border-border-subtle border-t py-3 text-base text-muted-foreground tabular-nums',
+        inset ? 'px-5' : 'ps-5 pe-1',
       )}
     >
-      <div className="whitespace-nowrap text-base text-muted-foreground">
+      <div className="whitespace-nowrap">
         {t('admin.components.pagination.range', {
           from: meta.from,
           to: meta.to,
           count: meta.count,
         })}
       </div>
-      <div className="flex items-center gap-2 sm:gap-6">
+      <div className="flex items-center gap-2 sm:gap-5">
         {showPageSize && (
           <div className="hidden items-center gap-2 sm:flex">
-            <span className="text-base text-muted-foreground">
-              {t('admin.components.pagination.rows_per_page')}
-            </span>
+            <span>{t('admin.components.pagination.rows_per_page')}</span>
             <Select
               value={`${meta.limit}`}
               onValueChange={(value) => onPageSizeChange?.(Number(value))}
             >
-              <SelectTrigger className="h-8 w-[70px]">
+              <SelectTrigger className="h-8 min-h-8 w-auto gap-1.5 border-transparent bg-secondary px-3 font-medium shadow-none hover:bg-accent-strong">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent side="top">
@@ -82,59 +164,7 @@ export function Pagination({
             </Select>
           </div>
         )}
-        {showPageNav && (
-          <>
-            <span className="hidden whitespace-nowrap text-base text-muted-foreground sm:inline">
-              {t('admin.common.page_of', { page: meta.page, total: meta.pages })}
-            </span>
-            <div className="flex items-center gap-1">
-              <Button
-                type="button"
-                size="icon-sm"
-                variant="outline"
-                className="hidden lg:flex"
-                disabled={!meta.previous}
-                onClick={() => onPageChange(1)}
-              >
-                <span className="sr-only">{t('admin.components.pagination.first_page')}</span>
-                <ChevronsLeftIcon />
-              </Button>
-              <Button
-                type="button"
-                size="icon-sm"
-                variant="outline"
-                className="size-9 sm:size-8"
-                disabled={!meta.previous}
-                onClick={() => meta.previous && onPageChange(meta.previous)}
-              >
-                <span className="sr-only">{t('admin.components.pagination.previous_page')}</span>
-                <ChevronLeftIcon />
-              </Button>
-              <Button
-                type="button"
-                size="icon-sm"
-                variant="outline"
-                className="size-9 sm:size-8"
-                disabled={!meta.next}
-                onClick={() => meta.next && onPageChange(meta.next)}
-              >
-                <span className="sr-only">{t('admin.components.pagination.next_page')}</span>
-                <ChevronRightIcon />
-              </Button>
-              <Button
-                type="button"
-                size="icon-sm"
-                className="hidden lg:flex"
-                variant="outline"
-                disabled={!meta.next}
-                onClick={() => onPageChange(meta.pages)}
-              >
-                <span className="sr-only">{t('admin.components.pagination.last_page')}</span>
-                <ChevronsRightIcon />
-              </Button>
-            </div>
-          </>
-        )}
+        {showPageNav && <PageNav page={meta.page} pages={meta.pages} onPageChange={onPageChange} />}
       </div>
     </div>
   )

@@ -2,9 +2,11 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import type { DataFeed, DataFeedFile } from '@spree/admin-sdk'
 import {
   Can,
+  DetailList,
   LocaleLabel,
   mapSpreeErrorsToForm,
   PageHeader,
+  ReadRow,
   Slot,
   Subject,
 } from '@spree/dashboard-core'
@@ -46,7 +48,6 @@ import {
 } from '@spree/dashboard-ui'
 import { AlertTriangleIcon, PencilIcon, RotateCcwIcon, RssIcon } from '@spree/dashboard-ui/icons'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod/v4'
@@ -318,38 +319,29 @@ function DetailsCard({ feed, singleMarket }: { feed: DataFeed; singleMarket: boo
       <CardHeader>
         <CardTitle>{t('admin.data_feeds.details_title')}</CardTitle>
       </CardHeader>
-      <CardContent className="p-0">
-        <dl className="flex flex-col divide-y divide-border-subtle">
-          <DetailRow label={t('admin.fields.status.label')}>
+      <CardContent>
+        <DetailList>
+          <ReadRow label={t('admin.fields.status.label')}>
             <ActiveBadge
               active={feed.active}
               activeLabel={t('admin.fields.active.label')}
               inactiveLabel={t('admin.data_feeds.inactive')}
             />
-          </DetailRow>
+          </ReadRow>
           {singleMarket && (
-            <DetailRow label={t('admin.fields.data_feed.market_id.label')}>
+            <ReadRow label={t('admin.fields.data_feed.market_id.label')}>
               {markets.find((market) => market.id === feed.market_id)?.name ?? '—'}
-            </DetailRow>
+            </ReadRow>
           )}
-          <DetailRow label={t('admin.fields.slug.label')}>
+          <ReadRow label={t('admin.fields.slug.label')}>
             <span className="break-all">{feed.slug}</span>
-          </DetailRow>
-          <DetailRow label={t('admin.fields.created_at.label')}>
+          </ReadRow>
+          <ReadRow label={t('admin.fields.created_at.label')}>
             <RelativeTime iso={feed.created_at} />
-          </DetailRow>
-        </dl>
+          </ReadRow>
+        </DetailList>
       </CardContent>
     </Card>
-  )
-}
-
-function DetailRow({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex items-start justify-between gap-4 px-4 py-3">
-      <dt className="text-base text-muted-foreground">{label}</dt>
-      <dd className="text-right text-base">{children}</dd>
-    </div>
   )
 }
 
@@ -388,7 +380,7 @@ function EditDataFeedSheet({
           <SheetTitle>{t('admin.data_feeds.edit_title')}</SheetTitle>
         </SheetHeader>
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
-          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
             <DataFeedFormFields form={form} singleMarket={singleMarket} />
           </div>
           <SheetFooter>

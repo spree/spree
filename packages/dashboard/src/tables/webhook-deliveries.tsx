@@ -24,7 +24,7 @@ defineTable<WebhookDelivery>('webhook-deliveries', {
   // `recent` scope and what an admin opening this dialog expects to see
   // (most recent attempt first, including not-yet-attempted ones).
   defaultSort: { field: 'created_at', direction: 'desc' },
-  emptyIcon: <ListIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <ListIcon />,
   emptyMessage: i18n.t('admin.pages.settings.webhooks.deliveries.empty'),
   columns: [
     {
@@ -38,7 +38,7 @@ defineTable<WebhookDelivery>('webhook-deliveries', {
           // Acts as the row-click target. The detail sheet opens via the
           // parent's `useRowClickBridge('data-webhook-delivery-id', …)`.
           data-webhook-delivery-id={delivery.id}
-          className="font-mono text-xs underline-offset-2 hover:underline focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="font-mono text-xs transition-colors hover:text-link focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {delivery.event_name}
         </button>

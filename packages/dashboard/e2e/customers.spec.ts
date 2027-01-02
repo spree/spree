@@ -553,7 +553,7 @@ test.describe('customers', () => {
     })
   })
 
-  // The detail page's Customer Groups card edits one customer's membership by
+  // The detail page's Customer groups section edits one customer's membership by
   // diffing the picked set against current membership. The group list is
   // preloaded (no typing required to discover it), mirroring the bulk dialog.
   test('assigns and removes a customer group from the detail page', async ({ page }) => {
@@ -563,16 +563,8 @@ test.describe('customers', () => {
     const email = `e2e-detail-group-${Date.now()}@example.com`
     await createCustomer(page, email)
 
-    // Open the Groups card editor. Scope to the card element itself (not any
-    // wrapper div) by matching the `data-slot="card"` whose title is "Customer
-    // groups", so the Edit lookup can't stray onto the Profile card's button.
-    const groupsCard = page.locator('[data-slot="card"]').filter({
-      has: page.getByText('Customer groups', { exact: true }),
-    })
-    await groupsCard
-      .getByRole('button', { name: /^edit$/i })
-      .first()
-      .click()
+    const editGroups = page.getByRole('button', { name: /^edit customer groups$/i })
+    await editGroups.click()
     await expect(page.getByRole('heading', { name: /^edit customer groups$/i })).toBeVisible()
 
     // The seeded group is preloaded — open the picker and select it without
@@ -606,10 +598,7 @@ test.describe('customers', () => {
     // Re-open and remove it. The selected group renders as a chip whose remove
     // affordance is an icon-only button (no accessible name), so scope to the
     // chip carrying the group name and click its remove control.
-    await groupsCard
-      .getByRole('button', { name: /^edit$/i })
-      .first()
-      .click()
+    await editGroups.click()
     await expect(page.getByRole('heading', { name: /^edit customer groups$/i })).toBeVisible()
     await page
       .getByRole('dialog')
@@ -642,6 +631,7 @@ test.describe('customers', () => {
     const email = `e2e-erase-${Date.now()}@example.com`
     await createCustomer(page, email)
 
+    await page.getByRole('button', { name: /privacy and data/i }).click()
     await page.getByRole('button', { name: /erase personal data/i }).click()
     await page
       .getByRole('dialog')
@@ -678,6 +668,7 @@ test.describe('customers', () => {
     const email = `e2e-hidden-${Date.now()}@example.com`
     await createCustomer(page, email)
 
+    await page.getByRole('button', { name: /privacy and data/i }).click()
     await page.getByRole('button', { name: /erase personal data/i }).click()
     await page
       .getByRole('dialog')

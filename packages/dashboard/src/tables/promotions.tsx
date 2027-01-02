@@ -11,7 +11,7 @@ defineTable<Promotion>('promotions', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('admin.promotions.table.search_placeholder'),
   defaultSort: { field: 'created_at', direction: 'desc' },
-  emptyIcon: <TagIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <TagIcon />,
   emptyMessage: i18n.t('admin.promotions.table.empty'),
   columns: [
     {
@@ -42,7 +42,7 @@ defineTable<Promotion>('promotions', {
               {p.code_prefix ?? i18n.t('admin.promotions.code.multi')}…
             </Badge>
           )
-        return p.code ? <code className="text-xs">{p.code}</code> : '—'
+        return p.code ? <span className="font-medium">{p.code}</span> : '—'
       },
     },
     {

@@ -55,8 +55,8 @@ export function MetricTile({
       <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <span
           className={cn(
-            'truncate font-bold leading-none tabular-nums',
-            size === 'lg' ? 'text-2xl' : 'text-lg',
+            'truncate font-semibold leading-none tracking-tight tabular-nums',
+            size === 'lg' ? 'text-2xl' : 'text-xl',
           )}
         >
           {formatMetric(total, metric, i18n.language)}
@@ -117,7 +117,7 @@ export function TimeSeriesChart({
           tile — so below `sm` the strip scrolls sideways at a legible width
           instead. */}
       <CardHeader
-        className="mx-0 grid h-auto auto-cols-[minmax(9rem,1fr)] grid-flow-col gap-0 overflow-x-auto border-border-subtle border-b p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="mx-0 grid h-auto auto-cols-[minmax(9rem,1fr)] grid-flow-col items-stretch gap-1.5 overflow-x-auto p-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         style={{
           // Applied at every width; below `sm` the auto-column minimum above
           // wins and the strip overflows into a scroll instead of squeezing.
@@ -137,7 +137,7 @@ export function TimeSeriesChart({
       </CardHeader>
       <CardContent className="relative px-2 pt-4 sm:px-6 sm:pt-6">
         {sparse && (
-          <p className="pointer-events-none absolute inset-x-0 top-1/3 z-10 mx-auto w-fit rounded-md border bg-card px-3 py-1.5 text-base text-muted-foreground shadow-xs">
+          <p className="pointer-events-none absolute inset-x-0 top-1/3 z-10 mx-auto w-fit rounded-full border bg-card px-3.5 py-1.5 text-base text-muted-foreground shadow-xs">
             {t('admin.pages.home.chart_sparse')}
           </p>
         )}
@@ -150,7 +150,7 @@ export function TimeSeriesChart({
         {compare && (
           <div className="flex items-center justify-center gap-6 pb-2 pt-3 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
-              <span className="size-2.5 rounded-[2px]" style={{ background: 'var(--chart-2)' }} />
+              <span className="size-2.5 rounded-full" style={{ background: 'var(--chart-2)' }} />
               {t('admin.pages.home.legend.current')}
             </span>
             <span className="inline-flex items-center gap-1.5">
@@ -201,12 +201,13 @@ function MetricTab({
               // `min-w-0`: a grid item defaults to `min-width: auto`, which
               // refuses to shrink below its content and defeats the truncation
               // on the label and figure inside.
-              'relative flex min-w-0 flex-col justify-start gap-1 border-border-subtle border-l px-6 py-4 text-left first:border-l-0 active:bg-muted',
-              selected ? 'bg-muted/50' : 'hover:bg-muted/25',
+              'relative flex min-w-0 flex-col justify-start gap-2 rounded-[calc(var(--radius-card)-0.5rem)] px-4 py-3.5 text-left outline-none transition-colors duration-100 focus-visible:shadow-field-focus',
+              selected
+                ? 'bg-tint-blue-bg ring-1 ring-blue-500/70 ring-inset'
+                : 'hover:bg-accent active:bg-accent-strong',
             )}
           >
             <MetricTile metric={metric} total={total} compare={compare} labelRef={labelRef} />
-            {selected && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-blue-500" />}
           </button>
         }
       />
@@ -219,12 +220,9 @@ function MetricTab({
 export function ReportSkeleton() {
   return (
     <Card>
-      <CardHeader className="mx-0 grid h-auto grid-cols-2 gap-0 border-border-subtle border-b p-0 sm:grid-cols-4">
+      <CardHeader className="mx-0 grid h-auto grid-cols-2 gap-1.5 p-2 sm:grid-cols-4">
         {['a', 'b', 'c', 'd'].map((key) => (
-          <div
-            key={key}
-            className="flex flex-col gap-2 px-6 py-4 border-border-subtle sm:border-l sm:first:border-l-0"
-          >
+          <div key={key} className="flex flex-col gap-2 px-4 py-3.5">
             <Skeleton className="h-3 w-20" />
             <Skeleton className="h-7 w-28" />
           </div>

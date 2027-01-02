@@ -362,10 +362,7 @@ function SidebarInset({ className, id = 'main-content', ...props }: React.Compon
         // and a flex item's default `min-width: auto` then refuses to shrink
         // below it — so beside the collapsed icon rail the inset stays a full
         // viewport wide and its content runs off the right edge.
-        // The inset sheet is the raised surface, so it takes the card colour —
-        // pure white in light mode — rather than the page grey, which is now the
-        // ground the rail sits on.
-        'relative z-0 flex w-full min-w-0 flex-1 flex-col bg-background md:peer-data-[variant=inset]:bg-card md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-2xl md:peer-data-[variant=inset]:border md:peer-data-[variant=inset]:border-sidebar-border',
+        'relative z-0 flex w-full min-w-0 flex-1 flex-col bg-sheet md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-2xl md:peer-data-[variant=inset]:border md:peer-data-[variant=inset]:border-sidebar-border',
         className,
       )}
       {...props}
@@ -591,7 +588,7 @@ const sidebarMenuButtonVariants = cva(
   // badge. Without it the flex line wraps and the label visibly squashes to two
   // lines inside the fixed height until the animation lands. Labels clip
   // instead — which is what the `truncate` below already intends.
-  'peer/menu-button group/menu-button flex gap-2 w-full items-center overflow-hidden whitespace-nowrap rounded-lg p-1 text-left font-normal text-base text-sidebar-foreground/80 outline-hidden transition-[color,background-color,border-color,box-shadow] duration-100 ease-out group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:overflow-visible group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:[&>span:last-child]:hidden hover:bg-sidebar-accent-hover hover:text-sidebar-foreground focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ring)_15%,transparent)] disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-open:hover:bg-sidebar-accent-hover data-open:hover:text-sidebar-foreground data-active:bg-sidebar-active data-active:text-foreground data-active:font-semibold data-active:hover:bg-sidebar-active-hover [&>span:last-child]:truncate',
+  'peer/menu-button group/menu-button flex gap-2 w-full items-center overflow-hidden whitespace-nowrap rounded-xl px-1.5 py-1 text-left font-normal text-base text-sidebar-foreground/80 outline-hidden transition-[color,background-color,border-color,box-shadow] duration-100 ease-out group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:overflow-visible group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:[&>span:last-child]:hidden hover:bg-sidebar-accent-hover hover:text-sidebar-foreground focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ring)_15%,transparent)] disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-open:hover:bg-sidebar-accent-hover data-open:hover:text-sidebar-foreground data-active:bg-sidebar-active data-active:text-sidebar-active-foreground data-active:font-medium data-active:shadow-(--sidebar-active-shadow) data-active:hover:bg-sidebar-active-hover data-active:hover:text-sidebar-active-foreground [&>span:last-child]:truncate',
   {
     variants: {
       variant: {
@@ -604,7 +601,7 @@ const sidebarMenuButtonVariants = cva(
         // (iOS wants 44pt, Android 48dp) with a wider glyph to match. The
         // desktop rail keeps its compact pointer-sized rows.
         default:
-          'h-8 text-base in-data-[mobile=true]:h-12 in-data-[mobile=true]:px-2 in-data-[mobile=true]:[&_svg]:size-5',
+          'h-9 text-base in-data-[mobile=true]:h-12 in-data-[mobile=true]:px-2 in-data-[mobile=true]:[&_svg]:size-5',
         sm: 'h-7 text-xs in-data-[mobile=true]:h-11 in-data-[mobile=true]:text-base',
         lg: 'h-12 text-base group-data-[collapsible=icon]:p-0!',
       },
@@ -697,10 +694,8 @@ function SidebarMenuAction({
  * Getting Started.
  *
  * Its own component rather than the page's `Badge`: this one sits on the rail
- * rather than on a card, so it takes the sidebar's foreground token and follows
- * the item it belongs to (brightening with the label on hover, going full
- * strength when the item is active). A page badge on a nav row keeps the card
- * palette and stays the same colour while everything around it moves.
+ * rather than on a card, so it is plain quiet text, and sits in a grey
+ * pill on the white row of the current page.
  *
  * Rendered inline, at the end of the item's own row — not absolutely positioned
  * like shadcn's original, which assumed a badge placed as a sibling of the
@@ -712,11 +707,9 @@ function SidebarMenuBadge({ className, ...props }: React.ComponentProps<'div'>) 
       data-slot="sidebar-menu-badge"
       data-sidebar="menu-badge"
       className={cn(
-        'pointer-events-none flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md border border-sidebar-border bg-sidebar px-1.5 text-[11px] font-medium text-sidebar-foreground/70 tabular-nums select-none',
+        'pointer-events-none flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-xs text-muted-foreground tabular-nums select-none',
         'transition-colors duration-100 ease-out group-data-[collapsible=icon]:hidden',
-        // Follows its own row: brighter under the pointer, full strength when
-        // the item is the active one.
-        'group-hover/menu-button:text-sidebar-foreground group-data-active/menu-button:text-foreground',
+        'group-data-active/menu-button:bg-secondary group-data-active/menu-button:text-foreground',
         className,
       )}
       {...props}
@@ -763,7 +756,7 @@ function SidebarMenuSub({ className, ...props }: React.ComponentProps<'ul'>) {
       data-slot="sidebar-menu-sub"
       data-sidebar="menu-sub"
       className={cn(
-        'relative ml-4 flex min-w-0 flex-col pt-1 pl-4 group-data-[collapsible=icon]:hidden before:absolute before:left-0 before:top-0 before:bottom-1 before:w-px before:bg-sidebar-border',
+        'relative ml-4 flex min-w-0 flex-col gap-0.5 pt-1 pl-3 group-data-[collapsible=icon]:hidden before:absolute before:left-0 before:top-0 before:bottom-1 before:w-px before:bg-sidebar-border',
         className,
       )}
       {...props}
@@ -802,7 +795,7 @@ function SidebarMenuSubButton({
       data-size={size}
       data-active={isActive}
       className={cn(
-        'relative flex h-7 in-data-[mobile=true]:h-11 in-data-[mobile=true]:px-2 min-w-0 items-center gap-2 overflow-hidden rounded-lg p-1 font-normal text-sidebar-foreground/80 outline-hidden group-data-[collapsible=icon]:hidden hover:bg-sidebar-accent-hover hover:text-sidebar-foreground focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ring)_15%,transparent)] disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[size=md]:text-base data-[size=sm]:text-xs data-active:font-semibold data-active:text-foreground data-active:bg-transparent data-active:shadow-none data-active:before:absolute data-active:before:-left-4 data-active:before:top-[10%] data-active:before:h-[80%] data-active:before:w-[3px] data-active:before:rounded-sm data-active:before:bg-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0',
+        'relative flex h-8 in-data-[mobile=true]:h-11 in-data-[mobile=true]:px-2 min-w-0 items-center gap-2 overflow-hidden rounded-lg px-2 py-1 font-normal text-sidebar-foreground/80 outline-hidden group-data-[collapsible=icon]:hidden hover:bg-sidebar-accent-hover hover:text-sidebar-foreground focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ring)_15%,transparent)] disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[size=md]:text-base data-[size=sm]:text-xs data-active:font-medium data-active:text-foreground data-active:bg-transparent data-active:before:absolute data-active:before:-left-3 data-active:before:top-1/4 data-active:before:h-1/2 data-active:before:w-[3px] data-active:before:rounded-full data-active:before:bg-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0',
         className,
       )}
       {...props}

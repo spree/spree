@@ -2,25 +2,23 @@ import type { DeliveryZone } from '@spree/admin-sdk'
 import { type CountryCode, randomUUID } from '@spree/core'
 import { useCountryDisplayName, useSortByCountryName, useStore } from '@spree/dashboard-core'
 import {
+  Badge,
   Button,
   Checkbox,
+  CountryFlag,
+  cn,
   Input,
   Item,
+  SearchInput,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from '@spree/dashboard-ui'
-import {
-  ChevronDownIcon,
-  ChevronRightIcon,
-  PlusIcon,
-  SearchIcon,
-  Trash2Icon,
-} from '@spree/dashboard-ui/icons'
+import { ChevronDownIcon, ChevronRightIcon, PlusIcon, Trash2Icon } from '@spree/dashboard-ui/icons'
 import { Link } from '@tanstack/react-router'
-import { useMemo, useRef, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCountryStates, useMarketCountries } from '../../../hooks/use-geography'
 import type { DeliveryZoneMemberValues } from '../../../schemas/delivery-zone'
@@ -56,7 +54,6 @@ export function DeliveryZoneRegionPicker({
   const sortByName = useSortByCountryName()
   const [search, setSearch] = useState('')
   const [expanded, setExpanded] = useState<string[]>([])
-  const [postalOpen, setPostalOpen] = useState(false)
 
   const selection = useMemo(() => readSelection(value), [value])
   const claimed = useMemo(() => claimedByOtherZones(siblingZones), [siblingZones])
@@ -145,99 +142,84 @@ export function DeliveryZoneRegionPicker({
     0,
   )
 
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-medium text-base">{t('admin.delivery_zones.regions_title')}</span>
-        <span className="text-muted-foreground text-xs">
-          {t('admin.delivery_zones.selection_summary', {
-            countries: selection.countries.size,
-            states: selectedStateCount,
-            rules: selection.postalRules.length,
-          })}
-        </span>
-      </div>
+  const summary = [
+    selection.countries.size > 0 &&
+      t('admin.delivery_zones.countries_selected', { count: selection.countries.size }),
+    selectedStateCount > 0 &&
+      t('admin.delivery_zones.states_selected', { count: selectedStateCount }),
+  ].filter(Boolean)
 
-      <div className="relative">
-        <SearchIcon className="-translate-y-1/2 absolute top-1/2 left-2.5 size-4 text-muted-foreground" />
-        <Input
+  return (
+    <>
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-medium text-base">{t('admin.delivery_zones.regions_title')}</span>
+          {summary.length > 0 && (
+            <Badge variant="secondary">
+              {summary.join(t('admin.delivery_zones.member_separator'))}
+            </Badge>
+          )}
+        </div>
+
+        <SearchInput
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          onValueChange={setSearch}
           placeholder={t('admin.delivery_zones.region_search_placeholder')}
           aria-label={t('admin.delivery_zones.region_search_placeholder')}
-          className="pl-8"
+          clearLabel={t('admin.actions.clear')}
         />
+
+        <div className="overflow-hidden rounded-xl border border-border-card">
+          <div className="flex max-h-96 flex-col gap-0.5 overflow-y-auto p-1.5">
+            {isLoading && (
+              <p className="p-3 text-muted-foreground text-base">{t('admin.common.loading')}</p>
+            )}
+
+            {!isLoading && visibleRows.length === 0 && (
+              <p className="p-3 text-muted-foreground text-base">
+                {t('admin.delivery_zones.no_regions_found')}
+              </p>
+            )}
+
+            {visibleRows.map((row) => (
+              <CountryListRow
+                key={row.iso}
+                row={row}
+                selectedWholeCountry={selection.countries.has(row.iso)}
+                selectedStates={selection.states.get(row.iso) ?? new Set()}
+                claimedStates={claimed.states.get(row.iso) ?? new Set()}
+                expanded={expanded.includes(row.iso)}
+                onToggleExpanded={() =>
+                  setExpanded((current) =>
+                    current.includes(row.iso)
+                      ? current.filter((iso) => iso !== row.iso)
+                      : [...current, row.iso],
+                  )
+                }
+                onToggleCountry={(checked) => toggleCountry(row.iso, checked)}
+                onToggleState={(abbr, checked, allAbbrs) =>
+                  toggleState(row.iso, abbr, checked, allAbbrs)
+                }
+              />
+            ))}
+          </div>
+          <Link
+            to="/$storeId/settings/markets"
+            params={{ storeId }}
+            className="flex items-center gap-2 border-border-subtle border-t px-4 py-2.5 text-base text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+          >
+            <PlusIcon className="size-4" />
+            {t('admin.delivery_zones.add_countries_in_markets')}
+          </Link>
+        </div>
       </div>
 
-      <div className="max-h-72 overflow-y-auto rounded-md border">
-        {isLoading && (
-          <p className="p-3 text-muted-foreground text-base">{t('admin.common.loading')}</p>
-        )}
-
-        {!isLoading && visibleRows.length === 0 && (
-          <p className="p-3 text-muted-foreground text-base">
-            {t('admin.delivery_zones.no_regions_found')}
-          </p>
-        )}
-
-        {visibleRows.map((row) => (
-          <CountryListRow
-            key={row.iso}
-            row={row}
-            selectedWholeCountry={selection.countries.has(row.iso)}
-            selectedStates={selection.states.get(row.iso) ?? new Set()}
-            claimedStates={claimed.states.get(row.iso) ?? new Set()}
-            expanded={expanded.includes(row.iso)}
-            onToggleExpanded={() =>
-              setExpanded((current) =>
-                current.includes(row.iso)
-                  ? current.filter((iso) => iso !== row.iso)
-                  : [...current, row.iso],
-              )
-            }
-            onToggleCountry={(checked) => toggleCountry(row.iso, checked)}
-            onToggleState={(abbr, checked, allAbbrs) =>
-              toggleState(row.iso, abbr, checked, allAbbrs)
-            }
-          />
-        ))}
-      </div>
-
-      <Link to="/$storeId/settings/markets" params={{ storeId }} className="link text-base">
-        {t('admin.delivery_zones.add_countries_in_markets')}
-      </Link>
-
-      <div className="rounded-md border">
-        <button
-          type="button"
-          onClick={() => setPostalOpen((open) => !open)}
-          className="flex w-full items-center gap-2 p-3 text-left font-medium text-base"
-          aria-expanded={postalOpen}
-        >
-          {postalOpen ? (
-            <ChevronDownIcon className="size-4" />
-          ) : (
-            <ChevronRightIcon className="size-4" />
-          )}
-          {t('admin.delivery_zones.postal_rules_title')}
-          {selection.postalRules.length > 0 && (
-            <span className="text-muted-foreground text-xs">
-              {t('admin.delivery_zones.postal_rules_count', {
-                count: selection.postalRules.length,
-              })}
-            </span>
-          )}
-        </button>
-
-        {postalOpen && (
-          <PostalRulesSection
-            rules={selection.postalRules}
-            countries={postalRuleCountries(rows, selection, (iso) => countryName({ iso }))}
-            onChange={(postalRules) => apply({ postalRules })}
-          />
-        )}
-      </div>
-    </div>
+      <PostalRulesSection
+        rules={selection.postalRules}
+        countries={postalRuleCountries(rows, selection, (iso) => countryName({ iso }))}
+        onChange={(postalRules) => apply({ postalRules })}
+      />
+    </>
   )
 }
 
@@ -264,30 +246,42 @@ function CountryListRow({
   // Only an opened country pays for its states — the list runs to ~250 rows.
   const { states, isLoading } = useCountryStates(row.iso, expanded && row.statesRequired)
 
+  const id = useId()
   const checked = selectedWholeCountry
   const indeterminate = !selectedWholeCountry && selectedStates.size > 0
 
   return (
-    <div className="border-b last:border-b-0">
-      <div className="flex items-center gap-2 px-3 py-2">
+    <div>
+      <div
+        className={cn(
+          'flex items-center gap-2.5 rounded-lg px-2.5 transition-colors',
+          !row.claimed && 'hover:bg-muted/50',
+        )}
+      >
         <Checkbox
+          id={id}
           checked={checked}
           indeterminate={indeterminate}
           disabled={row.claimed}
           onCheckedChange={onToggleCountry}
           aria-label={row.name}
         />
-        <span
-          className={`flex-1 text-base ${row.claimed ? 'text-muted-foreground' : ''}`}
+        <label
+          htmlFor={id}
+          className={cn(
+            'flex min-w-0 flex-1 items-center gap-2.5 py-2 text-base',
+            row.claimed && 'text-muted-foreground',
+          )}
           data-testid="country-name"
         >
-          {row.name}
+          <CountryFlag iso={row.iso} className={cn(row.claimed && 'opacity-50')} />
+          <span className="min-w-0">{row.name}</span>
           {row.offMarket && (
-            <span className="ml-2 text-muted-foreground text-xs">
+            <span className="ms-auto shrink-0 text-muted-foreground text-xs">
               {t('admin.delivery_zones.not_in_any_market')}
             </span>
           )}
-        </span>
+        </label>
 
         {row.claimed ? (
           <span className="text-muted-foreground text-xs">
@@ -325,7 +319,7 @@ function CountryListRow({
       </div>
 
       {expanded && row.statesRequired && !row.claimed && (
-        <div className="border-t bg-muted/30 pl-9">
+        <div className="flex flex-col gap-0.5 ps-7">
           {isLoading && (
             <p className="px-3 py-2 text-muted-foreground text-base">{t('admin.common.loading')}</p>
           )}
@@ -337,8 +331,15 @@ function CountryListRow({
           {states.map((state) => {
             const stateClaimed = claimedStates.has(state.abbr)
             return (
-              <div key={state.abbr} className="flex items-center gap-2 px-3 py-1.5">
+              <div
+                key={state.abbr}
+                className={cn(
+                  'flex items-center gap-2.5 rounded-lg px-2.5 transition-colors',
+                  !stateClaimed && 'hover:bg-muted/50',
+                )}
+              >
                 <Checkbox
+                  id={`${id}-${state.abbr}`}
                   checked={selectedWholeCountry || selectedStates.has(state.abbr)}
                   disabled={stateClaimed}
                   onCheckedChange={(next) =>
@@ -350,9 +351,12 @@ function CountryListRow({
                   }
                   aria-label={state.name}
                 />
-                <span className={`flex-1 text-base ${stateClaimed ? 'text-muted-foreground' : ''}`}>
+                <label
+                  htmlFor={`${id}-${state.abbr}`}
+                  className={cn('flex-1 py-1.5 text-base', stateClaimed && 'text-muted-foreground')}
+                >
                   {state.name}
-                </span>
+                </label>
                 {stateClaimed && (
                   <span className="text-muted-foreground text-xs">
                     {t('admin.delivery_zones.in_another_zone')}
@@ -406,11 +410,38 @@ function PostalRulesSection({
   }
 
   return (
-    <div className="flex flex-col gap-2 border-t p-3">
+    <div className="flex flex-col gap-2">
+      <div className="flex min-h-8 items-center justify-between gap-2">
+        <span className="font-medium text-base">
+          {t('admin.delivery_zones.postal_rules_title')}
+        </span>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          // With every market country already covered whole there is nothing a
+          // rule could narrow, and a rule without a country is refused on save.
+          disabled={!defaultCountry}
+          onClick={() =>
+            onChange([
+              ...rules,
+              {
+                member_type: 'postal_code',
+                country_code: defaultCountry ?? '',
+                postal_code_prefix: '',
+                postal_code_from: '',
+                postal_code_to: '',
+              },
+            ])
+          }
+        >
+          <PlusIcon className="size-4" />
+          {t('admin.delivery_zones.add_postal_rule')}
+        </Button>
+      </div>
+
       {rules.length === 0 && (
-        <p className="text-muted-foreground text-base">
-          {t('admin.delivery_zones.no_postal_rules_hint')}
-        </p>
+        <p className="text-muted-foreground">{t('admin.delivery_zones.no_postal_rules_hint')}</p>
       )}
 
       {rules.map((rule, index) => (
@@ -479,32 +510,6 @@ function PostalRulesSection({
           </div>
         </Item>
       ))}
-
-      <div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          // With every market country already covered whole there is nothing a
-          // rule could narrow, and a rule without a country is refused on save.
-          disabled={!defaultCountry}
-          onClick={() =>
-            onChange([
-              ...rules,
-              {
-                member_type: 'postal_code',
-                country_code: defaultCountry ?? '',
-                postal_code_prefix: '',
-                postal_code_from: '',
-                postal_code_to: '',
-              },
-            ])
-          }
-        >
-          <PlusIcon className="size-4" />
-          {t('admin.delivery_zones.add_postal_rule')}
-        </Button>
-      </div>
     </div>
   )
 }

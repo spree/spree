@@ -27,23 +27,25 @@ import {
 import {
   Button,
   Checkbox,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+  cn,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
   Field,
   FieldError,
+  FieldGroup,
   FieldLabel,
+  FieldSet,
   FormSection,
   Input,
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
   InputGroupText,
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
   RadioGroup,
   RadioGroupItem,
   Select,
@@ -58,7 +60,7 @@ import {
   SheetTitle,
   Switch,
 } from '@spree/dashboard-ui'
-import { PencilIcon, PlusIcon, Trash2Icon } from '@spree/dashboard-ui/icons'
+import { ChevronRightIcon, PencilIcon, PlusIcon, Trash2Icon } from '@spree/dashboard-ui/icons'
 import { useQueryClient } from '@tanstack/react-query'
 import i18n from 'i18next'
 import { useEffect, useMemo, useState } from 'react'
@@ -108,23 +110,14 @@ function useSelectedFulfillmentProvider(form: UseFormReturn<DeliveryMethodFormVa
 }
 
 /**
- * One block of the method form. The form lives in a sheet, which is already a
- * bordered surface — nesting cards inside it stacks three borders around every
- * field, so a rule separates each block instead.
- *
- * Most blocks carry no heading: their fields are labelled already, and
- * "Providers" above two selects both named "…provider" is a label for a label.
- * A title is for a block whose fields do not announce themselves.
- */
-/**
  * Every section of the delivery method form, in the order a merchant answers
- * them: who fulfills and prices it (which decides what the rest even asks),
- * what it is called, which services it offers, what it costs, where it
- * applies, how long it takes, and when it is eligible.
+ * them: what it is called and where it applies, what it costs, how long it
+ * takes, when it is offered and who sees it. What most methods leave alone is
+ * folded away at the end.
  *
  * Zones and carrier services are destination concerns, so a method collected
  * at a counter or delivered digitally shows neither — pickup gets the counters
- * it can be collected from instead. The zone section also disappears when the
+ * it can be collected from instead. The zone field also disappears when the
  * merchant started from a zone: it is answered already.
  */
 export function DeliveryMethodFormCards({
@@ -133,37 +126,36 @@ export function DeliveryMethodFormCards({
   zones,
   zonePreselected,
 }: MethodFormProps) {
+  const providers = useProviders(form, profile)
   const selectedProvider = useSelectedFulfillmentProvider(form)
   const isPickup = !!(selectedProvider?.pickup || selectedProvider?.pickup_point)
   const isDigital = !!selectedProvider?.digital
   const shipsToAddress = !isPickup && !isDigital
 
-  // The provider decides what kind of method this is — which sections even
-  // apply — so it is asked first and names the method on the way past.
   return (
     <>
-      <ProvidersCard form={form} profile={profile} />
-      <GeneralCard form={form} />
+      <FormSection>
+        <NameField form={form} />
+        {shipsToAddress && !zonePreselected && <ZoneField form={form} zones={zones} />}
+      </FormSection>
+      <PricingCard form={form} providers={providers} />
       {shipsToAddress && <CarrierServicesCard form={form} />}
-      <PricingCard form={form} />
       {isPickup && <CollectionLocationsCard form={form} />}
-      {shipsToAddress && !zonePreselected && <ZoneCard form={form} zones={zones} />}
       <DeliveryEstimateSection form={form} />
       <ConditionsCard form={form} />
+      <VisibilitySection form={form} />
+      <MoreSettingsSection form={form} providers={providers} />
     </>
   )
 }
 
 /**
- * What the customer is told about timing, and where a hand-entered tracking
- * number points — both the merchant's own answers on a method they price
- * themselves. A carrier supplies an estimate with every rate and resolves
- * its own tracking links, so the whole section is hidden there.
+ * What the customer is told about timing, on a method the merchant prices
+ * themselves. A carrier supplies an estimate with every rate.
  */
 function DeliveryEstimateSection({ form }: { form: UseFormReturn<DeliveryMethodFormValues> }) {
   const { t } = useTranslation()
   const selectedRateProvider = useSelectedRateProvider(form)
-  const trackingUrlError = form.formState.errors.tracking_url
 
   if (selectedRateProvider?.uses_calculator === false) return null
 
@@ -193,19 +185,6 @@ function DeliveryEstimateSection({ form }: { form: UseFormReturn<DeliveryMethodF
           />
         </Field>
       </div>
-
-      <Field>
-        <FieldLabel htmlFor="tracking_url">
-          {t('admin.fields.delivery_method.tracking_url.label')}
-        </FieldLabel>
-        <Input
-          id="tracking_url"
-          placeholder="https://carrier.example/track?num=:tracking"
-          aria-invalid={!!trackingUrlError || undefined}
-          {...form.register('tracking_url')}
-        />
-        <FieldError errors={[trackingUrlError]} />
-      </Field>
     </FormSection>
   )
 }
@@ -259,17 +238,12 @@ function CollectionLocationsCard({ form }: { form: UseFormReturn<DeliveryMethodF
   )
 }
 
-function GeneralCard({ form }: { form: UseFormReturn<DeliveryMethodFormValues> }) {
+function NameField({ form }: { form: UseFormReturn<DeliveryMethodFormValues> }) {
   const { t } = useTranslation()
   const { errors } = form.formState
-  // The sharing switch is a marketplace question, so it appears only on a
-  // store that has sellers — a single-merchant store has nobody to share with
-  // (docs/plans/6.0-multi-vendor-marketplace.md, Decision 13).
-  const { data: sellers } = useSellers({ limit: 1 })
-  const isMarketplace = (sellers?.meta?.count ?? 0) > 0
 
   return (
-    <FormSection>
+    <>
       {errors.root?.message && (
         <p className="text-base text-destructive" role="alert">
           {errors.root.message}
@@ -285,20 +259,20 @@ function GeneralCard({ form }: { form: UseFormReturn<DeliveryMethodFormValues> }
         />
         <FieldError errors={[errors.name]} />
       </Field>
+    </>
+  )
+}
 
-      <div className="grid grid-cols-2 gap-3">
-        <Field>
-          <FieldLabel htmlFor="admin_name">
-            {t('admin.fields.delivery_method.admin_name.label')}
-          </FieldLabel>
-          <Input id="admin_name" {...form.register('admin_name')} />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="code">{t('admin.fields.delivery_method.code.label')}</FieldLabel>
-          <Input id="code" {...form.register('code')} />
-        </Field>
-      </div>
+function VisibilitySection({ form }: { form: UseFormReturn<DeliveryMethodFormValues> }) {
+  const { t } = useTranslation()
+  // The sharing switch is a marketplace question, so it appears only on a
+  // store that has sellers — a single-merchant store has nobody to share with
+  // (docs/plans/6.0-multi-vendor-marketplace.md, Decision 13).
+  const { data: sellers } = useSellers({ limit: 1 })
+  const isMarketplace = (sellers?.meta?.count ?? 0) > 0
 
+  return (
+    <FormSection>
       <Field>
         <div className="flex items-start justify-between gap-4">
           <div className="flex flex-col">
@@ -366,7 +340,7 @@ function ProviderSelectField({
   form: UseFormReturn<DeliveryMethodFormValues>
   name: 'fulfillment_provider' | 'rate_provider'
   label: string
-  help: string
+  help?: string
   options: { value: string; label: string; disabled?: boolean }[]
 }) {
   return (
@@ -390,18 +364,19 @@ function ProviderSelectField({
           </Select>
         )}
       />
-      <span className="text-muted-foreground text-xs">{help}</span>
+      {help && <span className="text-muted-foreground text-xs">{help}</span>}
     </Field>
   )
 }
 
-function ProvidersCard({
-  form,
-  profile,
-}: {
-  form: UseFormReturn<DeliveryMethodFormValues>
-  profile: DeliveryProfile
-}) {
+type Providers = ReturnType<typeof useProviders>
+
+/**
+ * The fulfillment and rate providers this method may use, and the defaults
+ * that keep the two choices valid. Apart from the fields themselves, as the
+ * fulfillment one may be folded away.
+ */
+function useProviders(form: UseFormReturn<DeliveryMethodFormValues>, profile: DeliveryProfile) {
   const { t } = useTranslation()
   const { data: fulfillmentProviders } = useFulfillmentProviders()
   const { data: rateProviders } = useDeliveryRateProviders()
@@ -462,53 +437,6 @@ function ProvidersCard({
     })
   }
 
-  // Every installed shipping integration that isn't connected yet, straight
-  // from the integrations registry — a carrier gem is offered here even
-  // before it registers a provider, so the merchant never has to discover
-  // Settings → Integrations on their own.
-  const { data: integrationTypes } = useIntegrationTypes()
-  const { data: connectedIntegrations } = useIntegrations()
-  const connectableIntegrations = useMemo(() => {
-    const connected = new Set(
-      (connectedIntegrations?.data ?? []).filter((row) => row.active).map((row) => row.type),
-    )
-    return (integrationTypes?.data ?? []).filter(
-      (type) => type.group === 'shipping' && !connected.has(type.type),
-    )
-  }, [integrationTypes, connectedIntegrations])
-
-  const [connectingType, setConnectingType] = useState<IntegrationTypeDefinition | null>(null)
-  // Set when a connect finishes, so the effect below can select the
-  // providers that integration unlocks once the refreshed lists arrive.
-  const [justConnected, setJustConnected] = useState<string | null>(null)
-  const queryClient = useQueryClient()
-  const rateProvidersKey = useResourceKey('delivery-methods', 'rate-providers')
-  const fulfillmentProvidersKey = useResourceKey('delivery-methods', 'fulfillment-providers')
-  const integrationsKey = useResourceKey('integrations')
-
-  // Connecting an integration from this form is an act of intent: select
-  // the providers it unlocks once the refreshed lists arrive, so the
-  // merchant does not have to find and set them by hand afterwards.
-  useEffect(() => {
-    if (!justConnected) return
-
-    const unlockedRateProvider = (rateProviders?.data ?? []).find(
-      (provider) => provider.integration_type === justConnected && provider.available,
-    )
-    const unlockedFulfillmentProvider = eligibleFulfillmentProviders.find(
-      (provider) => provider.integration_type === justConnected && provider.available,
-    )
-    if (!unlockedRateProvider && !unlockedFulfillmentProvider) return
-
-    if (unlockedRateProvider) {
-      form.setValue('rate_provider', unlockedRateProvider.type, { shouldDirty: true })
-    }
-    if (unlockedFulfillmentProvider) {
-      form.setValue('fulfillment_provider', unlockedFulfillmentProvider.type, { shouldDirty: true })
-    }
-    setJustConnected(null)
-  }, [justConnected, rateProviders, eligibleFulfillmentProviders, form])
-
   // Keep the fulfillment provider valid for this profile's kind: a physical
   // profile must not keep a digital provider that a kind switch left behind.
   useEffect(() => {
@@ -568,48 +496,100 @@ function ProvidersCard({
     form.setValue('name', carrierName)
   }, [carrierName, nameDirty, form])
 
+  // Connecting a carrier adds a second way to ship, and then who ships is a
+  // real question rather than a default to leave alone.
+  const choosesShipper =
+    shipsToAddress &&
+    eligibleFulfillmentProviders.filter(
+      (provider) => provider.available && provider.requires_address,
+    ).length > 1
+
+  return {
+    providerOptions,
+    rateProviderOptions,
+    shipsToAddress,
+    choosesShipper,
+    eligibleFulfillmentProviders,
+    rateProviders: rateProviders?.data ?? [],
+  }
+}
+
+/** Offers to connect each installed carrier the store has not connected yet. */
+function ConnectCarriers({
+  form,
+  providers: { rateProviders, eligibleFulfillmentProviders },
+}: {
+  form: UseFormReturn<DeliveryMethodFormValues>
+  providers: Providers
+}) {
+  const { t } = useTranslation()
+
+  // Every installed shipping integration that isn't connected yet, straight
+  // from the integrations registry — a carrier gem is offered here even
+  // before it registers a provider, so the merchant never has to discover
+  // Settings → Integrations on their own.
+  const { data: integrationTypes } = useIntegrationTypes()
+  const { data: connectedIntegrations } = useIntegrations()
+  const connectableIntegrations = useMemo(() => {
+    const connected = new Set(
+      (connectedIntegrations?.data ?? []).filter((row) => row.active).map((row) => row.type),
+    )
+    return (integrationTypes?.data ?? []).filter(
+      (type) => type.group === 'shipping' && !connected.has(type.type),
+    )
+  }, [integrationTypes, connectedIntegrations])
+
+  const [connectingType, setConnectingType] = useState<IntegrationTypeDefinition | null>(null)
+  // Set when a connect finishes, so the effect below can select the
+  // providers that integration unlocks once the refreshed lists arrive.
+  const [justConnected, setJustConnected] = useState<string | null>(null)
+  const queryClient = useQueryClient()
+  const rateProvidersKey = useResourceKey('delivery-methods', 'rate-providers')
+  const fulfillmentProvidersKey = useResourceKey('delivery-methods', 'fulfillment-providers')
+  const integrationsKey = useResourceKey('integrations')
+
+  // Connecting an integration from this form is an act of intent: select
+  // the providers it unlocks once the refreshed lists arrive, so the
+  // merchant does not have to find and set them by hand afterwards.
+  useEffect(() => {
+    if (!justConnected) return
+
+    const unlockedRateProvider = rateProviders.find(
+      (provider) => provider.integration_type === justConnected && provider.available,
+    )
+    const unlockedFulfillmentProvider = eligibleFulfillmentProviders.find(
+      (provider) => provider.integration_type === justConnected && provider.available,
+    )
+    if (!unlockedRateProvider && !unlockedFulfillmentProvider) return
+
+    if (unlockedRateProvider) {
+      form.setValue('rate_provider', unlockedRateProvider.type, { shouldDirty: true })
+    }
+    if (unlockedFulfillmentProvider) {
+      form.setValue('fulfillment_provider', unlockedFulfillmentProvider.type, { shouldDirty: true })
+    }
+    setJustConnected(null)
+  }, [justConnected, rateProviders, eligibleFulfillmentProviders, form])
+
   return (
-    <FormSection>
-      <ProviderSelectField
-        form={form}
-        name="fulfillment_provider"
-        label={t('admin.fields.delivery_method.fulfillment_provider.label')}
-        help={t('admin.fields.delivery_method.fulfillment_provider.help')}
-        options={providerOptions}
-      />
-
-      {/* A carrier can only quote a shipment it can address, so a pickup or
-            digital method has no rate provider to choose between. */}
-      {shipsToAddress && (
-        <ProviderSelectField
-          form={form}
-          name="rate_provider"
-          label={t('admin.fields.delivery_method.rate_provider.label')}
-          help={t('admin.fields.delivery_method.rate_provider.help')}
-          options={rateProviderOptions}
-        />
-      )}
-
+    <>
       {connectableIntegrations.map((integrationType) => (
-        <Item key={integrationType.type} variant="outline" className="border-dashed">
-          <ItemContent>
-            <ItemDescription>
-              {t('admin.delivery_methods.connect_provider_hint', { name: integrationType.name })}
-            </ItemDescription>
-          </ItemContent>
+        <div
+          key={integrationType.type}
+          className="flex items-center justify-between gap-4 text-muted-foreground"
+        >
+          {t('admin.delivery_methods.connect_provider_hint', { name: integrationType.name })}
           <Can I="create" a={Subject.Integration}>
-            <ItemActions>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setConnectingType(integrationType)}
-              >
-                {t('admin.integrations.connect_cta')}
-              </Button>
-            </ItemActions>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setConnectingType(integrationType)}
+            >
+              {t('admin.integrations.connect_cta')}
+            </Button>
           </Can>
-        </Item>
+        </div>
       ))}
 
       {connectingType && (
@@ -628,7 +608,7 @@ function ProvidersCard({
           }}
         />
       )}
-    </FormSection>
+    </>
   )
 }
 
@@ -708,7 +688,7 @@ function CarrierServicesCard({ form }: { form: UseFormReturn<DeliveryMethodFormV
   return (
     <FormSection title={t('admin.delivery_methods.carrier_services.label')}>
       {catalogError && (
-        <p className="rounded-md bg-muted p-2 text-xs text-muted-foreground">
+        <p className="rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground">
           {t('admin.delivery_methods.carrier_services.catalog_unavailable', {
             message: catalogError,
           })}
@@ -868,7 +848,7 @@ function ServiceOverridesSheet({
             {t('admin.delivery_methods.carrier_services.edit_service', { service: label ?? '' })}
           </SheetTitle>
         </SheetHeader>
-        <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+        <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
           <Field>
             <FieldLabel htmlFor={`service-label-${index}`}>
               {t('admin.fields.delivery_method.service_label.label')}
@@ -931,12 +911,17 @@ function ServiceOverridesSheet({
 // carrier-quoted ones
 // ---------------------------------------------------------------------------
 
-function PricingCard({ form }: { form: UseFormReturn<DeliveryMethodFormValues> }) {
+function PricingCard({
+  form,
+  providers,
+}: {
+  form: UseFormReturn<DeliveryMethodFormValues>
+  providers: Providers
+}) {
   const { t } = useTranslation()
   const { currencies, defaultCurrency } = useStore()
   const { symbol: currencySymbol } = currencyParts(defaultCurrency, i18n.language)
   const { data: calculators } = useDeliveryCalculators()
-  const { data: taxCategories } = useTaxCategories()
   const selectedRateProvider = useSelectedRateProvider(form)
   const calculatorType = form.watch('calculator.type')
 
@@ -965,15 +950,20 @@ function PricingCard({ form }: { form: UseFormReturn<DeliveryMethodFormValues> }
     [amountBased, preferenceSchema],
   )
 
-  const taxCategoryOptions = [
-    { value: '', label: t('admin.common.none') },
-    ...(taxCategories?.data ?? []).map((tc) => ({ value: tc.id, label: tc.name })),
-  ]
-
   return (
-    <FormSection>
-      {usesCalculator ? (
-        <>
+    <FormSection title={t('admin.delivery_methods.cards.price')}>
+      <div className="grid gap-x-3 gap-y-5 sm:grid-cols-[repeat(auto-fit,minmax(0,1fr))]">
+        {/* A carrier can only quote a shipment it can address, so a pickup or
+            digital method has no rate provider to choose between. */}
+        {providers.shipsToAddress && (
+          <ProviderSelectField
+            form={form}
+            name="rate_provider"
+            label={t('admin.fields.delivery_method.rate_provider.label')}
+            options={providers.rateProviderOptions}
+          />
+        )}
+        {usesCalculator && (
           <Field>
             <FieldLabel htmlFor="calculator-type">
               {t('admin.fields.delivery_method.calculator.label')}
@@ -1020,30 +1010,32 @@ function PricingCard({ form }: { form: UseFormReturn<DeliveryMethodFormValues> }
               )}
             />
           </Field>
+        )}
+      </div>
 
-          <Controller
-            name="calculator.preferences"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <>
-                {amountBased && (
-                  <CurrencyAmountsField
-                    values={(field.value ?? {}) as Record<string, unknown>}
-                    onChange={field.onChange}
-                    currencies={currencies}
-                    defaultCurrency={defaultCurrency}
-                    error={fieldState.error}
-                  />
-                )}
-                <PreferencesForm
-                  schema={genericSchema}
+      {usesCalculator ? (
+        <Controller
+          name="calculator.preferences"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <>
+              {amountBased && (
+                <CurrencyAmountsField
                   values={(field.value ?? {}) as Record<string, unknown>}
                   onChange={field.onChange}
+                  currencies={currencies}
+                  defaultCurrency={defaultCurrency}
+                  error={fieldState.error}
                 />
-              </>
-            )}
-          />
-        </>
+              )}
+              <PreferencesForm
+                schema={genericSchema}
+                values={(field.value ?? {}) as Record<string, unknown>}
+                onChange={field.onChange}
+              />
+            </>
+          )}
+        />
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3">
@@ -1090,31 +1082,7 @@ function PricingCard({ form }: { form: UseFormReturn<DeliveryMethodFormValues> }
         </>
       )}
 
-      <Field>
-        <FieldLabel>{t('admin.fields.delivery_method.tax_category.label')}</FieldLabel>
-        <Controller
-          name="tax_category_id"
-          control={form.control}
-          render={({ field }) => (
-            <Select
-              items={taxCategoryOptions}
-              value={field.value ?? ''}
-              onValueChange={field.onChange}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {taxCategoryOptions.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        />
-      </Field>
+      {providers.shipsToAddress && <ConnectCarriers form={form} providers={providers} />}
     </FormSection>
   )
 }
@@ -1123,7 +1091,7 @@ function PricingCard({ form }: { form: UseFormReturn<DeliveryMethodFormValues> }
 // Zone — which of the profile's zones this method serves
 // ---------------------------------------------------------------------------
 
-function ZoneCard({
+function ZoneField({
   form,
   zones,
 }: {
@@ -1138,32 +1106,143 @@ function ZoneCard({
   ]
 
   return (
-    <FormSection>
-      <Field>
-        <FieldLabel>{t('admin.fields.delivery_method.delivery_zone.label')}</FieldLabel>
-        <Controller
-          name="delivery_zone_id"
-          control={form.control}
-          render={({ field }) => (
-            <Select items={zoneOptions} value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {zoneOptions.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        />
-        <span className="text-muted-foreground text-xs">
-          {t('admin.fields.delivery_method.delivery_zone.help')}
-        </span>
-      </Field>
-    </FormSection>
+    <Field>
+      <FieldLabel>{t('admin.fields.delivery_method.delivery_zone.label')}</FieldLabel>
+      <Controller
+        name="delivery_zone_id"
+        control={form.control}
+        render={({ field }) => (
+          <Select items={zoneOptions} value={field.value} onValueChange={field.onChange}>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {zoneOptions.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      />
+    </Field>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// More settings — what most methods leave at its default
+// ---------------------------------------------------------------------------
+
+function MoreSettingsSection({
+  form,
+  providers,
+}: {
+  form: UseFormReturn<DeliveryMethodFormValues>
+  providers: Providers
+}) {
+  const { t } = useTranslation()
+  const { data: taxCategories } = useTaxCategories()
+  const selectedRateProvider = useSelectedRateProvider(form)
+  const trackingUrlError = form.formState.errors.tracking_url
+  const [toggled, setToggled] = useState<boolean | null>(null)
+  const open = toggled ?? providers.choosesShipper
+
+  // Opened once rather than held open by the error, so the section does not
+  // fold up under the merchant as they correct the link.
+  const hasError = !!trackingUrlError
+  useEffect(() => {
+    if (hasError) setToggled(true)
+  }, [hasError])
+
+  const taxCategoryOptions = [
+    { value: '', label: t('admin.common.none') },
+    ...(taxCategories?.data ?? []).map((tc) => ({ value: tc.id, label: tc.name })),
+  ]
+
+  return (
+    <FieldSet>
+      <Collapsible open={open} onOpenChange={setToggled}>
+        <CollapsibleTrigger className="group flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg text-left">
+          <span className="flex flex-col gap-0.5">
+            <span className="font-semibold text-base">
+              {t('admin.delivery_methods.cards.more')}
+            </span>
+            <span className="text-muted-foreground text-xs">
+              {t('admin.delivery_methods.cards.more_hint')}
+            </span>
+          </span>
+          <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 ease-out group-data-[panel-open]:rotate-90 motion-reduce:transition-none" />
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <FieldGroup className="pt-5">
+            <ProviderSelectField
+              form={form}
+              name="fulfillment_provider"
+              label={t('admin.fields.delivery_method.fulfillment_provider.label')}
+              help={t('admin.fields.delivery_method.fulfillment_provider.help')}
+              options={providers.providerOptions}
+            />
+            <Field>
+              <FieldLabel>{t('admin.fields.delivery_method.tax_category.label')}</FieldLabel>
+              <Controller
+                name="tax_category_id"
+                control={form.control}
+                render={({ field }) => (
+                  <Select
+                    items={taxCategoryOptions}
+                    value={field.value ?? ''}
+                    onValueChange={field.onChange}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {taxCategoryOptions.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </Field>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Field>
+                <FieldLabel htmlFor="admin_name">
+                  {t('admin.fields.delivery_method.admin_name.label')}
+                </FieldLabel>
+                <Input id="admin_name" {...form.register('admin_name')} />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="code">
+                  {t('admin.fields.delivery_method.code.label')}
+                </FieldLabel>
+                <Input id="code" {...form.register('code')} />
+              </Field>
+            </div>
+
+            {/* A carrier resolves its own tracking links. */}
+            {selectedRateProvider?.uses_calculator !== false && (
+              <Field>
+                <FieldLabel htmlFor="tracking_url">
+                  {t('admin.fields.delivery_method.tracking_url.label')}
+                </FieldLabel>
+                <Input
+                  id="tracking_url"
+                  placeholder="https://carrier.example/track?num=:tracking"
+                  aria-invalid={!!trackingUrlError || undefined}
+                  {...form.register('tracking_url')}
+                />
+                <FieldError errors={[trackingUrlError]} />
+              </Field>
+            )}
+          </FieldGroup>
+        </CollapsibleContent>
+      </Collapsible>
+    </FieldSet>
   )
 }
 
@@ -1214,7 +1293,7 @@ function ConditionsCard({ form }: { form: UseFormReturn<DeliveryMethodFormValues
         )
       }
     >
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col divide-y divide-border-subtle">
         {rulesArray.fields.length === 0 && (
           <p className="text-muted-foreground text-base">
             {t('admin.delivery_methods.conditions.empty')}
@@ -1261,11 +1340,12 @@ function ConditionRuleRow({
     ? typeLabel('delivery_method_rule', ruleType.type, ruleType.name)
     : fallbackLabel
   const schema = ruleType?.schema
+  const isRange = Object.keys(schema?.properties ?? {}).every((key) => /^(min|max)imum_/.test(key))
 
   return (
-    <Item variant="outline" className="flex-col items-stretch gap-2">
+    <div className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
       <div className="flex items-center justify-between">
-        <span className="text-base">{label}</span>
+        <span className="font-medium text-base">{label}</span>
         <Button
           type="button"
           variant="destructive-ghost"
@@ -1305,10 +1385,18 @@ function ConditionRuleRow({
           control={form.control}
           name={`rules.${index}.preferences`}
           render={({ field }) => (
-            <PreferencesForm schema={schema} values={field.value} onChange={field.onChange} />
+            // A lower and an upper bound read as one range.
+            <div
+              className={cn(
+                isRange &&
+                  'sm:[&>[data-slot=field-group]]:grid sm:[&>[data-slot=field-group]]:grid-cols-2 sm:[&>[data-slot=field-group]]:gap-3',
+              )}
+            >
+              <PreferencesForm schema={schema} values={field.value} onChange={field.onChange} />
+            </div>
           )}
         />
       )}
-    </Item>
+    </div>
   )
 }

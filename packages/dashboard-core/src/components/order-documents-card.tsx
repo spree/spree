@@ -229,7 +229,10 @@ export function OrderDocumentsCard({
         {(hasRows || isError || isLoading || requested || notice) && (
           <Card>
             {notice && (
-              <CardContent role="status" className="border-b border-border-subtle text-base">
+              <CardContent
+                role="status"
+                className="mx-5 border-b border-border-subtle px-0 text-base"
+              >
                 {notice}
               </CardContent>
             )}
@@ -284,7 +287,7 @@ function OpenInvoiceRequest({ orderId }: { orderId: string }) {
     return (
       <CardContent
         role="alert"
-        className="border-b border-border-subtle text-base text-destructive"
+        className="mx-5 border-b border-border-subtle px-0 text-base text-destructive"
       >
         {t('admin.order_documents.request_load_failed')}
       </CardContent>
@@ -298,7 +301,7 @@ function OpenInvoiceRequest({ orderId }: { orderId: string }) {
   return (
     <Item
       role="status"
-      className="flex-nowrap items-start gap-3 rounded-none border-0 border-b border-border-subtle px-3.5 py-3"
+      className="flex-nowrap items-start gap-3 mx-5 w-auto rounded-none border-0 border-b border-border-subtle px-0 py-3.5"
     >
       <ItemMedia className="mt-0.5">
         <InboxIcon className="size-4" />
@@ -317,7 +320,10 @@ function OpenInvoiceRequest({ orderId }: { orderId: string }) {
 function LoadFailedNotice() {
   const { t } = useTranslation()
   return (
-    <CardContent role="alert" className="border-b border-border-subtle text-base text-destructive">
+    <CardContent
+      role="alert"
+      className="mx-5 border-b border-border-subtle px-0 text-base text-destructive"
+    >
       {t('admin.errors.failed_to_load')}
     </CardContent>
   )
@@ -333,7 +339,7 @@ function DownloadTitle({ title, onDownload }: { title: string; onDownload?: () =
       type="button"
       onClick={onDownload}
       aria-label={t('admin.order_documents.download_file', { name: title })}
-      className="cursor-pointer rounded-sm text-left outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+      className="cursor-pointer rounded-sm text-left outline-none transition-colors hover:text-link focus-visible:ring-2 focus-visible:ring-ring/50"
     >
       {title}
     </button>
@@ -775,7 +781,7 @@ export function InvoiceUploadSheet({
           }}
           className="flex min-h-0 flex-1 flex-col"
         >
-          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
             <FieldGroup>
               {errors.root?.message && (
                 <p className="text-destructive text-base" role="alert">
@@ -1115,7 +1121,7 @@ function DocumentUploadSheet({
           }}
           className="flex min-h-0 flex-1 flex-col"
         >
-          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
             <FieldGroup>
               {errors.root?.message && (
                 <p className="text-destructive text-base" role="alert">

@@ -37,6 +37,7 @@ import {
   useLocaleName,
   useResourceTranslations,
 } from '../../../hooks/use-translations'
+import { NoLocalesEmpty } from './no-locales-empty'
 
 /**
  * Universal field-label resolver. The matrix carries each row's public
@@ -210,18 +211,16 @@ export function ResourceTranslationsDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange} modal>
       <DialogContent fullScreen showCloseButton={false}>
-        <DialogHeader className="flex flex-row items-center justify-between gap-3 space-y-0 border-b p-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <Button
-              type="button"
-              size="icon-sm"
-              variant="ghost"
-              onClick={() => handleOpenChange(false)}
-              aria-label={t('admin.actions.close')}
-            >
-              <XIcon />
-            </Button>
-            <DialogTitle className="sr-only">{t('admin.translations.title')}</DialogTitle>
+        <DialogHeader>
+          <div className="min-w-0 max-sm:pe-10">
+            <DialogTitle className="truncate">{t('admin.translations.title')}</DialogTitle>
+            {dirtyCount > 0 && (
+              <p className="text-xs text-muted-foreground">
+                {t('admin.translations.dirty_summary', { count: dirtyCount })}
+              </p>
+            )}
+          </div>
+          <div className="flex items-center gap-2 max-sm:w-full">
             {targetLocales.length > 0 && (
               <Select
                 items={localeItems}
@@ -233,7 +232,7 @@ export function ResourceTranslationsDialog({
               >
                 <SelectTrigger
                   size="sm"
-                  className="w-48"
+                  className="w-40 max-sm:min-w-0 max-sm:flex-1"
                   aria-label={t('admin.translations.locale')}
                 >
                   <SelectValue />
@@ -247,43 +246,48 @@ export function ResourceTranslationsDialog({
                 </SelectContent>
               </Select>
             )}
-          </div>
-          <div className="flex items-center gap-2">
-            {dirtyCount > 0 && (
-              <span className="text-xs text-muted-foreground">
-                {t('admin.translations.dirty_summary', { count: dirtyCount })}
-              </span>
+            {targetLocales.length > 0 && (
+              <>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={dirtyCount === 0 || saving}
+                  onClick={() => setEdits(new Map())}
+                >
+                  {t('admin.actions.discard')}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={dirtyCount === 0 || saving}
+                  onClick={handleSave}
+                >
+                  {saving ? t('admin.actions.saving') : t('admin.translations.save')}
+                </Button>
+              </>
             )}
             <Button
               type="button"
-              size="sm"
-              variant="outline"
-              disabled={dirtyCount === 0 || saving}
-              onClick={() => setEdits(new Map())}
+              size="icon-sm"
+              variant="ghost"
+              className="max-sm:absolute max-sm:end-4 max-sm:top-3"
+              onClick={() => handleOpenChange(false)}
+              aria-label={t('admin.actions.close')}
             >
-              {t('admin.actions.discard')}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              disabled={dirtyCount === 0 || saving}
-              onClick={handleSave}
-            >
-              {saving ? t('admin.actions.saving') : t('admin.translations.save')}
+              <XIcon />
             </Button>
           </div>
         </DialogHeader>
         <DialogBody className="flex min-h-0 flex-1 flex-col overflow-auto p-0">
           {isError ? (
-            <p className="p-3 text-base text-destructive" role="alert">
+            <p className="p-5 text-base text-destructive" role="alert">
               {t('admin.translations.load_error')}
             </p>
           ) : isLoading || !data ? (
-            <Skeleton className="m-3 h-40" />
+            <Skeleton className="m-5 h-40" />
           ) : targetLocales.length === 0 ? (
-            <p className="p-3 text-base text-muted-foreground">
-              {t('admin.translations.no_locales')}
-            </p>
+            <NoLocalesEmpty className="my-auto" />
           ) : (
             locale && (
               <TranslationGrid
@@ -362,13 +366,13 @@ function TranslationGrid({
         <col />
         <col />
       </colgroup>
-      <thead className="sticky top-0 z-10 bg-muted/40">
+      <thead className="sticky top-0 z-10 bg-muted">
         <tr className="text-left text-xs text-muted-foreground">
-          <th className="border-b border-r px-3 py-2 font-medium" />
-          <th className="border-b border-r px-3 py-2 font-medium">
+          <th className="border-b border-r px-3 py-2.5 font-medium last:pr-5" />
+          <th className="border-b border-r px-3 py-2.5 font-medium last:pr-5">
             {t('admin.translations.original')}
           </th>
-          <th className="border-b px-3 py-2 font-medium">{localeName}</th>
+          <th className="border-b px-3 py-2.5 font-medium last:pr-5">{localeName}</th>
         </tr>
       </thead>
       <tbody>
@@ -382,15 +386,15 @@ function TranslationGrid({
             return (
               <tr key={`${row.resourceId}.${field.key}`}>
                 <th
-                  className="border-b border-r px-3 py-2 text-left align-top font-medium"
-                  style={{ paddingLeft: `${0.75 + row.indent * 1}rem` }}
+                  className="border-b border-r px-3 py-2.5 text-left align-top font-medium"
+                  style={{ paddingLeft: `${1.25 + row.indent}rem` }}
                 >
                   {row.rowLabel ?? fieldLabel(row.resourceType, field)}
                 </th>
                 {isRichSource(field) ? (
                   <td
                     className={cn(
-                      'border-b border-r px-3 py-2 align-top text-muted-foreground',
+                      'border-b border-r px-3 py-2.5 align-top text-muted-foreground',
                       SOURCE_PROSE,
                     )}
                     data-testid={`source-${cellName}`}
@@ -399,7 +403,7 @@ function TranslationGrid({
                   />
                 ) : (
                   <td
-                    className="border-b border-r px-3 py-2 align-top whitespace-pre-wrap text-muted-foreground"
+                    className="border-b border-r px-3 py-2.5 align-top whitespace-pre-wrap text-muted-foreground"
                     data-testid={`source-${cellName}`}
                   >
                     {stripHtml(field.source ?? '')}
@@ -423,7 +427,7 @@ function TranslationGrid({
                     <Textarea
                       aria-label={`${cellName} ${locale}`}
                       rows={1}
-                      className="min-h-0 resize-none rounded-none border-0 bg-transparent px-3 py-2 shadow-none focus:border-transparent focus:shadow-none focus-visible:ring-0"
+                      className="min-h-0 resize-none rounded-none border-0 bg-transparent px-3 py-2.5 shadow-none focus:border-transparent focus:shadow-none focus-visible:ring-0"
                       value={cellValue(row, field.key)}
                       disabled={saving}
                       onChange={(e) => handleChange(row, field, e.target.value)}
@@ -475,7 +479,7 @@ const SOURCE_PROSE = [
   '[&_h1]:font-semibold [&_h2]:font-semibold [&_h3]:font-semibold [&_h4]:font-semibold',
   '[&_ul]:my-2 [&_ul]:list-disc [&_ul]:ps-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:ps-5',
   '[&_blockquote]:my-2 [&_blockquote]:border-s-2 [&_blockquote]:ps-3',
-  '[&_a]:underline [&_a]:underline-offset-3',
+  '[&_a]:text-link',
   '[&_img]:h-auto [&_img]:max-w-full',
   '[&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:whitespace-pre [&_pre]:font-mono [&_pre]:text-xs',
 ].join(' ')

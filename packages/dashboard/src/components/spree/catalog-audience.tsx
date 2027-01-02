@@ -128,7 +128,7 @@ function AudienceList({
               <Link
                 to="/$storeId/companies/$companyId"
                 params={{ storeId, companyId: assignment.assignable_id }}
-                className="truncate text-base hover:underline"
+                className="truncate text-base transition-colors hover:text-link"
               >
                 {assignment.assignable_name ?? assignment.assignable_id}
               </Link>

@@ -835,7 +835,6 @@
           "title": "顧客グループ"
         },
         "last_order_placed": "最後の注文日",
-        "no_internal_notes": "社内メモはありません",
         "not_subscribed_to_marketing": "マーケティングを購読していません",
         "orders_table": {
           "date": "日付",
@@ -1010,7 +1009,10 @@
     "delivery_methods": {
       "add_sheet_title": "新しい配送方法",
       "cards": {
-        "estimate": "お届けの目安"
+        "estimate": "お届けの目安",
+        "more": "その他の設定",
+        "more_hint": "フルフィルメント、税カテゴリー、社内名、追跡リンク",
+        "price": "料金"
       },
       "carrier_rates": "運送会社の料金",
       "carrier_rates_hint": "料金はチェックアウト時に{{name}}から注文ごとにリアルタイムで取得します。",
@@ -1051,7 +1053,7 @@
         "deleted": "配送方法を削除しました",
         "updated": "配送方法を更新しました"
       },
-      "no_zone_restriction": "制限なし",
+      "no_zone_restriction": "すべての地域",
       "provider_needs_connection": "使うには{{name}}を接続してください",
       "provider_unavailable": "{{name}}（利用できません）",
       "rule_summary": {
@@ -1112,26 +1114,22 @@
         "collect_from_hint": "顧客が受け取れるロケーションです。変更はすぐに反映されます。",
         "delete_label": "プロファイルを削除",
         "digital_empty": "デジタルの配送方法はまだありません。",
-        "digital_hint": "配送も受け取りもなしで届けます。",
         "digital_title": "デジタル配送",
         "general_title": "全般",
         "hidden_badge": "非表示",
         "load_failed_title": "この配送プロファイルを読み込めませんでした",
         "no_methods": "ここにはまだ配送方法がありません。",
         "no_stock_locations": "ロケーションはまだありません。「設定 → ロケーション」で追加してください。",
-        "no_zone_hint": "これらの方法は、このプロファイルが届く範囲ならどこでも提供されます。",
-        "no_zone_title": "ゾーンの制限なし",
+        "no_zone_hint": "ゾーンに関係なく、すべての住所で利用できます。",
+        "no_zone_title": "すべての地域",
         "no_zones": "ゾーンはまだありません。配送方法を提供するには追加してください。",
         "offer_pickup": "受け取りを提供",
         "origins_title": "出荷元",
         "pickup_empty": "受け取りの方法はまだありません。このプロファイルの注文は受け取れません。",
-        "pickup_hint": "顧客がこれらの注文を直接受け取ります。受け取りには届け先がないので、ゾーンは適用されません。",
         "pickup_title": "受け取り",
         "zones_title": "ゾーンと配送方法"
       },
       "empty": "配送プロファイルはまだありません。",
-      "is_default_hint": "独自のプロファイルを持たない商品は、このプロファイルで出荷されます。",
-      "kind_immutable_hint": "種類はプロファイルを作ったときに決まります。",
       "kinds": {
         "digital": "デジタル",
         "shipping": "配送"
@@ -1152,13 +1150,13 @@
       "add_postal_rule": "ルールを追加",
       "add_sheet_title": "新しい配送ゾーン",
       "all_states": "すべての州",
-      "create_description": "国・州・郵便番号をまとめ、配送方法が届く地域にします。",
+      "countries_selected_one": "{{count}} か国",
+      "countries_selected_other": "{{count}} か国",
       "create_label": "配送ゾーンを作成",
       "delete_confirm": {
         "message": "「{{name}}」を削除しますか？その配送方法も削除されます。",
         "title": "配送ゾーンを削除"
       },
-      "edit_description": "保存すると、下のメンバーでゾーンのメンバーがすべて置き換わります。",
       "edit_sheet_title": "配送ゾーンを編集",
       "from_placeholder": "開始",
       "in_another_zone": "ほかのゾーンにあります",
@@ -1170,19 +1168,18 @@
         "deleted": "配送ゾーンを削除しました",
         "updated": "配送ゾーンを更新しました"
       },
-      "no_postal_rules_hint": "郵便番号のルールはまだありません。",
+      "name_placeholder": "例：ヨーロッパ",
+      "no_postal_rules_hint": "任意。国の一部の郵便番号だけを対象にする場合に使います。",
       "no_regions_found": "検索に一致する国はありません。",
       "no_states": "この国には州がありません。",
       "not_in_any_market": "どのマーケットにもありません",
-      "postal_rules_count_one": "ルール {{count}} 件",
-      "postal_rules_count_other": "ルール {{count}} 件",
       "postal_rules_title": "郵便番号のルール",
       "prefix_placeholder": "前方一致",
       "region_search_placeholder": "配送先の国と地域を検索",
       "regions_title": "国と地域",
       "remove_postal_rule": "ルールを削除",
       "select_country": "国を選択",
-      "selection_summary": "{{countries}} か国、{{states}} 州、郵便番号のルール {{rules}} 件",
+      "sheet_description": "このゾーンの配送先となる国と地域を選択します。",
       "states_selected_one": "{{count}} 州",
       "states_selected_other": "{{count}} 州",
       "states_summary": "{{total}} 州中 {{selected}} 州",
@@ -1909,7 +1906,6 @@
           "label": "コード"
         },
         "delivery_zone": {
-          "help": "この方法を提供する地域です。ゾーンがなければ、プロファイルが届く範囲すべてに適用します。",
           "label": "配送ゾーン"
         },
         "fulfillment_provider": {
@@ -1924,7 +1920,6 @@
           "label": "上乗せ %"
         },
         "rate_provider": {
-          "help": "この方法の料金の出どころです。組み込みのプロバイダーは下の計算方法で料金を決め、運送会社のプロバイダーはリアルタイムの料金を見積もります。",
           "label": "料金のプロバイダー"
         },
         "service_label": {
@@ -4182,11 +4177,11 @@
         "create_label": "顧客を作成",
         "detail": {
           "add_address": "住所を追加",
-          "addresses_empty": "登録された住所はありません。",
+          "addresses_empty": "登録された住所はありません",
           "edit_address": "住所を編集",
           "edit_credit": "ストアクレジットを編集",
           "issue_credit": "ストアクレジットを発行",
-          "orders_empty": "注文はまだありません。",
+          "orders_empty": "注文はまだありません",
           "section_addresses": "住所",
           "section_internal_note": "社内メモ",
           "section_orders": "注文",
@@ -7180,7 +7175,6 @@
       "load_error": "翻訳を読み込めませんでした",
       "locale": "言語",
       "manage": "翻訳を管理",
-      "no_locales": "この商品を翻訳するには、ストアに言語を追加してください。",
       "original": "原文",
       "save": "翻訳を保存",
       "save_error": "翻訳を保存できませんでした",

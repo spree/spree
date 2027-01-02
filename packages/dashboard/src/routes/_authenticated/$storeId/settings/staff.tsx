@@ -8,17 +8,16 @@ import {
   SpreeError,
 } from '@spree/admin-sdk'
 import {
-  getInitials,
+  DetailList,
   mapSpreeErrorsToForm,
   PageHeader,
+  PersonAvatar,
+  ReadRow,
   SettingsSection,
   Subject,
   usePermissions,
 } from '@spree/dashboard-core'
 import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
   Badge,
   Button,
   CardContent,
@@ -90,7 +89,7 @@ import {
 } from '@spree/dashboard-ui/icons'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import i18n from 'i18next'
-import { type ComponentType, type ReactNode, useState } from 'react'
+import { type ComponentType, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod/v4'
@@ -208,8 +207,6 @@ function StaffRow({ member }: { member: AdminUser }) {
   const removeMutation = useRemoveStaff()
   const confirm = useConfirm()
 
-  const initials = getInitials(member.full_name, member.email)
-
   async function handleRemove() {
     const ok = await confirm({
       title: t('admin.staff.confirm.remove_title'),
@@ -237,10 +234,11 @@ function StaffRow({ member }: { member: AdminUser }) {
       <TableRow>
         <TableCell>
           <div className="flex items-center gap-3">
-            <Avatar className="size-8">
-              {member.avatar_url && <AvatarImage src={member.avatar_url} alt="" />}
-              <AvatarFallback className="bg-muted text-xs">{initials}</AvatarFallback>
-            </Avatar>
+            <PersonAvatar
+              name={member.full_name}
+              email={member.email}
+              avatarUrl={member.avatar_url}
+            />
             <div className="flex flex-col leading-tight">
               <span className="font-medium text-foreground">
                 {member.full_name || member.email}
@@ -323,18 +321,18 @@ function StaffDetailsSheet({
           <SheetTitle>{member.full_name || member.email}</SheetTitle>
           {member.full_name && <SheetDescription>{member.email}</SheetDescription>}
         </SheetHeader>
-        <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+        <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
           <StaffStatusBadge status={member.status} />
-          <dl className="flex flex-col gap-2 text-base">
-            <DetailRow label={t('admin.pages.staff.details.joined')}>
+          <DetailList>
+            <ReadRow label={t('admin.pages.staff.details.joined')}>
               <RelativeTime iso={member.created_at} />
-            </DetailRow>
+            </ReadRow>
             {!isError && (
-              <DetailRow label={t('admin.pages.staff.details.invited_by')}>
+              <ReadRow label={t('admin.pages.staff.details.invited_by')}>
                 {isLoading ? <Skeleton className="h-4 w-32" /> : (details?.inviter?.label ?? '—')}
-              </DetailRow>
+              </ReadRow>
             )}
-          </dl>
+          </DetailList>
           <section className="flex flex-col gap-2">
             <h3 className="font-medium text-base">{t('admin.pages.staff.sessions.title')}</h3>
             {isError ? (
@@ -402,15 +400,6 @@ function SessionRow({ session }: { session: Session }) {
 function StaffStatusBadge({ status }: { status: AdminUserStatus }) {
   const { t } = useTranslation()
   return <StatusBadge status={status} label={t(`admin.pages.staff.status.${status}`)} />
-}
-
-function DetailRow({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-4">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd>{children}</dd>
-    </div>
-  )
 }
 
 // ---------------------------------------------------------------------------
@@ -777,7 +766,7 @@ function EditStaffSheet({
           <SheetDescription>{t('admin.staff.edit_description')}</SheetDescription>
         </SheetHeader>
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
-          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
             {form.formState.errors.root?.message && (
               <p className="text-base text-destructive" role="alert">
                 {form.formState.errors.root.message}

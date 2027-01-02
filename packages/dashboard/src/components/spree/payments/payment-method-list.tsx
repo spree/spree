@@ -101,7 +101,7 @@ export function PaymentMethodList({
             }
             footer={
               canAdd && (
-                <CardFooter className="mx-0 px-3.5 py-3">
+                <CardFooter className="mx-0 px-5 py-3.5">
                   <Button variant="outline" size="sm" onClick={() => onAddAccount(type)}>
                     <PlusIcon className="size-4" />
                     {t('admin.pages.settings.payments.add_another_account', {
@@ -171,8 +171,8 @@ function MethodCard({
 }) {
   return (
     <Card data-provider={provider}>
-      {notice && <div className="px-3.5 pt-3">{notice}</div>}
-      <ul className="divide-y divide-border-subtle">{children}</ul>
+      {notice && <div className="px-5 pt-3.5">{notice}</div>}
+      <ul className="divide-inset">{children}</ul>
       {footer}
     </Card>
   )

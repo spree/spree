@@ -1,5 +1,6 @@
 import type * as React from 'react'
 import { cn } from '../lib/utils'
+import { type Tint, tintClasses } from './icon-tile'
 
 /**
  * A titled group of cards on a page — an order's fulfillments, its returns.
@@ -27,14 +28,24 @@ function SectionHeader({ className, ...props }: React.ComponentProps<'div'>) {
   )
 }
 
-/** A leading icon is set in a tile, so the heading reads as one without a frame. */
-function SectionTitle({ className, ...props }: React.ComponentProps<'h2'>) {
+/**
+ * A leading icon is set in a tinted tile, so the heading reads as one without
+ * a frame. `tint` names the kind of thing listed: green for money, orange for
+ * stock and delivery, violet for what happens after a sale, pink for discounts
+ * and gifts, teal for people and places, blue for the rest.
+ */
+function SectionTitle({
+  className,
+  tint = 'blue',
+  ...props
+}: React.ComponentProps<'h2'> & { tint?: Tint }) {
   return (
     <h2
       data-slot="section-title"
       className={cn(
-        'flex min-w-0 flex-1 items-center gap-2 font-semibold text-base',
-        '[&>svg:first-child]:box-content [&>svg:first-child]:size-4 [&>svg:first-child]:shrink-0 [&>svg:first-child]:rounded-lg [&>svg:first-child]:bg-accent-strong [&>svg:first-child]:p-1.5',
+        'flex min-w-0 flex-auto items-center gap-2.5 font-semibold text-base',
+        tintClasses[tint],
+        '[&>svg:first-child]:box-content [&>svg:first-child]:size-4 [&>svg:first-child]:rounded-lg [&>svg:first-child]:p-[7px] [&>svg:first-child]:icon-tile',
         className,
       )}
       {...props}

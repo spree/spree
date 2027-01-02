@@ -1,15 +1,7 @@
 import type { Order } from '@spree/admin-sdk'
+import { DetailList, ReadRow } from '@spree/dashboard-core'
 import { Card, CardContent, CardHeader, CardTitle } from '@spree/dashboard-ui'
 import { useTranslation } from 'react-i18next'
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-baseline justify-between gap-4 text-base">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="font-medium tabular-nums">{value}</span>
-    </div>
-  )
-}
 
 /**
  * What is being shipped, and what is still owed for it.
@@ -33,46 +25,39 @@ export function OrderLogisticsCard({ order }: { order: Pick<Order, 'freight_summ
         <CardTitle>{t('admin.orders.detail.logistics.title')}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-2">
-        {freight && (
-          <>
-            {freight.total_units != null && (
-              <Row
-                label={t('admin.orders.detail.logistics.units')}
-                value={String(freight.total_units)}
-              />
-            )}
-            {freight.total_cartons != null && (
-              <Row
-                label={t('admin.orders.detail.logistics.cartons')}
-                value={String(freight.total_cartons)}
-              />
-            )}
-            {freight.total_pallets != null && (
-              <Row
-                label={t('admin.orders.detail.logistics.pallets')}
-                value={String(freight.total_pallets)}
-              />
-            )}
-            {freight.total_volume != null && (
-              <Row
-                label={t('admin.orders.detail.logistics.volume')}
-                value={t('admin.orders.detail.logistics.cbm', { value: freight.total_volume })}
-              />
-            )}
-            {freight.total_weight != null && (
-              <Row
-                label={t('admin.orders.detail.logistics.weight')}
-                value={t('admin.orders.detail.logistics.kg', { value: freight.total_weight })}
-              />
-            )}
-            {/* Said plainly rather than left to be inferred from the figures:
+        <DetailList>
+          {freight.total_units != null && (
+            <ReadRow label={t('admin.orders.detail.logistics.units')}>
+              {String(freight.total_units)}
+            </ReadRow>
+          )}
+          {freight.total_cartons != null && (
+            <ReadRow label={t('admin.orders.detail.logistics.cartons')}>
+              {String(freight.total_cartons)}
+            </ReadRow>
+          )}
+          {freight.total_pallets != null && (
+            <ReadRow label={t('admin.orders.detail.logistics.pallets')}>
+              {String(freight.total_pallets)}
+            </ReadRow>
+          )}
+          {freight.total_volume != null && (
+            <ReadRow label={t('admin.orders.detail.logistics.volume')}>
+              {t('admin.orders.detail.logistics.cbm', { value: freight.total_volume })}
+            </ReadRow>
+          )}
+          {freight.total_weight != null && (
+            <ReadRow label={t('admin.orders.detail.logistics.weight')}>
+              {t('admin.orders.detail.logistics.kg', { value: freight.total_weight })}
+            </ReadRow>
+          )}
+        </DetailList>
+        {/* Said plainly rather than left to be inferred from the figures:
                 an incomplete rollup understates every one of them. */}
-            {freight.complete === false && (
-              <p className="text-base text-muted-foreground">
-                {t('admin.orders.detail.logistics.incomplete')}
-              </p>
-            )}
-          </>
+        {freight.complete === false && (
+          <p className="text-base text-muted-foreground">
+            {t('admin.orders.detail.logistics.incomplete')}
+          </p>
         )}
       </CardContent>
     </Card>

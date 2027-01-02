@@ -3,9 +3,9 @@ import { formatInTimeZone, fromZonedTime, toZonedTime } from 'date-fns-tz'
 import i18n from 'i18next'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { activeDateLocale } from '../lib/date-locale'
+import { fieldTriggerClassName } from '../lib/field-trigger'
 import { cn } from '../lib/utils'
 import { CalendarIcon, XIcon } from '../spree/icons'
-import { Button } from './button'
 import { Calendar } from './calendar'
 import { Input } from './input'
 import { Popover, PopoverContent, PopoverTrigger } from './popover'
@@ -74,6 +74,11 @@ function formatTriggerLabel(
   }
   return format(date, includeTime ? 'PPP p' : 'PPP', { locale })
 }
+
+const triggerClassName = cn(
+  fieldTriggerClassName,
+  'justify-start gap-2 data-[empty=true]:text-muted-foreground',
+)
 
 function DatePicker({
   value,
@@ -187,7 +192,7 @@ function DatePicker({
           role="button"
           tabIndex={0}
           aria-label={i18n.t('admin.a11y.clear_date')}
-          className="inline-flex size-4 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex size-4 items-center justify-center rounded-full text-muted-foreground hover:text-foreground transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           onClick={handleClear}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') handleClear(e)
@@ -208,7 +213,7 @@ function DatePicker({
         defaultMonth={isValidDate ? date : undefined}
       />
       {includeTime && (
-        <div className="border-t border-border px-3 py-2">
+        <div className="border-t border-border-subtle px-3 py-3">
           <Input type="time" value={timeValue} onChange={handleTimeChange} />
         </div>
       )}
@@ -218,19 +223,18 @@ function DatePicker({
   if (inline) {
     return (
       <div ref={containerRef} className={cn('relative', className)}>
-        <Button
+        <button
           id={id}
           type="button"
-          variant="outline"
           data-empty={!isValidDate}
           disabled={disabled}
           aria-haspopup="dialog"
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
-          className="w-full justify-start shadow-none"
+          className={triggerClassName}
         >
           {triggerChildren}
-        </Button>
+        </button>
         {open && (
           <div
             role="dialog"
@@ -247,15 +251,14 @@ function DatePicker({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild disabled={disabled}>
-        <Button
+        <button
           id={id}
           type="button"
-          variant="outline"
           data-empty={!isValidDate}
-          className={cn('justify-start', className)}
+          className={cn(triggerClassName, className)}
         >
           {triggerChildren}
-        </Button>
+        </button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="start">
         {panelChildren}

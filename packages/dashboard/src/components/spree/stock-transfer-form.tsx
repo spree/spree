@@ -186,7 +186,7 @@ export function StockTransferForm({
   const itemsCard = (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="orange">
           <PackageIcon />
           {t('admin.stock_transfers.items_title')}
           {lines.length > 0 && <Badge variant="outline">{lines.length}</Badge>}

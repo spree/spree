@@ -189,9 +189,9 @@ export function Wizard({
       modal
     >
       <DialogContent fullScreen showCloseButton={false}>
-        <DialogHeader className="h-14 shrink-0 flex-row items-center gap-3 space-y-0 border-b border-border-subtle bg-background px-4 py-0">
+        <DialogHeader>
           <div className="flex min-w-0 items-center gap-3">
-            <DialogTitle className="truncate text-base">{title}</DialogTitle>
+            <DialogTitle className="truncate">{title}</DialogTitle>
             {subtitle ? (
               <>
                 <span aria-hidden className="h-4 w-px shrink-0 bg-border" />
@@ -222,9 +222,9 @@ export function Wizard({
               steps={steps}
               current={current}
               onStepSelect={onStepSelect}
-              className="hidden w-56 shrink-0 py-8 ps-8 md:flex"
+              className="hidden w-52 shrink-0 py-6 ps-5 md:flex"
             />
-            <div className="min-w-0 flex-1 overflow-y-auto py-8 pe-8 ps-8 md:ps-0">
+            <div className="min-w-0 flex-1 overflow-y-auto p-5 md:py-6 md:ps-0">
               {/* No width cap here: `contentClassName` is what sets it, and a
                   default with a breakpoint would outrank the caller's own. */}
               <div className={cn('flex w-full min-w-0 flex-col gap-6', contentClassName)}>
@@ -233,11 +233,7 @@ export function Wizard({
             </div>
           </DialogBody>
 
-          {/* Back sits opposite the forward action rather than beside it, so
-              the footer's end-justification is overridden. It stays a row at
-              every width too: stacked, Back would sit above Next and read as
-              the order to press them in. */}
-          <DialogFooter className="h-16 shrink-0 flex-row items-center justify-between border-border-subtle bg-background px-4 py-0 sm:justify-between">
+          <DialogFooter>
             {back}
             {forward}
           </DialogFooter>

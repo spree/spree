@@ -85,7 +85,7 @@ export function SellerTeamCard({ seller, onInvite }: { seller: Seller; onInvite:
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="teal">
           <UsersIcon />
           {t('admin.sellers.team.title')}
           {members.length > 0 && <Badge variant="outline">{members.length}</Badge>}
@@ -157,7 +157,7 @@ export function SellerTeamCard({ seller, onInvite }: { seller: Seller; onInvite:
 
         {pending.length > 0 && (
           <div className={members.length > 0 ? 'border-border-subtle border-t' : undefined}>
-            <p className="px-3.5 pt-3 pb-1 font-medium text-muted-foreground text-xs">
+            <p className="px-5 pt-3.5 pb-1 font-medium text-muted-foreground text-xs">
               {t('admin.sellers.team.pending')}
             </p>
             <Table>

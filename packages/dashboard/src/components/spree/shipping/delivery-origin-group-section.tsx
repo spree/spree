@@ -5,18 +5,26 @@ import type {
   DeliveryZone,
 } from '@spree/admin-sdk'
 import { Can, Subject, usePermissions, useStockLocations } from '@spree/dashboard-core'
-import { Button, Item, RowActions, useConfirm } from '@spree/dashboard-ui'
+import {
+  Button,
+  RowActions,
+  Section,
+  SectionActions,
+  SectionHeader,
+  SectionTitle,
+  useConfirm,
+} from '@spree/dashboard-ui'
 import { PlusIcon, WarehouseIcon } from '@spree/dashboard-ui/icons'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDeleteDeliveryOriginGroup } from '../../../hooks/use-delivery-origin-groups'
 import { DeliveryOriginGroupDialog } from './delivery-origin-group-dialog'
-import { DeliveryZoneCard, UnrestrictedMethodsCard } from './delivery-zone-card'
+import { DeliveryZoneList } from './delivery-zone-list'
 
 /**
  * One origin group of a split profile: the warehouses it ships from, and the
- * zones and methods priced from them. Same cards as the flat rendering, under
- * a header that names the origin.
+ * zones and methods priced from them. Same cards as an unsplit profile, under
+ * a heading that names the origin.
  */
 export function DeliveryOriginGroupSection({
   profile,
@@ -40,7 +48,6 @@ export function DeliveryOriginGroupSection({
   const deleteMutation = useDeleteDeliveryOriginGroup(profile.id)
   const [editing, setEditing] = useState(false)
 
-  const unrestricted = methods.filter((method) => !method.delivery_zone_id)
   const locationNames = (stockLocations?.data ?? [])
     .filter((location) => group.stock_location_ids.includes(location.id))
     .map((location) => location.name)
@@ -61,24 +68,22 @@ export function DeliveryOriginGroupSection({
   }
 
   return (
-    <Item variant="outline" render={<section />} className="flex-col items-stretch gap-4">
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <WarehouseIcon className="size-4 text-muted-foreground" />
-            <span className="font-medium text-base">
-              {group.name || t('admin.delivery_profiles.all_locations')}
+    <Section>
+      <SectionHeader>
+        <SectionTitle tint="orange">
+          <WarehouseIcon />
+          <span className="flex min-w-0 flex-col">
+            {group.name || t('admin.delivery_profiles.all_locations')}
+            <span className="font-normal text-muted-foreground text-xs">
+              {locationNames.length > 0
+                ? t('admin.delivery_origin_groups.ships_from', {
+                    locations: locationNames.join(', '),
+                  })
+                : t('admin.delivery_origin_groups.ships_from_all')}
             </span>
-          </div>
-          <span className="text-muted-foreground text-xs">
-            {locationNames.length > 0
-              ? t('admin.delivery_origin_groups.ships_from', {
-                  locations: locationNames.join(', '),
-                })
-              : t('admin.delivery_origin_groups.ships_from_all')}
           </span>
-        </div>
-        <div className="flex items-center gap-2">
+        </SectionTitle>
+        <SectionActions>
           <Can I="create" a={Subject.DeliveryZone}>
             <Button type="button" variant="outline" size="sm" onClick={onAddZone}>
               <PlusIcon className="size-4" />
@@ -101,20 +106,15 @@ export function DeliveryOriginGroupSection({
               },
             ]}
           />
-        </div>
-      </div>
+        </SectionActions>
+      </SectionHeader>
 
-      {zones.map((zone) => (
-        <DeliveryZoneCard
-          key={zone.id}
-          zone={zone}
-          methods={methods.filter((method) => method.delivery_zone_id === zone.id)}
-          onEdit={() => onEditZone(zone.id)}
-          originGroupId={group.id}
-        />
-      ))}
-
-      <UnrestrictedMethodsCard methods={unrestricted} originGroupId={group.id} />
+      <DeliveryZoneList
+        zones={zones}
+        methods={methods}
+        onEditZone={onEditZone}
+        originGroupId={group.id}
+      />
 
       {editing && (
         <DeliveryOriginGroupDialog
@@ -124,6 +124,6 @@ export function DeliveryOriginGroupSection({
           onOpenChange={(open) => !open && setEditing(false)}
         />
       )}
-    </Item>
+    </Section>
   )
 }

@@ -33,7 +33,7 @@ export function OrderIssuedGiftCardsCard({ order }: { order: Order }) {
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="pink">
           <GiftIcon className="size-4" />
           {t('admin.orders.detail.issued_gift_cards.title')}
         </SectionTitle>
@@ -48,7 +48,7 @@ export function OrderIssuedGiftCardsCard({ order }: { order: Order }) {
                   to="/$storeId/loyalty/gift-cards"
                   params={{ storeId }}
                   search={{ edit: giftCard.id } as never}
-                  className="font-mono hover:underline"
+                  className="font-medium transition-colors hover:text-link"
                 >
                   {giftCard.code}
                 </Link>

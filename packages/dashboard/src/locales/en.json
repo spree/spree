@@ -835,7 +835,6 @@
           "title": "Customer groups"
         },
         "last_order_placed": "Last order placed",
-        "no_internal_notes": "No internal notes",
         "not_subscribed_to_marketing": "Not subscribed to marketing",
         "orders_table": {
           "date": "Date",
@@ -1010,7 +1009,10 @@
     "delivery_methods": {
       "add_sheet_title": "New delivery method",
       "cards": {
-        "estimate": "Delivery estimate"
+        "estimate": "Delivery estimate",
+        "more": "More settings",
+        "more_hint": "Fulfillment, tax category, internal name and tracking link",
+        "price": "Price"
       },
       "carrier_rates": "Carrier rates",
       "carrier_rates_hint": "Prices come from {{name}} at checkout, quoted live for each order.",
@@ -1051,7 +1053,7 @@
         "deleted": "Delivery method deleted",
         "updated": "Delivery method updated"
       },
-      "no_zone_restriction": "No restriction",
+      "no_zone_restriction": "Everywhere",
       "provider_needs_connection": "Connect {{name}} to use it",
       "provider_unavailable": "{{name}} (unavailable)",
       "rule_summary": {
@@ -1112,26 +1114,22 @@
         "collect_from_hint": "Locations customers can collect from. Changes take effect immediately.",
         "delete_label": "Delete profile",
         "digital_empty": "No digital delivery method yet.",
-        "digital_hint": "Delivered without shipping or collection.",
         "digital_title": "Digital delivery",
         "general_title": "General",
         "hidden_badge": "Hidden",
         "load_failed_title": "Could not load this shipping profile",
         "no_methods": "No delivery methods here yet.",
         "no_stock_locations": "No locations yet — add one under Settings → Locations.",
-        "no_zone_hint": "These methods are offered wherever this profile reaches.",
-        "no_zone_title": "No zone restriction",
+        "no_zone_hint": "Offered to every address, whatever the zone.",
+        "no_zone_title": "Everywhere",
         "no_zones": "No zones yet — add one to start offering delivery methods.",
         "offer_pickup": "Offer pickup",
         "origins_title": "Ships from",
         "pickup_empty": "No pickup method yet — customers cannot collect orders on this profile.",
-        "pickup_hint": "Customers collect these orders in person. Pickup has no destination, so zones do not apply.",
         "pickup_title": "Pickup",
         "zones_title": "Zones and delivery methods"
       },
       "empty": "No delivery profiles yet.",
-      "is_default_hint": "Products without a profile of their own ship on this one.",
-      "kind_immutable_hint": "The kind is fixed when the profile is created.",
       "kinds": {
         "digital": "Digital",
         "shipping": "Shipping"
@@ -1152,13 +1150,13 @@
       "add_postal_rule": "Add rule",
       "add_sheet_title": "New delivery zone",
       "all_states": "All states",
-      "create_description": "Group countries, states or postal codes into an area served by delivery methods.",
+      "countries_selected_one": "{{count}} country",
+      "countries_selected_other": "{{count}} countries",
       "create_label": "Create delivery zone",
       "delete_confirm": {
         "message": "Delete \"{{name}}\"? Its delivery methods are deleted with it.",
         "title": "Delete delivery zone"
       },
-      "edit_description": "Members below replace the zone’s full member list on save.",
       "edit_sheet_title": "Edit delivery zone",
       "from_placeholder": "From",
       "in_another_zone": "In another zone",
@@ -1170,19 +1168,18 @@
         "deleted": "Delivery zone deleted",
         "updated": "Delivery zone updated"
       },
-      "no_postal_rules_hint": "No postal code rules yet.",
+      "name_placeholder": "e.g. Europe",
+      "no_postal_rules_hint": "Optional. Use these to cover only some postal codes of a country.",
       "no_regions_found": "No countries match your search.",
       "no_states": "This country has no states.",
       "not_in_any_market": "Not in any market",
-      "postal_rules_count_one": "{{count}} rule",
-      "postal_rules_count_other": "{{count}} rules",
       "postal_rules_title": "Postal code rules",
       "prefix_placeholder": "Prefix",
       "region_search_placeholder": "Search countries and regions to ship to",
       "regions_title": "Countries and regions",
       "remove_postal_rule": "Remove rule",
       "select_country": "Select country",
-      "selection_summary": "{{countries}} countries, {{states}} states, {{rules}} postal code rules",
+      "sheet_description": "Choose the countries and regions this zone delivers to.",
       "states_selected_one": "{{count}} state",
       "states_selected_other": "{{count}} states",
       "states_summary": "{{selected}} of {{total}} states",
@@ -1909,7 +1906,6 @@
           "label": "Code"
         },
         "delivery_zone": {
-          "help": "Where this method is offered. Without a zone it applies wherever the profile reaches.",
           "label": "Delivery zone"
         },
         "fulfillment_provider": {
@@ -1924,7 +1920,6 @@
           "label": "Markup %"
         },
         "rate_provider": {
-          "help": "Where this method's prices come from. The built-in provider prices with the calculator below; carrier providers quote live rates.",
           "label": "Rate provider"
         },
         "service_label": {
@@ -4183,11 +4178,11 @@
         "create_label": "Create customer",
         "detail": {
           "add_address": "Add address",
-          "addresses_empty": "No addresses on file.",
+          "addresses_empty": "No addresses on file",
           "edit_address": "Edit address",
           "edit_credit": "Edit store credit",
           "issue_credit": "Issue store credit",
-          "orders_empty": "No orders yet.",
+          "orders_empty": "No orders yet",
           "section_addresses": "Addresses",
           "section_internal_note": "Internal note",
           "section_orders": "Orders",
@@ -7181,7 +7176,6 @@
       "load_error": "Could not load translations",
       "locale": "Locale",
       "manage": "Manage translations",
-      "no_locales": "Add more locales to your store to translate this product.",
       "original": "Original",
       "save": "Save translations",
       "save_error": "Could not save translations",

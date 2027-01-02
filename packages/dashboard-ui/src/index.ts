@@ -24,7 +24,10 @@ export {
   matchDateRangePreset,
   resolveDateRangePreset,
 } from './lib/date-range-presets'
+export { dropAreaClassName } from './lib/drop-area'
+export { fieldTriggerClassName } from './lib/field-trigger'
 export { sameRichText, shouldEmitRichTextChange } from './lib/same-rich-text'
+export { tabPillClassName, tabTrackClassName } from './lib/tab-styles'
 export { cn } from './lib/utils'
 export { decimalPlacesMessage, requiredMessage } from './lib/validation-messages'
 // ---------------------------------------------------------------------------
@@ -58,6 +61,7 @@ export * from './spree/fulfill-items-form'
 export * from './spree/fulfillment-edit-dialog'
 export * from './spree/fulfillment-item-list'
 export * from './spree/fulfillment-panel'
+export * from './spree/icon-tile'
 export * from './spree/label-upload-dialog'
 export * from './spree/on-demand-cards'
 export * from './spree/order-cancel-dialog'

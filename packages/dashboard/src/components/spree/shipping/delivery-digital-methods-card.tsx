@@ -1,6 +1,14 @@
 import type { DeliveryMethod } from '@spree/admin-sdk'
 import { Can, Subject } from '@spree/dashboard-core'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@spree/dashboard-ui'
+import {
+  Button,
+  Card,
+  CardContent,
+  Section,
+  SectionActions,
+  SectionHeader,
+  SectionTitle,
+} from '@spree/dashboard-ui'
 import { PlusIcon, ZapIcon } from '@spree/dashboard-ui/icons'
 import { useTranslation } from 'react-i18next'
 import { DeliveryMethodList } from './delivery-method-list'
@@ -12,36 +20,37 @@ export function DeliveryDigitalMethodsCard({ methods }: { methods: DeliveryMetho
   const { openNewMethod } = useMethodSheetNavigation()
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <ZapIcon className="size-4 text-muted-foreground" />
+    <Section>
+      <SectionHeader>
+        <SectionTitle tint="blue">
+          <ZapIcon />
           {t('admin.delivery_profiles.detail.digital_title')}
-        </CardTitle>
-        <span className="text-muted-foreground text-xs">
-          {t('admin.delivery_profiles.detail.digital_hint')}
-        </span>
-      </CardHeader>
-      {methods.length > 0 ? (
-        <DeliveryMethodList methods={methods} icon={ZapIcon} />
-      ) : (
-        <CardContent className="flex flex-col items-start gap-2">
-          <p className="text-muted-foreground text-base">
-            {t('admin.delivery_profiles.detail.digital_empty')}
-          </p>
+        </SectionTitle>
+        {methods.length === 0 && (
           <Can I="create" a={Subject.DeliveryMethod}>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => openNewMethod({ provider: 'digital' })}
-            >
-              <PlusIcon className="size-4" />
-              {t('admin.delivery_profiles.detail.add_digital_method')}
-            </Button>
+            <SectionActions>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => openNewMethod({ provider: 'digital' })}
+              >
+                <PlusIcon className="size-4" />
+                {t('admin.delivery_profiles.detail.add_digital_method')}
+              </Button>
+            </SectionActions>
           </Can>
-        </CardContent>
-      )}
-    </Card>
+        )}
+      </SectionHeader>
+      <Card>
+        {methods.length > 0 ? (
+          <DeliveryMethodList methods={methods} />
+        ) : (
+          <CardContent className="py-4 text-muted-foreground">
+            {t('admin.delivery_profiles.detail.digital_empty')}
+          </CardContent>
+        )}
+      </Card>
+    </Section>
   )
 }

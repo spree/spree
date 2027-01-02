@@ -127,7 +127,7 @@ function SalesStat({
     <StatItem
       label={label}
       value={
-        <span className="flex items-baseline gap-2">
+        <span className="flex flex-wrap items-baseline gap-x-2">
           {total?.display ?? '—'}
           <GrowthBadge growth={total?.growth} />
         </span>
@@ -152,7 +152,7 @@ function StatLink({
       to={to as never}
       params={params as never}
       search={search as never}
-      className="text-foreground no-underline hover:underline"
+      className="text-foreground no-underline transition-colors hover:text-link"
     >
       {children}
     </Link>

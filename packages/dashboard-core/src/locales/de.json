@@ -406,8 +406,6 @@
         "view_as_json": "Als JSON anzeigen"
       },
       "pagination": {
-        "first_page": "Zur ersten Seite",
-        "last_page": "Zur letzten Seite",
         "next_page": "Zur nächsten Seite",
         "previous_page": "Zur vorherigen Seite",
         "range": "{{from}}–{{to}} von {{count}}",
@@ -1890,6 +1888,7 @@
       "product_type_placeholder": "Kein Produkttyp",
       "save_label": "Produkt speichern",
       "seo": {
+        "edit": "SEO bearbeiten",
         "meta_description_placeholder": "SEO-Beschreibung",
         "meta_title_placeholder": "SEO-Titel",
         "slug_placeholder": "produkt-url-handle"

@@ -1,7 +1,6 @@
 import type { EmailTemplate, EmailTemplatePreview } from '@spree/admin-sdk'
 import { formatStoreDate, useStore } from '@spree/dashboard-core'
 import {
-  Button,
   Card,
   CardContent,
   CardDescription,
@@ -18,6 +17,7 @@ import {
   Tabs,
   TabsList,
   TabsTrigger,
+  TruncatedText,
   useDebouncedValue,
 } from '@spree/dashboard-ui'
 import { MonitorIcon, SmartphoneIcon } from '@spree/dashboard-ui/icons'
@@ -149,33 +149,41 @@ export function EmailTemplatePreviewCard({
   return (
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-col gap-1">
+        <div className="flex min-w-0 flex-1 basis-40 flex-col gap-1">
           <CardTitle>{t('admin.email_templates.preview.title')}</CardTitle>
           {preview.data && (
-            <CardDescription className="truncate">
-              {t('admin.email_templates.preview.subject', { subject: preview.data.subject })}
+            <CardDescription>
+              <TruncatedText>
+                {t('admin.email_templates.preview.subject', { subject: preview.data.subject })}
+              </TruncatedText>
             </CardDescription>
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="ms-auto flex items-center gap-2">
           <Tabs value={view} onValueChange={(value) => setView(value as 'html' | 'text')}>
             <TabsList>
               <TabsTrigger value="html">{t('admin.email_templates.preview.html')}</TabsTrigger>
               <TabsTrigger value="text">{t('admin.email_templates.preview.text')}</TabsTrigger>
             </TabsList>
           </Tabs>
-          {WIDTHS.map(({ value, icon: Icon }) => (
-            <Button
-              key={value}
-              size="icon-sm"
-              variant={width === value ? 'outline' : 'ghost'}
-              aria-pressed={width === value}
-              aria-label={t(`admin.email_templates.preview.${value}`)}
-              onClick={() => setWidth(value)}
-            >
-              <Icon className="size-4" />
-            </Button>
-          ))}
+          <Tabs value={width} onValueChange={(value) => setWidth(value as EmailPreviewWidth)}>
+            <TabsList>
+              {WIDTHS.map(({ value, icon: Icon }) => {
+                const label = t(`admin.email_templates.preview.${value}`)
+                return (
+                  <TabsTrigger
+                    key={value}
+                    value={value}
+                    aria-label={label}
+                    title={label}
+                    className="px-3"
+                  >
+                    <Icon />
+                  </TabsTrigger>
+                )
+              })}
+            </TabsList>
+          </Tabs>
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">

@@ -367,7 +367,7 @@ export function AddressFormDialog({
           onKeyDown={handleKeyDown}
           className="flex flex-col flex-1 overflow-hidden"
         >
-          <div className="flex-1 overflow-y-auto p-4">
+          <div className="flex-1 overflow-y-auto p-5">
             {errors.root?.message && (
               <p className="mb-4 text-base text-destructive" role="alert">
                 {errors.root.message}

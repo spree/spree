@@ -40,7 +40,7 @@ export function EmailTemplateHistorySheet({
           <SheetTitle>{t('admin.email_templates.history.title')}</SheetTitle>
           <SheetDescription>{t('admin.email_templates.history.description')}</SheetDescription>
         </SheetHeader>
-        <div className="flex flex-col gap-3 overflow-y-auto px-4 pb-4">
+        <div className="flex flex-col gap-3 overflow-y-auto px-5 pb-4">
           {isLoading && <Skeleton className="h-24 w-full" />}
           {!isLoading && !revisions?.length && (
             <p className="text-base text-muted-foreground">
@@ -80,7 +80,7 @@ export function EmailTemplateHistorySheet({
                 )}
               </div>
               {revision.subject && <p className="truncate text-base">{revision.subject}</p>}
-              <pre className="max-h-40 overflow-auto rounded bg-muted p-2 font-mono text-xs">
+              <pre className="max-h-40 overflow-auto rounded-xl bg-muted p-3 font-mono text-xs">
                 {revision.body}
               </pre>
             </Item>

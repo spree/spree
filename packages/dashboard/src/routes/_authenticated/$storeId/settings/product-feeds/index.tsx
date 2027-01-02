@@ -43,7 +43,7 @@ function ProductFeedsPage() {
 
       {types.data && feeds.data ? (
         <Card>
-          <ul className="divide-y divide-border-subtle">
+          <ul className="divide-inset">
             {types.data.data.map((type) => {
               const feed = feeds.data.data.find((entry) => entry.type === type.type)
               return feed ? (

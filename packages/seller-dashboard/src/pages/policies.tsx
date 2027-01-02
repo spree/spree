@@ -142,10 +142,10 @@ export function PoliciesPage({ search }: { search: ResourceSearch }) {
             <CardTitle>{t('policies.required.title')}</CardTitle>
             <CardDescription>{t('policies.required.description')}</CardDescription>
           </CardHeader>
-          <ul className="divide-y divide-border-subtle">
+          <ul className="divide-inset">
             {outstanding.map((name) => (
               <li key={name}>
-                <Item className="rounded-none border-0 px-3.5 py-3">
+                <Item className="rounded-none border-0 px-5 py-3.5">
                   <ItemContent>
                     <ItemTitle>{name}</ItemTitle>
                   </ItemContent>
@@ -259,7 +259,7 @@ function PolicySheet({
           onSubmit={form.handleSubmit((values) => save.mutateAsync(values).catch(() => undefined))}
           className="flex min-h-0 flex-1 flex-col"
         >
-          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
             <Field>
               <FieldLabel htmlFor="policy-name">{t('policies.fields.name')}</FieldLabel>
               <Input

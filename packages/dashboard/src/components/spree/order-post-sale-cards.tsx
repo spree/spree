@@ -101,7 +101,7 @@ export function OrderExchangesCard({
       {(exchanges.length > 0 || isError) && (
         <Section>
           <SectionHeader>
-            <SectionTitle>
+            <SectionTitle tint="violet">
               <RepeatIcon className="size-4" />
               {t('admin.pages.orders.detail.section_exchanges')}
               {exchanges.length > 0 && <Badge variant="outline">{exchanges.length}</Badge>}
@@ -330,7 +330,7 @@ export function OrderClaimsCard({
       {(claims.length > 0 || isError) && (
         <Section>
           <SectionHeader>
-            <SectionTitle>
+            <SectionTitle tint="violet">
               <ShieldAlertIcon className="size-4" />
               {t('admin.pages.orders.detail.section_claims')}
               {claims.length > 0 && <Badge variant="outline">{claims.length}</Badge>}

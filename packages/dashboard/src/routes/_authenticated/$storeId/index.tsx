@@ -35,6 +35,7 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
+  insetRowClassName,
   ProductIdentity,
   Progress,
   ScrollArea,
@@ -408,7 +409,7 @@ function RankingsCard({
       {/* Stacked on a phone, side by side once there is width for both. Put
           beside a four-tab strip on a narrow screen the heading gets a column
           of its own barely wider than one word, and every line wraps. */}
-      <CardHeader className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+      <CardHeader className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4 lg:flex-col lg:items-stretch lg:justify-start 2xl:flex-row 2xl:items-start 2xl:justify-between">
         <div className="flex flex-col gap-1.5">
           <CardTitle>{t('admin.pages.home.rankings.title')}</CardTitle>
           <CardDescription>{t('admin.pages.home.rankings.subtitle')}</CardDescription>
@@ -439,12 +440,12 @@ function RankingsCard({
       >
         {rows === undefined ? (
           error ? (
-            <p className="px-4 pt-4 text-base text-muted-foreground">{t('admin.errors.generic')}</p>
+            <p className="px-5 pt-4 text-base text-muted-foreground">{t('admin.errors.generic')}</p>
           ) : (
             <RankingRowsSkeleton />
           )
         ) : rows.length === 0 ? (
-          <p className="px-4 pt-4 text-base text-muted-foreground">
+          <p className="px-5 pt-4 text-base text-muted-foreground">
             {t('admin.pages.home.rankings.empty')}
           </p>
         ) : (
@@ -452,14 +453,14 @@ function RankingsCard({
           // so the page below it does not jump as tabs are switched, and a
           // longer ranking scrolls rather than stretching the layout.
           <ScrollArea className="h-full">
-            <div className="flex flex-col">
+            <div className="divide-inset">
               {rows.map((row, index) => {
                 const body = (
                   <>
                     <div className="flex items-baseline justify-between gap-3">
                       <span className="flex min-w-0 items-baseline gap-2 text-base">
-                        <span className="w-5 shrink-0 text-muted-foreground tabular-nums">
-                          {index + 1}.
+                        <span className="inline-flex size-6 shrink-0 items-center justify-center self-center rounded-lg bg-secondary font-medium text-muted-foreground text-xs tabular-nums">
+                          {index + 1}
                         </span>
                         <DimensionLabel dimension={row.dimension} />
                       </span>
@@ -470,7 +471,7 @@ function RankingsCard({
                         <span className="block text-xs text-muted-foreground">{row.meta}</span>
                       </span>
                     </div>
-                    <Progress className="mt-2 pl-7" value={sharePercent(row.amount, maxAmount)} />
+                    <Progress className="mt-2 pl-8" value={sharePercent(row.amount, maxAmount)} />
                   </>
                 )
                 // With the position: one customer can fill two rows when some of
@@ -479,24 +480,28 @@ function RankingsCard({
                 // A fixed row height: only customer rows carry a sub-line, so
                 // without it the list is a different height on every tab and
                 // the card resizes as they are switched.
-                const rowClass =
-                  'flex h-(--ranking-row) flex-col justify-center border-border-subtle border-b px-4 text-foreground no-underline last:border-0'
+                const rowClass = 'flex flex-col justify-center text-foreground no-underline'
 
                 // The whole row is the target rather than just the name: a
                 // ranking row is one thing, and a link the width of a name is a
                 // small target beside the figures it belongs to. A row whose key
                 // has no record behind it ("Unassigned") stays inert.
-                return row.dimension.id ? (
-                  <Link
-                    key={rowKey}
-                    {...rowLink(storeId, row.dimension.id)}
-                    className={cn(rowClass, 'transition-colors hover:bg-accent/60')}
-                  >
-                    {body}
-                  </Link>
-                ) : (
-                  <div key={rowKey} className={rowClass}>
-                    {body}
+                return (
+                  <div key={rowKey} className="h-(--ranking-row)">
+                    {row.dimension.id ? (
+                      <Link
+                        {...rowLink(storeId, row.dimension.id)}
+                        className={cn(
+                          insetRowClassName,
+                          rowClass,
+                          'h-[calc(100%-0.5rem)] py-0 transition-colors hover:bg-accent/60',
+                        )}
+                      >
+                        {body}
+                      </Link>
+                    ) : (
+                      <div className={cn(rowClass, 'h-full px-5')}>{body}</div>
+                    )}
                   </div>
                 )
               })}
@@ -532,12 +537,9 @@ function RankingsCard({
 
 function RankingRowsSkeleton() {
   return (
-    <div className="flex flex-col">
+    <div className="divide-inset">
       {['rank-1', 'rank-2', 'rank-3', 'rank-4', 'rank-5'].map((key) => (
-        <div
-          key={key}
-          className="flex h-(--ranking-row) flex-col justify-center border-border-subtle border-b px-4 last:border-0"
-        >
+        <div key={key} className="flex h-(--ranking-row) flex-col justify-center px-5">
           <div className="flex items-center justify-between gap-3">
             <Skeleton className="h-4 w-40" />
             <Skeleton className="h-4 w-16" />
@@ -639,13 +641,10 @@ function DashboardWidgetsSkeleton() {
             <Skeleton className="h-4 w-56" />
           </CardHeader>
           <CardContent className="p-0">
-            <div className="flex flex-col">
+            <div className="divide-inset">
               {['op-1', 'op-2', 'op-3', 'op-4', 'op-5'].map((key) => (
-                <div
-                  key={key}
-                  className="flex items-center gap-3 border-b border-border-subtle px-4 py-3 last:border-0"
-                >
-                  <Skeleton className="size-8 rounded-md" />
+                <div key={key} className="flex items-center gap-3 px-5 py-3">
+                  <Skeleton className="size-8 rounded-lg" />
                   <Skeleton className="h-4 w-32 flex-1" />
                   <Skeleton className="h-4 w-8" />
                 </div>

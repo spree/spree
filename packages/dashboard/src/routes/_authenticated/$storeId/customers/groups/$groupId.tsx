@@ -233,7 +233,7 @@ function MembersSection({ group, canEdit }: { group: CustomerGroup; canEdit: boo
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="teal">
           <UsersIcon />
           {t('admin.customers.groups.detail.members')}
           {meta?.count ? <Badge variant="outline">{meta.count}</Badge> : null}

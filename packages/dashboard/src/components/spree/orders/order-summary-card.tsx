@@ -2,10 +2,11 @@ import type { Order } from '@spree/admin-sdk'
 import type { CurrencyCode, LocaleCode } from '@spree/core'
 import {
   ActorLabel,
+  DetailList,
   formatStoreDateTime,
   LocaleLabel,
   OrderTotalsRows,
-  SummaryRow,
+  ReadRow,
   useStore,
 } from '@spree/dashboard-core'
 import {
@@ -17,7 +18,6 @@ import {
   Section,
   SectionHeader,
   SectionTitle,
-  Separator,
 } from '@spree/dashboard-ui'
 import { ReceiptTextIcon } from '@spree/dashboard-ui/icons'
 import { Link } from '@tanstack/react-router'
@@ -50,53 +50,44 @@ function OrderHistoryRows({ order }: { order: Order }) {
             current state. */}
       {order.status === 'canceled' && order.canceled_at && (
         <>
-          <SummaryRow
-            label={t('admin.orders.detail.summary.canceled_at')}
-            value={formatStoreDateTime(order.canceled_at, timezone)}
-          />
+          <ReadRow label={t('admin.orders.detail.summary.canceled_at')}>
+            {formatStoreDateTime(order.canceled_at, timezone)}
+          </ReadRow>
           {order.canceler && (
-            <SummaryRow
-              label={t('admin.orders.detail.summary.canceler')}
-              value={<ActorLabel actor={order.canceler} />}
-            />
+            <ReadRow label={t('admin.orders.detail.summary.canceler')}>
+              <ActorLabel actor={order.canceler} />
+            </ReadRow>
           )}
           {order.cancel_reason_name && (
-            <SummaryRow
-              label={t('admin.orders.detail.summary.cancel_reason')}
-              value={order.cancel_reason_name}
-            />
+            <ReadRow label={t('admin.orders.detail.summary.cancel_reason')}>
+              {order.cancel_reason_name}
+            </ReadRow>
           )}
           {order.cancel_note && (
-            <SummaryRow
-              label={t('admin.orders.detail.summary.cancel_note')}
-              value={order.cancel_note}
-            />
+            <ReadRow label={t('admin.orders.detail.summary.cancel_note')}>
+              {order.cancel_note}
+            </ReadRow>
           )}
-          <Separator />
         </>
       )}
 
       {order.created_by && (
-        <SummaryRow
-          label={t('admin.pages.orders.detail.summary.created_by')}
-          value={<ActorLabel actor={order.created_by} />}
-        />
+        <ReadRow label={t('admin.pages.orders.detail.summary.created_by')}>
+          <ActorLabel actor={order.created_by} />
+        </ReadRow>
       )}
-      <SummaryRow
-        label={t('admin.fields.created_at.label')}
-        value={formatStoreDateTime(order.created_at, timezone)}
-      />
+      <ReadRow label={t('admin.fields.created_at.label')}>
+        {formatStoreDateTime(order.created_at, timezone)}
+      </ReadRow>
       {order.completed_at && (
-        <SummaryRow
-          label={t('admin.fields.completed_at.label')}
-          value={formatStoreDateTime(order.completed_at, timezone)}
-        />
+        <ReadRow label={t('admin.fields.completed_at.label')}>
+          {formatStoreDateTime(order.completed_at, timezone)}
+        </ReadRow>
       )}
       {order.approved_at && order.approver && (
-        <SummaryRow
-          label={t('admin.orders.detail.summary.approved_by')}
-          value={<ActorLabel actor={order.approver} />}
-        />
+        <ReadRow label={t('admin.orders.detail.summary.approved_by')}>
+          <ActorLabel actor={order.approver} />
+        </ReadRow>
       )}
     </>
   )
@@ -116,36 +107,30 @@ function OrderSellerRows({ order }: { order: Order }) {
 
   return (
     <>
-      <SummaryRow
-        label={t('admin.fields.order.seller.label')}
-        value={
-          order.seller_id ? (
-            <Link
-              to="/$storeId/sellers/$sellerId"
-              params={{ storeId, sellerId: order.seller_id }}
-              className="link"
-            >
-              {seller?.name ?? (isLoading ? '—' : order.seller_id)}
-            </Link>
-          ) : (
-            t('admin.fields.order.seller.first_party')
-          )
-        }
-      />
+      <ReadRow label={t('admin.fields.order.seller.label')}>
+        {order.seller_id ? (
+          <Link
+            to="/$storeId/sellers/$sellerId"
+            params={{ storeId, sellerId: order.seller_id }}
+            className="link"
+          >
+            {seller?.name ?? (isLoading ? '—' : order.seller_id)}
+          </Link>
+        ) : (
+          t('admin.fields.order.seller.first_party')
+        )}
+      </ReadRow>
       {order.order_group_id && (
-        <SummaryRow
-          label={t('admin.orders.detail.order_group_part_of')}
-          value={
-            <Link
-              to="/$storeId/orders"
-              params={{ storeId }}
-              search={orderGroupSearch(order.order_group_id)}
-              className="link"
-            >
-              {t('admin.orders.detail.order_group_view_all')}
-            </Link>
-          }
-        />
+        <ReadRow label={t('admin.orders.detail.order_group_part_of')}>
+          <Link
+            to="/$storeId/orders"
+            params={{ storeId }}
+            search={orderGroupSearch(order.order_group_id)}
+            className="link"
+          >
+            {t('admin.orders.detail.order_group_view_all')}
+          </Link>
+        </ReadRow>
       )}
     </>
   )
@@ -160,15 +145,17 @@ export function OrderDetailsCard({ order }: { order: Order }) {
       <CardHeader>
         <CardTitle>{t('admin.orders.detail.details.title')}</CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col">
-        <OrderHistoryRows order={order} />
-        <OrderSellerRows order={order} />
-        <PurchaseContextRows
-          channel={order.channel}
-          market={order.market}
-          locale={order.locale}
-          currency={order.currency}
-        />
+      <CardContent>
+        <DetailList>
+          <OrderHistoryRows order={order} />
+          <OrderSellerRows order={order} />
+          <PurchaseContextRows
+            channel={order.channel}
+            market={order.market}
+            locale={order.locale}
+            currency={order.currency}
+          />
+        </DetailList>
       </CardContent>
     </Card>
   )
@@ -184,21 +171,23 @@ export function OrderSummaryCard({ order }: { order: Order }) {
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="green">
           <ReceiptTextIcon className="size-4" />
           {t('admin.pages.orders.detail.section_summary')}
         </SectionTitle>
       </SectionHeader>
       <Card>
         <OrderTotals order={order} />
-        <CardContent className="flex flex-col border-t border-border-subtle">
-          <OrderHistoryRows order={order} />
-          <PurchaseContextRows
-            channel={order.channel}
-            market={order.market}
-            locale={order.locale}
-            currency={order.currency}
-          />
+        <CardContent className="mx-5 border-t border-border-subtle px-0">
+          <DetailList>
+            <OrderHistoryRows order={order} />
+            <PurchaseContextRows
+              channel={order.channel}
+              market={order.market}
+              locale={order.locale}
+              currency={order.currency}
+            />
+          </DetailList>
         </CardContent>
       </Card>
     </Section>
@@ -223,44 +212,36 @@ export function PurchaseContextRows({
   return (
     <>
       {channel && (
-        <SummaryRow
-          label={t('admin.pages.orders.detail.summary.channel')}
-          value={
-            <Link
-              to="/$storeId/settings/channels"
-              params={{ storeId }}
-              search={{ edit: channel.id }}
-              className="link"
-            >
-              {channel.name}
-            </Link>
-          }
-        />
+        <ReadRow label={t('admin.pages.orders.detail.summary.channel')}>
+          <Link
+            to="/$storeId/settings/channels"
+            params={{ storeId }}
+            search={{ edit: channel.id }}
+            className="link"
+          >
+            {channel.name}
+          </Link>
+        </ReadRow>
       )}
 
       {market && (
-        <SummaryRow
-          label={t('admin.pages.orders.detail.summary.market')}
-          value={
-            <Link
-              to="/$storeId/settings/markets"
-              params={{ storeId }}
-              search={{ edit: market.id }}
-              className="link"
-            >
-              {market.name}
-            </Link>
-          }
-        />
+        <ReadRow label={t('admin.pages.orders.detail.summary.market')}>
+          <Link
+            to="/$storeId/settings/markets"
+            params={{ storeId }}
+            search={{ edit: market.id }}
+            className="link"
+          >
+            {market.name}
+          </Link>
+        </ReadRow>
       )}
-      <SummaryRow
-        label={t('admin.pages.orders.detail.summary.locale')}
-        value={locale ? <LocaleLabel code={locale} /> : '—'}
-      />
-      <SummaryRow
-        label={t('admin.fields.currency.label')}
-        value={<CurrencyLabel code={currency} />}
-      />
+      <ReadRow label={t('admin.pages.orders.detail.summary.locale')}>
+        {locale ? <LocaleLabel code={locale} /> : '—'}
+      </ReadRow>
+      <ReadRow label={t('admin.fields.currency.label')}>
+        <CurrencyLabel code={currency} />
+      </ReadRow>
     </>
   )
 }

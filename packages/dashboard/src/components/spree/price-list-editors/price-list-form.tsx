@@ -750,7 +750,7 @@ function RuleRow({
       <button
         type="button"
         onClick={onEdit}
-        className="min-w-0 flex-1 rounded-s-card px-3.5 py-3 text-left outline-none focus-visible:shadow-field-focus"
+        className="min-w-0 flex-1 rounded-s-card px-5 py-3.5 text-left outline-none focus-visible:shadow-field-focus"
       >
         <div className="flex items-center gap-2">
           <span className="text-base font-medium">

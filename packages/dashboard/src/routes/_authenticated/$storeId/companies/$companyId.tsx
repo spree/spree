@@ -40,10 +40,6 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
   ErrorState,
   Field,
   FieldContent,
@@ -306,7 +302,7 @@ function AncestorBreadcrumb({ company }: { company: Company }) {
           <Link
             to={'/$storeId/companies/$companyId' as string}
             params={{ storeId, companyId: ancestor.id }}
-            className="no-underline hover:underline"
+            className="no-underline transition-colors hover:text-link"
           >
             {ancestor.name}
           </Link>
@@ -424,7 +420,7 @@ function DivisionTaxPointerCard({ legalEntity }: { legalEntity?: { id: string; n
             <Link
               to={'/$storeId/companies/$companyId' as string}
               params={{ storeId, companyId: legalEntity.id }}
-              className="font-medium text-foreground no-underline hover:underline"
+              className="link"
             >
               {legalEntity.name}
             </Link>
@@ -477,7 +473,7 @@ function SubUnitsCard({ company, canEdit }: { company: Company; canEdit: boolean
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="teal">
           <Building2Icon />
           {t('admin.companies.sub_units.title')}
           {meta?.count ? <Badge variant="outline">{meta.count}</Badge> : null}
@@ -494,19 +490,8 @@ function SubUnitsCard({ company, canEdit }: { company: Company; canEdit: boolean
 
       <Card>
         {isLoading || children.length === 0 ? (
-          <CardContent>
-            {isLoading ? (
-              <p className="text-muted-foreground text-base">{t('admin.common.loading')}</p>
-            ) : (
-              <Empty className="p-4">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <Building2Icon />
-                  </EmptyMedia>
-                  <EmptyTitle>{t('admin.companies.sub_units.empty')}</EmptyTitle>
-                </EmptyHeader>
-              </Empty>
-            )}
+          <CardContent className="py-4 text-muted-foreground">
+            {isLoading ? t('admin.common.loading') : t('admin.companies.sub_units.empty')}
           </CardContent>
         ) : (
           <>
@@ -700,7 +685,7 @@ function AddressBookCard({ company, canEdit }: { company: Company; canEdit: bool
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="teal">
           <MapPinIcon />
           {t('admin.company_addresses.title')}
           {meta?.count ? <Badge variant="outline">{meta.count}</Badge> : null}
@@ -717,19 +702,8 @@ function AddressBookCard({ company, canEdit }: { company: Company; canEdit: bool
 
       <Card>
         {isLoading || entries.length === 0 ? (
-          <CardContent>
-            {isLoading ? (
-              <p className="text-muted-foreground text-base">{t('admin.common.loading')}</p>
-            ) : (
-              <Empty className="p-4">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <MapPinIcon />
-                  </EmptyMedia>
-                  <EmptyTitle>{t('admin.company_addresses.empty')}</EmptyTitle>
-                </EmptyHeader>
-              </Empty>
-            )}
+          <CardContent className="py-4 text-muted-foreground">
+            {isLoading ? t('admin.common.loading') : t('admin.company_addresses.empty')}
           </CardContent>
         ) : (
           <>
@@ -805,7 +779,7 @@ function MembersCard({ company, canEdit }: { company: Company; canEdit: boolean 
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="teal">
           <UsersIcon />
           {t('admin.company_memberships.title')}
           {meta?.count ? <Badge variant="outline">{meta.count}</Badge> : null}
@@ -830,19 +804,8 @@ function MembersCard({ company, canEdit }: { company: Company; canEdit: boolean 
       {/* One card: the members as a table, then any pending invitations. */}
       <Card>
         {isLoading || memberships.length === 0 ? (
-          <CardContent>
-            {isLoading ? (
-              <p className="text-muted-foreground text-base">{t('admin.common.loading')}</p>
-            ) : (
-              <Empty className="p-4">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <UsersIcon />
-                  </EmptyMedia>
-                  <EmptyTitle>{t('admin.company_memberships.empty')}</EmptyTitle>
-                </EmptyHeader>
-              </Empty>
-            )}
+          <CardContent className="py-4 text-muted-foreground">
+            {isLoading ? t('admin.common.loading') : t('admin.company_memberships.empty')}
           </CardContent>
         ) : (
           <>
@@ -1103,7 +1066,7 @@ function PendingInvitations({ company, canEdit }: { company: Company; canEdit: b
 
   return (
     <div className="border-border-subtle border-t">
-      <p className="px-3.5 pt-3 pb-1 font-medium text-muted-foreground text-xs">
+      <p className="px-5 pt-3.5 pb-1 font-medium text-muted-foreground text-xs">
         {t('admin.company_invitations.pending_title')}
       </p>
       <Table>

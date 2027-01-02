@@ -32,7 +32,7 @@ function ItemSeparator({ className, ...props }: React.ComponentProps<typeof Sepa
 }
 
 const itemVariants = cva(
-  'group/item flex w-full flex-wrap items-center rounded-lg border text-base transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-muted',
+  'group/item flex w-full flex-wrap items-center rounded-xl border text-base transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-muted',
   {
     variants: {
       variant: {
@@ -47,8 +47,8 @@ const itemVariants = cva(
         xs: 'gap-2 px-2.5 py-2 in-data-[slot=dropdown-menu-content]:p-0',
       },
     },
-    // An outline item takes a card's 14px inset, so the two line up.
-    compoundVariants: [{ variant: 'outline', size: 'default', className: 'px-3.5 py-3' }],
+    // An outline item takes a card's 20px inset, so the two line up.
+    compoundVariants: [{ variant: 'outline', size: 'default', className: 'px-5 py-3.5' }],
     defaultVariants: {
       variant: 'default',
       size: 'default',
@@ -80,6 +80,12 @@ function Item({
   })
 }
 
+/**
+ * For a clickable row in a `divide-inset` list: its hover is a rounded shape
+ * inside the card's edges, while its text stays on the card's 20px inset.
+ */
+const insetRowClassName = 'mx-2 my-1 w-[calc(100%-1rem)] rounded-xl px-3 py-2.5'
+
 const itemMediaVariants = cva(
   'flex shrink-0 items-center justify-center gap-2 group-has-data-[slot=item-description]/item:translate-y-0.5 group-has-data-[slot=item-description]/item:self-start [&_svg]:pointer-events-none',
   {
@@ -88,7 +94,7 @@ const itemMediaVariants = cva(
         default: 'bg-transparent',
         icon: "[&_svg:not([class*='size-'])]:size-4",
         image:
-          'size-10 overflow-hidden rounded-sm group-data-[size=sm]/item:size-8 group-data-[size=xs]/item:size-6 [&_img]:size-full [&_img]:object-cover',
+          'size-10 overflow-hidden rounded-lg group-data-[size=sm]/item:size-8 group-data-[size=xs]/item:size-6 [&_img]:size-full [&_img]:object-cover',
       },
     },
     defaultVariants: {
@@ -129,10 +135,7 @@ function ItemTitle({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="item-title"
-      className={cn(
-        'line-clamp-1 flex w-fit items-center gap-2 text-base font-medium underline-offset-4',
-        className,
-      )}
+      className={cn('line-clamp-1 flex w-fit items-center gap-2 text-base font-medium', className)}
       {...props}
     />
   )
@@ -143,7 +146,7 @@ function ItemDescription({ className, ...props }: React.ComponentProps<'p'>) {
     <p
       data-slot="item-description"
       className={cn(
-        'line-clamp-2 text-left text-base font-normal text-muted-foreground group-data-[size=xs]/item:text-xs [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary',
+        'line-clamp-2 text-left text-base font-normal text-muted-foreground group-data-[size=xs]/item:text-xs [&>a]:link',
         className,
       )}
       {...props}
@@ -188,4 +191,5 @@ export {
   ItemMedia,
   ItemSeparator,
   ItemTitle,
+  insetRowClassName,
 }

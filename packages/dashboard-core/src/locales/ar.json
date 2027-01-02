@@ -408,8 +408,6 @@
         "view_as_json": "عرض كـ JSON"
       },
       "pagination": {
-        "first_page": "الانتقال إلى الصفحة الأولى",
-        "last_page": "الانتقال إلى الصفحة الأخيرة",
         "next_page": "الانتقال إلى الصفحة التالية",
         "previous_page": "الانتقال إلى الصفحة السابقة",
         "range": "{{from}}–{{to}} من {{count}}",
@@ -1891,6 +1889,7 @@
       "product_type_placeholder": "بدون نوع منتج",
       "save_label": "حفظ المنتج",
       "seo": {
+        "edit": "تعديل SEO",
         "meta_description_placeholder": "SEO description",
         "meta_title_placeholder": "SEO title",
         "slug_placeholder": "product-url-handle"

@@ -98,7 +98,7 @@ export function DiscountsCard({
                 {t('admin.orders.detail.discount_section.label')}
               </span>
               {order.coupon_code ? (
-                <span className="font-mono text-xs text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   {order.coupon_code}
                   {couponPending && ` · ${t('admin.orders.detail.discount_section.pending_hint')}`}
                 </span>
@@ -293,7 +293,7 @@ function CouponCodeDialog({
                             {promotion.name}
                           </ItemTitle>
                         </ItemContent>
-                        <ItemActions className="font-mono text-xs text-muted-foreground">
+                        <ItemActions className="text-xs text-muted-foreground">
                           {promotion.code}
                         </ItemActions>
                       </Item>

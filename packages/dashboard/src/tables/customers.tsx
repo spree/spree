@@ -14,7 +14,7 @@ defineTable('customers', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('admin.customers.table.search_placeholder'),
   defaultSort: { field: 'created_at', direction: 'desc' },
-  emptyIcon: <UsersIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <UsersIcon />,
   emptyMessage: i18n.t('admin.customers.table.empty'),
   columns: [
     {
@@ -26,7 +26,7 @@ defineTable('customers', {
         <Link
           to={'/$storeId/customers/$customerId' as string}
           params={{ customerId: c.id }}
-          className="font-medium text-foreground no-underline"
+          className="font-medium text-foreground no-underline transition-colors hover:text-link"
         >
           {erasedFieldValue(c.email, c.anonymized)}
         </Link>

@@ -836,7 +836,6 @@
           "title": "Klantgroepen"
         },
         "last_order_placed": "Laatste bestelling geplaatst",
-        "no_internal_notes": "Geen interne notities",
         "not_subscribed_to_marketing": "Niet ingeschreven voor marketing",
         "orders_table": {
           "date": "Datum",
@@ -1011,7 +1010,10 @@
     "delivery_methods": {
       "add_sheet_title": "Nieuwe verzendmethode",
       "cards": {
-        "estimate": "Geschatte levertijd"
+        "estimate": "Geschatte levertijd",
+        "more": "Meer instellingen",
+        "more_hint": "Fulfillment, belastingcategorie, interne naam en trackinglink",
+        "price": "Prijs"
       },
       "carrier_rates": "Vervoerderstarieven",
       "carrier_rates_hint": "Prijzen komen bij het afrekenen van {{name}} en worden voor elke bestelling live berekend.",
@@ -1051,7 +1053,7 @@
         "deleted": "Verzendmethode verwijderd",
         "updated": "Verzendmethode bijgewerkt"
       },
-      "no_zone_restriction": "Geen beperking",
+      "no_zone_restriction": "Overal",
       "provider_needs_connection": "Koppel {{name}} om het te gebruiken",
       "provider_unavailable": "{{name}} (niet beschikbaar)",
       "rule_summary": {
@@ -1112,26 +1114,22 @@
         "collect_from_hint": "Locaties waar klanten kunnen afhalen. Wijzigingen worden direct van kracht.",
         "delete_label": "Profiel verwijderen",
         "digital_empty": "Nog geen digitale verzendmethode.",
-        "digital_hint": "Geleverd zonder verzending of afhalen.",
         "digital_title": "Digitale levering",
         "general_title": "Algemeen",
         "hidden_badge": "Verborgen",
         "load_failed_title": "Kan dit verzendprofiel niet laden",
         "no_methods": "Hier nog geen verzendmethoden.",
         "no_stock_locations": "Nog geen locaties — voeg er een toe onder Instellingen → Locaties.",
-        "no_zone_hint": "Deze methoden worden overal aangeboden waar dit profiel levert.",
-        "no_zone_title": "Geen zonebeperking",
+        "no_zone_hint": "Beschikbaar voor elk adres, ongeacht de zone.",
+        "no_zone_title": "Overal",
         "no_zones": "Nog geen zones — voeg er een toe om verzendmethoden aan te bieden.",
         "offer_pickup": "Afhalen aanbieden",
         "origins_title": "Verzonden vanaf",
         "pickup_empty": "Nog geen afhaalmethode — klanten kunnen bestellingen met dit profiel niet afhalen.",
-        "pickup_hint": "Klanten halen deze bestellingen zelf af. Afhalen heeft geen bestemming, dus zones zijn niet van toepassing.",
         "pickup_title": "Afhalen",
         "zones_title": "Zones en verzendmethoden"
       },
       "empty": "Nog geen verzendprofielen.",
-      "is_default_hint": "Producten zonder eigen profiel worden via dit profiel verzonden.",
-      "kind_immutable_hint": "Het type ligt vast zodra het profiel is aangemaakt.",
       "kinds": {
         "digital": "Digitaal",
         "shipping": "Verzending"
@@ -1152,13 +1150,13 @@
       "add_postal_rule": "Regel toevoegen",
       "add_sheet_title": "Nieuwe verzendzone",
       "all_states": "Alle provincies",
-      "create_description": "Groepeer landen, provincies of postcodes tot een gebied dat door verzendmethoden wordt bediend.",
+      "countries_selected_one": "{{count}} land",
+      "countries_selected_other": "{{count}} landen",
       "create_label": "Verzendzone aanmaken",
       "delete_confirm": {
         "message": "\"{{name}}\" verwijderen? De verzendmethoden ervan worden ook verwijderd.",
         "title": "Verzendzone verwijderen"
       },
-      "edit_description": "De onderstaande leden vervangen bij opslaan de volledige ledenlijst van de zone.",
       "edit_sheet_title": "Verzendzone bewerken",
       "from_placeholder": "Van",
       "in_another_zone": "In een andere zone",
@@ -1170,19 +1168,18 @@
         "deleted": "Verzendzone verwijderd",
         "updated": "Verzendzone bijgewerkt"
       },
-      "no_postal_rules_hint": "Nog geen postcoderegels.",
+      "name_placeholder": "bijv. Europa",
+      "no_postal_rules_hint": "Optioneel. Gebruik ze om alleen bepaalde postcodes van een land te dekken.",
       "no_regions_found": "Geen landen gevonden voor je zoekopdracht.",
       "no_states": "Dit land heeft geen provincies.",
       "not_in_any_market": "Niet in een markt",
-      "postal_rules_count_one": "{{count}} regel",
-      "postal_rules_count_other": "{{count}} regels",
       "postal_rules_title": "Postcoderegels",
       "prefix_placeholder": "Voorvoegsel",
       "region_search_placeholder": "Zoek landen en regio's om naar te verzenden",
       "regions_title": "Landen en regio's",
       "remove_postal_rule": "Regel verwijderen",
       "select_country": "Land selecteren",
-      "selection_summary": "{{countries}} landen, {{states}} provincies, {{rules}} postcoderegels",
+      "sheet_description": "Kies de landen en regio's waar deze zone bezorgt.",
       "states_selected_one": "{{count}} provincie",
       "states_selected_other": "{{count}} provincies",
       "states_summary": "{{selected}} van {{total}} provincies",
@@ -1909,7 +1906,6 @@
           "label": "Code"
         },
         "delivery_zone": {
-          "help": "Waar deze methode wordt aangeboden. Zonder zone geldt ze overal waar het profiel reikt.",
           "label": "Verzendzone"
         },
         "fulfillment_provider": {
@@ -1924,7 +1920,6 @@
           "label": "Opslag %"
         },
         "rate_provider": {
-          "help": "Waar de prijzen van deze methode vandaan komen. De ingebouwde provider berekent prijzen met de calculator hieronder; vervoerdersproviders geven live tarieven.",
           "label": "Tariefprovider"
         },
         "service_label": {
@@ -4183,11 +4178,11 @@
         "create_label": "Klant aanmaken",
         "detail": {
           "add_address": "Adres toevoegen",
-          "addresses_empty": "Geen adressen opgeslagen.",
+          "addresses_empty": "Geen adressen opgeslagen",
           "edit_address": "Adres bewerken",
           "edit_credit": "Winkeltegoed bewerken",
           "issue_credit": "Winkeltegoed uitgeven",
-          "orders_empty": "Nog geen bestellingen.",
+          "orders_empty": "Nog geen bestellingen",
           "section_addresses": "Adressen",
           "section_internal_note": "Interne notitie",
           "section_orders": "Bestellingen",
@@ -7181,7 +7176,6 @@
       "load_error": "Vertalingen konden niet worden geladen",
       "locale": "Taal",
       "manage": "Vertalingen beheren",
-      "no_locales": "Voeg meer talen toe aan je winkel om dit product te vertalen.",
       "original": "Origineel",
       "save": "Vertalingen opslaan",
       "save_error": "Vertalingen konden niet worden opgeslagen",

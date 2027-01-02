@@ -746,6 +746,7 @@ export function ResourceTable<T extends Record<string, any>>({
   )
   const pagination = meta && (
     <Pagination
+      inset={framed}
       meta={meta}
       onPageChange={(p) => updateSearch({ page: p })}
       onPageSizeChange={(size) => updateSearch({ limit: size, page: 1 })}
@@ -849,7 +850,7 @@ export function ResourceTable<T extends Record<string, any>>({
                     )}
                   </TableHeaderRow>
                 </TableHeader>
-                <TableBody className="bg-card">
+                <TableBody>
                   {isLoading ? (
                     <TableSkeletonRows
                       colSpan={visibleColumns.length + 1 + (rowActionsEnabled ? 1 : 0)}
@@ -1003,7 +1004,7 @@ export function ResourceTable<T extends Record<string, any>>({
                   )}
                 </TableHeaderRow>
               </TableHeader>
-              <TableBody className="bg-card">
+              <TableBody>
                 {isLoading ? (
                   <TableSkeletonRows
                     colSpan={
@@ -1069,11 +1070,11 @@ export function ResourceTable<T extends Record<string, any>>({
             </Table>
           </>
         )}
-        {/* Nothing to page through in an empty table. No rule of its own: the
-            last row's border already divides the two. */}
-        {framed && !!meta?.count && <div className="px-3 py-2">{pagination}</div>}
+        {/* Nothing to page through in an empty table. */}
+        {framed && !!meta?.count && pagination}
       </Card>
-      {!framed && pagination}
+      {/* Takes back the gap above it, so its line falls where the next row's would. */}
+      {!framed && !!pagination && <div className="-mt-3">{pagination}</div>}
       {/* Clears the fixed bottom bar so it can't cover the pagination or the
           last row while a selection is active. Carries the same safe-area
           inset the bar pads itself by, or the home indicator's worth of bar

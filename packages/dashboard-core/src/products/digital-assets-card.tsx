@@ -9,17 +9,19 @@ import {
 import {
   Button,
   Card,
-  CardAction,
-  CardContent,
-  CardHeader,
-  CardTitle,
+  cn,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  dropAreaClassName,
   FileTypeIcon,
   Pagination,
   RowActions,
+  Section,
+  SectionActions,
+  SectionHeader,
+  SectionTitle,
   Skeleton,
   Table,
   TableBody,
@@ -243,16 +245,16 @@ export function DigitalAssetsCard({
   if (readOnly && !isLoading && !hasAssets) return null
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
+    <Section>
+      <SectionHeader>
+        <SectionTitle>
           <FileDownIcon className="size-4" />
           {t('admin.digital_assets.title')}
-        </CardTitle>
+        </SectionTitle>
         {/* The header action only appears once files exist — an empty card
             invites the first upload through its dropzone, not a button. */}
         {canWrite && hasAssets && (
-          <CardAction>
+          <SectionActions>
             {sourceProviders.length === 0 ? (
               <Button
                 type="button"
@@ -293,141 +295,137 @@ export function DigitalAssetsCard({
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
-          </CardAction>
+          </SectionActions>
         )}
-      </CardHeader>
+      </SectionHeader>
 
-      <CardContent className="flex flex-col gap-4">
-        <p className="text-muted-foreground text-base">{t('admin.digital_assets.description')}</p>
-        {notice && canWrite && <p className="text-base">{notice}</p>}
+      {notice && canWrite && <p className="text-base">{notice}</p>}
 
-        <input
-          ref={fileInputRef}
-          type="file"
-          multiple
-          accept={accept?.join(',')}
-          className="hidden"
-          onChange={handleFileInput}
-        />
-        <input
-          ref={replaceInputRef}
-          type="file"
-          accept={accept?.join(',')}
-          className="hidden"
-          onChange={handleReplaceInput}
-        />
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        accept={accept?.join(',')}
+        className="hidden"
+        onChange={handleFileInput}
+      />
+      <input
+        ref={replaceInputRef}
+        type="file"
+        accept={accept?.join(',')}
+        className="hidden"
+        onChange={handleReplaceInput}
+      />
 
-        {isLoading ? (
-          <Skeleton className="h-24 w-full" />
-        ) : !hasAssets && !canWrite ? (
-          <p className="text-muted-foreground text-base">{t('admin.digital_assets.empty')}</p>
-        ) : !hasAssets ? (
-          <button
-            type="button"
-            onDrop={handleDrop}
-            onDragOver={(e) => e.preventDefault()}
-            onClick={() => fileInputRef.current?.click()}
-            disabled={uploading}
-            className="flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border p-6 text-center transition-colors hover:border-foreground/30 disabled:pointer-events-none disabled:opacity-60"
-          >
-            <FileIcon className="size-8 text-muted-foreground" />
-            <p className="text-muted-foreground text-base">
-              {uploading
-                ? t('admin.digital_assets.uploading_short')
-                : t('admin.digital_assets.drop_hint')}
-            </p>
-          </button>
-        ) : (
-          <div className="overflow-hidden rounded-xl border border-border-subtle">
-            <Table roundedTop>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('admin.digital_assets.columns.file')}</TableHead>
-                  {hasVariants && (
-                    <TableHead>{t('admin.digital_assets.columns.variant')}</TableHead>
-                  )}
-                  <TableHead>{t('admin.digital_assets.columns.size')}</TableHead>
-                  <TableHead>{t('admin.digital_assets.columns.downloads')}</TableHead>
-                  <TableHead>{t('admin.digital_assets.columns.days')}</TableHead>
-                  <TableHead />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {assets.map((asset) => (
-                  <TableRow key={asset.id}>
-                    <TableCell className="font-medium">
-                      <span className="flex items-center gap-2">
-                        <FileTypeIcon
-                          filename={asset.filename}
-                          contentType={asset.content_type}
-                          className="text-muted-foreground size-4 shrink-0"
-                        />
-                        {asset.download_url ? (
-                          <a
-                            href={asset.download_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="hover:underline"
-                          >
-                            {asset.filename ?? t('admin.digital_assets.untitled')}
-                          </a>
-                        ) : (
-                          (asset.filename ?? t('admin.digital_assets.untitled'))
-                        )}
-                      </span>
-                    </TableCell>
-                    {hasVariants && (
-                      <TableCell className="text-muted-foreground">
-                        {assetVariantLabel(asset)}
-                      </TableCell>
-                    )}
-                    <TableCell className="tabular-nums">
-                      {asset.byte_size ? formatFileSize(asset.byte_size) : '—'}
-                    </TableCell>
-                    <TableCell className="tabular-nums">
-                      {limitLabel(asset.authorized_clicks, asset.effective_authorized_clicks)}
-                    </TableCell>
-                    <TableCell className="tabular-nums">
-                      {limitLabel(asset.authorized_days, asset.effective_authorized_days)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <RowActions
-                        actions={[
-                          {
-                            key: 'download',
-                            label: t('admin.digital_assets.download'),
-                            icon: <DownloadIcon className="size-4" />,
-                            visible: Boolean(asset.download_url),
-                            onSelect: () => window.open(asset.download_url ?? '', '_blank'),
-                          },
-                          {
-                            key: 'replace',
-                            label: t('admin.digital_assets.replace'),
-                            icon: <UploadIcon className="size-4" />,
-                            // Only a stored file can be swapped; a provider's
-                            // own deliverable has none to download.
-                            visible: canWrite && Boolean(asset.download_url),
-                            disabled: uploading,
-                            onSelect: () => openReplace(asset),
-                          },
-                          { key: 'edit', visible: canWrite, onSelect: () => setEditing(asset) },
-                          {
-                            key: 'delete',
-                            visible: canWrite,
-                            destructive: true,
-                            onSelect: () => handleDelete(asset),
-                          },
-                        ]}
+      {isLoading ? (
+        <Skeleton className="h-24 w-full" />
+      ) : !hasAssets && !canWrite ? (
+        <p className="text-muted-foreground text-base">{t('admin.digital_assets.empty')}</p>
+      ) : !hasAssets ? (
+        <button
+          type="button"
+          onDrop={handleDrop}
+          onDragOver={(e) => e.preventDefault()}
+          onClick={() => fileInputRef.current?.click()}
+          disabled={uploading}
+          className={cn(dropAreaClassName, 'rounded-card')}
+        >
+          <FileIcon className="size-6 text-muted-foreground" />
+          <p className="text-muted-foreground text-base">
+            {uploading
+              ? t('admin.digital_assets.uploading_short')
+              : t('admin.digital_assets.drop_hint')}
+          </p>
+          <p className="text-muted-foreground text-xs">{t('admin.digital_assets.description')}</p>
+        </button>
+      ) : (
+        <Card className="overflow-hidden">
+          <Table roundedTop>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('admin.digital_assets.columns.file')}</TableHead>
+                {hasVariants && <TableHead>{t('admin.digital_assets.columns.variant')}</TableHead>}
+                <TableHead>{t('admin.digital_assets.columns.size')}</TableHead>
+                <TableHead>{t('admin.digital_assets.columns.downloads')}</TableHead>
+                <TableHead>{t('admin.digital_assets.columns.days')}</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {assets.map((asset) => (
+                <TableRow key={asset.id}>
+                  <TableCell className="font-medium">
+                    <span className="flex items-center gap-2">
+                      <FileTypeIcon
+                        filename={asset.filename}
+                        contentType={asset.content_type}
+                        className="text-muted-foreground size-4 shrink-0"
                       />
+                      {asset.download_url ? (
+                        <a
+                          href={asset.download_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="transition-colors hover:text-link"
+                        >
+                          {asset.filename ?? t('admin.digital_assets.untitled')}
+                        </a>
+                      ) : (
+                        (asset.filename ?? t('admin.digital_assets.untitled'))
+                      )}
+                    </span>
+                  </TableCell>
+                  {hasVariants && (
+                    <TableCell className="text-muted-foreground">
+                      {assetVariantLabel(asset)}
                     </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-            {meta && <Pagination meta={meta} onPageChange={setPage} />}
-          </div>
-        )}
-      </CardContent>
+                  )}
+                  <TableCell className="tabular-nums">
+                    {asset.byte_size ? formatFileSize(asset.byte_size) : '—'}
+                  </TableCell>
+                  <TableCell className="tabular-nums">
+                    {limitLabel(asset.authorized_clicks, asset.effective_authorized_clicks)}
+                  </TableCell>
+                  <TableCell className="tabular-nums">
+                    {limitLabel(asset.authorized_days, asset.effective_authorized_days)}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <RowActions
+                      actions={[
+                        {
+                          key: 'download',
+                          label: t('admin.digital_assets.download'),
+                          icon: <DownloadIcon className="size-4" />,
+                          visible: Boolean(asset.download_url),
+                          onSelect: () => window.open(asset.download_url ?? '', '_blank'),
+                        },
+                        {
+                          key: 'replace',
+                          label: t('admin.digital_assets.replace'),
+                          icon: <UploadIcon className="size-4" />,
+                          // Only a stored file can be swapped; a provider's
+                          // own deliverable has none to download.
+                          visible: canWrite && Boolean(asset.download_url),
+                          disabled: uploading,
+                          onSelect: () => openReplace(asset),
+                        },
+                        { key: 'edit', visible: canWrite, onSelect: () => setEditing(asset) },
+                        {
+                          key: 'delete',
+                          visible: canWrite,
+                          destructive: true,
+                          onSelect: () => handleDelete(asset),
+                        },
+                      ]}
+                    />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {meta && <Pagination meta={meta} onPageChange={setPage} />}
+        </Card>
+      )}
 
       <DigitalAssetEditSheet
         productId={productId}
@@ -446,6 +444,6 @@ export function DigitalAssetsCard({
         onOpenChange={(open) => !open && setConfiguring(null)}
         onCreated={() => setPage(1)}
       />
-    </Card>
+    </Section>
   )
 }

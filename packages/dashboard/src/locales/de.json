@@ -835,7 +835,6 @@
           "title": "Kundengruppen"
         },
         "last_order_placed": "Letzte Bestellung aufgegeben",
-        "no_internal_notes": "Keine internen Notizen",
         "not_subscribed_to_marketing": "Marketing nicht abonniert",
         "orders_table": {
           "date": "Datum",
@@ -1010,7 +1009,10 @@
     "delivery_methods": {
       "add_sheet_title": "Neue Versandart",
       "cards": {
-        "estimate": "Lieferschätzung"
+        "estimate": "Lieferschätzung",
+        "more": "Weitere Einstellungen",
+        "more_hint": "Fulfillment, Steuerkategorie, interner Name und Sendungsverfolgung",
+        "price": "Preis"
       },
       "carrier_rates": "Carrier-Tarife",
       "carrier_rates_hint": "Die Preise kommen beim Checkout von {{name}} und werden für jede Bestellung live ermittelt.",
@@ -1051,7 +1053,7 @@
         "deleted": "Versandart gelöscht",
         "updated": "Versandart aktualisiert"
       },
-      "no_zone_restriction": "Keine Beschränkung",
+      "no_zone_restriction": "Überall",
       "provider_needs_connection": "{{name}} verbinden, um es zu nutzen",
       "provider_unavailable": "{{name}} (nicht verfügbar)",
       "rule_summary": {
@@ -1112,26 +1114,22 @@
         "collect_from_hint": "Standorte, an denen abgeholt werden kann. Änderungen gelten sofort.",
         "delete_label": "Profil löschen",
         "digital_empty": "Noch keine digitale Liefermethode.",
-        "digital_hint": "Wird ohne Versand oder Abholung geliefert.",
         "digital_title": "Digitale Lieferung",
         "general_title": "Allgemein",
         "hidden_badge": "Ausgeblendet",
         "load_failed_title": "Dieses Versandprofil konnte nicht geladen werden",
         "no_methods": "Hier gibt es noch keine Versandarten.",
         "no_stock_locations": "Noch keine Standorte — legen Sie einen unter Einstellungen → Standorte an.",
-        "no_zone_hint": "Diese Versandarten gelten überall, wohin dieses Profil reicht.",
-        "no_zone_title": "Keine Zonenbeschränkung",
+        "no_zone_hint": "Gilt für jede Adresse, unabhängig von der Zone.",
+        "no_zone_title": "Überall",
         "no_zones": "Noch keine Zonen — legen Sie eine an, um Versandarten anzubieten.",
         "offer_pickup": "Abholung anbieten",
         "origins_title": "Versand ab",
         "pickup_empty": "Noch keine Abholmethode — auf diesem Profil ist keine Abholung möglich.",
-        "pickup_hint": "Kundinnen und Kunden holen diese Bestellungen persönlich ab. Abholung hat kein Ziel, daher gelten keine Zonen.",
         "pickup_title": "Abholung",
         "zones_title": "Zonen und Versandarten"
       },
       "empty": "Noch keine Lieferprofile.",
-      "is_default_hint": "Produkte ohne eigenes Profil werden über dieses Profil versendet.",
-      "kind_immutable_hint": "Die Art wird beim Erstellen des Profils festgelegt.",
       "kinds": {
         "digital": "Digital",
         "shipping": "Versand"
@@ -1152,13 +1150,13 @@
       "add_postal_rule": "Regel hinzufügen",
       "add_sheet_title": "Neue Lieferzone",
       "all_states": "Alle Bundesländer",
-      "create_description": "Gruppiere Länder, Bundesländer oder Postleitzahlen zu einem Liefergebiet.",
+      "countries_selected_one": "{{count}} Land",
+      "countries_selected_other": "{{count}} Länder",
       "create_label": "Lieferzone erstellen",
       "delete_confirm": {
         "message": "\"{{name}}\" löschen? Die zugehörigen Versandarten werden mit gelöscht.",
         "title": "Lieferzone löschen"
       },
-      "edit_description": "Die folgenden Mitglieder ersetzen beim Speichern die gesamte Liste.",
       "edit_sheet_title": "Lieferzone bearbeiten",
       "from_placeholder": "Von",
       "in_another_zone": "In einer anderen Zone",
@@ -1170,19 +1168,18 @@
         "deleted": "Lieferzone gelöscht",
         "updated": "Lieferzone aktualisiert"
       },
-      "no_postal_rules_hint": "Noch keine Postleitzahlregeln.",
+      "name_placeholder": "z. B. Europa",
+      "no_postal_rules_hint": "Optional. Damit deckst du nur bestimmte Postleitzahlen eines Landes ab.",
       "no_regions_found": "Keine Länder entsprechen Ihrer Suche.",
       "no_states": "Dieses Land hat keine Bundesländer.",
       "not_in_any_market": "In keinem Markt",
-      "postal_rules_count_one": "{{count}} Regel",
-      "postal_rules_count_other": "{{count}} Regeln",
       "postal_rules_title": "Postleitzahlregeln",
       "prefix_placeholder": "Präfix",
       "region_search_placeholder": "Länder und Regionen für den Versand suchen",
       "regions_title": "Länder und Regionen",
       "remove_postal_rule": "Regel entfernen",
       "select_country": "Land wählen",
-      "selection_summary": "{{countries}} Länder, {{states}} Bundesländer, {{rules}} Postleitzahlregeln",
+      "sheet_description": "Wähle die Länder und Regionen, in die diese Zone liefert.",
       "states_selected_one": "{{count}} Bundesland",
       "states_selected_other": "{{count}} Bundesländer",
       "states_summary": "{{selected}} von {{total}} Bundesländern",
@@ -1909,7 +1906,6 @@
           "label": "Code"
         },
         "delivery_zone": {
-          "help": "Wo diese Versandart angeboten wird. Ohne Zone gilt sie überall, wohin das Profil reicht.",
           "label": "Versandzone"
         },
         "fulfillment_provider": {
@@ -1924,7 +1920,6 @@
           "label": "Aufschlag %"
         },
         "rate_provider": {
-          "help": "Woher die Preise dieser Methode stammen. Der integrierte Anbieter rechnet mit dem Kalkulator unten; Carrier-Anbieter liefern Echtzeit-Tarife.",
           "label": "Tarifanbieter"
         },
         "service_label": {
@@ -4183,11 +4178,11 @@
         "create_label": "Kunde erstellen",
         "detail": {
           "add_address": "Adresse hinzufügen",
-          "addresses_empty": "Keine Adressen hinterlegt.",
+          "addresses_empty": "Keine Adressen hinterlegt",
           "edit_address": "Adresse bearbeiten",
           "edit_credit": "Guthaben bearbeiten",
           "issue_credit": "Guthaben ausstellen",
-          "orders_empty": "Noch keine Bestellungen.",
+          "orders_empty": "Noch keine Bestellungen",
           "section_addresses": "Adressen",
           "section_internal_note": "Interne Notiz",
           "section_orders": "Bestellungen",
@@ -7181,7 +7176,6 @@
       "load_error": "Übersetzungen konnten nicht geladen werden",
       "locale": "Sprache",
       "manage": "Übersetzungen verwalten",
-      "no_locales": "Fügen Sie Ihrem Shop weitere Sprachen hinzu, um dieses Produkt zu übersetzen.",
       "original": "Original",
       "save": "Übersetzungen speichern",
       "save_error": "Übersetzungen konnten nicht gespeichert werden",

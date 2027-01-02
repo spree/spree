@@ -103,7 +103,7 @@ export function ReturnsCard({
       {(returns.length > 0 || isError) && (
         <Section>
           <SectionHeader>
-            <SectionTitle>
+            <SectionTitle tint="violet">
               <RotateCcwIcon className="size-4" />
               {t('orders.post_sale.returns.title')}
               {returns.length > 0 && <Badge variant="outline">{returns.length}</Badge>}

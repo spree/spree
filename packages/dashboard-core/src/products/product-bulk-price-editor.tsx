@@ -14,7 +14,6 @@ interface Props {
   /** ISO currency code (e.g. "USD", "EUR"). */
   currency: CurrencyCode
   /** Display label for the product, used as the table's section header. */
-  productName: string
 }
 
 /**
@@ -29,7 +28,7 @@ interface Props {
  * commits. `Number()` coercion would lose precision and turn `"1.234,56"`
  * into `NaN`.
  */
-export function ProductBulkPriceEditor({ form, currency, productName }: Props) {
+export function ProductBulkPriceEditor({ form, currency }: Props) {
   const { t } = useTranslation()
   const variants = useWatch({ control: form.control, name: 'variants' }) ?? []
   const { data: optionTypesData } = useOptionTypes()
@@ -52,16 +51,14 @@ export function ProductBulkPriceEditor({ form, currency, productName }: Props) {
   )
 
   // Project the form's variants into BulkPriceRow[] for the picked currency.
-  // One header row per product (always this product), then one row per variant.
+  // One row per variant; the page already names the product.
   // Row id is the variant's array index so onChange can write back unambiguously,
   // even for variants without a persisted id.
   const rows = useMemo<BulkPriceRow[]>(() => {
-    if (variants.length === 0) return []
-    const out: BulkPriceRow[] = [{ id: `header:product`, kind: 'header', groupLabel: productName }]
-    variants.forEach((v, idx) => {
+    return variants.map((v, idx) => {
       const price = (v.prices ?? []).find((p) => p.currency === currency)
       const label = v.options.length > 0 ? composeOptionsText(v.options, optionTypes) : null
-      out.push({
+      return {
         id: `variant:${idx}`,
         kind: 'item',
         variantLabel: label,
@@ -71,10 +68,9 @@ export function ProductBulkPriceEditor({ form, currency, productName }: Props) {
         // form state — this swap is presentation-only.
         amount: price?.amount ? price.amount.replace('.', decimal) : null,
         compareAt: price?.compare_at_amount ? price.compare_at_amount.replace('.', decimal) : null,
-      })
+      }
     })
-    return out
-  }, [variants, currency, productName, decimal, optionTypes])
+  }, [variants, currency, decimal, optionTypes])
 
   const handleChange = useCallback(
     (rowId: string, field: 'amount' | 'compareAt', next: string | null) => {
@@ -151,9 +147,6 @@ export function ProductBulkPriceEditor({ form, currency, productName }: Props) {
         compareAt: t('admin.pages.products.price_lists.edit_prices.columns.compare_at_price'),
         variantDefault: t('admin.pages.products.price_lists.edit_prices.variant_default'),
         loading: t('admin.common.loading'),
-        pageOf: t('admin.common.page_of', { page: '{page}', total: '{total}' }),
-        prev: t('admin.common.prev'),
-        next: t('admin.common.next'),
         emptyMessage: t('admin.pages.products.edit.bulk_prices.no_variants'),
         gridAriaLabel: t('admin.pages.products.price_lists.edit_prices.grid_aria'),
         priceAriaTemplate: t('admin.pages.products.price_lists.edit_prices.price_aria', {

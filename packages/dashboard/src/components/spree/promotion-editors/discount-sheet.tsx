@@ -47,7 +47,7 @@ export function DiscountSheet({
         </SheetHeader>
         {hasOwnEditor ? (
           <>
-            <div className="max-h-1/2 shrink-0 overflow-y-auto p-4">
+            <div className="max-h-1/2 shrink-0 overflow-y-auto p-5">
               <DiscountPicker action={action} onChange={setAction} />
             </div>
             <Slot

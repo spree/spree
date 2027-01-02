@@ -44,7 +44,7 @@ export function ResourceDetailSkeleton({ sidebar = true }: { sidebar?: boolean }
       <div className="flex flex-col gap-1">
         <Skeleton className="h-8 w-64" />
         <div className="flex items-center gap-3">
-          <Skeleton className="h-5 w-20 rounded-md" />
+          <Skeleton className="h-5 w-20 rounded-full" />
           <Skeleton className="h-4 w-32" />
         </div>
       </div>

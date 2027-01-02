@@ -36,6 +36,10 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
   cn,
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
   Field,
   FieldLabel,
   Input,
@@ -333,11 +337,18 @@ function MediaLibraryPage() {
               <Loader2Icon className="size-5 animate-spin" />
             </div>
           ) : files.length === 0 ? (
-            <p className="py-16 text-center text-muted-foreground text-base">
-              {deferredSearch.trim() || placement !== 'all' || mediaType !== 'all'
-                ? t('admin.media_library.no_results')
-                : t('admin.media_library.empty')}
-            </p>
+            <Empty className="py-16">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <ImageIcon />
+                </EmptyMedia>
+                <EmptyTitle>
+                  {deferredSearch.trim() || placement !== 'all' || mediaType !== 'all'
+                    ? t('admin.media_library.no_results')
+                    : t('admin.media_library.empty')}
+                </EmptyTitle>
+              </EmptyHeader>
+            </Empty>
           ) : (
             <div>
               {view === 'list' && <MediaListHeader trailingClassName={USAGE_COLUMN} />}

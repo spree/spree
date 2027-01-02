@@ -30,7 +30,7 @@ export function OrderPaymentCard({ order }: { order: Order }) {
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="green">
           <CreditCardIcon className="size-4" />
           {t('orders.payment.title')}
         </SectionTitle>

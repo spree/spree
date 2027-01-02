@@ -1,5 +1,5 @@
 import type { Seller } from '@spree/admin-sdk'
-import { ReadRow, Subject, usePermissions } from '@spree/dashboard-core'
+import { DetailList, ReadRow, Subject, usePermissions } from '@spree/dashboard-core'
 import {
   Button,
   Card,
@@ -101,7 +101,7 @@ export function SellerContactCard({ seller, canEdit }: { seller: Seller; canEdit
             }}
           </SellerInlineForm>
         ) : (
-          <div className="flex flex-col gap-3">
+          <DetailList>
             <ReadRow label={t('admin.fields.contact_email.label')}>
               {seller.contact_email ? (
                 <a href={`mailto:${seller.contact_email}`}>{seller.contact_email}</a>
@@ -112,7 +112,7 @@ export function SellerContactCard({ seller, canEdit }: { seller: Seller; canEdit
                 <a href={`mailto:${seller.billing_email}`}>{seller.billing_email}</a>
               ) : null}
             </ReadRow>
-          </div>
+          </DetailList>
         )}
         <div className="border-border-subtle border-t pt-4">
           <SellerAddress seller={seller} addressKey="billing_address" canEdit={canEdit} />

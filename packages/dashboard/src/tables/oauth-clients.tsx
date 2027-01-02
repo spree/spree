@@ -9,7 +9,7 @@ import i18n from 'i18next'
 defineTable<OauthApplication>('oauth-clients', {
   title: i18n.t('admin.pages.settings.oauth_clients.title'),
   description: i18n.t('admin.pages.settings.oauth_clients.subtitle'),
-  emptyIcon: <KeyRoundIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <KeyRoundIcon />,
   emptyMessage: i18n.t('admin.pages.settings.oauth_clients.empty'),
   columns: [
     {

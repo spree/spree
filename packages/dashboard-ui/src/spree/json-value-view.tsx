@@ -127,7 +127,7 @@ function ValueRenderer({
           <Link
             to={resolved.to}
             params={resolved.params}
-            className="text-emerald-300 underline decoration-emerald-700 hover:decoration-emerald-300 transition-colors"
+            className="text-emerald-300 transition-colors hover:text-emerald-200"
             onClick={(e) => e.stopPropagation()}
           >
             {value}

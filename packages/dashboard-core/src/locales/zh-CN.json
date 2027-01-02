@@ -406,8 +406,6 @@
         "view_as_json": "查看为 JSON"
       },
       "pagination": {
-        "first_page": "转到第一页",
-        "last_page": "转到最后一页",
         "next_page": "转到下一页",
         "previous_page": "转到上一页",
         "range": "{{from}}–{{to}}，共 {{count}} 条",
@@ -1889,6 +1887,7 @@
       "product_type_placeholder": "无商品类型",
       "save_label": "保存产品",
       "seo": {
+        "edit": "编辑 SEO",
         "meta_description_placeholder": "SEO 描述",
         "meta_title_placeholder": "SEO 标题",
         "slug_placeholder": "product-url-handle"

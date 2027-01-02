@@ -11,7 +11,7 @@ defineTable<ProductType>('product-types', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('admin.product_types.search_placeholder'),
   defaultSort: { field: 'name', direction: 'asc' },
-  emptyIcon: <ShapesIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <ShapesIcon />,
   emptyMessage: i18n.t('admin.product_types.empty'),
   columns: [
     {

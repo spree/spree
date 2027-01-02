@@ -48,7 +48,7 @@ export function useCustomFieldsSheet(
             <SheetTitle>{t('admin.components.custom_fields.section_title')}</SheetTitle>
             {viewing?.name && <SheetDescription>{viewing.name}</SheetDescription>}
           </SheetHeader>
-          <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-4">
+          <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-5">
             {viewing && <ApiCustomFieldsCard ownerType={ownerType} ownerId={viewing.id} />}
           </div>
         </SheetContent>

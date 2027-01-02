@@ -1,8 +1,8 @@
 import {
   ExportButton,
   ImportButton,
+  PageHeader,
   resourceSearchSchema,
-  SectionHeading,
   Subject,
 } from '@spree/dashboard-core'
 import {
@@ -11,9 +11,6 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  Empty,
-  EmptyDescription,
-  EmptyTitle,
   Pagination,
   Progress,
   ResourceNameCell,
@@ -38,6 +35,7 @@ import { useDeferredValue, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { ImportWizardDialog } from '../../../../components/spree/imports/import-wizard-dialog'
+import { NoLocalesEmpty } from '../../../../components/spree/translations/no-locales-empty'
 import { ResourceTranslationsDialog } from '../../../../components/spree/translations/resource-translations-dialog'
 import {
   isTranslatableResourceType,
@@ -131,35 +129,36 @@ function TranslationsPage() {
   return (
     <>
       <div className="flex flex-col gap-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <SectionHeading
-            title={t('admin.translations.title')}
-            description={t('admin.pages.translations.description')}
-          />
-          {/* CSV covers product translations only, so the buttons appear on
-              the products view rather than implying they would export
-              whichever resource type the grid happens to be showing. */}
-          {resourceType === 'product' && (
-            <div className="flex items-center gap-2">
-              <ImportButton
-                type="product_translations"
-                subject={Subject.Product}
-                onCreated={(imp) => patchSearch({ import: imp.id })}
-              />
-              {/* `meta.count` follows the search, unlike the coverage totals,
+        <PageHeader
+          sticky={false}
+          title={t('admin.translations.title')}
+          description={t('admin.pages.translations.description')}
+          // CSV covers product translations only, so the buttons appear on the
+          // products view rather than implying they would export whichever
+          // resource type the grid happens to be showing.
+          actions={
+            resourceType === 'product' && (
+              <>
+                <ImportButton
+                  type="product_translations"
+                  subject={Subject.Product}
+                  onCreated={(imp) => patchSearch({ import: imp.id })}
+                />
+                {/* `meta.count` follows the search, unlike the coverage totals,
                   which are deliberately store-wide — so the confirm dialog
                   reports the number of rows the file will actually contain. */}
-              <ExportButton
-                type="product_translations"
-                filters={[]}
-                search={deferredSearch}
-                searchParam="name_cont"
-                columns={[]}
-                totalCount={data?.meta?.count}
-              />
-            </div>
-          )}
-        </div>
+                <ExportButton
+                  type="product_translations"
+                  filters={[]}
+                  search={deferredSearch}
+                  searchParam="name_cont"
+                  columns={[]}
+                  totalCount={data?.meta?.count}
+                />
+              </>
+            )
+          }
+        />
 
         {/* The cards and their headers stay mounted through every state, so
             the search box the merchant is typing in is never unmounted — only
@@ -174,16 +173,11 @@ function TranslationsPage() {
                 {t('admin.pages.translations.load_error')}
               </p>
             ) : isLoading ? (
-              <div className="px-6 py-6">
+              <div className="px-5 py-5">
                 <Skeleton className="h-28 w-full" />
               </div>
             ) : targetLocales.length === 0 ? (
-              <Empty className="py-10">
-                <EmptyTitle>{t('admin.pages.translations.no_locales_title')}</EmptyTitle>
-                <EmptyDescription>
-                  {t('admin.pages.translations.no_locales_description')}
-                </EmptyDescription>
-              </Empty>
+              <NoLocalesEmpty className="py-10" />
             ) : (
               <Table>
                 <TableHeader>
@@ -278,7 +272,7 @@ function TranslationsPage() {
                 {t('admin.pages.translations.load_error')}
               </p>
             ) : isLoading ? (
-              <div className="px-6 py-6">
+              <div className="px-5 py-5">
                 <Skeleton className="h-40 w-full" />
               </div>
             ) : (
@@ -318,6 +312,7 @@ function TranslationsPage() {
                 </Table>
                 {data?.meta && (
                   <Pagination
+                    inset
                     meta={data.meta}
                     onPageChange={(next: number) => patchSearch({ page: next })}
                   />
@@ -359,7 +354,7 @@ function CoverageCell({ translated, total }: { translated: number; total: number
   if (translated >= total) {
     return (
       <CheckIcon
-        className="mx-auto size-4 text-green-600"
+        className="mx-auto size-4 text-success"
         aria-label={t('admin.pages.translations.complete')}
       />
     )

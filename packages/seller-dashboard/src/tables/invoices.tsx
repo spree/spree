@@ -40,7 +40,7 @@ function OrderCell({ invoice }: { invoice: Invoice }) {
     <Link
       to="/$sellerId/orders/$orderId"
       params={{ sellerId, orderId: invoice.order_id }}
-      className="text-foreground no-underline"
+      className="text-foreground no-underline transition-colors hover:text-link"
     >
       {invoice.order_number}
     </Link>
@@ -54,7 +54,7 @@ defineTable<Invoice>('seller-invoices', {
   searchParam: 'number_cont',
   searchPlaceholder: i18n.t('invoices.search_placeholder'),
   defaultSort: { field: 'issued_on', direction: 'desc' },
-  emptyIcon: <ReceiptTextIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <ReceiptTextIcon />,
   emptyMessage: i18n.t('invoices.empty'),
   columns: [
     {

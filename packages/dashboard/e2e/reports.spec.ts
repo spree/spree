@@ -50,6 +50,16 @@ test.describe('reports', () => {
         .or(page.getByText(/no data for this period/i)),
     ).toBeVisible({ timeout: 15_000 })
 
+    // A filter opens on its values as soon as it is added, and shows the pick.
+    await page.getByRole('button', { name: /add filter/i }).click()
+    await page.getByRole('menuitem', { name: /^sales channel$/i }).click()
+    await page.getByPlaceholder(/search sales channel/i).click()
+    await page.getByRole('option').first().click()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('button', { name: /^sales channel\s*1$/i })).toBeVisible()
+    await page.getByRole('button', { name: /remove filter: sales channel/i }).click()
+    await expect(page.getByRole('button', { name: /^sales channel/i })).toHaveCount(0)
+
     await page.getByRole('button', { name: /^save$/i }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByLabel(/^name$/i).fill(name)
@@ -106,9 +116,11 @@ test.describe('reports', () => {
     })
 
     // Codes belong to line items, so the order-level defaults make way first.
+    await page.getByRole('button', { name: /^metrics/i }).click()
     await page.getByRole('checkbox', { name: /^promotion discounts$/i }).check()
     await page.getByRole('checkbox', { name: /^total sales$/i }).uncheck()
     await page.getByRole('checkbox', { name: /^orders$/i }).uncheck()
+    await page.keyboard.press('Escape')
     await page.getByRole('combobox', { name: /group by/i }).click()
     await page.getByRole('option', { name: /^coupon code$/i }).click()
 
@@ -133,12 +145,14 @@ test.describe('reports', () => {
 
     // A new report opens on sales, so a payments metric belongs to another
     // group — it must still be pickable, and picking it switches the report.
+    await page.getByRole('button', { name: /^metrics/i }).click()
     const payments = page.getByRole('checkbox', { name: /^payments received$/i })
     await expect(payments).toBeEnabled()
     await payments.check()
 
     await expect(payments).toBeChecked()
     await expect(page.getByRole('checkbox', { name: /^total sales$/i })).not.toBeChecked()
+    await page.keyboard.press('Escape')
     // The breakdown followed the switch onto the payments clock, so the
     // report still charts a series rather than dropping to bare totals.
     await expect(page.getByRole('combobox', { name: /group by/i })).toHaveText(/payment date/i)

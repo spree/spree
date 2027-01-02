@@ -114,18 +114,13 @@ export function VariantsOptionsBuilder({
   return (
     <div className="flex flex-col gap-3">
       {selected.length > 0 && (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col *:first:pt-0">
           {selected.map((ot, i) => {
             const optionType = allOptionTypes.find((t) => t.id === ot.id)
             const isEditing = expandedIndex === i
             if (isEditing && optionType) {
               return (
-                <Item
-                  variant="outline"
-                  render={<li />}
-                  key={ot.id}
-                  className="flex-col items-stretch border-border-subtle"
-                >
+                <li key={ot.id} className="py-2.5">
                   <OptionPicker
                     optionType={optionType}
                     canAddValues={canAddValues}
@@ -146,11 +141,11 @@ export function VariantsOptionsBuilder({
                       })
                     }
                   />
-                </Item>
+                </li>
               )
             }
             return (
-              <Item key={ot.id} variant="outline" render={<li />} className="border-border-subtle">
+              <Item key={ot.id} render={<li />} className="px-0">
                 <ItemContent className="min-w-0">
                   <ItemTitle>
                     {ot.label}
@@ -420,7 +415,7 @@ function OptionPicker({
               className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-colors ${
                 isPicked
                   ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border bg-background hover:bg-accent'
+                  : 'border-border bg-card hover:bg-accent'
               }`}
             >
               {isPicked && <CheckIcon className="size-3" />}
@@ -432,7 +427,7 @@ function OptionPicker({
           <button
             type="button"
             onClick={() => setCreatingValue(true)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-border bg-background px-3 py-1 text-xs hover:bg-accent"
+            className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-border bg-card px-3 py-1 text-xs hover:bg-accent"
           >
             <PlusIcon className="size-3" />
             {t('admin.products.variants.create_value')}

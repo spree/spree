@@ -13,7 +13,7 @@ defineTable<Import>('imports', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('admin.pages.settings.imports.search_placeholder'),
   defaultSort: { field: 'created_at', direction: 'desc' },
-  emptyIcon: <UploadIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <UploadIcon />,
   emptyMessage: i18n.t('admin.pages.settings.imports.empty_title'),
   columns: [
     {

@@ -1,4 +1,4 @@
-import { cn } from '@spree/dashboard-ui'
+import { cn, tabPillClassName, tabTrackClassName } from '@spree/dashboard-ui'
 import { Link, type LinkProps, useLocation, useRouter } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { Slot } from './slot'
@@ -41,7 +41,13 @@ export function PageTabs({ tabs, slotName = 'page.tabs', slotContext, className 
   const router = useRouter()
 
   return (
-    <nav className={cn('flex items-center gap-1 border-b border-border', className)}>
+    <nav
+      className={cn(
+        'inline-flex w-fit max-w-full items-center gap-1 overflow-x-auto',
+        tabTrackClassName,
+        className,
+      )}
+    >
       {tabs.map((tab) => {
         // Resolve to an absolute pathname so prefix-mode doesn't match every tab
         // when `to` is an object/relative form. Mirrors what <Link> itself does.
@@ -65,10 +71,10 @@ export function PageTabs({ tabs, slotName = 'page.tabs', slotContext, className 
             params={tab.params}
             search={tab.search}
             className={cn(
-              'inline-flex items-center px-3 py-2 -mb-px text-base font-medium border-b-2 transition-colors',
+              'inline-flex min-h-7 shrink-0 items-center rounded-full px-4 py-1 font-medium text-base transition-colors',
               active
-                ? 'border-foreground text-foreground'
-                : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border',
+                ? cn(tabPillClassName, 'text-foreground')
+                : 'text-muted-foreground hover:bg-accent-strong hover:text-foreground dark:hover:bg-accent',
             )}
           >
             {tab.label}

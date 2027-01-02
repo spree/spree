@@ -32,7 +32,9 @@ const emptyMediaVariants = cva(
     variants: {
       variant: {
         default: 'bg-transparent',
-        icon: "flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground opacity-50 [&_svg:not([class*='size-'])]:size-4",
+        // The tile decides the icon's size and colour, over whatever classes the
+        // icon came with: a plugin's table may still pass a large grey one.
+        icon: 'icon-tile tint-neutral size-11 rounded-xl [&_svg]:size-5! [&_svg]:text-inherit!',
       },
     },
     defaultVariants: {
@@ -60,7 +62,10 @@ function EmptyTitle({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="empty-title"
-      className={cn('cn-font-heading text-base font-medium tracking-tight', className)}
+      className={cn(
+        'cn-font-heading text-base font-semibold tracking-tight text-foreground',
+        className,
+      )}
       {...props}
     />
   )
@@ -70,10 +75,7 @@ function EmptyDescription({ className, ...props }: React.ComponentProps<'p'>) {
   return (
     <div
       data-slot="empty-description"
-      className={cn(
-        'text-base/relaxed text-muted-foreground [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary',
-        className,
-      )}
+      className={cn('text-base/relaxed text-muted-foreground [&>a]:link', className)}
       {...props}
     />
   )
@@ -100,7 +102,7 @@ function EmptySkeleton({ label, className }: { label: string; className?: string
   return (
     <Empty role="status" aria-label={label} className={className}>
       <EmptyHeader>
-        <Skeleton className="mb-2 size-8 rounded-lg" />
+        <Skeleton className="mb-2 size-11 rounded-xl" />
         <Skeleton className="h-5 w-32" />
       </EmptyHeader>
     </Empty>

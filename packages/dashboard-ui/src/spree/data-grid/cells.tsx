@@ -243,7 +243,7 @@ export function NumberCell({
         isSelected && 'bg-blue-500/10',
         isFocused && !isEditing && 'ring-2 ring-blue-500',
         isEditing && 'cursor-text bg-card ring-2 ring-blue-500',
-        intent === 'warning' && !isSelected && !isFocused && 'text-amber-700',
+        intent === 'warning' && !isSelected && !isFocused && 'text-(--status-amber-fg)',
       )}
     />
   )
@@ -690,5 +690,9 @@ interface ReadOnlyCellProps {
 /** Plain non-editable cell — first column of a row (e.g. label / link).
  *  Not registered with the grid, so Tab/arrows skip it. */
 export function ReadOnlyCell({ children, className }: ReadOnlyCellProps) {
-  return <div className={cn('flex h-9 items-center px-3 text-base', className)}>{children}</div>
+  return (
+    <div className={cn('flex min-h-9 items-center px-3 py-1.5 text-base leading-tight', className)}>
+      {children}
+    </div>
+  )
 }

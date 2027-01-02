@@ -146,13 +146,13 @@ function EventPicker({ value, onChange }: { value: string[]; onChange: (next: st
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-md border border-border">
-      <div className="border-b border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+    <div className="flex flex-col overflow-hidden rounded-xl border border-border-card">
+      <div className="border-b border-border-subtle bg-muted/30 px-4 py-3 text-xs text-muted-foreground">
         {value.length === 0
           ? t('admin.pages.settings.webhooks.events_all')
           : t('admin.pages.settings.webhooks.events_count', { count: value.length })}
       </div>
-      <div className="flex max-h-72 flex-col gap-4 overflow-y-auto p-3">
+      <div className="flex max-h-72 flex-col gap-4 overflow-y-auto p-4">
         {isPending && <p className="text-xs text-muted-foreground">{t('admin.common.loading')}</p>}
         {isError && (
           <Alert variant="destructive" className="has-data-[slot=alert-action]:pr-28">
@@ -179,7 +179,7 @@ function EventPicker({ value, onChange }: { value: string[]; onChange: (next: st
                   <label
                     key={event.name}
                     htmlFor={checkboxId}
-                    className="flex cursor-pointer items-center gap-2 rounded p-1 text-base hover:bg-accent"
+                    className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-base hover:bg-accent"
                   >
                     <Checkbox
                       id={checkboxId}
@@ -229,7 +229,7 @@ function EventPicker({ value, onChange }: { value: string[]; onChange: (next: st
         )}
       </div>
 
-      <div className="flex flex-col gap-2 border-t border-border p-3">
+      <div className="flex flex-col gap-2 border-t border-border-subtle p-4">
         <div className="flex items-center gap-2">
           <Input
             placeholder={t('admin.pages.settings.webhooks.events_custom_input_placeholder')}

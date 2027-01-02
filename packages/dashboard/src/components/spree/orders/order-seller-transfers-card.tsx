@@ -31,7 +31,7 @@ export function SellerTransfersCard({ order }: { order: Order }) {
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="green">
           <BanknoteIcon className="size-4" />
           {t('admin.payouts.order_card.title')}
         </SectionTitle>

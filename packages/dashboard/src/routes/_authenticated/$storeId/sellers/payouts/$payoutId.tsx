@@ -1,4 +1,5 @@
 import {
+  DetailList,
   formatStoreDateTime,
   Money,
   PageHeader,
@@ -12,6 +13,7 @@ import {
 import {
   Button,
   Card,
+  CardContent,
   CardHeader,
   CardTitle,
   ErrorState,
@@ -122,15 +124,15 @@ function PayoutDetailPage() {
               {/* Only true once the earnings loaded: a pending or failed query
                 says nothing about what this settlement covers. */}
               {transfersPending ? (
-                <div className="px-6 pb-6">
+                <div className="px-5 pb-5">
                   <Skeleton className="h-16 w-full" />
                 </div>
               ) : transfersFailed ? (
-                <p className="px-6 pb-6 text-base text-destructive">
+                <p className="px-5 pb-5 text-base text-destructive">
                   {t('admin.payouts.detail.covers_error')}
                 </p>
               ) : rows.length === 0 ? (
-                <p className="px-6 pb-6 text-base text-muted-foreground">
+                <p className="px-5 pb-5 text-base text-muted-foreground">
                   {t('admin.payouts.detail.covers_empty')}
                 </p>
               ) : (
@@ -152,7 +154,7 @@ function PayoutDetailPage() {
                             <Link
                               to={'/$storeId/orders/$orderId' as string}
                               params={{ orderId: transfer.order_id }}
-                              className="no-underline"
+                              className="no-underline transition-colors hover:text-link"
                             >
                               {transfer.order_number ?? transfer.order_id}
                             </Link>
@@ -174,7 +176,7 @@ function PayoutDetailPage() {
                 </Table>
               )}
               {transfers?.meta && transfers.meta.pages > 1 && (
-                <Pagination meta={transfers.meta} onPageChange={setPage} />
+                <Pagination inset meta={transfers.meta} onPageChange={setPage} />
               )}
             </Card>
             <PayoutInvoicesCard
@@ -191,18 +193,20 @@ function PayoutDetailPage() {
               <CardHeader>
                 <CardTitle>{t('admin.payouts.detail.settlement')}</CardTitle>
               </CardHeader>
-              <div className="flex flex-col gap-3 px-6 pb-6">
-                <ReadRow label={t('admin.fields.amount.label')}>
-                  <Money amount={payout.amount} currency={payout.currency} />
-                </ReadRow>
-                <ReadRow label={t('admin.payouts.columns.reference')}>{payout.reference}</ReadRow>
-                <ReadRow label={t('admin.payouts.columns.provider')}>{payout.provider}</ReadRow>
-                <ReadRow label={t('admin.payouts.detail.period')}>
-                  {payout.period_start && payout.period_end
-                    ? `${formatStoreDateTime(payout.period_start, timezone)} – ${formatStoreDateTime(payout.period_end, timezone)}`
-                    : null}
-                </ReadRow>
-              </div>
+              <CardContent>
+                <DetailList>
+                  <ReadRow label={t('admin.fields.amount.label')}>
+                    <Money amount={payout.amount} currency={payout.currency} />
+                  </ReadRow>
+                  <ReadRow label={t('admin.payouts.columns.reference')}>{payout.reference}</ReadRow>
+                  <ReadRow label={t('admin.payouts.columns.provider')}>{payout.provider}</ReadRow>
+                  <ReadRow label={t('admin.payouts.detail.period')}>
+                    {payout.period_start && payout.period_end
+                      ? `${formatStoreDateTime(payout.period_start, timezone)} – ${formatStoreDateTime(payout.period_end, timezone)}`
+                      : null}
+                  </ReadRow>
+                </DetailList>
+              </CardContent>
             </Card>
             <Slot name="seller_payout.form_sidebar" context={{ payout }} />
           </>

@@ -835,7 +835,6 @@
           "title": "Nhóm khách hàng"
         },
         "last_order_placed": "Đơn hàng cuối cùng được đặt",
-        "no_internal_notes": "Không có ghi chú nội bộ",
         "not_subscribed_to_marketing": "Không đăng ký tiếp thị",
         "orders_table": {
           "date": "Ngày",
@@ -1010,7 +1009,10 @@
     "delivery_methods": {
       "add_sheet_title": "Phương thức giao hàng mới",
       "cards": {
-        "estimate": "Ước tính giao hàng"
+        "estimate": "Ước tính giao hàng",
+        "more": "Cài đặt khác",
+        "more_hint": "Xử lý đơn hàng, danh mục thuế, tên nội bộ và liên kết theo dõi",
+        "price": "Giá"
       },
       "carrier_rates": "Cước vận chuyển",
       "carrier_rates_hint": "Giá từ {{name}} khi thanh toán, được trích dẫn trực tiếp cho mỗi đơn hàng.",
@@ -1051,7 +1053,7 @@
         "deleted": "Đã xóa phương thức giao hàng",
         "updated": "Đã cập nhật phương thức giao hàng"
       },
-      "no_zone_restriction": "Không hạn chế",
+      "no_zone_restriction": "Mọi nơi",
       "provider_needs_connection": "Kết nối {{name}} để sử dụng",
       "provider_unavailable": "{{name}} (không có sẵn)",
       "rule_summary": {
@@ -1112,26 +1114,22 @@
         "collect_from_hint": "Địa điểm khách hàng có thể thu thập từ. Những thay đổi có hiệu lực ngay lập tức.",
         "delete_label": "Xóa hồ sơ",
         "digital_empty": "Chưa có phương thức phân phối kỹ thuật số nào.",
-        "digital_hint": "Giao hàng mà không cần vận chuyển hoặc thu thập.",
         "digital_title": "Giao hàng kỹ thuật số",
         "general_title": "Chung",
         "hidden_badge": "Ẩn giấu",
         "load_failed_title": "Không thể tải hồ sơ vận chuyển này",
         "no_methods": "Chưa có phương thức giao hàng nào ở đây.",
         "no_stock_locations": "Chưa có vị trí nào — thêm một vị trí trong Cài đặt → Vị trí.",
-        "no_zone_hint": "Những phương pháp này được cung cấp bất cứ nơi nào hồ sơ này đạt tới.",
-        "no_zone_title": "Không giới hạn vùng",
+        "no_zone_hint": "Áp dụng cho mọi địa chỉ, bất kể khu vực.",
+        "no_zone_title": "Mọi nơi",
         "no_zones": "Chưa có khu vực nào - hãy thêm một khu vực để bắt đầu cung cấp các phương thức giao hàng.",
         "offer_pickup": "Cho phép nhận hàng tại chỗ",
         "origins_title": "Vận chuyển từ",
         "pickup_empty": "Chưa có phương thức nhận hàng - khách hàng không thể nhận đơn hàng trên hồ sơ này.",
-        "pickup_hint": "Khách hàng trực tiếp thu thập các đơn đặt hàng này. Điểm đón không có điểm đến nên không áp dụng khu vực.",
         "pickup_title": "Nhận hàng",
         "zones_title": "Khu vực và phương thức giao hàng"
       },
       "empty": "Chưa có hồ sơ giao hàng.",
-      "is_default_hint": "Sản phẩm không có hồ sơ riêng sẽ được vận chuyển theo hồ sơ này.",
-      "kind_immutable_hint": "Loại được cố định khi hồ sơ được tạo.",
       "kinds": {
         "digital": "Kỹ thuật số",
         "shipping": "Vận chuyển"
@@ -1152,13 +1150,13 @@
       "add_postal_rule": "Thêm quy tắc",
       "add_sheet_title": "Khu vực giao hàng mới",
       "all_states": "Tất cả các tiểu bang",
-      "create_description": "Nhóm các quốc gia, tiểu bang hoặc mã bưu chính vào một khu vực được cung cấp bởi các phương thức giao hàng.",
+      "countries_selected_one": "{{count}} quốc gia",
+      "countries_selected_other": "{{count}} quốc gia",
       "create_label": "Tạo khu vực giao hàng",
       "delete_confirm": {
         "message": "Xóa \"{{name}}\"? Phương thức phân phối của nó sẽ bị xóa cùng với nó.",
         "title": "Xóa khu vực giao hàng"
       },
-      "edit_description": "Các thành viên bên dưới thay thế danh sách thành viên đầy đủ của khu vực khi lưu.",
       "edit_sheet_title": "Chỉnh sửa khu vực giao hàng",
       "from_placeholder": "Từ",
       "in_another_zone": "Ở khu vực khác",
@@ -1170,19 +1168,18 @@
         "deleted": "Đã xóa khu vực giao hàng",
         "updated": "Đã cập nhật khu vực giao hàng"
       },
-      "no_postal_rules_hint": "Chưa có quy tắc mã bưu chính.",
+      "name_placeholder": "ví dụ: Châu Âu",
+      "no_postal_rules_hint": "Không bắt buộc. Dùng để chỉ bao gồm một số mã bưu chính của một quốc gia.",
       "no_regions_found": "Không có quốc gia nào phù hợp với tìm kiếm của bạn.",
       "no_states": "Đất nước này không có bang.",
       "not_in_any_market": "Không có ở bất kỳ thị trường nào",
-      "postal_rules_count_one": "{{count}} quy tắc",
-      "postal_rules_count_other": "{{count}} quy tắc",
       "postal_rules_title": "Quy định về mã bưu chính",
       "prefix_placeholder": "Tiền tố",
       "region_search_placeholder": "Tìm kiếm quốc gia và khu vực để gửi hàng tới",
       "regions_title": "Các quốc gia và khu vực",
       "remove_postal_rule": "Xóa quy tắc",
       "select_country": "Chọn quốc gia",
-      "selection_summary": "{{countries}} quốc gia, {{states}} tiểu bang, {{rules}} quy tắc mã bưu chính",
+      "sheet_description": "Chọn các quốc gia và vùng mà khu vực này giao hàng đến.",
       "states_selected_one": "{{count}} tiểu bang",
       "states_selected_other": "{{count}} tiểu bang",
       "states_summary": "{{selected}} trong số {{total}} tiểu bang",
@@ -1909,7 +1906,6 @@
           "label": "Mã"
         },
         "delivery_zone": {
-          "help": "Nơi phương pháp này được cung cấp. Không có vùng, nó sẽ áp dụng ở bất cứ nơi nào mà hồ sơ đạt tới.",
           "label": "Khu vực giao hàng"
         },
         "fulfillment_provider": {
@@ -1924,7 +1920,6 @@
           "label": "Phụ thu %"
         },
         "rate_provider": {
-          "help": "Nguồn giá của phương thức này. Nhà cung cấp tích hợp sẵn tính giá bằng cách tính bên dưới; hãng vận chuyển báo giá trực tiếp.",
           "label": "Nhà cung cấp giá"
         },
         "service_label": {
@@ -4183,11 +4178,11 @@
         "create_label": "Tạo khách hàng",
         "detail": {
           "add_address": "Thêm địa chỉ",
-          "addresses_empty": "Không có địa chỉ trong hồ sơ.",
+          "addresses_empty": "Không có địa chỉ trong hồ sơ",
           "edit_address": "Chỉnh sửa địa chỉ",
           "edit_credit": "Chỉnh sửa tín dụng cửa hàng",
           "issue_credit": "Cấp tín dụng cửa hàng",
-          "orders_empty": "Chưa có đơn đặt hàng nào.",
+          "orders_empty": "Chưa có đơn đặt hàng nào",
           "section_addresses": "Địa chỉ",
           "section_internal_note": "Ghi chú nội bộ",
           "section_orders": "Đơn đặt hàng",
@@ -7181,7 +7176,6 @@
       "load_error": "Không thể tải bản dịch",
       "locale": "Ngôn ngữ",
       "manage": "Quản lý bản dịch",
-      "no_locales": "Thêm nhiều ngôn ngữ hơn vào cửa hàng của bạn để dịch sản phẩm này.",
       "original": "Bản gốc",
       "save": "Lưu bản dịch",
       "save_error": "Không thể lưu bản dịch",

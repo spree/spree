@@ -8,7 +8,6 @@ import {
   ReadOnlyCell,
   SwitchCell,
 } from '@spree/dashboard-ui'
-import { ExternalLinkIcon } from '@spree/dashboard-ui/icons'
 import { useCallback, useMemo } from 'react'
 import { type UseFormReturn, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -148,10 +147,9 @@ export function InventorySection({ form, stockLocationHref }: InventorySectionPr
               {r.stockLocationId && stockLocationHref ? (
                 <a
                   href={stockLocationHref(r.stockLocationId)}
-                  className="inline-flex items-center gap-1 hover:underline"
+                  className="transition-colors hover:text-link"
                 >
                   {r.stockLocationName}
-                  <ExternalLinkIcon className="size-3 text-muted-foreground" />
                 </a>
               ) : (
                 <span>{r.stockLocationName}</span>
@@ -227,10 +225,10 @@ export function InventorySection({ form, stockLocationHref }: InventorySectionPr
     // Showing "no stock locations" while the query is still in flight is
     // misleading — the locations may exist but haven't loaded yet.
     if (stockLocationsLoading) {
-      return <p className="text-base text-muted-foreground">{t('admin.common.loading')}</p>
+      return <p className="p-5 text-base text-muted-foreground">{t('admin.common.loading')}</p>
     }
     return (
-      <p className="text-base text-muted-foreground">
+      <p className="p-5 text-base text-muted-foreground">
         {stockLocations.length === 0
           ? t('admin.products.inventory.empty_no_locations')
           : t('admin.products.inventory.empty_no_variants')}

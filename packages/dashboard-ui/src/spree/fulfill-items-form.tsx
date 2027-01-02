@@ -5,10 +5,11 @@ import { cn } from '../lib/utils'
 import { Alert, AlertDescription } from '../ui/alert'
 import { Button } from '../ui/button'
 import { Checkbox } from '../ui/checkbox'
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '../ui/empty'
 import { Field, FieldLabel } from '../ui/field'
 import { Input } from '../ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
-import { TriangleAlertIcon } from './icons'
+import { PackageIcon, TriangleAlertIcon } from './icons'
 import { ProductIdentity } from './product-identity'
 
 /** A pickable row: what it looks like and how many units are on offer. */
@@ -167,13 +168,20 @@ export function FulfillItemsForm({
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col">
       {errors.root?.message && (
-        <p className="px-4 pt-3 text-destructive text-base" role="alert">
+        <p className="px-5 pt-3 text-destructive text-base" role="alert">
           {errors.root.message}
         </p>
       )}
 
       {rows.length === 0 ? (
-        <p className="py-6 text-center text-muted-foreground">{t('admin.orders.fulfill.empty')}</p>
+        <Empty className="py-8">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <PackageIcon />
+            </EmptyMedia>
+            <EmptyTitle>{t('admin.orders.fulfill.empty')}</EmptyTitle>
+          </EmptyHeader>
+        </Empty>
       ) : (
         // Rows are inset 8px so a selected row's fill sits inside the card,
         // and their own 8px padding lines the content up with the 16px card
@@ -192,7 +200,7 @@ export function FulfillItemsForm({
         </div>
       )}
 
-      <div className="mx-4 grid grid-cols-1 gap-4 border-border-subtle border-t py-3 sm:grid-cols-2">
+      <div className="mx-5 grid grid-cols-1 gap-4 border-border-subtle border-t py-3 sm:grid-cols-2">
         <Field>
           <FieldLabel htmlFor={`${idPrefix}-tracking`}>
             {t('admin.orders.fulfill.tracking_label')}
@@ -239,7 +247,7 @@ export function FulfillItemsForm({
         render={({ field }) => (
           <label
             htmlFor={`${idPrefix}-notify`}
-            className="flex cursor-pointer items-center gap-2 px-4 py-3 text-base"
+            className="flex cursor-pointer items-center gap-2 px-5 py-3 text-base"
           >
             <Checkbox
               id={`${idPrefix}-notify`}
@@ -252,7 +260,7 @@ export function FulfillItemsForm({
       />
 
       {!shipsEverything && totalSelected > 0 && (
-        <div className="px-4 pb-3">
+        <div className="px-5 pb-3">
           <Alert variant="warning">
             <TriangleAlertIcon />
             <AlertDescription>{t('admin.orders.fulfill.partial_hint')}</AlertDescription>
@@ -260,7 +268,7 @@ export function FulfillItemsForm({
         </div>
       )}
 
-      <div className="mx-4 flex items-center justify-end gap-2 border-border-subtle border-t py-3">
+      <div className="mx-5 flex items-center justify-end gap-2 border-border-subtle border-t py-3">
         <span className="mr-auto text-muted-foreground text-base">
           {t('admin.orders.fulfill.units_selected')}: {totalSelected} / {totalAvailable}
         </span>

@@ -85,7 +85,7 @@ export function FulfillmentsCard({ order }: { order: Order }) {
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="orange">
           <TruckIcon className="size-4" />
           {t('orders.fulfillments.title')}
           {fulfillments.length > 0 && <Badge variant="outline">{fulfillments.length}</Badge>}
@@ -235,7 +235,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
       }
     >
       {fulfillment.delivery_method_name && (
-        <CardContent className="mx-4 px-0 flex items-center justify-between border-border-subtle border-b py-3.5 text-base">
+        <CardContent className="mx-5 px-0 flex items-center justify-between border-border-subtle border-b py-3.5 text-base">
           <span className="text-muted-foreground">{fulfillment.delivery_method_name}</span>
         </CardContent>
       )}

@@ -61,7 +61,9 @@ test.describe('product edit', () => {
     await toolbar.getByRole('button', { name: /^link$/i }).click()
     const link = description.locator('a[href="https://example.com"]')
     await expect(link).toBeVisible()
-    await expect(link).toHaveCSS('text-decoration-line', 'underline')
+    // Its colour is what sets a link apart from the text around it.
+    const quoteColor = await quote.evaluate((el) => getComputedStyle(el).color)
+    await expect(link).not.toHaveCSS('color', quoteColor)
     await expect(page.getByRole('button', { name: /^link$/i })).toHaveAttribute(
       'aria-pressed',
       'true',

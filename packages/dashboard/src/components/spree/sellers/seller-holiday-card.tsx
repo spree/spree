@@ -1,5 +1,5 @@
 import type { Seller } from '@spree/admin-sdk'
-import { ReadRow, StoreDatePicker } from '@spree/dashboard-core'
+import { DetailList, ReadRow, StoreDatePicker } from '@spree/dashboard-core'
 import {
   Button,
   Card,
@@ -86,9 +86,11 @@ export function SellerHolidayCard({ seller, canEdit }: { seller: Seller; canEdit
           </SellerInlineForm>
         ) : seller.on_holiday && seller.holiday_mode_until ? (
           <>
-            <ReadRow label={t('admin.fields.seller.holiday_mode_until.label')}>
-              <RelativeTime iso={seller.holiday_mode_until} />
-            </ReadRow>
+            <DetailList>
+              <ReadRow label={t('admin.fields.seller.holiday_mode_until.label')}>
+                <RelativeTime iso={seller.holiday_mode_until} />
+              </ReadRow>
+            </DetailList>
             <p className="text-muted-foreground text-base">
               {t('admin.sellers.on_holiday_notice')}
             </p>

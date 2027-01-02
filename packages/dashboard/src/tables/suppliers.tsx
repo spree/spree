@@ -11,7 +11,7 @@ defineTable<Supplier>('suppliers', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('admin.suppliers.table.search_placeholder'),
   defaultSort: { field: 'name', direction: 'asc' },
-  emptyIcon: <Building2Icon className="size-8 text-muted-foreground" />,
+  emptyIcon: <Building2Icon />,
   emptyMessage: i18n.t('admin.suppliers.table.empty'),
   columns: [
     {

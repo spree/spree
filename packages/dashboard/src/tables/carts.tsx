@@ -27,7 +27,7 @@ defineTable<CartSummary>('carts', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('admin.carts.search_placeholder'),
   defaultSort: { field: 'created_at', direction: 'desc' },
-  emptyIcon: <ShoppingCartIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <ShoppingCartIcon />,
   emptyMessage: i18n.t('admin.carts.empty'),
   columns: [
     {
@@ -38,7 +38,7 @@ defineTable<CartSummary>('carts', {
         <Link
           to={'/$storeId/orders/carts/$cartId' as string}
           params={{ cartId: cart.id }}
-          className="font-mono font-medium text-foreground no-underline"
+          className="font-medium text-foreground no-underline transition-colors hover:text-link"
         >
           {cartReference(cart.id)}
         </Link>
@@ -55,10 +55,12 @@ defineTable<CartSummary>('carts', {
         <Link
           to={'/$storeId/orders/carts/$cartId' as string}
           params={{ cartId: cart.id }}
-          className="font-medium text-foreground no-underline"
+          className="group font-medium text-foreground no-underline transition-colors hover:text-link"
         >
           {cart.email ?? (
-            <span className="text-muted-foreground">{i18n.t('admin.carts.no_email')}</span>
+            <span className="text-muted-foreground transition-colors group-hover:text-link">
+              {i18n.t('admin.carts.no_email')}
+            </span>
           )}
         </Link>
       ),

@@ -21,7 +21,7 @@ function NumberCell({ record }: { record: PostSaleRecord }) {
     <Link
       to="/$sellerId/orders/$orderId"
       params={{ sellerId, orderId: record.order_id }}
-      className="font-medium text-foreground no-underline"
+      className="font-medium text-foreground no-underline transition-colors hover:text-link"
     >
       {record.number}
     </Link>
@@ -77,7 +77,7 @@ defineTable<Return>('seller-returns', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('orders.post_sale.search_placeholder'),
   defaultSort: { field: 'created_at', direction: 'desc' },
-  emptyIcon: <RotateCcwIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <RotateCcwIcon />,
   emptyMessage: i18n.t('orders.post_sale.returns.empty'),
   columns: [
     numberColumn,
@@ -101,7 +101,7 @@ defineTable<Exchange>('seller-exchanges', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('orders.post_sale.search_placeholder'),
   defaultSort: { field: 'created_at', direction: 'desc' },
-  emptyIcon: <RepeatIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <RepeatIcon />,
   emptyMessage: i18n.t('orders.post_sale.exchanges.empty'),
   columns: [
     numberColumn,
@@ -125,7 +125,7 @@ defineTable<Claim>('seller-claims', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('orders.post_sale.search_placeholder'),
   defaultSort: { field: 'created_at', direction: 'desc' },
-  emptyIcon: <ShieldAlertIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <ShieldAlertIcon />,
   emptyMessage: i18n.t('orders.post_sale.claims.empty'),
   columns: [numberColumn, statusColumn(CLAIM_STATUSES), orderColumn, createdColumn],
 })
