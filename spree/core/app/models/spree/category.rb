@@ -152,6 +152,31 @@ module Spree
     self.whitelisted_ransackable_attributes = %w[name permalink automatic depth children_count
                                                  products_count pretty_name parent_id]
     search_by :name, :pretty_name
+    # The legacy position column is never written, so `position` filters and
+    # sorts read #sibling_index: the manual siblings ahead of the category.
+    ransacker :position, type: :integer do |parent|
+      table = parent.table
+      siblings = Arel::Table.new(table_name, as: 'position_siblings')
+      same_parent = siblings[:parent_id].eq(table[:parent_id]).
+                    or(siblings[:parent_id].eq(nil).and(table[:parent_id].eq(nil)))
+      Arel::Nodes::Grouping.new(
+        siblings.project(Arel.star.count).
+          where(siblings[:store_id].eq(table[:store_id]).and(same_parent)).
+          where(siblings[:lft].lt(table[:lft])).
+          where(siblings[:automatic].not_eq(true)).ast
+      )
+    end
+    # Sorting by `position` orders by the nested set instead of the ransacker
+    # above: siblings come out in the same order, and PostgreSQL refuses to
+    # ORDER BY a subquery on the DISTINCT lists the APIs build.
+    # Ransack uses these scopes only for a sort it does not take as an
+    # attribute, so `position` is filterable but not an attribute sort.
+    scope :sort_by_position_asc, -> { order(lft: :asc) }
+    scope :sort_by_position_desc, -> { order(lft: :desc) }
+
+    def self.ransortable_attributes(auth_object = nil)
+      super - %w[position]
+    end
 
     #
     # Translations
@@ -483,6 +508,32 @@ module Spree
     #  See #3390 for background.
     def child_index=(idx)
       move_to_child_with_index(parent, idx.to_i) unless new_record?
+    end
+
+    # 0-based place among the category's manual siblings, in nested-set
+    # order: the index the admin reposition endpoint takes. Siblings the
+    # storefront hides still count. On a lazily preloaded list, the first
+    # call numbers every category of the list in one query.
+    #
+    # @return [Integer]
+    def sibling_index
+      return @sibling_index if defined?(@sibling_index)
+      return 0 if new_record?
+
+      categories = (lazy_preload_context&.records&.grep(self.class).presence || [self]).select(&:persisted?)
+      indexes = self.class.unscoped.manual.
+                where(store_id: categories.map(&:store_id).uniq, parent_id: categories.map(&:parent_id).uniq).
+                order(:lft).pluck(:store_id, :parent_id, :id).
+                group_by { |store_id, parent_id, _id| [store_id, parent_id] }.
+                flat_map { |_siblings, rows| rows.each_with_index.map { |row, index| [row.last, index] } }.to_h
+      categories.each { |category| category.preloaded_sibling_index = indexes.fetch(category.id, 0) }
+      @sibling_index
+    end
+
+    protected
+
+    def preloaded_sibling_index=(index)
+      @sibling_index = index
     end
 
     private

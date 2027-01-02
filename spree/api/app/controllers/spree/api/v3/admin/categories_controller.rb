@@ -87,6 +87,12 @@ module Spree
 
           protected
 
+          # `position` sorts through Spree::Category's sort scopes rather than
+          # as an attribute, so it is listed here to stay in the contract.
+          def additional_sort_fields
+            %w[position]
+          end
+
           def model_class
             Spree::Category
           end

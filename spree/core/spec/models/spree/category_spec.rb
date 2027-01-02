@@ -748,5 +748,21 @@ RSpec.describe Spree::Category, type: :model do
 
       expect(root.reload.self_and_descendants).to contain_exactly(root, child)
     end
+
+    it 'numbers siblings by their tree order within their own store and parent', :aggregate_failures do
+      first = Spree::Category.create!(name: 'First', store: store)
+      second = Spree::Category.create!(name: 'Second', store: store)
+      child = Spree::Category.create!(name: 'Child', parent: first, store: store)
+      foreign = Spree::Category.create!(name: 'Foreign', store: other_store)
+      second.move_to_left_of(first)
+
+      categories = described_class.unscoped.where(id: [first, second, child, foreign]).preload_associations_lazily.to_a
+
+      expect(categories.to_h { |category| [category.name, category.sibling_index] }).to eq(
+        'First' => 1, 'Second' => 0, 'Child' => 0, 'Foreign' => 0
+      )
+      expect(described_class.where(store: store).ransack(parent_id_null: true, s: 'position desc').result.pluck(:name)).to eq(%w[First Second])
+      expect(described_class.where(store: store).ransack(position_eq: 0).result.pluck(:name)).to contain_exactly('Second', 'Child')
+    end
   end
 end
