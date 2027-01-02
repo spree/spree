@@ -139,7 +139,7 @@ test.describe('product publishing', () => {
     const statusCard = page
       .locator('[data-slot="card"]')
       .filter({ has: page.locator('[data-slot="card-title"]', { hasText: /^Status$/ }) })
-    await statusCard.getByRole('combobox').click()
+    await statusCard.getByRole('combobox', { name: /^status$/i }).click()
     await page.getByRole('option', { name: /^active$/i }).click()
 
     const edit = publishingCard(page)
@@ -206,7 +206,7 @@ test.describe('product publishing', () => {
     const usdWarning = edit.getByText(/hidden from shoppers paying in .*\bUSD\b/i)
     await expect(usdWarning).not.toBeVisible()
     await card(page, /^Status$/)
-      .getByRole('combobox')
+      .getByRole('combobox', { name: /^status$/i })
       .click()
     await page.getByRole('option', { name: /^active$/i }).click()
     await expect(usdWarning).toBeVisible()
