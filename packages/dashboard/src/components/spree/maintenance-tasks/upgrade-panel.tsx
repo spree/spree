@@ -7,6 +7,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  cn,
   Empty,
   EmptyDescription,
   EmptyHeader,
@@ -19,6 +20,7 @@ import {
   ItemDescription,
   ItemMedia,
   ItemTitle,
+  insetRowClassName,
   Progress,
   StatusBadge,
   useConfirm,
@@ -195,7 +197,7 @@ function BoundaryCard({
       </CardHeader>
 
       {open && (
-        <ul className="divide-y divide-border-subtle">
+        <ul className="divide-inset">
           {steps.map((step, index) => (
             <StepRow
               key={`${step.to}-${step.id}`}
@@ -213,7 +215,7 @@ function BoundaryCard({
       )}
 
       {open && boundary.docs && (
-        <CardContent className="border-border-subtle border-t">
+        <CardContent className="mx-5 border-border-subtle border-t px-0">
           <ExternalLink href={boundary.docs} className="text-xs">
             {t('admin.maintenance_tasks.upgrade.read_guide')}
           </ExternalLink>
@@ -252,7 +254,12 @@ function StepRow({
 
   return (
     <li>
-      <Item className="relative flex-nowrap items-start gap-3 rounded-none border-0 px-5 py-3.5 has-[[data-step-toggle]:hover]:bg-muted/50">
+      <Item
+        className={cn(
+          insetRowClassName,
+          'relative flex-nowrap items-start gap-3 border-0 has-[[data-step-toggle]:hover]:bg-muted/50',
+        )}
+      >
         {/* Each part takes the actions' height, so the row lines up whether or
             not its notes are open. */}
         <ItemMedia className="h-8 group-has-data-[slot=item-description]/item:translate-y-0">

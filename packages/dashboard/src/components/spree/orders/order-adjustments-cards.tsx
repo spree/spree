@@ -224,10 +224,13 @@ export function OrderAdjustmentActions({ order }: { order: Order }) {
   if (!offersDiscount && !offersFee) return null
 
   return (
-    <div className="flex flex-wrap gap-1 border-t border-border-subtle px-2 py-2">
-      {offersDiscount && <AddAdjustmentButton order={order} kind="discount" />}
-      {offersFee && <AddAdjustmentButton order={order} kind="fee" />}
-    </div>
+    <>
+      <div className="mx-5 border-border-subtle border-t" />
+      <div className="flex flex-wrap gap-1 px-2 py-2">
+        {offersDiscount && <AddAdjustmentButton order={order} kind="discount" />}
+        {offersFee && <AddAdjustmentButton order={order} kind="fee" />}
+      </div>
+    </>
   )
 }
 

@@ -27,6 +27,8 @@ import {
   CardTitle,
   CopyToClipboardButton,
   cn,
+  DetailList,
+  DetailRow,
   ErrorState,
   RelativeTime,
   ResourceLayout,
@@ -451,32 +453,27 @@ function DetailsCard({ endpoint }: { endpoint: WebhookEndpoint }) {
         <CardTitle>{t('admin.pages.settings.webhooks.detail.details_title')}</CardTitle>
       </CardHeader>
       <CardContent className="p-0">
-        <dl className="flex flex-col divide-y divide-border-subtle">
-          <DetailRow
-            label={t('admin.pages.settings.webhooks.detail.subscriptions')}
-            value={
-              endpoint.subscriptions && endpoint.subscriptions.length > 0 ? (
-                <div className="flex max-w-[16rem] flex-wrap justify-end gap-1">
-                  {endpoint.subscriptions.map((s) => (
-                    <Badge key={s} variant="secondary" className="font-mono text-[10px]">
-                      {s}
-                    </Badge>
-                  ))}
-                </div>
-              ) : (
-                <Badge variant="secondary">{t('admin.pages.settings.webhooks.events_all')}</Badge>
-              )
-            }
-          />
-          <DetailRow
-            label={t('admin.fields.created_at.label')}
-            value={<RelativeTime iso={endpoint.created_at} />}
-          />
-          <DetailRow
-            label={t('admin.fields.updated_at.label')}
-            value={<RelativeTime iso={endpoint.updated_at} />}
-          />
-        </dl>
+        <DetailList>
+          <DetailRow label={t('admin.pages.settings.webhooks.detail.subscriptions')}>
+            {endpoint.subscriptions && endpoint.subscriptions.length > 0 ? (
+              <div className="flex max-w-[16rem] flex-wrap justify-end gap-1">
+                {endpoint.subscriptions.map((s) => (
+                  <Badge key={s} variant="secondary" className="font-mono text-[10px]">
+                    {s}
+                  </Badge>
+                ))}
+              </div>
+            ) : (
+              <Badge variant="secondary">{t('admin.pages.settings.webhooks.events_all')}</Badge>
+            )}
+          </DetailRow>
+          <DetailRow label={t('admin.fields.created_at.label')}>
+            <RelativeTime iso={endpoint.created_at} />
+          </DetailRow>
+          <DetailRow label={t('admin.fields.updated_at.label')}>
+            <RelativeTime iso={endpoint.updated_at} />
+          </DetailRow>
+        </DetailList>
       </CardContent>
     </Card>
   )
@@ -588,77 +585,67 @@ function DeliveryDetailSheet({
             <>
               <Card>
                 <CardContent className="p-0">
-                  <dl className="divide-y divide-border-subtle">
-                    <DetailRow
-                      label={t('admin.pages.settings.webhooks.deliveries.detail.event')}
-                      value={<code className="font-mono text-xs">{delivery.event_name}</code>}
-                    />
-                    <DetailRow
-                      label={t('admin.fields.status.label')}
-                      value={
-                        <Badge
-                          variant={
-                            statusKey === 'success'
-                              ? 'default'
-                              : failed
-                                ? 'destructive'
-                                : 'secondary'
-                          }
-                        >
-                          {t(`admin.pages.settings.webhooks.deliveries.status.${statusKey}`)}
-                        </Badge>
-                      }
-                    />
-                    <DetailRow
-                      label={t('admin.pages.settings.webhooks.deliveries.detail.url')}
-                      value={
-                        <a
-                          href={delivery.webhook_endpoint_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-mono text-xs break-all text-foreground transition-colors hover:text-link"
-                        >
-                          {delivery.webhook_endpoint_url}
-                        </a>
-                      }
-                    />
+                  <DetailList>
+                    <DetailRow label={t('admin.pages.settings.webhooks.deliveries.detail.event')}>
+                      <code className="font-mono text-xs">{delivery.event_name}</code>
+                    </DetailRow>
+                    <DetailRow label={t('admin.fields.status.label')}>
+                      <Badge
+                        variant={
+                          statusKey === 'success' ? 'default' : failed ? 'destructive' : 'secondary'
+                        }
+                      >
+                        {t(`admin.pages.settings.webhooks.deliveries.status.${statusKey}`)}
+                      </Badge>
+                    </DetailRow>
+                    <DetailRow label={t('admin.pages.settings.webhooks.deliveries.detail.url')}>
+                      <a
+                        href={delivery.webhook_endpoint_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-mono text-xs break-all text-foreground transition-colors hover:text-link"
+                      >
+                        {delivery.webhook_endpoint_url}
+                      </a>
+                    </DetailRow>
                     {delivery.delivered_at && (
                       <DetailRow
                         label={t('admin.pages.settings.webhooks.deliveries.detail.delivered_at')}
-                        value={<RelativeTime iso={delivery.delivered_at} />}
-                      />
+                      >
+                        <RelativeTime iso={delivery.delivered_at} />
+                      </DetailRow>
                     )}
                     {delivery.response_code != null && (
                       <DetailRow
                         label={t('admin.pages.settings.webhooks.deliveries.detail.response_code')}
-                        value={<code className="font-mono text-xs">{delivery.response_code}</code>}
-                      />
+                      >
+                        <code className="font-mono text-xs">{delivery.response_code}</code>
+                      </DetailRow>
                     )}
                     {delivery.execution_time != null && (
                       <DetailRow
                         label={t('admin.pages.settings.webhooks.deliveries.detail.execution_time')}
-                        value={
-                          <code className="font-mono text-xs">{delivery.execution_time}ms</code>
-                        }
-                      />
+                      >
+                        <code className="font-mono text-xs">{delivery.execution_time}ms</code>
+                      </DetailRow>
                     )}
                     {delivery.error_type && (
                       <DetailRow
                         label={t('admin.pages.settings.webhooks.deliveries.detail.error_type')}
-                        value={<code className="font-mono text-xs">{delivery.error_type}</code>}
-                      />
+                      >
+                        <code className="font-mono text-xs">{delivery.error_type}</code>
+                      </DetailRow>
                     )}
                     {delivery.request_errors && (
                       <DetailRow
                         label={t('admin.pages.settings.webhooks.deliveries.detail.request_errors')}
-                        value={
-                          <code className="font-mono text-xs break-all whitespace-pre-wrap">
-                            {delivery.request_errors}
-                          </code>
-                        }
-                      />
+                      >
+                        <code className="font-mono text-xs break-all whitespace-pre-wrap">
+                          {delivery.request_errors}
+                        </code>
+                      </DetailRow>
                     )}
-                  </dl>
+                  </DetailList>
                 </CardContent>
               </Card>
 
@@ -736,15 +723,6 @@ function DeliveryDetailSheet({
         )}
       </SheetContent>
     </Sheet>
-  )
-}
-
-function DetailRow({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="flex flex-row items-start justify-between gap-4 px-5 py-3">
-      <dt className="text-base text-muted-foreground">{label}</dt>
-      <dd className="max-w-full text-right text-base">{value}</dd>
-    </div>
   )
 }
 

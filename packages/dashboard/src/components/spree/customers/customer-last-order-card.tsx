@@ -27,7 +27,7 @@ export function CustomerLastOrderCard({ order }: { order: Order }) {
         <CardTitle>{t('admin.customers.detail.last_order_placed')}</CardTitle>
       </CardHeader>
       <CardContent className="p-0">
-        <ul className="divide-y divide-border-subtle">
+        <ul className="divide-inset">
           <li>
             <Item className="relative flex-nowrap gap-3 rounded-none border-0 px-5 py-3.5 has-[a:hover]:bg-transparent">
               <ItemMedia className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border-card bg-muted text-muted-foreground [&_svg]:size-4">

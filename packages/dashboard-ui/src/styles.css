@@ -740,6 +740,27 @@
   }
 }
 
+@utility divide-inset {
+  /* Lines between the rows of a list that fills a card, stopping at the
+     card's 20px inset rather than running to its edges. */
+  & > * {
+    position: relative;
+  }
+  /* Keeps the margins of an inset row inside its own row. */
+  :where(& > *) {
+    display: flow-root;
+  }
+  & > * + *::before {
+    content: "";
+    position: absolute;
+    inset-inline: 1.25rem;
+    top: 0;
+    height: 1px;
+    background-color: var(--border-subtle);
+    pointer-events: none;
+  }
+}
+
 @utility icon-tile {
   /* A small rounded tile behind an icon or initials. Blue unless it, or an
      element around it, carries a `tint-*` utility. */

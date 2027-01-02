@@ -14,6 +14,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  cn,
   Empty,
   EmptyHeader,
   EmptyMedia,
@@ -24,6 +25,7 @@ import {
   ItemContent,
   ItemDescription,
   ItemTitle,
+  insetRowClassName,
   ResourceLayout,
   Skeleton,
 } from '@spree/dashboard-ui'
@@ -116,7 +118,7 @@ function TemplateGroup({
         </CardDescription>
       </CardHeader>
       <CardContent className="p-0">
-        <ul className="divide-y divide-border-subtle">
+        <ul className="divide-inset">
           {templates.map((template) => (
             <li key={template.id}>
               <Item
@@ -126,7 +128,7 @@ function TemplateGroup({
                     params={{ storeId, templateId: template.id }}
                   />
                 }
-                className="flex-nowrap gap-3 rounded-none border-0 px-5 py-3.5 hover:bg-accent"
+                className={cn(insetRowClassName, 'flex-nowrap gap-3 border-0 hover:bg-accent')}
               >
                 <ItemContent className="min-w-0 gap-0">
                   <ItemTitle>{emailTemplateName(t, template.key)}</ItemTitle>

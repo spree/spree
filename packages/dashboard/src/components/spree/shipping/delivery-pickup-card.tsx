@@ -45,7 +45,7 @@ export function DeliveryPickupCard({ methods }: { methods: DeliveryMethod[] }) {
           </Can>
         </CardContent>
       )}
-      <CardContent className="border-border-subtle border-t">
+      <CardContent className="mx-5 border-border-subtle border-t px-0">
         <PickupLocationsBlock />
       </CardContent>
     </Card>

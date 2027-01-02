@@ -172,7 +172,7 @@ function MethodCard({
   return (
     <Card data-provider={provider}>
       {notice && <div className="px-5 pt-3.5">{notice}</div>}
-      <ul className="divide-y divide-border-subtle">{children}</ul>
+      <ul className="divide-inset">{children}</ul>
       {footer}
     </Card>
   )

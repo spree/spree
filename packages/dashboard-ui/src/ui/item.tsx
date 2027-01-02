@@ -80,6 +80,12 @@ function Item({
   })
 }
 
+/**
+ * For a clickable row in a `divide-inset` list: its hover is a rounded shape
+ * inside the card's edges, while its text stays on the card's 20px inset.
+ */
+const insetRowClassName = 'mx-2 my-1 w-[calc(100%-1rem)] rounded-xl px-3 py-2.5'
+
 const itemMediaVariants = cva(
   'flex shrink-0 items-center justify-center gap-2 group-has-data-[slot=item-description]/item:translate-y-0.5 group-has-data-[slot=item-description]/item:self-start [&_svg]:pointer-events-none',
   {
@@ -185,4 +191,5 @@ export {
   ItemMedia,
   ItemSeparator,
   ItemTitle,
+  insetRowClassName,
 }

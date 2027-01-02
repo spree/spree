@@ -10,7 +10,7 @@ import { Children, type ReactNode } from 'react'
 
 /** A short list of records inside a card, for a page where a table is too heavy. */
 export function RecordItems({ children }: { children: ReactNode }) {
-  return <ul className="divide-y divide-border-subtle">{children}</ul>
+  return <ul className="divide-inset">{children}</ul>
 }
 
 /** One record: its name and status, the details under them, and an amount with its actions. */

@@ -1,11 +1,13 @@
 import {
   Button,
   Checkbox,
+  cn,
   Item,
   ItemActions,
   ItemContent,
   ItemDescription,
   ItemTitle,
+  insetRowClassName,
   type PaginationMeta,
   SearchInput,
   Sheet,
@@ -279,7 +281,7 @@ export function ResourcePickerSheet<T extends PickerOption>({
           ) : (
             <>
               {matchCount > 0 && (
-                <div className="flex items-center justify-between gap-3 border-b border-border-subtle px-5 py-2">
+                <div className="flex items-center justify-between gap-3 border-b border-border-subtle mx-5 py-2">
                   <button
                     type="button"
                     disabled={selectableOnPage.length === 0 || selectingAll}
@@ -313,7 +315,7 @@ export function ResourcePickerSheet<T extends PickerOption>({
                   ) : null}
                 </div>
               )}
-              <ul className="divide-y divide-border-subtle">
+              <ul className="divide-inset">
                 {results.map((option) => {
                   const inList = alreadyIn.has(option.id)
                   const checked = inList || staged.has(option.id)
@@ -324,7 +326,10 @@ export function ResourcePickerSheet<T extends PickerOption>({
                       <Item
                         render={<button type="button" disabled={inList} />}
                         onClick={() => toggle(option)}
-                        className="flex-nowrap gap-3 rounded-none px-5 py-2.5 text-left hover:bg-accent/50 disabled:cursor-not-allowed disabled:opacity-60"
+                        className={cn(
+                          insetRowClassName,
+                          'flex-nowrap gap-3 py-1.5 text-left hover:bg-accent/50 disabled:cursor-not-allowed disabled:opacity-60',
+                        )}
                       >
                         <Checkbox
                           checked={checked}

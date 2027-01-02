@@ -142,7 +142,7 @@ export function PoliciesPage({ search }: { search: ResourceSearch }) {
             <CardTitle>{t('policies.required.title')}</CardTitle>
             <CardDescription>{t('policies.required.description')}</CardDescription>
           </CardHeader>
-          <ul className="divide-y divide-border-subtle">
+          <ul className="divide-inset">
             {outstanding.map((name) => (
               <li key={name}>
                 <Item className="rounded-none border-0 px-5 py-3.5">

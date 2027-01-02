@@ -127,7 +127,7 @@ function SalesStat({
     <StatItem
       label={label}
       value={
-        <span className="flex items-baseline gap-2">
+        <span className="flex flex-wrap items-baseline gap-x-2">
           {total?.display ?? '—'}
           <GrowthBadge growth={total?.growth} />
         </span>

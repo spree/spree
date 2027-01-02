@@ -19,6 +19,8 @@ import {
   CardHeader,
   CardTitle,
   CopyToClipboardButton,
+  DetailList,
+  DetailRow,
   Empty,
   EmptyHeader,
   EmptyMedia,
@@ -46,7 +48,6 @@ import {
 } from '@spree/dashboard-ui'
 import { AlertTriangleIcon, PencilIcon, RotateCcwIcon, RssIcon } from '@spree/dashboard-ui/icons'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod/v4'
@@ -319,7 +320,7 @@ function DetailsCard({ feed, singleMarket }: { feed: DataFeed; singleMarket: boo
         <CardTitle>{t('admin.data_feeds.details_title')}</CardTitle>
       </CardHeader>
       <CardContent className="p-0">
-        <dl className="flex flex-col divide-y divide-border-subtle">
+        <DetailList>
           <DetailRow label={t('admin.fields.status.label')}>
             <ActiveBadge
               active={feed.active}
@@ -338,18 +339,9 @@ function DetailsCard({ feed, singleMarket }: { feed: DataFeed; singleMarket: boo
           <DetailRow label={t('admin.fields.created_at.label')}>
             <RelativeTime iso={feed.created_at} />
           </DetailRow>
-        </dl>
+        </DetailList>
       </CardContent>
     </Card>
-  )
-}
-
-function DetailRow({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex items-start justify-between gap-4 px-5 py-3">
-      <dt className="text-base text-muted-foreground">{label}</dt>
-      <dd className="text-right text-base">{children}</dd>
-    </div>
   )
 }
 

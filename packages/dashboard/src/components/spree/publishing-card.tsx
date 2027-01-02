@@ -7,6 +7,7 @@ import {
   CardHeader,
   CardTitle,
   Checkbox,
+  cn,
   Field,
   FieldLabel,
   Item,
@@ -15,6 +16,7 @@ import {
   ItemDescription,
   ItemMedia,
   ItemTitle,
+  insetRowClassName,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -198,7 +200,7 @@ export function PublishingCard<T extends FieldValues>({
         <>
           {/* The notice may render nothing, so its wrapper collapses with it. */}
           <div className="px-5 empty:hidden">{notice}</div>
-          <ul className="divide-y divide-border-subtle">
+          <ul className="divide-inset">
             {rows.map((row, index) => (
               <li key={row._key}>
                 {editingIndex === index ? (
@@ -300,7 +302,12 @@ function PublicationRow<T extends FieldValues>({
   })()
 
   return (
-    <Item className="relative flex-nowrap items-start gap-3 rounded-none border-0 px-5 py-3.5 has-[[data-publication-edit]:hover]:bg-muted/50">
+    <Item
+      className={cn(
+        insetRowClassName,
+        'relative flex-nowrap items-start gap-3 border-0 has-[[data-publication-edit]:hover]:bg-muted/50',
+      )}
+    >
       <ItemContent className="min-w-0 gap-0.5">
         <ItemTitle className="w-full">
           {/* Stretched over the row, so the whole of it opens the editor. */}

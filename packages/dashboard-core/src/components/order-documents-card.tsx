@@ -229,7 +229,10 @@ export function OrderDocumentsCard({
         {(hasRows || isError || isLoading || requested || notice) && (
           <Card>
             {notice && (
-              <CardContent role="status" className="border-b border-border-subtle text-base">
+              <CardContent
+                role="status"
+                className="mx-5 border-b border-border-subtle px-0 text-base"
+              >
                 {notice}
               </CardContent>
             )}
@@ -284,7 +287,7 @@ function OpenInvoiceRequest({ orderId }: { orderId: string }) {
     return (
       <CardContent
         role="alert"
-        className="border-b border-border-subtle text-base text-destructive"
+        className="mx-5 border-b border-border-subtle px-0 text-base text-destructive"
       >
         {t('admin.order_documents.request_load_failed')}
       </CardContent>
@@ -298,7 +301,7 @@ function OpenInvoiceRequest({ orderId }: { orderId: string }) {
   return (
     <Item
       role="status"
-      className="flex-nowrap items-start gap-3 rounded-none border-0 border-b border-border-subtle px-5 py-3.5"
+      className="flex-nowrap items-start gap-3 mx-5 w-auto rounded-none border-0 border-b border-border-subtle px-0 py-3.5"
     >
       <ItemMedia className="mt-0.5">
         <InboxIcon className="size-4" />
@@ -317,7 +320,10 @@ function OpenInvoiceRequest({ orderId }: { orderId: string }) {
 function LoadFailedNotice() {
   const { t } = useTranslation()
   return (
-    <CardContent role="alert" className="border-b border-border-subtle text-base text-destructive">
+    <CardContent
+      role="alert"
+      className="mx-5 border-b border-border-subtle px-0 text-base text-destructive"
+    >
       {t('admin.errors.failed_to_load')}
     </CardContent>
   )

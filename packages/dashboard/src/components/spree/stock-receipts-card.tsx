@@ -116,7 +116,7 @@ function StockReceiptPanel({ receipt }: { receipt: StockReceipt }) {
         </CardAction>
       </CardHeader>
 
-      <CardContent className="flex items-center justify-between border-b border-border-subtle py-3.5 text-base">
+      <CardContent className="mx-5 flex items-center justify-between border-b border-border-subtle px-0 py-3.5 text-base">
         <span className="text-muted-foreground">
           {t('admin.stock_receipts.summary', {
             accepted: receipt.quantity_accepted_total,

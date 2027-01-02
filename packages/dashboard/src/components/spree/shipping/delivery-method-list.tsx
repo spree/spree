@@ -3,12 +3,14 @@ import { Subject, usePermissions, useStore } from '@spree/dashboard-core'
 import {
   Badge,
   CardContent,
+  cn,
   Item,
   ItemActions,
   ItemContent,
   ItemDescription,
   ItemMedia,
   ItemTitle,
+  insetRowClassName,
   RowActions,
   Tooltip,
   TooltipContent,
@@ -62,7 +64,7 @@ export function DeliveryMethodList({
   }
 
   return (
-    <ul className="divide-y divide-border-subtle">
+    <ul className="divide-inset">
       {methods.map((method) => {
         const rateProvider = (rateProviders?.data ?? []).find(
           (provider) => provider.type === method.rate_provider,
@@ -97,7 +99,12 @@ export function DeliveryMethodList({
 
         return (
           <li key={method.id}>
-            <Item className="relative flex-nowrap gap-3 rounded-none border-0 px-5 py-3.5 has-[[data-method-open]:hover]:bg-muted/50">
+            <Item
+              className={cn(
+                insetRowClassName,
+                'relative flex-nowrap gap-3 border-0 has-[[data-method-open]:hover]:bg-muted/50',
+              )}
+            >
               <ItemMedia variant="icon">
                 <Icon className="text-muted-foreground" />
               </ItemMedia>

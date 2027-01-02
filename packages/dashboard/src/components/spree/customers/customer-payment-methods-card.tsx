@@ -85,7 +85,7 @@ export function CustomerPaymentMethodsCard({ customer }: { customer: Customer })
             </Empty>
           </CardContent>
         ) : (
-          <ul className="divide-y divide-border-subtle">
+          <ul className="divide-inset">
             {savedCards.map((card) => (
               <SavedCard
                 key={card.id}

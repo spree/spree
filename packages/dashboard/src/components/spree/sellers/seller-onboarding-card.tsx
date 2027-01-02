@@ -130,7 +130,7 @@ export function SellerOnboardingCard({ seller, canEdit }: { seller: Seller; canE
       <Collapsible open={expanded}>
         <CollapsibleContent>
           {data ? (
-            <ul className="divide-y divide-border-subtle border-border-subtle border-t">
+            <ul className="divide-inset before:mx-5 before:block before:h-px before:bg-border-subtle">
               {data.requirements.map((requirement) => (
                 <RequirementRow
                   key={requirement.id}
@@ -141,7 +141,7 @@ export function SellerOnboardingCard({ seller, canEdit }: { seller: Seller; canE
               ))}
             </ul>
           ) : (
-            <CardContent className="border-border-subtle border-t">
+            <CardContent className="mx-5 border-border-subtle border-t px-0">
               <p className="text-muted-foreground text-base">{t('admin.common.loading')}</p>
             </CardContent>
           )}

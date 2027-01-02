@@ -191,7 +191,7 @@ export function OrderSummaryCard({ order }: { order: Order }) {
       </SectionHeader>
       <Card>
         <OrderTotals order={order} />
-        <CardContent className="flex flex-col border-t border-border-subtle">
+        <CardContent className="mx-5 flex flex-col border-t border-border-subtle px-0">
           <OrderHistoryRows order={order} />
           <PurchaseContextRows
             channel={order.channel}
