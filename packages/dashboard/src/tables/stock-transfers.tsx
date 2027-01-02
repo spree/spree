@@ -16,7 +16,7 @@ defineTable<StockTransfer>('stock-transfers', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('admin.stock_transfers.table.search_placeholder'),
   defaultSort: { field: 'created_at', direction: 'desc' },
-  emptyIcon: <ArrowLeftRightIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <ArrowLeftRightIcon />,
   emptyMessage: i18n.t('admin.stock_transfers.table.empty'),
   columns: [
     {

@@ -12,7 +12,7 @@ defineTable<Product>('seller-products', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('products.search_placeholder'),
   defaultSort: { field: 'created_at', direction: 'desc' },
-  emptyIcon: <PackageIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <PackageIcon />,
   emptyMessage: i18n.t('products.empty'),
   columns: [
     {

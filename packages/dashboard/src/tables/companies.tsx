@@ -13,7 +13,7 @@ defineTable<Company>('companies', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('admin.companies.search_placeholder'),
   defaultSort: { field: 'name', direction: 'asc' },
-  emptyIcon: <Building2Icon className="size-8 text-muted-foreground" />,
+  emptyIcon: <Building2Icon />,
   emptyMessage: i18n.t('admin.companies.empty'),
   columns: [
     {

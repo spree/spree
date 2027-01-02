@@ -17,7 +17,7 @@ defineTable<Invoice>('invoices', {
   searchParam: 'number_cont',
   searchPlaceholder: i18n.t('admin.invoices.search_placeholder'),
   defaultSort: { field: 'issued_on', direction: 'desc' },
-  emptyIcon: <ReceiptTextIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <ReceiptTextIcon />,
   emptyMessage: i18n.t('admin.invoices.empty'),
   columns: [
     {

@@ -17,7 +17,7 @@ defineTable<Product>('products', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('admin.common.search_placeholder'),
   defaultSort: { field: 'updated_at', direction: 'desc' },
-  emptyIcon: <PackageIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <PackageIcon />,
   emptyMessage: i18n.t('admin.common.no_results'),
   columns: [
     {

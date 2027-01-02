@@ -19,7 +19,7 @@ defineTable<IntegrationLog>('integration-logs', {
   searchParam: 'operation_cont',
   searchPlaceholder: i18n.t('admin.integrations.logs.operation_filter'),
   defaultSort: { field: 'created_at', direction: 'desc' },
-  emptyIcon: <ListIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <ListIcon />,
   emptyMessage: i18n.t('admin.integrations.logs.empty'),
   columns: [
     {

@@ -42,7 +42,7 @@ defineTable<SellerTransfer>('seller-transfers', {
   searchParam: 'reference_cont',
   searchPlaceholder: i18n.t('admin.payouts.search_placeholder'),
   defaultSort: { field: 'created_at', direction: 'desc' },
-  emptyIcon: <BanknoteIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <BanknoteIcon />,
   emptyMessage: i18n.t('admin.payouts.transfers_empty'),
   columns: [
     {
@@ -150,7 +150,7 @@ defineTable<SellerPayout>('seller-payouts', {
   searchParam: 'reference_cont',
   searchPlaceholder: i18n.t('admin.payouts.search_placeholder'),
   defaultSort: { field: 'created_at', direction: 'desc' },
-  emptyIcon: <HandCoinsIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <HandCoinsIcon />,
   emptyMessage: i18n.t('admin.payouts.payouts_empty'),
   columns: [
     {

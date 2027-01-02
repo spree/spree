@@ -11,7 +11,7 @@ defineTable<Catalog>('catalogs', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('admin.catalogs.search_placeholder'),
   defaultSort: { field: 'position', direction: 'asc' },
-  emptyIcon: <BookOpenIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <BookOpenIcon />,
   emptyMessage: i18n.t('admin.catalogs.empty'),
   columns: [
     {

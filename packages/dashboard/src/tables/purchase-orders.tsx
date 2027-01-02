@@ -24,7 +24,7 @@ defineTable<PurchaseOrder>('purchase-orders', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('admin.purchase_orders.table.search_placeholder'),
   defaultSort: { field: 'created_at', direction: 'desc' },
-  emptyIcon: <TruckIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <TruckIcon />,
   emptyMessage: i18n.t('admin.purchase_orders.table.empty'),
   columns: [
     {

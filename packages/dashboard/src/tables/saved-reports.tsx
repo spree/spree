@@ -12,7 +12,7 @@ defineTable<SavedReport>('saved-reports', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('admin.reports.table.search_placeholder'),
   defaultSort: { field: 'name', direction: 'asc' },
-  emptyIcon: <ChartColumnIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <ChartColumnIcon />,
   emptyMessage: i18n.t('admin.reports.table.empty'),
   columns: [
     {

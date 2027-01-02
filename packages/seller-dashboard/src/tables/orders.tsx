@@ -21,7 +21,7 @@ defineTable<Order>('seller-orders', {
   searchParam: 'number_cont',
   searchPlaceholder: i18n.t('orders.search_placeholder'),
   defaultSort: { field: 'completed_at', direction: 'desc' },
-  emptyIcon: <ShoppingCartIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <ShoppingCartIcon />,
   emptyMessage: i18n.t('orders.empty'),
   columns: [
     {

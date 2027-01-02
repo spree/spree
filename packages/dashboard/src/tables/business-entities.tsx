@@ -11,7 +11,7 @@ defineTable<BusinessEntity>('business-entities', {
   description: i18n.t('admin.table_descriptions.business_entities'),
   searchParam: 'name_cont',
   searchPlaceholder: i18n.t('admin.business_entities.search_placeholder'),
-  emptyIcon: <Building2Icon className="size-8 text-muted-foreground" />,
+  emptyIcon: <Building2Icon />,
   emptyMessage: i18n.t('admin.business_entities.empty'),
   columns: [
     {

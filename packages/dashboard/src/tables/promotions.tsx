@@ -11,7 +11,7 @@ defineTable<Promotion>('promotions', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('admin.promotions.table.search_placeholder'),
   defaultSort: { field: 'created_at', direction: 'desc' },
-  emptyIcon: <TagIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <TagIcon />,
   emptyMessage: i18n.t('admin.promotions.table.empty'),
   columns: [
     {

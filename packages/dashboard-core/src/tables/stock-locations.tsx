@@ -24,7 +24,7 @@ defineTable<PanelStockLocation>('stock-locations', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('admin.stock_locations.search_placeholder'),
   defaultSort: { field: 'name', direction: 'asc' },
-  emptyIcon: <WarehouseIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <WarehouseIcon />,
   emptyMessage: i18n.t('admin.stock_locations.empty'),
   columns: [
     {

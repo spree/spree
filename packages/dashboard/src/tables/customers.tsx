@@ -14,7 +14,7 @@ defineTable('customers', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('admin.customers.table.search_placeholder'),
   defaultSort: { field: 'created_at', direction: 'desc' },
-  emptyIcon: <UsersIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <UsersIcon />,
   emptyMessage: i18n.t('admin.customers.table.empty'),
   columns: [
     {

@@ -32,7 +32,9 @@ const emptyMediaVariants = cva(
     variants: {
       variant: {
         default: 'bg-transparent',
-        icon: "icon-tile size-11 rounded-xl [&_svg:not([class*='size-'])]:size-5",
+        // The tile decides the icon's size and colour, over whatever classes the
+        // icon came with: a plugin's table may still pass a large grey one.
+        icon: 'icon-tile size-11 rounded-xl [&_svg]:size-5! [&_svg]:text-inherit!',
       },
     },
     defaultVariants: {
@@ -60,7 +62,10 @@ function EmptyTitle({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="empty-title"
-      className={cn('cn-font-heading text-base font-semibold tracking-tight', className)}
+      className={cn(
+        'cn-font-heading text-base font-semibold tracking-tight text-foreground',
+        className,
+      )}
       {...props}
     />
   )

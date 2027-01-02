@@ -19,7 +19,7 @@ defineTable<WebhookEndpoint>('webhook-endpoints', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('admin.pages.settings.webhooks.search_placeholder'),
   defaultSort: { field: 'created_at', direction: 'desc' },
-  emptyIcon: <WebhookIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <WebhookIcon />,
   emptyMessage: i18n.t('admin.pages.settings.webhooks.empty_title'),
   columns: [
     {

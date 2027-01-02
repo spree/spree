@@ -18,7 +18,7 @@ defineTable<OptionType>('option-types', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('admin.option_types.table.search_placeholder'),
   defaultSort: { field: 'position', direction: 'asc' },
-  emptyIcon: <ListChecksIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <ListChecksIcon />,
   emptyMessage: i18n.t('admin.option_types.table.empty'),
   columns: [
     {

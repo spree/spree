@@ -79,7 +79,9 @@ export function ChartTooltipContent({
             <div key={i} className="flex items-center gap-2">
               <div
                 className="size-2.5 rounded-[2px]"
-                style={{ background: item.color || conf?.color }}
+                // The series' own colour first: Recharts reports a bar's `fill`,
+                // which is no CSS colour when the bar is filled with a gradient.
+                style={{ background: conf?.color || item.color }}
               />
               <span className="text-muted-foreground">{conf?.label || item.name}:</span>
               <span className="font-medium">

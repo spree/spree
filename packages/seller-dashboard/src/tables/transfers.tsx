@@ -52,7 +52,7 @@ defineTable<Transfer>('seller-transfers', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('earnings.search_placeholder'),
   defaultSort: { field: 'created_at', direction: 'desc' },
-  emptyIcon: <BanknoteIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <BanknoteIcon />,
   emptyMessage: i18n.t('earnings.transfers.empty'),
   columns: [
     {

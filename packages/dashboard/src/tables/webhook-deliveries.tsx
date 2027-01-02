@@ -24,7 +24,7 @@ defineTable<WebhookDelivery>('webhook-deliveries', {
   // `recent` scope and what an admin opening this dialog expects to see
   // (most recent attempt first, including not-yet-attempted ones).
   defaultSort: { field: 'created_at', direction: 'desc' },
-  emptyIcon: <ListIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <ListIcon />,
   emptyMessage: i18n.t('admin.pages.settings.webhooks.deliveries.empty'),
   columns: [
     {

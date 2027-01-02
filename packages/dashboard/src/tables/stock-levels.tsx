@@ -23,7 +23,7 @@ defineTable<StockLevel>('stock-levels', {
   // no longer where they were looking. `id` is not ransackable, so the server
   // keeps its own stable id-ascending order.
   defaultSort: { field: 'id', direction: 'asc' },
-  emptyIcon: <WarehouseIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <WarehouseIcon />,
   emptyMessage: i18n.t('admin.stock_levels.table.empty'),
   columns: [
     {

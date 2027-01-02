@@ -11,7 +11,7 @@ defineTable<Channel>('channels', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('admin.common.search_placeholder'),
   defaultSort: { field: 'name', direction: 'asc' },
-  emptyIcon: <RadioTowerIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <RadioTowerIcon />,
   emptyMessage: i18n.t('admin.pages.channels.empty_message'),
   columns: [
     {

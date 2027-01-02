@@ -12,7 +12,7 @@ defineTable<SellerRequirement>('seller-requirements', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('admin.seller_requirements.search_placeholder'),
   defaultSort: { field: 'position', direction: 'asc' },
-  emptyIcon: <ClipboardCheckIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <ClipboardCheckIcon />,
   emptyMessage: i18n.t('admin.seller_requirements.empty'),
   columns: [
     {

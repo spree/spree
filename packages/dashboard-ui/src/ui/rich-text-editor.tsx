@@ -354,11 +354,17 @@ function ToolbarButton({
   children: React.ReactNode
   title: string
 }) {
+  const pointerType = useRef('')
+
   return (
     <button
       type="button"
       onPointerDown={(event) => {
+        pointerType.current = event.pointerType
         if (event.button !== 0) return
+        // A finger on a button may be starting to scroll the toolbar sideways,
+        // so touch and pen wait for the click, which a scroll never sends.
+        if (event.pointerType !== 'mouse') return
         // Keep the editor selection and run the command here. preventDefault
         // on pointer/mouse down stops the contenteditable from blurring, but
         // it also swallows the following click in Chromium — which is how
@@ -366,13 +372,15 @@ function ToolbarButton({
         event.preventDefault()
         onClick()
       }}
+      // Keeps the editor focused on a tap, which skips the handler above.
+      onMouseDown={(event) => event.preventDefault()}
       onClick={(event) => {
-        // Pointer activations already ran above (`detail` is 0 for keyboard
+        // Mouse activations already ran above (`detail` is 0 for keyboard
         // and assistive-technology clicks). Do not keep a flag across
         // events: undo/redo can disable this button before the paired
         // click arrives, and a leftover flag would discard the next
         // keyboard activation.
-        if (event.detail !== 0) return
+        if (event.detail !== 0 && pointerType.current === 'mouse') return
         onClick()
       }}
       disabled={disabled}

@@ -10,7 +10,7 @@ defineTable<MaintenanceTaskRun>('maintenance-task-runs', {
   searchParam: 'task_name_cont',
   searchPlaceholder: i18n.t('admin.maintenance_tasks.history.search_placeholder'),
   defaultSort: { field: 'created_at', direction: 'desc' },
-  emptyIcon: <HistoryIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <HistoryIcon />,
   emptyMessage: i18n.t('admin.maintenance_tasks.history.empty_title'),
   columns: [
     {

@@ -33,7 +33,7 @@ defineTable('orders', {
   searchParam: 'search',
   searchPlaceholder: i18n.t('admin.orders.table.search_placeholder'),
   defaultSort: { field: 'completed_at', direction: 'desc' },
-  emptyIcon: <ShoppingCartIcon className="size-8 text-muted-foreground" />,
+  emptyIcon: <ShoppingCartIcon />,
   emptyMessage: i18n.t('admin.orders.table.empty'),
   columns: [
     {
