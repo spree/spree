@@ -136,7 +136,7 @@ function NumberInput({ className, bare, disabled, readOnly, ref, ...props }: Num
         !bare &&
           cn(
             FIELD_BOX,
-            'min-h-8 not-has-[input:disabled]:not-has-[input:read-only]:not-focus-within:hover:bg-field-hover focus-within:border-blue-500 focus-within:shadow-field-focus has-[input:disabled]:cursor-not-allowed has-[input:disabled]:bg-muted has-[input:disabled]:text-muted-foreground has-aria-invalid:border-destructive',
+            'min-h-9 not-has-[input:disabled]:not-has-[input:read-only]:not-focus-within:hover:bg-field-hover focus-within:border-blue-500 focus-within:shadow-field-focus has-[input:disabled]:cursor-not-allowed has-[input:disabled]:bg-muted has-[input:disabled]:text-muted-foreground has-aria-invalid:border-destructive',
           ),
         className,
       )}

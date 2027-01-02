@@ -151,7 +151,7 @@ export function Pagination({
               value={`${meta.limit}`}
               onValueChange={(value) => onPageSizeChange?.(Number(value))}
             >
-              <SelectTrigger className="h-8 w-auto gap-1.5 border-transparent bg-secondary px-3 font-medium shadow-none hover:bg-accent-strong">
+              <SelectTrigger className="h-8 min-h-8 w-auto gap-1.5 border-transparent bg-secondary px-3 font-medium shadow-none hover:bg-accent-strong">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent side="top">

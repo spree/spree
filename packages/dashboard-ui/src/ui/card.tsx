@@ -40,6 +40,8 @@ function CardHeader({ className, ...props }: React.ComponentProps<'div'>) {
       data-slot="card-header"
       className={cn(
         'group/card-header @container/card-header grid auto-rows-min items-center gap-1 group-data-[size=sm]/card:px-4 has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto] mx-5 pt-4 pb-1 rounded-t-[calc(var(--radius-card)-1px)]',
+        // Content without its own inset (a table) leaves the gap to the header.
+        'has-[+[data-slot=card-content].p-0]:pb-3',
         className,
       )}
       {...props}
