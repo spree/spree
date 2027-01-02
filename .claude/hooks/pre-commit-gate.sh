@@ -374,18 +374,49 @@ push_dir="${hook_cwd:-${CLAUDE_PROJECT_DIR:-.}}"
 scoped=0
 [[ "$cmd" =~ [\(\)] || "$cmd" =~ (^|[[:space:];&|])(pushd|popd)([[:space:]]|$) ]] && scoped=1
 moved=0
-# Where the first commit or push in the command runs: the lint and typecheck
-# steps at the end check that worktree. Empty when the gate cannot read it.
+# The lint and typecheck steps at the end check the worktree of the first
+# commit or push in this repository. Empty when the gate cannot read it.
+# lint_skip: every commit or push so far runs in another repository.
 lint_dir=""
 lint_dir_set=0
+lint_skip=0
+# Directories to go back to when a subshell ends or on `popd`.
+subshells=()
+depth=0
+closing=0
+dir_stack=()
+stacked=0
 refuse_push() {
   { echo "Blocked: $1"; echo "$2"; } >&2
   exit 2
 }
 while IFS= read -r segment; do
-  segment="${segment#"${segment%%[![:space:]({]*}"}"
+  while [ $closing -gt 0 ] && [ $depth -gt 0 ]; do
+    closing=$((closing - 1)) depth=$((depth - 1))
+    push_dir="${subshells[$depth]}"
+  done
+  closing=0
+  lead="${segment%%[![:space:]({]*}"
+  segment="${segment#"$lead"}"
+  lead="${lead//[!(]/}"
+  for ((i = 0; i < ${#lead}; i++)); do
+    subshells[$depth]="$push_dir" depth=$((depth + 1))
+  done
+  tail="${segment##*[!)[:space:]]}"
+  tail="${tail//[!)]/}"
+  closing=${#tail}
   strip_launchers "$segment"
+  if [[ "$LAUNCHED" =~ ^popd([[:space:]]|\)|$) ]]; then
+    if [ $stacked -gt 0 ]; then
+      stacked=$((stacked - 1))
+      push_dir="${dir_stack[$stacked]}"
+    fi
+    continue
+  fi
   if [[ "$LAUNCHED" =~ ^(cd|pushd)([[:space:]]|$) ]]; then
+    if [ "${BASH_REMATCH[1]}" = pushd ]; then
+      dir_stack[$stacked]="$push_dir" stacked=$((stacked + 1))
+    fi
     read -r _ next_dir _ <<<"$LAUNCHED"
     if quote_unreadable "$next_dir"; then
       next_dir='$unreadable'
@@ -430,6 +461,14 @@ while IFS= read -r segment; do
         "") lint_dir="$push_dir" ;;
         *) lint_dir="${push_dir:+$push_dir/$lint_c_path}" ;;
       esac
+    fi
+    # Another repository: skip it, but keep looking for a commit in this one.
+    lint_skip=0
+    if [ -n "$lint_dir" ]; then
+      target_common=$(git -C "$lint_dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+      if [ -n "$target_common" ] && [ "$target_common" != "$own_common" ]; then
+        lint_dir="" lint_dir_set=0 lint_skip=1
+      fi
     fi
   fi
   if [ "$GIT_SUB" = commit ]; then moved=1; continue; fi
@@ -547,13 +586,10 @@ own_root=$(cd "$own_root" && git rev-parse --show-toplevel 2>/dev/null)
 # the worktree the command runs in. Skip another repository (storefront/, a
 # starter clone): Spree's lint and typecheck don't apply there. If the gate
 # cannot read the directory, it checks the session's project.
+[ $lint_skip -eq 0 ] || exit 0
 if [ -n "$lint_dir" ]; then
   target_root=$(git -C "$lint_dir" rev-parse --show-toplevel 2>/dev/null)
-  if [ -n "$target_root" ]; then
-    target_common=$(git -C "$lint_dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
-    [ "$target_common" = "$own_common" ] || exit 0
-    own_root="$target_root"
-  fi
+  [ -n "$target_root" ] && own_root="$target_root"
 fi
 
 cd "$own_root" || { echo "Pre-commit gate could not cd to $own_root" >&2; exit 2; }

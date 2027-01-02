@@ -56,3 +56,18 @@ test('skips a commit in another repository', (t) => {
   breakLint(main)
   assert.equal(run('cd storefront && git commit -m x'), 0)
 })
+
+test('checks the main checkout when the command only visits another repository', (t) => {
+  const { main, run, breakLint } = setup(t)
+  const commands = [
+    'cd storefront && git commit -m x && cd .. && git commit -m x',
+    'git -C storefront commit -m x && git commit -m x',
+    '(cd storefront && git status) && git commit -m x',
+    '(cd storefront && git commit -m x); git commit -m x',
+    'pushd storefront && git status && popd && git commit -m x',
+  ]
+  for (const command of commands) assert.equal(run(command), 0, command)
+  breakLint(main)
+  for (const command of commands) assert.equal(run(command), 2, command)
+  assert.equal(run('(cd storefront && git commit -m "fix (x)")'), 0)
+})
