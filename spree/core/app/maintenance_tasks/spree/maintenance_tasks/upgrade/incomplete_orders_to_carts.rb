@@ -26,7 +26,7 @@ module Spree
         # @return [Boolean]
         def self.finished?
           Spree::UpgradeRecord.reached?('6.0') ||
-            Spree::MaintenanceTaskRun.where(task_name: name, status: 'succeeded').exists?
+            Spree::MaintenanceTaskRun.exists?(task_name: name, status: 'succeeded')
         end
 
         # Records a rake run made outside the runner (`spree task`, bare rake)
@@ -35,7 +35,7 @@ module Spree
         #
         # @param started_at [Time]
         def self.record_direct_run!(started_at:)
-          return if Spree::MaintenanceTaskRun.active.where(task_name: name).exists?
+          return if Spree::MaintenanceTaskRun.active.exists?(task_name: name)
 
           Spree::MaintenanceTaskRun.create!(
             task_name: name,
