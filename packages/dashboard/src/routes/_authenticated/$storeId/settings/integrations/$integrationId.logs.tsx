@@ -1,6 +1,8 @@
 import type { Integration, IntegrationLog } from '@spree/admin-sdk'
 import {
+  DetailList,
   PageHeader,
+  ReadRow,
   type ResourceSearch,
   ResourceTable,
   resourceSearchSchema,
@@ -12,8 +14,6 @@ import {
   CardTitle,
   CopyToClipboardButton,
   cn,
-  DetailList,
-  DetailRow,
   ErrorState,
   RelativeTime,
   ResourceLayout,
@@ -207,12 +207,12 @@ function CallDetailSheet({
           ) : (
             <>
               <Card>
-                <CardContent className="p-0">
+                <CardContent>
                   <DetailList>
-                    <DetailRow label={t('admin.integrations.logs.columns.operation')}>
+                    <ReadRow label={t('admin.integrations.logs.columns.operation')}>
                       <code className="font-mono text-xs">{log.operation}</code>
-                    </DetailRow>
-                    <DetailRow label={t('admin.fields.status.label')}>
+                    </ReadRow>
+                    <ReadRow label={t('admin.fields.status.label')}>
                       {isFailedCall(log) ? (
                         <StatusBadge
                           status="failed"
@@ -224,16 +224,16 @@ function CallDetailSheet({
                           label={t('admin.integrations.logs.status.succeeded')}
                         />
                       )}
-                    </DetailRow>
-                    <DetailRow label={t('admin.integrations.logs.columns.code')}>
+                    </ReadRow>
+                    <ReadRow label={t('admin.integrations.logs.columns.code')}>
                       <code className="font-mono text-xs">{callOutcome(log)}</code>
-                    </DetailRow>
-                    <DetailRow label={t('admin.integrations.logs.columns.duration')}>
+                    </ReadRow>
+                    <ReadRow label={t('admin.integrations.logs.columns.duration')}>
                       {t('admin.integrations.logs.duration', { count: log.duration_ms })}
-                    </DetailRow>
-                    <DetailRow label={t('admin.integrations.logs.columns.time')}>
+                    </ReadRow>
+                    <ReadRow label={t('admin.integrations.logs.columns.time')}>
                       <RelativeTime iso={log.created_at} />
-                    </DetailRow>
+                    </ReadRow>
                   </DetailList>
                 </CardContent>
               </Card>

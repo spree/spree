@@ -8,9 +8,11 @@ import {
   SpreeError,
 } from '@spree/admin-sdk'
 import {
+  DetailList,
   mapSpreeErrorsToForm,
   PageHeader,
   PersonAvatar,
+  ReadRow,
   SettingsSection,
   Subject,
   usePermissions,
@@ -87,7 +89,7 @@ import {
 } from '@spree/dashboard-ui/icons'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import i18n from 'i18next'
-import { type ComponentType, type ReactNode, useState } from 'react'
+import { type ComponentType, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod/v4'
@@ -321,16 +323,16 @@ function StaffDetailsSheet({
         </SheetHeader>
         <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
           <StaffStatusBadge status={member.status} />
-          <dl className="flex flex-col gap-2 text-base">
-            <DetailRow label={t('admin.pages.staff.details.joined')}>
+          <DetailList>
+            <ReadRow label={t('admin.pages.staff.details.joined')}>
               <RelativeTime iso={member.created_at} />
-            </DetailRow>
+            </ReadRow>
             {!isError && (
-              <DetailRow label={t('admin.pages.staff.details.invited_by')}>
+              <ReadRow label={t('admin.pages.staff.details.invited_by')}>
                 {isLoading ? <Skeleton className="h-4 w-32" /> : (details?.inviter?.label ?? '—')}
-              </DetailRow>
+              </ReadRow>
             )}
-          </dl>
+          </DetailList>
           <section className="flex flex-col gap-2">
             <h3 className="font-medium text-base">{t('admin.pages.staff.sessions.title')}</h3>
             {isError ? (
@@ -398,15 +400,6 @@ function SessionRow({ session }: { session: Session }) {
 function StaffStatusBadge({ status }: { status: AdminUserStatus }) {
   const { t } = useTranslation()
   return <StatusBadge status={status} label={t(`admin.pages.staff.status.${status}`)} />
-}
-
-function DetailRow({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-4">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd>{children}</dd>
-    </div>
-  )
 }
 
 // ---------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-import { AddressFormDialog, formatStoreDateTime, SummaryRow } from '@spree/dashboard-core'
+import { AddressFormDialog, DetailList, formatStoreDateTime, ReadRow } from '@spree/dashboard-core'
 import {
   AddressBlock,
   Button,
@@ -9,7 +9,6 @@ import {
   CardSections,
   CardTitle,
   CurrencyLabel,
-  Separator,
 } from '@spree/dashboard-ui'
 import { PencilIcon } from '@spree/dashboard-ui/icons'
 import type { Order, OrderAddressParams } from '@spree/seller-sdk'
@@ -35,40 +34,36 @@ export function OrderDetailsCard({ order }: { order: Order }) {
       <CardHeader>
         <CardTitle>{t('orders.details.title')}</CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col">
-        {/* Keyed on the status: a resumed order keeps its cancellation date. */}
-        {order.status === 'canceled' && order.canceled_at && (
-          <>
-            <SummaryRow
-              label={t('orders.summary.canceled_at')}
-              value={formatStoreDateTime(order.canceled_at, timezone)}
-            />
-            {order.cancel_reason_name && (
-              <SummaryRow
-                label={t('orders.summary.cancel_reason')}
-                value={order.cancel_reason_name}
-              />
-            )}
-            {order.cancel_note && (
-              <SummaryRow label={t('orders.summary.cancel_note')} value={order.cancel_note} />
-            )}
-            <Separator />
-          </>
-        )}
-        <SummaryRow
-          label={t('admin.fields.created_at.label')}
-          value={formatStoreDateTime(order.created_at, timezone)}
-        />
-        {order.completed_at && (
-          <SummaryRow
-            label={t('admin.fields.completed_at.label')}
-            value={formatStoreDateTime(order.completed_at, timezone)}
-          />
-        )}
-        <SummaryRow
-          label={t('admin.fields.currency.label')}
-          value={<CurrencyLabel code={order.currency} />}
-        />
+      <CardContent>
+        <DetailList>
+          {/* Keyed on the status: a resumed order keeps its cancellation date. */}
+          {order.status === 'canceled' && order.canceled_at && (
+            <>
+              <ReadRow label={t('orders.summary.canceled_at')}>
+                {formatStoreDateTime(order.canceled_at, timezone)}
+              </ReadRow>
+              {order.cancel_reason_name && (
+                <ReadRow label={t('orders.summary.cancel_reason')}>
+                  {order.cancel_reason_name}
+                </ReadRow>
+              )}
+              {order.cancel_note && (
+                <ReadRow label={t('orders.summary.cancel_note')}>{order.cancel_note}</ReadRow>
+              )}
+            </>
+          )}
+          <ReadRow label={t('admin.fields.created_at.label')}>
+            {formatStoreDateTime(order.created_at, timezone)}
+          </ReadRow>
+          {order.completed_at && (
+            <ReadRow label={t('admin.fields.completed_at.label')}>
+              {formatStoreDateTime(order.completed_at, timezone)}
+            </ReadRow>
+          )}
+          <ReadRow label={t('admin.fields.currency.label')}>
+            <CurrencyLabel code={order.currency} />
+          </ReadRow>
+        </DetailList>
       </CardContent>
     </Card>
   )

@@ -1,10 +1,11 @@
 import type { Cart } from '@spree/admin-sdk'
 import {
   adminClient,
+  DetailList,
   formatStoreDateTime,
   PageHeader,
   PurchaseTotalsRows,
-  SummaryRow,
+  ReadRow,
   unfulfilledItemRows,
   useStore,
 } from '@spree/dashboard-core'
@@ -22,7 +23,6 @@ import {
   Section,
   SectionHeader,
   SectionTitle,
-  Separator,
   StatusBadge,
 } from '@spree/dashboard-ui'
 import { ReceiptTextIcon, ShoppingCartIcon } from '@spree/dashboard-ui/icons'
@@ -148,22 +148,23 @@ export function CartSummaryCard({ cart }: { cart: Cart }) {
       <Card>
         <CardContent className="flex flex-col">
           <PurchaseTotalsRows purchase={cart} />
-          <Separator />
-          <SummaryRow
-            label={t('admin.carts.started')}
-            value={formatStoreDateTime(cart.created_at, timezone)}
-          />
-          <SummaryRow
-            label={t('admin.carts.last_activity')}
-            value={formatStoreDateTime(cart.updated_at, timezone)}
-          />
-          <Separator />
-          <PurchaseContextRows
-            channel={cart.channel}
-            market={cart.market}
-            locale={cart.locale}
-            currency={cart.currency}
-          />
+        </CardContent>
+        <CardContent className="mx-5 border-t border-border-subtle px-0">
+          <DetailList>
+            <ReadRow label={t('admin.carts.started')}>
+              {formatStoreDateTime(cart.created_at, timezone)}
+            </ReadRow>
+            <ReadRow label={t('admin.carts.last_activity')}>
+              {formatStoreDateTime(cart.updated_at, timezone)}
+            </ReadRow>
+
+            <PurchaseContextRows
+              channel={cart.channel}
+              market={cart.market}
+              locale={cart.locale}
+              currency={cart.currency}
+            />
+          </DetailList>
         </CardContent>
       </Card>
     </Section>

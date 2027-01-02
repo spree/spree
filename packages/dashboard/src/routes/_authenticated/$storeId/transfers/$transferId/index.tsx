@@ -2,6 +2,7 @@ import type { StockTransfer } from '@spree/admin-sdk'
 import {
   adminClient,
   Can,
+  DetailList,
   PageHeader,
   ReadRow,
   RecordMetadataCard,
@@ -170,7 +171,7 @@ function SummaryCard({ transfer }: { transfer: StockTransfer }) {
         <CardTitle>{t('admin.stock_transfers.details_title')}</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="flex flex-col gap-3">
+        <DetailList>
           <ReadRow label={t('admin.stock_transfers.fields.source')}>
             <WarehouseLink
               storeId={storeId}
@@ -231,7 +232,7 @@ function SummaryCard({ transfer }: { transfer: StockTransfer }) {
               )}
             </>
           )}
-        </div>
+        </DetailList>
       </CardContent>
     </Card>
   )

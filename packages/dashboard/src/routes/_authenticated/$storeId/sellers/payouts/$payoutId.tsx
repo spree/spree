@@ -1,4 +1,5 @@
 import {
+  DetailList,
   formatStoreDateTime,
   Money,
   PageHeader,
@@ -12,6 +13,7 @@ import {
 import {
   Button,
   Card,
+  CardContent,
   CardHeader,
   CardTitle,
   ErrorState,
@@ -191,18 +193,20 @@ function PayoutDetailPage() {
               <CardHeader>
                 <CardTitle>{t('admin.payouts.detail.settlement')}</CardTitle>
               </CardHeader>
-              <div className="flex flex-col gap-3 px-5 pb-5">
-                <ReadRow label={t('admin.fields.amount.label')}>
-                  <Money amount={payout.amount} currency={payout.currency} />
-                </ReadRow>
-                <ReadRow label={t('admin.payouts.columns.reference')}>{payout.reference}</ReadRow>
-                <ReadRow label={t('admin.payouts.columns.provider')}>{payout.provider}</ReadRow>
-                <ReadRow label={t('admin.payouts.detail.period')}>
-                  {payout.period_start && payout.period_end
-                    ? `${formatStoreDateTime(payout.period_start, timezone)} – ${formatStoreDateTime(payout.period_end, timezone)}`
-                    : null}
-                </ReadRow>
-              </div>
+              <CardContent>
+                <DetailList>
+                  <ReadRow label={t('admin.fields.amount.label')}>
+                    <Money amount={payout.amount} currency={payout.currency} />
+                  </ReadRow>
+                  <ReadRow label={t('admin.payouts.columns.reference')}>{payout.reference}</ReadRow>
+                  <ReadRow label={t('admin.payouts.columns.provider')}>{payout.provider}</ReadRow>
+                  <ReadRow label={t('admin.payouts.detail.period')}>
+                    {payout.period_start && payout.period_end
+                      ? `${formatStoreDateTime(payout.period_start, timezone)} – ${formatStoreDateTime(payout.period_end, timezone)}`
+                      : null}
+                  </ReadRow>
+                </DetailList>
+              </CardContent>
             </Card>
             <Slot name="seller_payout.form_sidebar" context={{ payout }} />
           </>

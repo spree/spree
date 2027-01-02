@@ -2,6 +2,7 @@ import type { Seller } from '@spree/admin-sdk'
 import { PAYOUT_SCHEDULE_INTERVALS, TAX_REMITTANCES } from '@spree/core'
 import {
   currencyParts,
+  DetailList,
   formatAmount,
   ReadRow,
   useMoneyLocale,
@@ -75,7 +76,7 @@ export function SellerSettlementCard({ seller, canEdit }: { seller: Seller; canE
             onDone={() => setEditing(false)}
           />
         ) : (
-          <>
+          <DetailList>
             <ReadRow label={t('admin.fields.seller.tax_remittance.label')}>
               {t(`admin.sellers.tax_remittance.${seller.tax_remittance}`, {
                 defaultValue: seller.tax_remittance,
@@ -91,7 +92,7 @@ export function SellerSettlementCard({ seller, canEdit }: { seller: Seller; canE
                 ? formatAmount(seller.minimum_payout_amount, defaultCurrency, moneyLocale)
                 : null}
             </ReadRow>
-          </>
+          </DetailList>
         )}
       </CardContent>
     </Card>

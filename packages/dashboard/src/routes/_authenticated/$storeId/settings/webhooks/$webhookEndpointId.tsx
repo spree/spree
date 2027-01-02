@@ -7,8 +7,10 @@ import type {
 import {
   adminClient,
   Can,
+  DetailList,
   mapSpreeErrorsToForm,
   PageHeader,
+  ReadRow,
   type ResourceSearch,
   ResourceTable,
   resourceSearchSchema,
@@ -27,8 +29,6 @@ import {
   CardTitle,
   CopyToClipboardButton,
   cn,
-  DetailList,
-  DetailRow,
   ErrorState,
   RelativeTime,
   ResourceLayout,
@@ -452,9 +452,9 @@ function DetailsCard({ endpoint }: { endpoint: WebhookEndpoint }) {
       <CardHeader>
         <CardTitle>{t('admin.pages.settings.webhooks.detail.details_title')}</CardTitle>
       </CardHeader>
-      <CardContent className="p-0">
+      <CardContent>
         <DetailList>
-          <DetailRow label={t('admin.pages.settings.webhooks.detail.subscriptions')}>
+          <ReadRow label={t('admin.pages.settings.webhooks.detail.subscriptions')}>
             {endpoint.subscriptions && endpoint.subscriptions.length > 0 ? (
               <div className="flex max-w-[16rem] flex-wrap justify-end gap-1">
                 {endpoint.subscriptions.map((s) => (
@@ -466,13 +466,13 @@ function DetailsCard({ endpoint }: { endpoint: WebhookEndpoint }) {
             ) : (
               <Badge variant="secondary">{t('admin.pages.settings.webhooks.events_all')}</Badge>
             )}
-          </DetailRow>
-          <DetailRow label={t('admin.fields.created_at.label')}>
+          </ReadRow>
+          <ReadRow label={t('admin.fields.created_at.label')}>
             <RelativeTime iso={endpoint.created_at} />
-          </DetailRow>
-          <DetailRow label={t('admin.fields.updated_at.label')}>
+          </ReadRow>
+          <ReadRow label={t('admin.fields.updated_at.label')}>
             <RelativeTime iso={endpoint.updated_at} />
-          </DetailRow>
+          </ReadRow>
         </DetailList>
       </CardContent>
     </Card>
@@ -584,12 +584,12 @@ function DeliveryDetailSheet({
           ) : (
             <>
               <Card>
-                <CardContent className="p-0">
+                <CardContent>
                   <DetailList>
-                    <DetailRow label={t('admin.pages.settings.webhooks.deliveries.detail.event')}>
+                    <ReadRow label={t('admin.pages.settings.webhooks.deliveries.detail.event')}>
                       <code className="font-mono text-xs">{delivery.event_name}</code>
-                    </DetailRow>
-                    <DetailRow label={t('admin.fields.status.label')}>
+                    </ReadRow>
+                    <ReadRow label={t('admin.fields.status.label')}>
                       <Badge
                         variant={
                           statusKey === 'success' ? 'default' : failed ? 'destructive' : 'secondary'
@@ -597,8 +597,8 @@ function DeliveryDetailSheet({
                       >
                         {t(`admin.pages.settings.webhooks.deliveries.status.${statusKey}`)}
                       </Badge>
-                    </DetailRow>
-                    <DetailRow label={t('admin.pages.settings.webhooks.deliveries.detail.url')}>
+                    </ReadRow>
+                    <ReadRow label={t('admin.pages.settings.webhooks.deliveries.detail.url')}>
                       <a
                         href={delivery.webhook_endpoint_url}
                         target="_blank"
@@ -607,43 +607,43 @@ function DeliveryDetailSheet({
                       >
                         {delivery.webhook_endpoint_url}
                       </a>
-                    </DetailRow>
+                    </ReadRow>
                     {delivery.delivered_at && (
-                      <DetailRow
+                      <ReadRow
                         label={t('admin.pages.settings.webhooks.deliveries.detail.delivered_at')}
                       >
                         <RelativeTime iso={delivery.delivered_at} />
-                      </DetailRow>
+                      </ReadRow>
                     )}
                     {delivery.response_code != null && (
-                      <DetailRow
+                      <ReadRow
                         label={t('admin.pages.settings.webhooks.deliveries.detail.response_code')}
                       >
                         <code className="font-mono text-xs">{delivery.response_code}</code>
-                      </DetailRow>
+                      </ReadRow>
                     )}
                     {delivery.execution_time != null && (
-                      <DetailRow
+                      <ReadRow
                         label={t('admin.pages.settings.webhooks.deliveries.detail.execution_time')}
                       >
                         <code className="font-mono text-xs">{delivery.execution_time}ms</code>
-                      </DetailRow>
+                      </ReadRow>
                     )}
                     {delivery.error_type && (
-                      <DetailRow
+                      <ReadRow
                         label={t('admin.pages.settings.webhooks.deliveries.detail.error_type')}
                       >
                         <code className="font-mono text-xs">{delivery.error_type}</code>
-                      </DetailRow>
+                      </ReadRow>
                     )}
                     {delivery.request_errors && (
-                      <DetailRow
+                      <ReadRow
                         label={t('admin.pages.settings.webhooks.deliveries.detail.request_errors')}
                       >
                         <code className="font-mono text-xs break-all whitespace-pre-wrap">
                           {delivery.request_errors}
                         </code>
-                      </DetailRow>
+                      </ReadRow>
                     )}
                   </DetailList>
                 </CardContent>

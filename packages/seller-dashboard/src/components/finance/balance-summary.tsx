@@ -1,4 +1,4 @@
-import { formatMoney, useMoneyLocale } from '@spree/dashboard-core'
+import { DetailList, formatMoney, ReadRow, useMoneyLocale } from '@spree/dashboard-core'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@spree/dashboard-ui'
 import type { Balance } from '@spree/seller-sdk'
 import { useTranslation } from 'react-i18next'
@@ -51,27 +51,18 @@ export function BalanceSummary({ balances }: { balances: Balance[] }) {
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
               <span className="text-2xl font-semibold tabular-nums">{held(balance.balance)}</span>
-              <dl className="flex flex-col gap-1 text-base">
-                <Figure label={t('earnings.balance.earned')} value={sold(balance.earned)} />
+              <DetailList>
+                <ReadRow label={t('earnings.balance.earned')}>{sold(balance.earned)}</ReadRow>
                 {balance.converted && (
-                  <Figure label={t('earnings.balance.payable')} value={held(balance.payable)} />
+                  <ReadRow label={t('earnings.balance.payable')}>{held(balance.payable)}</ReadRow>
                 )}
-                <Figure label={t('earnings.balance.paid')} value={held(balance.paid)} />
-                <Figure label={t('earnings.balance.pending')} value={sold(balance.pending)} />
-              </dl>
+                <ReadRow label={t('earnings.balance.paid')}>{held(balance.paid)}</ReadRow>
+                <ReadRow label={t('earnings.balance.pending')}>{sold(balance.pending)}</ReadRow>
+              </DetailList>
             </CardContent>
           </Card>
         )
       })}
-    </div>
-  )
-}
-
-function Figure({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="tabular-nums">{value}</dd>
     </div>
   )
 }

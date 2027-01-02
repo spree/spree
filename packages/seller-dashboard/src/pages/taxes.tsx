@@ -1,4 +1,4 @@
-import { PageHeader, ReadRow, SettingsSection } from '@spree/dashboard-core'
+import { DetailList, PageHeader, ReadRow, SettingsSection } from '@spree/dashboard-core'
 import { CardContent, ResourceLayout } from '@spree/dashboard-ui'
 import { ReceiptTextIcon } from '@spree/dashboard-ui/icons'
 import { useTranslation } from 'react-i18next'
@@ -28,9 +28,11 @@ export function TaxesPage() {
             description={t('profile.operator_managed')}
           >
             <CardContent>
-              <ReadRow label={t('profile.tax_remittance')}>
-                {profile && t(`taxes.remittance.${profile.tax_remittance}`)}
-              </ReadRow>
+              <DetailList>
+                <ReadRow label={t('profile.tax_remittance')}>
+                  {profile && t(`taxes.remittance.${profile.tax_remittance}`)}
+                </ReadRow>
+              </DetailList>
             </CardContent>
           </SettingsSection>
         </>

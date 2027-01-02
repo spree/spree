@@ -1,5 +1,12 @@
 import type { Seller, StorePayoutProvider } from '@spree/admin-sdk'
-import { isPositiveMoney, Money, ReadRow, Subject, usePermissions } from '@spree/dashboard-core'
+import {
+  DetailList,
+  isPositiveMoney,
+  Money,
+  ReadRow,
+  Subject,
+  usePermissions,
+} from '@spree/dashboard-core'
 import {
   Button,
   Card,
@@ -77,33 +84,35 @@ export function SellerBalanceCard({ seller }: { seller: Seller }) {
             className="flex flex-col gap-3"
           >
             {index > 0 && <Separator />}
-            <ReadRow
-              label={t('admin.payouts.balance.owed', { currency: balance.settlement_currency })}
-            >
-              <span className="font-medium">
-                <Money amount={balance.balance} currency={balance.settlement_currency} />
-              </span>
-            </ReadRow>
-            <ReadRow
-              label={
-                balance.converted
-                  ? t('admin.payouts.balance.earned_in', { currency: balance.currency })
-                  : t('admin.payouts.balance.earned')
-              }
-            >
-              <Money amount={balance.earned} currency={balance.currency} />
-            </ReadRow>
-            {balance.converted && (
-              <ReadRow label={t('admin.payouts.balance.payable')}>
-                <Money amount={balance.payable} currency={balance.settlement_currency} />
+            <DetailList>
+              <ReadRow
+                label={t('admin.payouts.balance.owed', { currency: balance.settlement_currency })}
+              >
+                <span className="font-medium">
+                  <Money amount={balance.balance} currency={balance.settlement_currency} />
+                </span>
               </ReadRow>
-            )}
-            <ReadRow label={t('admin.payouts.balance.paid')}>
-              <Money amount={balance.paid} currency={balance.settlement_currency} />
-            </ReadRow>
-            <ReadRow label={t('admin.payouts.balance.pending')}>
-              <Money amount={balance.pending} currency={balance.currency} />
-            </ReadRow>
+              <ReadRow
+                label={
+                  balance.converted
+                    ? t('admin.payouts.balance.earned_in', { currency: balance.currency })
+                    : t('admin.payouts.balance.earned')
+                }
+              >
+                <Money amount={balance.earned} currency={balance.currency} />
+              </ReadRow>
+              {balance.converted && (
+                <ReadRow label={t('admin.payouts.balance.payable')}>
+                  <Money amount={balance.payable} currency={balance.settlement_currency} />
+                </ReadRow>
+              )}
+              <ReadRow label={t('admin.payouts.balance.paid')}>
+                <Money amount={balance.paid} currency={balance.settlement_currency} />
+              </ReadRow>
+              <ReadRow label={t('admin.payouts.balance.pending')}>
+                <Money amount={balance.pending} currency={balance.currency} />
+              </ReadRow>
+            </DetailList>
           </div>
         ))}
 

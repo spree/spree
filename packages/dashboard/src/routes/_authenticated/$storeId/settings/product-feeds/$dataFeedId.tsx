@@ -2,9 +2,11 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import type { DataFeed, DataFeedFile } from '@spree/admin-sdk'
 import {
   Can,
+  DetailList,
   LocaleLabel,
   mapSpreeErrorsToForm,
   PageHeader,
+  ReadRow,
   Slot,
   Subject,
 } from '@spree/dashboard-core'
@@ -19,8 +21,6 @@ import {
   CardHeader,
   CardTitle,
   CopyToClipboardButton,
-  DetailList,
-  DetailRow,
   Empty,
   EmptyHeader,
   EmptyMedia,
@@ -319,26 +319,26 @@ function DetailsCard({ feed, singleMarket }: { feed: DataFeed; singleMarket: boo
       <CardHeader>
         <CardTitle>{t('admin.data_feeds.details_title')}</CardTitle>
       </CardHeader>
-      <CardContent className="p-0">
+      <CardContent>
         <DetailList>
-          <DetailRow label={t('admin.fields.status.label')}>
+          <ReadRow label={t('admin.fields.status.label')}>
             <ActiveBadge
               active={feed.active}
               activeLabel={t('admin.fields.active.label')}
               inactiveLabel={t('admin.data_feeds.inactive')}
             />
-          </DetailRow>
+          </ReadRow>
           {singleMarket && (
-            <DetailRow label={t('admin.fields.data_feed.market_id.label')}>
+            <ReadRow label={t('admin.fields.data_feed.market_id.label')}>
               {markets.find((market) => market.id === feed.market_id)?.name ?? '—'}
-            </DetailRow>
+            </ReadRow>
           )}
-          <DetailRow label={t('admin.fields.slug.label')}>
+          <ReadRow label={t('admin.fields.slug.label')}>
             <span className="break-all">{feed.slug}</span>
-          </DetailRow>
-          <DetailRow label={t('admin.fields.created_at.label')}>
+          </ReadRow>
+          <ReadRow label={t('admin.fields.created_at.label')}>
             <RelativeTime iso={feed.created_at} />
-          </DetailRow>
+          </ReadRow>
         </DetailList>
       </CardContent>
     </Card>

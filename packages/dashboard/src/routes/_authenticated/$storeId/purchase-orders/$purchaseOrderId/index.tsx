@@ -2,6 +2,7 @@ import type { PurchaseOrder, PurchaseOrderItem } from '@spree/admin-sdk'
 import {
   adminClient,
   Can,
+  DetailList,
   Money,
   PageHeader,
   ReadRow,
@@ -127,7 +128,7 @@ function SummaryCard({ purchaseOrder }: { purchaseOrder: PurchaseOrder }) {
         <CardTitle>{t('admin.purchase_orders.details_title')}</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="flex flex-col gap-3">
+        <DetailList>
           <ReadRow label={t('admin.purchase_orders.fields.supplier')}>
             {purchaseOrder.supplier_id ? (
               <Link
@@ -214,7 +215,7 @@ function SummaryCard({ purchaseOrder }: { purchaseOrder: PurchaseOrder }) {
               )}
             </>
           )}
-        </div>
+        </DetailList>
       </CardContent>
     </Card>
   )

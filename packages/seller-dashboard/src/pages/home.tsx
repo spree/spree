@@ -3,6 +3,7 @@ import {
   CurrencySelect,
   calendarDay,
   counterFilters,
+  DetailList,
   OperationsCard,
   PageHeader,
   presetDateRange,
@@ -228,12 +229,14 @@ function AccountCard({ profile, className }: { profile: Profile; className: stri
           {profile.sellable ? t('home.selling_yes') : t('home.selling_no')}
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <ReadRow label={t('home.status')}>
-          <StatusBadge status={profile.status} />
-        </ReadRow>
-        <ReadRow label={t('home.products')}>{profile.products_count}</ReadRow>
-        <ReadRow label={t('home.team')}>{team?.data?.length ?? '—'}</ReadRow>
+      <CardContent>
+        <DetailList>
+          <ReadRow label={t('home.status')}>
+            <StatusBadge status={profile.status} />
+          </ReadRow>
+          <ReadRow label={t('home.products')}>{profile.products_count}</ReadRow>
+          <ReadRow label={t('home.team')}>{team?.data?.length ?? '—'}</ReadRow>
+        </DetailList>
       </CardContent>
     </Card>
   )

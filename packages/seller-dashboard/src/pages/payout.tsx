@@ -1,4 +1,5 @@
 import {
+  DetailList,
   formatMoney,
   formatStoreDateTime,
   Money,
@@ -9,6 +10,7 @@ import {
 } from '@spree/dashboard-core'
 import {
   Card,
+  CardContent,
   CardHeader,
   CardTitle,
   Pagination,
@@ -149,17 +151,19 @@ export function PayoutPage() {
             <CardHeader>
               <CardTitle>{t('payouts.detail.settlement')}</CardTitle>
             </CardHeader>
-            <div className="flex flex-col gap-3 px-5 pb-5">
-              <ReadRow label={t('payouts.columns.amount')}>
-                <Money amount={payout.amount} currency={payout.currency} />
-              </ReadRow>
-              <ReadRow label={t('payouts.columns.reference')}>{payout.reference}</ReadRow>
-              <ReadRow label={t('payouts.detail.period')}>
-                {payout.period_start && payout.period_end
-                  ? `${formatStoreDateTime(payout.period_start, timezone)} – ${formatStoreDateTime(payout.period_end, timezone)}`
-                  : null}
-              </ReadRow>
-            </div>
+            <CardContent>
+              <DetailList>
+                <ReadRow label={t('payouts.columns.amount')}>
+                  <Money amount={payout.amount} currency={payout.currency} />
+                </ReadRow>
+                <ReadRow label={t('payouts.columns.reference')}>{payout.reference}</ReadRow>
+                <ReadRow label={t('payouts.detail.period')}>
+                  {payout.period_start && payout.period_end
+                    ? `${formatStoreDateTime(payout.period_start, timezone)} – ${formatStoreDateTime(payout.period_end, timezone)}`
+                    : null}
+                </ReadRow>
+              </DetailList>
+            </CardContent>
           </Card>
           <Slot name="seller.payout.form_sidebar" context={{ payout }} />
         </>
