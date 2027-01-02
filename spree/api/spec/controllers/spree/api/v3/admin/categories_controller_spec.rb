@@ -41,6 +41,20 @@ RSpec.describe Spree::Api::V3::Admin::CategoriesController, type: :controller do
         expect(json_response['data'].pluck('id')).to eq([accessories, bags, category].map(&:prefixed_id))
       end
     end
+
+    context 'sorted by position' do
+      let!(:bags) { Spree::Category.create!(name: 'Bags', store: store) }
+
+      before { bags.move_to_left_of(category) }
+
+      it 'lists siblings in the order set in the dashboard', :aggregate_failures do
+        ids = [category, bags].map(&:prefixed_id)
+        get :index, params: { sort: 'position', q: { id_in: ids } }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['data'].map { |data| [data['id'], data['position']] }).to eq([[bags.prefixed_id, 0], [category.prefixed_id, 1]])
+      end
+    end
   end
 
   describe 'GET #show' do

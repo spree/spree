@@ -38,6 +38,12 @@ module Spree
                                        pick(model_class.arel_table[:updated_at].maximum, Arel.star.count)
           end
 
+          # `position` sorts through Spree::Category's sort scopes rather than
+          # as an attribute, so it is listed here to stay in the contract.
+          def additional_sort_fields
+            %w[position]
+          end
+
           def find_resource
             find_by_id_or_permalink!(scope, params[:id])
           end

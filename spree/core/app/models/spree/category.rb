@@ -166,6 +166,17 @@ module Spree
           where(siblings[:automatic].not_eq(true)).ast
       )
     end
+    # Sorting by `position` orders by the nested set instead of the ransacker
+    # above: siblings come out in the same order, and PostgreSQL refuses to
+    # ORDER BY a subquery on the DISTINCT lists the APIs build.
+    # Ransack uses these scopes only for a sort it does not take as an
+    # attribute, so `position` is filterable but not an attribute sort.
+    scope :sort_by_position_asc, -> { order(lft: :asc) }
+    scope :sort_by_position_desc, -> { order(lft: :desc) }
+
+    def self.ransortable_attributes(auth_object = nil)
+      super - %w[position]
+    end
 
     #
     # Translations
