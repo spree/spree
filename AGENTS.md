@@ -74,6 +74,9 @@ New repository tooling is written in TypeScript: `scripts/**/*.mts`, run by Node
 - Assume hostile input: validate, scope every lookup to the tenant, never trust client-supplied types or ids.
 - The admin dashboard is the reference implementation. Seller panel features reuse its code by moving shared pieces into `dashboard-core` / `dashboard-ui`.
 - **Every dashboard change is also made in the seller panel, in the same pull request**, so the two stay in sync. When the seller panel cannot have it (the page does not exist there, or the Seller API withholds the data on purpose), say so in the pull request.
+- **Every change checks the documentation, and updates it in the same pull request.** Search `docs/developer/` and `docs/user/` for each name, option, command, endpoint, default or behaviour you added, changed or removed. Correct what no longer matches, and document what is new. Leave `docs/v5/` and the generated API references alone; `docs/AGENTS.md` has the rules for the pages, and `packages/AGENTS.md` those for dashboard guides and pictures.
+- **Then check the agent skills** in [`spree/agent-skills`](https://github.com/spree/agent-skills) the same way. When one is now wrong, or lacks something an agent needs for the change, open a pull request there, and link the two. It merges after the Spree one.
+- When the documentation or the skills need no change, say so in the pull request.
 
 ## API contract (applies to Ruby, SDKs and dashboards alike)
 

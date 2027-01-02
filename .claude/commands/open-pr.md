@@ -15,6 +15,16 @@ says, the plan file is updated on this branch before step 1: its status, what
 was built, and where the code differs from the design. It never waits for a
 later pull request.
 
+Check the documentation and the agent skills before step 1 too, as AGENTS.md
+"General rules" says. List what the branch adds, changes or removes that a
+developer, a merchant or an agent can notice, from
+`git diff origin/main...HEAD`, and search for each in `docs/developer/`,
+`docs/user/` and a current copy of `spree/agent-skills`. Commit the
+documentation changes on this branch, so the reviews see them. When a skill
+needs a change, open its pull request after step 4, from a branch in that
+repository, and link the two. Name both results in the pull request
+description: what was updated, or that nothing needed it.
+
 ## Run it end to end
 
 - `/code-review` and `/security-review` are sub-steps, not the end of this
@@ -114,5 +124,6 @@ Then give the final report. The command wakes the session later:
 
 ## Final report
 
-The PR URL, the review findings fixed, the findings skipped with their reasons,
-and the check and review state when monitoring stopped.
+The PR URL, the agent skills pull request if there is one, what was updated in
+the documentation, the review findings fixed, the findings skipped with their
+reasons, and the check and review state when monitoring stopped.
