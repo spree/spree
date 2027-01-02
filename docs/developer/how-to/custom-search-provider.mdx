@@ -28,7 +28,7 @@ Store API Request (locale=de, currency=EUR)
   │
   └─ Search Provider (search + filter + facets)
        ├─ Database (default): ILIKE + Ransack + FiltersAggregator
-       ├─ Meilisearch (built-in): one API call with locale/currency filtering
+       ├─ Meilisearch (spree_meilisearch gem): one API call with locale/currency filtering
        └─ Your Provider: implements the same interface
 ```
 
@@ -36,9 +36,9 @@ The controller builds a base ActiveRecord scope for **security and visibility**,
 
 ## Step 1: Create the Provider Class
 
-Create a class that inherits from `Spree::SearchProvider::Base` and implements `search_and_filter`:
+Create a class that inherits from `Spree::SearchProvider::Base` and implements `search_and_filter` and `filters`:
 
-```ruby app/models/my_app/search_provider/typesense.rb
+```ruby server/app/models/my_app/search_provider/typesense.rb
 module MyApp
   module SearchProvider
     class Typesense < Spree::SearchProvider::Base
@@ -47,64 +47,137 @@ module MyApp
         true
       end
 
-      def initialize(store)
-        super
-        require 'typesense'
-      rescue LoadError
-        raise LoadError, "Add `gem 'typesense'` to your Gemfile"
+      private
+
+      def client
+        @client ||= ::Typesense::Client.new(
+          api_key: ENV.fetch('TYPESENSE_API_KEY'),
+          nodes: [{ host: ENV.fetch('TYPESENSE_HOST'), port: 443, protocol: 'https' }]
+        )
+      end
+
+      def index_name
+        "#{store.code}_products"
       end
     end
   end
 end
 ```
 
+Add the client to your Gemfile with `spree exec bundle add typesense`. The methods in the next steps go into this class, above `private`.
+
 `indexing_required?` returning `true` tells the `SearchIndexable` concern to enqueue background jobs when products are created, updated, or destroyed.
 
-## Step 2: Implement `search_and_filter`
+## Step 2: Implement `search_and_filter` and `filters`
 
-This is the core method. It receives a base AR scope (already filtered for security) and must return a `SearchResult`:
+`search_and_filter` returns one page of products. It receives a base AR scope (already filtered for security) and must return a `SearchResult`:
 
-```ruby app/models/my_app/search_provider/typesense.rb
+```ruby server/app/models/my_app/search_provider/typesense.rb
 def search_and_filter(scope:, query: nil, filters: {}, sort: nil, page: 1, limit: 25)
   page = [page.to_i, 1].max
   limit = limit.to_i.clamp(1, 100)
 
   # 1. Query your search engine with locale/currency filtering
-  results = client.collections[index_name].documents.search({
-    q: query || '*',
-    query_by: 'name,description,sku,option_values,category_names,tags',
-    filter_by: build_filters(filters),
-    sort_by: build_sort(sort),
-    page: page,
-    per_page: limit,
-    facet_by: 'in_stock,price,category_ids,option_value_ids'
-  })
+  results = search(query: query, filters: filters, sort_by: build_sort(sort), page: page, per_page: limit)
 
   # 2. Extract product IDs (documents have composite IDs, extract product_id)
   product_ids = results['hits'].map { |h| h['document']['product_id'] }.uniq
   raw_ids = product_ids.filter_map { |pid| Spree::Product.decode_prefixed_id(pid) }
 
-  # 3. Intersect with AR scope (safety net for authorization)
-  products = raw_ids.any? ? scope.where(id: raw_ids).reorder(nil) : scope.none
+  # 3. Intersect with AR scope (safety net for authorization), keeping the engine's order
+  records = scope.where(id: raw_ids).reorder(nil).index_by(&:id)
+  products = raw_ids.filter_map { |id| records[id] }
 
-  # 4. Build Pagy for pagination metadata
-  require 'pagy'
-  pagy = Pagy::Offset.new(count: results['found'], page: page, limit: limit)
-
-  # 5. Return a SearchResult
+  # 4. Return a SearchResult
   Spree::SearchProvider::SearchResult.new(
     products: products,
-    filters: build_facet_response(results['facet_counts']),
-    sort_options: %w[price -price name -name best_selling -available_on].map { |id| { id: id } },
-    default_sort: 'manual',
     total_count: results['found'],
-    pagy: pagy
+    pagy: Pagy::Offset.new(count: results['found'], page: page, limit: limit)
   )
 end
 ```
 
+`filters` answers the filters endpoint, which a storefront calls separately to draw its filter sidebar. It returns a `FiltersResult`:
+
+```ruby server/app/models/my_app/search_provider/typesense.rb
+def filters(scope:, query: nil, filters: {})
+  results = search(query: query, filters: filters, page: 1, per_page: 1, facet_by: 'in_stock,price')
+
+  Spree::SearchProvider::FiltersResult.new(
+    filters: build_facet_response(results['facet_counts']),
+    sort_options: %w[price -price name -name].map { |id| { id: id, label: nil } },
+    default_sort: 'manual',
+    total_count: results['found']
+  )
+end
+```
+
+Both use these private helpers:
+
+```ruby server/app/models/my_app/search_provider/typesense.rb
+def search(query:, filters:, **params)
+  client.collections[index_name].documents.search({
+    q: query.presence || '*',
+    query_by: 'name,description,sku,option_values,category_names,tags',
+    filter_by: build_filters(filters),
+    **params.compact
+  })
+end
+
+def build_filters(filters)
+  filters = filters.to_unsafe_h if filters.respond_to?(:to_unsafe_h)
+  filters = filters.to_h.stringify_keys
+
+  filter_by = [
+    "store_ids:=#{store.id}",
+    "status:=active",
+    "locale:=#{locale}",
+    "currency:=#{currency}",
+    "(discontinue_on:=0 || discontinue_on:>#{Time.current.to_i})"
+  ]
+  filter_by << "channel_ids:=#{Spree::Current.channel.id}" if Spree::Current.channel
+  filter_by << "in_stock:=true" if in_stock_filter?(filters)
+
+  # A shopper who may not see prices may not filter by them either
+  unless prices_hidden?
+    filter_by << "price:>=#{filters['price_gte'].to_f}" if filters['price_gte'].present?
+    filter_by << "price:<=#{filters['price_lte'].to_f}" if filters['price_lte'].present?
+  end
+
+  filter_by.join(' && ')
+end
+
+def build_sort(sort)
+  return if prices_hidden? && PRICE_SORTS.include?(sort)
+
+  { 'price' => 'price:asc', '-price' => 'price:desc', 'name' => 'name:asc', '-name' => 'name:desc' }[sort]
+end
+
+def build_facet_response(facet_counts)
+  facet_counts.filter_map do |facet|
+    case facet['field_name']
+    when 'price'
+      { id: 'price', type: 'price_range', min: facet.dig('stats', 'min'), max: facet.dig('stats', 'max'), currency: currency }
+    when 'in_stock'
+      counts = facet['counts'].to_h { |row| [row['value'], row['count']] }
+      { id: 'availability', type: 'availability', options: [
+        { id: 'in_stock', count: counts['true'] || 0 },
+        { id: 'out_of_stock', count: counts['false'] || 0 }
+      ] }
+    end
+  end
+end
+```
+
+The sample covers stock and price. Add the filters your storefront sends, such as `in_category`, `in_collection` and `with_option_value_ids`, and the option and category facets. `SpreeMeilisearch::SearchProvider` in the `spree_meilisearch` gem handles all of them, and shows the shape of each facet.
+
+The sample also leaves out two conditions every storefront needs. Add both before you go live:
+
+- **Publish date.** Hide products whose `available_on` is in the future, unless `preorder` is `true`. The presenter writes `available_on` as an ISO 8601 string, so index it as a number if your engine cannot compare strings.
+- **Market.** When `Spree::Current.market` is set, match its ID against `market_ids` by the document's `market_availability`: `all` is sold everywhere, `only` is sold in the listed markets, and `all_except` is sold everywhere but there.
+
 <Warning>
-Always filter by `locale`, `currency`, `store_ids`, `status='active'`, and `discontinue_on` in your search engine — not just in the AR scope. This ensures pagination counts are accurate. The AR scope is a safety net, not the primary filter.
+Always filter by `locale`, `currency`, `store_ids`, `channel_ids`, `status='active'`, `available_on`, `discontinue_on` and market availability in your search engine — not just in the AR scope. This ensures pagination counts are accurate. The AR scope is a safety net, not the primary filter.
 </Warning>
 
 ### Catalogs
@@ -115,7 +188,7 @@ A buyer narrowed to [catalogs](/developer/core-concepts/catalogs) must not learn
 # In your document
 catalog_ids: product.catalog_products.map { |membership| Spree::Catalog.prefixed_id_for(membership.catalog_id) }
 
-# In your filters
+# In build_filters, before the conditions are joined
 catalog_ids = narrowing_catalogs.map(&:prefixed_id)
 filter_by << "catalog_ids:=[#{catalog_ids.join(',')}]" if catalog_ids.any?
 ```
@@ -126,10 +199,9 @@ filter_by << "catalog_ids:=[#{catalog_ids.join(',')}]" if catalog_ids.any?
 
 Products are indexed as **one document per market × locale** combination. The `ProductPresenter` handles this automatically:
 
-```ruby app/models/my_app/search_provider/typesense.rb
+```ruby server/app/models/my_app/search_provider/typesense.rb
 def index(product)
-  documents = presenter_class.new(product, store).call
-  documents.each do |doc|
+  documents_for(product).each do |doc|
     client.collections[index_name].documents.upsert(doc)
   end
 end
@@ -145,6 +217,12 @@ def remove_by_id(prefixed_id)
   )
 end
 
+# The presenter also returns a document per category and collection, for manual sorting.
+# This provider does not sort manually, so it leaves them out and counts each product once.
+def documents_for(product)
+  presenter_class.new(product, store).call.reject { |doc| doc[:grouping_id] }
+end
+
 # The registered presenter — SpreeMeilisearch::ProductPresenter when the gem is installed
 def presenter_class
   Spree::Dependencies.search_product_presenter_class
@@ -155,13 +233,13 @@ end
 `SpreeMeilisearch::ProductPresenter` ships with the `spree_meilisearch` gem — add the gem to reuse its document shape. Otherwise, write your own presenter and register it with `Spree::Dependencies.search_product_presenter`.
 </Note>
 
-The `ProductPresenter` returns an array of documents. For a store with US (USD/English) and EU (EUR/German+French) markets, one product produces 3 documents — each with flat `name`, `price`, `locale`, `currency` fields.
+The `ProductPresenter` returns an array of documents. For a store with US (USD/English) and EU (EUR/German+French) markets, one product produces 3 base documents — each with flat `name`, `price`, `locale`, `currency` fields. A product in a category or collection also gets one document per category and collection, which carries its `grouping_id` and `position` for manual sorting.
 
 ## Step 4: Implement Bulk Reindex
 
 Use `preload_associations_lazily` to avoid N+1 queries:
 
-```ruby app/models/my_app/search_provider/typesense.rb
+```ruby server/app/models/my_app/search_provider/typesense.rb
 def reindex(scope = nil)
   scope ||= store.products
   ensure_index_settings!
@@ -169,7 +247,7 @@ def reindex(scope = nil)
   scope.reorder(id: :asc)
        .preload_associations_lazily
        .find_in_batches(batch_size: 500) do |batch|
-    documents = batch.flat_map { |p| presenter_class.new(p, store).call }
+    documents = batch.flat_map { |product| documents_for(product) }
     index_batch(documents)
   end
 end
@@ -189,7 +267,7 @@ Use `flat_map` (not `map`) because `ProductPresenter#call` returns an array of d
 
 ## Step 5: Register the Provider
 
-```ruby config/initializers/spree.rb
+```ruby server/config/initializers/spree.rb
 Spree.search_provider = 'MyApp::SearchProvider::Typesense'
 ```
 
@@ -203,7 +281,8 @@ spree task search:reindex
 
 | Method | Required | Description |
 |--------|----------|-------------|
-| `search_and_filter(scope:, query:, filters:, sort:, page:, limit:)` | Yes | Search, filter, sort, paginate, and return facets. Must return a `SearchResult`. |
+| `search_and_filter(scope:, query:, filters:, sort:, page:, limit:)` | Yes | Search, filter, sort and paginate. Must return a `SearchResult`. |
+| `filters(scope:, query:, filters:)` | Yes | Return the filter facets, sort options and total count. Must return a `FiltersResult`. |
 | `self.indexing_required?` | Yes | Return `true` to enable background indexing jobs. |
 | `index(product)` | Yes | Index a single product. `ProductPresenter#call` returns an array of documents. |
 | `remove(product)` | Yes | Remove all locale/currency variants from the index. |
@@ -216,12 +295,20 @@ spree task search:reindex
 
 ```ruby
 Spree::SearchProvider::SearchResult.new(
-  products: ar_relation,                          # ActiveRecord::Relation
-  filters: [...],                                 # Array of facet hashes
-  sort_options: [{ id: 'price' }, ...],           # Array of sort option objects
-  default_sort: 'manual',                         # Default sort string
+  products: products,                             # ActiveRecord::Relation or Array, in result order
   total_count: 150,                               # Total before pagination
   pagy: pagy_object                               # Pagy::Offset or Pagy::Meilisearch
+)
+```
+
+### FiltersResult
+
+```ruby
+Spree::SearchProvider::FiltersResult.new(
+  filters: [...],                                 # Array of facet hashes
+  sort_options: [{ id: 'price', label: nil }],    # Array of sort option objects
+  default_sort: 'manual',                         # Default sort string
+  total_count: 150                                # Products matching the filters
 )
 ```
 
@@ -230,9 +317,9 @@ Spree::SearchProvider::SearchResult.new(
 ```ruby
 documents = SpreeMeilisearch::ProductPresenter.new(product, store).call
 # => [
-#   { prefixed_id: "prod_abc_en_USD", product_id: "prod_abc", locale: "en",
+#   { id: "prod_abc_en_USD", product_id: "prod_abc", locale: "en",
 #     currency: "USD", name: "Blue Shirt", price: 29.99, ... },
-#   { prefixed_id: "prod_abc_de_EUR", product_id: "prod_abc", locale: "de",
+#   { id: "prod_abc_de_EUR", product_id: "prod_abc", locale: "de",
 #     currency: "EUR", name: "Blaues Hemd", price: 27.50, ... }
 # ]
 ```

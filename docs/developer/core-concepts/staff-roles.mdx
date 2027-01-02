@@ -82,17 +82,19 @@ curl 'https://api.mystore.com/api/v3/admin/permissions' \
 
 </CodeGroup>
 
-Keys are grouped so they can be presented sensibly — orders, catalog, marketing, customers, settings, access and analytics.
+Keys are grouped so they can be presented sensibly:
 
 | Group | Covers |
 |---|---|
-| Orders | Orders, payments, fulfillments, refunds, gift cards, store credit |
-| Catalog | Products, media, categories, collections, stock, publishing |
+| Orders | Orders, payments, fulfillments, refunds |
+| Loyalty | Gift cards, store credits |
+| Catalog | Products, product types, media, categories, collections, publishing, stock, purchasing |
 | Marketing | Promotions |
-| Customers | Customer accounts and groups |
-| Settings | Store settings, webhooks, integrations |
-| Access | API keys, staff, sellers, commissions |
-| Analytics | The dashboard |
+| Customers | Customer accounts and groups, companies |
+| Sellers | Sellers, commissions, payouts |
+| Settings | Store settings, delivery methods, package types, webhooks, email templates, integrations |
+| Access | API keys, OAuth applications, staff, maintenance tasks |
+| Analytics | The dashboard, reports |
 
 <Note>
 **The same vocabulary gates API keys.** A secret key's scopes come from this catalog too, so "what may this integration do" and "what may this person do" are described the same way — there is no second permission system to keep in step.
@@ -194,14 +196,14 @@ Follow the [Custom API Authentication how-to](/developer/how-to/custom-api-authe
 
 ## Inviting Admin Users
 
-You can invite new admins through the Admin Panel or programmatically.
+You can invite new admins in the dashboard or programmatically.
 
-**Via Admin Panel:**
+**In the dashboard:**
 
-1. Navigate to **Settings → Users**
-2. Click **Invite User**
+1. Navigate to **Settings → Staff**
+2. Click **Invite teammate**
 3. Enter the email address and select a role
-4. Click **Send Invitation**
+4. Click **Send invitation**
 
 **Programmatically:**
 

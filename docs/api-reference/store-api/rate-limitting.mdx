@@ -60,7 +60,7 @@ Spree then counts the request against that shopper's own limits, and records tha
 
 Keys created before this setting existed are not server-side, because one might already be in a browser or an app. To move a storefront that runs on a server:
 
-1. In the admin dashboard, go to **Settings → API keys**, edit the storefront's publishable key and tick **Server-side key**. Through the Admin API, update the key with `"server_side": true` while signed in as a staff member; a request made with an API key cannot turn it on. The key's token does not change.
+1. In the admin dashboard, go to **Settings → API keys** and create a new publishable key with **Server-side key** ticked, then switch the storefront's server to it. Don't turn the setting on for the old key: if it was ever in a browser or an app, anyone who has it could name any shopper's address. Through the Admin API, create the key with `"server_side": true` while signed in as a staff member; a request made with an API key cannot turn it on.
 2. Deploy a storefront version that sends `X-Spree-Buyer-IP`.
 
 You can do these in either order. Until the storefront sends the header, its requests share the key's server limit of 600 requests a minute, and the sign-in, sign-up and password reset limits still count every shopper under the server's address, as they did before.
@@ -78,7 +78,7 @@ How Spree reads the header:
 - The header must hold exactly one IPv4 or IPv6 address. A list of addresses, a port, a network range or anything else is refused with a `400` and the `invalid_request` error code. A common cause is forwarding the whole `x-forwarded-for` header instead of its first address.
 - The header is ignored on a publishable key that is not server-side, and on the Admin API.
 - Requests on a server-side key that do not send the header are the storefront's own, such as cached catalog reads, sitemaps and build steps. They share one bucket per key, with a limit of 600 requests a minute (`rate_limit_per_server_key`).
-- Sign-in, sign-up, newsletter, password reset, data request, application consent, discount code and gift card requests that name a shopper also count against a limit for the whole key, across every shopper: 300 a minute for each of those eight, the same number as `rate_limit_per_key`. The three newsletter endpoints share one count, and so do the two password reset endpoints. A leaked key can't get around those limits by naming a new address on each request. If your store has more sign-ins than that at its busiest, raise the limit.
+- Sign-in, sign-up, newsletter, password reset, email confirmation, data request, application consent, discount code and gift card requests that name a shopper also count against a limit for the whole key, across every shopper: 300 a minute for each of those nine, the same number as `rate_limit_per_key`. The three newsletter endpoints share one count, and so do the two password reset endpoints. A leaked key can't get around those limits by naming a new address on each request. If your store has more sign-ins than that at its busiest, raise the limit.
 
 Take the shopper's address from your hosting platform, not from a header the shopper can set. On Vercel, for example, use the first address in `x-forwarded-for`, which Vercel's edge sets itself.
 
@@ -167,8 +167,7 @@ If you're self-hosting Spree, set the limits with environment variables or in an
 | `rate_limit_tax_exemption_certificates` | `SPREE_RATE_LIMIT_TAX_EXEMPTION_CERTIFICATES` | 10 | Exemption certificates sent, and document uploads for them, each per company and hour |
 | `rate_limit_window` | `SPREE_RATE_LIMIT_WINDOW` | 60 | Window length in seconds |
 
-```ruby
-# config/initializers/spree.rb
+```ruby server/config/initializers/spree.rb
 Spree::Api::Config[:rate_limit_per_key] = 300
 Spree::Api::Config[:rate_limit_login] = 5
 ```
@@ -177,8 +176,7 @@ The limits are read when the application boots, so restart it after changing the
 
 Rate limiting uses `Rails.cache` as the backing store. For production environments with multiple application servers, use a shared cache store such as Solid Cache or Redis:
 
-```ruby
-# config/environments/production.rb
+```ruby server/config/environments/production.rb
 config.cache_store = :redis_cache_store, { url: ENV['REDIS_URL'] }
 ```
 

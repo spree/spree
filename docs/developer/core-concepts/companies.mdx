@@ -370,7 +370,7 @@ Sorting and filtering by price, and the range of the price filter, go by base pr
 <Accordion title="Honouring the company in your own endpoint">
 A custom Store API controller reads the header once it declares `resolves_buying_company!`. Prices, price breaks, quantity rules and `Spree::Products::ForContext` then follow the company:
 
-```ruby app/controllers/spree/api/v3/store/recommendations_controller.rb
+```ruby server/app/controllers/spree/api/v3/store/recommendations_controller.rb
 module Spree
   module Api
     module V3
@@ -480,7 +480,7 @@ await adminClient.companies.taxIdentifiers.create('comp_xxx', {
 // Saving checks the format and checksum. Checking the number against a
 // registry (such as VIES) needs a validator you register yourself. Without
 // one, this call fails with `tax_id_not_validatable`.
-await adminClient.companies.taxIdentifiers.validate('comp_xxx', 'txid_xxx')
+await adminClient.companies.taxIdentifiers.validate('comp_xxx', 'txi_xxx')
 ```
 
 ```bash cURL

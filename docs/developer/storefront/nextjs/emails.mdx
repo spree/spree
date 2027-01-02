@@ -17,13 +17,14 @@ Email templates are React components in `src/lib/emails/`:
 | File | Event | Description |
 |------|-------|-------------|
 | `order-confirmation.tsx` | `order.placed` | Items, totals, addresses, delivery method |
+| `order-confirmation.tsx` | `order_group.completed` | One confirmation for a marketplace checkout that became several orders, one per seller |
 | `order-canceled.tsx` | `order.canceled` | Cancellation notice with items |
 | `shipment-shipped.tsx` | `order.fulfilled` | Tracking number and link |
 | `password-reset.tsx` | `customer.password_reset_requested` | Reset button and fallback link |
 | `email-confirmation.tsx` | `customer.email_confirmation_requested` | Link that confirms a customer's email address. Companies they register [can't order without it](/developer/storefront/nextjs/b2b#status-and-email-confirmation) |
 | `data-request-confirmation.tsx` | `data_request.confirmation_requested` | Link that confirms a customer's data request |
 
-Customize a template by editing its file directly — they use `@react-email/components` for email-safe layout primitives.
+Customize a template by editing its file directly — they use `react-email` for email-safe layout primitives.
 
 <Note>
   Spree also sends the pre-6.0 names `order.completed` and `order.shipped` as deprecated aliases until 6.5. Subscribe the endpoint to the new names only — subscribing to both makes Spree deliver both events.
@@ -37,7 +38,7 @@ Run the storefront in development and open [http://localhost:3001/dev/emails](ht
 pnpm dev
 ```
 
-Each template renders with sample data via `@react-email/render`. The route is gated to non-production environments.
+Each template renders with sample data. The route is gated to non-production environments.
 
 ## Configuration
 
@@ -53,7 +54,7 @@ In development no `RESEND_API_KEY` is needed — emails are written to `.next/em
 
 ## Webhook Handler
 
-The webhook route (`src/app/api/webhooks/spree/route.ts`) wires events to handlers with `createWebhookHandler` from `src/lib/spree/webhooks`. Signature verification and event routing are handled for you:
+The webhook route (`src/app/api/webhooks/spree/route.ts`) wires events to handlers with `createWebhookHandler` from `src/lib/spree/webhooks`. Signature verification and event routing are handled for you. The same route also clears the storefront's cache when products, collections, categories, sellers or store settings change. The email events are:
 
 ```typescript
 import { createWebhookHandler } from '@/lib/spree/webhooks'
@@ -62,6 +63,7 @@ const handler = createWebhookHandler({
   secret: process.env.SPREE_WEBHOOK_SECRET!,
   handlers: {
     'order.placed': handleOrderPlaced,
+    'order_group.completed': handleOrderGroupCompleted,
     'order.canceled': handleOrderCanceled,
     'order.fulfilled': handleOrderFulfilled,
     'customer.password_reset_requested': handlePasswordReset,
@@ -80,7 +82,7 @@ To add a new email type:
 
 ## Setup
 
-1. **Create a webhook endpoint** in Spree Admin → Settings → Developer → Webhooks. Subscribe to `order.placed`, `order.canceled`, `order.fulfilled`, `customer.password_reset_requested`, `customer.email_confirmation_requested` and `data_request.confirmation_requested`, and copy the secret key into `SPREE_WEBHOOK_SECRET`.
+1. **Create a webhook endpoint** in Spree Admin → Settings → Developer → Webhooks. Subscribe to `order.placed`, `order_group.completed`, `order.canceled`, `order.fulfilled`, `customer.password_reset_requested`, `customer.email_confirmation_requested` and `data_request.confirmation_requested`, and copy the secret key into `SPREE_WEBHOOK_SECRET`.
 
 2. **Receive webhooks locally.** Expose the storefront with a public URL so Spree can reach it — the simplest option is a [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/):
 

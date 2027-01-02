@@ -145,9 +145,9 @@ The full list, with every payload, is in the [event reference](/api-reference/we
 
 ## Installation settings
 
-Webhooks are on by default and can be switched off installation-wide.
+Webhooks are on by default. Set `SPREE_WEBHOOKS_ENABLED=false` to switch them off for the whole installation.
 
-SSL certificates are verified in production, and not in development — so you can point an endpoint at a local tunnel with a self-signed certificate while building. Both are configurable if your environment needs something different.
+SSL certificates are verified in production, and not in development — so you can point an endpoint at a local tunnel with a self-signed certificate while building. Set `SPREE_WEBHOOKS_VERIFY_SSL` to change that.
 
 ### Internal endpoints
 

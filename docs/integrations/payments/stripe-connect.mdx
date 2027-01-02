@@ -14,7 +14,7 @@ Stripe Connect is the payout provider that ships with Spree's Stripe integration
 
 ## Turn it on
 
-Go to **Settings → Marketplace** and choose **Stripe Connect** as the payout provider. The option is only offered once an active Stripe payment method exists on the store. The schedule and minimum on the same page decide when Spree settles each seller.
+Go to **Settings → Marketplace** and choose **Stripe Connect** under **Paid through**. You can choose it only while the store has exactly one active Stripe payment method, because a seller's connected account belongs to one Stripe account. While Stripe Connect pays your sellers, Spree refuses to activate a second one. The schedule and minimum on the same page decide when Spree settles each seller.
 
 The same setting through the Admin API:
 
@@ -58,7 +58,7 @@ Three things are worth knowing about "done":
 
 ## Webhooks
 
-Connect events arrive on a separate endpoint from your payment events, because Stripe scopes them separately: events raised inside sellers' connected accounts come on their own subscription with their own signing secret. Spree registers it with Stripe the first time a seller asks for an onboarding link, at:
+Connect events arrive on a separate endpoint from your payment events, because Stripe scopes them separately: events raised inside sellers' connected accounts come on their own subscription with their own signing secret. Spree registers it with Stripe when you save the Stripe payment method, at:
 
 ```
 https://your-store.com/api/v3/webhooks/payouts/<payment method id>
@@ -66,11 +66,16 @@ https://your-store.com/api/v3/webhooks/payouts/<payment method id>
 
 subscribed to `account.updated`, `payout.paid` and `payout.failed`. The endpoint id and signing secret are stored on the payment method. Nothing to do in production.
 
-For local development Stripe cannot reach your machine, so forward the connected-account events with the Stripe CLI and give Spree the secret it prints:
+For local development Stripe cannot reach your machine, so forward the connected-account events with the Stripe CLI:
 
 ```bash
 stripe listen --forward-connect-to localhost:3000/api/v3/webhooks/payouts/<payment method id>
-export STRIPE_CONNECT_SIGNING_SECRET=whsec_...
+```
+
+Put the secret it prints in your project's `.env`, then run `spree dev` to apply it (`spree restart` keeps the old environment):
+
+```bash .env
+STRIPE_CONNECT_SIGNING_SECRET=whsec_...
 ```
 
 `STRIPE_SIGNING_SECRET` covers the payments endpoint the same way; the two are different secrets.

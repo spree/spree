@@ -27,6 +27,7 @@ Alongside the verbs, a provider tells core what it needs from sellers before it 
 | `onboarded?(seller)` | Will you accept money for this seller right now? Ask your API; the answer can change without anything happening in Spree |
 | `onboarding_state(seller)` | Why not yet: `:action` (the seller must do something), `:pending` (you are checking), `:rejected`, or `nil` |
 | `onboarding_message(seller)` | Your own words about what is outstanding. Best-effort and unlocalized |
+| `available_payout(seller, currency)` | How much can you send this seller right now? The sweep settles no more than this. `nil`, the default, means no limit. If you cannot find out, raise an error rather than return `nil` |
 
 And three class-level descriptors: `display_name` (what the operator picks in settings), `reference_system` (the key a seller's account is filed under — a lowercase identifier, matching your `Spree::Integration` key if you ship one), and `available_for_store?(store)` (`false` until the store holds credentials for you). Leave `provider_key` alone: it is the full class name, and it is what the ledger's unique index on `(provider, reference)` keys on.
 
@@ -277,7 +278,11 @@ class AcmeWebhooksController < ActionController::API
   # Anything unsigned or signed for another store is a 401, so a
   # misconfigured sender notices rather than being silently ignored.
   def verified_event(integration)
-    expected = OpenSSL::HMAC.hexdigest('SHA256', integration.preferred_webhook_secret.to_s, request.raw_post)
+    secret = integration.preferred_webhook_secret
+    # Without a secret, anyone could compute a matching signature.
+    raise Spree::Integration::WebhookSignatureError if secret.blank?
+
+    expected = OpenSSL::HMAC.hexdigest('SHA256', secret, request.raw_post)
     given = request.headers['X-Acme-Signature'].to_s
     raise Spree::Integration::WebhookSignatureError unless ActiveSupport::SecurityUtils.secure_compare(expected, given)
 

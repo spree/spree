@@ -5,7 +5,7 @@ description: Change the shape of order, return and other document numbers — fr
 
 ## Overview
 
-Every order, return, exchange, claim, stock transfer, import and export carries a **document number** — the short, human-readable reference a merchant reads out on a support call and a customer quotes in an email. Orders look like `R1001`, returns like `RET1001`.
+Every order, return, exchange, claim, stock transfer, purchase order, import and export carries a **document number** — the short, human-readable reference a merchant reads out on a support call and a customer quotes in an email. Orders look like `R1001`, returns like `RET1001`.
 
 Numbers are separate from IDs. Every record also has a prefixed ID (`or_86Rf07xd4z`) which is what the API uses and what you should reference in code. The number exists purely so people can read, say and type it.
 
@@ -41,8 +41,7 @@ When the settings are not enough — you need the year in the number, a per-ware
 
 A generator answers one question: what should this record's number be? Uniqueness is handled for you, so a generator only has to propose.
 
-```ruby
-# lib/my_app/branch_order_numbers.rb
+```ruby server/app/models/my_app/branch_order_numbers.rb
 module MyApp
   class BranchOrderNumbers < Spree::NumberGenerators::Base
     # @param record [Spree::Order]
@@ -57,16 +56,15 @@ module MyApp
 end
 ```
 
-Register it in `config/initializers/spree.rb`:
+Register it in an initializer:
 
-```ruby
-# config/initializers/spree.rb
+```ruby server/config/initializers/spree.rb
 Spree.number_generators[:order] = 'MyApp::BranchOrderNumbers'
 ```
 
 That is the whole contract. Orders now get numbers like `NYC-2026-0042`; every other document type keeps following the store's settings.
 
-The resource key matches the model name, underscored: `:order`, `:return`, `:exchange`, `:claim`, `:stock_transfer`, `:import`, `:export`. Register the same class under several keys to share one format across document types.
+The resource key matches the model name, underscored: `:order`, `:return`, `:exchange`, `:claim`, `:stock_transfer`, `:stock_receipt`, `:purchase_order`, `:data_request`, `:import`, `:export`. Register the same class under several keys to share one format across document types.
 
 A registered generator wins over the store's format setting — that is the point of registering one. If you want merchants to keep some control, read their settings yourself through `prefix_for` and `suffix_for` (below).
 
@@ -86,7 +84,7 @@ Inheriting from `Spree::NumberGenerators::Base` also gives you `prefix_for(recor
 
 If your generator needs its own counter, use the same one the built-in sequential generator uses rather than deriving a maximum from existing rows. This generator combines both — the merchant's prefix, a year, and a zero-padded counter:
 
-```ruby
+```ruby server/app/models/my_app/year_scoped_numbers.rb
 module MyApp
   class YearScopedNumbers < Spree::NumberGenerators::Base
     def generate(record)
@@ -110,7 +108,7 @@ Deriving the next value by parsing existing numbers looks simpler but breaks in 
 
 Models you add can carry document numbers too:
 
-```ruby
+```ruby server/app/models/my_app/consignment.rb
 class MyApp::Consignment < Spree.base_class
   has_spree_number prefix: 'CN'
 end
@@ -143,7 +141,7 @@ Two changes matter.
 
 **Numbers are sequential by default.** Existing numbers are never rewritten, and new documents get sequential numbers starting at 1001. To keep the old behavior, set the store's numbering format to **Random** in Settings → Store → Order numbers.
 
-**`Spree::Core::NumberGenerator` is deprecated.** Models using it still work and log a deprecation warning, but will stop working in a future release. Replace it with the concern:
+**`Spree::Core::NumberGenerator` is deprecated.** Models using it still work and log a deprecation warning. It is removed in Spree 6.3. Replace it with the concern:
 
 ```ruby
 # before

@@ -47,7 +47,7 @@ Request only specific fields to reduce payload size:
 
 ```typescript
 const products = await client.products.list({
-  fields: ['name', 'slug', 'price', 'display_price'],
+  fields: ['name', 'slug', 'price', 'original_price'],
 });
 
 const product = await client.products.get('spree-tote', {
@@ -95,14 +95,13 @@ const product = await client.products.get('spree-tote', {
 
 if (product.prior_price) {
   console.log(product.prior_price.amount);         // "9.99"
-  console.log(product.prior_price.display_amount);  // "$9.99"
   console.log(product.prior_price.currency);        // "USD"
   console.log(product.prior_price.recorded_at);     // "2026-03-10T..."
 }
 ```
 
 <Info>
-Prior price is only relevant on product detail pages (PDP), not on listings. It returns `null` if no price history exists within the 30-day window. Price history tracking can be disabled globally via `Spree::Config[:track_price_history] = false`.
+Prior price is only relevant on product detail pages (PDP), not on listings. It returns `null` if no price history exists within the 30-day window. Price history tracking can be disabled in the store's settings.
 </Info>
 
 ### Product Filters
@@ -117,9 +116,9 @@ const filters = await client.products.filters({
 // Response:
 // {
 //   filters: [
-//     { id: 'price', type: 'price_range', min: 9.99, max: 199.99, currency: 'USD' },
+//     { id: 'price', type: 'price_range', min: '9.99', max: '199.99', currency: 'USD' },
 //     { id: 'availability', type: 'availability', options: [{ id: 'in_stock', count: 42 }, ...] },
-//     { id: 'opttype_abc', type: 'option', name: 'color', label: 'Color', options: [...] },
+//     { id: 'opt_abc', type: 'option', name: 'color', label: 'Color', options: [...] },
 //     { id: 'categories', type: 'category', options: [{ id: 'ctg_abc', name: 'Shirts', permalink: '...', count: 12 }] },
 //   ],
 //   sort_options: [{ id: 'manual' }, { id: 'price' }, { id: 'best_selling' }, ...],
@@ -134,7 +133,7 @@ const filters = await client.products.filters({
 
 ```typescript
 const categories = await client.categories.list({
-  depth_eq: 1,              // Top-level categories only
+  depth_eq: 0,              // Top-level categories only
 });
 ```
 
@@ -151,7 +150,8 @@ const category = await client.categories.get('clothing/shirts', {
 ### List Products in a Category
 
 ```typescript
-const categoryProducts = await client.categories.products.list('clothing/shirts', {
+const categoryProducts = await client.products.list({
+  in_category: 'ctg_abc123',
   page: 1,
   limit: 12,
   expand: ['media', 'default_variant'],

@@ -3,28 +3,32 @@ title: Connect Your ERP
 description: Keep your ERP as the source of truth for stock. Spree syncs inventory in, answers availability from its own snapshot, and asks your ERP live only at the moments that matter.
 ---
 
-## Coming soon
-
-<Note>
-The following features are on the open-source roadmap. The interfaces described here may change before release.
-</Note>
-
 Your ERP owns inventory truth. Spree's job is to sell against it without keeping a copy that drifts — and without making every product page wait on an ERP round trip.
 
 ## What syncs, what stays live
 
-Stock levels sync into Spree and availability renders from Spree's own records. Live calls to the inventory provider happen only at decision moments: add-to-cart, taking a hold, completing checkout. Anonymous browsing never waits on your ERP.
+Stock levels sync into Spree and availability renders from Spree's own records. Live calls to the inventory provider happen only at decision moments: when a shopper adds an item to the cart or changes its quantity. Anonymous browsing never waits on your ERP.
 
 ## The inventory provider
 
 A provider answers stock questions with Spree's own stock record shape, so everything downstream — backorder limits, serializers, availability scopes — keeps working without knowing where the number came from. External answers are read-only and never written into the catalog. The default provider reads Spree's own stock records; connecting nothing changes nothing.
 
+To write one, subclass `Spree::InventoryProvider::Base` and implement `stock_levels_for(variant, stock_location: nil)`, which returns unsaved, read-only `Spree::StockLevel` records. Name your system in `self.key`, and the [integration](/developer/how-to/custom-delivery-rate-provider#1-store-credentials-in-an-integration) that holds its credentials in `self.integration_class`. Then register it:
+
+```ruby server/config/initializers/spree.rb
+Rails.application.config.after_initialize do
+  Spree.inventory_providers << MyApp::ErpInventoryProvider
+end
+```
+
+A merchant selects it in the dashboard under **Settings → Store**, as **Stock levels come from**.
+
 ## Feeding stock from your ERP
 
-Two ways in, both writing stock movements rather than overwriting numbers — so you can always see why a figure changed:
+Two ways in:
 
-- **Bulk stock endpoint** — batch updates addressed by Spree IDs or by the keys your ERP already uses.
-- **CSV stock import** — file-based feeds through the standard import pipeline.
+- **Bulk stock endpoint** — `POST /api/v3/admin/stock_levels/bulk_upsert` updates many levels at once, addressed by Spree IDs or by the keys your ERP already uses. Each change is recorded as a stock movement, so you can always see why a figure changed.
+- **CSV product import** — the `inventory_count` and `stock_location` columns set stock from a file. See the [import template](/user/products/import-template).
 
 ## Addressing records by your keys
 
@@ -32,4 +36,4 @@ The same product is known to your ERP and your PIM under different keys. Externa
 
 ## Checkout holds and failure policy
 
-Local checkout holds reduce availability against externally reported stock, matched by location, so reservations count correctly. When your ERP is unreachable, inventory falls back to the local snapshot — selling stock that turns out to be missing is recoverable; blocking every checkout is not.
+Local checkout holds reduce availability against externally reported stock, matched by location, so reservations count correctly. When your ERP is unreachable, inventory falls back to the local snapshot — selling stock that turns out to be missing is recoverable; blocking every checkout is not. A store that prefers to refuse instead can change **If stock cannot be confirmed** under **Settings → Store**.

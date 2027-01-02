@@ -12,13 +12,13 @@ description: "Try Spree in a free hosted sandbox, or install it locally, run you
 
   The quickest way to get started. Scaffolds a full Spree project with React admin dashboard and Next.js Storefront (optional).
 
-  **Requirements:** [Node.js](https://nodejs.org/) 24+ with npm 9+, and [Docker](https://docs.docker.com/get-docker/) running. Seeing an npm error before setup starts? See [Troubleshooting](/developer/create-spree-app/quickstart#troubleshooting).
+  **Requirements:** [Node.js](https://nodejs.org/) 22.12+ with npm 9+, and [Docker](https://docs.docker.com/get-docker/) running. Seeing an npm error before setup starts? See [Troubleshooting](/developer/create-spree-app/quickstart#troubleshooting).
 
   ```bash
   npx create-spree-app@latest my-store
   ```
 
-  The CLI walks you through an interactive setup where you choose the project name and whether to include the Next.js Storefront. It then builds a Docker stack with Postgres, and Spree API.
+  The CLI walks you through an interactive setup where you choose the project name and whether to include the Next.js Storefront and the seller panel. It then starts a Docker stack with Postgres and the Spree API.
 
   Once complete it will open a browser window so you can finalize the store setup (pick name, currency, your email/password).
 
@@ -32,7 +32,7 @@ A [Spree sandbox](https://console.spree.sh) is a free, hosted Spree store at its
 
 1. Sign in at [console.spree.sh](https://console.spree.sh) and click **Create store**.
 2. Click **Open** to go to its admin dashboard and manage products, orders and settings.
-3. To call the Admin API, create a secret key under **Settings → API Keys** and use it with the [Spree CLI](/developer/cli/admin-api#use-with-a-sandbox) or the [Admin SDK](/developer/sdk/admin/quickstart).
+3. To call the Admin API, create a secret key under **Settings → API keys** and use it with the [Spree CLI](/developer/cli/admin-api#use-with-a-sandbox) or the [Admin SDK](/developer/sdk/admin/quickstart).
 
 When you're ready to customize Spree's code, install it locally with `create-spree-app`.
 
@@ -45,9 +45,9 @@ my-store/
 ├── server/                 # The Spree API
 ├── apps/
 │   ├── dashboard/          # Admin dashboard (Vite/React)
-│   ├── seller-dashboard/   # Seller panel, for marketplaces (Vite/React)
+│   ├── seller-dashboard/   # Seller panel, for marketplaces (if selected)
 │   └── storefront/         # Next.js storefront (if selected)
-├── .env                    # Ports, secrets and service URLs
+├── .env                    # Ports, secrets and the Spree version
 ├── .spree/                 # CLI credentials — gitignored, created on first run
 ├── docker-compose.yml      # The local stack
 ├── package.json            # Scripts and the pinned @spree/cli

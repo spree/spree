@@ -173,7 +173,7 @@ Bulk operations from the product list: *Add to sales channels…* and *Remove fr
 
 ### Admin API
 
-Three endpoints cover the publishing surface:
+These endpoints publish products in bulk. Categories and collections have the same pair on a channel: `add_categories` and `remove_categories`, `add_collections` and `remove_collections`.
 
 | Endpoint | Use case |
 |---|---|
@@ -205,7 +205,7 @@ curl -X POST 'https://api.mystore.com/api/v3/admin/channels/ch_xxx/add_products'
 
 </CodeGroup>
 
-`channels.addProducts` is idempotent: re-publishing an already-published product is a no-op for its window unless `published_at` / `unpublished_at` are explicitly passed. Cross-store onboarding is allowed when the caller's key has update permission on the product.
+`channels.addProducts` is idempotent: re-publishing an already-published product is a no-op for its window unless `published_at` / `unpublished_at` are explicitly passed. Products that belong to another store, or that the caller may not update, are skipped without an error.
 
 For per-product updates, use `PATCH /api/v3/admin/products/:id` with a `publications` array:
 
@@ -238,7 +238,7 @@ The write contract is **full-set**: the array represents the complete desired st
 
 ## Auto-Publish Behavior
 
-- **Dashboard** — new products are auto-published on the store's default channel. The merchant can untick channels via the Publishing card post-create.
+- **Dashboard** — new products are auto-published on the store's default channel. The merchant can choose other channels on the new product form, or later in the Publishing card.
 - **Admin API** — new products are **not** auto-published. The caller supplies `publications: [{ channel_id }]` on create, or calls `POST /admin/channels/:id/add_products` afterwards.
 - **Sample data** (`spree sample-data`) — all loaded products are explicitly published on every channel.
 

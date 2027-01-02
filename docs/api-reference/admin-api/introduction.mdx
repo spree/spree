@@ -18,7 +18,7 @@ A Spree server describes its APIs without credentials. `GET /api/v3/admin` retur
 |---|---|---|
 | **Purpose** | Manage store data | Power storefronts |
 | **Audience** | Staff users, backend integrations | Customers, storefronts |
-| **Authentication** | Secret API key (`sk_…`) or admin JWT | Publishable API key (`pk_…`), customer JWT, order token |
+| **Authentication** | Secret API key (`sk_…`) or admin JWT | Publishable API key (`pk_…`), customer JWT, cart token |
 | **Permissions** | API key scopes (API key authentication) or the staff member's role permissions — the same `read_*`/`write_*` keys | Customer can only read/modify their own data |
 | **Write operations** | Full CRUD on most resources | Limited to the current customer's cart, addresses, profile |
 

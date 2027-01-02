@@ -45,7 +45,7 @@ const { token, user } = await client.auth.login({
 // Create a cart and add items
 const cart = await client.carts.create();
 await client.carts.items.create(cart.id, {
-  variant_id: 'var_abc123',
+  variant_id: 'variant_abc123',
   quantity: 2,
 }, { spreeToken: cart.token });
 
@@ -60,25 +60,42 @@ The SDK uses a resource builder pattern for nested resources:
 | Parent Resource | Nested Resource | Available Methods |
 |-----------------|-----------------|-------------------|
 | `carts` | `items` | `create`, `update`, `delete` |
-| `carts` | `payments` | `list`, `get`, `create` |
-| `carts` | `paymentMethods` | `list` |
+| `carts` | `addresses` | `list` |
+| `carts` | `payments` | `create` |
 | `carts` | `paymentSessions` | `create`, `get`, `update`, `complete` |
-| `carts` | `fulfillments` | `list`, `update` |
+| `carts` | `fulfillments` | `update` |
 | `carts` | `discountCodes` | `apply`, `remove` |
 | `carts` | `giftCards` | `apply`, `remove` |
 | `carts` | `storeCredits` | `apply`, `remove` |
-| `customer` | `addresses` | `list`, `get`, `create`, `update`, `delete`, `markAsDefault` |
+| `customer` | `addresses` | `list`, `get`, `create`, `update`, `delete` |
 | `customer` | `creditCards` | `list`, `get`, `delete` |
 | `customer` | `giftCards` | `list`, `get` |
-| `customer` | `orders` | `list` |
+| `customer` | `storeCredits` | `list`, `get` |
+| `customer` | `digitalLinks` | `list`, `get` |
+| `customer` | `dataRequests` | `list`, `get`, `create` |
+| `customer` | `oauthGrants` | `list`, `delete` |
+| `customer` | `orders` | `list`, `get` |
 | `customer` | `paymentSetupSessions` | `create`, `get`, `complete` |
-| `policies` | — | `list`, `get` |
+| `orders` | `returns` | `list`, `get`, `create`, `labelPath` |
+| `orders` | `claims` | `list`, `get`, `create` |
+| `orders` | `invoices` | `list` |
+| `orders` | `invoiceRequests` | `list`, `create` |
+| `orders` | `documents` | `list`, `upload`, `create` |
+| `companies` | `addresses` | `list`, `create`, `update`, `delete` |
+| `companies` | `members` | `list`, `create`, `update`, `delete` |
+| `companies` | `invitations` | `list`, `delete` |
+| `companies` | `roles` | `list` |
+| `companies` | `taxIdentifiers` | `list`, `get`, `set`, `delete` |
+| `companies` | `taxExemptionCertificates` | `list`, `get`, `upload`, `create`, `withdraw` |
+| `companies` | `orders` | `list`, `get` |
+| `collections` | `products` | `list` |
+| `markets` | `countries` | `list`, `get` |
 | `wishlists` | `items` | `create`, `update`, `delete` |
 
 ```typescript
 // Nested resources follow the pattern: client.parent.nested.method(parentId, ...)
 await client.carts.items.create(cartId, params, options);
-await client.carts.payments.list(cartId, options);
+await client.carts.payments.create(cartId, params, options);
 await client.carts.fulfillments.update(cartId, fulfillmentId, params, options);
 await client.customer.addresses.list({}, options);
 await client.wishlists.items.create(wishlistId, params, options);

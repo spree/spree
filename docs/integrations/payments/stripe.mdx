@@ -32,7 +32,7 @@ This will redirect you to the Stripe setup form.
 
 ![](/images/integrations/stripe/2.setup_form.png)
 
-Simply copy and paste the **Publishable Key** and **Secret Key** from your Stripe dashboard into their respective fields and click **Create** to enable Stripe as a payment method on your store.
+Simply copy and paste the **Publishable Key** and **Secret Key** from your Stripe dashboard into their respective fields and click **Connect** to enable Stripe as a payment method on your store.
 
 <Note>
   The **Publishable Key** and **Secret Key** can be found in the Get Started section of the Home screen in your Stripe dashboard. Alternatively, they can be found out in **Developers → API Keys**.
@@ -47,22 +47,18 @@ Simply copy and paste the **Publishable Key** and **Secret Key** from your Strip
 You can optionally configure the following settings for your Stripe payment method:
 
 - **Name**: Customize the display name shown for this payment method on the storefront.
-- **Display**: Choose where Stripe should be available:
-  - Storefront only
-  - Admin panel only
-  - Both (recommended)
-- **Auto Capture**: Decide whether payments should be automatically captured at the time of authorization (recommended), or manually captured later.
-- **Active Status**: Enable or disable the payment method. Inactive methods are hidden from checkout but not removed.
+- **Visible on storefront**: When off, only staff can use Stripe, for orders they create in the dashboard.
+- **When to charge customers**: **At checkout**, **On dispatch** or **Manually**. Leave it on **Use the store setting** to follow the store.
+- **Active**: Enable or disable the payment method. Inactive methods are hidden from checkout but not removed.
+- **Availability**: Offer Stripe only to some markets, channels, customer groups or companies, or to a range of order totals.
 
 ### Enable Apple Pay
 
 To enable Apple Pay (including Apple Pay quick checkout) as a payment method, follow these steps:
 
-1. Find ‘payment method domains’ in your Stripe dashboard
-2. Click ‘Add new domain’ and enter your store’s domain
-3. Click ‘Download file’ and attach it using the ‘Choose file’ button in Spree
-4. Click ‘Update’ at the bottom of the page
-5. Click ‘Verify’ to verify the file was uploaded correctly
+1. Open [Payment method domains](https://dashboard.stripe.com/settings/payment_methods/domains) in your Stripe dashboard.
+2. Add your storefront's domain.
+3. If Stripe asks you to verify the domain with a file, download it and host it in your storefront at `/.well-known/apple-developer-merchantid-domain-association`, then verify the domain in Stripe.
 
 ### Test Mode
 
@@ -91,12 +87,11 @@ Spree’s native Stripe integration supports a wide range of features and paymen
 - Support for quick checkout using Apple Pay, Google Pay, Stripe Link
 - Support for 3D Secure and other security standards
 - Support for off-session payments
-- Support for Storefront API integration (see the API docs here).
+- Support for custom storefronts through the [Store API's payment sessions](/developer/core-concepts/payments)
 - Accept payments in over 130 currencies
 - Accept Credit Cards, Apple Pay, Google Pay, and more
 - Accept SEPA Direct Debit payments
 - Accept iDEAL payments
-- Accept SOFORT payments
 - Accept Bancontact payments
 - Accept BLIK, EPS, TWINT, MB WAY, Revolut Pay and MobilePay payments
 - Accept Alipay payments
@@ -119,8 +114,6 @@ Staff can take a Stripe payment for a draft order or an unpaid order using a car
 
 Spree’s Stripe integration enhances the customer experience with dynamic, context-aware payment options across the storefront:
 
-- Installment (BNPL) payments indicator on PDP (Product Detail Page)
-  ![Spree_x_Stripe\_-\_BNPL_Installment_payments_Product_Card_PDP_Product_Detail_Page](https://vendo-production-res.cloudinary.com/image/upload/w_2000/q_auto/v1742983146/docs/github/Spree_x_Stripe_-_BNPL_Installment_payments_Product_Card_PDP_Product_Detail_Page_amhfkw.jpg)
 - Quick payment options on the cart (Apple Pay, Google Pay, Link)
   ![Apple_Pay_Google_Pay_Link\_-\_Quick_payment_options_on_the_cart](https://vendo-production-res.cloudinary.com/image/upload/w_2000/q_auto/v1742930027/docs/github/Spree_x_Stripe_-_Apple_Pay_Google_Pay_Link_-_Quick_payment_options_on_the_cart_aw45x9.jpg)
 - Quick payments bypassing checkout 1st step (Apple Pay, Google Pay, Link)

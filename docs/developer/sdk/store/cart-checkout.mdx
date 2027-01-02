@@ -50,7 +50,7 @@ const options = { spreeToken: cart.token };
 
 // Add item
 await client.carts.items.create(cartId, {
-  variant_id: 'var_123',
+  variant_id: 'variant_123',
   quantity: 2,
 }, options);
 
@@ -81,7 +81,7 @@ await client.carts.discountCodes.remove(cartId, 'SAVE20', options);
 // Lines not listed are removed; codes not listed are taken off
 await client.carts.update(cartId, {
   replace_items: true,
-  items: [{ variant_id: 'var_123', quantity: 2 }],
+  items: [{ variant_id: 'variant_123', quantity: 2 }],
   discount_codes: ['SAVE20'],
 }, options);
 ```
@@ -129,13 +129,13 @@ A cart may carry charges that are neither a product price nor tax: gift wrapping
 const cart = await client.carts.get(cartId, {}, options);
 
 cart.fees.forEach((fee) => {
-  fee.label;          // "Import duty"
-  fee.kind;           // "duty"
-  fee.display_amount; // "$12.00"
-  fee.line_item_id;   // set when the fee is for one item, otherwise null
+  fee.label;        // "Import duty"
+  fee.kind;         // "duty"
+  fee.amount;       // "12.00"
+  fee.line_item_id; // set when the fee is for one item, otherwise null
 });
 
-cart.display_fee_total; // "$17.00"
+cart.fee_total; // "17.00"
 ```
 
 `kind` is one of `surcharge`, `handling`, `gift_wrap`, `cod`, `payment` or `duty`. Fees are already part of `total`, so list them as their own lines between the subtotal and the total; never add them on top. A `duty` fee is a customs charge and is not taxed, which is why it is worth showing under its own label rather than folding it into a generic "fees" line.
@@ -176,11 +176,11 @@ Completing a cart usually returns one order. In a [marketplace](/developer/core-
 ```typescript
 if (isOrderGroup(result)) {
   // One purchase, shown to the customer under the group's number and total.
-  console.log(result.number, result.display_total);
+  console.log(result.number, result.total);
   // How it will arrive: one order per seller, each with its own items and delivery.
   result.orders.forEach((order) => console.log(order.number, order.items));
 } else {
-  console.log(result.number, result.display_total);
+  console.log(result.number, result.total);
 }
 ```
 
@@ -199,7 +199,7 @@ const fulfillments = cart.fulfillments;
 
 // Select a delivery rate
 await client.carts.fulfillments.update(cartId, fulfillmentId, {
-  selected_delivery_rate_id: 'rate_xxx',
+  selected_delivery_rate_id: 'dr_xxx',
 }, options);
 ```
 
@@ -222,7 +222,7 @@ Store credit is a balance, not one of the cart's `payment_methods`: apply it her
 
 ### Totals
 
-The cart and order responses break the amount the customer pays into these totals. Each has a raw string value and a `display_` twin formatted in the cart's currency.
+The cart and order responses break the amount the customer pays into these totals. Each is a decimal string in the cart's currency; format it with [`formatMoney`](/developer/sdk/configuration#monetary-amounts).
 
 - `item_total` — the products, before anything else
 - `delivery_total` — the selected delivery rates

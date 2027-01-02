@@ -8,7 +8,7 @@ The storefront ships two test layers: fast unit/integration tests with Vitest, a
 ## Unit & integration (Vitest)
 
 ```bash
-npm test            # one-shot
+pnpm test        # one-shot
 pnpm test:watch  # watch mode
 ```
 
@@ -20,7 +20,8 @@ The E2E suite drives a browser against a real Spree backend. `pnpm e2e:up` boots
 # 1. Export a Stripe test-mode key pair from your own Stripe sandbox.
 #    Both keys must belong to the same account — Stripe no longer
 #    publishes a working sample secret key, and a mismatched pair makes
-#    the checkout payment step fail.
+#    the checkout payment step fail. Without either key, the tests
+#    that pay through Stripe are skipped.
 export STRIPE_PUBLISHABLE_KEY=pk_test_…
 export STRIPE_SECRET_KEY=sk_test_…
 
@@ -42,7 +43,7 @@ The checkout test pays with card `4242 4242 4242 4242` through Stripe's [test mo
 
 ### CI
 
-In CI, set `STRIPE_SECRET_KEY` as a repository secret and `STRIPE_PUBLISHABLE_KEY` as a repository variable (**Settings → Secrets and variables → Actions**). The E2E job skips itself on fork PRs, where GitHub never exposes repository secrets.
+In CI, set `STRIPE_SECRET_KEY` as a repository secret and `STRIPE_PUBLISHABLE_KEY` as a repository variable (**Settings → Secrets and variables → Actions**). On pull requests from forks, where GitHub never exposes repository secrets, the E2E job still runs and skips only the tests that pay through Stripe.
 
 ## Testing against a customized backend
 

@@ -282,11 +282,13 @@ Most records announce `created`, `updated` and `deleted`, and business moments g
 | `cart` | `created`, `deleted`, `updated` |
 | `catalog` | `created`, `deleted`, `updated` |
 | `catalog_product` | `created`, `deleted` |
-| `category` | `published`, `unpublished` |
+| `category` | `created`, `deleted`, `published`, `unpublished`, `updated` |
+| `channel` | `created` ¹, `deleted` ¹, `updated` ¹ |
 | `claim` | `approved`, `canceled`, `created`, `deleted`, `denied`, `opened`, `resolved`, `updated` |
-| `collection` | `published`, `unpublished` |
-| `company` | `created`, `deleted`, `updated` |
+| `collection` | `created`, `deleted`, `published`, `unpublished`, `updated` |
+| `company` | `approved`, `closed`, `created`, `deleted`, `denied`, `registered`, `suspended`, `updated` |
 | `company_invitation` | `accepted`, `created`, `deleted`, `revoked`, `updated` |
+| `company_membership` | `created`, `deleted`, `updated` |
 | `customer` | `anonymized`, `email_changed`, `email_confirmation_requested` ², `email_confirmed`, `password_reset`, `password_reset_requested` ² |
 | `data_request` | `completed`, `confirmation_requested` ², `created`, `deleted`, `updated` |
 | `delivery` | `created`, `deleted`, `updated` |
@@ -304,6 +306,7 @@ Most records announce `created`, `updated` and `deleted`, and business moments g
 | `invoice` | `created`, `deleted`, `delivery_requested` ¹, `sent`, `updated` |
 | `line_item` | `created`, `deleted`, `updated` |
 | `maintenance_task_run` | `cancelled`, `created`, `deleted`, `errored`, `interrupted`, `started`, `succeeded`, `updated` |
+| `market` | `created` ¹, `deleted` ¹, `updated` ¹ |
 | `media` | `created`, `deleted`, `updated` |
 | `newsletter_subscriber` | `created`, `deleted`, `subscription_requested`, `unsubscribe_requested`, `updated`, `verified` |
 | `order` | `approved`, `canceled`, `cancellation_sent` ¹, `confirmation_sent` ¹, `created`, `deleted`, `delivered`, `digital_links_sent` ¹, `fulfilled`, `invoice_requested`, `paid`, `placed`, `resend_confirmation_email`, `resend_digital_links_email`, `updated` |
@@ -314,6 +317,7 @@ Most records announce `created`, `updated` and `deleted`, and business moments g
 | `payment_session` | `canceled`, `completed`, `created`, `deleted`, `expired`, `failed`, `processing`, `updated` |
 | `payment_setup_session` | `canceled`, `completed`, `created`, `deleted`, `expired`, `failed`, `processing`, `updated` |
 | `price` | `created`, `deleted`, `updated` |
+| `price_list` | `created` ¹, `deleted` ¹, `updated` ¹ |
 | `price_list_price` | `created`, `deleted`, `updated` |
 | `price_list_product` | `created`, `deleted` |
 | `product` | `activated`, `approved`, `archived`, `back_in_stock`, `created`, `deleted`, `drafted`, `out_of_stock`, `proposed`, `published`, `rejected`, `unpublished`, `updated` |
@@ -344,6 +348,8 @@ Most records announce `created`, `updated` and `deleted`, and business moments g
 | `variant` | `created`, `deleted`, `updated` |
 | `wishlist` | `created`, `deleted`, `updated` |
 | `wishlist_item` | `created`, `deleted`, `updated` |
+
+A few events are still published under their old name as well, such as `order.completed` for `order.placed`. See [Renamed events](/api-reference/webhooks/overview#renamed-events).
 
 Your own code can publish events too, and subscribers receive them like built-in ones. See [Publishing your own events](/developer/core-concepts/events#publishing-your-own-events).
 

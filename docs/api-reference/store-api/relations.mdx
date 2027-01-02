@@ -65,7 +65,7 @@ With `?expand=variants,media`, the related resources are embedded:
   ],
   "media": [
     {
-      "id": "asset_9xPq2wLm",
+      "id": "media_9xPq2wLm",
       "position": 1,
       "alt": "Spree Tote",
       "media_type": "image",
@@ -91,7 +91,9 @@ With `?expand=variants,media`, the related resources are embedded:
 | `media` | All product media (images and videos across all variants) |
 | `primary_media` | The main product image |
 | `option_types` | Option types (e.g., Size, Color) |
+| `option_values` | The option values the product's variants use |
 | `categories` | Categories this product belongs to |
+| `seller` | The seller of the product, in a marketplace |
 | `custom_fields` | Public custom fields (structured metadata) |
 | `prior_price` | Previous price history (for showing strikethrough) |
 | `variants.price_breaks`, `default_variant.price_breaks` | What a buyer pays for larger quantities. `null` unless a signed-in customer buys for one active company, their only one or the one [the request names](/developer/core-concepts/companies#browsing-for-a-company), empty when there are none to show. See [Showing price breaks](/developer/core-concepts/pricing#showing-price-breaks) |
@@ -142,6 +144,7 @@ curl -G 'http://localhost:3000/api/v3/store/categories/clothing/shirts' \
 | Relation | Description |
 |----------|-------------|
 | `states` | States/provinces within the country |
+| `market` | The market the country belongs to |
 
 <CodeGroup>
 
@@ -190,16 +193,16 @@ Use dot notation to include nested relations:
 <CodeGroup>
 
 ```typescript SDK
-// Include variants and their nested option values
+// Include variants and the media of each
 const product = await client.products.get('spree-tote', {
-  expand: ['variants.option_values'],
+  expand: ['variants.media'],
 })
 ```
 
 ```bash cURL
 curl -G 'http://localhost:3000/api/v3/store/products/spree-tote' \
   -H 'X-Spree-Api-Key: pk_xxx' \
-  -d 'expand=variants.option_values'
+  -d 'expand=variants.media'
 ```
 
 </CodeGroup>

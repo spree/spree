@@ -37,12 +37,13 @@ node_modules/@spree/docs/dist/
 ├── developer/
 │   ├── getting-started/     # setup and quickstarts
 │   ├── core-concepts/       # products, orders, payments, inventory, …
-│   ├── customization/       # decorators, dependencies, events, …
+│   ├── customization/       # hooks, events, models, dependencies, …
 │   ├── storefront/          # Next.js storefront guides
 │   ├── sdk/                 # TypeScript SDK docs
 │   ├── dashboard/           # React admin dashboard customization and plugins
 │   ├── providers/           # tax, delivery, payment, search and other providers
 │   └── how-to/              # focused guides
+├── integrations/            # payments, tax, shipping, search and marketing
 ├── api-reference/
 │   ├── store-api/           # Store API guides
 │   ├── admin-api/           # Admin API guides
@@ -58,7 +59,7 @@ Projects scaffolded with [create-spree-app](/developer/create-spree-app/quicksta
 To find the page that covers a topic, run [`spree docs <words>`](/developer/cli/commands#spree-docs) in the project. It searches these files offline and prints each matching page's path, title and a line of context (`--json` for JSON).
 
 <Note>
-  The package carries the Spree version: `@spree/docs@6.0.4` is the documentation for Spree 6.0.4. create-spree-app projects depend on the Spree major (`^6.0.0-0`), and `spree upgrade` moves the package along with the server. Prefer the [MCP server](/developer/agentic/docs-mcp) when you need docs for a newer Spree than your project runs.
+  The package carries the Spree version: `@spree/docs@6.2.0` is the documentation for Spree 6.2.0. create-spree-app projects depend on the Spree major (`^6.0.0-0`), and `spree upgrade` moves the package along with the server. Prefer the [MCP server](/developer/agentic/docs-mcp) when you need docs for a newer Spree than your project runs.
 </Note>
 
 ## Generated agent instructions

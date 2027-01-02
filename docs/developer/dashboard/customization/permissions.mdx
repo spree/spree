@@ -83,7 +83,7 @@ nav.add({
 })
 ```
 
-(The `if` context types `store` loosely — cast to the SDK's `Store` for typed access, the same way the built-in Getting Started entry does.)
+(The `if` context types `store` loosely — cast to the SDK's `Store` for typed access.)
 
 Use it for combined checks (permission + store state), feature flags, multi-action checks (`can(update) && can(read)`), or anything the `subject` shortcut can't express in one string. It combines with `subject` — both must pass. (Slot entries have an `if` too, but it receives only the slot's own context — see [Slots](/developer/dashboard/customization/slots).)
 

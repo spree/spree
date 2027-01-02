@@ -78,7 +78,7 @@ the name merchants read for it, under `admin.types.<family>.<code>`:
 `<code>` is the type's wire shorthand — what `Spree::Base.api_type` returns and
 what the API reports as `type`. Families are `promotion_rule`,
 `promotion_action`, `calculator`, `price_rule`, `collection_rule`,
-`order_routing_rule`, `delivery_method_rule`, `commission_rule`,
+`order_routing_rule`, `delivery_method_rule`, `payment_method_rule`, `commission_rule`,
 `seller_requirement`, `integration` and `permission`.
 
 Without these keys the dashboard falls back to the `label` your Ruby class
@@ -98,17 +98,17 @@ function ReportsHeader() {
 }
 ```
 
-In a registry entry, pass the key directly:
+In a navigation entry, pass the key as `labelKey`:
 
 ```ts
 nav.add({
-  key: 'reports',
-  label: i18n.t('admin.reports.title'),
-  path: '/reports',
+  key: 'size-guides',
+  labelKey: 'admin.size_guides.title',
+  path: '/size-guides',
 })
 ```
 
-Note: `i18n.t` resolves at the call site, so the label is a snapshot taken at registration time. Registry entries store plain strings — if the user switches language without a reload, registered labels keep their old language until re-registered. Components that call `useTranslation()` re-render on locale change; registry labels don't. If that matters for your entry, re-register it on the i18n `languageChanged` event.
+Table columns take only a plain `label`, so pass `i18n.t('admin.size_guides.title')` there. It resolves once, when the column is registered. That is safe: the dashboard reloads the page when the user switches language, so every label is registered again in the new language.
 
 ## Field-key convention
 
@@ -119,11 +119,13 @@ Form labels, placeholders, and help text follow a two-level key convention:
 
 Components call `t()` with these keys explicitly — pick the resource-scoped form for labels that differ per resource, and reuse the shared `admin.fields.<attribute>.<facet>` keys the framework already ships for common attributes (`name`, `email`, `created_at`, `storefront_visible`, …).
 
-In dev mode, missing keys log to the console (in production a missing key falls back to a humanized version of the attribute name).
+In dev mode, missing keys log to the console. A key missing in one language falls back to English. A key missing in English too is shown as it is.
 
 ## Server-side error messages
 
-The `mapSpreeErrorsToForm` helper routes 422 responses onto `form.formState.errors`, but the messages themselves are the **server's strings, verbatim** — `{ "name": ["can't be blank"] }` becomes a field error reading "can't be blank". To localize validation messages, configure the locale on the backend (Rails i18n translates ActiveRecord error messages); the dashboard displays whatever the API returns.
+The `mapSpreeErrorsToForm` helper routes 422 responses onto `form.formState.errors`. The Admin API sends a `code` with each validation error, and the dashboard shows its own translation for that code, so the message is in the admin's language. It looks for `admin.validation.codes.<attribute>.<code>` first, then `admin.validation.codes.<code>`. When neither exists, or your model gave the error its own message, the server's message is shown as it is.
+
+For an error code your extension adds, ship its translation under `admin.validation.codes`.
 
 ## Order of operations
 

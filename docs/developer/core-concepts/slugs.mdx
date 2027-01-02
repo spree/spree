@@ -67,13 +67,13 @@ clothing/shirts                → "clothing/shirts"
 clothing/shirts/t-shirts       → "clothing/shirts/t-shirts"
 ```
 
-When a parent category is renamed, all child permalinks update automatically.
+When a parent category's permalink changes, all child permalinks update automatically. Renaming a product, category or collection does not change its slug or permalink; edit the slug itself.
 
 ## Slug History
 
-When a slug changes (e.g., a product is renamed), Spree records the old slug in its history table (`friendly_id_slugs`).
+When a slug changes, Spree records the old slug in its history table (`friendly_id_slugs`).
 
-The Store API keeps old URLs working. A request for a product, category, collection or policy by a slug or permalink it used before a rename, in the request's locale or the store's default one, returns the record with its current `slug` or `permalink`. Compare it with the one you requested and issue an HTTP 301 redirect to the current one. The Spree storefront does this for you.
+The Store API keeps old URLs working. A request for a product, category, collection or policy by a slug or permalink it used before the change, in the request's locale or the store's default one, returns the record with its current `slug` or `permalink`. Compare it with the one you requested and issue an HTTP 301 redirect to the current one. The Spree storefront does this for you.
 
 An old slug only resolves to a record the buyer could see under its current slug: a draft or unpublished record, one outside the buyer's catalogs, or one owned by a seller or another store still returns `404`.
 
@@ -116,7 +116,7 @@ Slugs are unique within the same locale but can be duplicated across different l
 
 ## Reserved Words
 
-Spree prevents certain words from being used as slugs to avoid route conflicts: `new`, `edit`, `index`, `login`, `logout`, `admin`, and others.
+Spree prevents certain words from being used as slugs to avoid route conflicts: `new`, `edit`, `index`, `login`, `logout`, `users`, `admin`, and others.
 
 ## Related Documentation
 

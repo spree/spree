@@ -44,10 +44,11 @@ A query names what to measure and how to slice it. This is the whole surface:
 | Field | Meaning |
 |-------|---------|
 | `metrics` | One or more registered metric names. Required. |
-| `dimensions` | At most two. A `time` dimension also takes a `grain` (`day`, `week`, `month`). |
+| `dimensions` | At most two. A `time` dimension also takes a `grain` (`hour`, `day`, `week`, `month`; each dimension lists the ones it takes in the schema), and a query takes at most one time dimension. Add `include_empty: true` to a record dimension such as `product` to list the records with no sales too. |
 | `filters` | `eq` or `in` against a dimension. Values are prefixed IDs where the dimension identifies a record. |
+| `metric_filters` | Keeps only the rows whose metric passes a comparison, such as `{ "metric": "orders", "op": "gte", "value": 5 }`. Operators are `eq`, `gt`, `gte`, `lt` and `lte`. The metric must be one the query asks for, and not a ratio. |
 | `time_range` | A named preset, or `since`/`until` as ISO 8601. A bare date covers the store's whole day. |
-| `compare` | `previous_period` adds `previous` and `growth` to every metric. |
+| `compare` | `previous_period` or `previous_year` adds `previous` and `growth` to every metric. |
 | `currency` | ISO 4217 code, e.g. `"EUR"`. Defaults to the store's own. Applies only to a query containing money — see [Metrics](#metrics). The values a store accepts are in the schema's `supported_currencies`. |
 | `sort` / `limit` | Ranking controls; ignored for time series, which are always chronological and complete. |
 
@@ -86,8 +87,9 @@ Spree.reporting.metric :total_sales,
 
 - `sql` is a portable aggregate fragment. `%{orders}`, `%{line_items}`,
   `%{variants}`, `%{products}`, `%{addresses}`, `%{product_categories}`,
-  `%{refunds}`, `%{fees}` and `%{commission_lines}` interpolate to real table
-  names.
+  `%{refunds}`, `%{fees}`, `%{commission_lines}`, `%{payments}`,
+  `%{stock_movements}`, `%{stock_levels}`, `%{carts}`, `%{discounts}`,
+  `%{promotions}` and `%{order_groups}` interpolate to real table names.
 - `format` is `:money`, `:integer`, `:decimal` or `:percent`. A `:money` metric
   forces a single-currency scope and arrives with a formatted `display` string;
   a `:percent` metric arrives as the number a merchant reads (`42.5`), not the
@@ -147,12 +149,12 @@ A dimension groups and filters. Its definition owns every behaviour keyed off
 it, which is what lets an extension-registered dimension work end to end:
 
 ```ruby server/config/initializers/spree.rb
-Spree.reporting.dimension :channel, base: :orders, column: :channel_id,
-  lookup: :channel,
-  subject: -> { Spree::Channel }, key_scope: 'read_channels',
-  resolve: ->(store, value) { store.channels.find_by_prefix_id!(value).id },
+Spree.reporting.dimension :seller, base: :line_items, column: :seller_id,
+  lookup: :seller,
+  subject: -> { Spree::Seller }, key_scope: 'read_sellers',
+  resolve: ->(store, value) { store.sellers.find_by_prefix_id!(value).id },
   hydrate: lambda { |store, ids, _params|
-    store.channels.where(id: ids).to_h { |c| [c.id, { id: c.prefixed_id, label: c.name, meta: {} }] }
+    store.sellers.where(id: ids).to_h { |s| [s.id, { id: s.prefixed_id, label: s.name, meta: {} }] }
   }
 ```
 
@@ -232,9 +234,9 @@ three post-sale counters badge the sidebar; payments to collect deliberately
 does not, since a badge that is lit on almost every store stops carrying
 information.
 
-The two stock counters read the shelves exactly as the Inventory page does —
-what a customer could still buy, counted per location — so the number and the
-filtered list it opens always agree. The low stock one reads the store's
+The two stock counters count variants by what a customer could still buy across
+all active locations together. A variant that is empty in one warehouse and
+stocked in another is not out of stock. The low stock one reads the store's
 `low_stock_threshold` preference (default five units; zero turns it off),
 which merchants set under store settings → Inventory.
 
@@ -264,7 +266,7 @@ reports. Its visualization is inferred from the query's shape rather than
 configured: a time dimension charts, any other dimension ranks, no dimension
 shows totals.
 
-Nine built-in reports are seeded per store. They are read-only on the model,
+Spree seeds 22 built-in reports per store. They are read-only on the model,
 not merely in the UI — copy one to change it.
 
 CSV export rides the existing [export pipeline](/developer/core-concepts/imports-exports)

@@ -24,21 +24,25 @@ The repository pins pnpm 12 in `package.json` (`packageManager`). Any recent pnp
 Spree is a monorepo with three main areas:
 
 - **`spree/`** — Ruby gems (core, api, dashboard, emails, opentelemetry, and provider gems under `spree/providers/`) distributed as separate packages via RubyGems
-- **`packages/`** — TypeScript packages (SDKs, CLI, project scaffolding, docs, React dashboard)
+- **`packages/`** — TypeScript packages (admin dashboard, seller panel, SDKs, MCP server for storefronts, CLI, project scaffolding, docs)
 - **`server/`** — A Rails application cloned from [spree-starter](https://github.com/spree/spree-starter) that mounts the local Spree gems (not checked in — `pnpm server:setup` creates it)
 
 ## Setup
 
-A single command bootstraps the whole monorepo for both backend and frontend work. You need **Docker** running locally (Docker Desktop, OrbStack, or any compatible runtime) — no Ruby, Postgres, or Redis on your host.
+A single command bootstraps the whole monorepo for both backend and frontend work. You need **Docker** running locally (Docker Desktop, OrbStack, or any compatible runtime) — no Ruby or Postgres on your host.
 
 ```bash
 pnpm install        # workspace dependencies
 pnpm server:setup   # ~5–10 min on first run; idempotent
 ```
 
-`pnpm server:setup` clones [spree-starter](https://github.com/spree/spree-starter) into `./server/`, wires it to load Spree gems from the monorepo via a Docker compose overlay, builds the dev image, starts the stack (Postgres + Meilisearch + a single Rails `web` container — background jobs run in-process via Solid Queue), and prepares the database. The full sequence lives in `scripts/server-setup.sh`.
+`pnpm server:setup` clones [spree-starter](https://github.com/spree/spree-starter) into `./server/`, wires it to load Spree gems from the monorepo via a Docker compose overlay, starts the stack (Postgres, Mailpit, and a single `web` container — background jobs run in-process via Solid Queue), and prepares the database. The full sequence lives in `scripts/server-setup.sh`.
 
 When it's done, the backend is up at [http://localhost:3000](http://localhost:3000). The React dashboard runs as its own development server — start it with `pnpm dashboard:dev` and open [http://localhost:5173](http://localhost:5173). The setup script prints a one-time link for creating the first admin account; open it once the dashboard is running. To seed an admin account instead, set the `ADMIN_EMAIL` and `ADMIN_PASSWORD` environment variables before seeding (see `spree/core/app/services/spree/seeds/admin_user.rb`).
+
+The seller panel (`pnpm seller:dev`, [http://localhost:5174](http://localhost:5174)) and the Next.js storefront (`pnpm storefront:dev`, [http://localhost:3001](http://localhost:3001)) run the same way. Emails the backend sends are caught by Mailpit at [http://localhost:8025](http://localhost:8025).
+
+Products are searched in the database by default. To work with Meilisearch, start the backend with `SPREE_MEILISEARCH=1 pnpm server:dev`.
 
 Optionally load sample products, categories, and option types:
 
@@ -51,16 +55,17 @@ pnpm server:load_sample_data
 After the one-time setup, use these to bring the stack up and down:
 
 ```bash
-pnpm server:dev     # run the stack in the foreground — streams web + worker logs, Ctrl+C stops them
-pnpm server:stop    # full teardown (also stops postgres / redis / meilisearch)
-pnpm server:restart # restart web + worker in place
+pnpm server:dev     # run the stack in the foreground — streams the logs, Ctrl+C stops it
+pnpm server:stop    # stop all containers, Postgres included; the database survives
+pnpm server:restart # restart the web container in place
 pnpm server:logs    # follow web container logs (when the stack runs detached)
 pnpm server:console # open the console inside the container
 pnpm server:seed    # re-run database seeds
 pnpm server:build   # update the dev image (pulls the newer Spree base image)
+pnpm server:teardown # remove the containers, the volumes (the database) and server/
 ```
 
-`server:dev` behaves like any TS dev server (`vite dev`, the dashboard's `pnpm dev`): it runs in the foreground and Ctrl+C stops the app containers. Postgres, Redis, and Meilisearch keep running for a fast next boot — `pnpm server:stop` shuts everything down.
+`server:dev` behaves like any TS dev server (`vite dev`, the dashboard's `pnpm dev`): it runs in the foreground and Ctrl+C stops the web container. Postgres and Mailpit keep running for a fast next boot — `pnpm server:stop` shuts everything down.
 
 Run any CLI command against the running backend from `server/`:
 
@@ -81,7 +86,7 @@ Which command after which change:
 | A new migration in a gem | Nothing — the next `pnpm server:dev` boot applies it (or `cd server && pnpm exec spree migrate` while the stack runs) |
 | Gem dependencies (gemspec / Gemfile / lock drift after `git pull`) | Nothing — the next `pnpm server:dev` boot self-heals via `bundle check || bundle install` (or `cd server && pnpm exec spree exec bundle install` while the stack runs) |
 | Compose files / `server/.env` | `pnpm server:dev` (force-recreates the containers) |
-| `server/Dockerfile` / `.ruby-version` / starter update that breaks the image build ("lockfile can't be updated because frozen") | `pnpm server:build`, then `pnpm server:dev` — the build script handles the edge-rewritten `Gemfile.lock` automatically |
+| A newer Spree base image, for example for a new Ruby version | `pnpm server:build`, then `pnpm server:dev` |
 | Meilisearch image bump ("database version … is incompatible") | Remove the `server_meilisearch_data` volume, boot, then reindex (`pnpm exec spree task search:reindex`) — the index is derived data |
 | Broken beyond repair | `pnpm server:setup` (full reset — wipes the database and volumes) |
 
@@ -89,13 +94,13 @@ Re-run `pnpm server:setup` **only** to fully reset — it does `docker compose d
 
 ## Native Ruby (advanced)
 
-If you prefer the fastest possible inner loop and don't mind installing Ruby, Postgres, Redis, and Meilisearch on your host directly, you can skip Docker:
+If you prefer the fastest possible inner loop and don't mind installing Ruby and Postgres on your host directly, you can skip Docker:
 
 ```bash
 pnpm server:create   # clones spree-starter, writes server/.env with SPREE_PATH=..
 cd server
-bin/setup            # installs Ruby (via mise), Postgres/Redis/Meilisearch (via brew bundle on macOS), gems, prepares the database
-bin/dev              # starts Rails (jobs run in-process) + CSS watchers via Foreman
+bin/setup            # installs Ruby (via mise), Postgres (via brew bundle on macOS), gems, prepares the database
+bin/dev              # starts the server (jobs run in-process)
 ```
 
 This path is faster per request but means more on your host. It also runs against your installed system services, not a sandboxed Docker stack.
@@ -112,7 +117,13 @@ The Spree [Rails engines](https://guides.rubyonrails.org/engines.html) live insi
 | `api` | `spree_api` | REST APIs |
 | `dashboard` | `spree_dashboard` | Serves a built React dashboard and seller panel from your Spree server |
 | `emails` | `spree_emails` | Transactional emails (optional) |
+| `mcp` | `spree_mcp` | MCP server for the Admin API |
 | `opentelemetry` | `spree_opentelemetry` | OpenTelemetry tracing (optional) |
+| `providers/adyen` | `spree_adyen` | Adyen payments (optional) |
+| `providers/avalara` | `spree_avalara` | Avalara AvaTax tax calculation (optional) |
+| `providers/klaviyo` | `spree_klaviyo` | Klaviyo marketing (optional) |
+| `providers/paypal` | `spree_paypal_checkout` | PayPal payments (optional) |
+| `providers/stripe_tax` | `spree_stripe_tax` | Stripe Tax calculation (optional) |
 | `providers/stripe` | `spree_stripe` | Stripe payments (optional) |
 | `providers/easypost` | `spree_easypost` | EasyPost delivery rates and shipping labels (optional) |
 | `providers/meilisearch` | `spree_meilisearch` | Meilisearch product search (optional) |
@@ -209,13 +220,19 @@ The backend setup is the same as for Ruby work — see [Setup](#setup) above. Wi
 |---|---|---|---|
 | `@spree/sdk` | `packages/sdk` | yes | TypeScript SDK for the Spree Store API |
 | `@spree/admin-sdk` | `packages/admin-sdk` | yes | TypeScript SDK for the Spree Admin API |
+| `@spree/seller-sdk` | `packages/seller-sdk` | yes | TypeScript SDK for the Spree Seller API |
+| `@spree/core` | `packages/core` | yes | Code lists, money helpers and the filter vocabulary |
+| `@spree/mcp` | `packages/mcp` | yes | The store MCP server a storefront mounts for shoppers' AI agents |
+| `@spree/server` | `packages/server` | yes | Typed, read-only access to the Spree database |
 | `@spree/cli` | `packages/cli` | yes | CLI for managing Spree Commerce projects |
 | `create-spree-app` | `packages/create-spree-app` | yes | Project scaffolding (`npm create spree-app`) |
 | `@spree/docs` | `packages/docs` | yes | Developer documentation for AI agents and local reference |
-| `@spree/dashboard` | `packages/dashboard` | no | React SPA admin dashboard |
-| `@spree/dashboard-core` | `packages/dashboard-core` | no | Framework: registries, providers, generic infra hooks for the dashboard |
-| `@spree/dashboard-ui` | `packages/dashboard-ui` | no | Design system used by the dashboard |
-| `@spree/sdk-core` | `packages/sdk-core` | no | Shared HTTP/retry/error layer used by both SDKs |
+| `@spree/dashboard` | `packages/dashboard` | yes | React SPA admin dashboard |
+| `@spree/dashboard-core` | `packages/dashboard-core` | yes | Framework: registries, providers, generic infra hooks for the dashboard |
+| `@spree/dashboard-ui` | `packages/dashboard-ui` | yes | Design system used by the dashboard |
+| `@spree/seller-dashboard` | `packages/seller-dashboard` | yes | Seller panel for marketplaces |
+| `@spree/dashboard-sentry` | `packages/dashboard-sentry` | yes | Sentry error tracking for the dashboard and the seller panel |
+| `@spree/sdk-core` | `packages/sdk-core` | no | Shared HTTP/retry/error layer used by the SDKs |
 
 ### Common commands
 
@@ -251,15 +268,16 @@ The dashboard runs as a Vite dev server (port 5173) that proxies `/api/*` to the
 pnpm server:dev
 
 # Terminal 2: dashboard
-cd packages/dashboard
-pnpm dev   # http://localhost:5173
+pnpm dashboard:dev   # http://localhost:5173
 ```
 
-Sign in with the admin account you created from the setup link (see [Setup](#setup)). To point at a non-default backend, set `VITE_SPREE_API_URL` (also needs to be set at build time for production bundles, not just dev):
+Sign in with the admin account you created from the setup link (see [Setup](#setup)). To point the development server at another backend, set `VITE_API_PROXY_TARGET`:
 
 ```bash
-VITE_SPREE_API_URL=https://my-spree.example.com pnpm dev
+VITE_API_PROXY_TARGET=https://my-spree.example.com pnpm dashboard:dev
 ```
+
+Don't use `VITE_SPREE_API_URL` in development. It makes the dashboard call the backend directly instead of through the proxy, and the auth cookie then fails. Set it only when you build a dashboard for a domain of its own.
 
 **Gotcha:** the dashboard imports `@spree/admin-sdk` from its **built** `dist/`, not source. If you edit `admin-sdk` (or `sdk-core`, or `sdk`) and want the dashboard to see the changes, run `pnpm build` from the monorepo root first (Turbo-cached). Editing dashboard code alone doesn't need this.
 
@@ -281,8 +299,8 @@ bundle exec rake test_app
 cd ../../packages/dashboard
 pnpm test:e2e:install
 
-# Run the suite. Boots Rails on :3010 + Vite on :5174, runs all specs, tears
-# both down. Safe to re-run repeatedly — the SQLite DB resets each run.
+# Run the suite. Boots Rails on :3010 and Vite on :5174 and :5175, runs all
+# specs, tears them down. Safe to re-run repeatedly — the SQLite DB resets each run.
 pnpm test:e2e
 ```
 
@@ -303,7 +321,7 @@ When a test fails, Playwright drops a screenshot, video, and DOM snapshot in `pa
 
 ### Type generation
 
-TypeScript types in `packages/sdk/src/types/generated/` (Store API) and `packages/admin-sdk/src/types/generated/` (Admin API) are auto-generated from the Rails serializers using [typelizer](https://github.com/skryukov/typelizer). Zod schemas in `packages/sdk/src/zod/generated/` are derived from the TS types.
+TypeScript types in `src/types/generated/` of `packages/sdk` (Store API), `packages/admin-sdk` (Admin API) and `packages/seller-sdk` (Seller API) are auto-generated from the serializers using [typelizer](https://github.com/skryukov/typelizer). Zod schemas in each package's `src/zod/generated/` are derived from the TS types.
 
 A **Lefthook pre-commit hook** regenerates both whenever you commit a change to `spree/api/app/serializers/**/*.rb` and re-stages the generated output. You don't need to run anything manually for the common case.
 
@@ -320,20 +338,19 @@ To regenerate every generated file in order, run `pnpm generate` from the reposi
 
 ### Releasing packages
 
-Published packages use [Changesets](https://github.com/changesets/changesets) for version management. Each package owns its own `.changeset/` folder, so changesets must be created from inside the package directory:
+Published packages use [Changesets](https://github.com/changesets/changesets) for version management. Changesets live in `.changeset/` at the repository root:
 
 ```bash
-cd packages/sdk    # or packages/admin-sdk, packages/cli, packages/create-spree-app
-pnpm changeset
+pnpm changeset    # from the repository root; select one package
 ```
 
-This creates a changeset file describing your changes. Commit it with your PR.
+This creates a changeset file describing your changes. Commit it with your PR. When you change several packages, add one changeset for each: CI refuses a changeset that names more than one.
 
-The packages that talk to the Spree API (`@spree/sdk`, `@spree/admin-sdk`, `@spree/seller-sdk`, `@spree/core` and the dashboard packages) carry the version of the Spree gems. `@spree/cli` and `create-spree-app` keep their own versions.
+The packages that talk to the Spree API (`@spree/sdk`, `@spree/admin-sdk`, `@spree/seller-sdk`, `@spree/core`, `@spree/mcp`, `@spree/server` and the dashboard packages) carry the version of the Spree gems. `@spree/cli` and `create-spree-app` keep their own versions.
 
 Releasing is a two-step flow: a maintainer bumps the Spree version, runs `pnpm version:packages` (writes the CHANGELOGs and bumps `package.json`) and merges that bump to `main`. Pushing a tag then publishes the release: `v<Spree version>` releases the gems and the packages that share the Spree version, and `@spree/cli@<version>` or `create-spree-app@<version>` releases that tool. Prereleases publish under the `beta` dist-tag, stable versions as `latest`.
 
-Private packages (`@spree/dashboard`, `@spree/dashboard-core`, `@spree/dashboard-ui`, `@spree/sdk-core`) don't need changesets.
+`@spree/sdk-core` is private and doesn't need changesets.
 
 ## Code Style
 
@@ -403,7 +420,7 @@ To help us review your PR quickly:
 - **Describe your changes.** Explain what you changed and why. Include screenshots for UI changes.
 - **Add tests.** All new features and bug fixes should include appropriate test coverage.
 - **Update documentation.** If your change affects user-facing behavior, update the relevant docs.
-- **Include a changeset** if your change affects a published TypeScript package (`@spree/sdk`, `@spree/admin-sdk`, `@spree/cli`, or `create-spree-app`). Run `pnpm changeset` from inside that package's directory — each package owns its own `.changeset/` folder.
+- **Include a changeset** if your change affects a [published TypeScript package](#packages). Run `pnpm changeset` from the repository root, once for each package you changed.
 - **Ensure CI passes.** PRs with failing CI will not be reviewed.
 
 ## Reporting Bugs

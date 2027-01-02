@@ -37,8 +37,6 @@ erDiagram
     StoreCredit ||--o{ Payment : "source for"
     StoreCredit }o--|| User : "belongs to"
     StoreCredit }o--|| Store : "belongs to"
-    StoreCredit }o--o| StoreCreditCategory : "belongs to"
-    StoreCredit }o--o| StoreCreditType : "belongs to"
 
     StoreCredit {
         decimal amount
@@ -46,15 +44,6 @@ erDiagram
         decimal amount_authorized
         string currency
         string memo
-    }
-
-    StoreCreditCategory {
-        string name
-    }
-
-    StoreCreditType {
-        string name
-        integer priority
     }
 
     StoreCreditEvent {
@@ -86,11 +75,6 @@ Store credits carry no category and no type. Two fields cover it instead:
 Store credits do not expire; only gift cards carry an expiry, on their own
 record. Which credit is spent first is decided by `Spree::StoreCredit.oldest_first`.
 
-<Note>
-`Spree::StoreCreditCategory` and `Spree::StoreCreditType` still exist as
-deprecated shells for compatibility. Nothing writes them.
-</Note>
-
 ### Store Credit Events
 
 Every action on a store credit is recorded as an event for audit purposes:
@@ -109,10 +93,10 @@ Store credits are managed in the Admin Panel:
 
 1. Navigate to **Customers** in the Admin Panel
 2. Select a customer
-3. Go to the **Store Credits** tab
-4. Click **Add Store Credit**
-5. Enter the amount, currency, and optional memo
-6. Click **Create**
+3. In the **Store credit** card, click **Issue store credit**
+4. Enter the amount, currency, and optional memo, and save
+
+To issue a credit without opening the customer first, go to **Loyalty → Store Credits**. That page also lists every credit in the store.
 
 Store credits can also be created via the [Admin API](/api-reference/admin-api/introduction), as a nested resource under the customer:
 
@@ -126,7 +110,7 @@ const client = createAdminClient({
   secretKey: 'sk_xxx',
 })
 
-const credit = await client.customers.storeCredits.create('cus_xxx', {
+const credit = await client.customers.storeCredits.create('cust_xxx', {
   amount: '25.00',
   currency: 'USD',
   memo: 'Goodwill credit for delayed shipment',
@@ -134,7 +118,7 @@ const credit = await client.customers.storeCredits.create('cus_xxx', {
 ```
 
 ```bash CLI
-spree api post /customers/cus_xxx/store_credits -d '{
+spree api post /customers/cust_xxx/store_credits -d '{
   "amount": "25.00",
   "currency": "USD",
   "memo": "Goodwill credit"
@@ -159,7 +143,7 @@ const { data: credits, meta } = await client.storeCredits.list({
 
 // One row per currency, summed over the same filter as the page.
 meta.totals.forEach((total) => {
-  console.log(total.currency, total.display_amount_remaining)
+  console.log(total.currency, total.amount_remaining)
 })
 ```
 
@@ -199,10 +183,11 @@ The store credit system publishes lifecycle events:
 |-------|-------------|
 | `store_credit.created` | Store credit was created |
 | `store_credit.updated` | Store credit was updated |
+| `store_credit.deleted` | Store credit was deleted |
 
 ## Gift Cards
 
-Gift Cards are stored value codes created by admins that can be shared and redeemed by customers. When redeemed, they create a Store Credit on the customer's account.
+Gift Cards are stored value codes created by admins that can be shared and redeemed by customers. A card pays for an order directly and is never added to the customer's store credit balance.
 
 ### Gift Card Model
 
@@ -289,19 +274,19 @@ flowchart TB
     A[Admin creates Gift Card] --> B[Code generated]
     B --> C[Admin shares code with recipient]
     C --> D[Recipient enters code at checkout]
-    D --> E[Store Credit created for customer]
-    E --> F[Gift Card marked as redeemed]
-    F --> G[Customer uses Store Credit]
+    D --> E[Gift Card pays for the cart]
+    E --> F[Order is placed]
+    F --> G[Gift Card marked as redeemed or partially redeemed]
 ```
 
 ### Creating Gift Cards
 
 #### Single Gift Card
 
-1. Navigate to **Gift Cards** in the Admin Panel
-2. Click **Create Gift Card**
-3. Enter the amount and optional expiration date
-4. Click **Create**
+1. Navigate to **Loyalty → Gift Cards** in the Admin Panel
+2. Click **New gift card**
+3. Enter the amount and optional expiration date, and leave **Quantity** at 1
+4. Click **Create gift card**
 5. Share the generated code with the recipient
 
 Gift cards can also be created via the [Admin API](/api-reference/admin-api/introduction). The code is generated automatically if you don't supply one:
@@ -339,14 +324,14 @@ spree api post /gift_cards -d '{
 
 For promotions or bulk distribution, you can create multiple gift cards at once using Gift Card Batches:
 
-1. Navigate to **Gift Cards** in the Admin Panel
-2. Click **Create Batch**
+1. Navigate to **Loyalty → Gift Cards** in the Admin Panel
+2. Click **New gift card**
 3. Enter:
+   - **Quantity** - Number of cards to generate. More than 1 creates a batch
    - **Prefix** - Code prefix for easy identification (e.g., `HOLIDAY`)
-   - **Count** - Number of cards to generate
    - **Amount** - Value per card
-   - **Expiration** - Optional expiration date
-4. Click **Create**
+   - **Expires** - Optional expiration date
+4. Click **Create ... gift cards**
 
 Batches can also be created via the Admin API:
 
@@ -388,8 +373,8 @@ Unlike Store Credits which are tied to a customer account, Gift Cards can be app
 
 When a gift card is applied to an order:
 - The gift card value is used to pay for the order
-- The gift card is marked as redeemed (or partially redeemed)
-- No Store Credit is created for guest checkouts
+- The gift card is marked as redeemed (or partially redeemed) once the order is placed
+- Spree records the payment through an internal store credit made from the card, for guests too. It never adds to a customer's store credit balance
 
 Gift cards are applied via a dedicated `POST /api/v3/store/carts/:cart_id/gift_cards` endpoint (separate from the `discount_codes` endpoint used for promotion codes); the discount-codes endpoint does not handle gift cards. See the [cart & checkout SDK guide](/developer/sdk/store/cart-checkout) for the full cart flow these calls belong to.
 
@@ -464,6 +449,9 @@ The gift card system publishes lifecycle events:
 | `gift_card.issued` | A paid order issued the card from a gift card product. The payload carries the recipient and a masked code |
 | `gift_card.redeemed` | Gift card was fully redeemed |
 | `gift_card.partially_redeemed` | Gift card was partially redeemed |
+| `gift_card.canceled` | Gift card was canceled |
+| `gift_card.updated` | Gift card was updated |
+| `gift_card.deleted` | Gift card was deleted |
 
 ## Using at Checkout
 

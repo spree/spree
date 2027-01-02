@@ -38,7 +38,7 @@ spree api post /webhook_endpoints/whe_xxx/deliveries/whd_xxx/redeliver
 ```
 
 ```bash cURL
-curl 'https://api.mystore.com/api/v3/admin/webhook_endpoints/whe_xxx/deliveries?q[event_name_eq]=order.placed' \
+curl -g 'https://api.mystore.com/api/v3/admin/webhook_endpoints/whe_xxx/deliveries?q[event_name_eq]=order.placed' \
   -H 'X-Spree-API-Key: sk_xxx'
 
 curl -X POST 'https://api.mystore.com/api/v3/admin/webhook_endpoints/whe_xxx/deliveries/whd_xxx/redeliver' \
@@ -122,7 +122,7 @@ In development, Spree accepts self-signed certificates and private addresses, so
 
 ### Nothing arrives
 
-1. Check that webhooks are enabled installation-wide
+1. Check that webhooks are enabled installation-wide (`SPREE_WEBHOOKS_ENABLED`)
 2. Verify the endpoint is marked active
 3. Confirm the endpoint actually subscribes to the event you expect
 4. Check the event belongs to the same store as the endpoint
@@ -153,7 +153,7 @@ spree api get /webhook_endpoints/whe_xxx/deliveries -q success_eq=false
 ```
 
 ```bash cURL
-curl 'https://api.mystore.com/api/v3/admin/webhook_endpoints/whe_xxx/deliveries?q[success_eq]=false' \
+curl -g 'https://api.mystore.com/api/v3/admin/webhook_endpoints/whe_xxx/deliveries?q[success_eq]=false' \
   -H 'X-Spree-API-Key: sk_xxx'
 ```
 

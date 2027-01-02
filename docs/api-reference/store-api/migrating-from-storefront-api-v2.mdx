@@ -49,7 +49,7 @@ Store API v3 collapses checkout into the cart. There is no checkout state machin
 - Delivery rates and payment methods are not separate endpoints — fulfillments are nested under the cart (`PATCH /carts/:id/fulfillments/:fid` to pick a delivery rate), and payments are nested under the cart (`POST /carts/:id/payments` for non-session methods, `POST /carts/:id/payment_sessions` for Stripe/PayPal/Adyen).
 - Completing checkout is a single explicit call: `POST /carts/:id/complete`. It returns the resulting `Order`.
 
-The cart can be created, edited, abandoned, completed, and associated with a user from a single URL. No step transitions, no implicit current cart. This makes it possible to ship Shopify-style one-page checkout without fighting the API.
+The cart can be created, edited, abandoned, completed, and associated with a user from a single URL. No step transitions, no implicit current cart. This makes it possible to ship one-page checkout without fighting the API.
 
 ### Why JSON:API is gone
 
@@ -138,7 +138,7 @@ You can still ask for sparse fields (`?fields=name,price`), and you still contro
 
 ### Prefixed IDs everywhere
 
-Every v3 resource has a Stripe-style prefixed ID — `prod_…`, `variant_…`, `cart_…`, `ord_…`, `addr_…`. The prefix is part of the public surface: pass it back exactly as received, never strip the prefix or cast it to an integer. (Internally, IDs are still numeric, but the API only ever exposes the prefixed form.) See the [Introduction](/api-reference/store-api/introduction).
+Every v3 resource has a Stripe-style prefixed ID — `prod_…`, `variant_…`, `cart_…`, `or_…`, `addr_…`. The prefix is part of the public surface: pass it back exactly as received, never strip the prefix or cast it to an integer. (Internally, IDs are still numeric, but the API only ever exposes the prefixed form.) See the [Introduction](/api-reference/store-api/introduction).
 
 ## SDK: `@spree/storefront-api-v2-sdk` → `@spree/sdk`
 
@@ -185,7 +185,7 @@ const client = makeClient({
 
 </CodeGroup>
 
-The Storefront API v2 had no API key concept — anyone with the host could call it. Store API v3 introduces a **publishable key** (`pk_xxx`) that's required on every request and identifies which store the call targets. The key is safe to expose in client-side code; it's how v3 supports multi-store on a single domain and gives you per-key rate limits, scopes, and audit trails.
+The Storefront API v2 had no API key concept — anyone with the host could call it. Store API v3 introduces a **publishable key** (`pk_xxx`) that's required on every request and identifies the store, and the sales channel when the key belongs to one. The key is safe to expose in client-side code, and rate limits are counted per key.
 
 ### Calling an endpoint
 
@@ -223,7 +223,7 @@ if (response.isSuccess()) {
 <CodeGroup>
 
 ```typescript v3 — @spree/sdk
-// Guest cart (uses cart's order token as `spreeToken`)
+// Guest cart (uses the cart's token as `spreeToken`)
 const cart = await client.carts.create()
 await client.carts.items.create(
   cart.id,
@@ -291,7 +291,7 @@ This is an area where API v3 has the biggest performance advantage over v2. `GET
 
 ### Cart and checkout
 
-This is the biggest conceptual change. The v2 cart was a singleton accessed via the order token header; v3 carts have prefixed IDs and live alongside line items, payments, fulfillments, and discount codes as nested resources. **There is no checkout state machine in v3.** Backend will handle that automatically, without any developer action needed. This aligns with [Spree 6 upcoming changes](https://github.com/spree/spree/issues/13930).
+This is the biggest conceptual change. The v2 cart was a singleton accessed via the order token header; v3 carts have prefixed IDs and live alongside line items, payments, fulfillments, and discount codes as nested resources. **There is no checkout state machine in v3.** Backend will handle that automatically, without any developer action needed.
 
 By default all Cart endpoints will return all associations auto-expanded.
 
@@ -352,7 +352,7 @@ API v2 exposed a singleton `/account` endpoint with OAuth tokens minted at `/spr
 | `PATCH /account/addresses/:id` | `PATCH /customers/me/addresses/:id` | |
 | `DELETE /account/addresses/:id` | `DELETE /customers/me/addresses/:id` | |
 | `GET /account/credit_cards` | `GET /customers/me/credit_cards` | |
-| `GET /account/credit_cards/default` | `GET /customers/me/credit_cards?q[default_eq]=true` | Use a Ransack filter; there's no `/default` shortcut. |
+| `GET /account/credit_cards/default` | `GET /customers/me/credit_cards` | Pick the card whose `default` is `true`; there's no `/default` shortcut. |
 | `DELETE /account/credit_cards/:id` | `DELETE /customers/me/credit_cards/:id` | |
 | `GET /account/orders` | `GET /customers/me/orders` | |
 | `GET /account/orders/:number` | `GET /customers/me/orders/:id` | Use prefixed ID or order number. |
@@ -369,7 +369,7 @@ API v2 exposed a singleton `/account` endpoint with OAuth tokens minted at `/spr
 | `GET /countries` | `GET /countries` | |
 | `GET /countries/:iso` | `GET /countries/:iso` | Use `?expand=states` for the address form. |
 | `GET /countries/default` | `client.markets.resolve(country)` | The "default country" concept moved into Markets — resolve which market applies to a country, then read `market.default_country`. |
-| `GET /store` | *(removed from the storefront surface)* | Store identity is conveyed via the publishable key; you don't need to fetch the store record. |
+| `GET /store` | `GET /store` | The store's public details, such as its name, logo and storefront URL. |
 | *(none in v2)* | `GET /markets`, `GET /markets/:id`, `GET /markets/:id/countries`, `GET /markets/resolve` | New in v3 — Markets group countries, currency, and locale. See [Localization](/api-reference/store-api/localization). |
 | *(none in v2)* | `GET /currencies`, `GET /locales` | Enumerate currencies and locales supported by the store. |
 | `GET /policies` / `GET /policies/:slug` | `GET /policies` / `GET /policies/:id_or_slug` | Same — return policy, privacy, terms, etc. |
@@ -383,7 +383,7 @@ API v2 exposed a singleton `/account` endpoint with OAuth tokens minted at `/spr
 | `GET /wishlists/:token` | `GET /wishlists/:id` |
 | `PATCH /wishlists/:token` | `PATCH /wishlists/:id` |
 | `DELETE /wishlists/:token` | `DELETE /wishlists/:id` |
-| `GET /wishlists/default` | `GET /wishlists?q[is_default_eq]=true` |
+| `GET /wishlists/default` | `GET /wishlists`, then pick the one whose `is_default` is `true` |
 | `POST /wishlists/:token/add_item` | `POST /wishlists/:wishlist_id/items` |
 | `PATCH /wishlists/:token/set_item_quantity/:id` | `PATCH /wishlists/:wishlist_id/items/:id` |
 | `DELETE /wishlists/:token/remove_item/:id` | `DELETE /wishlists/:wishlist_id/items/:id` |
@@ -407,7 +407,7 @@ A handful of v2 surfaces don't exist in v3:
 The mechanical bits, in order:
 
 1. **Install `@spree/sdk` alongside `@spree/storefront-api-v2-sdk`.** They have different package names, so both can coexist while you cut over endpoints incrementally.
-2. **Create a publishable API key** in Spree Admin → Settings → API Keys (or via `spree api-key create`). v3 requires it on every request — v2 had no API key concept at all.
+2. **Create a publishable API key** in the dashboard under Settings → API keys (or via `spree api-key create`). v3 requires it on every request — v2 had no API key concept at all.
 3. **Replace `makeClient({ host })` with `createClient({ baseUrl, publishableKey })`** in one entry point at a time. Keep the v2 client wired up for not-yet-migrated calls.
 4. **Switch from `Result<…>` to direct returns + try/catch.** Any code that did `if (response.isSuccess()) { response.success() }` becomes a single statement, with errors thrown as `SpreeError`.
 5. **Update token handling.** Replace `{ bearer_token, order_token }` per-method arguments with the `{ token, spreeToken }` second-argument `RequestOptions`. JWT tokens come from `client.auth.login` / `client.customers.create`; cart tokens come from `cart.token` on the cart resource.

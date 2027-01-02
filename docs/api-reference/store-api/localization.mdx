@@ -243,7 +243,7 @@ curl 'http://localhost:3000/api/v3/store/markets' \
 
 ### Countries
 
-List all countries or countries within a specific market. Each country includes its market's currency and supported locales:
+List all countries or countries within a specific market. Add `expand=market` to get each country's market, with its currency and supported locales:
 
 <CodeGroup>
 
@@ -299,7 +299,7 @@ curl 'http://localhost:3000/api/v3/store/locales' \
 
 ```typescript SDK
 const { data: currencies } = await client.currencies.list()
-// [{ iso_code: "USD", name: "US Dollar", symbol: "$" }, { iso_code: "EUR", name: "Euro", symbol: "€" }, ...]
+// [{ iso_code: "USD", decimal_places: 2, ... }, { iso_code: "EUR", decimal_places: 2, ... }, ...]
 ```
 
 ```bash cURL

@@ -24,7 +24,7 @@ The same panel also offers **Download an example CSV**, the **Column separator**
 
 ## The Columns in the Template
 
-The template carries 45 fixed columns, then one more for each product custom field your store has defined. Only **Slug**, **SKU**, **Name** and **Price** have to be mapped; every other column can be left out of the file.
+The template carries 46 fixed columns, then one more for each product custom field your store has defined. Only **Slug**, **SKU**, **Name** and **Price** have to be mapped; every other column can be left out of the file.
 
 | Column | What it holds |
 |---|---|
@@ -42,14 +42,13 @@ The template carries 45 fixed columns, then one more for each product custom fie
 | `dimensions_unit` | `mm`, `cm` or `in`. |
 | `weight` | The variant's weight. |
 | `weight_unit` | `g`, `kg`, `lb` or `oz`. |
-| `available_on` | When the product goes on sale. |
-| `discontinue_on` | When it comes off sale. |
+| `available_on`, `discontinue_on` | An export fills these in with the dates the product goes on and comes off sale. An import does not change those dates. Set them in the **Publishing** card on the product's page. |
 | `track_inventory` | Whether stock is counted for this variant. |
 | `inventory_count` | Units on hand. |
 | `inventory_backorderable` | Whether the variant can be sold past zero. |
 | `stock_location` | Which warehouse the count belongs to. |
 | `tax_category` | The tax category name, which has to exist already. |
-| `product_type` | The product type name. |
+| `product_type` | The product type name. One the store does not have yet is created. |
 | `hs_code`, `country_of_origin`, `customs_description` | The customs details on the variant. |
 | `carton` | The package type the variant is packed into. |
 | `units_per_carton`, `carton_weight`, `cartons_per_pallet` | The rest of the variant's packing figures. |
@@ -106,13 +105,13 @@ Columns of the same kind expect the same format.
 | `status` | `active`, `draft` or `archived`. Left empty, the product is created as a draft. |
 | `weight_unit` | `g`, `kg`, `lb` or `oz`. |
 | `dimensions_unit` | `mm`, `cm` or `in`. |
-| Names of things that already exist, such as `tax_category`, `product_type`, `carton` and `stock_location` | The name exactly as your store spells it. |
+| Names of things that already exist, such as `tax_category`, `carton` and `stock_location` | The name exactly as your store spells it. An unknown stock location fails the line; an unknown tax category or carton is left out. |
 | `tags` | Separated by commas. |
 | `channels` | Channel codes or names, separated by commas. Each has to exist already: an unknown one fails the line. |
 | `image1_src` and the others | A full web address the store can fetch the image from. |
-| Option and category columns | The value as it appears in your store, or a new one, which is created as the line is imported. |
+| Option, category and `product_type` columns | The value as it appears in your store, or a new one, which is created as the line is imported. |
 
-<Warning>Check your price and count columns before you upload. A price written with a comma for the decimal mark, such as `12,50`, is read as 1250.00, and a word in a price or count column is read as 0.</Warning>
+<Warning>Check your price and count columns before you upload. A price written with a comma for the decimal mark, such as `12,50`, fails its line, and so does a thousands separator, such as `1,250.00`. A word in `inventory_count` is read as 0.</Warning>
 
 ## How the Template's Columns Are Matched on Upload
 

@@ -22,6 +22,7 @@ Customer lifecycle events use the `user` prefix. Customer payloads include neste
 
 ```json Payload
 {
+  "id": "cust_k5nR8xLq",
   "email": "customer@example.com",
   "reset_token": "eyJfcmFpbHMiOnsi...",
   "store_id": "store_UkLWZg9DAJ",
@@ -57,6 +58,7 @@ A reset token lets whoever holds it take over the account. `customer.password_re
 
 ```json
 {
+  "id": "cust_k5nR8xLq",
   "email": "customer@example.com",
   "confirmation_token": "eyJfcmFpbHMiOnsi...",
   "store_id": "store_UkLWZg9DAJ"
@@ -74,8 +76,9 @@ A reset token lets whoever holds it take over the account. `customer.password_re
   "full_name": "John Doe",
   "phone": null,
   "accepts_email_marketing": true,
+  "email_confirmed": true,
   "email_marketing_consent_updated_at": "2025-01-01T00:00:00Z",
-  "available_store_credit_total": "0.0",
+  "available_store_credit_total": "0.00",
   "display_available_store_credit_total": "$0.00",
   "addresses": [],
   "default_billing_address": null,

@@ -38,7 +38,7 @@ spree api get /products
 
 </CodeGroup>
 
-Secret API keys are prefixed with `sk_`. Create them with the [Spree CLI](/developer/cli/admin-api) or in the Spree admin under **Settings → API Keys**:
+Secret API keys are prefixed with `sk_`. Create them with the [Spree CLI](/developer/cli/admin-api) or in the Spree admin under **Settings → API keys**:
 
 ```bash
 spree api-key create --type secret --scopes read_orders,write_products   # Create a scoped secret key
@@ -120,13 +120,13 @@ Each secret API key carries a list of **scopes** that grant access to specific r
 
 | Scope | Grants access to |
 |---|---|
-| `read_orders` / `write_orders` | `/orders/*` — including nested items and adjustments |
+| `read_orders` / `write_orders` | `/orders/*` — including nested items, discounts and fees — `/carts`, `/order_groups`, `/returns`, `/exchanges`, `/claims`, `/invoices` |
 | `read_products` / `write_products` | `/products/*`, `/variants/*`, `/option_types/*`, `/prices/*`, `/price_lists/*`, `/catalogs/*`, `/digital_assets/*`, `/imports/*` |
 | `read_product_types` / `write_product_types` | `/product_types/*` |
 | `read_publishing` / `write_publishing` | Publishing products to channels |
 | `read_media` / `write_media` | `/media/*` |
 | `read_promotions` / `write_promotions` | `/promotions/*` — including nested rules, actions, and coupon codes |
-| `read_customers` / `write_customers` | `/customers/*`, `/customer_groups/*` — including nested addresses and credit cards |
+| `read_customers` / `write_customers` | `/customers/*`, `/customer_groups/*`, `/companies/*`, `/data_requests/*` — including nested addresses and credit cards |
 | `read_payments` / `write_payments` | `/orders/:id/payments` — including capture and void |
 | `read_fulfillments` / `write_fulfillments` | `/orders/:id/fulfillments` — including deliveries and shipping labels |
 | `read_refunds` / `write_refunds` | `/orders/:id/refunds` |
@@ -139,13 +139,16 @@ Each secret API key carries a list of **scopes** that grant access to specific r
 | `read_sellers` / `write_sellers` | `/sellers/*`, `/seller_requirements/*` |
 | `read_commissions` / `write_commissions` | `/commission_rates/*`, `/commission_lines/*` |
 | `read_payouts` / `write_payouts` | `/seller_transfers/*`, `/seller_payouts/*` |
-| `read_settings` / `write_settings` | Store configuration — `/store`, `/payment_methods/*`, `/markets/*`, `/channels/*`, `/tax_categories/*`, `/custom_field_definitions/*`, `/allowed_origins/*` |
+| `read_settings` / `write_settings` | Store configuration — `/store`, `/payment_methods/*`, `/markets/*`, `/channels/*`, `/tax_categories/*`, `/custom_field_definitions/*`, `/policies/*` and more |
 | `read_staff` / `write_staff` | Staff management — `/admin_users/*`, `/invitations/*`, `/roles/*` |
 | `read_delivery_methods` / `write_delivery_methods` | `/delivery_methods/*` — including rules and carrier services |
 | `read_package_types` / `write_package_types` | `/package_types/*` |
 | `read_integrations` / `write_integrations` | `/integrations/*` |
+| `read_email_templates` / `write_email_templates` | `/email_templates/*` |
 | `read_webhooks` / `write_webhooks` | `/webhook_endpoints/*` — including delivery logs and redelivery |
-| `read_api_keys` / `write_api_keys` | `/api_keys/*` — creating, revoking, and deleting API keys |
+| `read_api_keys` / `write_api_keys` | `/api_keys/*` — creating, revoking, and deleting API keys — and `/allowed_origins/*` |
+| `read_oauth_applications` / `write_oauth_applications` | `/oauth/applications/*` |
+| `read_maintenance_tasks` / `write_maintenance_tasks` | `/maintenance_task_runs/*` |
 | `read_dashboard` | `/dashboard/*` (analytics; read-only) |
 | `read_reports` / `write_reports` | Reports, `/saved_reports/*` and report exports |
 
@@ -260,7 +263,5 @@ curl "https://example.com/api/v3/admin/orders/or_m3Rp9wXz?expand=canceler" \
 </Tabs>
 
 <Note>
-Attribution answers *who*, not *through which surface*. A store upgrading from
-an earlier release should run `spree task upgrade:backfill_actor_types` so
-existing records name the kind of actor they already held.
+Attribution answers *who*, not *through which surface*.
 </Note>

@@ -273,7 +273,7 @@ The tax rate is resolved in this order:
 Commission tax follows the **seller's** jurisdiction, not the shopper's. A German marketplace charging a French seller is a cross-border B2B supply, and the shopper's location has nothing to do with it.
 </Warning>
 
-Each line carries a `taxability_reason` — `standard_rated`, `zero_rated`, `reverse_charge` — using the same vocabulary as [tax lines](/developer/core-concepts/taxes) on goods. An invoice explaining why a marketplace fee was reverse-charged should use the same words as one explaining it for goods.
+Each line carries a `taxability_reason`, such as `standard_rated`, `zero_rated` or `reverse_charge`, using the same vocabulary as [tax lines](/developer/core-concepts/taxes) on goods. An invoice explaining why a marketplace fee was reverse-charged should use the same words as one explaining it for goods.
 
 ## Commission lines
 
@@ -300,7 +300,7 @@ const { data: lines } = await adminClient.commissionLines.list({
 ```
 
 ```bash cURL
-curl 'https://api.mystore.com/api/v3/admin/commission_lines?q[seller_id_eq]=sel_xxx' \
+curl -g 'https://api.mystore.com/api/v3/admin/commission_lines?q[seller_id_eq]=sel_xxx' \
   -H 'X-Spree-API-Key: sk_xxx'
 ```
 

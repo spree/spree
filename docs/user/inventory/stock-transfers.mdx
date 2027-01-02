@@ -11,7 +11,7 @@ A transfer only ever moves stock you already own. If goods are coming into your 
 
 ## Reviewing Your Transfers
 
-To review your transfers, navigate to **Transfers** in the admin dashboard. The list shows every movement between your own warehouses, both the ones still being put together and the ones that have already arrived.
+To review your transfers, navigate to **Inventory → Transfers** in the admin dashboard. The list shows every movement between your own warehouses, both the ones still being put together and the ones that have already arrived.
 
 ![The Transfers list showing stock transfers at different stages of their lifecycle](/docs/images/user/inventory/stock-transfers/1-transfers-overview.png)
 
@@ -33,7 +33,7 @@ Click **New transfer** in the top-right corner of the Transfers list.
 
 The form has two halves: **Items** on the left and **Details** on the right. Fill in the Details first:
 
-- **From** - The warehouse the stock is leaving. Set this first, because nothing else on the form works until you do.
+- **From** - The warehouse the stock is leaving. Set this first, because you can't add products until you do. It can't be changed while the transfer has products on it.
 - **To** - The warehouse the stock is going to. This must be a different location from **From**.
 - **Reference** - Your own label for the trip, such as a van run or a week number. Optional, but it might be useful later.
 - **Notes** - Anything your team should know about this movement.
@@ -81,7 +81,8 @@ Once a transfer is in transit it is ready to receive against, so there is no sep
 
 1. Open the transfer. Each line shows what was sent and how much is still outstanding.
 2. Work down the lines and record how many units the destination accepted and how many it rejected.
-3. Click **Receive** to commit what you have counted.
+3. If you need them, fill in the **Delivery note**, **Received on** and **Notes**.
+4. Click **Receive** to commit what you have counted.
 
 Count what is physically in front of you rather than what the paperwork says, because this is the figure that lands on the warehouse's shelf.
 
@@ -135,7 +136,7 @@ What cancelling does depends entirely on whether the stock has left yet.
 
 **Close short** is used when part of a shipment never turns up. What the destination counted in stays on its shelf, the units still on the road are written off as lost, and the transfer is marked received, so your figures stop promising stock that is not coming.
 
-<Warning>Transfers cannot be deleted. A cancelled transfer is kept, because the stock movements it made are part of your inventory history.</Warning>
+<Note>A draft can be deleted, because no stock has moved: choose **Delete** from its menu. After that a transfer can only be cancelled, and a cancelled transfer is kept, because the stock movements it made are part of your inventory history.</Note>
 
 ## Further Reading
 

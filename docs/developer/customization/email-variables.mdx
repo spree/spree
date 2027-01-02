@@ -39,7 +39,7 @@ These are the emails your customers receive. Every one of their templates receiv
 | `payment_url` | Where the customer pays for the order. |
 | `reset_url` | The password reset link, carrying its token. |
 | `accept_url` | The link that accepts the invitation, carrying its token. |
-| `confirmation_url` | The link that confirms the subscription or data request, carrying its token. |
+| `confirmation_url` | The link that confirms the email address, subscription or data request, carrying its token. |
 | `kind` | What a data request asks for: `access` (a copy of the data) or `erasure`. |
 | `download_url` | The signed link to the customer's data export. |
 | `expires_at` | When the data export or confirmation link stops working. |
@@ -59,7 +59,7 @@ Each object's fields, and the fields of the objects nested in it. Format an amou
 
 ### `certificate`
 
-- `certificate`: `id`, `certificate_number`, `status`, `active`, `lapsed`, `withdrawable`, `submitted_by_customer`, `company_id`, `tax_exemption_reason_id`, `tax_exemption_reason_name`, `country_code`, `state_code`, `issuing_authority`, `issued_at`, `expires_at`, `document_filename`, `document_url`
+- `certificate`: `id`, `certificate_number`, `status`, `active`, `lapsed`, `withdrawable`, `submitted_by_customer`, `company_id`, `tax_exemption_reason_id`, `tax_exemption_reason_name`, `country_code`, `state_code`, `issuing_authority`, `issued_at`, `expires_at`, `document_filename`, `document_url`, `created_at`, `updated_at`
 
 ### `order`
 
@@ -101,7 +101,9 @@ Each object's fields, and the fields of the objects nested in it. Format an amou
 - `order_group.payments`: `id`, `payment_method_id`, `response_code`, `number`, `status`, `failure_category`, `amount`, `source_type`, `source_id`, `source`
 - `order_group.payments.payment_method`: `id`, `name`, `description`, `type`, `session_required`, `source_required`
 - `order_group.custom_fields`: `id`, `label`, `field_type`, `key`, `value`, `display_value`
-- `order_group.items`: `id`, `variant_id`, `seller_id`, `preorder`, `preorder_ships_at`, `quantity`, `currency`, `name`, `slug`, `options_text`, `price`, `total`, `adjustment_total`, `additional_tax_total`, `included_tax_total`, `discount_total`, `pre_tax_amount`, `discounted_amount`, `compare_at_amount`, `url`, `image_url`, `sku`, `amount`
+- `order_group.items`: `id`, `variant_id`, `seller_id`, `preorder`, `preorder_ships_at`, `gift_card`, `quantity`, `currency`, `name`, `slug`, `options_text`, `price`, `total`, `adjustment_total`, `additional_tax_total`, `included_tax_total`, `discount_total`, `pre_tax_amount`, `discounted_amount`, `compare_at_amount`, `url`, `image_url`, `sku`, `amount`
+- `order_group.items.recipient`: `email`, `name`, `message`, `send_at`
+- `order_group.items.gift_cards`: the cards a paid order issued for the line, with the same fields as `gift_card` and the code masked
 - `order_group.items.option_values`: `id`, `option_type_id`, `name`, `label`, `position`, `color_code`, `option_type_name`, `option_type_label`, `image_url`
 - `order_group.items.custom_fields`: `id`, `label`, `field_type`, `key`, `value`, `display_value`
 - `order_group.promotion_discounts`: `label`, `amount`
@@ -111,7 +113,7 @@ Each object's fields, and the fields of the objects nested in it. Format an amou
 - `order_group.fulfillment_groups.pickup_location`: `id`, `name`, `address1`, `city`, `zipcode`, `country_code`, `country_name`, `state_code`, `state_text`, `pickup_ready_in_minutes`, `pickup_instructions`, `address2`
 - `order_group.fulfillment_groups.items`: `id`, `url`, `image_url`, `name`, `quantity`, `sku`, `options_text`, `price`, `amount`
 - `order_group.fulfillment_groups.items.custom_fields`: `id`, `label`, `field_type`, `key`, `value`, `display_value`
-- `order_group.unfulfilled_items`: `id`, `variant_id`, `seller_id`, `preorder`, `preorder_ships_at`, `quantity`, `currency`, `name`, `slug`, `options_text`, `price`, `total`, `adjustment_total`, `additional_tax_total`, `included_tax_total`, `discount_total`, `pre_tax_amount`, `discounted_amount`, `compare_at_amount`, `url`, `image_url`, `sku`, `amount`
+- `order_group.unfulfilled_items`: `id`, `variant_id`, `seller_id`, `preorder`, `preorder_ships_at`, `gift_card`, `quantity`, `currency`, `name`, `slug`, `options_text`, `price`, `total`, `adjustment_total`, `additional_tax_total`, `included_tax_total`, `discount_total`, `pre_tax_amount`, `discounted_amount`, `compare_at_amount`, `url`, `image_url`, `sku`, `amount`
 - `order_group.unfulfilled_items.option_values`: `id`, `option_type_id`, `name`, `label`, `position`, `color_code`, `option_type_name`, `option_type_label`, `image_url`
 - `order_group.delivery_lines`: `label`, `amount`
 
@@ -135,13 +137,13 @@ Each object's fields, and the fields of the objects nested in it. Format an amou
 
 ### `return`
 
-- `return`: `id`, `number`, `status`, `order_id`, `reason_id`, `refund_total`, `approved_at`, `received_at`, `refunded_at`, `canceled_at`, `refunded_total`
+- `return`: `id`, `number`, `status`, `order_id`, `reason_id`, `refund_total`, `refund_tax_total`, `approved_at`, `received_at`, `refunded_at`, `canceled_at`, `refunded_total`
 - `return.returned_items`: `id`, `url`, `image_url`, `name`, `quantity`, `sku`, `options_text`, `price`, `amount`
 - `return.returned_items.custom_fields`: `id`, `label`, `field_type`, `key`, `value`, `display_value`
 
 ### `customer`
 
-- `customer`: `id`, `email`, `first_name`, `last_name`, `phone`, `accepts_email_marketing`, `email_marketing_consent_updated_at`, `full_name`, `available_store_credit_total`
+- `customer`: `id`, `email`, `email_confirmed`, `first_name`, `last_name`, `phone`, `accepts_email_marketing`, `email_marketing_consent_updated_at`, `full_name`, `available_store_credit_total`
 - `customer.addresses`: `id`, `label`, `first_name`, `last_name`, `full_name`, `address1`, `address2`, `postal_code`, `city`, `phone`, `company`, `country_name`, `country_code`, `state_text`, `state_code`, `quick_checkout`, `is_default_billing`, `is_default_shipping`, `state_abbr`, `country_iso`, `state_name`
 - `customer.default_billing_address`: `id`, `label`, `first_name`, `last_name`, `full_name`, `address1`, `address2`, `postal_code`, `city`, `phone`, `company`, `country_name`, `country_code`, `state_text`, `state_code`, `quick_checkout`, `is_default_billing`, `is_default_shipping`, `state_abbr`, `country_iso`, `state_name`
 - `customer.default_shipping_address`: `id`, `label`, `first_name`, `last_name`, `full_name`, `address1`, `address2`, `postal_code`, `city`, `phone`, `company`, `country_name`, `country_code`, `state_text`, `state_code`, `quick_checkout`, `is_default_billing`, `is_default_shipping`, `state_abbr`, `country_iso`, `state_name`

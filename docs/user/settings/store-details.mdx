@@ -15,9 +15,18 @@ To configure these settings, navigate to **Settings → Store**, under the **Sto
 
 ## General
 
-The name your business trades under. It is the one setting on this page that customers see everywhere, so it is worth getting right before you open.
+The name your business trades under. Customers see it everywhere, so it is worth getting right before you open.
 
 - **Store name** - What your store is called. This appears in the dashboard, in emails and on the storefront.
+- **Logo** - Your store's logo.
+
+## Search Engine Listing
+
+How your store appears in search results: **SEO title**, **Meta description** and **Meta keywords**.
+
+## Social Media
+
+Links to your **Facebook**, **X (Twitter)** and **Instagram** pages, for your storefront to show.
 
 ## Standards and Formats
 
@@ -45,6 +54,14 @@ How orders and other numbered documents are referenced. These are the numbers yo
 
 These settings apply to future orders only.
 
+## Invoices
+
+- **Issue invoices automatically** - Off by default.
+- **Email new invoices to customers** - On by default.
+- **Invoice requests** - How many days after paying a customer can ask for an invoice. Starts at 90, and 0 turns requests off.
+
+See [<u>Invoices & Documents</u>](/user/orders/invoices#settings) for what each one does.
+
 ## Inventory
 
 How stock is counted and reserved. These settings decide whether Spree keeps track of quantities at all, whether a unit is held while someone checks out, and when your team is warned that something is running low.
@@ -63,7 +80,7 @@ Where prices are answered from. Most stores price from their own catalog and nev
 
 - **Prices come from** - **Spree (built in)** prices from your catalog and price lists. An external system can answer instead.
 
-This is for stores running an ERP or contract-pricing system that already holds the authoritative prices. Setting it up is developer work, and the section links to the documentation for building a provider.
+This is for stores running an ERP or contract-pricing system that already holds the authoritative prices. **If prices cannot be confirmed** then decides what happens at checkout when that system does not answer. Setting it up is developer work, and the section links to the documentation for building a provider.
 
 ## Inventory Source
 
@@ -71,7 +88,7 @@ Where stock levels are answered from. As with pricing, this exists for stores wh
 
 - **Stock levels come from** - **Spree (built in)** uses your own stock records. An external system can answer instead.
 
-An external source is asked when an item is added to a cart and again at checkout. Product listings always show your own stock records, so a shopper browsing sees Spree's figures either way.
+With an external source, **If stock cannot be confirmed** decides what happens when it does not answer. An external source is asked when a shopper adds an item to the cart or changes its quantity. Product listings always show your own stock records, so a shopper browsing sees Spree's figures either way.
 
 ## Catalog
 
@@ -80,10 +97,10 @@ Three switches covering how products behave across the store. Each one is small 
 ![The Catalog section, with the three product switches](/docs/images/user/settings/store-details/6-catalog.png)
 
 - **Show products without a price** - List products that have no price in the shopper's currency. Leave it off to hide anything unpriced rather than showing a product nobody can buy.
-- **Record price history** - Keep past prices so the storefront can show the lowest price of the last 30 days.
+- **Record price history** - Keep past prices so the storefront can show the lowest price of the last 30 days. On by default.
 - **Allow duplicate SKUs** - Let more than one variant share the same SKU.
 
-<Note>**Record price history** exists for EU price indication rules, which require a discount to be shown against the lowest price of the previous 30 days. Turn it on before you start discounting, because it only keeps prices from the moment it is enabled.</Note>
+<Note>**Record price history** exists for EU price indication rules, which require a discount to be shown against the lowest price of the previous 30 days. Leave it on if you sell in the EU, because Spree keeps no prices while it is off.</Note>
 
 ## Digital Downloads
 
@@ -95,6 +112,10 @@ Defaults for how long a download link works and how often it can be used. These 
 - **Downloads allowed** - How many downloads each buyer gets.
 - **Limit download period** - Off means download links never expire.
 - **Days available** - How many days a link stays valid.
+
+## Gift Cards
+
+- **Gift card validity (days)** - How long a new gift card works. Leave it empty for gift cards that never expire.
 
 ## Saving Changes
 

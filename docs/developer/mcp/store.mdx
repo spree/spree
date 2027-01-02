@@ -25,7 +25,7 @@ An assistant can only repeat what your store tells it. Go through this list befo
 | Your storefront URL | [Settings → Storefront & checkout](/user/settings/storefront) | Assistants cannot find your store, and shoppers get no checkout link |
 | Your returns, shipping, privacy and terms policies | [Settings → Policies](/user/settings/policies#what-to-write). All four start empty | The assistant has no answer to "can I return this?", and checkouts link to no policy |
 | The countries you sell to | [Settings → Markets](/user/settings/markets) | An address outside your markets is refused |
-| Delivery options for those countries | [Settings → Shipping](/user/settings/shipping-methods) | A checkout cannot be finished, because there is no way to deliver it |
+| Delivery options for those countries | [Settings → Delivery profiles](/user/settings/delivery-profiles) | A checkout cannot be finished, because there is no way to deliver it |
 | A payment method assistants can use | [Settings → Payments](/user/settings/payments), then [turn agent payments on](/integrations/payments/stripe#let-shoppers-ai-agents-pay) | Shoppers pay on your storefront instead |
 | Products on the channel your storefront uses | [Settings → Sales channels](/user/settings/sales-channels) | Assistants do not see them |
 
@@ -73,7 +73,7 @@ Your storefront runs the server itself, with the [`@spree/mcp`](https://www.npmj
 - When the Store API refuses the storefront's key, or reports that it is not server-side, every request is answered with `502` and the storefront's log says what to fix. The assistant cannot fix either, and a chat app reads a bare `401` as "sign in".
 - The server never sends on an `X-Spree-*` header, a cookie or a credential from the assistant.
 
-New publishable keys are server-side by default. A key created before Spree 6.1 is not. If your storefront still uses one, create a new publishable key for the storefront's server under **Settings → API keys**, with **Server-side key** ticked, and switch the storefront to it. Never turn **Server-side key** on for an existing key: it may already be in a browser or an app, and anyone holding a server-side key can name any shopper's address to the Store API.
+New publishable keys are server-side by default. An older key may not be: **Settings → API keys** marks the ones that are as **Server-side**. If your storefront uses one that is not, create a new publishable key for the storefront's server there, with **Server-side key** ticked, and switch the storefront to it. Never turn **Server-side key** on for an existing key: it may already be in a browser or an app, and anyone holding a server-side key can name any shopper's address to the Store API.
 
 <Warning>
   Never paste your storefront's server-side key into an assistant or a chat app. A server-side key may name any shopper's address, so whoever holds it can also choose the rate limit its requests count against.
@@ -81,7 +81,7 @@ New publishable keys are server-side by default. A key created before Spree 6.1 
 
 ## What an assistant can do
 
-Twenty-two tools. The product, cart, checkout and order tools follow the [Universal Commerce Protocol](https://ucp.dev) (UCP), version `2026-08-25`, so an assistant built for UCP needs nothing specific to Spree:
+Twenty-three tools. The product, cart, checkout and order tools follow the [Universal Commerce Protocol](https://ucp.dev) (UCP), version `2026-08-25`, so an assistant built for UCP needs nothing specific to Spree:
 
 | Tool | What it does |
 | --- | --- |
@@ -90,6 +90,7 @@ Twenty-two tools. The product, cart, checkout and order tools follow the [Univer
 | `get_product` | Reads one product in full, by product id, variant id or slug, with the shopper's chosen options first |
 | `create_cart`, `get_cart`, `update_cart`, `cancel_cart` | Keep a cart while the shopper is choosing |
 | `create_checkout`, `get_checkout`, `update_checkout`, `cancel_checkout` | Start a checkout from a cart or from products, and hand it to the shopper to pay |
+| `complete_checkout` | Pays for a checkout and places the order, once [agent payments are on](/integrations/payments/stripe#let-shoppers-ai-agents-pay) |
 | `get_order` | Reads the order a checkout became, with its shipments and tracking |
 | `get_product_filters` | Lists what a search can be narrowed by — price range, availability, options, a category's subcategories — with counts |
 | `list_categories` | Lists your categories |

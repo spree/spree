@@ -51,7 +51,7 @@ A stock level carries four counts, and a fifth is derived from them. Keeping the
 | `incoming_count` | How much is on its way here — on a purchase order placed with a supplier, or a transfer already in transit |
 | **`available_count`** | `count_on_hand − allocated_count` — what's actually sellable, before checkout holds |
 
-Reserved and incoming are kept as counters rather than worked out on every read, because the Inventory page in the dashboard reads them for every row, many times a day, and only a handful of things change them: entering or leaving checkout moves reserved; marking a purchase order ordered or a transfer in transit adds to incoming, and receiving, closing, cancelling or reopening the document takes the remainder back off. Nothing else writes them. If a figure ever looks wrong, one task recomputes both from their sources and reports every row it corrected — the same task the 6.0 upgrade runs to fill them in for existing stock.
+Reserved and incoming are kept as counters rather than worked out on every read, because the Inventory page in the dashboard reads them for every row, many times a day, and only a handful of things change them: entering or leaving checkout moves reserved; marking a purchase order ordered or a transfer in transit adds to incoming, and receiving, closing, cancelling or reopening the document takes the remainder back off. Nothing else writes them. If a figure ever looks wrong, one task recomputes both from their sources and reports every row it corrected.
 
 ```bash
 spree task stock:recount_levels
@@ -162,7 +162,7 @@ const { data: movements } = await adminClient.stockMovements.list({
 ```
 
 ```bash cURL
-curl 'https://api.mystore.com/api/v3/admin/stock_movements?q[stock_level_variant_id_eq]=variant_xxx' \
+curl -g 'https://api.mystore.com/api/v3/admin/stock_movements?q[stock_level_variant_id_eq]=variant_xxx' \
   -H 'X-Spree-API-Key: sk_xxx'
 ```
 
@@ -213,10 +213,10 @@ Reservations never touch `count_on_hand` — they're a separate layer consulted 
 
 Stock is held at the location the order will ship from — the same choice that builds the cart's delivery options — so a cart drawing on two warehouses holds at both. Once the customer gives an address, a warehouse that cannot deliver there holds nothing; units no other warehouse can supply are reported as undeliverable instead. When an edit to the cart or a new address moves an item to another warehouse, its hold moves with it.
 
-How long the hold lasts is a **store setting**, because it's a decision about the checkout experience rather than a property of a warehouse. Reservations can also be switched off entirely.
+How long the hold lasts is a **store setting** (`stock_reservation_ttl_minutes`, 10 minutes by default), because it's a decision about the checkout experience rather than a property of a warehouse. Reservations can also be switched off entirely with `stock_reservations_enabled`.
 
 <Info>
-Expired reservations are cleaned up by a background job. Spree ships the job but does not schedule it — your app's job runner should run it every minute or so.
+Expired reservations are cleaned up by a background job, `Spree::StockReservations::ExpireJob`, which a new Spree app runs every minute. See [recurring jobs](/developer/deployment/background_jobs#recurring-jobs).
 </Info>
 
 ## Backorders
@@ -386,7 +386,7 @@ The on-hand figure is corrected in place — set it to a count, or adjust it by 
 
 Some things don't need counting — a service, a made-to-order item, a digital download. Tracking can be switched off, and those variants always count as in stock; they can be bought as long as they have a price.
 
-This is a store-level setting, so a store that sells only digital goods needn't manage stock at all.
+Turn it off for one variant with `track_inventory`, or for the whole store with the `track_inventory_levels` setting, so a store that sells only digital goods needn't manage stock at all.
 
 ## Syncing from an external system
 

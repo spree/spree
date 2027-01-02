@@ -69,7 +69,7 @@ The system does not have to be a connected [integration](/developer/providers/ov
 | Sellers | Payout provider account, recorded by the [payout provider](/developer/providers/payouts) itself |
 | Payments | The payment provider's ID for the payment, recorded by the provider itself, such as Adyen's PSP reference under `adyen`. Read-only in the Admin API |
 
-Customers are deliberately absent. A customer account can shop in more than one store, so a store-level key for it has no single owner. In B2B, the buyer's ERP identity belongs on their [company](/developer/core-concepts/companies) instead.
+Customers cannot carry external references. In B2B, the buyer's ERP identity belongs on their [company](/developer/core-concepts/companies) instead.
 
 ## Writing references
 

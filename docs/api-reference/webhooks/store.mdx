@@ -27,7 +27,10 @@ Sent each time the store's settings are saved in Spree Admin, including a transl
   "facebook": "mystore",
   "twitter": "mystore",
   "instagram": "mystore",
-  "customer_support_email": "support@example.com"
+  "customer_support_email": "support@example.com",
+  "storefront_url": "https://shop.example.com",
+  "company_registration": false,
+  "seller_pages": true
 }
 ```
 
@@ -58,8 +61,6 @@ Events: `import.created`, `import.updated`, `import.deleted`, `import.progress`,
   "status": "completed",
   "store_id": "store_9xPq2wMn",
   "seller_id": null,
-  "owner_type": "store",
-  "owner_id": "store_9xPq2wMn",
   "user_id": "adm_8mXz3wPq",
   "rows_count": 150,
   "created_at": "2025-01-15T10:00:00Z",
@@ -195,9 +196,17 @@ These resources publish events too. Back-office records (purchase orders, stock 
 | Purchase order | `purchase_order.created`, `purchase_order.updated`, `purchase_order.deleted`, `purchase_order.draft`, `purchase_order.ordered`, `purchase_order.partially_received`, `purchase_order.received`, `purchase_order.over_received`, `purchase_order.canceled` |
 | Stock receipt | `stock_receipt.created`, `stock_receipt.updated`, `stock_receipt.deleted` |
 | Supplier | `supplier.created`, `supplier.updated`, `supplier.deleted` |
+| Order document (a file on an order) | `order_document.created`, `order_document.updated`, `order_document.deleted` |
+| Category | `category.created`, `category.updated`, `category.deleted`, `category.published`, `category.unpublished` |
+| Collection | `collection.created`, `collection.updated`, `collection.deleted`, `collection.published`, `collection.unpublished` |
+| Product in a category or collection | `product_category.created`, `product_category.deleted`, `product_collection.created`, `product_collection.deleted` |
 | Catalog | `catalog.created`, `catalog.updated`, `catalog.deleted` |
+| Product in a catalog or price list | `catalog_product.created`, `catalog_product.deleted`, `price_list_product.created`, `price_list_product.deleted` |
+| Email template | `email_template.published`, `email_template.reverted` |
+| Maintenance task run | `maintenance_task_run.created`, `maintenance_task_run.updated`, `maintenance_task_run.deleted`, `maintenance_task_run.started`, `maintenance_task_run.succeeded`, `maintenance_task_run.cancelled`, `maintenance_task_run.interrupted`, `maintenance_task_run.errored` |
+| Staff or seller password changed through a reset link | `admin_user.password_reset`, `seller_user.password_reset` |
 | Saved report | `saved_report.created`, `saved_report.updated`, `saved_report.deleted` |
-| Data request (customer data export or erasure) | `data_request.created`, `data_request.updated`, `data_request.deleted`, `data_request.completed` |
+| Data request (customer data export or erasure) | `data_request.created`, `data_request.updated`, `data_request.deleted`, `data_request.completed`, and `data_request.confirmation_requested`, which [only an endpoint that names it](/api-reference/webhooks/endpoints#permissions-for-subscribing) receives |
 | Company | `company.created`, `company.updated`, `company.deleted`, `company.registered` (a customer registered it from the storefront), `company.approved`, `company.denied`, `company.suspended`, `company.closed` |
 | Company invitation | `company_invitation.created`, `company_invitation.updated`, `company_invitation.deleted`, `company_invitation.accepted`, `company_invitation.revoked` |
 | Company membership | `company_membership.created`, `company_membership.updated` (a role change), `company_membership.deleted` |

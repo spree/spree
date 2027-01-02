@@ -56,7 +56,7 @@ A return moves through five statuses. The **Actions** button on the return offer
 |---|---|
 | **Requested** | The customer has asked to send goods back. Nothing has moved yet. **Actions** offers **Approve** and **Cancel**. |
 | **Approved** | You have agreed to take the goods back and are waiting for them. **Actions** offers **Receive items** and **Cancel**. |
-| **Received** | The goods have been counted in. Resellable units are back in stock. **Actions** offers **Refund**, and **Receive items** while some units have still to arrive. |
+| **Received** | The goods have been counted in. Resellable units are back in stock. **Actions** offers **Refund**, and **Receive items** while some units have still to arrive. When nothing is owed on the return, **Complete return** takes the place of **Refund** and closes it. |
 | **Refunded** | The money has gone back to the customer. The return is finished and has no **Actions** button. |
 | **Canceled** | The return was called off before any money moved. The units can go on a new return. |
 
@@ -78,8 +78,6 @@ The button is there while the return is **Requested** or **Approved**, and disap
 
 <Warning>Buying a label charges your carrier account as soon as the label is issued, so it needs a carrier account connected to your store. A label bought and then not used can be refunded from the return.</Warning>
 
-A label bought outside Spree can be recorded against the return instead, so the return still carries the tracking whoever bought it.
-
 ## How to Refund a Return
 
 Once a return is **Received**, click **Actions** and choose **Refund**. The **Refund return** dialog opens.
@@ -87,7 +85,7 @@ Once a return is **Received**, click **Actions** and choose **Refund**. The **Re
 - **Amount** - What the customer gets back. It is filled in with the price of the units you received, without the delivery charge, and you can change it before you refund.
 - **Refund to** - Where the money goes. **Original payment** sends it back to the card or method the customer paid with. **Store credit** adds it to the customer's store credit balance, which you can see on their customer page, so they can spend it in your store.
 
-Check both, then click **Refund**. The dialog closes, the return reads **Refunded** and its **Actions** button disappears. After a refund to the original payment, the order's payment status changes to **Partially Refunded** when only part of the order was paid back, and the customer receives an email saying their return has been refunded, with the total amount refunded. The return also drops out of the count on the **Returns** sidebar item, as it has now been settled.
+Check both, then click **Refund**. The dialog closes, the return reads **Refunded** and its **Actions** button disappears. After a refund to the original payment, the order's payment status changes to **Partially refunded** when only part of the order was paid back, and the customer receives an email saying their return has been refunded, with the total amount refunded. The return also drops out of the count on the **Returns** sidebar item, as it has now been settled.
 
 ![The Refund return dialog with the amount for the received units and Refund to set to Original payment](/docs/images/user/orders/returns/5-refund-return.png)
 

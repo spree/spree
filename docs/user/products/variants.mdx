@@ -105,6 +105,7 @@ B2B ordering sets how much a business buyer has to take at a time. Stock is stil
 Availability decides whether the variant can still be sold once you have none on the shelf.
 
 - **Available for pre-order** - Lets customers buy the variant before it is in stock.
+- **Ships by** - The date you expect to ship pre-orders, shown to customers. It appears once pre-order is switched on, and the pre-order ends when the date passes.
 - **Backorder limit** - The most units that can be sold beyond what is on hand, counting backorders and pre-orders together. Leave it empty for no cap.
 
 ### Tax
@@ -113,7 +114,7 @@ Availability decides whether the variant can still be sold once you have none on
 
 ## How to Edit Every Variant at Once
 
-**Bulk edit** in the **Variants** card opens all of a product's variants as one spreadsheet, with a column for each field in the variant panel: SKU, barcode, cost per item, weight and its unit, height, width, depth and their unit, pre-order and backorder limit, tax category, the three customs fields, and the packing fields.
+**Bulk edit** in the **Variants** card opens all of a product's variants as one spreadsheet, with a column for most of the fields in the variant panel: SKU, barcode, cost per item, weight and its unit, height, width, depth and their unit, pre-order and backorder limit, tax category, the three customs fields, units per carton, and the packing fields. The minimum order quantity, order multiple, purchase unit and **Ships by** date are set in each variant's own panel.
 
 ![The Bulk edit variants spreadsheet, one row per variant](/docs/images/user/products/variants/3-bulk-edit.png)
 
@@ -126,6 +127,8 @@ Images belong to the product as a whole, and each one can name the variants it s
 1. Click an image in the **Media** card.
 2. Under **Assigned variants**, pick the variants that image represents.
 3. Click **Done**, then **Save product**.
+
+On a saved product you can also start from the variant: click the image square on its row in the **Variants** card, tick the images that show it, and click **Done**, then **Save product**. The first ticked image becomes the variant's thumbnail.
 
 Leaving **Assigned variants** empty applies the image to every variant. See [<u>Media</u>](/user/products/media).
 

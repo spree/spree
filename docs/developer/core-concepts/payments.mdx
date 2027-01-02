@@ -182,7 +182,7 @@ Extensions add rule kinds by subclassing `Spree::PaymentMethodRule`, implementin
 
 A store can hold more than one payment method of the same provider. Each is a separate account, with its own credentials and webhook endpoint. Give each a `market_rule` with markets that don't overlap: rules never choose between methods, so two methods whose rules both pass are both offered.
 
-The Store API sends each method's `public_preferences`, the configuration a storefront needs to load it. Stripe lists its publishable key there, so the storefront loads Stripe.js with the account the cart was offered. A provider gem makes a preference public by listing it in `public_preference_keys`, as [the custom gateway guide](/developer/how-to/custom-payment-method) shows.
+The Store API sends each method's `public_preferences`, the configuration a storefront needs to load it. Stripe lists its publishable key there, so the storefront loads Stripe.js with the account the cart was offered. Adyen and PayPal send theirs (`client_key`, `client_id`) in the payment session's `external_data` instead. Either way the key comes from Spree: a storefront needs no environment variable for a payment provider. A provider gem makes a preference public by listing it in `public_preference_keys`, as [the custom gateway guide](/developer/how-to/custom-payment-method) shows.
 
 <Warning>While a store pays sellers through Stripe Connect, only one Stripe payment method may be active: a seller's connected account belongs to one Stripe platform account. Activating a second one, or switching the store to Stripe Connect while two are active, is refused.</Warning>
 
@@ -457,13 +457,17 @@ stateDiagram-v2
     processing --> failed
     processing --> canceled
     processing --> expired
+    failed --> completed
+    failed --> canceled
+    completed --> canceled
 ```
 
 <Note>
   There is no cancel endpoint. A session reaches `canceled` when the provider
-  says so through its webhook, or after the order is placed while the session
-  is still pending with nothing paid through it. It reaches `expired` when it
-  passes `expires_at`. Neither is something a storefront drives.
+  says so through its webhook, after the order is placed while the session is
+  still pending or failed with nothing paid through it, or when Spree returns
+  the payment taken through it. A `failed` session can still complete, because
+  a declined attempt can leave the provider's payment open for another try.
 </Note>
 
 #### API
@@ -512,8 +516,8 @@ curl -X POST 'https://api.mystore.com/api/v3/store/carts/cart_xxx/payment_sessio
   "customer_external_id": "cus_ABC123",
   "expires_at": "2025-01-01T12:00:00Z",
   "payment_method_id": "pm_xyz789",
-  "order_id": "or_ABC123",
-  "payment": null
+  "cart_id": "cart_k5nR8xLq",
+  "order_id": "cart_k5nR8xLq"
 }
 ```
 
@@ -616,7 +620,10 @@ class MyGateway < Spree::Gateway
 end
 ```
 
-Supported actions: `:captured`, `:authorized`, `:failed`, `:canceled`.
+Supported actions: `:captured`, `:authorized`, `:failed`, `:canceled`, `:refused`.
+
+- `:failed` fails the session and keeps the declined attempt as a `failed` payment.
+- `:refused` reports an attempt the provider refused while the session stays open, or a refusal that arrives after the session's payment was recorded.
 
 A gateway may also return `metadata:` with a session outcome. It reaches the
 session's settlement (`apply_settlement_metadata`) through a background job, so
@@ -694,10 +701,10 @@ These are the fields the Store API returns:
 |---|---|---|
 | `number` | Derived from the owner — see above. | `R1001-P1` |
 | `status` | Where the payment stands. | `completed` |
-| `amount` / `display_amount` | The amount, raw and formatted for its currency. | `99.99` / `$99.99` |
+| `amount` | The amount, as a decimal string. | `99.99` |
 | `payment_method_id` | Which method took it. | `pm_xyz789` |
 | `source_type` | `credit_card`, `store_credit` or `payment_source`. | `credit_card` |
-| `source_id` | The source's ID. | `cc_abc123` |
+| `source_id` | The source's ID. | `card_abc123` |
 | `source` | The source itself, embedded. | `{ brand: "visa", last4: "4242" }` |
 | `response_code` | The gateway's transaction reference. | `pi_3ABC123` |
 | `failure_category` | Why a `failed` payment failed, as one of five kinds. Null when it did not fail or no reason was recorded. | `incorrect_details` |
@@ -815,9 +822,7 @@ provider that answers later has not answered, or `failed`. Captured and
 refunded money counts completed rows only. A balance check counts every refund
 that has not failed, so a requested refund keeps its amount reserved. A
 `requested` refund publishes `refund.requested`; `payment.refunded` follows
-when the provider confirms it. Rows written before the 6.0 patch release that
-added the status read as completed until the `backfill_settlement_statuses`
-upgrade step fills their status in.
+when the provider confirms it.
 
 ## Payment Sources
 
@@ -1029,6 +1034,7 @@ Spree publishes events throughout the payment lifecycle that you can subscribe t
 | `payment.void_requested` | The provider accepted a void and will answer later |
 | `payment.void_failed` | The provider refused a void; the payment is authorized again |
 | `refund.requested` | The provider accepted a refund and will answer later |
+| `refund.completed` | The refund went through |
 | `refund.failed` | The provider refused a refund, or reversed one |
 | `order.paid` | Order is fully paid |
 

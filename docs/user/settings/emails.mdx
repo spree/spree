@@ -13,9 +13,9 @@ To configure email settings, navigate to **Settings → Emails**, under the **St
 
 Whether your store emails customers at all.
 
-- **Send transactional emails to customers** - When off, no order confirmation, shipping, delivery, or refund emails are sent.
+- **Send transactional emails to customers** - When off, your customers receive no emails from Spree: no order confirmation, shipping, delivery or refund emails, and no password resets.
 
-<Warning>Turning this off stops every customer email, besides password resets. Customers will place orders and hear nothing back, so only use it on a store that is not yet live or where another system is being used to send the messages instead.</Warning>
+<Warning>Turning this off stops every customer email, password resets included. Customers will place orders and hear nothing back, so only use it on a store that is not yet live or where another system is being used to send the messages instead. The **Email addresses** and **Branding** settings are hidden while it is off.</Warning>
 
 ## Email Addresses
 
@@ -29,7 +29,7 @@ Three addresses doing three different jobs. Each is worth setting deliberately, 
 
 ## Logo
 
-The image embedded in the header of transactional emails.
+**Email logo**, in the **Branding** section, is the image embedded in the header of transactional emails.
 
 ![The email logo upload area](/docs/images/user/settings/emails/2-email-logo.png)
 
@@ -71,7 +71,7 @@ Templates are written in [MJML](https://mjml.io) with Liquid placeholders, like 
 
 Changes are saved as a **draft**. Customers keep receiving the published version until you click **Publish**, and the editor always says whether you are looking at the draft or the published version. If someone else on your team saved the draft after you opened it, Spree tells you who, so you do not overwrite their work.
 
-Click **Send test email** to receive the email at your own address before publishing it.
+Choose **Send test email** from the **More actions** menu to receive the email at your own address before publishing it.
 
 ### Publishing
 
@@ -83,7 +83,7 @@ Each language is edited separately. Choose a language in the switcher, and the t
 
 ### History and reverting
 
-Every published version is kept. Open **History** to see who published each one and when, and restore one into the draft to publish it again.
+Every published version is kept. Open **History** from the **More actions** menu to see who published each one and when, and restore one into the draft to publish it again.
 
 **Revert to default** goes back to Spree's own template and discards the draft. Your earlier versions stay in the history.
 

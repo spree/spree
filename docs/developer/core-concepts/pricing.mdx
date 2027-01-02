@@ -136,6 +136,9 @@ If no applicable Price List is found, the base price is used.
 | `ends_at` | Optional end date when the Price List stops being applicable |
 | `match_policy` | How rules are evaluated: `all` (every rule must match) or `any` (at least one) |
 | `position` | Priority order (lower numbers = higher priority) |
+| `price_adjustment_percentage` | Prices every product on the list as a percentage of its base price: `-15` is 15% off, `10` is 10% more. Only for a list that belongs to a [Catalog](/developer/core-concepts/catalogs) |
+| `price_adjustment_tiers` | Other percentages from a larger quantity, each with a `min_quantity` and a `percentage` |
+| `adjust_compare_at` | Whether the percentage changes the compare-at price too |
 
 ### Creating a Price List via the Admin API
 
@@ -362,7 +365,6 @@ const product = await client.products.get('spree-tote', {
 
 if (product.prior_price) {
   console.log(product.prior_price.amount)         // "9.99"
-  console.log(product.prior_price.display_amount)  // "$9.99"
   console.log(product.prior_price.currency)        // "USD"
   console.log(product.prior_price.recorded_at)     // "2026-03-10T..."
 }
@@ -387,11 +389,10 @@ The response includes a `prior_price` object when expanded:
 {
   "id": "prod_xxx",
   "name": "Spree Tote",
-  "price": { "amount": "15.99", "currency": "USD", "display_amount": "$15.99" },
+  "price": { "amount": "15.99", "currency": "USD" },
   "prior_price": {
     "amount": "9.99",
     "currency": "USD",
-    "display_amount": "$9.99",
     "recorded_at": "2026-03-10T14:30:00Z"
   }
 }

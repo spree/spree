@@ -1,16 +1,18 @@
 ---
 title: "Connect Google Tag Manager to Spree Commerce"
 sidebarTitle: Google Tag Manager
-description: "Connect Spree's native Google Tag Manager integration to push ecommerce dataLayer events for GA4, Google Ads, Meta Pixel, and other marketing tags."
+description: "Connect the Spree storefront to Google Tag Manager to push ecommerce dataLayer events for GA4, Google Ads, Meta Pixel, and other marketing tags."
 ---
 
 Google Tag Manager is a flexible tag management tool that lets you deploy and manage analytics, SEO, and marketing scripts across your store without editing code. You can connect services like Google Analytics 4, Google Ads, Meta Pixel, Microsoft Clarity, LinkedIn Insights, and Hotjar from one central workspace.
 
-Spree makes it easy to connect your store to GTM and uses its ecommerce dataLayer to automatically push rich event data to your GTM container - no custom code required.
+The [Next.js storefront](/developer/storefront/nextjs/quickstart) loads your GTM container and pushes ecommerce events to its dataLayer, so you need no custom code. Nothing needs to be installed in Spree itself.
 
-<Warning>
-  This integration allows you to use either Google Tag Manager or Google Analytics 4 - but not both at the same time. Only one key (GTM or GA4) should be active in the integration settings. If you plan to use GA4 with GTM, you must set up GA4 inside of your GTM workspace manually.
-</Warning>
+<Note>
+  On Spree 5 with the Rails storefront, use the [`spree_google_analytics`](https://github.com/spree/spree_google_analytics) extension instead. Its README has the steps.
+</Note>
+
+To use Google Analytics 4, add it as a tag in your GTM container. See [Google Analytics 4](/integrations/analytics/google-analytics).
 
 ## Requirements
 
@@ -20,61 +22,44 @@ To use this integration, you’ll need:
 - A GTM container set up for your store
 - Any additional tools (e.g., Google Analytics 4, conversion tracking, custom tags) configured within GTM
 
-Spree will automatically push ecommerce events to the dataLayer, but it’s up to you to configure tags and triggers in your GTM workspace.
-
-## Installation
-
-Before you can enable Google Tag Manager, it must be installed. To do so, you need to run the following command:
-
-```bash
-spree add --gem spree_google_analytics
-```
-
-The command restarts the server for you.
+The storefront pushes ecommerce events to the dataLayer, but it’s up to you to configure tags and triggers in your GTM workspace.
 
 ## Connect Google Tag Manager
 
-Sign in to your Spree admin dashboard and navigate to the Integrations tab.
+Set your storefront's `GTM_ID` environment variable to your container's ID:
 
-![](/images/integrations/google-tag-manager/1.integrations_tab.png)
+```env
+GTM_ID=GTM-XXXXXXX
+```
 
-Locate the Google Analytics tile under Analytics and click **Connect Google Analytics.**
+Then restart the storefront, or redeploy it in production. See [all storefront variables](/developer/storefront/nextjs/environment-variables).
 
-This will redirect you to the setup page for Google Tag Manager integration.
-
-![](/images/integrations/google-tag-manager/2.gtm_form.png)
-
-Select **Google Tag Manager** in the **Client Type** dropdown field, and paste your GTM Container ID (e.g., GTM-XXXXXXX) into the Google Tag Manager ID field.
-
-<Note> Ignore the GA4 Measurement ID field - simply leave it blank. </Note>
-
-![](/images/integrations/google-tag-manager/3.gtm_id.png)
-
-Finally, click **Create** to activate the integration.
+<Note>
+  Google Tag Manager can set tracking cookies. Collecting the shopper's consent for them is up to you.
+</Note>
 
 ## Event Tracking
 
-Spree sends a full suite of ecommerce events to the GTM dataLayer. This allows you to create triggers and tags based on:
+The storefront pushes these events, under GA4's ecommerce names. Use them as custom event triggers in GTM:
 
-- Product views
-- Cart actions (add/remove)
-- Checkout progress
-- Payment info added
-- Purchase confirmation
-- Search activity
-- Wishlist adds
-- Newsletter signups
-- User engagement (sessions, first visits, etc.)
+| Event | Sent when |
+|---|---|
+| `view_item_list` | A list of products is shown |
+| `select_item` | The shopper opens a product from a list |
+| `view_item` | A product page opens |
+| `view_search_results` | The shopper searches, in the search box or on the results page |
+| `add_to_cart` | An item is added to the cart |
+| `remove_from_cart` | An item is removed from the cart |
+| `view_cart` | The shopper views the cart |
+| `begin_checkout` | Checkout opens |
+| `add_shipping_info` | The shopper chooses a delivery method |
+| `add_payment_info` | The shopper chooses how to pay |
+| `purchase` | The order is complete. A checkout split between sellers is one purchase |
 
-To make use of these events, you'll need to configure appropriate tags and triggers inside your GTM container.
+Each event carries GA4's `ecommerce` object, with the items and the currency.
+
+To make use of these events, configure the matching tags and triggers inside your GTM container.
 
 ## Manage Your Integration
 
-To remove the integration or switch between GTM and GA4:
-
-Return to the integration setup page in Spree and either:
-
-- Clear the GTM field and enter a GA4 Measurement ID, or
-- Click Delete in the lower-right corner to remove the integration completely
-
-<Note>Only one analytics key should be set at a time (GA4 or GTM).</Note>
+To remove the integration, unset `GTM_ID` and restart or redeploy the storefront. A custom storefront loads the GTM script and pushes the events itself.

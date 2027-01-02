@@ -15,6 +15,7 @@ When job volume grows, switch to split mode: run a dedicated worker from the sam
 |---|---|---|
 | `SOLID_QUEUE_IN_PUMA` | `true` | Run jobs inside the web container; set `false` when a dedicated worker runs |
 | `JOB_THREADS` | `3` | Worker thread count — raise it on a dedicated worker |
+| `JOB_IMAGE_THREADS` | `1` | Thread count of the separate image resizing pool — set it to the machine's CPU count on a dedicated worker, with `VIPS_CONCURRENCY=1` |
 | `JOB_CONCURRENCY` | `1` | Worker process count — the scaling knob for dedicated workers |
 
 ## Job Dashboard
@@ -79,7 +80,7 @@ skipped here by design and is settled by hand from the operator dashboard.
 
 ### Integration call logs
 
-An integration that records its calls, such as Avalara AvaTax with logging switched on, keeps each one for the admin to read. The purge runs daily so the log never grows without limit, and `spree:install:recurring_jobs` adds it to a schedule that lacks it:
+An integration that records its calls, such as Avalara AvaTax with logging switched on, keeps each one for the admin to read. The purge runs daily so the log never grows without limit, and `spree task install:recurring_jobs` adds it to a schedule that lacks it:
 
 ```yaml config/recurring.yml
 production:
@@ -90,7 +91,7 @@ production:
 
 ## Queues
 
-`config/queue.yml` lists queues in polling order: checkout-critical and operator-facing work first, bulk catalog processing second, housekeeping last. A trailing `"*"` catches any queue added later. Large CSV imports are additionally capped so they can't occupy the whole worker pool — see [`SPREE_IMPORT_JOB_CONCURRENCY`](/developer/deployment/environment_variables).
+`config/queue.yml` lists queues in polling order: checkout-critical and operator-facing work first, bulk catalog processing second, housekeeping last. Resizing and analyzing images runs on a worker of its own, sized by `JOB_IMAGE_THREADS`. There is no catch-all, so a queue missing from the file never runs: when you assign a new one with `Spree.queues`, add it here too. Large CSV imports are additionally capped so they can't occupy the whole worker pool — see [`SPREE_IMPORT_JOB_CONCURRENCY`](/developer/deployment/environment_variables).
 
 ## Swapping to Sidekiq
 
@@ -142,7 +143,7 @@ Configure the queues with weights — Sidekiq's equivalent of Solid Queue's poll
   - [active_storage_purge, 1]
 ```
 
-Unlike Solid Queue, Sidekiq has no catch-all queue: a job on a queue missing from this list never runs. Every queue name you assign with `Spree.queues` in `config/initializers/spree.rb` must appear here. Any `Spree.queues` entry you don't assign uses `default`.
+A job on a queue missing from this list never runs. Every queue name you assign with `Spree.queues` in `config/initializers/spree.rb` must appear here. Any `Spree.queues` entry you don't assign uses `default`.
 
 Move the `config/recurring.yml` schedules to sidekiq-cron (it auto-loads `config/schedule.yml`):
 
@@ -177,6 +178,9 @@ sweep_due_seller_payouts:
 execute_pending_seller_transfers:
   cron: "27 * * * *"
   class: Spree::SellerTransfers::ExecutePendingDueJob
+purge_integration_logs:
+  cron: "0 4 * * *"
+  class: Spree::Integrations::PurgeLogsJob
 purge_unused_oauth_clients:
   cron: "30 4 * * *"
   class: Spree::Oauth::PurgeUnusedClientsJob

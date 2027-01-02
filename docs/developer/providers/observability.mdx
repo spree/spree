@@ -12,7 +12,7 @@ Tempo, Jaeger, Datadog, Honeycomb, New Relic, Dynatrace, and others.
 
 ## Setup
 
-New Spree projects include `spree_opentelemetry` already. To add it to an older project:
+New Spree projects include `spree_opentelemetry` already. If yours does not, add it:
 
 ```bash
 spree add opentelemetry
@@ -123,11 +123,11 @@ Order matters here: Sentry registers its span processor inside `Sentry.init`,
 which only works if the OpenTelemetry SDK is already installed — so install
 Spree's telemetry explicitly at the top of the same initializer:
 
-```ruby
-# Gemfile
+```ruby server/Gemfile
 gem 'sentry-opentelemetry'
+```
 
-# config/initializers/sentry.rb
+```ruby server/config/initializers/sentry.rb
 SpreeOpenTelemetry.configure { |config| config.enabled = true }
 SpreeOpenTelemetry.install!
 
@@ -162,8 +162,7 @@ over the same traces.
 
 To connect log lines to traces, tag your logs with the current trace:
 
-```ruby
-# config/environments/production.rb
+```ruby server/config/environments/production.rb
 config.log_tags = [
   ->(_request) { "trace_id=#{OpenTelemetry::Trace.current_span.context.hex_trace_id}" }
 ]
@@ -194,14 +193,15 @@ Everything routine is controlled by environment variables. A
 instrumentation for libraries your app uses, removing a default, or advanced
 SDK tuning:
 
-```ruby
-# config/initializers/opentelemetry.rb
+```ruby server/config/initializers/opentelemetry.rb
 SpreeOpenTelemetry.configure do |config|
   config.use 'OpenTelemetry::Instrumentation::Redis'          # add an instrumentation
   config.skip 'OpenTelemetry::Instrumentation::ActionMailer'  # remove a default
-  config.with_sdk { |otel| otel.add_span_processor(my_processor) }
+  config.with_sdk { |otel| otel.add_span_processor(my_processor) } # a span processor of your own
 end
 ```
+
+An instrumentation you add needs its gem in `server/Gemfile`, here `opentelemetry-instrumentation-redis`.
 
 ## Instrumenting your own code
 

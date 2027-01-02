@@ -75,14 +75,14 @@ Generation refuses until the entity can issue the document: every document needs
 A store that sells from more than one company, such as an EU company and a US company, or a French and a German one, adds an entity for each and points each [market](/developer/core-concepts/markets) at the right one. A market that points at none uses the default.
 
 ```typescript
-const entity = await client.businessEntities.create({
+const entity = await adminClient.businessEntities.create({
   name: 'Northwind France SAS',
   registration_number: '552 100 554 RCS Paris',
   address: { address1: '12 rue de la Paix', city: 'Paris', postal_code: '75002', country_code: 'FR' },
   tax_identifiers: [{ kind: 'eu_vat', value: 'FR40303265045' }],
 })
 
-await client.markets.update('mkt_xxx', { business_entity_id: entity.id })
+await adminClient.markets.update('mkt_xxx', { business_entity_id: entity.id })
 ```
 
 The default entity cannot be deleted, and neither can one that has issued invoices.
@@ -94,7 +94,7 @@ A company registered for VAT in several EU countries, for example because it kee
 <Tabs>
   <Tab title="Admin SDK">
     ```typescript
-    const entity = await client.businessEntities.update('bent_xxx', {
+    const entity = await adminClient.businessEntities.update('bent_xxx', {
       tax_identifiers: [
         { kind: 'eu_vat', value: 'DE811907980' },
         { kind: 'eu_vat', value: 'PL5252344078' },
@@ -107,7 +107,7 @@ A company registered for VAT in several EU countries, for example because it kee
   <Tab title="cURL">
     ```bash
     curl -X PATCH https://your-store.com/api/v3/admin/business_entities/bent_xxx \
-      -H "Authorization: Bearer $SECRET_KEY" \
+      -H "X-Spree-API-Key: sk_xxx" \
       -H "Content-Type: application/json" \
       -d '{"tax_identifiers":[{"kind":"eu_vat","value":"DE811907980"},{"kind":"eu_vat","value":"PL5252344078"}]}'
     ```
@@ -130,10 +130,10 @@ Spree generates a document for any placed order that a business entity invoices.
   <Tab title="Admin SDK">
     ```typescript
     // A receipt or an invoice, chosen by buyer type
-    const invoice = await client.orders.invoices.generate('or_xxx')
+    const invoice = await adminClient.orders.invoices.generate('or_xxx')
 
     // A credit note for part of the order
-    const creditNote = await client.orders.invoices.generate('or_xxx', {
+    const creditNote = await adminClient.orders.invoices.generate('or_xxx', {
       kind: 'credit_note',
       amount: '25.00',
     })
@@ -142,7 +142,7 @@ Spree generates a document for any placed order that a business entity invoices.
   <Tab title="cURL">
     ```bash
     curl -X POST https://your-store.com/api/v3/admin/orders/or_xxx/invoices/generate \
-      -H "Authorization: Bearer $SECRET_KEY" \
+      -H "X-Spree-API-Key: sk_xxx" \
       -H "Content-Type: application/json" \
       -d '{"kind":"invoice"}'
     ```
@@ -192,13 +192,13 @@ Generated documents do not yet state VAT in the issuer's national currency when 
 
 The PDF is drawn by `Spree::Invoices::PdfRenderer`, which receives a `Spree::Invoices::Document`: plain values for the parties, lines, VAT summary and totals. To change the layout, or to render with another tool, register your own renderer. It takes the document and returns the PDF's bytes from `render`.
 
-```ruby config/initializers/spree.rb
+```ruby server/config/initializers/spree.rb
 Spree::Dependencies.invoice_renderer = 'MyStore::InvoiceRenderer'
 ```
 
 The built-in renderer embeds a font that covers Latin, Greek and Cyrillic scripts. To invoice in another script, such as Arabic, Chinese or Japanese, give it a TrueType font that covers it:
 
-```ruby config/initializers/spree.rb
+```ruby server/config/initializers/spree.rb
 Spree::Invoices::PdfRenderer.font = {
   normal: Rails.root.join('app/assets/fonts/NotoSansJP-Regular.ttf'),
   bold: Rails.root.join('app/assets/fonts/NotoSansJP-Bold.ttf')
@@ -230,9 +230,9 @@ Upload the PDF privately first, then record the invoice on the order with its ki
 <Tabs>
   <Tab title="Admin SDK">
     ```typescript
-    const upload = await client.files.upload(file, { visibility: 'private' })
+    const upload = await adminClient.files.upload(file, { visibility: 'private' })
 
-    const invoice = await client.orders.invoices.create('or_xxx', {
+    const invoice = await adminClient.orders.invoices.create('or_xxx', {
       kind: 'invoice',
       number: 'FV/2026/11/42',
       file_signed_id: upload.signed_id,
@@ -242,14 +242,14 @@ Upload the PDF privately first, then record the invoice on the order with its ki
   <Tab title="cURL">
     ```bash
     curl -X POST https://your-store.com/api/v3/admin/orders/or_xxx/invoices \
-      -H "Authorization: Bearer $SECRET_KEY" \
+      -H "X-Spree-API-Key: sk_xxx" \
       -H "Content-Type: application/json" \
       -d '{"kind":"invoice","number":"FV/2026/11/42","file_signed_id":"eyJfcmFpbHMi..."}'
     ```
   </Tab>
 </Tabs>
 
-A marketplace seller uploads to their own orders through the Seller API (`client.orders.invoices.create` in `@spree/seller-sdk`). Commission invoices are uploaded to the payout: `client.sellerPayouts.invoices.create`.
+A marketplace seller uploads to their own orders through the Seller API (`sellerClient.orders.invoices.create` in `@spree/seller-sdk`). Commission invoices are uploaded to the payout: `adminClient.sellerPayouts.invoices.create`.
 
 ## Connecting your invoicing system
 
@@ -258,7 +258,7 @@ If another system issues your invoices, leave `auto_issue_invoices` off. The ext
 | Event | What to do |
 |---|---|
 | `order.paid` | Issue the invoice or receipt for the order |
-| `refund.created` | Issue a credit note against the order's invoice |
+| `refund.completed` | Issue a credit note against the order's invoice |
 | `order_change.confirmed` | The order's total may have moved: correct its invoice with a credit note, and issue a new one |
 | `order.invoice_requested` | Issue an invoice for a buyer who asked for one; the payload carries their company name and tax number |
 | `invoice.created` | An invoice was added, uploaded or generated |
@@ -284,7 +284,7 @@ Spree then lists the invoice on the order, shows it to the buyer, includes it in
 
 When Spree generates the invoice, an integration can submit it from inside the application:
 
-```ruby app/subscribers/my_store/einvoice_subscriber.rb
+```ruby server/app/subscribers/my_store/einvoice_subscriber.rb
 module MyStore
   class EinvoiceSubscriber < Spree::Subscriber
     subscribes_to 'invoice.created'
@@ -319,7 +319,7 @@ What the integration can rely on:
 
 - **The document as plain values.** `Spree::Invoices::BuildDocument` returns the parties with their tax numbers by kind, each line with its net, tax rate, tax and gross, the totals per rate and the exemption reasons: what a structured invoice asks for.
 - **What it stored.** Every generated invoice keeps its number, dates, totals and `tax_summary` (net, tax and gross per rate) and never changes. A credit note points at the invoice it corrects through `original_invoice`.
-- **External references and metadata.** An issued invoice never changes, but what an integration learns about it can be recorded: the national id as an [external reference](/developer/core-concepts/external-references) (`invoice.set_external_id('ksef', number)`), and a submission status in `metadata`. An integration running outside Spree writes both with `PATCH /api/v3/admin/invoices/:id` (`client.invoices.update`), which accepts nothing else, and can then address the invoice as `external:ksef:<id>`.
+- **External references and metadata.** An issued invoice never changes, but what an integration learns about it can be recorded: the national id as an [external reference](/developer/core-concepts/external-references) (`invoice.set_external_id('ksef', number)`), and a submission status in `metadata`. An integration running outside Spree writes both with `PATCH /api/v3/admin/invoices/:id` (`adminClient.invoices.update`), which accepts nothing else, and can then address the invoice as `external:ksef:<id>`.
 - **Events** for every invoice added (`invoice.created`) and every credit note, including those issued when an order changes.
 
 What it has to handle itself:
@@ -355,7 +355,7 @@ Buyers list their invoices with `client.orders.invoices.list` and download each 
 
 ## Order documents
 
-Order documents hold the rest of an order's paperwork. Staff and sellers upload them with `client.orders.documents.create` and choose with `customer_visible` whether the buyer sees each one. A buyer can add their own documents from their account, such as their purchase order; those are always visible to them and marked as theirs.
+Order documents hold the rest of an order's paperwork. Staff and sellers upload them with `adminClient.orders.documents.create` and choose with `customer_visible` whether the buyer sees each one. A buyer can add their own documents from their account, such as their purchase order; those are always visible to them and marked as theirs.
 
 ## Privacy and retention
 

@@ -22,6 +22,9 @@ Browser → Server Action → @spree/sdk → Spree API
 ```
 src/
 ├── app/
+│   ├── api/webhooks/spree/          # Webhooks from Spree: emails and cache clearing
+│   ├── mcp/                         # MCP server for shoppers' AI assistants
+│   ├── dev/emails/                  # Email previews (development only)
 │   └── [country]/[locale]/          # Localized routes
 │       ├── (storefront)/            # Main storefront layout
 │       │   ├── page.tsx             # Homepage
@@ -33,6 +36,8 @@ src/
 │       │   │   ├── gift-cards/      # Gift cards
 │       │   │   ├── orders/          # Order history
 │       │   │   │   └── [id]/        # Order details
+│       │   │   ├── forgot-password/ # Asking for a password reset link
+│       │   │   ├── reset-password/  # Setting a new password
 │       │   │   ├── profile/         # Profile settings
 │       │   │   ├── quick-order/     # Ordering by SKU for company buyers
 │       │   │   ├── wishlist/        # Saved products
@@ -42,12 +47,14 @@ src/
 │       │   ├── products/            # Product listing
 │       │   │   └── [slug]/          # Product details
 │       │   ├── c/[...permalink]/    # Category pages
-│       │   ├── collections/         # Collections
+│       │   ├── collections/[permalink]/ # Collection pages
 │       │   ├── policies/[slug]/     # Store policies
 │       │   └── sellers/             # Seller directory and profiles (see Running a Marketplace)
 │       │       └── [slug]/          # Seller profile + product listing
+│       ├── feeds/[file]/            # Product feeds
 │       └── (checkout)/              # Checkout layout (no header/footer)
 │           ├── checkout/[id]/       # Checkout flow
+│           ├── confirm-payment/[id]/ # Return page after a payment that leaves the site
 │           └── order-placed/[id]/   # Order confirmation
 ├── components/
 │   ├── account/                     # AccountShell, AuthShell, account skeletons
@@ -97,6 +104,8 @@ src/
     │   ├── quick-order.ts           # Looking up SKUs for quick order
     │   ├── utils.ts                 # Shared helpers (actionResult, withFallback)
     │   └── …                        # One file per domain — see src/lib/data/
+    ├── emails/                      # Transactional email templates
+    ├── webhooks/                    # What each Spree webhook event does
     ├── payments/                    # Payment forms, one folder per provider
     ├── companies/                   # What a company role allows, as pure functions
     ├── quick-order/                 # Reading pasted lists and matching SKUs
@@ -121,8 +130,9 @@ The `sellers/` routes answer with a 404 unless your store has **Seller pages** t
 4. Subsequent requests use `withAuthRefresh()` which reads the token from cookies automatically
 5. Token is never accessible to client-side JavaScript
 
+This is a shortened version of `src/lib/data/customer.ts`:
+
 ```typescript
-// src/lib/data/customer.ts
 import { getClient, withAuthRefresh, setAccessToken, setRefreshToken } from '@/lib/spree'
 
 export async function login(email: string, password: string) {
@@ -141,7 +151,7 @@ export async function getCustomer() {
 
 ## Multi-Region
 
-The storefront serves multiple countries, currencies, and languages from one deployment via `/{country}/{locale}` URL segments and an edge middleware that detects and persists the visitor's region. See the [Multi-Region](/developer/storefront/nextjs/multi-region) guide.
+The storefront serves multiple countries, currencies, and languages from one deployment via `/{country}/{locale}` URL segments and a middleware that detects and persists the visitor's region. See the [Multi-Region](/developer/storefront/nextjs/multi-region) guide.
 
 ## Server Actions
 
@@ -159,7 +169,7 @@ const filters = await getProductFilters()
 import { getCart, addToCart, updateCartItem, removeCartItem } from '@/lib/data/cart'
 
 const cart = await getCart()
-await addToCart('var_xxx', 1)
+await addToCart('variant_xxx', 1)
 await updateCartItem('li_xxx', 2)
 await removeCartItem('li_xxx')
 

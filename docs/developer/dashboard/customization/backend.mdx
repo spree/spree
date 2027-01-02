@@ -103,7 +103,7 @@ try {
   await adminClient.products.update(id, payload)
 } catch (err) {
   if (err instanceof SpreeError && err.status === 422) {
-    console.log(err.details) // { name: ["can't be blank"] }
+    console.log(err.details) // { name: [{ code: 'blank', message: "can't be blank" }] }
   }
   throw err
 }
@@ -133,6 +133,6 @@ Pretty much always, for anything non-trivial. If you're filtering, sorting, or a
 
 - [Admin API reference](/api-reference/admin-api/introduction) — auth, querying, errors, and every endpoint
 - [`AdminClient.request`](https://github.com/spree/spree/blob/main/packages/admin-sdk/src/admin-client.ts) — full type
-- [`SpreeError`](https://github.com/spree/spree/blob/main/packages/sdk-core/src/errors.ts)
+- [`SpreeError`](https://github.com/spree/spree/blob/main/packages/sdk-core/src/request.ts)
 - [`useResourceMutation`](https://github.com/spree/spree/blob/main/packages/dashboard-core/src/hooks/use-resource-mutation.ts)
 - [`mapSpreeErrorsToForm`](https://github.com/spree/spree/blob/main/packages/dashboard-core/src/lib/form-errors.ts)

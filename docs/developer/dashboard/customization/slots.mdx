@@ -15,9 +15,10 @@ A slot is a named injection point in a built-in page. Components registered agai
 Render a card with the current user's email in every page's actions dropdown:
 
 ```tsx
-import { DropdownMenuItem, defineDashboardPlugin } from '@spree/dashboard'
+import { DropdownMenuItem, defineDashboardPlugin, useAuth } from '@spree/dashboard'
 
-function UserBadge({ user }: { user?: { email: string } }) {
+function UserBadge() {
+  const { user } = useAuth()
   if (!user) return null
   return <DropdownMenuItem>{user.email}</DropdownMenuItem>
 }

@@ -28,7 +28,7 @@ nav.add({
 })
 ```
 
-`position` controls ordering — built-ins run 50–600 (Getting Started 50 when shown, Home 100, Orders 200, Products 300, Inventory 350, Customers 400, Companies 425, Sellers 450, Loyalty 475, Promotions 500, Reports 600), leaving gaps to slot into. The default is 100. Keys must be unique, including against the built-in keys (`getting-started`, `home`, `orders`, `products`, `inventory`, `customers`, `companies`, `sellers`, `loyalty`, `promotions`, `reports`, `settings`) — duplicates throw at boot.
+`position` controls ordering — built-ins run 100–600 (Home 100, Orders 200, Products 300, Inventory 350, Customers 400, Companies 425, Sellers 450, Loyalty 475, Promotions 500, Reports 600), leaving gaps to slot into. The default is 100. Keys must be unique, including against the built-in keys (`home`, `orders`, `products`, `inventory`, `customers`, `companies`, `sellers`, `loyalty`, `promotions`, `reports`, `settings`) — duplicates throw at boot.
 
 ### Add via `defineDashboardPlugin`
 
@@ -88,7 +88,7 @@ defineDashboardPlugin({
 })
 ```
 
-Nesting under a missing parent throws; a duplicate child key throws (`updateChild` / `removeChild` mutate an existing one). Built-in parents (`products`, `orders`, `customers`, `promotions`) register during app bootstrap, before any plugin runs, so they're always available to nest into.
+Nesting under a missing parent throws; a duplicate child key throws (`updateChild` / `removeChild` mutate an existing one). Built-in parents (`orders`, `products`, `inventory`, `customers`, `companies`, `sellers`, `loyalty`, `promotions`) register during app bootstrap, before any plugin runs, so they're always available to nest into.
 
 ### Insert relative to an existing entry
 
@@ -152,11 +152,11 @@ nav.add({
 })
 ```
 
-The built-in Getting Started entry works exactly this way: it shows a remaining-tasks count and disappears once every setup task is done. `if` combines with `subject` — both must pass.
+The built-in Orders entry uses `badge` for its counter. `if` combines with `subject` — both must pass.
 
 ## Settings sub-nav (`settingsNav`)
 
-The settings page has its own sub-shell sidebar with grouped entries (Store, Localization, Team & Access, …). Entries cluster under groups defined separately.
+The settings page has its own sub-shell sidebar with grouped entries (Store, Selling, Shipping & delivery, Marketplace, Users & permissions, Developer). Entries cluster under groups defined separately: the built-in group keys are `store`, `selling`, `shipping`, `marketplace`, `team` and `developer`. An entry whose `group` is not registered is not shown.
 
 ### Register a group
 
@@ -192,7 +192,7 @@ settingsNav.add({
   key: 'reports',
   label: 'Reports',
   path: '/reports',
-  group: 'analytics',
+  group: 'store',
   comingSoon: true,
 })
 ```

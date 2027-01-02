@@ -19,11 +19,11 @@ To manage AI agents, navigate to **Settings → AI Agents** in the admin dashboa
 
 ![The AI Agents screen, with one connected agent and the people connected through it](/docs/images/user/ai-agents/ai-agents/1-ai-agents.png)
 
-The screen lists one card per agent that has been connected to the store. Each card shows:
+The screen lists one card per agent that has been connected to the store, with the number of people connected beside its name. Each card has one row per person:
 
-- **Access** - What the agent is allowed to do.
-- **Status** - Whether anyone is currently connected through it.
-- **People connected** - How many members of staff have connected it, and who they are.
+- **Person** - The member of staff who connected it.
+- **Access** - What they allowed the agent to do.
+- **Connected** - When they connected it.
 
 An agent with nobody connected through it is a registration that is no longer in use. Before anyone has connected anything, the screen reads **No agents have been connected yet**.
 
@@ -46,7 +46,9 @@ The panel then shows two values, each with a button that copies it:
 - **Your store's MCP address** - Where the agent sends its requests. It is your store's own address followed by `/api/v3/admin/mcp`.
 - **Client ID** - What identifies this agent to your store. Some assistants ask for it and some do not.
 
-<Note>Choosing **Something else** asks for a name and the agent's redirect URI, which is where the agent expects to be sent back to after you sign in. It comes from that agent's own documentation. For Claude and ChatGPT this is filled in for you, so there is nothing to look up.</Note>
+For Claude and ChatGPT, a second tab covers **Claude Code** or **Codex**. It shows a ready-made command to run in a terminal instead.
+
+<Note>Choosing **Something else** asks for a **Name** and the agent's **Callback URL**, which is where the agent expects to be sent back to after you sign in. It comes from that agent's own documentation. For Claude and ChatGPT this is filled in for you, so there is nothing to look up.</Note>
 
 <Note>Registering the same assistant twice reconnects the one already registered rather than creating a second, and brings its settings up to date. One Claude registration covers claude.ai, Claude Desktop and Claude Code together, and everyone on your team connects through it.</Note>
 
@@ -92,7 +94,7 @@ Access can be taken back from one person, or from everybody at once. The two are
 
 1. Navigate to **Settings → AI Agents** and find the agent's card.
 2. Find the person whose access you are removing.
-3. Click **Revoke access** and confirm.
+3. Open the actions on their row, choose **Revoke access** and confirm.
 
 That person loses access immediately and everyone else stays connected. The agent's registration is kept, so they can connect again later and approve a fresh set of permissions.
 

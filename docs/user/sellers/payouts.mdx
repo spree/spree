@@ -68,7 +68,7 @@ A payout gathers the seller's unsettled transfers oldest first, and every refund
 2. On the **Balance** card, click **Settle now**.
 3. Read the confirmation and click **Settle now** again.
 
-One payout is created per currency, exactly as the sweep creates them. No money moves, and each payout waits to be marked as paid.
+One payout is created per currency, exactly as the sweep creates them. With **Your own books**, no money moves and each payout waits to be marked as paid. With a provider such as Stripe Connect, the provider sends what it can pay out now to the seller's bank.
 
 <Note>The **Balance** card reads the same after settling. The amount stays under **Owed**, because owed counts what has been earned and not yet paid, and a payout that has not been marked as paid has not paid anything yet.</Note>
 
@@ -84,7 +84,7 @@ Opening a payout from the list shows the amount, the status and the seller in th
 
 - **Amount** - What the payout comes to.
 - **Reference** - The reference recorded when it was marked as paid, or **Not provided** where none was given.
-- **Provider** - What settled it. A marketplace keeping its own books reads `Spree::PayoutProvider::System` here.
+- **Provider** - What settled it. A marketplace keeping its own books reads `system` here.
 - **Period** - From the oldest earning in the payout to the moment the payout was created.
 
 ## Commission Invoices

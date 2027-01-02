@@ -21,7 +21,6 @@ erDiagram
         string email
         string currency
         string total
-        datetime completed_at
     }
 
     Order {
@@ -42,19 +41,18 @@ erDiagram
 | `currency` | Cart currency, e.g. `USD` |
 | `total_quantity` | Total number of items |
 | `requirements` | What the cart still needs before it can be completed |
-| `item_total` / `display_item_total` | Sum of line item prices |
-| `delivery_total` / `display_delivery_total` | Delivery cost |
-| `tax_total` / `display_tax_total` | Total tax |
-| `discount_total` / `display_discount_total` | Total discount |
-| `total` / `display_total` | Cart total |
-| `amount_due` / `display_amount_due` | Still to pay after store credit and gift cards |
+| `item_total` | Sum of line item prices |
+| `delivery_total` | Delivery cost |
+| `tax_total` | Total tax |
+| `discount_total` | Total discount |
+| `total` | Cart total |
+| `amount_due` | Still to pay after store credit and gift cards |
 | `warnings` | What changed since the customer last looked: items removed or changed, and a delivery option or price that is not the one they chose (`delivery_option_changed`) |
 | `sign_in_required` | Whether the customer must sign in before the cart can be completed. True for a guest's cart when the store does not allow guest checkout |
 | `payment_in_progress` | Whether a payment provider has accepted a payment for the cart and the order is not placed yet. The cart cannot be changed or paid again meanwhile |
-| `completed_at` | Set once checkout succeeded |
 | `agent_name` | The shopping agent that started this cart, such as `agent.example.com`. Null when no agent did |
 
-Every amount comes in two forms: `total` is the raw value (`"135.60"`) and [`display_total` is formatted for the currency](/api-reference/store-api/monetary-amounts) (`"$135.60"`). Render the `display_` one.
+Every amount is a decimal string, such as `"135.60"`. Format it with `formatMoney` from `@spree/sdk`, in the record's `currency` and `locale`. The ready-made `display_*` copies, such as `display_total`, are deprecated and will be removed in Spree 6.5. See [Monetary Amounts](/api-reference/store-api/monetary-amounts).
 
 <Note>
 Money is sent as a **string**, not a number. JavaScript numbers can't represent every decimal exactly — `0.1 + 0.2` gives `0.30000000000000004` — which is not something you want inside a price. Let Spree do the arithmetic and render the formatted strings.
@@ -71,7 +69,7 @@ const cart = await client.carts.create()
 
 // Add an item
 await client.carts.items.create(cart.id, {
-  variant_id: 'var_xxx',
+  variant_id: 'variant_xxx',
   quantity: 2,
 })
 
@@ -92,7 +90,7 @@ curl -X POST 'https://api.mystore.com/api/v3/store/carts/cart_xxx/items' \
   -H 'X-Spree-API-Key: pk_xxx' \
   -H 'X-Spree-Token: abc123' \
   -H 'Content-Type: application/json' \
-  -d '{ "variant_id": "var_xxx", "quantity": 2 }'
+  -d '{ "variant_id": "variant_xxx", "quantity": 2 }'
 
 # Update quantity
 curl -X PATCH 'https://api.mystore.com/api/v3/store/carts/cart_xxx/items/li_xxx' \
@@ -115,7 +113,7 @@ await client.carts.associate(cartId, { spreeToken: 'abc123' })
 ```
 
 ```bash cURL
-curl -X POST 'https://api.mystore.com/api/v3/store/carts/cart_xxx/associate' \
+curl -X PATCH 'https://api.mystore.com/api/v3/store/carts/cart_xxx/associate' \
   -H 'X-Spree-API-Key: pk_xxx' \
   -H 'Authorization: Bearer $CUSTOMER_JWT' \
   -H 'X-Spree-Token: abc123'
@@ -135,7 +133,7 @@ A client that keeps its own copy of the cart, such as a shopping agent, can send
 await client.carts.update(cartId, {
   replace_items: true,
   items: [
-    { variant_id: 'var_xxx', quantity: 2 },
+    { variant_id: 'variant_xxx', quantity: 2 },
     { variant_id: 'var_yyy', quantity: 1 },
   ],
   discount_codes: ['SAVE20'],
@@ -147,7 +145,7 @@ curl -X PATCH 'https://api.mystore.com/api/v3/store/carts/cart_xxx' \
   -H 'X-Spree-API-Key: pk_xxx' \
   -H 'X-Spree-Token: abc123' \
   -H 'Content-Type: application/json' \
-  -d '{ "replace_items": true, "items": [{ "variant_id": "var_xxx", "quantity": 2 }], "discount_codes": ["SAVE20"] }'
+  -d '{ "replace_items": true, "items": [{ "variant_id": "variant_xxx", "quantity": 2 }], "discount_codes": ["SAVE20"] }'
 ```
 
 </CodeGroup>
@@ -256,7 +254,8 @@ These checks run on every cart read:
   **An empty `requirements` array does not guarantee completion will succeed.** What a
   cart reports is the *advisory* set. Completing one additionally checks stock
   (`out_of_stock`, `discontinued`), the guest-checkout policy
-  (`guest_checkout_not_allowed`) and, on a
+  (`guest_checkout_not_allowed`), whether the chosen payment method is still offered for the
+  cart (`payment_method_unavailable`) and, on a
   [`company_required` channel](/developer/core-concepts/channels#storefront-access-gating),
   the buyer's company (`company_activation_required`, `company_selection_required`).
   They are held back to keep reading a cart cheap. Treat a failed completion as a normal path,
@@ -339,7 +338,7 @@ To add your own, see
     ```typescript Store SDK
     const cart = await client.carts.get(cartId)
     await client.carts.fulfillments.update(cartId, cart.fulfillments[0].id, {
-      selected_delivery_rate_id: 'rate_xxx',
+      selected_delivery_rate_id: 'dr_xxx',
     })
     ```
   </Step>
@@ -377,6 +376,7 @@ await client.carts.storeCredits.apply(cartId)
 ```bash cURL
 curl -X POST 'https://api.mystore.com/api/v3/store/carts/cart_xxx/discount_codes' \
   -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'X-Spree-Token: abc123' \
   -H 'Content-Type: application/json' \
   -d '{ "code": "SUMMER20" }'
 ```
@@ -410,9 +410,9 @@ Completed carts are kept rather than deleted, and an order records which cart it
 A cart counts as abandoned when it is incomplete and has not changed for the store's `abandoned_cart_after_hours` window, 24 hours by default; before that it is active. The reports' cart status reads this rule, and the Admin API lists carts that never became an order with the same `status`. Merchants see them under **Orders → Carts** and can export them as the `carts` [export](/api-reference/admin-api/exports/create-an-export) type.
 
 <Tabs>
-  <Tab title="SDK">
+  <Tab title="Admin SDK">
     ```ts
-    const { data: carts } = await client.carts.list({
+    const { data: carts } = await adminClient.carts.list({
       with_status: ['abandoned'],
       contactable: true,
       sort: '-created_at',

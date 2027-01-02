@@ -9,9 +9,9 @@ Purchase orders and [<u>stock transfers</u>](/user/inventory/stock-transfers) lo
 
 That makes a purchase order your record of what you are owed. Once an order is placed, the units show as on their way so nobody reorders them by mistake, and the cost you paid follows the stock into your history, so you can answer what your inventory actually cost you later on.
 
-To manage purchase orders, navigate to **Purchase orders** in the admin dashboard.
+To manage purchase orders, navigate to **Inventory → Purchase orders** in the admin dashboard.
 
-<Warning>You can only raise a purchase order against a supplier that already exists. If the **Supplier** box offers nothing, add the supplier first. See [<u>Suppliers</u>](/user/inventory/suppliers).</Warning>
+<Note>Every purchase order names a supplier. Add one under [<u>Suppliers</u>](/user/inventory/suppliers), or choose **New supplier** in the **Supplier** box while you create the order.</Note>
 
 ## Reviewing Your Purchase Orders
 
@@ -45,7 +45,7 @@ Click **New purchase order** in the top-right corner. The form has **Items** on 
 
 Fill in the Details:
 
-- **Supplier** - Who you are buying from. Only suppliers already on record appear here.
+- **Supplier** - Who you are buying from. Choose **New supplier** in the box to add one that is not on record yet.
 - **Deliver to** - The warehouse the goods are coming to.
 - **Currency** - What the line costs are priced in.
 - **Expected** - The day the supplier promised to deliver.
@@ -149,7 +149,7 @@ What arrived stays on the shelf, the units still owed are written off, and the o
 
 **Cancel order** calls off whatever is still outstanding. Units already received stay on the shelf, and only the outstanding balance stops counting as incoming.
 
-<Warning>Purchase orders cannot be deleted. Once an order has gone to a supplier its lines are a matter of record between two businesses, so cancelling is the only way to stand it down.</Warning>
+<Note>A draft can be deleted, because nothing has been ordered yet: choose **Delete** from its menu. Once an order has gone to a supplier its lines are a matter of record between two businesses, so cancelling is the only way to stand it down.</Note>
 
 ## Importing and Exporting
 

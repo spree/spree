@@ -16,7 +16,7 @@ The React Dashboard is a React single-page application (SPA) that talks to the [
 | Icons | [lucide-react](https://lucide.dev/) |
 | Charts | [Recharts](https://recharts.org/) |
 | Rich text | [Tiptap](https://tiptap.dev/) |
-| Notifications | [Sonner](https://sonner.emilkowal.ski/) |
+| Notifications | `toastManager` from `@spree/dashboard-ui` |
 | Lint & format | [Biome](https://biomejs.dev/) |
 
 ### Packages
@@ -39,7 +39,7 @@ You can also build your own dashboard using `@spree/dashboard-ui` primitives and
 
 Your copy of the dashboard is a small Vite app (the "host app") that imports `<Dashboard />` from `@spree/dashboard` — you own its `package.json`, Vite config, and a `src/plugins.ts` for customizations. Two ways to get one:
 
-- **New project:** `npx create-spree-app my-store` — answer **Yes** to "Include React Dashboard?" and it lands in `apps/dashboard/`, pointed at your API.
+- **New project:** `npx create-spree-app my-store` puts it in `apps/dashboard/`, pointed at your API. Pass `--no-dashboard` to leave it out.
 - **Existing project:** run `npx spree add dashboard` from your project root — same result.
 
 Either way: `cd apps/dashboard && pnpm dev`, open http://localhost:5173, and sign in with your admin email and password. No API keys to configure — admins authenticate interactively.
@@ -71,7 +71,7 @@ That's the entire setup. No npm publishing, no peer dependencies, no build confi
 
 You're building a feature that multiple Spree stores will install — a Brands gem, a Wishlists integration, a Stripe Tax connector. Package the customization as an npm module so any host app can install it with a single `pnpm add my-plugin`.
 
-This adds three concerns on top of in-app customization:
+This adds four concerns on top of in-app customization:
 
 - **Peer-dependency rules** so your plugin's `@spree/dashboard-core` resolves to the host's instance (registries are module singletons — see [Publishing](/developer/dashboard/plugins/publishing))
 - **Auto-discovery** — the dashboard's build finds every installed dependency carrying the `spree.dashboard.plugin` marker, activates it, and wires up its styling. Installing a plugin is `pnpm add` + a dev-server restart; nothing to edit. See [Distributing](/developer/dashboard/plugins/distributing) for how it works and the explicit-whitelist escape hatch.
@@ -101,4 +101,3 @@ When in doubt, customize in-app first. The migration path to a plugin is mechani
 - [Plugin scaffolding](/developer/dashboard/plugins/scaffolding)
 - [Slots catalog](/developer/dashboard/slots-catalog) — every named slot the dashboard exposes
 - [`@spree/dashboard-core` README](https://github.com/spree/spree/tree/main/packages/dashboard-core) — full extension API reference
-- [Classic Admin extension model](/developer/dashboard/customization/quickstart) — for Spree 5.x

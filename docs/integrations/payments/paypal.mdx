@@ -16,6 +16,8 @@ spree add paypal
 
 The command restarts the server for you. The gateway registers itself, so there is nothing to generate and no migrations to run.
 
+<Note>New Spree projects include PayPal already, so you can skip this step.</Note>
+
 ## Connect PayPal
 
 Sign in to your Spree admin dashboard and navigate to **Settings → Payments**.
@@ -30,7 +32,7 @@ To retrieve your credentials:
 2. Navigate to **Apps & Credentials** and make sure you're on the **Live** tab.
 3. Click into your **Default Application** (or create a new app if none exists).
 4. Copy the **Client ID** and **Secret** and paste them into the matching fields in Spree.
-5. Click **Create** to enable PayPal as a payment method on your store.
+5. Click **Connect** to enable PayPal as a payment method on your store.
 
 ![The PayPal credentials page showing Client ID and Secret](/docs/images/integrations/paypal/3-credentials.png)
 
@@ -53,12 +55,9 @@ Webhooks tell Spree about money PayPal moves after checkout, such as a capture P
 You can optionally configure the following settings for your PayPal payment method:
 
 - **Name**: Customize the display name shown for this payment method on the storefront.
-- **Display**: Choose where PayPal should be available:
-  - Storefront only
-  - Admin panel only
-  - Both (recommended)
-- **Capture**: When the money is taken. Leave it empty to follow the store's setting. See [Capturing payments](#capturing-payments).
-- **Active Status**: Enable or disable the payment method. Inactive methods are hidden from checkout but not removed.
+- **Visible on storefront**: When off, shoppers don't see PayPal at checkout.
+- **When to charge customers**: When the money is taken. Leave it on **Use the store setting** to follow the store. See [Capturing payments](#capturing-payments).
+- **Active**: Enable or disable the payment method. Inactive methods are hidden from checkout but not removed.
 
 ## Capturing payments
 
@@ -89,7 +88,7 @@ If your storefront uses the Store API directly:
 
 If you'd like to test your checkout flow without processing real payments, PayPal's sandbox is a safe and effective way to simulate transactions. To enable it:
 
-1. Tick the **Test Mode** checkbox in the PayPal payment method settings in Spree.
+1. Turn on **Test mode** in the PayPal payment method settings in Spree.
 2. Paste your **sandbox** Client ID and Client Secret into the fields (these are separate from your live credentials). See [Testing PayPal payments](#testing-paypal-payments) below for a full walkthrough of the sandbox setup, which can be unintuitive the first time through.
 
 ## Testing PayPal payments

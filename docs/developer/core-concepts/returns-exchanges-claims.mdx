@@ -292,10 +292,10 @@ const claims = await adminClient.claims.list({
 ```
 
 ```bash cURL
-curl 'https://api.mystore.com/api/v3/admin/returns?q[status_eq]=approved' \
+curl -g 'https://api.mystore.com/api/v3/admin/returns?q[status_eq]=approved' \
   -H 'X-Spree-API-Key: sk_xxx'
 
-curl 'https://api.mystore.com/api/v3/admin/claims?q[created_at_gt]=2026-08-01' \
+curl -g 'https://api.mystore.com/api/v3/admin/claims?q[created_at_gt]=2026-08-01' \
   -H 'X-Spree-API-Key: sk_xxx'
 ```
 

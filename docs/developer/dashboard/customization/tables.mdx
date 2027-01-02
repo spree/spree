@@ -41,7 +41,7 @@ defineDashboardPlugin({
 })
 ```
 
-New columns append after the existing ones. Column keys must be unique per table — adding a duplicate throws with a message telling you to use `updateColumn` instead.
+New columns append after the existing ones. To place one elsewhere, name the column it follows: `tables.products.addColumn(column, { after: 'price' })`. Column keys must be unique per table — adding a duplicate throws with a message telling you to use `updateColumn` instead.
 
 <Note>
 **Timing is taken care of.** Built-in tables register when their page first loads, which may be after your code runs. Mutations against a table that isn't registered yet are queued and replayed the moment it appears — and mutations against a table that never registers simply never fire. That means extending an optional feature's table is safe even when that feature isn't installed.
@@ -67,7 +67,7 @@ defineDashboardPlugin({
 })
 ```
 
-`updateColumn` patches shallowly — pass only the fields you want to change. `removeColumn` of an unknown key is a no-op.
+`updateColumn` patches shallowly — pass only the fields you want to change. Updating an unknown key throws. `removeColumn` of an unknown key is a no-op.
 
 ## Column definition
 
@@ -75,6 +75,7 @@ defineDashboardPlugin({
 interface ColumnDef<T> {
   key: string                       // unique per table; also the default Ransack sort/filter attribute
   label: string                     // header text — use i18n.t(...) for translated labels
+  labelHint?: string                // explanation shown from an info icon beside the label
   render?: (row: T) => ReactNode    // cell renderer; defaults to rendering row[key] as text
   className?: string                // cell class (e.g. 'text-right tabular-nums')
   default?: boolean                 // part of the visible column set out of the box
@@ -82,6 +83,7 @@ interface ColumnDef<T> {
   filterable?: boolean              // appears in the filter panel
   ransackAttribute?: string         // backend attribute when it differs from key
   displayable?: boolean             // set false for filter-only entries (no column rendered)
+  expand?: string                   // API relation to request only while the column is visible
 }
 ```
 
@@ -99,7 +101,7 @@ When a column is `filterable`, `filterType` decides which filter UI it gets:
 | `'date'` | Date range picker (store-timezone aware) | — |
 | `'enum'` | Fixed option list | `filterOptions: [{ value, label }]` (required) |
 | `'resource'` | Multi-select autocomplete against another resource | `filterResource` (required) — `queryKey`, `search`, `hydrate`, `getOptionLabel` |
-| `'tags'` | Tag autocomplete | `taggableType` (required), e.g. `'Spree::Product'` |
+| `'tags'` | Tag autocomplete | `taggableType` (required): `'product'`, `'customer'` or `'order'` |
 
 A `'resource'` filter searches as the admin types and resolves already-selected IDs back to labels on page reload:
 

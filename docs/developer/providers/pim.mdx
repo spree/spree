@@ -3,12 +3,6 @@ title: Connect Your PIM
 description: Keep product data and pricing in your PIM. Spree syncs content in, renders from its own copy, and can price live from an external source at cart decision moments.
 ---
 
-## Coming soon
-
-<Note>
-The following features are on the open-source roadmap. The interfaces described here may change before release.
-</Note>
-
 Your PIM owns product content — names, descriptions, attributes, associations, prices. Spree renders the shopper-facing copy and asks your systems live only where a stale answer would cost money.
 
 ## Product data feeds
@@ -19,10 +13,20 @@ Products, variants and prices flow in through the Admin API and CSV imports. Fee
 
 For merchants whose prices are computed elsewhere — contract pricing from an ERP, a pricing service, a PIM-driven price feed — a pricing provider answers price questions at cart decision moments with Spree's own price record shape. Tax-inclusive restatement and serializers keep working without knowing the number's origin.
 
+To write one, subclass `Spree::PricingProvider::Base` and implement `price_for(context)`, which returns an unsaved, read-only `Spree::Price`, or `nil` when your system has no price. Name your system in `self.key`, and the [integration](/developer/how-to/custom-delivery-rate-provider#1-store-credentials-in-an-integration) that holds its credentials in `self.integration_class`. Then register it:
+
+```ruby server/config/initializers/spree.rb
+Rails.application.config.after_initialize do
+  Spree.pricing_providers << MyApp::ContractPricingProvider
+end
+```
+
+A merchant selects it in the dashboard under **Settings → Store**, as **Prices come from**.
+
 Two properties of the contract matter for operations:
 
-- **A provider declares a cache lifetime** and can decline anonymous browsing contexts, sending catalog pages straight to the local price resolver.
-- **Pricing refuses on failure** rather than falling back — charging the wrong price is a dispute, not a retry.
+- **A provider declares a cache lifetime** (`cache_ttl`) and can decline anonymous browsing contexts (`handles?`), sending catalog pages straight to the local price resolver. Product listings ask for prices too, so a provider that calls a remote system needs both.
+- **Pricing refuses on failure** rather than falling back — charging the wrong price is a dispute, not a retry. A store can change this with **If prices cannot be confirmed** under **Settings → Store**.
 
 ## Price imports
 

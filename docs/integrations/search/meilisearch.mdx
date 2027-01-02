@@ -45,6 +45,8 @@ docker run -d --name meilisearch \
 
 </CodeGroup>
 
+A new Spree project runs in Docker, where `localhost` is the container itself. There, skip the commands above: uncomment the four `meilisearch` blocks in your project's Docker Compose file instead, including its `MEILISEARCH_URL`, then run `spree dev` and continue with [indexing](#5-index-your-products).
+
 Use Meilisearch 1.15 or later. Filters on `date` and `date_time` custom fields compare text ranges, which older servers refuse.
 
 <Info>
@@ -73,8 +75,9 @@ MEILISEARCH_URL=http://localhost:7700
 
 ### 4. Set the search provider
 
-```ruby
-# config/initializers/spree.rb
+A new Spree project uses Meilisearch as soon as `MEILISEARCH_URL` is set, so you can skip this step. If your project's initializer does not do that, add:
+
+```ruby server/config/initializers/spree.rb
 Spree.search_provider = 'SpreeMeilisearch::SearchProvider'
 ```
 
@@ -92,7 +95,9 @@ That's it. Your Store API now uses Meilisearch for all product search, filtering
 
 Products are indexed as **one document per market × locale** combination. Each document contains the product's name and description in that locale, the price in that market's currency, and all non-translated fields (categories, options, stock, tags).
 
-For example, a store with a US market (USD, English) and an EU market (EUR, German/French) creates 3 index documents per product:
+A product in categories or collections also gets one document for each of them, which keeps its position there for the manual sort order.
+
+For example, a store with a US market (USD, English) and an EU market (EUR, German/French) creates these 3 documents for a product:
 
 | Document ID | Name | Price | Locale | Currency |
 |---|---|---|---|---|
@@ -109,7 +114,8 @@ Each document includes:
 - Price and compare-at price in the market's currency
 - Category IDs, option type/value IDs (all prefixed)
 - Stock status, tags, timestamps
-- Store IDs, locale, currency (for filtering)
+- Store, channel and market IDs, locale, currency (for filtering)
+- Storefront-visible [custom fields](/developer/core-concepts/custom-fields) that are searchable or sortable
 - Seller ID (prefixed), or `null` for the store's own products
 
 Preview what gets indexed:
@@ -128,7 +134,7 @@ GET /api/v3/store/products?q[search]=shirt&q[price_gte]=20&sort=price
 ```
 
 1. Controller builds the AR scope of products this buyer may see: the store's available products, narrowed to the buyer's [catalogs](/developer/core-concepts/catalogs)
-2. Meilisearch provider adds base filters: `locale='en' AND currency='USD' AND status='active' AND store_ids='{id}' AND not_discontinued`, plus the buyer's catalogs when they narrow what the buyer sees
+2. Meilisearch provider adds base filters: `locale='en' AND currency='USD' AND status='active' AND store_ids='{id}' AND channel_ids='{id}' AND available_in_market AND already_available AND not_discontinued`, plus the buyer's catalogs when they narrow what the buyer sees
 3. Provider sends **one Meilisearch API call**: search + user filters + facets + sort + pagination
 4. Provider intersects Meilisearch product IDs with AR scope (safety net)
 5. Returns products + facets with adjusted counts + pagination
@@ -141,15 +147,12 @@ Every document lists the [catalogs](/developer/core-concepts/catalogs) its produ
 
 Adding products to a catalog or removing them reindexes those products in the background, so counts follow once the index jobs have run. Activating or deactivating a catalog, and assigning it to a company or customer group, need no reindex.
 
-<Warning>
-Documents indexed before Spree 6.1 list no catalogs. Until you [reindex](#reindex-all-products), a buyer narrowed to curated catalogs finds no products on a store that uses Meilisearch.
-</Warning>
 
 The filters endpoint for a single category or collection page filters on that page's `category_ids` or `collection_ids` in the same way.
 
 ### Index Name
 
-Each store gets its own Meilisearch index: `{store_code}_products`. For a store with code `"my-store"`, the index name is `my_store_products`.
+Each store gets its own Meilisearch index: `{store_code}_products`. For a store with code `"my-store"`, the index name is `my-store_products`.
 
 ## Manual Operations
 
@@ -193,18 +196,26 @@ The Meilisearch provider automatically configures these filterable attributes:
 - `product_id` — prefixed product ID (for bulk deletion of locale/currency variants)
 - `status` — product status (always filtered to `active` for Store API)
 - `in_stock` — whether any variant that is not discontinued is in stock or backorderable, as of indexing
+- `preorder` — whether the product can be pre-ordered
 - `store_ids` — which stores the product belongs to
+- `channel_ids` — channels the product is published on (filtered per request)
+- `market_availability`, `market_ids` — which markets the product is sold in (filtered per request)
 - `seller_id` — prefixed ID of the product's seller, `null` for the store's own products (filtered by the Store API's `seller_id_eq` and `seller_id_in`)
 - `catalog_ids` — prefixed IDs of the catalogs the product is in (filtered per request for a buyer narrowed to catalogs)
 - `locale` — document locale (filtered per request)
 - `currency` — document currency (filtered per request)
+- `available_on` — hides products that are not available yet, unless they can be pre-ordered
 - `discontinue_on` — Unix timestamp for discontinuation filtering
 - `price` — price in the document's currency
-- `category_ids` — prefixed category IDs
+- `category_ids` — prefixed IDs of the product's categories and their parents
+- `collection_ids` — prefixed collection IDs
+- `grouping_id` — the one category or collection a document holds the product's position for
 - `tags` — product tags
 - `option_value_ids` — prefixed option value IDs of the variants that are not discontinued and are priced in the document's currency (every variant that is not discontinued when the store shows products without a price; reindex after changing that setting)
 - `in_stock_option_value_ids` — the same, limited to variants in stock or backorderable; used instead when the shopper filters for stock
 - `option_value_combination_ids` and `in_stock_option_value_combination_ids` — the option values each of those variants carries together, so a filter on two option types matches one variant that has both
+
+Searchable and sortable [custom fields](/developer/core-concepts/custom-fields) shown on the storefront are added to this list.
 
 See [what an option count means](/developer/core-concepts/search-filtering#what-an-option-count-means).
 
@@ -214,8 +225,9 @@ See [what an option count means](/developer/core-concepts/search-filtering#what-
 - `price` — sort by price (currency-aware via per-currency documents)
 - `created_at` — sort by creation date
 - `available_on` — availability date
-- `listing_date` — publication date on the store's default channel, falling back to `available_on`, then the creation date. The Newest (`-available_on`) and Oldest (`available_on`) sorts read it, with `created_at` breaking ties. Documents indexed before Spree 6.2 have no `listing_date` until you [reindex](#reindex-all-products).
+- `listing_date` — publication date on the store's default channel, falling back to `available_on`, then the creation date. The Newest (`-available_on`) and Oldest (`available_on`) sorts read it, with `created_at` breaking ties.
 - `units_sold_count` — sort by best selling
+- `position` — the manual order of one category or collection
 
 ## Searchable Attributes
 

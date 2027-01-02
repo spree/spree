@@ -67,12 +67,12 @@ import {
   // Form widgets
   StoreDatePicker,
   CountryCombobox,
-  CountryStateFields,
+  StateCombobox, // pair it with the `useCountryStates` hook
   CurrencySelect,
   CustomFieldInput, // the input for one custom field value, picked by its field type
   CustomFieldRowLayout, // its label, input and error, with a switch beside its label
   LocaleSelect,
-  MarketCombobox,
+  MarketMultiCombobox,
   ResourceCombobox,
   ResourceMultiAutocomplete,
   TagCombobox,
@@ -187,7 +187,7 @@ import {
 } from '@spree/dashboard-ui'
 ```
 
-Toast *notifications* come from [sonner](https://sonner.emilkowal.ski/) directly — `import { toast } from 'sonner'` — while `<Toaster>` (the mount point, already rendered by the app shell) is the only part re-exported here.
+Show a toast with `toastManager`, from the same package: `toastManager.add({ type: 'success', title: 'Saved' })`. The types are `success`, `error`, `warning`, `info` and `loading`. To update a toast instead of adding another, pass the same `id` again. The app shell already renders `<Toaster>`, so don't add your own.
 
 ### Composed components
 

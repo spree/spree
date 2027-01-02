@@ -10,18 +10,19 @@ Run these from your project directory. See [Installation](/developer/cli/install
 
 ### `spree init`
 
-First-run setup. Starts Docker services, seeds the database, generates an API key, and optionally loads sample data.
+First-run setup. Starts Docker services, seeds the database, generates API keys, and opens the setup screen, where you create the admin account and can load sample data.
 
 ```bash
 spree init
 spree init --no-sample-data   # Skip sample data
 spree init --no-open           # Skip opening browser
 spree init --detach            # Exit when setup is done (scripts, CI); the stack keeps running
+spree init --admin-email admin@example.com --admin-password secret123   # Scripted: create the admin and load sample data
 ```
 
 ### `spree dev`
 
-Run the app in the foreground — streams web + worker logs; `Ctrl+C` stops them. The databases keep running for a fast next boot (`spree stop` shuts everything down). The Admin Dashboard opens in your browser as soon as it is ready.
+Run the app in the foreground — streams its logs, background jobs included; `Ctrl+C` stops it. The first run completes setup if it hasn't been done. The databases keep running for a fast next boot (`spree stop` shuts everything down). The Admin Dashboard opens in your browser as soon as it is ready.
 
 ```bash
 spree dev
@@ -38,7 +39,7 @@ spree stop
 
 ### `spree restart`
 
-Restart `web` and `worker` in place — same image, same volumes, fresh backend process. Good for configuration changes the backend doesn't reload on its own.
+Restart the backend in place (`web`, and `worker` if your project has one) — same image, same volumes, fresh backend process. Good for configuration changes the backend doesn't reload on its own.
 
 ```bash
 spree restart
@@ -48,7 +49,7 @@ Not appropriate for dependency changes (Ctrl+C and re-run `spree dev`), a newer 
 
 ### `spree build`
 
-Update the image an ejected project runs in. It pulls the newer [Spree base image](/developer/deployment/docker#the-spree-base-image), which carries operating system, Ruby and Node.js security fixes. In a project created before Spree 6.1 that still builds its own dev image, it rebuilds that image instead. Only relevant after `spree eject`.
+Update the image an ejected project runs in. It pulls the newer [Spree base image](/developer/deployment/docker#the-spree-base-image), which carries operating system, Ruby and Node.js security fixes. In a project that builds its own dev image, it rebuilds that image instead. Only relevant after `spree eject`.
 
 ```bash
 spree build
@@ -56,9 +57,16 @@ spree build --reset-deps     # Also drop the cached backend dependencies so they
 spree build --yes            # Skip confirmation prompts (for CI)
 ```
 
+`spree build --production` builds the production image instead: the Spree API with your dashboard apps, in one.
+
+```bash
+spree build --production                                            # tagged <project>-spree:latest
+spree build --production --tag registry.example.com/my-store:v42
+```
+
 `spree add <extension>` does NOT require a rebuild — dependencies land in a cache volume which survives image rebuilds.
 
-`--reset-deps` only drops that cache. Postgres, Redis, Meilisearch, and storage volumes are preserved.
+`--reset-deps` only drops that cache. The database and storage volumes are preserved.
 
 ### `spree upgrade`
 
@@ -66,22 +74,22 @@ Upgrade your project to the latest Spree release in one go. It works for both ki
 
 1. **Update the server** — on a project that runs the prebuilt image, it pulls the latest Spree image. On an [ejected](#spree-eject) project, it updates the Spree gems.
 2. **Update the `@spree/*` packages** — `@spree/cli` and `@spree/docs` in the project root, and the dashboard packages and SDKs in `apps/dashboard` and `apps/seller-dashboard`. The docs, dashboard packages and SDKs carry the Spree version and move to a `^` range on the version your server now runs, so they can resolve to a later compatible release. `@spree/cli` moves to the newest release its range in `package.json` allows.
-3. **Update the agent skills** — if the project has the [Spree agent skills](/developer/agentic/agent-skills) (listed in `skills-lock.json`), it asks whether to update them, then installs every skill from the `spree/agent-skills` release for the Spree version your server now runs: the newest `v6.0.x` tag that is not newer than a 6.0.x server, for example. `skills-lock.json` records the release each skill came from. When there is no such tag yet, or the releases can't be listed, the skills come from the main branch. A Spree skill you removed is installed again; skills from other sources are left alone. Projects without the Spree skills are not asked; install them with [`spree add ai`](#spree-add).
+3. **Update the agent skills** — if the project has the [Spree agent skills](/developer/agentic/agent-skills) (listed in `skills-lock.json`), it asks whether to update them, then installs every skill from the `spree/agent-skills` release for the Spree version your server now runs: the newest `v6.2.x` tag that is not newer than a 6.2.x server, for example. `skills-lock.json` records the release each skill came from. When there is no such tag yet, or the releases can't be listed, the skills come from the main branch. A Spree skill you removed is installed again; skills from other sources are left alone. Projects without the Spree skills are not asked; install them with [`spree add ai`](#spree-add).
 4. **Migrate the database** — on a prebuilt-image project, it recreates the containers and the migrations run as they start. On an ejected project, it applies pending migrations.
-5. **Run the upgrade steps** — the version-specific steps from the upgrade manifest: data backfills that convert existing records and, from Spree 6.1, a last step that adds the scheduled jobs the release needs to `config/recurring.yml` on a project that runs from its own source. Review that file and commit it. An ejected project's app is then restarted so it loads the new gems.
+5. **Run the upgrade steps** — the version-specific steps from the upgrade manifest: data backfills that convert existing records, and a last step that adds the scheduled jobs the release needs to `config/recurring.yml` on a project that runs from its own source. Review that file and commit it. An ejected project's app is then restarted so it loads the new gems.
 
 The packages and skills are updated before the database steps, so a failed migration or backfill no longer stops them from moving to the newest release their ranges allow. Fix the cause and run `spree upgrade` again.
 
 ```bash
 spree upgrade                  # Run every step, asking before each one
 spree upgrade --plan           # List the data backfills without running anything
-spree upgrade --to 6.1         # Set the target version for the data backfills
+spree upgrade --to 6.2         # Set the target version for the data backfills
 spree upgrade --step <id>      # Re-run a single data backfill (runs nothing else)
 spree upgrade --yes            # Skip the prompts
 spree upgrade --no-base-image  # Keep your own Dockerfile and development compose file
 ```
 
-From Spree 6.1, the upgrade also moves a project's Docker build onto the [Spree base image](/developer/deployment/docker#moving-an-existing-project), unless it is there already: it replaces `server/Dockerfile` and the development compose file with the stock ones. At a terminal it asks first, with yes as the default; with `--yes` it makes the move. On an ejected project whose app is running, it then recreates the app container on the base image.
+The upgrade also moves a project's Docker build onto the [Spree base image](/developer/deployment/docker#moving-an-existing-project), unless it is there already: it replaces `server/Dockerfile` and the development compose file with the stock ones. At a terminal it asks first, with yes as the default; with `--yes` it makes the move. On an ejected project whose app is running, it then recreates the app container on the base image.
 
 The move is made for the stock Dockerfile and compose file. If you changed yours, the stock ones still replace them: pass `--no-base-image` to keep your own Docker build, or bring your changes back afterwards. Commit your work first, so `git diff` shows what changed.
 
@@ -151,7 +159,7 @@ spree add stripe              # an extension, installed end to end
 A few things to know:
 
 - **A project on the prebuilt image is ejected first.** The prebuilt image cannot load new gems, so the command offers to [eject](#spree-eject) the project. Ejecting takes a few minutes and changes how the project runs, so it asks before doing it; your data is copied to the new development database, unless one is left from an earlier eject. Pass `--yes` to agree up front, for example in a script.
-- **New projects already include some extensions.** Stripe, EasyPost, Meilisearch and OpenTelemetry come with every new project. Until you eject, the command tells you there is nothing to install for those. After ejecting, it runs their installer and migrations again, which is harmless.
+- **New projects already include some extensions.** Stripe, Adyen, PayPal, EasyPost, Avalara, Meilisearch, OpenTelemetry and the Admin MCP server come with every new project. Until you eject, the command tells you there is nothing to install for those. After ejecting, it runs their installer and migrations again, which is harmless.
 - **It is safe to run again.** If an install fails partway, the command puts your `Gemfile` and `config/` back as they were. Running it again finishes an install that stopped halfway, and keeps files the first run created.
 - **Setup notes come from the extension.** If an extension needs anything else, such as an environment variable, it says so while it installs.
 
@@ -168,8 +176,10 @@ Stream service logs.
 
 ```bash
 spree logs         # Web service (default)
-spree logs worker  # Worker service
+spree logs worker  # Worker service, in a project that has one
 ```
+
+Background jobs run inside the web service unless you add a worker of your own, so their logs are in `spree logs`.
 
 ### `spree console`
 
@@ -283,13 +293,31 @@ spree docs price list --json       # { docs: { path, version }, query, results: 
 
 It exits with 1 when nothing matches or `@spree/docs` is not installed, and with 2 on a usage error. With `--json`, standard output holds only the JSON, in every case but a usage error; messages go to standard error.
 
+### `spree info`
+
+Print an anonymised diagnostics report to attach to a bug report. The app has to be running.
+
+```bash
+spree info
+spree info --json    # JSON
+spree info --issue   # open a new GitHub issue with the report filled in
+```
+
+### `spree plugin new`
+
+Create a dashboard plugin package. See [scaffolding a plugin](/developer/dashboard/plugins/scaffolding).
+
+### `spree completion`
+
+Print a completion script for your shell. See [shell completion](/developer/cli/admin-api#shell-completion).
+
 ## Dev workflow commands
 
 These commands run inside the project's containers against the running stack. The exceptions are `spree filters types --from`, which reads a saved file, and `spree sdk generate`, which runs against an extension's own bundle; neither needs a running stack.
 
 ### `spree generate`
 
-Run a generator inside the container. Bare generator names are auto-prefixed with `spree:` — `model` runs `spree:model`, `api_resource` runs `spree:api_resource` — so you get the Spree conventions (`Spree::` namespace, `spree_`-prefixed table, prefixed IDs, `null: false`, no FK constraints) by default. Built-in generators (`migration`, `scaffold`, `mailer`, `job`, …) and any name containing `:` are forwarded as-is.
+Run a generator inside the container. Bare generator names are auto-prefixed with `spree:` — `model` runs `spree:model`, `api_resource` runs `spree:api_resource` — so you get the Spree conventions (`Spree::` namespace, `spree_`-prefixed table, prefixed IDs, `null: false`, foreign keys) by default. Built-in generators (`migration`, `scaffold`, `mailer`, `job`, …) and any name containing `:` are forwarded as-is.
 
 ```bash
 spree generate model SizeGuide name:string slug:string:uniq                         # runs spree:model

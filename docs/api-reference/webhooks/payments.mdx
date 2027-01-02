@@ -10,7 +10,9 @@ Every event is delivered in the same envelope, with the record in `data`. See [W
 
 ## Payment Events
 
-Events: `payment.created`, `payment.updated`, `payment.deleted`, `payment.completed`, `payment.paid`, `payment.captured`, `payment.voided`, `payment.refunded`
+Events: `payment.created`, `payment.updated`, `payment.deleted`, `payment.completed`, `payment.paid`, `payment.capture_requested`, `payment.captured`, `payment.capture_failed`, `payment.void_requested`, `payment.voided`, `payment.void_failed`, `payment.refunded`
+
+The `_requested` and `_failed` events come from payment providers that accept a capture or void first and confirm it later, such as Adyen.
 
 Payment payloads include a nested `payment_method` and a `source` (a credit card, store credit, or other payment source).
 
@@ -182,10 +184,10 @@ Events: `gift_card.created`, `gift_card.updated`, `gift_card.deleted`, `gift_car
   "id": "gc_4xLq8nRt",
   "code": "HOLIDAY-8F3K2M",
   "status": "partially_redeemed",
-  "amount": "50.0",
-  "amount_used": "15.0",
-  "amount_authorized": "0.0",
-  "amount_remaining": "35.0",
+  "amount": "50.00",
+  "amount_used": "15.00",
+  "amount_authorized": "0.00",
+  "amount_remaining": "35.00",
   "display_amount": "$50.00",
   "display_amount_used": "$15.00",
   "display_amount_remaining": "$35.00",
@@ -225,7 +227,7 @@ Events: `gift_card_batch.created`, `gift_card_batch.updated`, `gift_card_batch.d
 {
   "id": "gcb_5wPq9mXz",
   "codes_count": 100,
-  "amount": "25.0",
+  "amount": "25.00",
   "currency": "USD",
   "prefix": "HOLIDAY",
   "expires_at": "2026-12-31",
@@ -257,9 +259,9 @@ Events: `store_credit.created`, `store_credit.updated`, `store_credit.deleted`
 ```json Payload
 {
   "id": "credit_6nRt2xLq",
-  "amount": "100.0",
-  "amount_used": "25.0",
-  "amount_remaining": "75.0",
+  "amount": "100.00",
+  "amount_used": "25.00",
+  "amount_remaining": "75.00",
   "display_amount": "$100.00",
   "display_amount_used": "$25.00",
   "display_amount_remaining": "$75.00",

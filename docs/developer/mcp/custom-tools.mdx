@@ -59,7 +59,7 @@ An extension with Store API endpoints documents them too, in `openapi/store.yaml
 
 Document each admin endpoint the way core does:
 
-```ruby spec/integration/admin/supplier_syncs_spec.rb
+```ruby server/spec/integration/admin/supplier_syncs_spec.rb
 require 'swagger_helper'
 
 RSpec.describe 'Supplier syncs', type: :request, swagger_doc: 'openapi/admin.yaml' do
@@ -113,7 +113,7 @@ end
 
 A lookup against another system, a report of your own: subclass `Spree::AgentTool` and register the class by name.
 
-```ruby app/tools/my_shop/agent_tools/supplier_stock.rb
+```ruby server/app/tools/my_shop/agent_tools/supplier_stock.rb
 module MyShop
   module AgentTools
     # Asks the supplier's API what they hold, so a merchant can ask before
@@ -152,7 +152,7 @@ Five things worth knowing when you write one:
 A tool is offered only to a credential holding its `permission`, so a key that cannot read purchasing never learns `supplier_stock` exists.
 
 <Note>
-  `Spree.admin_agent_tools.expose_workflows` is deprecated and has no effect: an exposed workflow behind a documented endpoint is already that endpoint's tool, and one whose endpoint is not in any OpenAPI document is not offered. It is removed in 7.0. Tool names and parameters from 6.0.0 that changed keep answering through 6.0.x, and a call that uses one says what to send instead.
+  `Spree.admin_agent_tools.expose_workflows` is deprecated and has no effect: an exposed workflow behind a documented endpoint is already that endpoint's tool, and one whose endpoint is not in any OpenAPI document is not offered. It is removed in 7.0. Tool names and parameters from 6.0.0 that changed keep answering until they are removed in 6.3, and a call that uses one says what to send instead.
 </Note>
 
 ## Store tools

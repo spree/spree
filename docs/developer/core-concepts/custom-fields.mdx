@@ -113,7 +113,7 @@ spree api post /custom_field_definitions -d '{
 
 `namespace` keeps groups of fields apart, so an integration's `product_id` never collides with yours. Together they form the key you'll see in responses: `properties.material`. Both are normalized to snake_case.
 
-Definitions can also be managed in the dashboard under **Settings → Custom Fields**, which is where merchants usually add them.
+Definitions can also be managed in the dashboard under **Settings → Custom fields**, which is where merchants usually add them.
 
 ## Validation rules
 
@@ -313,7 +313,7 @@ const { data: fields } = await client.customFieldDefinitions.list({
 ```
 
 ```bash cURL
-curl 'https://api.mystore.com/api/v3/store/custom_field_definitions?q[resource_type_eq]=order' \
+curl -g 'https://api.mystore.com/api/v3/store/custom_field_definitions?q[resource_type_eq]=order' \
   -H 'X-Spree-API-Key: pk_xxx'
 ```
 
@@ -542,10 +542,11 @@ A custom field can take part in product listings — but only if you ask, becaus
 |---|---|---|
 | `searchable` | The value is matched by product text search | `short_text`, `long_text`, `number`, `date`, `date_time`, `choice` |
 | `sortable` | Listings can be ordered by it | `short_text`, `number`, `date`, `date_time`, and `choice` fields that allow one value |
+| `collection_condition` | [Automatic collections](/developer/core-concepts/products) can pick products by it | `short_text`, `long_text`, `number`, `boolean` |
 
 Search, sorting and filters compare the default-language value, in every language a shopper browses in. A [translation](#translations) changes what is shown, not what matches.
 
-Setting either flag also makes the field **filterable**. Filter and sort with the field's `cf_` key, on both APIs:
+Setting `searchable` or `sortable` also makes the field **filterable**. Filter and sort with the field's `cf_` key, on both APIs:
 
 ```http
 GET /api/v3/store/products?q[cf_properties_material_i_cont]=wool
@@ -572,7 +573,7 @@ In the dashboard, fields with these flags become available in the product table'
 
 ## What can carry custom fields
 
-Most things a merchant would want to annotate: products, variants, option types and their values, categories, collections, media, orders, line items, fulfillments, returns, exchanges, claims, customers, companies, sellers, suppliers, purchase orders, stock transfers, promotions, gift cards, store credits, payment methods, delivery methods, tax rates, product types and the store itself. **Settings → Custom Fields** lists every type your installation supports.
+Most things a merchant would want to annotate: products, variants, option types and their values, categories, collections, media, orders, line items, fulfillments, returns, exchanges, claims, customers, companies, sellers, suppliers, purchase orders, stock transfers, promotions, gift cards, store credits, payment methods, delivery methods, tax rates, product types and the store itself. **Settings → Custom fields** lists every type your installation supports.
 
 Every type on that list can be written through the Admin API, edited in the dashboard and read back with `expand=custom_fields`. Records that a payment provider or another integration writes, such as payments and refunds, are not on it: keep that data in [metadata](/developer/customization/metadata).
 
@@ -608,7 +609,7 @@ spree api get /stock_transfers/st_xxx/custom_fields
 
 ### Registering a type of your own
 
-A model of your application takes custom fields once it includes the concern and is registered. Its type then appears in **Settings → Custom Fields** under **Through the API only**, because no dashboard screen edits it until you add one:
+A model of your application takes custom fields once it includes the concern and is registered. Its type then appears in **Settings → Custom fields** under **Through the API only**, because no dashboard screen edits it until you add one:
 
 ```ruby server/app/models/my_app/showroom.rb
 class MyApp::Showroom < Spree.base_class

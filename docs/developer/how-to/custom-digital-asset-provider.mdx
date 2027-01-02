@@ -26,7 +26,7 @@ Unlike delivery-rate or tax providers, a digital asset provider does **not** res
 
 Subclass `Spree::DigitalAssetProvider::Base` and implement `#deliver`. It receives the authorized `Spree::DigitalLink` (the customer's download grant) and returns a `Spree::DigitalDelivery`.
 
-```ruby app/models/spree/digital_asset_provider/license_key.rb
+```ruby server/app/models/spree/digital_asset_provider/license_key.rb
 module Spree
   module DigitalAssetProvider
     class LicenseKey < Base
@@ -88,7 +88,7 @@ A provider that declares no settings skips the form entirely — adding it is a 
 
 ## 2. Register the provider
 
-```ruby config/initializers/spree.rb
+```ruby server/config/initializers/spree.rb
 Rails.application.config.after_initialize do
   Spree.digital_asset_providers << 'Spree::DigitalAssetProvider::LicenseKey'
 end
