@@ -25,13 +25,22 @@ module Spree
               with_order_lock do
                 fulfillment = @cart.fulfillments.find_by_prefix_id!(params[:id])
 
-                if permitted_params[:selected_delivery_rate_id].present?
-                  fulfillment.selected_delivery_rate_id = permitted_params[:selected_delivery_rate_id]
-                end
+                # The pickup provider comes from the method behind the selected
+                # rate, so the rate is set first. A pickup point it refuses
+                # undoes the rate too: the request is answered as an error and
+                # leaves the cart as it found it.
+                refusal = nil
+                fulfillment.class.transaction(requires_new: true) do
+                  if permitted_params[:selected_delivery_rate_id].present?
+                    fulfillment.selected_delivery_rate_id = permitted_params[:selected_delivery_rate_id]
+                  end
 
-                if permitted_params[:pickup_point_external_id].present?
-                  return unless assign_pickup_point(fulfillment, permitted_params[:pickup_point_external_id])
+                  if permitted_params[:pickup_point_external_id].present?
+                    refusal = assign_pickup_point(fulfillment, permitted_params[:pickup_point_external_id])
+                    raise ActiveRecord::Rollback if refusal
+                  end
                 end
+                return render_error(**refusal) if refusal
 
                 recalculate
 
@@ -56,30 +65,28 @@ module Spree
               @cart.reload
             end
 
-            # @return [Boolean] false when the response has already been rendered
+            # @return [Hash, nil] the error to render when the point is refused
             def assign_pickup_point(fulfillment, external_id)
               provider = fulfillment.delivery_method&.pickup_point_provider_instance
               if provider.nil?
-                render_error(
+                return {
                   code: ERROR_CODES[:validation_error],
                   message: I18n.t('spree.errors.messages.no_pickup_point_provider'),
                   status: :unprocessable_content
-                )
-                return false
+                }
               end
 
               point = provider.find_by_external_id(external_id)
               if point.nil?
-                render_error(
+                return {
                   code: ERROR_CODES[:record_not_found],
                   message: I18n.t('spree.errors.messages.pickup_point_not_found'),
                   status: :not_found
-                )
-                return false
+                }
               end
 
               fulfillment.update!(pickup_point_data: point.to_pickup_point_data)
-              true
+              nil
             end
           end
         end

@@ -47,4 +47,5 @@ zh-TW:
         payments:
           currency_changed: 此購物車的貨幣自付款工作階段開啟後已變更，請開始新的付款工作階段。
           method_unavailable: 此付款方式不適用於此訂單。
+          session_closed: 此付款工作階段已無法變更。請開始新的付款工作階段。
           session_required: 此付款方式需要付款工作階段。請改用付款工作階段端點。

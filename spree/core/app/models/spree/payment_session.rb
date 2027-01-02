@@ -67,6 +67,12 @@ module Spree
       expires_at.present? && expires_at <= Time.current
     end
 
+    # Past its expiry the provider-side payment is gone, whatever the status
+    # column still says.
+    def can_update?
+      super && !expired?
+    end
+
     # Creates or finds the Spree::Payment record for this session.
     # Gateway subclasses can override this in their PaymentSession subclass
     # to handle gateway-specific source creation (credit cards, wallets, etc).

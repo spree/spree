@@ -163,6 +163,27 @@ RSpec.describe Spree::PaymentSession, type: :model do
       end
     end
 
+    describe '#can_update?' do
+      it 'is true while the provider-side payment can still change' do
+        %w[pending failed].each do |status|
+          payment_session.status = status
+          expect(payment_session.can_update?).to be(true), status
+        end
+      end
+
+      it 'is false for a pending session past its expiry' do
+        payment_session.expires_at = 1.minute.ago
+        expect(payment_session.can_update?).to be(false)
+      end
+
+      it 'is false once the session is settled or retired' do
+        %w[processing completed canceled expired].each do |status|
+          payment_session.status = status
+          expect(payment_session.can_update?).to be(false), status
+        end
+      end
+    end
+
     describe '#cancel' do
       it 'transitions from pending to canceled' do
         expect(payment_session.cancel).to be true
