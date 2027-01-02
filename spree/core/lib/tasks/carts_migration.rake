@@ -32,8 +32,8 @@ namespace :spree do
   task migrate_incomplete_orders_to_carts: :environment do
     step = Spree::MaintenanceTasks::Upgrade::IncompleteOrdersToCarts
     if step.finished?
-      puts 'migrate_incomplete_orders_to_carts skipped: incomplete orders were already converted, ' \
-           'so the ones left are 6.0 draft orders.'
+      puts 'migrate_incomplete_orders_to_carts skipped: the conversion already succeeded, so incomplete ' \
+           'orders left now (6.0 drafts, or orders a run with SKIP_FAILED_ROWS=true left behind) stay orders.'
       next
     end
 

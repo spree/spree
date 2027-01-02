@@ -20,8 +20,9 @@ module Spree
         end
 
         # Whether the conversion already finished here: the 6.0 boundary is
-        # stamped, or an earlier run succeeded. After that, every incomplete
-        # order is a 6.0 draft, such as one staff created in the dashboard.
+        # stamped, or an earlier run succeeded. After that, no incomplete order
+        # is converted: it is a 6.0 draft, such as one staff created in the
+        # dashboard, or one a run with SKIP_FAILED_ROWS=true left behind.
         #
         # @return [Boolean]
         def self.finished?
@@ -29,13 +30,16 @@ module Spree
             Spree::MaintenanceTaskRun.exists?(task_name: name, status: 'succeeded')
         end
 
+        RUNNER_OWNED = :spree_incomplete_orders_to_carts_runner_owned
+
         # Records a rake run made outside the runner (`spree task`, bare rake)
-        # as a succeeded run, so `finished?` sees it. A run the runner started
-        # is still active here and gets its own record.
+        # as a succeeded run, so `finished?` sees it. The runner records its
+        # own run, so the rake body it invokes records nothing. Another run
+        # that is queued or stalled doesn't stop a direct run recording itself.
         #
         # @param started_at [Time]
         def self.record_direct_run!(started_at:)
-          return if Spree::MaintenanceTaskRun.active.exists?(task_name: name)
+          return if Thread.current[RUNNER_OWNED]
 
           Spree::MaintenanceTaskRun.create!(
             task_name: name,
@@ -44,6 +48,14 @@ module Spree
             started_at: started_at,
             ended_at: Time.current
           )
+        end
+
+        def process
+          previous = Thread.current[RUNNER_OWNED]
+          Thread.current[RUNNER_OWNED] = true
+          super
+        ensure
+          Thread.current[RUNNER_OWNED] = previous
         end
 
         # A run that skipped failed rows still succeeds, so its record says

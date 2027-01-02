@@ -1384,6 +1384,19 @@ describe '6.0 data migration tasks' do
       expect(Spree::Order.unscoped.exists?(draft.id)).to be(true)
     end
 
+    it 'records a direct run while another run of the step is queued' do
+      Spree::MaintenanceTaskRun.create!(
+        task_name: Spree::MaintenanceTasks::Upgrade::IncompleteOrdersToCarts.name,
+        status: 'enqueued',
+        initiated_via: 'dashboard'
+      )
+      run_task('spree:migrate_incomplete_orders_to_carts')
+      draft = Spree::Order.create!(store: store, currency: 'USD', email: 'draft@example.com')
+
+      expect { run_task('spree:migrate_incomplete_orders_to_carts') }.not_to change(Spree::Cart, :count)
+      expect(Spree::Order.unscoped.exists?(draft.id)).to be(true)
+    end
+
     it 'records one run when the runner starts the step' do
       expect do
         Spree::MaintenanceTasks::Start.call(
