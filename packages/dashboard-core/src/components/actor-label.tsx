@@ -1,8 +1,8 @@
 import type { Actor } from '@spree/admin-sdk'
-import { Avatar, AvatarFallback, AvatarImage, cn } from '@spree/dashboard-ui'
+import { Avatar, AvatarFallback, AvatarImage } from '@spree/dashboard-ui'
 import { KeyRoundIcon } from '@spree/dashboard-ui/icons'
 import { useTranslation } from 'react-i18next'
-import { getInitials } from '../lib/formatters'
+import { PersonAvatar } from './person-avatar'
 
 /**
  * Who performed an action — a member of staff, or the API key an integration
@@ -35,15 +35,15 @@ export function ActorAvatar({
   actor?: Pick<Actor, 'type' | 'label' | 'avatar_url'> | null
   className?: string
 }) {
+  if (actor?.type !== 'api_key') {
+    return <PersonAvatar name={actor?.label} avatarUrl={actor?.avatar_url} className={className} />
+  }
+
   return (
-    <Avatar className={cn('size-8 rounded-md after:rounded-md', className)}>
-      {actor?.avatar_url && <AvatarImage src={actor.avatar_url} alt="" className="rounded-md" />}
-      <AvatarFallback className="rounded-md text-xs">
-        {actor?.type === 'api_key' ? (
-          <KeyRoundIcon className="size-3.5" aria-hidden />
-        ) : (
-          getInitials(actor?.label, '?')
-        )}
+    <Avatar className={className}>
+      {actor.avatar_url && <AvatarImage src={actor.avatar_url} alt="" />}
+      <AvatarFallback className="icon-tile tint-neutral">
+        <KeyRoundIcon className="size-3.5" aria-hidden />
       </AvatarFallback>
     </Avatar>
   )

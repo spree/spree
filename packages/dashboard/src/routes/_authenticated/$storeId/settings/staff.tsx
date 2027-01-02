@@ -8,22 +8,18 @@ import {
   SpreeError,
 } from '@spree/admin-sdk'
 import {
-  getInitials,
   mapSpreeErrorsToForm,
   PageHeader,
+  PersonAvatar,
   SettingsSection,
   Subject,
   usePermissions,
 } from '@spree/dashboard-core'
 import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
   Badge,
   Button,
   CardContent,
   Checkbox,
-  cn,
   Dialog,
   DialogBody,
   DialogContent,
@@ -68,8 +64,6 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  tintClasses,
-  tintFor,
   toastManager,
   useConfirm,
 } from '@spree/dashboard-ui'
@@ -211,8 +205,6 @@ function StaffRow({ member }: { member: AdminUser }) {
   const removeMutation = useRemoveStaff()
   const confirm = useConfirm()
 
-  const initials = getInitials(member.full_name, member.email)
-
   async function handleRemove() {
     const ok = await confirm({
       title: t('admin.staff.confirm.remove_title'),
@@ -240,14 +232,11 @@ function StaffRow({ member }: { member: AdminUser }) {
       <TableRow>
         <TableCell>
           <div className="flex items-center gap-3">
-            <Avatar className="size-8">
-              {member.avatar_url && <AvatarImage src={member.avatar_url} alt="" />}
-              <AvatarFallback
-                className={cn('icon-tile text-xs', tintClasses[tintFor(member.email)])}
-              >
-                {initials}
-              </AvatarFallback>
-            </Avatar>
+            <PersonAvatar
+              name={member.full_name}
+              email={member.email}
+              avatarUrl={member.avatar_url}
+            />
             <div className="flex flex-col leading-tight">
               <span className="font-medium text-foreground">
                 {member.full_name || member.email}

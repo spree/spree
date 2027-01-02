@@ -1,18 +1,14 @@
 import {
   Can,
-  getInitials,
   PageHeader,
+  PersonAvatar,
   SettingsSection,
   Slot,
   usePermissions,
 } from '@spree/dashboard-core'
 import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
   Button,
   CardContent,
-  cn,
   Dialog,
   DialogBody,
   DialogContent,
@@ -39,8 +35,6 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  tintClasses,
-  tintFor,
   toastManager,
   useConfirm,
   useCopyToClipboard,
@@ -211,12 +205,11 @@ function MemberRow({ member, lastOne }: { member: TeamMember; lastOne: boolean }
     <TableRow>
       <TableCell>
         <div className="flex items-center gap-3">
-          <Avatar className="size-8">
-            {member.avatar_url && <AvatarImage src={member.avatar_url} alt="" />}
-            <AvatarFallback className={cn('icon-tile text-xs', tintClasses[tintFor(member.email)])}>
-              {getInitials(member.full_name, member.email)}
-            </AvatarFallback>
-          </Avatar>
+          <PersonAvatar
+            name={member.full_name}
+            email={member.email}
+            avatarUrl={member.avatar_url}
+          />
           <div className="flex flex-col leading-tight">
             <span className="font-medium text-foreground">{member.full_name || member.email}</span>
             {member.full_name && (
