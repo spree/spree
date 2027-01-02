@@ -27,7 +27,7 @@ module Spree
       def initialize(invoice, store = invoice.store, omit_headers: [])
         @invoice = invoice
         @omit_headers = omit_headers
-        @time_zone = Time.find_zone(store.preferred_timezone) || Time.zone
+        @time_zone = store.time_zone
       end
 
       attr_reader :invoice

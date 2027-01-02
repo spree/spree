@@ -13,7 +13,7 @@ module Spree
       # @param store [Spree::Store, nil] whose time zone reads input without an offset
       # @return [String, nil] the UTC ISO 8601 form, or nil when the input is not a date and time
       def self.canonical_value(input, store: nil)
-        zone = (store && Time.find_zone(store.preferred_timezone)) || Time.zone
+        zone = store&.time_zone || Time.zone
         time = case input
                when String then zone.iso8601(iso8601_input(input))
                when ::Time, ::DateTime then input

@@ -68,7 +68,7 @@ module Spree
       # A certificate says the day it was issued and the last day it holds, not
       # an hour, so a date alone covers that whole day where the store is.
       def whole_days(attributes)
-        zone = Time.find_zone(company.store.preferred_timezone) || Time.zone
+        zone = company.store.time_zone
         issued_at, expires_at = attributes.values_at(:issued_at, :expires_at)
 
         attributes[:issued_at] = zone.parse(issued_at) if day?(issued_at)

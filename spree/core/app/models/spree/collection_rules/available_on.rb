@@ -7,8 +7,7 @@ module Spree
 
       # value is the number of days; matches products created/available within that window.
       def apply(scope)
-        timezone = collection.store.preferred_timezone
-        date = value.to_i.days.ago.beginning_of_day.in_time_zone(timezone)
+        date = value.to_i.days.ago.beginning_of_day.in_time_zone(collection.store.time_zone)
 
         if match_policy == 'is_equal_to'
           scope.where(['spree_products.created_at >= ?', date]).or(

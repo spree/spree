@@ -54,7 +54,7 @@ module Spree
         private
 
         def in_store_zone(time, certificate)
-          time&.in_time_zone(Time.find_zone(certificate.company.store.preferred_timezone) || Time.zone)&.iso8601
+          time&.in_time_zone(certificate.company.store.time_zone)&.iso8601
         end
 
         def member_document?(certificate)

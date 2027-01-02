@@ -51,8 +51,13 @@ WORKDIR /rails
 
 # No postgresql-client: the pg gem vendors its own libpq, and Debian's client
 # drags in about 70MB of perl and gnupg. The build variant adds it for psql.
+#
+# tzdata-legacy: since Debian 13 the time zone database's old names
+# (Asia/Calcutta, Europe/Kiev, US/Eastern) live in their own package. Browsers
+# still report some of them, and a store saved under one on an older image
+# raised "Invalid Timezone" in every job that read its zone.
 RUN apt-get update -qq && \
-  apt-get install --no-install-recommends -y curl libjemalloc2 libvips && \
+  apt-get install --no-install-recommends -y curl libjemalloc2 libvips tzdata-legacy && \
   ln -s /usr/lib/$(uname -m)-linux-gnu/libjemalloc.so.2 /usr/local/lib/libjemalloc.so && \
   rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
