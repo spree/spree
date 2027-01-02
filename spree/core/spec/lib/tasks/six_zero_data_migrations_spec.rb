@@ -1375,6 +1375,25 @@ describe '6.0 data migration tasks' do
       expect(Spree::Order.unscoped.exists?(draft.id)).to be(true)
     end
 
+    # `spree task` runs the rake body directly, outside the runner.
+    it 'leaves draft orders made after a direct run succeeded' do
+      run_task('spree:migrate_incomplete_orders_to_carts')
+      draft = Spree::Order.create!(store: store, currency: 'USD', email: 'draft@example.com')
+
+      expect { run_task('spree:migrate_incomplete_orders_to_carts') }.not_to change(Spree::Cart, :count)
+      expect(Spree::Order.unscoped.exists?(draft.id)).to be(true)
+    end
+
+    it 'records one run when the runner starts the step' do
+      expect do
+        Spree::MaintenanceTasks::Start.call(
+          task_name: Spree::MaintenanceTasks::Upgrade::IncompleteOrdersToCarts.name,
+          initiated_via: 'cli',
+          inline: true
+        )
+      end.to change(Spree::MaintenanceTaskRun, :count).by(1)
+    end
+
     it 'converts legacy orders when only an earlier boundary is stamped' do
       Spree::UpgradeRecord.stamp!('5.6', source: 'walk')
 

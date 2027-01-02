@@ -29,6 +29,23 @@ module Spree
             Spree::MaintenanceTaskRun.where(task_name: name, status: 'succeeded').exists?
         end
 
+        # Records a rake run made outside the runner (`spree task`, bare rake)
+        # as a succeeded run, so `finished?` sees it. A run the runner started
+        # is still active here and gets its own record.
+        #
+        # @param started_at [Time]
+        def self.record_direct_run!(started_at:)
+          return if Spree::MaintenanceTaskRun.active.where(task_name: name).exists?
+
+          Spree::MaintenanceTaskRun.create!(
+            task_name: name,
+            status: 'succeeded',
+            initiated_via: 'cli',
+            started_at: started_at,
+            ended_at: Time.current
+          )
+        end
+
         # A run that skipped failed rows still succeeds, so its record says
         # how many orders it left unconverted. A run after the conversion
         # finished converts nothing, and counting would count drafts.

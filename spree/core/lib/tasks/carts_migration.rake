@@ -37,6 +37,7 @@ namespace :spree do
       next
     end
 
+    started_at = Time.current
     batch_size = ENV.fetch('BATCH_SIZE', 250).to_i
     stats = Hash.new(0)
     failures = []
@@ -166,6 +167,7 @@ namespace :spree do
 
       puts 'Continuing anyway (SKIP_FAILED_ROWS=true).'
     end
+    step.record_direct_run!(started_at: started_at)
     puts 'migrate_incomplete_orders_to_carts done.'
   end
 end
