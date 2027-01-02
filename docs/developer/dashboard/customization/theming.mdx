@@ -81,6 +81,29 @@ status families used by badges and callouts — each with `-bg`, `-border` and
 
 `--status-green-*`, `--status-amber-*`, `--status-red-*`, `--status-blue-*`
 
+### Tints
+
+Six decorative hues colour the small tiles behind icons and people's initials.
+They tell one kind of thing from another, such as orders from payments, and
+never show a status. Each has `-bg`, `-border` and `-fg`:
+
+`--tint-blue-*`, `--tint-violet-*`, `--tint-pink-*`, `--tint-orange-*`,
+`--tint-green-*`, `--tint-teal-*`
+
+In your own pages, use `IconTile` from `@spree/dashboard-ui`, or the `tint` prop
+of a section's heading:
+
+```tsx
+<IconTile tint="green">
+  <WalletIcon />
+</IconTile>
+
+<SectionTitle tint="green">
+  <WalletIcon />
+  Payments
+</SectionTitle>
+```
+
 ### Borders and structure
 
 | Token | What it colours |
@@ -94,7 +117,9 @@ status families used by badges and callouts — each with `-bg`, `-border` and
 
 The sidebar has its own family so you can give the chrome a different tone from
 the content: `--sidebar`, `--sidebar-foreground`, `--sidebar-primary`,
-`--sidebar-accent` and its hover steps, `--sidebar-border`, `--sidebar-ring`.
+`--sidebar-accent` and its hover steps, `--sidebar-active` and
+`--sidebar-active-foreground` for the current page, `--sidebar-border`,
+`--sidebar-ring`.
 
 ### Charts
 
@@ -124,7 +149,7 @@ Typography is set in a `@theme inline` block and overridden the same way:
 
 @theme inline {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --text-base: 0.9375rem;
+  --text-base: 1rem;
 }
 ```
 

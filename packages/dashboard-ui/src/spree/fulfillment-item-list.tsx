@@ -122,7 +122,7 @@ export function FulfillmentItemList({
 
   return (
     // Inset by margin so the rules between rows stop short of the card's edges.
-    <div className="mx-4 divide-y">
+    <div className="mx-5 divide-y">
       {rows.map((row) => (
         <ItemRow key={row.key} row={row} productLink={productLink} />
       ))}

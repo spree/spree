@@ -138,7 +138,7 @@ function PaymentsPage() {
         <>
           <Section>
             <SectionHeader>
-              <SectionTitle>
+              <SectionTitle tint="green">
                 <CreditCardIcon />
                 {t('admin.pages.settings.payments.providers_title')}
               </SectionTitle>
@@ -172,7 +172,7 @@ function PaymentsPage() {
 
           <Section>
             <SectionHeader>
-              <SectionTitle>
+              <SectionTitle tint="green">
                 <BanknoteIcon />
                 {t('admin.pages.settings.payments.manual_title')}
               </SectionTitle>

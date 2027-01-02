@@ -270,7 +270,7 @@ function CreateReasonSheet({
           </SheetDescription>
         </SheetHeader>
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
-          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
             <ReasonFormFields form={form} withCode={withCode} />
           </div>
           <SheetFooter>
@@ -321,7 +321,7 @@ function EditReasonSheet({
           <SheetTitle>{t('admin.reasons.edit_sheet_title')}</SheetTitle>
         </SheetHeader>
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
-          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
             <ReasonFormFields form={form} withCode={withCode} />
             {'metadata' in reason && <RecordMetadataSection metadata={reason.metadata} />}
           </div>

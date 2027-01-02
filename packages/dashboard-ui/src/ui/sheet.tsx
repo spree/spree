@@ -196,7 +196,7 @@ function SheetHeader({ className, ...props }: React.ComponentProps<'div'>) {
         // so any stacking context on the header paints over it and swallows the
         // clicks. The header needs no lift anyway — it is a flex sibling of the
         // body rather than an overlay, so nothing scrolls under it.
-        'flex shrink-0 flex-col gap-1.5 border-b border-border-subtle p-4 pr-12',
+        'flex shrink-0 flex-col gap-1.5 border-b border-border-subtle p-5 pr-12',
         // The rule stays: a sheet header is a fixed band over its own scroller,
         // so it is divided from the body whether or not anything has moved. The
         // lift is what scrolling adds, on the same trigger and curve as
@@ -215,7 +215,7 @@ function SheetFooter({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot="sheet-footer"
       className={cn(
-        'flex flex-col-reverse gap-2 border-t border-border-subtle bg-muted/50 p-4 sm:flex-row sm:justify-end rounded-b-2xl',
+        'flex flex-col-reverse gap-2 border-t border-border-subtle bg-muted/50 px-5 py-4 sm:flex-row sm:justify-end rounded-b-2xl',
         className,
       )}
       {...props}

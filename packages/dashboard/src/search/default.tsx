@@ -127,7 +127,7 @@ searchRegistry.add(
       <>
         <Thumbnail size="xs" fallback={<ShoppingCartIcon />} />
         <span className="flex-1 truncate">
-          <span className="font-mono">{o.number}</span>
+          <span className="tabular-nums">{o.number}</span>
           {o.email && <span className="ml-2 text-muted-foreground">{o.email}</span>}
         </span>
         {o.payment_status && <StatusBadge status={o.payment_status} />}
@@ -233,9 +233,7 @@ searchRegistry.add(
       <>
         <Thumbnail size="xs" fallback={<TicketPercentIcon />} />
         <span className="flex-1 truncate">{p.name}</span>
-        {p.code && (
-          <span className="ml-2 shrink-0 font-mono text-xs text-muted-foreground">{p.code}</span>
-        )}
+        {p.code && <span className="ml-2 shrink-0 text-xs text-muted-foreground">{p.code}</span>}
       </>
     ),
   }),

@@ -54,11 +54,11 @@ export function NavIcon({
       className={
         'inline-flex shrink-0 items-center justify-center rounded-lg p-[0.2rem] transition-colors duration-100 ' +
         (isActive
-          ? 'text-foreground'
+          ? 'text-sidebar-active-foreground'
           : `group-hover/menu-button:text-foreground${muted ? ' text-muted-foreground' : ''}`)
       }
     >
-      <Icon size={16} strokeWidth={2} />
+      <Icon size={17} strokeWidth={2} />
     </span>
   )
 }

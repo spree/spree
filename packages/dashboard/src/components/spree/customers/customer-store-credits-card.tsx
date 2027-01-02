@@ -59,7 +59,7 @@ export function CustomerStoreCreditsCard({ customer }: { customer: Customer }) {
     <>
       <Section>
         <SectionHeader>
-          <SectionTitle>
+          <SectionTitle tint="green">
             <HandCoinsIcon />
             {t('admin.customers.detail.store_credit.title')}
             {credits.length > 0 && <Badge variant="outline">{credits.length}</Badge>}

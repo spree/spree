@@ -384,7 +384,7 @@ export function PaymentSheet({
             {t('admin.orders.detail.payment_details.description')}
           </SheetDescription>
         </SheetHeader>
-        <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-4">
+        <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-5">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
             <div className="flex min-w-0 items-center gap-3">
               <PaymentSourceIcon payment={payment} className="h-8" />

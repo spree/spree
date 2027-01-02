@@ -49,7 +49,7 @@ export function Pagination({
     <div
       className={cn(
         'flex items-center justify-between',
-        inset ? 'border-border-subtle border-t px-4 py-2.5' : 'ps-2 py-2',
+        inset ? 'border-border-subtle border-t px-5 py-2.5' : 'ps-2 py-2',
       )}
     >
       <div className="whitespace-nowrap text-base text-muted-foreground">

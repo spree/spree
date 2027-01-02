@@ -257,7 +257,7 @@ function EditorToolbar({
     <div
       data-slot="rich-text-editor-toolbar"
       inert={disabled}
-      className="flex items-center gap-0.5 rounded-t-[inherit] bg-secondary px-2 py-1.5"
+      className="flex items-center gap-0.5 overflow-x-auto rounded-t-[inherit] bg-secondary px-2 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       <ToolbarButton
         active={toolbar.isBold}

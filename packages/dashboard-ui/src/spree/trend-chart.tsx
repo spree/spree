@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useId, useMemo } from 'react'
 import { Bar, CartesianGrid, ComposedChart, Line, XAxis } from 'recharts'
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from '../ui/chart'
 
@@ -31,9 +31,17 @@ export function TrendChart({
     [currentLabel, previousLabel],
   )
 
+  const gradientId = useId()
+
   return (
     <ChartContainer config={config} className="aspect-auto h-[250px] w-full">
       <ComposedChart data={data}>
+        <defs>
+          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--color-current)" stopOpacity={0.8} />
+            <stop offset="100%" stopColor="var(--color-current)" stopOpacity={0.35} />
+          </linearGradient>
+        </defs>
         <CartesianGrid vertical={false} />
         <XAxis
           dataKey="bucket"
@@ -51,10 +59,10 @@ export function TrendChart({
         />
         <Bar
           dataKey="current"
-          fill="var(--color-current)"
-          opacity={0.8}
-          activeBar={{ opacity: 1 }}
-          radius={[4, 4, 0, 0]}
+          fill={`url(#${gradientId})`}
+          activeBar={{ fill: 'var(--color-current)' }}
+          maxBarSize={36}
+          radius={[8, 8, 3, 3]}
         />
         {previousLabel && (
           <Line

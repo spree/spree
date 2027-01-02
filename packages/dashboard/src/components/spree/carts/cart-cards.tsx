@@ -49,7 +49,7 @@ export function CartHeader({ cart }: { cart: Cart }) {
       title={cart.contact_email ?? cart.contact_name ?? t('admin.carts.detail.guest_title')}
       subtitle={
         <span className="flex flex-wrap gap-x-3">
-          <span className="font-mono">{cartReference(cart.id)}</span>
+          <span className="tabular-nums">{cartReference(cart.id)}</span>
           <RelativeTime
             iso={cart.created_at}
             prefix={t('admin.carts.detail.started_prefix')}
@@ -131,7 +131,7 @@ export function CartSummaryCard({ cart }: { cart: Cart }) {
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="green">
           <ReceiptTextIcon className="size-4" />
           {t('admin.pages.orders.detail.section_summary')}
         </SectionTitle>

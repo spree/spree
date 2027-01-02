@@ -42,7 +42,7 @@ export function SectionHeading({
           CardTitle is a plain div and cannot forward an element type, so the
           heading is written out rather than routed through it. */}
       {as ? (
-        <Heading level={as} className="min-w-0 truncate text-lg">
+        <Heading level={as} className="min-w-0 truncate text-xl tracking-tight sm:text-2xl">
           {title}
         </Heading>
       ) : (

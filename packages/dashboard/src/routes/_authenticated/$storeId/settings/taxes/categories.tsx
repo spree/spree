@@ -231,7 +231,7 @@ function CreateTaxCategorySheet({
           <SheetDescription>{t('admin.tax_categories.create_description')}</SheetDescription>
         </SheetHeader>
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
-          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
             <TaxCategoryFormFields form={form} />
             <HostFormSlot
               form={form}
@@ -314,10 +314,10 @@ function EditTaxCategorySheet({
           <SheetDescription>{t('admin.tax_categories.edit_description')}</SheetDescription>
         </SheetHeader>
         {isLoading ? (
-          <div className="p-4 text-base text-muted-foreground">{t('admin.common.loading')}</div>
+          <div className="p-5 text-base text-muted-foreground">{t('admin.common.loading')}</div>
         ) : (
           <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
-            <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+            <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
               <TaxCategoryFormFields form={form} />
               <HostFormSlot
                 form={form}

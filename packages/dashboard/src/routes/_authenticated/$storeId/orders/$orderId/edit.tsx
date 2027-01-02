@@ -139,7 +139,7 @@ function OrderEditPage() {
           main={
             <Section>
               <SectionHeader>
-                <SectionTitle>
+                <SectionTitle tint="orange">
                   <PackageIcon />
                   {t('admin.orders.edit.items_title')}
                 </SectionTitle>

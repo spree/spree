@@ -38,7 +38,7 @@ export function SellerProductsSection({ seller }: { seller: Seller }) {
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="orange">
           <PackageIcon />
           {t('admin.nav.products')}
           {seller.products_count > 0 && <Badge variant="outline">{seller.products_count}</Badge>}

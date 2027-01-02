@@ -192,7 +192,7 @@ function CallDetailSheet({
         <SheetHeader>
           <SheetTitle>{t('admin.integrations.logs.detail_title')}</SheetTitle>
         </SheetHeader>
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
           {isLoading ? (
             <Skeleton className="h-40 w-full" />
           ) : !log ? (
@@ -258,7 +258,7 @@ function CallDetailSheet({
                 </>
               ) : (
                 <Card>
-                  <CardContent className="p-4 text-base text-muted-foreground">
+                  <CardContent className="p-5 text-base text-muted-foreground">
                     {t('admin.integrations.logs.bodies_hidden')}
                   </CardContent>
                 </Card>
@@ -302,7 +302,7 @@ function BodyCard({ title, copyLabel, body }: { title: string; copyLabel: string
 
 function DetailRow({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="flex flex-row items-start justify-between gap-4 px-4 py-3">
+    <div className="flex flex-row items-start justify-between gap-4 px-5 py-3">
       <dt className="text-base text-muted-foreground">{label}</dt>
       <dd className="max-w-full text-right text-base">{value}</dd>
     </div>

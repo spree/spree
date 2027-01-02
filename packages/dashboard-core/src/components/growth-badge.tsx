@@ -21,7 +21,7 @@ export function GrowthBadge({ growth }: { growth: number | string | null | undef
   if (direction === 0) {
     return (
       <span
-        className="inline-flex items-center gap-0.5 text-xs font-medium text-muted-foreground"
+        className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground"
         title={t('admin.pages.home.growth.vs_previous')}
       >
         <MinusIcon className="size-3" />
@@ -33,7 +33,7 @@ export function GrowthBadge({ growth }: { growth: number | string | null | undef
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-0.5 text-xs font-medium',
+        'inline-flex items-center gap-1 text-xs font-medium',
         // The status trio, not a raw Tailwind ramp: a hand-picked green needs
         // re-tinting for dark mode at every call site, which is what the
         // token family exists to stop.

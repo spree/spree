@@ -609,7 +609,7 @@ function FulfillmentRow({
       {(fulfillment.delivery_method ||
         fulfillment.unpriced ||
         isPositiveMoney(fulfillment.cost)) && (
-        <CardContent className="mx-4 px-0 flex items-center justify-between border-b border-border-subtle py-3.5 text-base">
+        <CardContent className="mx-5 px-0 flex items-center justify-between border-b border-border-subtle py-3.5 text-base">
           <span className="text-muted-foreground">
             {/* The selected rate names the carrier service that actually
                 carries this parcel ("USPS GroundAdvantage"); the method is
@@ -932,7 +932,7 @@ export function FulfillmentsCard({ order }: { order: Order }) {
     <>
       <Section>
         <SectionHeader>
-          <SectionTitle>
+          <SectionTitle tint="orange">
             <TruckIcon className="size-4" />
             {t('admin.pages.orders.detail.section_fulfillments')}
             {groupCount > 0 && <Badge variant="outline">{groupCount}</Badge>}

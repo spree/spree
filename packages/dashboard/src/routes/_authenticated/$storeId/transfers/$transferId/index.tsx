@@ -245,7 +245,7 @@ function PlannedItemsCard({ transfer }: { transfer: StockTransfer }) {
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="orange">
           <PackageIcon />
           {t('admin.stock_transfers.items_title')}
         </SectionTitle>
@@ -348,7 +348,7 @@ function LinesCard({ transfer }: { transfer: StockTransfer }) {
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="orange">
           <PackageIcon />
           {t('admin.stock_transfers.items_title')}
         </SectionTitle>

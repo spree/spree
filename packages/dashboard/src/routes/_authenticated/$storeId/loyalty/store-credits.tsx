@@ -330,7 +330,7 @@ function StoreCreditSheet({
           <SheetDescription>{t('admin.store_credits.sheet.description')}</SheetDescription>
         </SheetHeader>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-5">
           {/* A failed request is not a slow one: leaving the skeleton up would
               tell the merchant the panel is still loading, forever. */}
           {isError ? (

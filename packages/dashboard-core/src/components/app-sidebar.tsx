@@ -235,7 +235,7 @@ function NavSkeleton() {
         {Array.from({ length: 8 }, (_, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: fixed-length placeholder list
           <SidebarMenuItem key={i}>
-            <div className="flex h-8 items-center gap-2 px-2">
+            <div className="flex h-9 items-center gap-2 px-2">
               <Skeleton className="size-4 shrink-0 rounded" />
               <Skeleton className="h-3 w-24 group-data-[collapsible=icon]:hidden" />
             </div>

@@ -43,7 +43,7 @@ export function StockReceiptsCard({
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="orange">
           <PackageCheckIcon className="size-4" />
           {t('admin.stock_receipts.title')}
           {receipts.length > 0 && <Badge variant="outline">{receipts.length}</Badge>}

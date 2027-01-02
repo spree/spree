@@ -55,13 +55,13 @@
 
      Tokens that must equal another token point at it with var() rather than
      repeating its value, so the two cannot drift. */
-  --brand-blue: oklch(0.5967 0.2212 258); /* #0077ff — site accent */
-  --brand-blue-strong: oklch(0.5106 0.1868 257.7); /* #0060ce — site link hover */
+  --brand-blue: oklch(0.58 0.2 265); /* the accent: a soft periwinkle blue */
+  --brand-blue-strong: oklch(0.51 0.19 265); /* the accent pressed */
   /* Links in body copy. The plain accent measures 4.13:1 on white and 4.21:1
      on the dark card — under 4.5 in BOTH themes — so a link takes its own
      step rather than the accent. */
-  --link: oklch(0.5106 0.1868 257.7);
-  --link-hover: oklch(0.44 0.16 257.7);
+  --link: oklch(0.51 0.19 265);
+  --link-hover: oklch(0.44 0.17 265);
 
   --background: oklch(98.5% 0 0); /* neutral-50 — chrome one step below white */
   --foreground: oklch(14.5% 0 0); /* neutral-950 */
@@ -147,7 +147,7 @@
   /* A card's surface: its faint border, and a wide, soft lift under it, so it
      reads as resting on the page rather than only ruled onto it. */
   --card-edge: var(--border-card);
-  --card-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.03), 0 4px 16px 0 rgb(0 0 0 / 0.03);
+  --card-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.035);
   /* Dividers *inside* a container — card header/footer splits, dialog and
      sheet separators, table row rules.
 
@@ -172,14 +172,14 @@
      happened) lands darker than it and inverts the signal outright. On this
      palette the enabled state has to stay on the card colour. */
   --border-control: color-mix(in srgb, var(--border) 80%, transparent);
-  /* A field's resting lift (`shadow-control`), and its edge: a neutral-300
+  /* A field's resting lift (`shadow-control`), and its edge: a grey
      hairline and a soft two-step shadow below it, which together read as a
      box set into the page, its lower edge a touch darker than the rest. The
      dark theme overrides the edge (see there). */
   --field-shadow: 0 1px 2px -1px rgb(0 0 0 / 0.01), 0 3px 4px -1.5px rgb(0 0 0 / 0.03);
   /* Solid rather than a black veil, so the edge keeps one weight over the
      neutral-100 hover instead of darkening. */
-  --field-border: oklch(87% 0 0); /* neutral-300 */
+  --field-border: oklch(90% 0 0);
   /* A field under the pointer: the outline button's hover, so every control
      answers the pointer the same way. A disabled field is never tinted on
      hover, so the two never meet. */
@@ -227,11 +227,11 @@
   --track-recessed: var(--accent);
   --input: color-mix(in srgb, var(--border-base) 80%, transparent);
   --ring: var(--brand-blue);
-  --chart-1: oklch(0.7663 0.1067 254.4);
-  --chart-2: oklch(0.5967 0.2212 258); /* brand blue */
-  --chart-3: oklch(0.5106 0.1868 257.7);
-  --chart-4: oklch(0.4232 0.1524 257.4);
-  --chart-5: oklch(0.3358 0.118 257.1);
+  --chart-1: oklch(0.77 0.105 265);
+  --chart-2: var(--brand-blue);
+  --chart-3: oklch(0.51 0.19 265);
+  --chart-4: oklch(0.42 0.16 265);
+  --chart-5: oklch(0.34 0.12 265);
   --radius: 0.75rem;
 
   /* Sidebar — the ground the content sheet is inset into, so it sits one step
@@ -246,11 +246,13 @@
   --sidebar-accent: oklch(92.2% 0 0);
   --sidebar-accent-foreground: var(--accent-foreground);;
   --sidebar-accent-hover: var(--accent-strong);
-  /* The current page in the sidebar: one step stronger than --accent-strong,
-     which selected rows and tabs share, so where you are reads at a glance.
+  /* The current page in the sidebar: white with a card's edge and lift, so it
+     reads as raised off the grey.
      Its own pair so those keep theirs (muted text is tuned to --accent-strong). */
-  --sidebar-active: oklch(92.2% 0 0); /* neutral-200 */
-  --sidebar-active-hover: oklch(90% 0 0);
+  --sidebar-active: var(--card);
+  --sidebar-active-hover: var(--card);
+  --sidebar-active-shadow: 0 0 0 1px var(--card-edge), 0 1px 3px 0 rgb(0 0 0 / 0.06);
+  --sidebar-active-foreground: var(--foreground);
   /* Matches the rule the top bar draws, so every edge framing the shell —
      the sidebar's, the top bar's, the settings header's — is one weight. */
   --sidebar-border: color-mix(in srgb, var(--border) 75%, transparent);
@@ -287,12 +289,11 @@
   --status-red-border: var(--color-red-200);
   --status-red-fg: var(--color-red-700);
 
-  /* Blue reads off the sky ramp rather than Tailwind's blue: `--color-blue-500`
-     and `-600` are remapped to the brand accent further down, so a badge built
-     on those steps would read as a brand mark rather than a neutral status. */
-  --status-blue-bg: var(--color-sky-100);
-  --status-blue-border: var(--color-sky-200);
-  --status-blue-fg: var(--color-sky-700);
+  /* Blue is the accent's own hue, so a status beside a link or a selected row
+     does not bring in a second blue. */
+  --status-blue-bg: oklch(0.94 0.03 266);
+  --status-blue-border: oklch(0.88 0.055 266);
+  --status-blue-fg: oklch(0.49 0.18 266);
 
   /* A quieter fill for a status surface larger than a badge — an alert, a
      notice. A paragraph of tinted text over the badge's fill reads as a shout;
@@ -301,7 +302,30 @@
   --status-green-surface: var(--color-green-50);
   --status-amber-surface: var(--color-amber-50);
   --status-red-surface: var(--color-red-50);
-  --status-blue-surface: var(--color-sky-50);
+  --status-blue-surface: oklch(0.975 0.012 266);
+
+  /* Tints: the decorative hues behind an icon tile or a person's initials.
+     They tell one kind of thing from another (orders, money, people) and never
+     carry a state; a state takes a `--status-*` ramp. Each has a fill, an edge
+     and a reading colour that clears 4.5:1 on its fill. */
+  --tint-blue-bg: oklch(0.97 0.014 266);
+  --tint-blue-border: oklch(0.905 0.04 266);
+  --tint-blue-fg: oklch(0.53 0.2 265);
+  --tint-violet-bg: var(--color-violet-50);
+  --tint-violet-border: color-mix(in oklab, var(--color-violet-200) 65%, var(--card));
+  --tint-violet-fg: var(--color-violet-600);
+  --tint-pink-bg: var(--color-pink-50);
+  --tint-pink-border: color-mix(in oklab, var(--color-pink-200) 65%, var(--card));
+  --tint-pink-fg: var(--color-pink-700);
+  --tint-orange-bg: var(--color-orange-50);
+  --tint-orange-border: color-mix(in oklab, var(--color-orange-200) 65%, var(--card));
+  --tint-orange-fg: var(--color-orange-700);
+  --tint-green-bg: var(--color-emerald-50);
+  --tint-green-border: color-mix(in oklab, var(--color-emerald-200) 65%, var(--card));
+  --tint-green-fg: var(--color-emerald-700);
+  --tint-teal-bg: var(--color-cyan-50);
+  --tint-teal-border: color-mix(in oklab, var(--color-cyan-200) 65%, var(--card));
+  --tint-teal-fg: var(--color-cyan-700);
 }
 
 .dark {
@@ -393,11 +417,11 @@
      was a near-grey (chroma 0.016) despite claiming parity, so a focused field
      in dark mode drew a grey halo and lost the one signal that says "this is
      where typing goes". */
-  --ring: oklch(0.68 0.19 258);
-  --link: oklch(0.76 0.14 258);
-  --link-hover: oklch(0.83 0.12 258);
+  --ring: oklch(0.68 0.17 266);
+  --link: oklch(0.76 0.12 268);
+  --link-hover: oklch(0.83 0.09 268);
   --chart-1: oklch(0.809 0.105 251.813);
-  --chart-2: oklch(0.623 0.214 259.815);
+  --chart-2: oklch(0.65 0.18 266);
   --chart-3: oklch(0.546 0.245 262.881);
   --chart-4: oklch(0.488 0.243 264.376);
   --chart-5: oklch(0.424 0.199 265.638);
@@ -416,8 +440,9 @@
   --sidebar-accent: var(--accent);
   --sidebar-accent-foreground: var(--accent-foreground);
   --sidebar-accent-hover: var(--accent-hover);
-  --sidebar-active: oklch(25% 0 0);
-  --sidebar-active-hover: oklch(28% 0 0);
+  --sidebar-active: oklch(22.5% 0 0);
+  --sidebar-active-hover: oklch(25% 0 0);
+  --sidebar-active-shadow: 0 0 0 1px var(--border-subtle);
   /* Matches the rule the top bar draws, so every edge framing the shell —
      the sidebar's, the top bar's, the settings header's — is one weight. */
   --sidebar-border: color-mix(in srgb, var(--border) 75%, transparent);
@@ -446,18 +471,37 @@
   --status-red-border: var(--color-red-900);
   --status-red-fg: var(--color-red-300);
 
-  --status-blue-bg: var(--color-sky-900);
-  --status-blue-border: var(--color-sky-900);
-  --status-blue-fg: var(--color-sky-300);
+  --status-blue-bg: color-mix(in oklab, var(--brand-blue) 24%, var(--card));
+  --status-blue-border: color-mix(in oklab, var(--brand-blue) 40%, var(--card));
+  --status-blue-fg: oklch(0.8 0.1 268);
 
   /* The 900 step mixed into the card rather than laid over it at an opacity,
      so the surface is one solid colour on any ground. At full strength a 900
      block outweighs everything around it, and step-300 text gains contrast on
      the darker fill. */
-  --status-green-surface: color-mix(in oklab, var(--color-green-900) 40%, var(--card));
-  --status-amber-surface: color-mix(in oklab, var(--color-amber-900) 40%, var(--card));
-  --status-red-surface: color-mix(in oklab, var(--color-red-900) 40%, var(--card));
-  --status-blue-surface: color-mix(in oklab, var(--color-sky-900) 40%, var(--card));
+  --status-green-surface: color-mix(in oklab, var(--color-green-900) 24%, var(--card));
+  --status-amber-surface: color-mix(in oklab, var(--color-amber-900) 24%, var(--card));
+  --status-red-surface: color-mix(in oklab, var(--color-red-900) 24%, var(--card));
+  --status-blue-surface: color-mix(in oklab, var(--brand-blue) 14%, var(--card));
+
+  --tint-blue-bg: color-mix(in oklab, var(--brand-blue) 13%, var(--card));
+  --tint-blue-border: color-mix(in oklab, var(--brand-blue) 26%, var(--card));
+  --tint-blue-fg: oklch(0.8 0.1 268);
+  --tint-violet-bg: color-mix(in oklab, var(--color-violet-500) 13%, var(--card));
+  --tint-violet-border: color-mix(in oklab, var(--color-violet-500) 26%, var(--card));
+  --tint-violet-fg: var(--color-violet-300);
+  --tint-pink-bg: color-mix(in oklab, var(--color-pink-500) 13%, var(--card));
+  --tint-pink-border: color-mix(in oklab, var(--color-pink-500) 26%, var(--card));
+  --tint-pink-fg: var(--color-pink-300);
+  --tint-orange-bg: color-mix(in oklab, var(--color-orange-500) 13%, var(--card));
+  --tint-orange-border: color-mix(in oklab, var(--color-orange-500) 26%, var(--card));
+  --tint-orange-fg: var(--color-orange-300);
+  --tint-green-bg: color-mix(in oklab, var(--color-emerald-500) 13%, var(--card));
+  --tint-green-border: color-mix(in oklab, var(--color-emerald-500) 26%, var(--card));
+  --tint-green-fg: var(--color-emerald-300);
+  --tint-teal-bg: color-mix(in oklab, var(--color-cyan-500) 13%, var(--card));
+  --tint-teal-border: color-mix(in oklab, var(--color-cyan-500) 26%, var(--card));
+  --tint-teal-fg: var(--color-cyan-300);
 }
 
 /* The offset pinned bands (a table's column row, the bulk-action bar) sit
@@ -482,13 +526,13 @@
      hiding the space in command-line flags. */
   --font-mono--font-feature-settings: "liga" 0, "calt" 0;
 
-  /* Inter at 13px reads thin under grayscale antialiasing, so every step
+  /* Inter at 14px reads thin under grayscale antialiasing, so every step
      sits 50 heavier than the CSS keyword it replaces. */
-  --font-weight-normal: 450;
-  --font-weight-medium: 550;
-  --font-weight-semibold: 650;
+  --font-weight-normal: 420;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 580;
   /* Bold keeps a visible step above semibold, now that semibold is 650. */
-  --font-weight-bold: 750;
+  --font-weight-bold: 680;
 
   /* Typography scale — matches Spree admin (smaller than Tailwind defaults).
      Each size carries its own line height on a 4px grid; left to Tailwind's,
@@ -496,11 +540,11 @@
      on five different line heights. */
   --text-xs: 0.75rem;
   --text-xs--line-height: 1rem;
-  /* 13px is the one text size; `text-base` is what components use, and
+  /* 14px is the one text size; `text-base` is what components use, and
      `text-sm` is kept equal so older or plugin markup lands on it too. */
-  --text-sm: 0.8125rem;
+  --text-sm: 0.875rem;
   --text-sm--line-height: 1.25rem;
-  --text-base: 0.8125rem;
+  --text-base: 0.875rem;
   --text-base--line-height: 1.25rem;
   --text-lg: 1rem;
   --text-lg--line-height: 1.5rem;
@@ -541,12 +585,12 @@
      — including the `calc(var(--radius-card) - 1px)` a card header derives its
      own corner from, which would drift out of alignment if the components
      were each edited by hand instead. */
-  --radius-sm: 0.4rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.625rem;
-  --radius-xl: 0.75rem;
-  --radius-2xl: 1.25rem; /* 20px: the shell sheet, dialogs, sheets and toasts */
-  --radius-card: 1rem; /* 16px: cards; what a card's inside edge derives from */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.5rem; /* 24px: the shell sheet, dialogs, sheets and toasts */
+  --radius-card: 1.25rem; /* 20px: cards; what a card's inside edge derives from */
 
   /* Sidebar + header tokens */
   --spacing-sidebar-width: 240px;
@@ -596,6 +640,7 @@
   --color-stepper-active: var(--stepper-active);
   --color-sidebar-active: var(--sidebar-active);
   --color-sidebar-active-hover: var(--sidebar-active-hover);
+  --color-sidebar-active-foreground: var(--sidebar-active-foreground);
   --color-card-container: var(--card-container);
   --color-nested-raised: var(--nested-raised);
   --color-track-recessed: var(--track-recessed);
@@ -645,6 +690,25 @@
   --color-info-border: var(--status-blue-border);
   --color-info-surface: var(--status-blue-surface);
 
+  --color-tint-blue: var(--tint-blue-fg);
+  --color-tint-blue-bg: var(--tint-blue-bg);
+  --color-tint-blue-border: var(--tint-blue-border);
+  --color-tint-violet: var(--tint-violet-fg);
+  --color-tint-violet-bg: var(--tint-violet-bg);
+  --color-tint-violet-border: var(--tint-violet-border);
+  --color-tint-pink: var(--tint-pink-fg);
+  --color-tint-pink-bg: var(--tint-pink-bg);
+  --color-tint-pink-border: var(--tint-pink-border);
+  --color-tint-orange: var(--tint-orange-fg);
+  --color-tint-orange-bg: var(--tint-orange-bg);
+  --color-tint-orange-border: var(--tint-orange-border);
+  --color-tint-green: var(--tint-green-fg);
+  --color-tint-green-bg: var(--tint-green-bg);
+  --color-tint-green-border: var(--tint-green-border);
+  --color-tint-teal: var(--tint-teal-fg);
+  --color-tint-teal-bg: var(--tint-teal-bg);
+  --color-tint-teal-border: var(--tint-teal-border);
+
   /* Re-point Tailwind's blue ramp at the brand accent. Interactive blue is
      used throughout the component layer for focus borders, checked states and
      selected calendar days (`border-blue-500`, `bg-blue-500/15`, …); mapping
@@ -671,6 +735,55 @@
     border-color: var(--ring);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 15%, transparent);
   }
+}
+
+@utility icon-tile {
+  /* A small rounded tile behind an icon or initials. Blue unless it, or an
+     element around it, carries a `tint-*` utility. */
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--tile-border, var(--tint-blue-border));
+  background-color: var(--tile-bg, var(--tint-blue-bg));
+  box-shadow: inset 0 -4px 6px -3px var(--tile-border, var(--tint-blue-border));
+  color: var(--tile-fg, var(--tint-blue-fg));
+}
+
+@utility tint-blue {
+  --tile-bg: var(--tint-blue-bg);
+  --tile-border: var(--tint-blue-border);
+  --tile-fg: var(--tint-blue-fg);
+}
+
+@utility tint-violet {
+  --tile-bg: var(--tint-violet-bg);
+  --tile-border: var(--tint-violet-border);
+  --tile-fg: var(--tint-violet-fg);
+}
+
+@utility tint-pink {
+  --tile-bg: var(--tint-pink-bg);
+  --tile-border: var(--tint-pink-border);
+  --tile-fg: var(--tint-pink-fg);
+}
+
+@utility tint-orange {
+  --tile-bg: var(--tint-orange-bg);
+  --tile-border: var(--tint-orange-border);
+  --tile-fg: var(--tint-orange-fg);
+}
+
+@utility tint-green {
+  --tile-bg: var(--tint-green-bg);
+  --tile-border: var(--tint-green-border);
+  --tile-fg: var(--tint-green-fg);
+}
+
+@utility tint-teal {
+  --tile-bg: var(--tint-teal-bg);
+  --tile-border: var(--tint-teal-border);
+  --tile-fg: var(--tint-teal-fg);
 }
 
 @utility link {
@@ -868,7 +981,7 @@
    *
    * `pointer: coarse` rather than a width breakpoint: this is about the input
    * method, and a small window on a laptop should keep the compact type. */
-  /* Nav rows and menu labels read small on a phone at the desktop 13px.
+  /* Nav rows and menu labels read small on a phone at the desktop 14px.
    * 16px is the size the platform uses for a primary list row. Sizing is left
    * to the components themselves — buttons carry their own touch targets. */
   @media (pointer: coarse) {
@@ -997,7 +1110,7 @@
     -webkit-touch-callout: none;
   }
 
-  /* 13px, the one text size: components use `text-base` too, so text that
+  /* 14px, the one text size: components use `text-base` too, so text that
      sets no size of its own lands on the same size as everything around it.
      `text-xs` (12px) is the only smaller step, for captions and badges. */
   body {

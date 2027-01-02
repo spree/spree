@@ -649,7 +649,9 @@ function StoreSettingsForm({ store }: { store: Store }) {
                       label={t('admin.fields.store.order_number_preview.label')}
                       help={t('admin.fields.store.order_number_preview.help')}
                     >
-                      <span className="font-mono text-base">{orderNumberPreview}</span>
+                      <span className="font-medium text-base tabular-nums">
+                        {orderNumberPreview}
+                      </span>
                     </SettingsRow>
                   </SettingsFieldGroup>
                 </CardContent>

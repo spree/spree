@@ -477,7 +477,7 @@ function SubUnitsCard({ company, canEdit }: { company: Company; canEdit: boolean
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="teal">
           <Building2Icon />
           {t('admin.companies.sub_units.title')}
           {meta?.count ? <Badge variant="outline">{meta.count}</Badge> : null}
@@ -700,7 +700,7 @@ function AddressBookCard({ company, canEdit }: { company: Company; canEdit: bool
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="teal">
           <MapPinIcon />
           {t('admin.company_addresses.title')}
           {meta?.count ? <Badge variant="outline">{meta.count}</Badge> : null}
@@ -805,7 +805,7 @@ function MembersCard({ company, canEdit }: { company: Company; canEdit: boolean 
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="teal">
           <UsersIcon />
           {t('admin.company_memberships.title')}
           {meta?.count ? <Badge variant="outline">{meta.count}</Badge> : null}
@@ -1103,7 +1103,7 @@ function PendingInvitations({ company, canEdit }: { company: Company; canEdit: b
 
   return (
     <div className="border-border-subtle border-t">
-      <p className="px-3.5 pt-3 pb-1 font-medium text-muted-foreground text-xs">
+      <p className="px-5 pt-3.5 pb-1 font-medium text-muted-foreground text-xs">
         {t('admin.company_invitations.pending_title')}
       </p>
       <Table>

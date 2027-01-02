@@ -97,7 +97,7 @@ export function DeliveryMethodList({
 
         return (
           <li key={method.id}>
-            <Item className="relative flex-nowrap gap-3 rounded-none border-0 px-3.5 py-3 has-[[data-method-open]:hover]:bg-muted/50">
+            <Item className="relative flex-nowrap gap-3 rounded-none border-0 px-5 py-3.5 has-[[data-method-open]:hover]:bg-muted/50">
               <ItemMedia variant="icon">
                 <Icon className="text-muted-foreground" />
               </ItemMedia>

@@ -198,7 +198,7 @@ function PurchaseOrdersSection({ supplier }: { supplier: Supplier }) {
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="orange">
           <TruckIcon />
           {t('admin.purchase_orders.title')}
           {meta?.count ? <Badge variant="outline">{meta.count}</Badge> : null}

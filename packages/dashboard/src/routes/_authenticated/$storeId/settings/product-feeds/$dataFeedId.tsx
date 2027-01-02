@@ -346,7 +346,7 @@ function DetailsCard({ feed, singleMarket }: { feed: DataFeed; singleMarket: boo
 
 function DetailRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-4 px-4 py-3">
+    <div className="flex items-start justify-between gap-4 px-5 py-3">
       <dt className="text-base text-muted-foreground">{label}</dt>
       <dd className="text-right text-base">{children}</dd>
     </div>
@@ -388,7 +388,7 @@ function EditDataFeedSheet({
           <SheetTitle>{t('admin.data_feeds.edit_title')}</SheetTitle>
         </SheetHeader>
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
-          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
             <DataFeedFormFields form={form} singleMarket={singleMarket} />
           </div>
           <SheetFooter>

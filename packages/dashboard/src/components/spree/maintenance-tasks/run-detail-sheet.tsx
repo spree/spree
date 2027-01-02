@@ -62,7 +62,7 @@ export function RunDetailSheet({
         </SheetHeader>
 
         <div className="flex min-h-0 flex-1 flex-col">
-          <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-4">
+          <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-5">
             {isLoading && !run && (
               <p className="text-muted-foreground text-base">
                 {t('admin.maintenance_tasks.run.loading')}

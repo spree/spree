@@ -22,7 +22,7 @@ export function ShippingDocuments({
   if (!documents?.length) return null
 
   return (
-    <CardContent className="mx-4 px-0 flex flex-col gap-1.5 border-b border-border-subtle pt-3.5">
+    <CardContent className="mx-5 px-0 flex flex-col gap-1.5 border-b border-border-subtle pt-3.5">
       <p className="text-base font-medium">
         {t('admin.orders.detail.fulfillments.documents_title')}
       </p>

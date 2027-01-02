@@ -190,7 +190,7 @@ export function AddressBookTableRow({
  * payment methods. Fill it with `AddressBookListRow`s inside a card.
  */
 export function AddressBookList({ children }: { children: ReactNode }) {
-  return <ul className="mx-4 divide-y">{children}</ul>
+  return <ul className="mx-5 divide-y">{children}</ul>
 }
 
 /** One address in an `AddressBookList`; takes the same props as `AddressBookRow`. */

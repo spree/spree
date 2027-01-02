@@ -257,7 +257,7 @@ export function PurchaseOrderForm({
   const itemsCard = (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="orange">
           <PackageIcon />
           {t('admin.purchase_orders.items_title')}
           {lines.length > 0 && <Badge variant="outline">{lines.length}</Badge>}

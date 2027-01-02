@@ -38,7 +38,7 @@ defineTable<CartSummary>('carts', {
         <Link
           to={'/$storeId/orders/carts/$cartId' as string}
           params={{ cartId: cart.id }}
-          className="font-mono font-medium text-foreground no-underline"
+          className="font-medium text-foreground no-underline"
         >
           {cartReference(cart.id)}
         </Link>

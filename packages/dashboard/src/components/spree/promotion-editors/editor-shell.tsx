@@ -28,7 +28,7 @@ export function EditorShell({
 
   return (
     <>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">{children}</div>
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">{children}</div>
       <SheetFooter>
         <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
           {t('admin.actions.cancel')}

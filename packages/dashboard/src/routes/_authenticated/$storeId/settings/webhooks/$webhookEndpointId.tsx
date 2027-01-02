@@ -518,7 +518,7 @@ function EditEndpointSheet({
           )}
         </SheetHeader>
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
-          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
             <WebhookEndpointFormFields form={form} />
           </div>
           <SheetFooter>
@@ -581,7 +581,7 @@ function DeliveryDetailSheet({
             {t('admin.pages.settings.webhooks.deliveries.detail_sheet_title')}
           </SheetTitle>
         </SheetHeader>
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
           {isLoading || !delivery ? (
             <Skeleton className="h-40 w-full" />
           ) : (
@@ -741,7 +741,7 @@ function DeliveryDetailSheet({
 
 function DetailRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex flex-row items-start justify-between gap-4 px-4 py-3">
+    <div className="flex flex-row items-start justify-between gap-4 px-5 py-3">
       <dt className="text-base text-muted-foreground">{label}</dt>
       <dd className="max-w-full text-right text-base">{value}</dd>
     </div>

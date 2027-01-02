@@ -868,7 +868,7 @@ function ServiceOverridesSheet({
             {t('admin.delivery_methods.carrier_services.edit_service', { service: label ?? '' })}
           </SheetTitle>
         </SheetHeader>
-        <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+        <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
           <Field>
             <FieldLabel htmlFor={`service-label-${index}`}>
               {t('admin.fields.delivery_method.service_label.label')}

@@ -91,7 +91,7 @@ export function ExchangesCard({ order }: { order: Order }) {
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="violet">
           <RepeatIcon className="size-4" />
           {t('orders.post_sale.exchanges.title')}
           <Badge variant="outline">{exchanges.length}</Badge>
@@ -268,7 +268,7 @@ export function ClaimsCard({
       {(claims.length > 0 || isError) && (
         <Section>
           <SectionHeader>
-            <SectionTitle>
+            <SectionTitle tint="violet">
               <ShieldAlertIcon className="size-4" />
               {t('orders.post_sale.claims.title')}
               {claims.length > 0 && <Badge variant="outline">{claims.length}</Badge>}

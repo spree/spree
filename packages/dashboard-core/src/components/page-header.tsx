@@ -228,7 +228,9 @@ export function PageHeader({
         // Opaque for the same reason as the top bar: this band pins over the
         // page's own scrolling content, so a translucent fill lets that content
         // ghost through it.
-        '-mx-4 -mt-4 flex flex-row items-start gap-2 bg-card p-4 sm:gap-3',
+        // On a phone the actions drop below only when they would squeeze the
+        // title to nothing, as two pickers side by side do.
+        '-mx-4 -mt-4 -mb-2 flex flex-row items-start gap-2 bg-card p-4 pb-3 max-sm:flex-wrap sm:gap-3',
         sticky && 'sticky top-0 z-20',
         'transition-[box-shadow] duration-200 ease-out motion-reduce:transition-none',
         'after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-border after:opacity-0 after:transition-opacity after:duration-200 after:[mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]',
@@ -237,7 +239,7 @@ export function PageHeader({
     >
       {/* Row one: back button beside the title, so the arrow keeps its
           relationship to the heading rather than floating above it. */}
-      <div className="flex min-w-0 flex-1 items-start gap-3">
+      <div className="flex min-w-0 flex-1 items-start gap-3 max-sm:min-w-40">
         {backTo && <BackButton fallback={backTo} />}
 
         {/* The heading owns its line, with everything that qualifies it on
@@ -247,7 +249,7 @@ export function PageHeader({
           {/* Smaller and clipped on a phone: sharing the row with the actions
               leaves a long product name too little width to wrap into
               anything readable. */}
-          <h1 className="min-w-0 truncate font-semibold text-lg sm:text-xl sm:whitespace-normal">
+          <h1 className="min-w-0 truncate font-semibold text-xl tracking-tight sm:text-2xl sm:whitespace-normal">
             {title}
           </h1>
           {/* Statuses and the timestamp share the second line: both answer
@@ -255,7 +257,7 @@ export function PageHeader({
               two separate facts. The subtitle is clamped on a phone, where a
               long one would make the sticky band tall enough to eat the page. */}
           {(badges || subtitle) && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               {badges}
               {subtitle && (
                 <span className="line-clamp-2 text-base text-muted-foreground sm:line-clamp-none">

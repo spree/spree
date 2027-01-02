@@ -55,7 +55,7 @@ export function StockLevelsPanel({ stockLocationId }: { stockLocationId: string 
 
   return (
     <div className="rounded-md border">
-      <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
+      <div className="flex items-center justify-between gap-2 border-b px-5 py-3">
         <div>
           <h3 className="text-base font-medium">{t('admin.stock_locations.stock_levels.title')}</h3>
           <p className="text-xs text-muted-foreground">
@@ -73,9 +73,9 @@ export function StockLevelsPanel({ stockLocationId }: { stockLocationId: string 
         />
       </div>
       {isFetching && items.length === 0 ? (
-        <div className="px-4 py-6 text-base text-muted-foreground">{t('admin.common.loading')}</div>
+        <div className="px-5 py-6 text-base text-muted-foreground">{t('admin.common.loading')}</div>
       ) : items.length === 0 ? (
-        <div className="px-4 py-6 text-base text-muted-foreground">
+        <div className="px-5 py-6 text-base text-muted-foreground">
           {search
             ? t('admin.stock_locations.stock_levels.empty_search')
             : t('admin.stock_locations.stock_levels.empty')}
@@ -88,7 +88,7 @@ export function StockLevelsPanel({ stockLocationId }: { stockLocationId: string 
         </div>
       )}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between border-t px-4 py-2">
+        <div className="flex items-center justify-between border-t px-5 py-2">
           <span className="text-xs text-muted-foreground">
             {t('admin.common.page_of', { page, total: totalPages })}
           </span>
@@ -156,7 +156,7 @@ function ProductGroup({ group, defaultOpen }: { group: StockLevelGroup; defaultO
 
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-      <CollapsibleTrigger className="flex w-full items-center gap-2 px-4 py-2 text-left hover:bg-accent">
+      <CollapsibleTrigger className="flex w-full items-center gap-2 px-5 py-2 text-left hover:bg-accent">
         <ChevronRightIcon
           className={cn(
             'size-4 shrink-0 text-muted-foreground transition-transform duration-200 ease-out motion-reduce:transition-none',

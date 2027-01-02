@@ -180,7 +180,7 @@ export function McpConnectSheet({ open, onOpenChange }: McpConnectSheetProps) {
           </SheetDescription>
         </SheetHeader>
 
-        <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-4">
+        <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-5">
           {failure ? (
             <Alert variant="destructive">
               <CircleAlertIcon />

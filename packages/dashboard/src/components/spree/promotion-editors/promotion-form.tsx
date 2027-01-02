@@ -949,7 +949,7 @@ function RuleRow({
       <button
         type="button"
         onClick={onEdit}
-        className="min-w-0 flex-1 rounded-s-card px-3.5 py-3 text-left outline-none focus-visible:shadow-field-focus"
+        className="min-w-0 flex-1 rounded-s-card px-5 py-3.5 text-left outline-none focus-visible:shadow-field-focus"
       >
         <div className="text-base font-medium">
           {typeLabel('promotion_rule', draft.type, definition?.label)}
@@ -1390,7 +1390,7 @@ function ActionRow({
       <button
         type="button"
         onClick={onEdit}
-        className="min-w-0 flex-1 rounded-s-card px-3.5 py-3 text-left outline-none focus-visible:shadow-field-focus"
+        className="min-w-0 flex-1 rounded-s-card px-5 py-3.5 text-left outline-none focus-visible:shadow-field-focus"
       >
         <div className="text-base font-medium">{title}</div>
         {detail && <div className="truncate text-xs text-muted-foreground">{detail}</div>}
@@ -1494,7 +1494,7 @@ function CouponCodesSheet({
 
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {codes.length === 0 ? (
-            <p className="px-4 py-6 text-base text-muted-foreground">
+            <p className="px-5 py-6 text-base text-muted-foreground">
               {t('admin.promotions.coupon_codes.empty')}
             </p>
           ) : (
@@ -1513,7 +1513,7 @@ function CouponCodesSheet({
                       <TableRow key={c.id}>
                         <TableCell>
                           <code
-                            className={`font-mono text-xs ${used ? 'text-muted-foreground line-through' : ''}`}
+                            className={`font-medium text-xs ${used ? 'text-muted-foreground line-through' : ''}`}
                           >
                             {c.code}
                           </code>
@@ -1534,7 +1534,7 @@ function CouponCodesSheet({
           )}
 
           {totalPages > 1 && (
-            <div className="flex items-center justify-between border-t px-4 py-2">
+            <div className="flex items-center justify-between border-t px-5 py-2">
               <span className="text-xs text-muted-foreground">
                 {t('admin.common.page_of', { page, total: totalPages })}
               </span>

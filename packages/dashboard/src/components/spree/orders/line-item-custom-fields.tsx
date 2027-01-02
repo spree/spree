@@ -109,7 +109,7 @@ function LineItemCustomFieldsSheet({
           <SheetTitle>{t('admin.orders.detail.line_item_fields.title')}</SheetTitle>
           <SheetDescription>{lineItem.name}</SheetDescription>
         </SheetHeader>
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="flex-1 overflow-y-auto p-5">
           <DraftCustomFieldsProvider draft={draft}>
             <CustomFieldsInlineCard hideWhenEmpty />
           </DraftCustomFieldsProvider>

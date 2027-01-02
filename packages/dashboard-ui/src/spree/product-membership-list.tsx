@@ -257,7 +257,7 @@ export function ProductMembershipList({
 
   return (
     <>
-      <div className="flex items-center gap-3 border-border-subtle border-b px-4 py-3">
+      <div className="flex items-center gap-3 border-border-subtle border-b px-5 py-3">
         {/* Select-all lives here when the table has no header row to hold it. */}
         {curatable && !showHeader && visible.length > 0 && (
           <Checkbox

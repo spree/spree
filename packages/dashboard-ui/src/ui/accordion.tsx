@@ -45,7 +45,7 @@ function AccordionTrigger({
       <AccordionPrimitive.Trigger
         data-slot="accordion-trigger"
         className={cn(
-          'group/accordion-trigger flex flex-1 cursor-pointer items-center gap-3 px-4 py-3.5 text-left text-base font-medium transition-colors outline-none hover:bg-accent/50 focus-visible:bg-accent',
+          'group/accordion-trigger flex flex-1 cursor-pointer items-center gap-3 px-5 py-3.5 text-left text-base font-medium transition-colors outline-none hover:bg-accent/50 focus-visible:bg-accent',
           className,
         )}
         {...props}
@@ -75,7 +75,7 @@ function AccordionContent({
       className="h-(--accordion-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-[ending-style]:h-0 data-[starting-style]:h-0 motion-reduce:transition-none"
       {...props}
     >
-      <div className={cn('px-4 pb-4', className)}>{children}</div>
+      <div className={cn('px-5 pb-4', className)}>{children}</div>
     </AccordionPrimitive.Panel>
   )
 }

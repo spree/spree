@@ -54,7 +54,7 @@ export function ProviderRow({
 } & Omit<ComponentProps<'li'>, 'children'>) {
   return (
     <li {...props}>
-      <Item className="flex-nowrap gap-3 rounded-none border-0 px-3.5 py-3">
+      <Item className="flex-nowrap gap-3 rounded-none border-0 px-5 py-3.5">
         <ItemMedia>
           <IntegrationLogo name={name} logoUrl={logoUrl} />
         </ItemMedia>

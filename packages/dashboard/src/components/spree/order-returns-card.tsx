@@ -119,7 +119,7 @@ export function OrderReturnsCard({
       {(returns.length > 0 || isError) && (
         <Section>
           <SectionHeader>
-            <SectionTitle>
+            <SectionTitle tint="violet">
               <RotateCcwIcon className="size-4" />
               {t('admin.pages.orders.detail.section_returns')}
               {returns.length > 0 && <Badge variant="outline">{returns.length}</Badge>}
@@ -380,7 +380,7 @@ function ReturnLabel({
   if (!canBuy) return null
 
   return (
-    <CardContent className="mx-4 px-0 flex items-center justify-between border-b border-border-subtle py-3.5 text-base">
+    <CardContent className="mx-5 px-0 flex items-center justify-between border-b border-border-subtle py-3.5 text-base">
       <span className="text-muted-foreground">
         {t('admin.pages.orders.detail.returns.no_label')}
       </span>

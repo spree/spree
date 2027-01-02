@@ -256,7 +256,7 @@ function CreateOptionTypeSheet({
           <SheetDescription>{t('admin.products.options.create_description')}</SheetDescription>
         </SheetHeader>
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
-          <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-4">
+          <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-5">
             {form.formState.errors.root?.message && (
               <p className="text-base text-destructive" role="alert">
                 {form.formState.errors.root.message}
@@ -376,10 +376,10 @@ function EditOptionTypeSheet({
           </div>
         </SheetHeader>
         {isLoading ? (
-          <div className="p-4 text-base text-muted-foreground">{t('admin.common.loading')}</div>
+          <div className="p-5 text-base text-muted-foreground">{t('admin.common.loading')}</div>
         ) : (
           <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
-            <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-4">
+            <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-5">
               {form.formState.errors.root?.message && (
                 <p className="text-base text-destructive" role="alert">
                   {form.formState.errors.root.message}

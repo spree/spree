@@ -89,7 +89,7 @@ export function OauthApplicationSheet({
             only the fields scroll — a footer inside the scroll area slides
             out of reach on a short viewport. */}
         <form className="flex min-h-0 flex-1 flex-col" onSubmit={form.handleSubmit(onSubmit)}>
-          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
             {form.formState.errors.root && (
               <p className="text-destructive text-base">{form.formState.errors.root.message}</p>
             )}

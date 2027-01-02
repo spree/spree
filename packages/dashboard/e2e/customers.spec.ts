@@ -564,10 +564,11 @@ test.describe('customers', () => {
     await createCustomer(page, email)
 
     // Open the Groups card editor. Scope to the card element itself (not any
-    // wrapper div) by matching the `data-slot="card"` whose title is "Customer
-    // groups", so the Edit lookup can't stray onto the Profile card's button.
+    // wrapper div) by its title, so the Edit lookup can't stray onto the
+    // Profile card's button. Not an exact match: once the customer is in a
+    // group, the title also carries a count.
     const groupsCard = page.locator('[data-slot="card"]').filter({
-      has: page.getByText('Customer groups', { exact: true }),
+      has: page.locator('[data-slot="card-title"]', { hasText: /^customer groups/i }),
     })
     await groupsCard
       .getByRole('button', { name: /^edit$/i })

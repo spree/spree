@@ -66,7 +66,7 @@ export function CustomerPaymentMethodsCard({ customer }: { customer: Customer })
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="green">
           <CreditCardIcon />
           {t('admin.customers.detail.payment_methods.title')}
           {count > 0 && <Badge variant="outline">{count}</Badge>}
@@ -130,7 +130,7 @@ function SavedRow({
   const { t } = useTranslation()
   return (
     <li data-testid="customer-payment-method-row">
-      <Item className="flex-nowrap gap-3 rounded-none border-0 px-3.5 py-3">
+      <Item className="flex-nowrap gap-3 rounded-none border-0 px-5 py-3.5">
         <ItemMedia>{icon}</ItemMedia>
         <ItemContent className="min-w-0">
           <ItemTitle className="flex-wrap">{title}</ItemTitle>

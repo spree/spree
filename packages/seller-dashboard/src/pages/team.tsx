@@ -12,6 +12,7 @@ import {
   AvatarImage,
   Button,
   CardContent,
+  cn,
   Dialog,
   DialogBody,
   DialogContent,
@@ -38,6 +39,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  tintClasses,
+  tintFor,
   toastManager,
   useConfirm,
   useCopyToClipboard,
@@ -210,7 +213,7 @@ function MemberRow({ member, lastOne }: { member: TeamMember; lastOne: boolean }
         <div className="flex items-center gap-3">
           <Avatar className="size-8">
             {member.avatar_url && <AvatarImage src={member.avatar_url} alt="" />}
-            <AvatarFallback className="bg-muted text-xs">
+            <AvatarFallback className={cn('icon-tile text-xs', tintClasses[tintFor(member.email)])}>
               {getInitials(member.full_name, member.email)}
             </AvatarFallback>
           </Avatar>

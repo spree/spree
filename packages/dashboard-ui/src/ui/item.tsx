@@ -47,8 +47,8 @@ const itemVariants = cva(
         xs: 'gap-2 px-2.5 py-2 in-data-[slot=dropdown-menu-content]:p-0',
       },
     },
-    // An outline item takes a card's 14px inset, so the two line up.
-    compoundVariants: [{ variant: 'outline', size: 'default', className: 'px-3.5 py-3' }],
+    // An outline item takes a card's 20px inset, so the two line up.
+    compoundVariants: [{ variant: 'outline', size: 'default', className: 'px-5 py-3.5' }],
     defaultVariants: {
       variant: 'default',
       size: 'default',

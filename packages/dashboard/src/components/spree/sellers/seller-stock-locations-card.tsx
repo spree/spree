@@ -45,7 +45,7 @@ export function SellerStockLocationsCard({ seller }: { seller: Seller }) {
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="orange">
           <WarehouseIcon />
           {t('admin.settings_nav.items.stock_locations')}
           {count > 0 && <Badge variant="outline">{count}</Badge>}

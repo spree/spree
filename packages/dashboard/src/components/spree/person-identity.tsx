@@ -1,5 +1,5 @@
 import { getInitials } from '@spree/dashboard-core'
-import { Avatar, AvatarFallback, cn } from '@spree/dashboard-ui'
+import { Avatar, AvatarFallback, cn, tintClasses, tintFor } from '@spree/dashboard-ui'
 import { Link } from '@tanstack/react-router'
 
 /**
@@ -29,7 +29,7 @@ export function PersonIdentity({
   const body = (
     <>
       <Avatar size={size === 'sm' ? 'sm' : 'default'}>
-        <AvatarFallback className="bg-muted text-muted-foreground text-xs">
+        <AvatarFallback className={cn('icon-tile text-xs', tintClasses[tintFor(email || primary)])}>
           {getInitials(name, email || '?')}
         </AvatarFallback>
       </Avatar>

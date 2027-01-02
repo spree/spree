@@ -123,7 +123,7 @@ export function ReceiveDeliveryCard({
         <CardTitle>{t('admin.stock_receipts.receive_title')}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4 p-0">
-        <div className="grid gap-4 px-4 pt-4 md:grid-cols-3">
+        <div className="grid gap-4 px-5 pt-4 md:grid-cols-3">
           <Field>
             <FieldLabel htmlFor="receipt-reference">
               {t('admin.stock_receipts.fields.reference')}

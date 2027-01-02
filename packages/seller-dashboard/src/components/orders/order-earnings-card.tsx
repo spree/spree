@@ -28,7 +28,7 @@ export function OrderEarningsCard({ order }: { order: Order }) {
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="green">
           <BanknoteIcon className="size-4" />
           {t('orders.earnings.title')}
         </SectionTitle>

@@ -1126,7 +1126,7 @@ function CreateDefinitionSheet({
           }}
           className="flex min-h-0 flex-1 flex-col"
         >
-          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
             <DefinitionFormFields form={form} />
           </div>
           <SheetFooter>

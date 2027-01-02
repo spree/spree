@@ -298,7 +298,7 @@ function OpenInvoiceRequest({ orderId }: { orderId: string }) {
   return (
     <Item
       role="status"
-      className="flex-nowrap items-start gap-3 rounded-none border-0 border-b border-border-subtle px-3.5 py-3"
+      className="flex-nowrap items-start gap-3 rounded-none border-0 border-b border-border-subtle px-5 py-3.5"
     >
       <ItemMedia className="mt-0.5">
         <InboxIcon className="size-4" />
@@ -775,7 +775,7 @@ export function InvoiceUploadSheet({
           }}
           className="flex min-h-0 flex-1 flex-col"
         >
-          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
             <FieldGroup>
               {errors.root?.message && (
                 <p className="text-destructive text-base" role="alert">
@@ -1115,7 +1115,7 @@ function DocumentUploadSheet({
           }}
           className="flex min-h-0 flex-1 flex-col"
         >
-          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
             <FieldGroup>
               {errors.root?.message && (
                 <p className="text-destructive text-base" role="alert">

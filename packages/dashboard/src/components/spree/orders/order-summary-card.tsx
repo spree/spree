@@ -184,7 +184,7 @@ export function OrderSummaryCard({ order }: { order: Order }) {
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="green">
           <ReceiptTextIcon className="size-4" />
           {t('admin.pages.orders.detail.section_summary')}
         </SectionTitle>

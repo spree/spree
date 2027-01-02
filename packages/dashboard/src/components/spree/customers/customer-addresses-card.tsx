@@ -55,7 +55,7 @@ export function CustomerAddressesCard({ customer }: { customer: Customer }) {
     <>
       <Section>
         <SectionHeader>
-          <SectionTitle>
+          <SectionTitle tint="teal">
             <MapPinIcon />
             {t('admin.pages.customers.detail.section_addresses')}
             {addresses.length > 0 && <Badge variant="outline">{addresses.length}</Badge>}

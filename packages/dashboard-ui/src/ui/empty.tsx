@@ -32,7 +32,7 @@ const emptyMediaVariants = cva(
     variants: {
       variant: {
         default: 'bg-transparent',
-        icon: "flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground opacity-50 [&_svg:not([class*='size-'])]:size-4",
+        icon: "icon-tile size-11 rounded-xl [&_svg:not([class*='size-'])]:size-5",
       },
     },
     defaultVariants: {
@@ -60,7 +60,7 @@ function EmptyTitle({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="empty-title"
-      className={cn('cn-font-heading text-base font-medium tracking-tight', className)}
+      className={cn('cn-font-heading text-base font-semibold tracking-tight', className)}
       {...props}
     />
   )
@@ -100,7 +100,7 @@ function EmptySkeleton({ label, className }: { label: string; className?: string
   return (
     <Empty role="status" aria-label={label} className={className}>
       <EmptyHeader>
-        <Skeleton className="mb-2 size-8 rounded-lg" />
+        <Skeleton className="mb-2 size-11 rounded-xl" />
         <Skeleton className="h-5 w-32" />
       </EmptyHeader>
     </Empty>

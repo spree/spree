@@ -202,7 +202,7 @@ function RequirementRow({
 
   return (
     <li>
-      <Item className="flex-nowrap items-start gap-2 rounded-none border-0 px-3.5 py-3">
+      <Item className="flex-nowrap items-start gap-2 rounded-none border-0 px-5 py-3.5">
         {/* The icon lines itself up with the title, with or without notes below. */}
         <ItemMedia className="group-has-data-[slot=item-description]/item:translate-y-0">
           <StatusIcon status={requirement.status} waived={submission?.status === 'waived'} />
@@ -313,7 +313,7 @@ function RequirementRow({
                 })}
               </SheetDescription>
             </SheetHeader>
-            <div className="min-h-0 flex-1 overflow-y-auto p-4">
+            <div className="min-h-0 flex-1 overflow-y-auto p-5">
               {policy.body_html ? (
                 <div
                   className="prose prose-sm dark:prose-invert max-w-none"

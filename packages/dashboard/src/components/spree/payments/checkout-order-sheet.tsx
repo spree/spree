@@ -103,7 +103,7 @@ export function CheckoutOrderSheet({
             {t('admin.pages.settings.payments.checkout_order.description')}
           </SheetDescription>
         </SheetHeader>
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="flex-1 overflow-y-auto p-5">
           {rows.length === 0 ? (
             <Empty>
               <EmptyHeader>

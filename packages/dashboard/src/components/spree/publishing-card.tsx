@@ -197,7 +197,7 @@ export function PublishingCard<T extends FieldValues>({
       ) : (
         <>
           {/* The notice may render nothing, so its wrapper collapses with it. */}
-          <div className="px-4 empty:hidden">{notice}</div>
+          <div className="px-5 empty:hidden">{notice}</div>
           <ul className="divide-y divide-border-subtle">
             {rows.map((row, index) => (
               <li key={row._key}>
@@ -300,7 +300,7 @@ function PublicationRow<T extends FieldValues>({
   })()
 
   return (
-    <Item className="relative flex-nowrap items-start gap-3 rounded-none border-0 px-3.5 py-3 has-[[data-publication-edit]:hover]:bg-muted/50">
+    <Item className="relative flex-nowrap items-start gap-3 rounded-none border-0 px-5 py-3.5 has-[[data-publication-edit]:hover]:bg-muted/50">
       <ItemContent className="min-w-0 gap-0.5">
         <ItemTitle className="w-full">
           {/* Stretched over the row, so the whole of it opens the editor. */}
@@ -353,7 +353,7 @@ function PublicationEditor<T extends FieldValues>({
   return (
     <Item
       variant="muted"
-      className="flex-col items-stretch gap-3 rounded-none border-0 px-3.5 py-3"
+      className="flex-col items-stretch gap-3 rounded-none border-0 px-5 py-3.5"
     >
       <div className="flex items-center justify-between">
         <span className="text-base font-medium">{channelName}</span>
@@ -437,7 +437,7 @@ function ManageChannelsSheet({
           <SheetTitle>{t('admin.pages.products.publishing.manage_title')}</SheetTitle>
           <SheetDescription>{description}</SheetDescription>
         </SheetHeader>
-        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-5">
           {isLoading && (
             <>
               <Skeleton className="h-9 w-full" />

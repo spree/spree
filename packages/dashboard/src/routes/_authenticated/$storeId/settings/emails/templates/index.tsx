@@ -115,7 +115,7 @@ function TemplateGroup({
                     params={{ storeId, templateId: template.id }}
                   />
                 }
-                className="flex-nowrap gap-3 rounded-none border-0 px-3.5 py-3 hover:bg-accent"
+                className="flex-nowrap gap-3 rounded-none border-0 px-5 py-3.5 hover:bg-accent"
               >
                 <ItemContent className="min-w-0 gap-0">
                   <ItemTitle>{emailTemplateName(t, template.key)}</ItemTitle>

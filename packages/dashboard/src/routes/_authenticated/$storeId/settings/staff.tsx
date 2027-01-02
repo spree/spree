@@ -23,6 +23,7 @@ import {
   Button,
   CardContent,
   Checkbox,
+  cn,
   Dialog,
   DialogBody,
   DialogContent,
@@ -67,6 +68,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  tintClasses,
+  tintFor,
   toastManager,
   useConfirm,
 } from '@spree/dashboard-ui'
@@ -239,7 +242,11 @@ function StaffRow({ member }: { member: AdminUser }) {
           <div className="flex items-center gap-3">
             <Avatar className="size-8">
               {member.avatar_url && <AvatarImage src={member.avatar_url} alt="" />}
-              <AvatarFallback className="bg-muted text-xs">{initials}</AvatarFallback>
+              <AvatarFallback
+                className={cn('icon-tile text-xs', tintClasses[tintFor(member.email)])}
+              >
+                {initials}
+              </AvatarFallback>
             </Avatar>
             <div className="flex flex-col leading-tight">
               <span className="font-medium text-foreground">
@@ -323,7 +330,7 @@ function StaffDetailsSheet({
           <SheetTitle>{member.full_name || member.email}</SheetTitle>
           {member.full_name && <SheetDescription>{member.email}</SheetDescription>}
         </SheetHeader>
-        <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+        <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
           <StaffStatusBadge status={member.status} />
           <dl className="flex flex-col gap-2 text-base">
             <DetailRow label={t('admin.pages.staff.details.joined')}>
@@ -777,7 +784,7 @@ function EditStaffSheet({
           <SheetDescription>{t('admin.staff.edit_description')}</SheetDescription>
         </SheetHeader>
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
-          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
             {form.formState.errors.root?.message && (
               <p className="text-base text-destructive" role="alert">
                 {form.formState.errors.root.message}

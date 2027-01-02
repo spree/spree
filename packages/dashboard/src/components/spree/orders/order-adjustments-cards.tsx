@@ -250,7 +250,7 @@ export function TaxLinesSection({
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="green">
           <ReceiptTextIcon className="size-4" />
           {t('admin.orders.detail.adjustment_lines.taxes')}
         </SectionTitle>
@@ -353,7 +353,7 @@ export function DiscountsSection({
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="pink">
           <TagIcon className="size-4" />
           {t('admin.orders.detail.adjustment_lines.discounts')}
         </SectionTitle>
@@ -461,7 +461,7 @@ export function FeesSection({
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>
+        <SectionTitle tint="green">
           <BanknoteIcon className="size-4" />
           {t('admin.orders.detail.adjustment_lines.fees')}
         </SectionTitle>
