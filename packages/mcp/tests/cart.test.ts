@@ -872,6 +872,57 @@ describe('the delivery of a checkout', () => {
     })
   })
 
+  it('keeps a fully discounted selection on its own parcel when the total stays the same', async () => {
+    const first = parcelJson()
+    const second = parcelJson({
+      id: 'ful_2',
+      items: [{ item_id: 'li_2', variant_id: 'variant_2', quantity: 1 }],
+      delivery_rates: [rateJson('dr_3', { total: '0.00', additional_tax_total: '0.00' })],
+      selected_delivery_rate_id: null,
+    })
+    const cart = cartJson({
+      ...READY,
+      items: [
+        lineJson('li_1', { total: '50.00' }),
+        lineJson('li_2', { variant_id: 'variant_2', quantity: 1, total: '25.00' }),
+      ],
+      item_total: '75.00',
+      delivery_total: '5.00',
+      discount_total: '0.00',
+      additional_tax_total: '0.40',
+      fee_total: '0.00',
+      total: '80.40',
+      fulfillments: [first, second],
+    })
+    const { call, routes } = setup({ 'GET /carts/cart_abc': cart })
+    const before = await call('get_checkout', { id: ID })
+    expect(before.fulfillment.methods[0].groups).toMatchObject([
+      { id: 'ful_1', selected_option_id: 'dr_1' },
+      { id: 'ful_2', selected_option_id: null },
+    ])
+    expect(before.messages).toContainEqual(
+      expect.objectContaining({
+        code: 'delivery_method_required',
+        path: '$.fulfillment.methods[0].groups[1].selected_option_id',
+      }),
+    )
+
+    routes['GET /carts/cart_abc'] = {
+      ...cart,
+      delivery_total: '10.00',
+      discount_total: '-5.00',
+      fulfillments: [first, { ...second, selected_delivery_rate_id: 'dr_3' }],
+    }
+    const after = await call('get_checkout', { id: ID })
+    expect(after.fulfillment.methods[0].groups).toMatchObject([
+      { id: 'ful_1', selected_option_id: 'dr_1' },
+      { id: 'ful_2', selected_option_id: 'dr_3' },
+    ])
+    const total = { type: 'total', amount: 8040 }
+    expect(before.totals).toContainEqual(total)
+    expect(after.totals).toContainEqual(total)
+  })
+
   it('shows what a promotion takes off a delivery option', async () => {
     const { call } = setup({
       'GET /carts/cart_abc': cartJson({
