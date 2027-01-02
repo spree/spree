@@ -583,4 +583,66 @@ RSpec.describe Spree::Api::V3::Idempotent, type: :controller do
       expect(json_response['id']).to eq(first_id)
     end
   end
+
+  # Solid Cache locks a key's row before writing it, and a key used for the
+  # first time has no row: every request that arrives in that moment reads the
+  # key as free. Spree does not depend on the gem, so this store makes the same
+  # gap. Threads need connections of their own to lock each other out, which
+  # transactional tests do not give them, so this group creates no records.
+  describe 'first requests arriving together on Solid Cache', if: ENV['DB'] == 'postgres' do
+    self.use_transactional_tests = false
+
+    around do |example|
+      original_cache = Rails.cache
+      example.run
+    ensure
+      Rails.cache = original_cache
+    end
+
+    before do
+      all_have_read = Concurrent::CyclicBarrier.new(4)
+      stub_const('SolidCache::Store', Class.new(ActiveSupport::Cache::MemoryStore) do
+        define_method(:write) do |key, value, unless_exist: false, **options|
+          next false if unless_exist && exist?(key)
+
+          all_have_read.wait(0.5) if unless_exist
+          super(key, value, **options)
+        end
+      end)
+      Rails.cache = SolidCache::Store.new
+    end
+
+    def request_with_key
+      Spree::Api::V3::Store::CartsController.new.tap do |request|
+        request.instance_variable_set(:@idempotency_cache_key, 'spree:idempotency:new-key')
+      end
+    end
+
+    def claim_key
+      Thread.new { request_with_key.then { |request| request if request.send(:claim_idempotency_key) } }
+    end
+
+    def lock_key
+      request_with_key.send(:with_idempotency_claim_lock) { true }
+    end
+
+    it 'lets one of them run, and a retry once that one let go' do
+      holders = Array.new(4) { claim_key }.filter_map(&:value)
+      expect(holders.size).to eq(1)
+
+      holders.first.send(:release_idempotency_claim)
+      expect(claim_key.value).to be_present
+    end
+
+    # The cache may write through the same connection, and nobody else sees
+    # that row before the transaction around it is committed.
+    it 'keeps others out until the transaction around the claim has ended' do
+      Spree.base_class.transaction do
+        expect(lock_key).to be(true)
+        expect(Thread.new { lock_key }.value).to be(false)
+        raise ActiveRecord::Rollback
+      end
+      expect(Thread.new { lock_key }.value).to be(true)
+    end
+  end
 end
