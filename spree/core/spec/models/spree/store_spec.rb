@@ -1614,7 +1614,7 @@ describe Spree::Store, type: :model, without_global_store: true do
   end
 
   describe '#time_zone' do
-    let(:store) { create(:store, code: "regional-#{SecureRandom.hex(4)}") }
+    let(:store) { spree_stores(:other) }
 
     it 'is the zone the store preference names' do
       store.update!(preferred_timezone: 'Europe/Berlin')
