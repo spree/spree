@@ -154,7 +154,7 @@ export function BulkPriceTable({
 
           if (r.kind !== 'item') return null
           return (
-            <ReadOnlyCell className="text-muted-foreground">
+            <ReadOnlyCell className="text-muted-foreground sm:w-max sm:max-w-64">
               {r.variantLabel ?? labels.variantDefault}
             </ReadOnlyCell>
           )
@@ -167,7 +167,7 @@ export function BulkPriceTable({
           const r = row.original
           if (r.kind !== 'item') return null
           return (
-            <ReadOnlyCell className="font-mono text-xs text-muted-foreground">
+            <ReadOnlyCell className="font-mono text-xs text-muted-foreground sm:w-max sm:max-w-48">
               {r.sku ?? '—'}
             </ReadOnlyCell>
           )
@@ -375,7 +375,12 @@ export function BulkPriceTable({
             aria-label={labels.gridAriaLabel}
             scrollable={scrollable}
             // Closes a table that ends above the bottom of the dialog.
-            className={scrollable ? 'min-w-[56rem] [&_tbody_tr:last-child>*]:border-b' : undefined}
+            // On a page it has no scroller, so a phone gives the SKU's room to the prices.
+            className={
+              scrollable
+                ? 'min-w-[56rem] [&_tbody_tr:last-child>*]:border-b'
+                : 'max-sm:[&_tr>*:nth-child(2)]:hidden'
+            }
           />
         )}
       </div>

@@ -1888,6 +1888,7 @@
       "product_type_placeholder": "Geen producttype",
       "save_label": "Product opslaan",
       "seo": {
+        "edit": "SEO bewerken",
         "meta_description_placeholder": "SEO-beschrijving",
         "meta_title_placeholder": "SEO-titel",
         "slug_placeholder": "product-url-handle"

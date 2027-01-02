@@ -1887,6 +1887,7 @@
       "product_type_placeholder": "无商品类型",
       "save_label": "保存产品",
       "seo": {
+        "edit": "编辑 SEO",
         "meta_description_placeholder": "SEO 描述",
         "meta_title_placeholder": "SEO 标题",
         "slug_placeholder": "product-url-handle"

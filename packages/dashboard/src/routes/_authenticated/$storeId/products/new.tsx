@@ -6,10 +6,10 @@ import {
   extensionRowValues,
   extensionSubmitValues,
   GeneralCard,
-  GiftCardCard,
+  GiftCardSection,
   InventoryCard,
   isPlaceholderDefaultVariant,
-  MarketAvailabilityCard,
+  MarketAvailabilitySection,
   MediaCard,
   mapSpreeErrorsToForm,
   newProductFormDefaults,
@@ -246,10 +246,7 @@ function NewProductPage() {
                 pre-save and their signed_ids ride the product POST. */}
               <MediaCard form={form} />
               <VariantsCard form={form} seedFromType settled={variantsSettled} />
-              <PricesCard
-                form={form}
-                productName={form.watch('name') || t('admin.pages.products.new.title')}
-              />
+              <PricesCard form={form} />
               <InventoryCard form={form} />
               <DigitalFilesFormCard form={form} />
               <ProductCustomFieldsProvider
@@ -263,7 +260,9 @@ function NewProductPage() {
           }
           sidebar={
             <>
-              <StatusCard form={form} />
+              <StatusCard form={form}>
+                <MarketAvailabilitySection form={form} />
+              </StatusCard>
               <PublishingCard
                 form={form}
                 name="publications"
@@ -271,10 +270,10 @@ function NewProductPage() {
                 seed="default"
                 notice={<MissingPriceAlert form={form} />}
               />
-              <MarketAvailabilityCard form={form} />
               <CategorizationCard form={form} />
-              <GiftCardCard form={form} />
-              <TaxCard form={form} />
+              <TaxCard form={form}>
+                <GiftCardSection form={form} />
+              </TaxCard>
               <SEOCard form={form} />
               <Slot name="product.form_sidebar" context={{ product: undefined, mode: 'new' }} />
             </>

@@ -1888,6 +1888,7 @@
       "product_type_placeholder": "商品タイプなし",
       "save_label": "商品を保存",
       "seo": {
+        "edit": "SEOを編集",
         "meta_description_placeholder": "SEO 用の説明",
         "meta_title_placeholder": "SEO 用のタイトル",
         "slug_placeholder": "product-url-handle"

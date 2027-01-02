@@ -3,12 +3,13 @@ import { formatFileSize, type ProductFormValues, useFileUpload } from '@spree/da
 import {
   Button,
   Card,
-  CardAction,
-  CardContent,
-  CardHeader,
-  CardTitle,
+  cn,
   dropAreaClassName,
   FileTypeIcon,
+  Section,
+  SectionActions,
+  SectionHeader,
+  SectionTitle,
   Table,
   TableBody,
   TableCell,
@@ -117,14 +118,14 @@ export function DigitalFilesFormCard({
   const empty = items.length === 0 && pending.length === 0
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
+    <Section>
+      <SectionHeader>
+        <SectionTitle>
           <FileDownIcon className="size-4" />
           {t('admin.digital_assets.title')}
-        </CardTitle>
+        </SectionTitle>
         {!empty && (
-          <CardAction>
+          <SectionActions>
             <Button
               type="button"
               variant="outline"
@@ -134,89 +135,86 @@ export function DigitalFilesFormCard({
               <UploadIcon className="mr-2 size-4" />
               {t('admin.digital_assets.upload')}
             </Button>
-          </CardAction>
+          </SectionActions>
         )}
-      </CardHeader>
+      </SectionHeader>
 
-      <CardContent className="flex flex-col gap-4">
-        <p className="text-muted-foreground text-base">{t('admin.digital_assets.description')}</p>
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        className="hidden"
+        onChange={handleFileInput}
+      />
 
-        <input
-          ref={fileInputRef}
-          type="file"
-          multiple
-          className="hidden"
-          onChange={handleFileInput}
-        />
-
-        {empty ? (
-          <button
-            type="button"
-            onDrop={handleDrop}
-            onDragOver={(e) => e.preventDefault()}
-            onClick={() => fileInputRef.current?.click()}
-            className={dropAreaClassName}
-          >
-            <FileIcon className="size-6 text-muted-foreground" />
-            <p className="text-muted-foreground text-base">{t('admin.digital_assets.drop_hint')}</p>
-          </button>
-        ) : (
-          <div className="overflow-hidden rounded-xl border border-border-subtle">
-            <Table roundedTop>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('admin.digital_assets.columns.file')}</TableHead>
-                  <TableHead>{t('admin.digital_assets.columns.size')}</TableHead>
-                  <TableHead />
+      {empty ? (
+        <button
+          type="button"
+          onDrop={handleDrop}
+          onDragOver={(e) => e.preventDefault()}
+          onClick={() => fileInputRef.current?.click()}
+          className={cn(dropAreaClassName, 'rounded-card')}
+        >
+          <FileIcon className="size-6 text-muted-foreground" />
+          <p className="text-muted-foreground text-base">{t('admin.digital_assets.drop_hint')}</p>
+          <p className="text-muted-foreground text-xs">{t('admin.digital_assets.description')}</p>
+        </button>
+      ) : (
+        <Card className="overflow-hidden">
+          <Table roundedTop>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('admin.digital_assets.columns.file')}</TableHead>
+                <TableHead>{t('admin.digital_assets.columns.size')}</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {items.map((entry, index) => (
+                <TableRow key={entry.uploadId ?? entry.signed_id}>
+                  <TableCell className="font-medium">
+                    <span className="flex items-center gap-2">
+                      <FileTypeIcon
+                        filename={entry.filename}
+                        className="text-muted-foreground size-4 shrink-0"
+                      />
+                      {entry.filename ?? t('admin.digital_assets.untitled')}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {entry.byteSize != null ? formatFileSize(entry.byteSize) : '—'}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Button
+                      type="button"
+                      variant="destructive-ghost"
+                      size="icon-xs"
+                      aria-label={t('admin.actions.remove')}
+                      onClick={() => handleRemove(index)}
+                    >
+                      <XIcon className="size-4" />
+                    </Button>
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((entry, index) => (
-                  <TableRow key={entry.uploadId ?? entry.signed_id}>
-                    <TableCell className="font-medium">
-                      <span className="flex items-center gap-2">
-                        <FileTypeIcon
-                          filename={entry.filename}
-                          className="text-muted-foreground size-4 shrink-0"
-                        />
-                        {entry.filename ?? t('admin.digital_assets.untitled')}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {entry.byteSize != null ? formatFileSize(entry.byteSize) : '—'}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button
-                        type="button"
-                        variant="destructive-ghost"
-                        size="icon-xs"
-                        aria-label={t('admin.actions.remove')}
-                        onClick={() => handleRemove(index)}
-                      >
-                        <XIcon className="size-4" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {pending.map((upload) => (
-                  <TableRow key={upload.id}>
-                    <TableCell className="font-medium">
-                      <span className="flex items-center gap-2 text-muted-foreground">
-                        <Loader2Icon className="size-4 shrink-0 animate-spin" />
-                        {upload.name}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {t('admin.digital_assets.uploading_short')}
-                    </TableCell>
-                    <TableCell />
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+              ))}
+              {pending.map((upload) => (
+                <TableRow key={upload.id}>
+                  <TableCell className="font-medium">
+                    <span className="flex items-center gap-2 text-muted-foreground">
+                      <Loader2Icon className="size-4 shrink-0 animate-spin" />
+                      {upload.name}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {t('admin.digital_assets.uploading_short')}
+                  </TableCell>
+                  <TableCell />
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Card>
+      )}
+    </Section>
   )
 }

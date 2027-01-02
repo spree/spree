@@ -1914,6 +1914,7 @@
       "product_type_placeholder": "Brak typu produktu",
       "save_label": "Zapisz produkt",
       "seo": {
+        "edit": "Edytuj SEO",
         "meta_description_placeholder": "Opis SEO",
         "meta_title_placeholder": "Tytuł SEO",
         "slug_placeholder": "adres-url-produktu"

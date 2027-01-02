@@ -1889,6 +1889,7 @@
       "product_type_placeholder": "Aucun type de produit",
       "save_label": "Enregistrer le produit",
       "seo": {
+        "edit": "Modifier le SEO",
         "meta_description_placeholder": "Description SEO",
         "meta_title_placeholder": "Titre SEO",
         "slug_placeholder": "url-du-produit"

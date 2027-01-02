@@ -691,7 +691,7 @@ interface ReadOnlyCellProps {
  *  Not registered with the grid, so Tab/arrows skip it. */
 export function ReadOnlyCell({ children, className }: ReadOnlyCellProps) {
   return (
-    <div className={cn('flex h-9 items-center px-3 text-base leading-tight', className)}>
+    <div className={cn('flex min-h-9 items-center px-3 py-1.5 text-base leading-tight', className)}>
       {children}
     </div>
   )

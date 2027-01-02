@@ -349,7 +349,6 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
               />
               <PricesCard
                 form={form}
-                productName={product?.name ?? ''}
                 currencies={profile?.supported_currencies}
                 defaultCurrency={profile?.default_currency}
               />

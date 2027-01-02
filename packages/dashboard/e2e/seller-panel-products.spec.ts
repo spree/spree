@@ -691,8 +691,8 @@ test.describe('seller panel — products', () => {
     await listProduct(page, home, `E2E Amp Model ${Date.now()}`)
 
     const digitalCard = page
-      .locator('[data-slot="card"]')
-      .filter({ has: page.locator('[data-slot="card-title"]', { hasText: /^Digital files$/ }) })
+      .locator('[data-slot="section"]')
+      .filter({ has: page.locator('[data-slot="section-title"]', { hasText: /^Digital files$/ }) })
     await expect(digitalCard).toHaveCount(1)
 
     const fileName = path.basename(DIGITAL_FILE)

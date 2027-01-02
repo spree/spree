@@ -1889,6 +1889,7 @@
       "product_type_placeholder": "بدون نوع منتج",
       "save_label": "حفظ المنتج",
       "seo": {
+        "edit": "تعديل SEO",
         "meta_description_placeholder": "SEO description",
         "meta_title_placeholder": "SEO title",
         "slug_placeholder": "product-url-handle"

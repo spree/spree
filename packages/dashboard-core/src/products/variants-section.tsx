@@ -23,11 +23,13 @@ import {
   Button,
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
   cn,
   DragHandle,
   Input,
+  Section,
+  SectionActions,
+  SectionHeader,
+  SectionTitle,
   Table,
   TableBody,
   TableCell,
@@ -394,66 +396,70 @@ export function VariantsSection({
   }
 
   return (
-    <Card>
+    <Section>
       {/* A disabled fieldset disables every control inside it at once. */}
       <fieldset disabled={readOnly} className="contents">
-        <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
-          <CardTitle>
+        <SectionHeader>
+          <SectionTitle>
             <SwatchBookIcon className="size-4" />
             {t('admin.products.variants.title')}
-          </CardTitle>
+          </SectionTitle>
           {fields.length > 0 && (
-            <Button type="button" variant="outline" size="sm" onClick={() => setBulkOpen(true)}>
-              {t('admin.products.variants.bulk_edit.trigger')}
-            </Button>
+            <SectionActions>
+              <Button type="button" variant="outline" size="sm" onClick={() => setBulkOpen(true)}>
+                {t('admin.products.variants.bulk_edit.trigger')}
+              </Button>
+            </SectionActions>
           )}
-        </CardHeader>
-        <CardContent className="flex flex-col gap-6">
-          <VariantsOptionsBuilder
-            selected={selected}
-            onChange={handleOptionsChange}
-            optionTypes={allOptionTypes}
-            canAddOptionTypes={canAddOptionTypes}
-            canAddOptionValues={canAddOptionValues}
-          />
+        </SectionHeader>
+        <Card className="overflow-hidden">
+          <CardContent className="flex flex-col gap-4">
+            <VariantsOptionsBuilder
+              selected={selected}
+              onChange={handleOptionsChange}
+              optionTypes={allOptionTypes}
+              canAddOptionTypes={canAddOptionTypes}
+              canAddOptionValues={canAddOptionValues}
+            />
 
-          {orphans.length > 0 && (
-            <Alert variant="warning">
-              <TriangleAlertIcon />
-              <AlertTitle>
-                {t('admin.products.variants.orphan_warning', { count: orphans.length })}
-              </AlertTitle>
-              <AlertDescription>
-                <ul className="list-disc pl-5">
-                  {orphans.map((variant) => (
-                    <li key={optionsKey(variant.options)}>
-                      {variantDisplayLabel(
-                        variant,
-                        t('admin.products.variants.default_variant'),
-                        allOptionTypes,
-                      )}
-                    </li>
-                  ))}
-                </ul>
-                <div className="mt-2 flex items-center justify-end gap-2">
-                  <Button type="button" variant="ghost" size="sm" onClick={handleKeepOrphans}>
-                    {t('admin.products.variants.keep')}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    size="sm"
-                    onClick={() => setOrphans([])}
-                  >
-                    {t('admin.actions.remove')}
-                  </Button>
-                </div>
-              </AlertDescription>
-            </Alert>
-          )}
+            {orphans.length > 0 && (
+              <Alert variant="warning">
+                <TriangleAlertIcon />
+                <AlertTitle>
+                  {t('admin.products.variants.orphan_warning', { count: orphans.length })}
+                </AlertTitle>
+                <AlertDescription>
+                  <ul className="list-disc pl-5">
+                    {orphans.map((variant) => (
+                      <li key={optionsKey(variant.options)}>
+                        {variantDisplayLabel(
+                          variant,
+                          t('admin.products.variants.default_variant'),
+                          allOptionTypes,
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-2 flex items-center justify-end gap-2">
+                    <Button type="button" variant="ghost" size="sm" onClick={handleKeepOrphans}>
+                      {t('admin.products.variants.keep')}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => setOrphans([])}
+                    >
+                      {t('admin.actions.remove')}
+                    </Button>
+                  </div>
+                </AlertDescription>
+              </Alert>
+            )}
+          </CardContent>
 
           {fields.length > 0 && !awaitingOptionValues && (
-            <div className="overflow-hidden rounded-card border border-border-subtle">
+            <div className="border-border-subtle border-t">
               <DndContext
                 sensors={sensors}
                 collisionDetection={closestCenter}
@@ -463,7 +469,7 @@ export function VariantsSection({
                   items={fields.map((f) => f._key)}
                   strategy={verticalListSortingStrategy}
                 >
-                  <Table roundedTop>
+                  <Table>
                     <TableHeader>
                       <TableRow>
                         {!isSimpleProduct && (
@@ -474,7 +480,10 @@ export function VariantsSection({
                             ? t('admin.products.variants.default_variant')
                             : t('admin.products.variants.variant_label')}
                         </TableHead>
-                        <TableHead>{t('admin.fields.variant.sku.label')}</TableHead>
+                        {/* Too narrow to read on a phone; the row's edit sheet has it. */}
+                        <TableHead className="max-sm:hidden">
+                          {t('admin.fields.variant.sku.label')}
+                        </TableHead>
                         <TableHead className="w-24" aria-label={t('admin.actions.actions_menu')} />
                       </TableRow>
                     </TableHeader>
@@ -498,7 +507,7 @@ export function VariantsSection({
               </DndContext>
             </div>
           )}
-        </CardContent>
+        </Card>
 
         <BulkVariantsDialog
           form={form}
@@ -532,7 +541,7 @@ export function VariantsSection({
           />
         )}
       </fieldset>
-    </Card>
+    </Section>
   )
 }
 
@@ -600,7 +609,7 @@ function SortableVariantRow({
           {label}
         </div>
       </TableCell>
-      <TableCell>
+      <TableCell className="max-sm:hidden">
         <Input
           aria-label={t('admin.fields.variant.sku.label')}
           {...form.register(`variants.${index}.sku`)}

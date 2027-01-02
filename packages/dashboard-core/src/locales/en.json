@@ -1888,6 +1888,7 @@
       "product_type_placeholder": "No product type",
       "save_label": "Save product",
       "seo": {
+        "edit": "Edit SEO",
         "meta_description_placeholder": "SEO description",
         "meta_title_placeholder": "SEO title",
         "slug_placeholder": "product-url-handle"

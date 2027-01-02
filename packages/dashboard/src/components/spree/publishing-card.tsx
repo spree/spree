@@ -25,7 +25,7 @@ import {
   SheetTitle,
   Skeleton,
 } from '@spree/dashboard-ui'
-import { PencilIcon, RadioTowerIcon, SettingsIcon } from '@spree/dashboard-ui/icons'
+import { PencilIcon, SettingsIcon } from '@spree/dashboard-ui/icons'
 import { parseISO } from 'date-fns'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -172,10 +172,7 @@ export function PublishingCard<T extends FieldValues>({
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-2">
-        <CardTitle>
-          <RadioTowerIcon className="size-4" />
-          {t('admin.pages.products.publishing.title')}
-        </CardTitle>
+        <CardTitle>{t('admin.pages.products.publishing.title')}</CardTitle>
         <Button
           type="button"
           variant="outline"

@@ -6,9 +6,9 @@ import {
   extensionFormValues,
   extensionSubmitValues,
   GeneralCard,
-  GiftCardCard,
+  GiftCardSection,
   InventoryCard,
-  MarketAvailabilityCard,
+  MarketAvailabilitySection,
   MediaCard,
   mapSpreeErrorsToForm,
   mediaToFormValues,
@@ -341,7 +341,7 @@ function ProductForm({ product }: { product: Product }) {
                 settled={variantsSettled}
                 saving={updateProduct.isPending}
               />
-              <PricesCard form={form} productName={product.name} />
+              <PricesCard form={form} />
               <InventoryCard
                 form={form}
                 stockLocationHref={(id) =>
@@ -357,7 +357,7 @@ function ProductForm({ product }: { product: Product }) {
                 }
               />
               <DigitalAssetsCard productId={productId} variants={assignableVariants} />
-              <ResourceTranslationsCard resourceType="product" resourceId={productId} />
+              <ResourceTranslationsCard resourceType="product" resourceId={productId} collapsible />
               <ProductCustomFieldsProvider form={form} productTypeId={selectedProductTypeId}>
                 <CustomFieldsInlineCard />
               </ProductCustomFieldsProvider>
@@ -384,17 +384,19 @@ function ProductForm({ product }: { product: Product }) {
                     hasUnsavedChanges={form.formState.isDirty}
                   />
                 }
-              />
+              >
+                <MarketAvailabilitySection form={form} />
+              </StatusCard>
               <PublishingCard
                 form={form}
                 name="publications"
                 statusField="status"
                 notice={<MissingPriceAlert form={form} />}
               />
-              <MarketAvailabilityCard form={form} />
               <CategorizationCard form={form} />
-              <GiftCardCard form={form} locked={!!product.sold} />
-              <TaxCard form={form} />
+              <TaxCard form={form}>
+                <GiftCardSection form={form} locked={!!product.sold} />
+              </TaxCard>
               <SEOCard form={form} product={product} />
               <Slot name="product.form_sidebar" context={{ product, mode: 'edit' }} />
             </>

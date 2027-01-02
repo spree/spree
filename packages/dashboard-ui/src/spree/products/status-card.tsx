@@ -1,9 +1,10 @@
 import type * as React from 'react'
 import type { Control, FieldValues, Path } from 'react-hook-form'
 import { Controller } from 'react-hook-form'
-import { Card, CardContent, CardHeader, CardTitle } from '../../ui/card'
-import { Field, FieldLabel } from '../../ui/field'
+import { Card, CardHeader, CardTitle } from '../../ui/card'
+import { Field } from '../../ui/field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select'
+import { CardSections } from '../card-sections'
 
 export type StatusOption = { value: string; label: string }
 
@@ -25,6 +26,7 @@ export function StatusCard<TFieldValues extends FieldValues>({
   disabled,
   description,
   actions,
+  children,
 }: {
   control: Control<TFieldValues>
   name: Path<TFieldValues>
@@ -40,6 +42,8 @@ export function StatusCard<TFieldValues extends FieldValues>({
    * rather than the design system.
    */
   actions?: React.ReactNode
+  /** Further `CardSection`s, for what else decides where the product shows. */
+  children?: React.ReactNode
 }) {
   return (
     <Card>
@@ -49,36 +53,38 @@ export function StatusCard<TFieldValues extends FieldValues>({
           {title}
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <Field>
-          <FieldLabel>{label}</FieldLabel>
-          <Controller
-            name={name}
-            control={control}
-            render={({ field }) => (
-              <Select
-                items={options as never}
-                value={field.value}
-                onValueChange={field.onChange}
-                disabled={disabled}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {options.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          />
-          {description && <p className="text-muted-foreground text-base">{description}</p>}
-        </Field>
-        {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
-      </CardContent>
+      <CardSections>
+        <section className="flex flex-col gap-4">
+          <Field>
+            <Controller
+              name={name}
+              control={control}
+              render={({ field }) => (
+                <Select
+                  items={options as never}
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  disabled={disabled}
+                >
+                  <SelectTrigger className="w-full" aria-label={label}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {options.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+            {description && <p className="text-muted-foreground text-base">{description}</p>}
+          </Field>
+          {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+        </section>
+        {children}
+      </CardSections>
     </Card>
   )
 }

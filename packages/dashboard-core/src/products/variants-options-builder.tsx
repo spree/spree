@@ -114,18 +114,13 @@ export function VariantsOptionsBuilder({
   return (
     <div className="flex flex-col gap-3">
       {selected.length > 0 && (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col *:first:pt-0">
           {selected.map((ot, i) => {
             const optionType = allOptionTypes.find((t) => t.id === ot.id)
             const isEditing = expandedIndex === i
             if (isEditing && optionType) {
               return (
-                <Item
-                  variant="outline"
-                  render={<li />}
-                  key={ot.id}
-                  className="flex-col items-stretch border-border-subtle"
-                >
+                <li key={ot.id} className="py-2.5">
                   <OptionPicker
                     optionType={optionType}
                     canAddValues={canAddValues}
@@ -146,11 +141,11 @@ export function VariantsOptionsBuilder({
                       })
                     }
                   />
-                </Item>
+                </li>
               )
             }
             return (
-              <Item key={ot.id} variant="outline" render={<li />} className="border-border-subtle">
+              <Item key={ot.id} render={<li />} className="px-0">
                 <ItemContent className="min-w-0">
                   <ItemTitle>
                     {ot.label}

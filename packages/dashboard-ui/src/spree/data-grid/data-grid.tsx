@@ -254,10 +254,9 @@ function DataGridShell<T extends RowData>({
             // first body row's top border would stack beside that shadow, so
             // the one rule between the header and the body is the shadow.
             '[&_thead_th]:border-b-0 [&_tbody_tr:first-child>*]:border-t-0',
-            // A grid that fills a dialog lines its outer columns up with the
-            // dialog's header.
-            scrollable &&
-              '[&_td:first-child>*]:pl-5 [&_td[colspan]]:pl-5 [&_td[colspan]>*]:pl-0 [&_th:first-child]:pl-5 [&_th:last-child]:pr-5 [&_td:last-child_input]:pr-5',
+            // The grid fills the card or dialog around it, so its outer columns
+            // line up with that frame's own content.
+            '[&_td:first-child>*]:pl-5 [&_td[colspan]]:pl-5 [&_td[colspan]>*]:pl-0 [&_th:first-child]:pl-5 [&_th:last-child]:pr-5 [&_td:last-child_input]:pr-5',
             className,
           )}
           aria-label={ariaLabel}

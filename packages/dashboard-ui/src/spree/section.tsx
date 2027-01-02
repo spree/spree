@@ -43,7 +43,7 @@ function SectionTitle({
     <h2
       data-slot="section-title"
       className={cn(
-        'flex min-w-0 flex-1 items-center gap-2.5 font-semibold text-base',
+        'flex min-w-0 flex-auto items-center gap-2.5 font-semibold text-base',
         tintClasses[tint],
         '[&>svg:first-child]:box-content [&>svg:first-child]:size-4 [&>svg:first-child]:rounded-lg [&>svg:first-child]:p-[7px] [&>svg:first-child]:icon-tile',
         className,
