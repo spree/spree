@@ -110,9 +110,7 @@ export function SellerStockLocationsCard({ seller }: { seller: Seller }) {
               </TableBody>
             </Table>
             {data?.meta && data.meta.pages > 1 && (
-              <CardContent>
-                <Pagination meta={data.meta} onPageChange={setPage} />
-              </CardContent>
+              <Pagination inset meta={data.meta} onPageChange={setPage} />
             )}
           </>
         )}

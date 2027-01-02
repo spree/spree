@@ -64,7 +64,7 @@ function TimelineItem({
       {...props}
     >
       <span className="flex h-6 items-center justify-center" aria-hidden>
-        <span className="size-3 rounded-full border-2 border-muted-foreground/50 bg-background ring-4 ring-background" />
+        <span className="size-3 rounded-full border-2 border-muted-foreground/50 bg-sheet ring-4 ring-sheet" />
       </span>
       <div className="flex min-w-0 gap-2">
         {icon && (
@@ -95,7 +95,7 @@ function TimelineRow({
       className={cn('grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-4', className)}
       {...props}
     >
-      <div className="flex justify-center *:ring-4 *:ring-background">{marker}</div>
+      <div className="flex justify-center *:ring-4 *:ring-sheet">{marker}</div>
       <div className="min-w-0">{children}</div>
     </div>
   )

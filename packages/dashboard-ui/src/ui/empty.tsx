@@ -34,7 +34,7 @@ const emptyMediaVariants = cva(
         default: 'bg-transparent',
         // The tile decides the icon's size and colour, over whatever classes the
         // icon came with: a plugin's table may still pass a large grey one.
-        icon: 'icon-tile size-11 rounded-xl [&_svg]:size-5! [&_svg]:text-inherit!',
+        icon: 'icon-tile tint-neutral size-11 rounded-xl [&_svg]:size-5! [&_svg]:text-inherit!',
       },
     },
     defaultVariants: {

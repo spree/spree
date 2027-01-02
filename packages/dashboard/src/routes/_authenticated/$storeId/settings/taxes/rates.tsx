@@ -137,7 +137,11 @@ function TaxRatesPage() {
         emptyTitle={t('admin.tax_rates.empty')}
         footer={
           data?.meta && data.meta.pages > 1 ? (
-            <Pagination meta={data.meta} onPageChange={(page: number) => updateSearch({ page })} />
+            <Pagination
+              inset
+              meta={data.meta}
+              onPageChange={(page: number) => updateSearch({ page })}
+            />
           ) : undefined
         }
       >

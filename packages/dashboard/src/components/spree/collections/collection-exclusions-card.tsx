@@ -93,7 +93,7 @@ export function CollectionExclusionsCard({ collectionId }: { collectionId: strin
             })}
           </TableBody>
         </Table>
-        <Pagination meta={data.meta} onPageChange={setPage} />
+        <Pagination inset meta={data.meta} onPageChange={setPage} />
       </CardContent>
     </Card>
   )

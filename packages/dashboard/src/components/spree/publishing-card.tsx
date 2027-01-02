@@ -460,7 +460,7 @@ function ManageChannelsSheet({
                   size="sm"
                   render={<button type="button" />}
                   onClick={() => toggle(channel, !checked)}
-                  className="cursor-pointer bg-background text-left hover:bg-accent"
+                  className="cursor-pointer bg-card text-left hover:bg-accent"
                 >
                   <ItemMedia>
                     <Checkbox checked={checked} tabIndex={-1} />

@@ -406,8 +406,6 @@
         "view_as_json": "JSON で見る"
       },
       "pagination": {
-        "first_page": "最初のページへ",
-        "last_page": "最後のページへ",
         "next_page": "次のページへ",
         "previous_page": "前のページへ",
         "range": "{{count}} 件中 {{from}}–{{to}} 件",

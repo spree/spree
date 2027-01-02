@@ -882,7 +882,7 @@ function OptionValueImageField({
               aria-label={t('admin.a11y.remove_image')}
               className={cn(
                 'absolute -right-1.5 -top-1.5 flex size-4 items-center justify-center rounded-full',
-                'border border-border bg-background text-muted-foreground shadow-xs',
+                'border border-border bg-card text-muted-foreground shadow-xs',
                 'transition-colors hover:bg-destructive hover:text-destructive-foreground hover:border-destructive',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 'disabled:cursor-not-allowed disabled:opacity-50',

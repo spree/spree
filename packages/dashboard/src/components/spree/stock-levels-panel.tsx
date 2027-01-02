@@ -8,6 +8,7 @@ import {
   cn,
   FieldError,
   Input,
+  Pagination,
   Switch,
   Table,
   TableBody,
@@ -44,7 +45,6 @@ export function StockLevelsPanel({ stockLocationId }: { stockLocationId: string 
     limit: 25,
   })
   const items = data?.data ?? []
-  const totalPages = data?.meta?.pages ?? 1
 
   // Group by product so multi-variant products read as one card with sub-rows
   // instead of as N unrelated rows. Sort: low stock first, then product name.
@@ -87,33 +87,7 @@ export function StockLevelsPanel({ stockLocationId }: { stockLocationId: string 
           ))}
         </div>
       )}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between border-t px-5 py-2">
-          <span className="text-xs text-muted-foreground">
-            {t('admin.common.page_of', { page, total: totalPages })}
-          </span>
-          <div className="flex gap-1">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page === 1 || isFetching}
-            >
-              {t('admin.common.prev')}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={page === totalPages || isFetching}
-            >
-              {t('admin.common.next')}
-            </Button>
-          </div>
-        </div>
-      )}
+      {data?.meta && <Pagination meta={data.meta} onPageChange={setPage} inset />}
     </div>
   )
 }

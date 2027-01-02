@@ -66,6 +66,9 @@
   --background: oklch(98.5% 0 0); /* neutral-50 — chrome one step below white */
   --foreground: oklch(14.5% 0 0); /* neutral-950 */
   --card: oklch(1 0 0); /* #ffffff — cards and inputs read as raised */
+  /* The large surface a page's content sits on. White like a card here; the
+     dark theme puts it a step below, so cards stand out from it. */
+  --sheet: var(--card);
   --card-foreground: var(--foreground);
   --popover: var(--card);
   --popover-foreground: var(--foreground);
@@ -177,6 +180,9 @@
      box set into the page, its lower edge a touch darker than the rest. The
      dark theme overrides the edge (see there). */
   --field-shadow: 0 1px 2px -1px rgb(0 0 0 / 0.01), 0 3px 4px -1.5px rgb(0 0 0 / 0.03);
+  /* Floating surfaces: menus, popovers, dialogs, sheets. See --shadow-md. */
+  --float-shadow-md: 0 4px 16px -4px rgb(0 0 0 / 0.08), 0 1px 4px -2px rgb(0 0 0 / 0.05);
+  --float-shadow-lg: 0 8px 32px -8px rgb(0 0 0 / 0.10), 0 2px 8px -4px rgb(0 0 0 / 0.06);
   /* Solid rather than a black veil, so the edge keeps one weight over the
      neutral-100 hover instead of darkening. */
   --field-border: oklch(90% 0 0);
@@ -251,7 +257,9 @@
      Its own pair so those keep theirs (muted text is tuned to --accent-strong). */
   --sidebar-active: var(--card);
   --sidebar-active-hover: var(--card);
-  --sidebar-active-shadow: 0 0 0 1px var(--card-edge), 0 1px 3px 0 rgb(0 0 0 / 0.06);
+  /* No blur: a soft shadow around so small a shape makes its edge look out of
+     focus. */
+  --sidebar-active-shadow: 0 0 0 1px var(--border), 0 1px 0 1px rgb(0 0 0 / 0.03);
   --sidebar-active-foreground: var(--foreground);
   /* Matches the rule the top bar draws, so every edge framing the shell —
      the sidebar's, the top bar's, the settings header's — is one weight. */
@@ -308,6 +316,9 @@
      They tell one kind of thing from another (orders, money, people) and never
      carry a state; a state takes a `--status-*` ramp. Each has a fill, an edge
      and a reading colour that clears 4.5:1 on its fill. */
+  --tint-neutral-bg: var(--secondary);
+  --tint-neutral-border: var(--border-base);
+  --tint-neutral-fg: var(--muted-foreground);
   --tint-blue-bg: oklch(0.97 0.014 266);
   --tint-blue-border: oklch(0.905 0.04 266);
   --tint-blue-fg: oklch(0.53 0.2 265);
@@ -334,20 +345,15 @@
    * Every neutral below is zero-chroma, like light mode's. See the palette
    * note at the top of this file.
    *
-   * A near-black ground (#0a0a0a) with surfaces stepping about 2-3 points of
-   * OKLCH lightness, as in the near-black dashboards this follows. A grey
-   * ground lifted to 22 read as washed out next to them. Cards share the
-   * sheet's colour and are told apart by their faint border; the sheet sits
-   * one step above the sidebar.
-   *
-   * The ladder, ground upward: sidebar + muted + background 14.5 / card 16.5
-   * / secondary + nested-raised 20 / accent 22.5 / accent-hover 25 /
-   * accent-strong 29. --card is the anchor, since the inset sheet is the
-   * surface a merchant actually reads. Muted text and links have to clear
-   * 4.5:1 on --accent-strong, the lightest surface they sit on. */
+   * Each surface is lighter than the one it sits on, which is what reads as
+   * raised in the dark, where shadows barely show. The ladder, ground upward:
+   * sidebar + background 14.5 / sheet 17.5 / card 21 / secondary + muted 24.5 /
+   * accent 27 / accent-hover 29 / accent-strong 32. Muted text and links have
+   * to clear 4.5:1 on --accent-strong-hover, the lightest surface they sit on. */
   --background: oklch(14.5% 0 0);
   --foreground: oklch(95% 0 0);
-  --card: oklch(16.5% 0 0);
+  --sheet: oklch(17.5% 0 0);
+  --card: oklch(21% 0 0);
   --card-foreground: var(--foreground);
   --popover: var(--card);
   --popover-foreground: var(--foreground);
@@ -360,18 +366,20 @@
      at or under the card's lightness erases them — while too big a step reads
      as a bright band across a full-width table header. Dark mode raises where
      light mode lowers, since a surface reads as raised by getting lighter. */
-  --secondary: oklch(20% 0 0);
+  --secondary: oklch(24.5% 0 0);
   --secondary-foreground: var(--foreground);
-  --muted: oklch(14.5% 0 0);
+  /* Above the card, not below it as in light mode: it fills hovered rows and
+     table headers, and in the dark a hover has to get lighter. */
+  --muted: var(--secondary);
   /* Light enough to clear 4.5:1 on every dark ground, the selected
-     --accent-strong included (about 5.7:1). Lower than white-ish greys so
-     secondary text stays secondary on the near-black ground. */
-  --muted-foreground: oklch(72% 0 0);
-  --accent: oklch(22.5% 0 0);
+     --accent-strong included. Lower than white-ish greys so secondary text
+     stays secondary. */
+  --muted-foreground: oklch(74% 0 0);
+  --accent: oklch(27% 0 0);
   --accent-foreground: var(--foreground);
-  --accent-strong: oklch(29% 0 0);
-  --accent-hover: oklch(25% 0 0);
-  --accent-strong-hover: oklch(34% 0 0);
+  --accent-strong: oklch(32% 0 0);
+  --accent-hover: oklch(29% 0 0);
+  --accent-strong-hover: oklch(35% 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   /* A white veil over whatever surface it crosses, so one value works on the
      page ground and the raised sheet alike. Both shares below are half of it,
@@ -379,13 +387,9 @@
      hairline weight. */
   --border-base: oklch(1 0 0 / 10%);
   --border: var(--border-base);
-  /* Full strength here, where light mode takes 70%: cards and the sheet they
-     sit on share --card, so in the dark the edge is the only thing that tells
-     one card from the next. The base veil is kept faint (about 1.25:1 on the
-     card) so that edge outlines a card without drawing a box around it. */
-  --border-card: var(--border-base);
-  /* A black shadow does nothing on a near-black ground; the border is what
-     tells one card from the next here. */
+  /* The card's lighter fill already tells it from the sheet, so its edge only
+     has to finish it. */
+  --border-card: color-mix(in srgb, var(--border-base) 70%, transparent);
   --card-edge: var(--border-card);
   --card-shadow: none;
   --border-subtle: color-mix(in srgb, var(--border-base) 50%, transparent);
@@ -402,16 +406,10 @@
   /* Light mode's glows vanish on a near-black ground, so the halo and the
      glow below are firmer here. */
   --field-focus-shadow: 0 0 0 3px rgb(53 115 246 / 0.2), 0 4px 20px 2px rgb(53 115 246 / 0.12);
-  /* Same arrangement as light — container at the page colour, records raised
-     above it, a 5.5-point step. Records take `--nested-raised` rather
-     than `--card`: the card token is a step above the page, which is where the
-     container would sit if it had a fill of its own. */
   --card-container: var(--background);
-  --nested-raised: oklch(20% 0 0);
-  /* Not --accent here: dark mode's accent is lighter than every raised
-     surface, so a shared token would put the selected tab below its own
-     track. --muted is the step under --nested-raised. */
-  --track-recessed: var(--muted);
+  --nested-raised: var(--card);
+  /* Below every surface a track sits on, so the selected tab rises from it. */
+  --track-recessed: var(--background);
   --input: color-mix(in srgb, var(--border-base) 80%, transparent);
   /* The same blue as light mode, lifted for a dark ground. The previous value
      was a near-grey (chroma 0.016) despite claiming parity, so a focused field
@@ -429,20 +427,22 @@
      rather than lighter: the sheet is the raised surface, so the ground behind
      it recedes.
 
-     Measured against --card, not --background: the shell renders the sidebar's
-     `inset` variant, so the sheet beside it is the card surface and that
-     pairing is what a merchant actually sees. Two points under it: on a
-     near-black ground a wider step makes the sheet read as grey. */
+     Three points under --sheet, the surface beside it. */
   --sidebar: oklch(14.5% 0 0);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-accent: var(--accent);
   --sidebar-accent-foreground: var(--accent-foreground);
-  --sidebar-accent-hover: var(--accent-hover);
-  --sidebar-active: oklch(22.5% 0 0);
-  --sidebar-active-hover: oklch(25% 0 0);
-  --sidebar-active-shadow: 0 0 0 1px var(--border-subtle);
+  --sidebar-accent-hover: oklch(20% 0 0);
+  /* A flat fill with no ring: a translucent ring around it reads as a second,
+     blurred edge. */
+  --sidebar-active: oklch(27% 0 0);
+  --sidebar-active-hover: oklch(29% 0 0);
+  --sidebar-active-shadow: 0 0 #0000;
+  /* The light theme's floating shadows disappear on a dark ground. */
+  --float-shadow-md: 0 4px 16px -4px rgb(0 0 0 / 0.5), 0 1px 4px -2px rgb(0 0 0 / 0.4);
+  --float-shadow-lg: 0 12px 40px -8px rgb(0 0 0 / 0.6), 0 2px 8px -4px rgb(0 0 0 / 0.5);
   /* Matches the rule the top bar draws, so every edge framing the shell —
      the sidebar's, the top bar's, the settings header's — is one weight. */
   --sidebar-border: color-mix(in srgb, var(--border) 75%, transparent);
@@ -484,6 +484,8 @@
   --status-red-surface: color-mix(in oklab, var(--color-red-900) 24%, var(--card));
   --status-blue-surface: color-mix(in oklab, var(--brand-blue) 14%, var(--card));
 
+  --tint-neutral-bg: var(--accent);
+  --tint-neutral-border: oklch(33% 0 0);
   --tint-blue-bg: color-mix(in oklab, var(--brand-blue) 13%, var(--card));
   --tint-blue-border: color-mix(in oklab, var(--brand-blue) 26%, var(--card));
   --tint-blue-fg: oklch(0.8 0.1 268);
@@ -576,8 +578,8 @@
      rather than tight and dark: the job is to say "this is above the page",
      which a large soft spread does without drawing an edge of its own. A
      hairline ring carries the actual boundary. */
-  --shadow-md: 0 4px 16px -4px rgb(0 0 0 / 0.08), 0 1px 4px -2px rgb(0 0 0 / 0.05);
-  --shadow-lg: 0 8px 32px -8px rgb(0 0 0 / 0.10), 0 2px 8px -4px rgb(0 0 0 / 0.06);
+  --shadow-md: var(--float-shadow-md);
+  --shadow-lg: var(--float-shadow-lg);
 
   /* Radius scale, remapped one step rounder than Tailwind's defaults.
      Corner radius is most of what reads as "soft", and remapping the scale
@@ -660,6 +662,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
+  --color-sheet: var(--sheet);
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
@@ -748,6 +751,12 @@
   background-color: var(--tile-bg, var(--tint-blue-bg));
   box-shadow: inset 0 -4px 6px -3px var(--tile-border, var(--tint-blue-border));
   color: var(--tile-fg, var(--tint-blue-fg));
+}
+
+@utility tint-neutral {
+  --tile-bg: var(--tint-neutral-bg);
+  --tile-border: var(--tint-neutral-border);
+  --tile-fg: var(--tint-neutral-fg);
 }
 
 @utility tint-blue {

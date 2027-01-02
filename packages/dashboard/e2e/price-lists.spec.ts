@@ -514,7 +514,9 @@ test.describe('price lists', () => {
       await next.click()
 
       // The page changed, and nothing was written on the way.
-      await expect(page.getByText(/page 2 of/i)).toBeVisible({ timeout: 15_000 })
+      await expect(page.getByRole('navigation', { name: /page 2 of/i })).toBeVisible({
+        timeout: 15_000,
+      })
       expect(writes).toEqual([])
       await expect(
         page

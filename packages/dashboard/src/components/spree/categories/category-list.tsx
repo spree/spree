@@ -51,7 +51,7 @@ export function CategoryList({
           <TableHead className="w-12" />
         </TableHeaderRow>
       </TableHeader>
-      <TableBody className="bg-card">
+      <TableBody>
         {loading ? (
           <TableSkeletonRows colSpan={3} />
         ) : categories.length === 0 ? (

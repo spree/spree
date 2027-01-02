@@ -206,7 +206,7 @@ export function PageHeader({
     // badges and primary actions (notably Save on form pages) are the only
     // chrome that needs to stay reachable down a long page.
     //
-    // `bg-card` masks the content scrolling behind it — the same surface as
+    // `bg-sheet` masks the content scrolling behind it — the same surface as
     // the content sheet this sits in, so the pinned band is invisible at rest
     // rather than a stripe of the page ground across the top of a white sheet;
     // `-mx-4 px-4` and `-mt-4 pt-4` undo
@@ -230,7 +230,7 @@ export function PageHeader({
         // ghost through it.
         // On a phone the actions drop below only when they would squeeze the
         // title to nothing, as two pickers side by side do.
-        '-mx-4 -mt-4 -mb-2 flex flex-row items-start gap-2 bg-card p-4 pb-3 max-sm:flex-wrap sm:gap-3',
+        '-mx-4 -mt-4 -mb-2 flex flex-row items-start gap-2 bg-sheet p-4 pb-3 max-sm:flex-wrap sm:gap-3',
         sticky && 'sticky top-0 z-20',
         'transition-[box-shadow] duration-200 ease-out motion-reduce:transition-none',
         'after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-border after:opacity-0 after:transition-opacity after:duration-200 after:[mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]',

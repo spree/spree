@@ -406,8 +406,6 @@
         "view_as_json": "Bekijken als JSON"
       },
       "pagination": {
-        "first_page": "Ga naar eerste pagina",
-        "last_page": "Ga naar laatste pagina",
         "next_page": "Ga naar volgende pagina",
         "previous_page": "Ga naar vorige pagina",
         "range": "{{from}}–{{to}} van {{count}}",

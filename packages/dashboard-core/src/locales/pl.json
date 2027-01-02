@@ -409,8 +409,6 @@
         "view_as_json": "Pokaż jako JSON"
       },
       "pagination": {
-        "first_page": "Przejdź do pierwszej strony",
-        "last_page": "Przejdź do ostatniej strony",
         "next_page": "Przejdź do następnej strony",
         "previous_page": "Przejdź do poprzedniej strony",
         "range": "{{from}}–{{to}} z {{count}}",

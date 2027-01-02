@@ -47,12 +47,13 @@ export function TrendChart({
           dataKey="bucket"
           tickLine={false}
           axisLine={false}
+          tick={{ fill: 'var(--muted-foreground)' }}
           tickMargin={8}
           minTickGap={32}
           tickFormatter={(value: string) => formatBucket(value, false)}
         />
         <ChartTooltip
-          cursor={{ fill: 'rgba(0, 0, 0, 0.04)' }}
+          cursor={{ fill: 'var(--accent)', fillOpacity: 0.6 }}
           content={
             <ChartTooltipContent labelFormatter={(value: string) => formatBucket(value, true)} />
           }

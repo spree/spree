@@ -406,8 +406,6 @@
         "view_as_json": "Xem dưới dạng JSON"
       },
       "pagination": {
-        "first_page": "Tới trang đầu tiên",
-        "last_page": "Tới trang cuối cùng",
         "next_page": "Chuyển đến trang tiếp theo",
         "previous_page": "Đi tới trang trước",
         "range": "{{from}}–{{to}} trong số {{count}}",

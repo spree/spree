@@ -139,7 +139,7 @@ export function PayoutPage() {
             </Table>
           )}
           {transfers?.meta && transfers.meta.pages > 1 && (
-            <Pagination meta={transfers.meta} onPageChange={setPage} />
+            <Pagination inset meta={transfers.meta} onPageChange={setPage} />
           )}
         </Card>
       }

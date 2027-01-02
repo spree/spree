@@ -362,10 +362,7 @@ function SidebarInset({ className, id = 'main-content', ...props }: React.Compon
         // and a flex item's default `min-width: auto` then refuses to shrink
         // below it — so beside the collapsed icon rail the inset stays a full
         // viewport wide and its content runs off the right edge.
-        // The inset sheet is the raised surface, so it takes the card colour —
-        // pure white in light mode — rather than the page grey, which is now the
-        // ground the rail sits on.
-        'relative z-0 flex w-full min-w-0 flex-1 flex-col bg-background md:peer-data-[variant=inset]:bg-card md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-2xl md:peer-data-[variant=inset]:border md:peer-data-[variant=inset]:border-sidebar-border',
+        'relative z-0 flex w-full min-w-0 flex-1 flex-col bg-sheet md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-2xl md:peer-data-[variant=inset]:border md:peer-data-[variant=inset]:border-sidebar-border',
         className,
       )}
       {...props}

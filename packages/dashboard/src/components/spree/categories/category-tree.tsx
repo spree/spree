@@ -152,7 +152,7 @@ export function CategoryTree({
             <TableHead className="w-12" />
           </TableHeaderRow>
         </TableHeader>
-        <TableBody className="bg-card">
+        <TableBody>
           {loading ? (
             <TableSkeletonRows colSpan={4} />
           ) : flattened.length === 0 ? (

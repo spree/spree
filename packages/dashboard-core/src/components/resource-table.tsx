@@ -849,7 +849,7 @@ export function ResourceTable<T extends Record<string, any>>({
                     )}
                   </TableHeaderRow>
                 </TableHeader>
-                <TableBody className="bg-card">
+                <TableBody>
                   {isLoading ? (
                     <TableSkeletonRows
                       colSpan={visibleColumns.length + 1 + (rowActionsEnabled ? 1 : 0)}
@@ -1003,7 +1003,7 @@ export function ResourceTable<T extends Record<string, any>>({
                   )}
                 </TableHeaderRow>
               </TableHeader>
-              <TableBody className="bg-card">
+              <TableBody>
                 {isLoading ? (
                   <TableSkeletonRows
                     colSpan={
@@ -1071,7 +1071,7 @@ export function ResourceTable<T extends Record<string, any>>({
         )}
         {/* Nothing to page through in an empty table. No rule of its own: the
             last row's border already divides the two. */}
-        {framed && !!meta?.count && <div className="px-3 py-2">{pagination}</div>}
+        {framed && !!meta?.count && <div className="pe-3">{pagination}</div>}
       </Card>
       {!framed && pagination}
       {/* Clears the fixed bottom bar so it can't cover the pagination or the

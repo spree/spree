@@ -58,9 +58,10 @@ you set both:
 | Token | What it colours |
 |---|---|
 | `--background` / `--foreground` | The page, and text on it |
+| `--sheet` | The large panel a page's content sits on. The same as `--card` in light mode, a step darker in dark mode |
 | `--card` / `--card-foreground` | Cards, and text on them |
 | `--popover` / `--popover-foreground` | Menus, dropdowns, popovers |
-| `--muted` / `--muted-foreground` | Recessed surfaces and secondary text |
+| `--muted` / `--muted-foreground` | Table headers and other quiet fills, and secondary text |
 
 ### Brand and interaction
 
@@ -89,6 +90,8 @@ never show a status. Each has `-bg`, `-border` and `-fg`:
 
 `--tint-blue-*`, `--tint-violet-*`, `--tint-pink-*`, `--tint-orange-*`,
 `--tint-green-*`, `--tint-teal-*`
+
+`--tint-neutral-*` is a grey one, used for the icon of an empty state.
 
 In your own pages, use `IconTile` from `@spree/dashboard-ui`, or the `tint` prop
 of a section's heading:
